@@ -109,7 +109,8 @@ describe('cut detection', () => {
         );
         const timeouts = parseJobTimeouts({ workflowText: text });
         expect(timeoutFor({ name: 'Integration Tests (api 4/4)', timeouts })).not.toBeNull();
-        expect(timeoutFor({ name: 'Guards', timeouts })).not.toBeNull();
+        expect(timeoutFor({ name: 'Guards (1/2)', timeouts })).toBe(15);
+        expect(timeoutFor({ name: 'Guards (2/2)', timeouts })).toBe(15);
     });
 });
 

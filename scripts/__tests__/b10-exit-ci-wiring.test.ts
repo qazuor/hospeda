@@ -6,6 +6,7 @@ import {
     apiIntegrationCollection,
     integrationJobRunsBothSuites
 } from './helpers/api-integration-collection';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /** AC:B10:9, AC:B10:10 and AC:B10:14 exit evidence for the complete B10 piece. */
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -457,9 +458,7 @@ describe('TEST:B10:10 TEST:B10:11 TEST:B10:12 TEST:B10:16 AC:B10:9 AC:B10:10 AC:
                 runs: stepRuns({ block: jobBlock({ source: ci, job: 'test-integration' }) })
             })
         ).toBe(true);
-        expect(stepRuns({ block: jobBlock({ source: ci, job: 'guards' }) })).toContain(
-            'pnpm test:scripts'
-        );
+        expect(stepRuns({ block: guardsJobsBlock(ci) })).toContain('pnpm test:scripts');
     });
     it('ACC_20 declares billing.publishAddonVersion', () => {
         const action =
@@ -471,7 +470,7 @@ describe('TEST:B10:10 TEST:B10:11 TEST:B10:12 TEST:B10:16 AC:B10:9 AC:B10:10 AC:
     it('CI runs the additive migrations guard', () => {
         expect(
             stepRuns({
-                block: jobBlock({ source: read('.github/workflows/ci.yml'), job: 'guards' })
+                block: guardsJobsBlock(read('.github/workflows/ci.yml'))
             })
         ).toContain('pnpm check:additive-migrations');
     });

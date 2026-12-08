@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DOORS_INVENTORY_PATH, run } from '../check-listing-delete-doors';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const REAL_INVENTORY = readFileSync(path.join(REPO_ROOT, DOORS_INVENTORY_PATH), 'utf8');
@@ -275,7 +276,7 @@ describe('AC:V6:25 listing delete doors guard', () => {
         expect(scripts['check:guards']).toContain('pnpm check:listing-delete-doors');
         expect((scripts['check:guards'] ?? '').trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toBeDefined();
         expect(guardsJob).toContain(
             'name: Check no listing delete or restore door outside PB12 and action 23 (AC:V6:25)'

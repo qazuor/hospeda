@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { findHangingTables, PURGED_LIST_PATH, run } from '../check-purged-closed-list';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const REAL_LIST = readFileSync(path.join(REPO_ROOT, PURGED_LIST_PATH), 'utf8');
@@ -159,7 +160,7 @@ describe('TEST:V6:14 GUARD:G-R9 - every table hanging from a listing has a PURGE
         expect(scripts['check:guards']).toContain('pnpm check:purged-closed-list');
         expect(scripts['check:guards'].trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toBeDefined();
         expect(guardsJob).toContain(
             'name: Check every table hanging from a listing has a PURGED row (GUARD:G-R9)'

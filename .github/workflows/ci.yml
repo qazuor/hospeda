@@ -247,10 +247,16 @@ jobs:
   # ------------------------------------------------------------------
   # Repository-wide guard scripts + i18n/docs parity checks (SPEC-103
   # T-036: consolidated from `guards` + `docs` jobs to amortise the
-  # ~30s setup overhead per job. ~3 min total.
+  # ~30s setup overhead per job).
+  #
+  # Guards (1/2). HOS-2802 (T-1.7) split that job in two parallel jobs,
+  # `guards-1` and `guards-2` (further down), balanced by measured step
+  # time at ~5 min each. A guard step belongs to exactly ONE of the two;
+  # `ci-pass` needs both. Moving a step across the cut changes the time
+  # of both jobs: re-measure with `ci-timings --jobs Guards`.
   # ------------------------------------------------------------------
-  guards:
-    name: Guards
+  guards-1:
+    name: Guards (1/2)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -556,6 +562,40 @@ jobs:
       # first charge follows the authorization window, except confirmed suspension.
       - name: Check successor first charge after its window (GUARD:G-R1-B)
         run: pnpm check:succession-first-charge
+
+  # ------------------------------------------------------------------
+  # Guards (2/2). The second half of the Guards job, split in two by
+  # HOS-2802 (T-1.7) so the two run in parallel: one job took ~8.5 min,
+  # each half takes ~5 min. The cut is contiguous (this job is the tail
+  # of the old one, in the same order) and balanced by measured step
+  # time (docs: .specs/HOS-2799-ci-fast-healthy-test-suite/docs/
+  # phase-1-ci-quick-wins.md, "T-1.7 implementation").
+  #
+  # It repeats the same preparation as `guards-1` (checkout with full
+  # history, diff baseline, setup), about 60 s, because the steps below
+  # read CI_BASELINE_SHA and run on the pnpm install. A guard step lives
+  # in exactly ONE of the two jobs, and `ci-pass` needs both
+  # (scripts/__tests__/ci-guards-split.test.ts enforces both).
+  # ------------------------------------------------------------------
+  guards-2:
+    name: Guards (2/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history, for the same reason as `guards-1`: the seed dual-write
+          # and migration guards below diff the PR base ref against HEAD.
+          fetch-depth: 0
+      - name: Resolve diff baseline
+        # Sets CI_BASELINE_SHA, read by the drop-column and seed dual-write
+        # steps below. Same step as in `guards-1`.
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          BASELINE_REF: ${{ inputs.baseline_ref }}
+        run: bash scripts/resolve-ci-baseline.sh
+      - uses: ./.github/actions/setup
       # GUARD:G-R1-D (HOS-1561, AC:B7:17). Its own step, like every guard here. No path
       # reactivates a succession predecessor nor refunds its S19-retained payment early.
       - name: Check no path reactivates or refunds a retained succession payment (GUARD:G-R1-D)
@@ -1495,7 +1535,8 @@ jobs:
       - lint
       - dependency-audit
       - sast
-      - guards
+      - guards-1
+      - guards-2
       - build
       - typecheck
       - test-unit
@@ -1513,7 +1554,8 @@ jobs:
           if [ "${{ needs.lint.result }}" != "success" ] \
             || [ "${{ needs.dependency-audit.result }}" != "success" ] \
             || [ "${{ needs.sast.result }}" != "success" ] \
-            || [ "${{ needs.guards.result }}" != "success" ] \
+            || [ "${{ needs.guards-1.result }}" != "success" ] \
+            || [ "${{ needs.guards-2.result }}" != "success" ] \
             || [ "${{ needs.build.result }}" != "success" ] \
             || [ "${{ needs.typecheck.result }}" != "success" ] \
             || [ "${{ needs.test-unit.result }}" != "success" ] \

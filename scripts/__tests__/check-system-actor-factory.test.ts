@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../check-system-actor-factory';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const tempRoot = path.join(REPO_ROOT, '.hoja/tmp');
@@ -129,7 +130,7 @@ describe('TEST:V5:15 GUARD:G19', () => {
         expect(scripts['check:guards']).toContain('pnpm check:system-actor-factory');
         expect(scripts['check:guards'].trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toBeDefined();
         expect(guardsJob).toContain(
             'name: Check system actors are built only by the factory (GUARD:G19)'

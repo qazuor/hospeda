@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { apiIntegrationCollection } from './helpers/api-integration-collection';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * B9a exit evidence (AC:B9a:16, HOS-1587, B9a.5): the static half of the
@@ -202,7 +203,7 @@ function titlesInRoot({ root }: { readonly root: string }): readonly string[] {
 
 describe('AC:B9a:16 - B9a exit: LISTA:B9a evidence in the tree, BL closed by HOS-1635, suite collected (HOS-1587)', () => {
     const allTitles = collectSources().flatMap((source) => testTitles({ source }));
-    const guards = jobBlock({ source: ciYml, job: 'guards' });
+    const guards = guardsJobsBlock(ciYml);
     const guardsRuns = stepRuns({ block: guards });
 
     describe('(a) the scanner is not blind', () => {
@@ -350,7 +351,7 @@ describe('AC:B9a:16 - B9a exit: LISTA:B9a evidence in the tree, BL closed by HOS
             // Arrange
             const needs = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
             // Act
-            const missingJobs = ['guards', 'test-unit', 'test-integration'].filter(
+            const missingJobs = ['guards-1', 'guards-2', 'test-unit', 'test-integration'].filter(
                 (job) => !needs.includes(job)
             );
             // Assert

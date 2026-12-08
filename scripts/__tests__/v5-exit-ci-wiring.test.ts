@@ -6,6 +6,7 @@ import {
     apiIntegrationCollection,
     integrationJobRunsBothSuites
 } from './helpers/api-integration-collection';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * TEST:V5:27 (AC:V5:23, HOS-1464, V5.10) pins the V5 exit evidence in the
@@ -289,7 +290,7 @@ describe('TEST:V5:27 AC:V5:23 - V5 exit: LISTA:V5 evidence in the tree, six guar
         titles: testTitles({ source })
     }));
     const allTitles = titledSources.flatMap(({ titles }) => titles);
-    const guards = jobBlock({ source: ciYml, job: 'guards' });
+    const guards = guardsJobsBlock(ciYml);
     const guardsRuns = stepRuns({ block: guards });
 
     describe('(a) the scanner finds V5 titles in required roots and sees describe.each', () => {
@@ -459,7 +460,7 @@ describe('TEST:V5:27 AC:V5:23 - V5 exit: LISTA:V5 evidence in the tree, six guar
         });
         it('CI Pass waits on guards, test-unit, and test-integration', () => {
             const needs = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
-            for (const job of ['guards', 'test-unit', 'test-integration'])
+            for (const job of ['guards-1', 'guards-2', 'test-unit', 'test-integration'])
                 expect(needs).toContain(job);
         });
     });

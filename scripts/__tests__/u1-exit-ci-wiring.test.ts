@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * TEST:U1:22 and TEST:U1:23 (AC:U1:12, AC:U1:13): the exit evidence of U1
@@ -88,7 +89,7 @@ describe('U1 exit: CI wiring (TEST:U1:22, TEST:U1:23)', () => {
         });
 
         it('is a step of the guards job of ci.yml', () => {
-            const guards = jobBlock({ source: ciYml, job: 'guards' });
+            const guards = guardsJobsBlock(ciYml);
             expect(guards.length).toBeGreaterThan(0);
             expect(stepRuns({ block: guards })).toContain(`bash ${G8_SCRIPT}`);
         });
@@ -98,7 +99,8 @@ describe('U1 exit: CI wiring (TEST:U1:22, TEST:U1:23)', () => {
         const needs = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
 
         it('waits on the guards job', () => {
-            expect(needs).toContain('guards');
+            expect(needs).toContain('guards-1');
+            expect(needs).toContain('guards-2');
         });
 
         it('waits on test-integration, the from-scratch migration barrier (TEST:U1:23)', () => {

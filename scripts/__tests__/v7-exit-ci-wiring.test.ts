@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /** AC:V7:19, TEST:V7:21 — pins the existing fail-closed schema drift gate on CI. */
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -161,12 +162,14 @@ const AC_IDS = Array.from({ length: 20 }, (_, index) => index + 1);
 describe('TEST:V7:21 AC:V7:19 AC:V7:18 — phase drift guard remains wired and fail-closed', () => {
     it('CI runs the guard in guards, and ci-pass depends on guards', () => {
         const ci = read('.github/workflows/ci.yml');
-        const guards = jobBlock(ci, 'guards');
+        const guards = guardsJobsBlock(ci);
         expect(guards).toContain('name: Check schema drift (SPEC-178)');
         expect(guards).toContain('run: bash scripts/check-schema-drift.sh');
         expect(guards).not.toMatch(/continue-on-error:\s*true/);
         expect(guards).not.toMatch(/if:\s*false/);
-        expect(needsOf(jobBlock(ci, 'ci-pass'))).toContain('guards');
+        expect(needsOf(jobBlock(ci, 'ci-pass'))).toEqual(
+            expect.arrayContaining(['guards-1', 'guards-2'])
+        );
         expect(ci).toMatch(/push:[\s\S]*?- ['"]?epic\/\*\*['"]?/);
         expect(ci).toMatch(/pull_request:[\s\S]*?- ['"]?epic\/\*\*['"]?/);
     });

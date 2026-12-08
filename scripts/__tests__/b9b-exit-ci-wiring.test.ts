@@ -6,6 +6,7 @@ import {
     apiIntegrationCollection,
     integrationJobRunsBothSuites
 } from './helpers/api-integration-collection';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * Exit evidence for the whole B9b piece (AC:B9b:11, LISTA:B9b), owned by
@@ -308,14 +309,14 @@ describe('B9b piece exit: LISTA:B9 clauses and phase 2 evidence in the tree (HOS
             );
         });
         it('guards run scripts tests and ci-pass waits for all required gates', () => {
-            const guards = jobBlock({ source: ciYml, job: 'guards' });
+            const guards = guardsJobsBlock(ciYml);
             const passNeeds = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
             expect(stepRuns({ block: guards })).toContain('pnpm test:scripts');
             const integrationRuns = stepRuns({
                 block: jobBlock({ source: ciYml, job: 'test-integration' })
             });
             expect(integrationJobRunsBothSuites({ runs: integrationRuns })).toBe(true);
-            for (const job of ['guards', 'test-unit', 'test-integration'])
+            for (const job of ['guards-1', 'guards-2', 'test-unit', 'test-integration'])
                 expect(passNeeds).toContain(job);
         });
     });
@@ -328,7 +329,7 @@ describe('B9b piece exit: LISTA:B9 clauses and phase 2 evidence in the tree (HOS
             expect(action).toContain('pendingOwnPermission: null');
         });
         it('CI runs the additive migrations guard as a step', () => {
-            const runs = stepRuns({ block: jobBlock({ source: ciYml, job: 'guards' }) });
+            const runs = stepRuns({ block: guardsJobsBlock(ciYml) });
             expect(runs).toContain('pnpm check:additive-migrations');
         });
     });

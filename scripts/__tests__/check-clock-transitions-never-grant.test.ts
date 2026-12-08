@@ -10,6 +10,7 @@ import {
     run
 } from '../check-clock-transitions-never-grant';
 import { CATALOG_PATH, CORPUS_PATH, loadCorpus, type TransitionCorpus } from '../transition-corpus';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const dirs: string[] = [];
@@ -216,7 +217,7 @@ describe('TEST:V5:24 - G-R3-B: a clock-triggered transition that grants', () => 
         expect(scripts['check:guards']).toContain('pnpm check:clock-transitions-never-grant');
         expect(scripts['check:guards'].trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toContain(
             'name: Check no clock-triggered transition grants (GUARD:G-R3-B)'
         );
