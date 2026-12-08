@@ -42,8 +42,10 @@ PATTERN='<img[^>]{0,400}src=[^>]{0,400}res\.cloudinary\.com'
 MATCHES=""
 
 if command -v rg >/dev/null 2>&1; then
-    # ripgrep path (preferred — used in CI runners with rg installed)
+    # ripgrep path (local machines with rg; the GitHub runners have none)
     #   -U --multiline-dotall  enable multi-line matching across formatted JSX
+    #   The extension glob goes FIRST: ripgrep lets a later glob override an
+    #   earlier one, so with it last it re-included the test files below.
     #   -g '!**/test/**'       skip test directories
     #   -g '!**/*.test.*'      skip test files
     #   -g '!**/*.spec.*'      skip spec files
@@ -54,34 +56,31 @@ if command -v rg >/dev/null 2>&1; then
         --no-messages \
         -U --multiline-dotall \
         -n \
+        -g '*.{ts,tsx,astro,jsx,mjs,cjs}' \
         -g '!**/test/**' \
         -g '!**/*.test.*' \
         -g '!**/*.spec.*' \
         -g '!**/dist/**' \
         -g '!**/node_modules/**' \
         -g '!**/.turbo/**' \
-        -g '*.{ts,tsx,astro,jsx,mjs,cjs}' \
         "$PATTERN" \
         apps/admin/src apps/web/src \
         || true)
 else
-    # grep fallback (local dev environments without ripgrep).
-    # Note: GNU grep -P with \K would be cleaner, but PCRE is not portable.
-    # We concatenate each file with tr so the multi-line regex can span lines,
-    # then filter out excluded paths.
-    MATCHES=""
-    while IFS= read -r -d '' file; do
-        if [ -f "$file" ]; then
-            # Squash newlines, then look for the pattern; if found, report file.
-            if tr '\n' ' ' < "$file" | grep -qE "$PATTERN"; then
-                MATCHES="${MATCHES}${file}: bare <img> with Cloudinary URL detected"$'\n'
-            fi
-        fi
-    done < <(find apps/admin/src apps/web/src \
+    # Fallback without ripgrep. The GitHub runners take this path: they have no
+    # rg. Each file is read whole (-0777), so the pattern spans lines the same
+    # way it did when every file was squashed with tr and piped to grep -E:
+    # [^>] matches a newline too. One perl process per xargs batch replaces
+    # two processes per file, which took ~45 s over ~3200 files (HOS-2802).
+    # PATTERN is passed through the environment, never interpolated into the
+    # perl program. LC_ALL=C keeps the match byte-based and perl quiet about
+    # locales the runner does not have.
+    MATCHES=$(find apps/admin/src apps/web/src \
         -type d \( -name node_modules -o -name dist -o -name .turbo -o -name test \) -prune -o \
         -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.astro' -o -name '*.jsx' -o -name '*.mjs' -o -name '*.cjs' \) \
-        ! -name '*.test.*' ! -name '*.spec.*' -print0)
-    MATCHES=$(printf '%s' "$MATCHES" | sed '/^$/d')
+        ! -name '*.test.*' ! -name '*.spec.*' -print0 \
+        | PATTERN="$PATTERN" LC_ALL=C xargs -0 -r perl -0777 -ne \
+            'print "$ARGV: bare <img> with Cloudinary URL detected\n" if /$ENV{PATTERN}/')
 fi
 
 if [ -n "$MATCHES" ]; then
