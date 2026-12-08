@@ -207,7 +207,12 @@
     ],
     "declared": {
         "@repo/billing-verticals-contract": {
-            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**"
+            ]
         },
         "@repo/config": {
             "test": [
@@ -215,13 +220,28 @@
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
                 "$TURBO_ROOT$/.env.example"
+            ],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**",
+                "$TURBO_ROOT$/.env.example"
             ]
         },
         "@repo/content-moderation": {
-            "test": ["$TURBO_ROOT$/packages/db/src/**", "$TURBO_ROOT$/packages/schemas/src/**"]
+            "test": ["$TURBO_ROOT$/packages/db/src/**", "$TURBO_ROOT$/packages/schemas/src/**"],
+            "test:coverage": [
+                "$TURBO_ROOT$/packages/db/src/**",
+                "$TURBO_ROOT$/packages/schemas/src/**"
+            ]
         },
         "@repo/db": {
             "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**"
+            ],
             "test:integration": [
                 "$TURBO_ROOT$/**/package.json",
                 "$TURBO_ROOT$/CLAUDE.md",
@@ -231,13 +251,20 @@
             ]
         },
         "@repo/email": {
-            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**"
+            ]
         },
         "@repo/feedback": {
-            "test": ["$TURBO_ROOT$/apps/**"]
+            "test": ["$TURBO_ROOT$/apps/**"],
+            "test:coverage": ["$TURBO_ROOT$/apps/**"]
         },
         "@repo/help": {
-            "test": ["$TURBO_ROOT$/package.json", "$TURBO_ROOT$/pnpm-workspace.yaml"]
+            "test": ["$TURBO_ROOT$/package.json", "$TURBO_ROOT$/pnpm-workspace.yaml"],
+            "test:coverage": ["$TURBO_ROOT$/package.json", "$TURBO_ROOT$/pnpm-workspace.yaml"]
         },
         "@repo/i18n": {
             "test": [
@@ -246,19 +273,48 @@
                 "$TURBO_ROOT$/packages/service-core/src/services/billing/promo/**",
                 "$TURBO_ROOT$/scripts/zod-keys-inventory.json",
                 "$TURBO_ROOT$/scripts/extract-zod-keys.ts"
+            ],
+            "test:coverage": [
+                "$TURBO_ROOT$/packages/seed/src/data/pointOfInterest/**",
+                "$TURBO_ROOT$/packages/seed/src/manifest-required.json",
+                "$TURBO_ROOT$/packages/service-core/src/services/billing/promo/**",
+                "$TURBO_ROOT$/scripts/zod-keys-inventory.json",
+                "$TURBO_ROOT$/scripts/extract-zod-keys.ts"
             ]
         },
         "@repo/notifications": {
-            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**"
+            ]
         },
         "@repo/payments": {
-            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**"
+            ]
         },
         "@repo/portal-routes": {
-            "test": ["$TURBO_ROOT$/apps/web/src/pages/**", "$TURBO_ROOT$/apps/web/package.json"]
+            "test": ["$TURBO_ROOT$/apps/web/src/pages/**", "$TURBO_ROOT$/apps/web/package.json"],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/web/src/pages/**",
+                "$TURBO_ROOT$/apps/web/package.json"
+            ]
         },
         "@repo/schemas": {
             "test": [
+                "$TURBO_ROOT$/packages/seed/src/data/event/**",
+                "$TURBO_ROOT$/packages/seed/src/catalog/**",
+                "$TURBO_ROOT$/packages/i18n/src/locales/**",
+                "$TURBO_ROOT$/packages/feedback/src/**",
+                "$TURBO_ROOT$/scripts/production-catalog/**",
+                "$TURBO_ROOT$/.specs/HOS-2780-integraciones-salientes/docs/examples/**"
+            ],
+            "test:coverage": [
                 "$TURBO_ROOT$/packages/seed/src/data/event/**",
                 "$TURBO_ROOT$/packages/seed/src/catalog/**",
                 "$TURBO_ROOT$/packages/i18n/src/locales/**",
@@ -269,6 +325,13 @@
         },
         "@repo/seed": {
             "test": [
+                "$TURBO_ROOT$/docs/deployment/first-time-setup.md",
+                "$TURBO_ROOT$/scripts/check-seed-dual-write.sh",
+                "$TURBO_ROOT$/scripts/production-catalog/**",
+                "$TURBO_ROOT$/scripts/generate-catalog-sql.ts",
+                "$TURBO_ROOT$/apps/web/src/lib/icon-map.ts"
+            ],
+            "test:coverage": [
                 "$TURBO_ROOT$/docs/deployment/first-time-setup.md",
                 "$TURBO_ROOT$/scripts/check-seed-dual-write.sh",
                 "$TURBO_ROOT$/scripts/production-catalog/**",
@@ -286,10 +349,20 @@
             ]
         },
         "@repo/service-core": {
-            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**"
+            ]
         },
         "@repo/test-clock": {
-            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**"
+            ]
         },
         "@repo/verticals": {
             "test:integration": [
@@ -302,10 +375,23 @@
                 "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
                 "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
                 "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**"
+            ],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
+                "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
+                "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**"
             ]
         },
         "hospeda-api": {
             "test": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**",
+                "$TURBO_ROOT$/package.json",
+                "$TURBO_ROOT$/pnpm-workspace.yaml",
+                "$TURBO_ROOT$/tsconfig.json"
+            ],
+            "test:coverage": [
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -321,6 +407,14 @@
         },
         "hospeda-web": {
             "test": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**",
+                "$TURBO_ROOT$/docs/analytics/**",
+                "$TURBO_ROOT$/pnpm-lock.yaml",
+                "$TURBO_ROOT$/package.json"
+            ],
+            "test:coverage": [
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
