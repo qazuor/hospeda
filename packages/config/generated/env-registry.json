@@ -637,8 +637,8 @@
     },
     {
       "name": "HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST",
-      "description": "Recipient allowlist for outgoing email (HOS-2751). Comma-separated entries, each a full address (qa@gmail.com) or a domain (@hospeda.com.ar or hospeda.com.ar), case-insensitive. A recipient outside the list is NOT sent to (logged by domain, treated as handled, never retried). Unset or empty = no filtering (production behaviour).",
-      "descriptionEs": "Allowlist de destinatarios para el email saliente (HOS-2751). Entradas separadas por coma, cada una una dirección completa (qa@gmail.com) o un dominio (@hospeda.com.ar o hospeda.com.ar), sin distinguir mayúsculas. Un destinatario fuera de la lista NO recibe el mail (se loguea por dominio, se trata como resuelto, nunca se reintenta). Sin setear o vacía = sin filtro (comportamiento de producción).",
+      "description": "Recipient allowlist for outgoing email (HOS-2751). Comma-separated entries, each a full address (qa@gmail.com) or a domain (@hospeda.com.ar or hospeda.com.ar), case-insensitive. A full address also accepts its plus aliases (qa+c1@gmail.com). A recipient outside the list is NOT sent to (logged by domain, treated as handled, never retried). Unset or empty = no filtering (production behaviour).",
+      "descriptionEs": "Allowlist de destinatarios para el email saliente (HOS-2751). Entradas separadas por coma, cada una una dirección completa (qa@gmail.com) o un dominio (@hospeda.com.ar o hospeda.com.ar), sin distinguir mayúsculas. Una dirección completa también acepta sus alias con + (qa+c1@gmail.com). Un destinatario fuera de la lista NO recibe el mail (se loguea por dominio, se trata como resuelto, nunca se reintenta). Sin setear o vacía = sin filtro (comportamiento de producción).",
       "type": "string",
       "required": false,
       "secret": false,
