@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4963
+    {
+        id: '2026-12-06-experience-welcome-tour',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EXPERIENCE_OWNER'],
+        title: {
+            es: 'El tour de bienvenida de Mis experiencias habla de tu experiencia',
+            en: 'The My experiences welcome tour talks about your experience',
+            pt: 'O tour de boas-vindas de Minhas experiências fala da sua experiência'
+        },
+        body: {
+            es: 'Si además tenés un local en Comer y salir, el tour de **Mis experiencias** ya no te habla de tu local: cada paso se refiere a tu experiencia, y el de **Mis locales** sigue mostrando el de tu comercio.',
+            en: 'If you also have a venue in Eat & go out, the **My experiences** tour no longer talks about your venue: every step refers to your experience, and **My venues** still shows the one for your business.',
+            pt: 'Se você também tem um local em Comer e sair, o tour de **Minhas experiências** não fala mais do seu local: cada passo se refere à sua experiência, e o de **Meus locais** continua mostrando o do seu comércio.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4961
     {
         id: '2026-12-06-checkout-tourist-category',
