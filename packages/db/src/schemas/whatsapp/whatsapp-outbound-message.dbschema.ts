@@ -13,6 +13,7 @@ export const WHATSAPP_OUTBOUND_KINDS = [
     'not_in_plan',
     'quota_warning_80',
     'quota_cut_off',
+    'quota_limit_reply',
     'expired_action',
     'non_text',
     'apology'
