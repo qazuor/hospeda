@@ -72,6 +72,11 @@ on:
         required: false
         default: false
         type: boolean
+      shard:
+        description: 'Reproduce one CI shard, N/M (e.g. 2/5 for unit shard 2, 3/4 for api integration leg 3). Not with files'
+        required: false
+        default: ''
+        type: string
 
 # A new push to the same flake-hunt branch replaces the hunt in flight. Each dispatch
 # gets its own group (the run id), so two dispatched hunts never cancel each other.
@@ -118,6 +123,7 @@ jobs:
       retry: ${{ steps.plan.outputs.retry }}
       shuffle: ${{ steps.plan.outputs.shuffle }}
       with_postgres: ${{ steps.plan.outputs.with_postgres }}
+      shard: ${{ steps.plan.outputs.shard }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
@@ -135,6 +141,7 @@ jobs:
           FH_RETRY: ${{ inputs.retry }}
           FH_SHUFFLE: ${{ inputs.shuffle }}
           FH_WITH_POSTGRES: ${{ inputs.with_postgres }}
+          FH_SHARD: ${{ inputs.shard }}
         run: pnpm exec tsx scripts/ci/flake-hunt-inputs.ts
 
   build:
@@ -177,6 +184,10 @@ jobs:
     name: Attempt ${{ matrix.attempt }}
     if: needs.validate.outputs.with_postgres != 'true'
     runs-on: ubuntu-latest
+    # Equal to ci.yml's per-leg timeout (test-unit and test-integration are both 30;
+    # flake-hunt-workflow.test.ts pins the three together). One attempt of a `shard`
+    # hunt is one CI leg, so it fits by construction; a hunt that does not fit is
+    # bigger than anything CI runs in one job, and the answer is a shard.
     timeout-minutes: 30
     needs: [validate, build]
     strategy:
@@ -197,11 +208,13 @@ jobs:
           files: ${{ needs.validate.outputs.files }}
           retry: ${{ needs.validate.outputs.retry }}
           shuffle: ${{ needs.validate.outputs.shuffle }}
+          shard: ${{ needs.validate.outputs.shard }}
 
   attempt-postgres:
     name: Attempt ${{ matrix.attempt }} (Postgres)
     if: needs.validate.outputs.with_postgres == 'true'
     runs-on: ubuntu-latest
+    # Same as the attempt job: ci.yml test-integration's per-leg timeout.
     timeout-minutes: 30
     needs: [validate, build]
     strategy:
@@ -271,6 +284,7 @@ jobs:
           files: ${{ needs.validate.outputs.files }}
           retry: ${{ needs.validate.outputs.retry }}
           shuffle: ${{ needs.validate.outputs.shuffle }}
+          shard: ${{ needs.validate.outputs.shard }}
 
   aggregate:
     name: Aggregate (per-test pass/fail)
@@ -301,12 +315,13 @@ jobs:
           FH_FILES: ${{ needs.validate.outputs.files }}
           FH_RETRY: ${{ needs.validate.outputs.retry }}
           FH_SHUFFLE: ${{ needs.validate.outputs.shuffle }}
+          FH_SHARD: ${{ needs.validate.outputs.shard }}
           FH_BUILD_RESULT: ${{ needs.build.result }}
         run: |
           if [ "$FH_BUILD_RESULT" != 'success' ]; then
             echo "::error title=flake-hunt::the build job ended '$FH_BUILD_RESULT', so no attempt ran"
           fi
-          title="$FH_PACKAGE#$FH_TASK${FH_FILES:+ [$FH_FILES]}, repeat=$FH_REPEAT, retry=$FH_RETRY, shuffle=$FH_SHUFFLE"
+          title="$FH_PACKAGE#$FH_TASK${FH_SHARD:+ shard $FH_SHARD}${FH_FILES:+ [$FH_FILES]}, repeat=$FH_REPEAT, retry=$FH_RETRY, shuffle=$FH_SHUFFLE"
           pnpm exec tsx scripts/ci/aggregate-flake-reports.ts aggregate \
             --dir "$RUNNER_TEMP/flake-hunt/attempts" \
             --expected "$FH_REPEAT" \

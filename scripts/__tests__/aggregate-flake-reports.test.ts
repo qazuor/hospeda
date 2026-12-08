@@ -191,6 +191,25 @@ describe('aggregateAttempts', () => {
         ]);
     });
 
+    it('fails a shard that holds no test file (real vitest 5 report, exit 0)', () => {
+        // Measured: `VITEST_SHARD=3/5 turbo run test --filter=@repo/test-clock` (2 test
+        // files) prints "No test files found, exiting with code 0" under
+        // --passWithNoTests and still writes this report.
+        const summary = summarizeAttempt({
+            attempt: 1,
+            reportText: fixture('empty-shard.report.json'),
+            packageDir: PACKAGE_DIR,
+            exitCode: 0,
+            turboCacheStatus: 'MISS'
+        });
+        const report = aggregateAttempts({ summaries: [summary], expectedAttempts: 1 });
+        expect(report.ok).toBe(false);
+        expect(report.reasons.join('\n')).toContain('0 tests ran');
+        expect(report.attemptProblems).toEqual([
+            { attempt: 1, problem: expect.stringContaining('an empty shard') }
+        ]);
+    });
+
     it('fails on one empty attempt even when the others ran tests', () => {
         const summaries = [
             { ...summarizeFixture({ attempt: 1 }) },

@@ -4,12 +4,14 @@
  * path is covered, plus the real workspace list, the real turbo task env, and the
  * matrix the validation emits.
  */
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
     ALLOWED_TASKS,
     listWorkspaces,
     MAX_REPEAT,
+    MAX_SHARD_TOTAL,
     parseRequestFile,
     type RawFlakeHuntInputs,
     REQUEST_FILE,
@@ -184,6 +186,74 @@ describe('validateFlakeHuntInputs', () => {
     });
 });
 
+describe('validateFlakeHuntInputs: shard', () => {
+    it('accepts N/M and hands it to the plan and the outputs', () => {
+        const result = validate({ shard: ' 2/5 ' });
+        if (!result.ok) throw new Error(result.errors.join('\n'));
+        expect(result.value.shard).toBe('2/5');
+        expect(toOutputLines({ plan: result.value })).toContain('shard=2/5');
+    });
+
+    it('defaults to no shard (the whole suite)', () => {
+        const result = validate({});
+        expect(result.ok && result.value.shard).toBe('');
+    });
+
+    it.each([
+        '1/1',
+        '5/5',
+        `1/${MAX_SHARD_TOTAL}`,
+        `${MAX_SHARD_TOTAL}/${MAX_SHARD_TOTAL}`
+    ])('accepts shard %s', (shard) => {
+        expect(validate({ shard }).ok).toBe(true);
+    });
+
+    it.each([
+        ['0/5', 'must look like N/M'],
+        ['2/0', 'must look like N/M'],
+        ['02/5', 'must look like N/M'],
+        ['2/5/1', 'must look like N/M'],
+        ['-1/5', 'must look like N/M'],
+        ['2', 'must look like N/M'],
+        ['2/5;id', 'must look like N/M'],
+        ['a/b', 'must look like N/M'],
+        ['6/5', 'the index must not exceed the total'],
+        [`1/${MAX_SHARD_TOTAL + 1}`, `must be at most ${MAX_SHARD_TOTAL}`]
+    ])('rejects shard %j', (shard, message) => {
+        expect(errorsOf({ shard })).toContain(message);
+    });
+
+    it('rejects a shard combined with a files filter (vitest shards the filtered set)', () => {
+        expect(errorsOf({ shard: '2/5', files: 'AiChatWidget' })).toContain(
+            'shard and files cannot be combined'
+        );
+    });
+
+    it('rejects a shard for a script that does not expand VITEST_SHARD', () => {
+        const result = validateFlakeHuntInputs({
+            raw: { package: '@repo/no-shard', shard: '1/2' },
+            workspaces: [
+                {
+                    name: '@repo/no-shard',
+                    dir: 'packages/no-shard',
+                    scripts: { test: 'vitest run $VITEST_ARGS' }
+                }
+            ],
+            turboTaskEnv: TURBO
+        });
+        expect(!result.ok && result.errors.join('\n')).toContain(
+            'so the shard would never reach vitest'
+        );
+    });
+
+    it('rejects a shard when turbo does not pass VITEST_SHARD to the task', () => {
+        // The fake test:integration env lacks VITEST_SHARD.
+        expect(
+            errorsOf({ task: 'test:integration', withPostgres: 'true', shard: '1/4' })
+        ).toContain('does not list VITEST_SHARD');
+    });
+});
+
 describe('parseRequestFile', () => {
     it('reads a request with JSON numbers and booleans', () => {
         const result = parseRequestFile({
@@ -233,6 +303,16 @@ describe('parseRequestFile', () => {
         expect(result.ok).toBe(false);
         if (result.ok) return;
         expect(result.errors.join('\n')).toContain(REQUEST_FILE);
+    });
+
+    it('reads a shard as text', () => {
+        const result = parseRequestFile({ text: JSON.stringify({ package: 'x', shard: '3/4' }) });
+        expect(result.ok && result.value.shard).toBe('3/4');
+    });
+
+    it('rejects a numeric shard (2/5 is not a JSON number)', () => {
+        const result = parseRequestFile({ text: JSON.stringify({ package: 'x', shard: 0.4 }) });
+        expect(!result.ok && result.errors.join('\n')).toContain('shard');
     });
 
     it('feeds the same validation as a dispatch (same limits)', () => {
@@ -287,5 +367,86 @@ describe('the real repository', () => {
             turboTaskEnv
         });
         expect(result).toMatchObject({ ok: true });
+    });
+
+    it.each([
+        ['hospeda-web', 'test', '2/5'],
+        ['hospeda-api', 'test:integration', '3/4'],
+        ['@repo/service-core', 'test:integration', '2/2']
+    ])('accepts the CI shard %s %s %s (script and turbo carry VITEST_SHARD)', (pkg, task, shard) => {
+        const result = validateFlakeHuntInputs({
+            raw: {
+                package: pkg,
+                task,
+                shard,
+                withPostgres: task === 'test:integration' ? 'true' : 'false'
+            },
+            workspaces,
+            turboTaskEnv
+        });
+        expect(result).toMatchObject({ ok: true, value: { shard } });
+    });
+});
+
+describe('the CLI (what the validate step runs)', () => {
+    /** Runs the script with a dispatch event and the given FH_* values. */
+    function dispatch(values: Readonly<Record<string, string>>) {
+        const { env } = process;
+        const { GITHUB_OUTPUT: _ignored, ...rest } = env;
+        return spawnSync(
+            'corepack',
+            ['pnpm', '-s', 'exec', 'tsx', 'scripts/ci/flake-hunt-inputs.ts'],
+            {
+                cwd: repoRoot,
+                encoding: 'utf8',
+                env: { ...rest, CI: 'true', FH_EVENT: 'workflow_dispatch', ...values }
+            }
+        );
+    }
+
+    it('maps every dispatch input, shard included, to the outputs', () => {
+        const result = dispatch({
+            FH_PACKAGE: '@repo/test-clock',
+            FH_TASK: 'test',
+            FH_FILES: '',
+            FH_REPEAT: '3',
+            FH_RETRY: '1',
+            FH_SHUFFLE: 'true',
+            FH_WITH_POSTGRES: 'false',
+            FH_SHARD: '2/5'
+        });
+        expect(result.status, result.stderr).toBe(0);
+        const lines = result.stdout.split('\n');
+        for (const line of [
+            'package=@repo/test-clock',
+            'package_dir=packages/test-clock',
+            'task=test',
+            'repeat=3',
+            'retry=1',
+            'shuffle=true',
+            'with_postgres=false',
+            'shard=2/5',
+            'matrix={"attempt":[1,2,3]}'
+        ]) {
+            expect(lines).toContain(line);
+        }
+    });
+
+    it('fails a bad dispatch with one ::error:: annotation per problem', () => {
+        const result = dispatch({
+            FH_PACKAGE: '@repo/test-clock',
+            FH_SHARD: '6/5',
+            FH_REPEAT: '0'
+        });
+        expect(result.status).toBe(1);
+        const annotations = result.stderr.split('\n').filter((line) => line.startsWith('::error'));
+        expect(annotations).toHaveLength(2);
+        expect(result.stderr).toContain('the index must not exceed the total');
+    });
+
+    it('rejects an event that is neither push nor workflow_dispatch', () => {
+        const result = dispatch({ FH_EVENT: 'pull_request', FH_PACKAGE: '@repo/test-clock' });
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('unsupported event');
     });
 });

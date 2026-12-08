@@ -256,7 +256,7 @@ function attemptProblem({ summary }: { readonly summary: AttemptSummary }): stri
     }
     const executed = summary.tests.filter((item) => item.status !== 'skipped');
     if (executed.length === 0)
-        return 'ran 0 tests (a filter that matches nothing, or an empty suite)';
+        return 'ran 0 tests (a filter that matches nothing, an empty shard, or an empty suite)';
     const hasFailure = summary.tests.some((item) => item.status === 'failed' || item.retried);
     if (!hasFailure && ((summary.exitCode ?? 0) !== 0 || summary.success === false)) {
         return `vitest failed (exit ${summary.exitCode ?? 'unknown'}) without a failed test: an unhandled error or rejection; see the attempt log`;

@@ -86,6 +86,40 @@ describe('argument handling (dry run)', () => {
         expect(parseRequestFile({ text: JSON.stringify(request) }).ok).toBe(true);
     });
 
+    it('writes a shard as a string, names it in the branch, and the workflow reads it', () => {
+        const result = start({
+            args: [
+                ...DRY,
+                'origin/staging',
+                'package=hospeda-api',
+                'task=test:integration',
+                'with_postgres=true',
+                'shard=3/4',
+                'repeat=20'
+            ]
+        });
+        expect(result.status).toBe(0);
+        expect(result.stdout).toMatch(
+            /^branch: {3}flake-hunt\/hospeda-api-shard-3-4-\d{8}-\d{6}$/m
+        );
+        const request = printedRequest(result.stdout);
+        expect(request).toEqual({
+            package: 'hospeda-api',
+            task: 'test:integration',
+            with_postgres: true,
+            shard: '3/4',
+            repeat: 20
+        });
+        const parsed = parseRequestFile({ text: JSON.stringify(request) });
+        expect(parsed.ok && parsed.value.shard).toBe('3/4');
+    });
+
+    it('passes a bad shard through unchanged, for the workflow to reject with its message', () => {
+        const result = start({ args: [...DRY, 'HEAD', 'package=x', 'shard=6/5'] });
+        expect(result.status).toBe(0);
+        expect(printedRequest(result.stdout)).toEqual({ package: 'x', shard: '6/5' });
+    });
+
     it('keeps a non-numeric repeat as text, so the workflow rejects it with its own message', () => {
         const result = start({ args: [...DRY, 'HEAD', 'package=x', 'repeat=ten'] });
         expect(printedRequest(result.stdout)).toEqual({ package: 'x', repeat: 'ten' });
@@ -109,6 +143,12 @@ describe('argument handling (dry run)', () => {
             "unknown key 'config'"
         ],
         ['a duplicated key', ['HEAD', 'package=x', 'package=y'], "key 'package' given twice"],
+        [
+            'a duplicated shard',
+            ['HEAD', 'package=x', 'shard=1/5', 'shard=2/5'],
+            "key 'shard' given twice"
+        ],
+        ['a misspelled shard key', ['HEAD', 'package=x', 'shards=1/5'], "unknown key 'shards'"],
         ['a bare word', ['HEAD', 'package=x', 'oops'], "expected key=value, got 'oops'"],
         ['an unknown option', ['--force', 'HEAD', 'package=x'], 'unknown option --force'],
         [
