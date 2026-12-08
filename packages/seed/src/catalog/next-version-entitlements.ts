@@ -347,3 +347,16 @@ export const TOURIST_VIP_RETIRED_WHATSAPP_ENTITLEMENT_KEYS = [
 export const PRODUCTION_PLAN_NEXT_VERSION_WHATSAPP_PERK_REMOVALS = [
     { vertical: 'tourist', slug: 'tourist-vip' }
 ] as const;
+
+/**
+ * HOS-2033 (owner decision, 2026-11-04): the Professional and Premium plans of the
+ * accommodation vertical carry the own-MP4 upload entitlement. Read by data-migration
+ * 0208, which grants `can_upload_accommodation_video` to EVERY version of these plans
+ * through the bounded additive-grant lane, so live subscribers (pinned to their
+ * version) receive it too. Basico gets it through the add-on; the trial plans
+ * (`trial`, `pre-trial`) are deliberately absent (owner decision 2026-12-06).
+ */
+export const PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS = [
+    { vertical: 'accommodation', slug: 'owner-pro' },
+    { vertical: 'accommodation', slug: 'owner-premium' }
+] as const;

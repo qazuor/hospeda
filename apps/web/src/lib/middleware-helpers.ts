@@ -1163,7 +1163,9 @@ export function buildCspHeader({
         // subdomain); when unset the directive is unchanged. See
         // `buildFrameAncestors`.
         buildFrameAncestors({ isDev, umamiOrigin }),
-        "media-src 'self'",
+        // HOS-2033: the owner's own MP4 plays from the media provider's delivery host
+        // (signed URL). Nothing else may serve media.
+        "media-src 'self' https://res.cloudinary.com",
         'upgrade-insecure-requests',
         sentryReportUri ? `report-uri ${sentryReportUri}` : null
     ]

@@ -15,3 +15,5 @@ export type {
     InMemoryImageRecord
 } from './mock-provider.js';
 export { InMemoryImageProvider } from './mock-provider.js';
+export type { BuildMp4Options } from './test-mp4.js';
+export { buildMp4 } from './test-mp4.js';

@@ -1933,6 +1933,27 @@
       "when": 1796641527417,
       "tag": "0275_hos2187_contact_metrics",
       "breakpoints": true
+    },
+    {
+      "idx": 276,
+      "version": "7",
+      "when": 1796650571099,
+      "tag": "0276_hos2033_accommodation_video_asset",
+      "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1796650598194,
+      "tag": "0277_hos2033_video_catalog_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 278,
+      "version": "7",
+      "when": 1796650624077,
+      "tag": "0278_hos2033_video_upload_addon",
+      "breakpoints": true
     }
   ]
 }

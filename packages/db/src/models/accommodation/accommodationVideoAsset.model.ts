@@ -1,0 +1,341 @@
+import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { getDb } from '../../client.ts';
+import {
+    accommodationVideoAssets,
+    type SelectAccommodationVideoAsset
+} from '../../schemas/accommodation/accommodation_video_asset.dbschema.ts';
+import type { DrizzleClient } from '../../types.ts';
+
+/** Moderation decisions an admin can record on a hosted video. */
+export type VideoModerationDecision = 'APPROVED' | 'REJECTED' | 'PENDING';
+
+/**
+ * Persistence of hosted accommodation videos (HOS-2033).
+ *
+ * Every finder that feeds a read excludes soft-deleted rows. The slot reservation relies on
+ * the partial unique index `uq_accommodation_video_asset_live_slot`, so two concurrent
+ * uploads cannot both obtain the slot: the loser's insert is a no-op and `reserveSlot`
+ * returns `null`.
+ */
+export const accommodationVideoAssetModel = {
+    /**
+     * Atomically reserves the single live slot of an accommodation, BEFORE any provider
+     * call. The provider public id is chosen by the caller so a crash is cleanable.
+     *
+     * @returns The reserved row, or `null` when the slot is already taken.
+     */
+    async reserveSlot(input: {
+        readonly accommodationId: string;
+        readonly providerPublicId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<SelectAccommodationVideoAsset | null> {
+        const rows = await (input.tx ?? getDb())
+            .insert(accommodationVideoAssets)
+            .values({
+                accommodationId: input.accommodationId,
+                providerPublicId: input.providerPublicId
+            })
+            .onConflictDoNothing({
+                target: accommodationVideoAssets.accommodationId,
+                where: sql`deleted_at IS NULL`
+            })
+            .returning();
+        return rows[0] ?? null;
+    },
+
+    /** Records the verified provider outcome and makes the asset `READY` (moderation PENDING). */
+    async markReady(input: {
+        readonly id: string;
+        readonly bytes: number;
+        readonly durationMs: number;
+        readonly width: number;
+        readonly height: number;
+        readonly tx?: DrizzleClient;
+    }): Promise<SelectAccommodationVideoAsset | null> {
+        const rows = await (input.tx ?? getDb())
+            .update(accommodationVideoAssets)
+            .set({
+                processingState: 'READY',
+                uploadEndedAt: new Date(),
+                bytes: input.bytes,
+                durationMs: input.durationMs,
+                width: input.width,
+                height: input.height,
+                updatedAt: new Date()
+            })
+            .where(
+                and(
+                    eq(accommodationVideoAssets.id, input.id),
+                    eq(accommodationVideoAssets.processingState, 'RESERVED'),
+                    isNull(accommodationVideoAssets.deletedAt)
+                )
+            )
+            .returning();
+        return rows[0] ?? null;
+    },
+
+    /**
+     * Releases the slot of a failed upload and queues the provider removal, in one statement.
+     * It is a compare-and-set on `RESERVED`: a row that already became `READY` (for instance
+     * because the `markReady` response was lost after it committed) or was deleted is left
+     * untouched.
+     *
+     * @returns The row this call claimed, or `null` when it was not RESERVED any more. A
+     *   caller may destroy the provider asset ONLY when this returns the row.
+     */
+    async markFailedAndQueueCleanup(input: {
+        readonly id: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<SelectAccommodationVideoAsset | null> {
+        const now = new Date();
+        const rows = await (input.tx ?? getDb())
+            .update(accommodationVideoAssets)
+            .set({
+                processingState: 'FAILED',
+                // The caller invokes this after the upload request ended (failed or verified).
+                uploadEndedAt: now,
+                deletedAt: now,
+                providerDeletionPendingAt: now,
+                updatedAt: now
+            })
+            .where(
+                and(
+                    eq(accommodationVideoAssets.id, input.id),
+                    eq(accommodationVideoAssets.processingState, 'RESERVED'),
+                    isNull(accommodationVideoAssets.deletedAt)
+                )
+            )
+            .returning();
+        return rows[0] ?? null;
+    },
+
+    /** Finds the live (not deleted) video of an accommodation. */
+    async findLiveByAccommodation(input: {
+        readonly accommodationId: string;
+    }): Promise<SelectAccommodationVideoAsset | null> {
+        const rows = await getDb()
+            .select()
+            .from(accommodationVideoAssets)
+            .where(
+                and(
+                    eq(accommodationVideoAssets.accommodationId, input.accommodationId),
+                    isNull(accommodationVideoAssets.deletedAt)
+                )
+            )
+            .limit(1);
+        return rows[0] ?? null;
+    },
+
+    /** Finds a live asset by id, scoped to its accommodation (authoritative lookup). */
+    async findLiveByIdForAccommodation(input: {
+        readonly id: string;
+        readonly accommodationId: string;
+    }): Promise<SelectAccommodationVideoAsset | null> {
+        const rows = await getDb()
+            .select()
+            .from(accommodationVideoAssets)
+            .where(
+                and(
+                    eq(accommodationVideoAssets.id, input.id),
+                    eq(accommodationVideoAssets.accommodationId, input.accommodationId),
+                    isNull(accommodationVideoAssets.deletedAt)
+                )
+            )
+            .limit(1);
+        return rows[0] ?? null;
+    },
+
+    /** Finds a live, processed and approved asset for public projection. */
+    async findPublicCandidate(input: {
+        readonly accommodationId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<SelectAccommodationVideoAsset | null> {
+        const rows = await (input.tx ?? getDb())
+            .select()
+            .from(accommodationVideoAssets)
+            .where(
+                and(
+                    eq(accommodationVideoAssets.accommodationId, input.accommodationId),
+                    eq(accommodationVideoAssets.processingState, 'READY'),
+                    eq(accommodationVideoAssets.moderationState, 'APPROVED'),
+                    isNull(accommodationVideoAssets.deletedAt)
+                )
+            )
+            .limit(1);
+        return rows[0] ?? null;
+    },
+
+    /** Lists the ready, live assets still waiting for a review, oldest first. */
+    async listPendingReview(input: {
+        readonly limit: number;
+        readonly offset: number;
+    }): Promise<readonly SelectAccommodationVideoAsset[]> {
+        return getDb()
+            .select()
+            .from(accommodationVideoAssets)
+            .where(
+                and(
+                    eq(accommodationVideoAssets.moderationState, 'PENDING'),
+                    eq(accommodationVideoAssets.processingState, 'READY'),
+                    isNull(accommodationVideoAssets.deletedAt)
+                )
+            )
+            .orderBy(asc(accommodationVideoAssets.createdAt))
+            .limit(input.limit)
+            .offset(input.offset);
+    },
+
+    /**
+     * Records a review decision. Applies only to a live, ready asset: an in-flight delete
+     * wins the race (the row is already hidden) and the decision is a no-op (`null`).
+     */
+    async recordModeration(input: {
+        readonly id: string;
+        readonly accommodationId: string;
+        readonly decision: VideoModerationDecision;
+        readonly reviewerId: string;
+        readonly rejectionReason: string | null;
+        readonly tx?: DrizzleClient;
+    }): Promise<SelectAccommodationVideoAsset | null> {
+        const now = new Date();
+        const rows = await (input.tx ?? getDb())
+            .update(accommodationVideoAssets)
+            .set({
+                moderationState: input.decision,
+                reviewedById: input.reviewerId,
+                reviewedAt: now,
+                rejectionReason: input.decision === 'REJECTED' ? input.rejectionReason : null,
+                updatedAt: now
+            })
+            .where(
+                and(
+                    eq(accommodationVideoAssets.id, input.id),
+                    eq(accommodationVideoAssets.accommodationId, input.accommodationId),
+                    eq(accommodationVideoAssets.processingState, 'READY'),
+                    isNull(accommodationVideoAssets.deletedAt)
+                )
+            )
+            .returning();
+        return rows[0] ?? null;
+    },
+
+    /**
+     * Hides a live asset at once and queues the provider removal. A second call, or a call
+     * on an asset already deleted, is a no-op (`null`): deleted media is never resurrected.
+     */
+    async softDeleteAndQueueCleanup(input: {
+        readonly id: string;
+        readonly accommodationId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<SelectAccommodationVideoAsset | null> {
+        const now = new Date();
+        const rows = await (input.tx ?? getDb())
+            .update(accommodationVideoAssets)
+            .set({ deletedAt: now, providerDeletionPendingAt: now, updatedAt: now })
+            .where(
+                and(
+                    eq(accommodationVideoAssets.id, input.id),
+                    eq(accommodationVideoAssets.accommodationId, input.accommodationId),
+                    isNull(accommodationVideoAssets.deletedAt)
+                )
+            )
+            .returning();
+        return rows[0] ?? null;
+    },
+
+    /**
+     * Lists the rows whose provider removal is not acknowledged yet: queued removals, plus
+     * reservations abandoned before `staleBefore` (a crash between reserve and upload).
+     */
+    async listCleanupBatch(input: {
+        readonly limit: number;
+        readonly staleBefore: Date;
+    }): Promise<readonly SelectAccommodationVideoAsset[]> {
+        return getDb()
+            .select()
+            .from(accommodationVideoAssets)
+            .where(
+                and(
+                    isNull(accommodationVideoAssets.providerDeletedAt),
+                    or(
+                        isNotNull(accommodationVideoAssets.providerDeletionPendingAt),
+                        and(
+                            eq(accommodationVideoAssets.processingState, 'RESERVED'),
+                            isNull(accommodationVideoAssets.deletedAt),
+                            lt(accommodationVideoAssets.createdAt, input.staleBefore)
+                        )
+                    )
+                )
+            )
+            .orderBy(asc(accommodationVideoAssets.updatedAt), asc(accommodationVideoAssets.id))
+            .limit(input.limit);
+    },
+
+    /** Moves attempted removals behind older work without changing queue or settlement state. */
+    async recordCleanupAttempt(input: {
+        readonly id: string;
+        readonly attemptedAt: Date;
+    }): Promise<void> {
+        await getDb()
+            .update(accommodationVideoAssets)
+            .set({ updatedAt: input.attemptedAt })
+            .where(
+                and(
+                    eq(accommodationVideoAssets.id, input.id),
+                    isNull(accommodationVideoAssets.providerDeletedAt),
+                    isNotNull(accommodationVideoAssets.providerDeletionPendingAt),
+                    lt(accommodationVideoAssets.updatedAt, input.attemptedAt)
+                )
+            );
+    },
+
+    /**
+     * Claims abandoned reservations for removal: hides them and marks them pending so the same
+     * cleanup path handles them. It is a compare-and-set on the state: a row that moved to
+     * `READY` (or was deleted) after it was listed is NOT touched, and only the rows this
+     * statement actually claimed are returned, so the caller never destroys an asset a
+     * concurrent upload just completed.
+     *
+     * @returns The ids this call claimed.
+     */
+    async queueStaleReservations(input: {
+        readonly ids: readonly string[];
+        readonly staleBefore: Date;
+        readonly tx?: DrizzleClient;
+    }): Promise<readonly string[]> {
+        if (input.ids.length === 0) return [];
+        const now = new Date();
+        const rows = await (input.tx ?? getDb())
+            .update(accommodationVideoAssets)
+            .set({
+                processingState: 'FAILED',
+                deletedAt: now,
+                providerDeletionPendingAt: now,
+                updatedAt: now
+            })
+            .where(
+                and(
+                    inArray(accommodationVideoAssets.id, [...input.ids]),
+                    eq(accommodationVideoAssets.processingState, 'RESERVED'),
+                    isNull(accommodationVideoAssets.deletedAt),
+                    lt(accommodationVideoAssets.createdAt, input.staleBefore)
+                )
+            )
+            .returning({ id: accommodationVideoAssets.id });
+        return rows.map((row) => row.id);
+    },
+
+    /** Records the provider acknowledgement (an already absent asset counts). */
+    async markProviderDeleted(input: { readonly id: string }): Promise<void> {
+        const now = new Date();
+        await getDb()
+            .update(accommodationVideoAssets)
+            .set({ providerDeletedAt: now, updatedAt: now })
+            .where(
+                and(
+                    eq(accommodationVideoAssets.id, input.id),
+                    isNull(accommodationVideoAssets.providerDeletedAt)
+                )
+            );
+    }
+};

@@ -65,6 +65,7 @@ import {
     parsePublicDimensionRatings,
     parsePublicReviewSectionStates
 } from '../venue/review-dimensions-view';
+import { readHostedVideo } from './hosted-video';
 
 // Re-export types from canonical source for backward compatibility
 export type {
@@ -1070,7 +1071,9 @@ export function toAccommodationDetailPageProps({
                 // Preserve caption/description alongside gallery URLs so
                 // photo page and lightbox views can surface them (GAP-078-136).
                 galleryItems,
-                videos
+                videos,
+                // HOS-2033: own MP4, already gated by the API (approved + owner entitled).
+                hostedVideo: readHostedVideo(item.hostedVideo)
             };
         })(),
         // HOS-554: no `location` field here. The public payload's `location` is

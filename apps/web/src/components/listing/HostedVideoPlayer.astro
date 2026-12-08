@@ -1,0 +1,69 @@
+---
+/**
+ * @file HostedVideoPlayer.astro
+ * @description The owner's own MP4 on the accommodation detail page (HOS-2033).
+ *
+ * Poster first: `preload="none"` means the browser fetches NO video bytes until the visitor
+ * presses play, and there is no `autoplay`, so audio never starts on its own. Native
+ * controls keep it keyboard and screen reader operable, `playsinline` keeps it inline on
+ * phones. The API only sends `hostedVideo` for an approved, ready asset whose owner still
+ * holds the upload entitlement; this component renders nothing without it.
+ *
+ * Session-blind: it reads only the cacheable page payload.
+ */
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+	readonly video?: {
+		readonly width: number;
+		readonly height: number;
+		readonly playbackUrl: string;
+		readonly posterUrl: string;
+	};
+	readonly locale: SupportedLocale;
+}
+
+const { video, locale } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+{video && (
+	<section class="hosted-video" aria-labelledby="hosted-video-title" data-testid="hosted-video">
+		<h2 id="hosted-video-title" class="hosted-video__title">
+			{t('accommodations.detail.videos.hostedTitle', 'Video del alojamiento')}
+		</h2>
+		<!-- No captions track: the owner's clip has none; the visitor controls playback and sound. -->
+		<video
+			class="hosted-video__player"
+			controls
+			playsinline
+			preload="none"
+			poster={video.posterUrl}
+			width={video.width}
+			height={video.height}
+			aria-label={t('accommodations.detail.videos.hostedPlay', 'Reproducir el video del alojamiento')}
+		>
+			<source src={video.playbackUrl} type="video/mp4" />
+		</video>
+	</section>
+)}
+
+<style>
+	.hosted-video {
+		margin-block-start: var(--space-8, 2rem);
+	}
+	.hosted-video__title {
+		margin: 0 0 var(--space-3, 0.75rem);
+		font: var(--app-card-title, inherit);
+	}
+	.hosted-video__player {
+		display: block;
+		inline-size: 100%;
+		max-inline-size: 48rem;
+		block-size: auto;
+		aspect-ratio: 16 / 9;
+		border-radius: var(--radius-md, 0.5rem);
+		background: #000;
+	}
+</style>

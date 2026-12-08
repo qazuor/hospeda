@@ -15,6 +15,7 @@ import { FeatureAdminSchema, FeatureProtectedSchema } from '../feature/feature.a
 import { UserAdminSchema, UserProtectedSchema } from '../user/user.access.schema.js';
 import { AccommodationLocationReadSchema } from './accommodation.location.schema.js';
 import { AccommodationReadSlugSchema, AccommodationSchema } from './accommodation.schema.js';
+import { AccommodationHostedVideoPublicSchema } from './accommodation-video-asset.schema.js';
 import { AccommodationPriceReadSchema } from './subtypes/accommodation.price.schema.js';
 
 // ============================================================================
@@ -453,7 +454,13 @@ export const AccommodationPublicSchema = AccommodationSchema.pick({
      * tells the web whether to render the WhatsApp block / upsell at all.
      * Resolved per-accommodation at the API route layer, not stored as a column.
      */
-    hasWhatsapp: z.boolean().optional()
+    hasWhatsapp: z.boolean().optional(),
+    /**
+     * HOS-2033: the own MP4 of the listing. Present only when the asset is READY and
+     * APPROVED, not deleted, and the OWNER holds the upload entitlement (owner-derived,
+     * never viewer-derived: the payload is shared-cached). Detail routes only.
+     */
+    hostedVideo: AccommodationHostedVideoPublicSchema.optional()
 });
 
 export type AccommodationPublic = z.infer<typeof AccommodationPublicSchema>;
@@ -479,7 +486,8 @@ export type AccommodationPublic = z.infer<typeof AccommodationPublicSchema>;
  */
 export const AccommodationPublicCardSchema = AccommodationPublicSchema.omit({
     richDescription: true,
-    richDescriptionI18n: true
+    richDescriptionI18n: true,
+    hostedVideo: true
 });
 
 export type AccommodationPublicCard = z.infer<typeof AccommodationPublicCardSchema>;

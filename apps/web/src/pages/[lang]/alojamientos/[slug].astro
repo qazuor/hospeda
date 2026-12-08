@@ -25,6 +25,7 @@ import { buildAccommodationLocation } from '@/lib/listing-location/build-locatio
 import QuickFacts from '@/components/accommodation/QuickFacts.astro';
 import MobileBookingSummary from '@/components/accommodation/MobileBookingSummary.astro';
 import Description from '@/components/accommodation/Description.astro';
+import HostedVideoPlayer from '@/components/listing/HostedVideoPlayer.astro';
 import ListingVideoSection from '@/components/listing/ListingVideoSection.astro';
 import ListingContactBlock from '@/components/listing/contact/ListingContactBlock.astro';
 import { renderContent as renderRich } from '@/lib/render-content';
@@ -666,6 +667,8 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                  photo mosaic above — mixing videos into ImageGallery/`/fotos` is
                  exactly where they went unnoticed before this ticket. Renders
                  nothing when there are no APPROVED, provider-recognized videos. -->
+            <!-- Own MP4 (HOS-2033): poster first, no autoplay, bytes only after play. -->
+            <HostedVideoPlayer video={accommodation.media.hostedVideo} locale={locale} />
             <ListingVideoSection videos={accommodation.media.videos} locale={locale} scope="accommodation" />
         </ListingDetailSlot>
         <!-- Outside every slot on purpose: a sticky element sticks inside its

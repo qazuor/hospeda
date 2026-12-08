@@ -746,6 +746,17 @@ export interface AccommodationDetailData {
             readonly caption?: string;
             readonly description?: string;
         }[];
+        /**
+         * HOS-2033: the owner's own MP4. Present only when approved, ready and the owner
+         * still holds the upload entitlement (decided by the API, never by the viewer).
+         */
+        readonly hostedVideo?: {
+            readonly durationSeconds: number;
+            readonly width: number;
+            readonly height: number;
+            readonly playbackUrl: string;
+            readonly posterUrl: string;
+        };
     };
     /**
      * SPEC-097 — Privacy-aware obfuscated coordinates for accommodation maps.
