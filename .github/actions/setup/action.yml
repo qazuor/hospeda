@@ -21,7 +21,15 @@ runs:
       uses: actions/cache@v4
       with:
         path: ${{ steps.pnpm-store.outputs.path }}
-        key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+        # The root path on purpose, never `**/pnpm-lock.yaml` (HOS-2802, T-1.6).
+        # The runner evaluates `with:` inputs again in the post step, after the
+        # install, and a `**` glob then walks the whole node_modules tree: ~10 s
+        # per job to learn what the main step already stored. Excluding it with
+        # `!**/node_modules/**` does not help (measured: the walk still happens).
+        # The repo has one lockfile, so the hash, and the existing cache, are the
+        # same. Evidence: .specs/HOS-2799-ci-fast-healthy-test-suite/docs/
+        # phase-1-ci-quick-wins.md, "T-1.6 decision".
+        key: ${{ runner.os }}-pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
         restore-keys: |
           ${{ runner.os }}-pnpm-store-
 
