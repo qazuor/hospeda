@@ -24,6 +24,8 @@ import { RESTRICTION_CATALOG } from '../../../../src/mcp/tools/restrictions/rest
 import { runTool } from '../../../../src/mcp/tools/run-tool';
 import { injectClock } from '../../../../src/utils/clock';
 import { env, validateApiEnv } from '../../../../src/utils/env';
+import { buildWhatsAppToolContext } from '../../../../src/whatsapp/agent/channel-context';
+import { buildAgentTools } from '../../../../src/whatsapp/agent/tool-adapter';
 
 const subscriptionBlock = vi.hoisted(() => vi.fn());
 vi.mock('../../../../src/mcp/tools/plan/my-plan-block', () => ({
@@ -233,6 +235,24 @@ describe('explain_restriction', () => {
         expect(result.action).toBeUndefined();
         expect(result.note).toBe(EXPLAIN_RESTRICTION_VERTICAL_NOTE);
         expect(result.reason).toBe(RESTRICTION_CATALOG.delete_listing.reason);
+    });
+
+    it('should hand the WhatsApp model the section link through the agent adapter (AC-12)', async () => {
+        const [tool] = buildAgentTools({
+            actor: actorFor(),
+            context: buildWhatsAppToolContext({ locale: 'es' }),
+            definitions: [explainRestrictionTool],
+            reply: { toE164: '+5493442123456', inboundId: 'in-1' }
+        });
+
+        const { output } = await tool!.execute({
+            input: { restrictionId: 'rename_listing', vertical: 'venue', listingId: VEN_ID }
+        });
+
+        expect(output).toMatchObject({
+            decidedByHospeda: true,
+            action: { url: `${site()}/es/mi-cuenta/comercio/venue/${VEN_ID}/editar/datos/` }
+        });
     });
 
     it('should reject an id outside the catalog as data, without throwing (AC-10)', async () => {
