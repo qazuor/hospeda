@@ -28,6 +28,27 @@ describe('recipient allowlist matcher', () => {
         expect(allowed('other@gmail.com', 'qa@gmail.com')).toBe(false);
     });
 
+    it('lets an address entry also accept its plus aliases', () => {
+        // Arrange / Act / Assert
+        expect(allowed('qa+c1@gmail.com', 'qa@gmail.com')).toBe(true);
+        expect(allowed('QA+Smoke-2026@Gmail.com', 'qa@gmail.com')).toBe(true);
+        expect(allowed('qa+@gmail.com', 'qa@gmail.com')).toBe(true);
+    });
+
+    it('does not widen a plus alias beyond its own base address', () => {
+        expect(allowed('qab+x@gmail.com', 'qa@gmail.com')).toBe(false);
+        expect(allowed('q+a@gmail.com', 'qa@gmail.com')).toBe(false);
+        expect(allowed('qa+x@other.com', 'qa@gmail.com')).toBe(false);
+        expect(allowed('qa+x@gmail.com.evil.com', 'qa@gmail.com')).toBe(false);
+        expect(allowed('+qa@gmail.com', 'qa@gmail.com')).toBe(false);
+    });
+
+    it('keeps an entry that itself carries a plus tag exact', () => {
+        expect(allowed('qa+c1@gmail.com', 'qa+c1@gmail.com')).toBe(true);
+        expect(allowed('qa+c2@gmail.com', 'qa+c1@gmail.com')).toBe(false);
+        expect(allowed('qa@gmail.com', 'qa+c1@gmail.com')).toBe(false);
+    });
+
     it('matches a domain with and without the leading @', () => {
         expect(allowed('a@hospeda.com.ar', '@hospeda.com.ar')).toBe(true);
         expect(allowed('a@hospeda.com.ar', 'hospeda.com.ar')).toBe(true);
