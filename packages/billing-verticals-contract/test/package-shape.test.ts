@@ -1,3 +1,4 @@
+// turbo-inputs: package-internal (every derived root below stays inside this package)
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vitest';

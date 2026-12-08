@@ -1,3 +1,4 @@
+// turbo-inputs: package-internal (every derived root below stays inside this package)
 /**
  * @file listing-page-out-of-range.guard.test.ts
  * @description HOS-1981: a `/page/N/` beyond the last page must answer 404, never

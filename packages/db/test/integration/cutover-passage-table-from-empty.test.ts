@@ -1,3 +1,4 @@
+// turbo-inputs: package-internal (every derived root below stays inside this package)
 // TEST:V6:23 — the cutover passage table belongs to the migration SQL, outside
 // the Drizzle schema, and stays absent from the schema drift model.
 import { execFileSync } from 'node:child_process';

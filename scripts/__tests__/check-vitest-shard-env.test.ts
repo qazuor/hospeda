@@ -254,6 +254,40 @@ describe('checkTurboEnv (predicate c)', () => {
             2
         );
     });
+
+    it('accepts a per-package override that repeats both variables', () => {
+        const withOverride = { tasks: { ...full.tasks, 'hospeda-api#test:integration': task } };
+        expect(checkTurboEnv({ file: 'turbo.json', source: JSON.stringify(withOverride) })).toEqual(
+            []
+        );
+    });
+
+    it('fails a per-package override that dropped the variables (it replaces the generic task)', () => {
+        const mutated = {
+            tasks: { ...full.tasks, 'hospeda-api#test:integration': { env: ['VITEST_ARGS'] } }
+        };
+        const result = checkTurboEnv({ file: 'turbo.json', source: JSON.stringify(mutated) });
+        expect(result).toHaveLength(1);
+        expect(result[0]?.detail).toContain('hospeda-api#test:integration');
+        expect(result[0]?.detail).toContain('VITEST_SHARD');
+    });
+
+    it('fails a per-package test:coverage override that dropped the variables', () => {
+        const mutated = {
+            tasks: { ...full.tasks, 'hospeda-api#test:coverage': { env: ['VITEST_SHARD'] } }
+        };
+        const result = checkTurboEnv({ file: 'turbo.json', source: JSON.stringify(mutated) });
+        expect(result).toHaveLength(1);
+        expect(result[0]?.detail).toContain('hospeda-api#test:coverage');
+        expect(result[0]?.detail).toContain('VITEST_ARGS');
+    });
+
+    it('ignores a per-package override of a task that is not a test task', () => {
+        const withBuild = { tasks: { ...full.tasks, 'admin#build': { outputs: ['x'] } } };
+        expect(checkTurboEnv({ file: 'turbo.json', source: JSON.stringify(withBuild) })).toEqual(
+            []
+        );
+    });
 });
 
 /** Builds a throwaway git tree with the given files. */

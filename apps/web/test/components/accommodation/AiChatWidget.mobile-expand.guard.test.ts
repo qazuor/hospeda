@@ -1,3 +1,4 @@
+// turbo-inputs: package-internal (every derived root below stays inside this package)
 /**
  * @file AiChatWidget.mobile-expand.guard.test.ts
  * @description Structural guard for the H-139 / HOS-552 mobile-hide rule on
