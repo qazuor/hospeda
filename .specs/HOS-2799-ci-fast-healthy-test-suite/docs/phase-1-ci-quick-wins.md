@@ -773,6 +773,47 @@ every serial hop of the critical path (build, tests, `ci-pass`).
 - A regression test pins the literal path and the single lockfile:
   `scripts/__tests__/ci-setup-cache-key.test.ts`.
 
+### T-1.7 real runs and follow-up (PR D)
+
+**Real runs after PR C.** These are the first 3 runs on the split: PR C's own run 47974138679, staging push
+47979318291 and PR run 47991083997.
+
+| Job | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| `Guards (1/2)` | 326 s | 331 s | 331 s |
+| `Guards (2/2)` | 334 s | 323 s | 263 s |
+
+The simulation was about 35 s low per job. Together the two jobs need about 650 s, so no cut puts both
+under 300 s.
+
+**What PR D changes.**
+
+- **`check-bare-cloudinary-img.sh`.** The GitHub runners have no `rg`, so CI ran the fallback. That
+  fallback squashed every file with `tr` and piped it to `grep -E`: two processes per file over
+  about 3200 files, 45 s in run 47979318291. It is now one `find -print0 | xargs perl -0777` pass.
+  - It reads each file whole, so the pattern still spans lines.
+  - It takes 0.04 s over the real tree and gives the same verdict.
+  - The ripgrep path, which only local machines take, put its extension glob last. A later
+    ripgrep glob overrides an earlier one, so test files came back in. The glob now comes first.
+  - `scripts/__tests__/check-bare-cloudinary-img.test.ts` runs both paths over fixture trees. It
+    fails if the fallback stops matching (verified by mutation).
+- **Cut.** `check:system-actor-factory`, `check:reconciliation-mark-discipline`,
+  `check:held-payment-readers`, `check:succession-predecessor` and `check:succession-first-charge`
+  (about 28 s) move from the end of `guards-1` to the start of `guards-2`. The cut stays
+  contiguous. The new boundary is between `check:vertical-context` and
+  `check:system-actor-factory`.
+- **Expected.** About 303 s and 306 s. This uses run 47979318291's step times minus the 45 s.
+
+**Tried and dropped.** In `check:business-line-decisions`, sharing parsed source files across its
+per-package programs cut it from 96 s to 69 s on an older tree, with identical output. On the current
+`staging` tree it exhausts the default Node heap. Caching only `.d.ts` files gave no gain. The
+unchanged guard already peaks at about 4 GB RSS locally, so it is an OOM risk as the repo grows.
+That is filed as a follow-up and is not part of this PR.
+
+**AC-F1-7.** The owner decided on 2026-12-08 to move the ≤ 300 s clause to F7 (HOS-2808). The two-job
+and `ci-pass` parts are met here. F7 takes the guards out of vitest, which removes the heaviest step
+of `guards-2` (`pnpm test:scripts`, about 130 s).
+
 ## Deletion ledger
 
 F1 deletes no tests.
