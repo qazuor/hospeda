@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const { useMap } = vi.hoisted(() => ({ useMap: vi.fn() }));
 
@@ -90,14 +90,14 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ListingMap } from '../../../src/components/maps/ListingMap.client';
 import { FitListingBounds } from '../../../src/components/maps/map-controls.client';
 
-// Pre-warm the lazy inner chunk (React.lazy, SPEC-269) so it resolves within the
-// default findBy timeout even on a cold module graph when this file runs alone.
-// The explicit 30s hookTimeout (default is 10s) prevents this beforeAll from
-// timing out on saturated CI runners where the dynamic import alone can take
-// >10s (observed collect/environment times of 140s+).
-beforeAll(async () => {
-    await import('../../../src/components/maps/ListingMapInner.client');
-}, 30_000);
+// The inner chunk is React.lazy (SPEC-269). Importing it statically loads and
+// transforms it while vitest COLLECTS this file, where no hook timeout applies,
+// so the lazy import() inside the component resolves from the module cache.
+// A beforeAll that awaited the dynamic import instead was the HOS-2803 flake:
+// on a saturated CI runner the cold transform exceeded the 10s hookTimeout and
+// failed the whole file even though every test in it passed. Raising the
+// timeout only moved the line; this removes the timed step.
+import '../../../src/components/maps/ListingMapInner.client';
 
 const i18n = {
     attribution: '© OSM',

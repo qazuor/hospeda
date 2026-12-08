@@ -15,7 +15,7 @@
  * throwing in jsdom.
  */
 
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 // jsdom has no ResizeObserver; AccommodationCardPopup's useLayoutEffect
 // creates one to re-measure the card on container resize (HOS-95).
@@ -154,11 +154,14 @@ vi.mock('@/store/toast-store', () => ({ addToast: vi.fn() }));
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ListingMap } from '../../../src/components/maps/ListingMap.client';
 
-// Pre-warm the lazy inner chunk (React.lazy, SPEC-269) so it resolves within the
-// default findBy timeout even on a cold module graph when this file runs alone.
-beforeAll(async () => {
-    await import('../../../src/components/maps/ListingMapInner.client');
-});
+// The inner chunk is React.lazy (SPEC-269). Importing it statically loads and
+// transforms it while vitest COLLECTS this file, where no hook timeout applies,
+// so the lazy import() inside the component resolves from the module cache.
+// A beforeAll that awaited the dynamic import instead was the HOS-2803 flake:
+// on a saturated CI runner the cold transform exceeded the 10s hookTimeout and
+// failed the whole file even though every test in it passed. Raising the
+// timeout only moved the line; this removes the timed step.
+import '../../../src/components/maps/ListingMapInner.client';
 
 const i18n = {
     attribution: '© OSM',
