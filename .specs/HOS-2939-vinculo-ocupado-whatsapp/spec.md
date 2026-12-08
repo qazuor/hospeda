@@ -157,7 +157,7 @@ owner en la revisión del PR):
   otra cuenta de Hospeda, así que no pude vincularlo. Si creés que es un error
   (por ejemplo, es un número que usabas antes), podés pedir que lo revise
   alguien del equipo. No te voy a poder decir a qué cuenta está vinculado.» con
-  un botón **«Pedir revisión»** (7 caracteres más, bajo el límite de 20 de Meta).
+  un botón **«Pedir revisión»** (14 caracteres, bajo el límite de 20 de Meta).
 - **Conflicto de cuenta** (`linkUserConflict`): el texto actual, sin cambios de
   fondo: «Tu cuenta ya tiene un número vinculado. Si querés cambiarlo,
   desvinculá primero desde tu panel de Hospeda.»
