@@ -342,7 +342,7 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 | Packages / service-core leg medians | | |
 | Unit shard on full miss (slowest) | | |
 | Integration legs on push with identical tree | | |
-| Guards wall | 517 s, one job (median of 6 green `staging` runs, 2026-12-07/08) | Two jobs, simulated from the same 6 runs: 292 s and 290 s (medians). Real after-values pending, see "T-1.7 implementation (PR C)" |
+| Guards wall | 517 s, one job (median of 6 green `staging` runs, 2026-12-07 16:09 to 2026-12-08 02:05 UTC) | Two jobs, simulated from the same 6 runs: 292 s and 290 s (medians). Real after-values pending, see "T-1.7 implementation (PR C)" |
 | Setup / post step medians | Setup composite 39 s, its post 10 s (114 jobs, 6 runs); cache post 10.6 s | Post ~0.3 s and the ~1.5 s pre-install key gone, about 11 s per job, expected. Real after-values pending, see "T-1.6 decision" |
 | T-1.3 external-input audit list | | See "T-1.3 and T-1.4 implementation (PR B)" below and `scripts/guards/turbo-test-inputs.json` |
 | Unit `test` tasks invalidated by a web-only change (dry-run, of 35) | 1 | 11 |
@@ -645,7 +645,7 @@ The balance comes from a contiguous cut instead, and the jobs are named by posit
 still visible: the second job holds the i18n, env and drift checks, `test:scripts` and the bun
 suites.
 
-**Measured basis.** Six green `staging` runs, 2026-12-07/08 (run ids 47853307700, 47886698388,
+**Measured basis.** Six green `staging` runs, between 2026-12-07 16:09 and 2026-12-08 02:05 UTC (run ids 47853307700, 47886698388,
 47939593650, 47957143982, 47964900771, 47966483007). Per-step durations come from the job logs
 (`gh run view -R qazuor/hospeda --job <id> --log`), as the time between one `##[group]Run ...` line
 and the next, because the jobs API rounds a step to whole seconds (a 0.6 s guard reads 0 or 1). The
@@ -687,14 +687,19 @@ of `guards-1`'s work (68.9 s); it is the first candidate if a second round of ba
 1. a command chained by `pnpm check:guards` is run by neither job (it compares the script body each
    step resolves to, so `bash scripts/...` and `pnpm env:check:registry` count for their `check:*`
    twins);
-2. the same command runs in both jobs, except the declared preparation
-   (`bash scripts/resolve-ci-baseline.sh`);
-3. `ci-pass` does not list both jobs in `needs`, does not require each `needs.<job>.result` to be
-   `success`, or still needs the retired `guards`;
+2. a command runs twice, in both jobs or twice inside one, except the declared preparation
+   (`bash scripts/resolve-ci-baseline.sh`); the key includes `working-directory`, so the two
+   `bun test` steps are not a duplicate;
+3. `ci-pass` does not list both jobs in `needs`, still needs the retired `guards`, or its
+   `Aggregate result` script, **executed** with fake results, exits 0 when either Guards job is
+   `failure`, `cancelled` or `skipped`, or non-zero when everything succeeded;
 4. a job name does not start with `Guards`, so `ci-timings --jobs Guards` and `hops ci` stay
    readable.
 
-Each rule is also proved by an in-test mutation. The helper `scripts/__tests__/helpers/ci-guards-jobs.ts`
+Rules 1 and 2 read `run:` block scalars (`run: |`) as well as one-line commands, so a guard
+written either way counts. No YAML parser is available to `scripts/` (`yaml` belongs to
+`packages/help` only), so the parsing is text based. Each rule is also proved by an in-test mutation.
+An order assertion across the two jobs means nothing, because they run in parallel. The helper `scripts/__tests__/helpers/ci-guards-jobs.ts`
 hands the two jobs, concatenated in file order, to the 45 older wiring tests that used to read
 `guards`; none of their assertions was weakened (a step may now be in either job).
 
@@ -706,8 +711,9 @@ regex, so `--jobs Guards` selects both and the timeout lookup resolves `Guards (
 
 **Mutations** (on the real `ci.yml`, restored by edit): replacing the `check:succession-retention`
 run by an `echo` fails rule 1; adding `pnpm check:commercial-values` to `guards-2` fails rule 2;
-removing `guards-2` from the `ci-pass` needs fails rule 3. Rule 3's result check and rule 4 are
-mutated in-test.
+removing `guards-2` from the `ci-pass` needs fails rule 3; turning the `||` before the guards-2
+check into `&&`, and appending `|| true` to it, fail the executed aggregation (6 and 1 violations).
+Rule 4, block scalars and in-job duplicates are mutated in-test.
 
 ### T-1.6 decision
 
