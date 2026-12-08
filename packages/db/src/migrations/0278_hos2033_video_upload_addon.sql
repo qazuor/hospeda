@@ -10,3 +10,5 @@ INSERT INTO "addon_version" ("id", "addon_id", "validity", "validity_days", "sco
 --> statement-breakpoint
 INSERT INTO "addon_version_entitlement" ("id", "addon_version_id", "key") VALUES
 	('d051c746-1e77-552c-9a5e-ec9f016371be', '683aae97-1b96-5d38-beb8-c4e39591a662', 'can_upload_accommodation_video');
+
+-- AC-F1-5 throwaway: comment-only change, never merged.
