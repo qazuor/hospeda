@@ -1,0 +1,208 @@
+/**
+ * @file explain-restriction.ts
+ * @description Tool `explain_restriction` (HOS-2922, spec §6.3): when the
+ * assistant cannot do what the owner asked, it asks this tool WHY and WHERE.
+ * The answer carries the three things the owner asked for (2026-12-07): whether
+ * Hospeda decided it on purpose, the approved reason, and a link to the exact
+ * panel section, never the account home.
+ *
+ * - **The catalog decides.** `restrictionId` is a closed enum of the catalog's
+ *   ids, so the model cannot ask for one that does not exist (AC-10), and the
+ *   reason is the approved text, not the model's own words.
+ * - **The link is built here**, from a destination and the configured site URL
+ *   (`buildPortalUrl`), never by the model (G-3).
+ * - **No id is confirmed.** A `listingId` is used only when it is one of the
+ *   caller's own listings (the ones `list_my_listings` returns); a foreign or
+ *   missing one falls back to the listing list (AC-7, HOS-2335 AC-C4).
+ * - **Read only**, `READ_OWN`, with no resource of its own, like `get_help`.
+ */
+
+import {
+    buildPortalUrl,
+    describePortalDestination,
+    type PortalListingVertical
+} from '@repo/portal-routes';
+import { PermissionEnum } from '@repo/schemas';
+import type { Actor } from '@repo/service-core';
+import { z } from 'zod';
+import { getClock } from '../../../utils/clock';
+import { env } from '../../../utils/env';
+import { apiLogger } from '../../../utils/logger';
+import { readMyListings } from '../listing/list-my-listings';
+import { LISTING_TOOL_VERTICALS, ListingToolVerticalSchema } from '../listing/listing-services';
+import { readSubscriptionBlock } from '../plan/my-plan-block';
+import {
+    defineTool,
+    type ToolAction,
+    type ToolContext,
+    type ToolHandlerResult
+} from '../tool-definition';
+import { resolveRestrictionDestination } from './resolve-restriction';
+import {
+    isDecidedByHospeda,
+    RESTRICTION_CATALOG,
+    RESTRICTION_IDS,
+    type RestrictionId,
+    type RestrictionKind
+} from './restriction-catalog';
+
+/** Input schema of `explain_restriction`. One flat object. */
+export const ExplainRestrictionInputSchema = z
+    .object({
+        restrictionId: z
+            .enum(RESTRICTION_IDS)
+            .describe('The restriction to explain; see the tool description.'),
+        vertical: ListingToolVerticalSchema.optional().describe(
+            'The vertical of the listing the user is talking about (accommodation, venue or experience), from list_my_listings. Omit it when unknown.'
+        ),
+        listingId: z
+            .uuid()
+            .optional()
+            .describe(
+                'The id of the listing the user is talking about, from list_my_listings. Omit it when unknown.'
+            )
+    })
+    .strict();
+
+/** Result of `explain_restriction`. */
+export interface ExplainRestrictionResult {
+    /** The restriction explained. */
+    readonly restrictionId: RestrictionId;
+    /** How it came to be. */
+    readonly kind: RestrictionKind;
+    /** `true` when Hospeda decided it on purpose; `false` when the capability is just not available yet. */
+    readonly decidedByHospeda: boolean;
+    /** The approved Spanish reason. */
+    readonly reason: string;
+    /** The panel page where the owner does it. Absent when `note` asks for the vertical first. */
+    readonly action?: ToolAction;
+    /** What to do next, when there is no `action` yet. */
+    readonly note?: string;
+}
+
+/** What the model is told when the link depends on a vertical it did not send. */
+export const EXPLAIN_RESTRICTION_VERTICAL_NOTE =
+    'The link depends on the kind of listing. Ask the user which listing they mean (accommodation, venue or experience), then call explain_restriction again with its vertical and listingId from list_my_listings. Meanwhile give the reason.';
+
+/** The caller's own listings, `undefined` when they cannot be read (never throws). */
+async function readOwnListings({ actor }: { readonly actor: Actor }) {
+    try {
+        const mine = await readMyListings({ actor });
+        return mine.error ? undefined : mine.data.listings;
+    } catch (error) {
+        apiLogger.warn(
+            { error: error instanceof Error ? error.message : String(error) },
+            'explain_restriction could not read the owner listings; falling back to list links'
+        );
+        return undefined;
+    }
+}
+
+/**
+ * Whether the owner has a subscription in the vertical (any vertical when it is
+ * unknown). Without the permission to read it, or when it cannot be read, the
+ * answer is `true`: the subscription page is a safe place to send them.
+ */
+async function readHasSubscription({
+    actor,
+    vertical,
+    context
+}: {
+    readonly actor: Actor;
+    readonly vertical?: PortalListingVertical;
+    readonly context: ToolContext;
+}): Promise<boolean> {
+    const canReadPlan = actor.permissions.includes(PermissionEnum.BILLING_VIEW_OWN);
+    if (!canReadPlan) {
+        return true;
+    }
+    const block = await readSubscriptionBlock({
+        userId: actor.id,
+        locale: context.locale,
+        now: getClock().clock.now(),
+        verticals: vertical === undefined ? LISTING_TOOL_VERTICALS : [vertical],
+        tool: 'explain_restriction'
+    });
+    if (block.unavailable) {
+        return true;
+    }
+    return Object.keys(block.subscription ?? {}).length > 0;
+}
+
+/**
+ * `explain_restriction`: read-only, available to an unverified email like the
+ * other owner reads (`READ_OWN`).
+ */
+export const explainRestrictionTool = defineTool({
+    name: 'explain_restriction',
+    title: 'Explicar por qué algo no se hace por chat',
+    description:
+        'Explains why the assistant cannot do something from the chat and links the exact panel section where the owner does it. Call it whenever the user asks for something you cannot do, instead of answering only "no puedo". Pick the closest id: rename_listing (change the name of a listing), change_photos (upload or change photos), payments_and_plan (pay, change plan or cancel), edit_calendar (edit the calendar or opening hours), reply_review (answer a review), edit_promotion (create or edit a promotion), change_location (change address or location), delete_listing (delete or archive a listing), edit_translations (change translations), account_security (change account email or password), read_promotions (see active promotions), edit_listing_price (change the price of an accommodation or experience). Send "vertical" and "listingId" (from list_my_listings) when the user means a particular listing, so the link opens that listing. Answers with "decidedByHospeda", the approved "reason" and the "action" link. When decidedByHospeda is true, say it is a deliberate Hospeda decision; when false, say it cannot be done from the chat yet. Always give the reason and the link, in Spanish. If no id fits, use get_help.',
+    inputSchema: ExplainRestrictionInputSchema,
+    isWrite: false,
+    // A refused owner must still be able to read why (like get_help).
+    aiAccessExempt: true,
+    emailUnverifiedOperation: 'READ_OWN',
+    handler: async ({
+        actor,
+        input,
+        context
+    }): Promise<ToolHandlerResult<ExplainRestrictionResult>> => {
+        const entry = RESTRICTION_CATALOG[input.restrictionId];
+        const base = {
+            restrictionId: entry.id,
+            kind: entry.kind,
+            decidedByHospeda: isDecidedByHospeda({ kind: entry.kind }),
+            reason: entry.reason
+        } as const;
+
+        const listings = await readOwnListings({ actor });
+        const owned =
+            input.listingId === undefined
+                ? undefined
+                : listings?.find((listing) => listing.id === input.listingId);
+        const verticals = [...new Set((listings ?? []).map((listing) => listing.vertical))];
+        const vertical =
+            owned?.vertical ??
+            input.vertical ??
+            (verticals.length === 1 ? verticals[0] : undefined);
+
+        const needsPlans =
+            entry.destination.scope === 'all' && entry.destination.target.kind === 'subscription';
+        const hasSubscription = needsPlans
+            ? await readHasSubscription({ actor, vertical, context })
+            : false;
+
+        const resolved = resolveRestrictionDestination({
+            entry,
+            vertical,
+            listingId: owned?.id,
+            hasSubscription
+        });
+        if (!resolved.ok) {
+            return { data: { ...base, note: EXPLAIN_RESTRICTION_VERTICAL_NOTE } };
+        }
+        try {
+            const url = buildPortalUrl({
+                destination: resolved.destination,
+                locale: context.locale,
+                siteUrl: env.HOSPEDA_SITE_URL
+            });
+            return {
+                data: {
+                    ...base,
+                    action: {
+                        url,
+                        label: describePortalDestination({ destination: resolved.destination })
+                    }
+                }
+            };
+        } catch (error) {
+            apiLogger.warn(
+                { error: error instanceof Error ? error.message : String(error) },
+                'explain_restriction could not build the panel link'
+            );
+            return { data: base };
+        }
+    }
+});
