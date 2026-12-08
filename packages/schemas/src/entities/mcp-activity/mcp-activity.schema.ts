@@ -78,6 +78,7 @@ export const MCP_TOOL_NAMES = [
     'list_reviews',
     'get_help',
     'explain_restriction',
+    'get_plan_prices',
     'list_inquiries',
     'get_inquiry',
     'reply_inquiry',

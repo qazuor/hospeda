@@ -572,6 +572,8 @@ const NO_RESOURCE_INPUT_TOOLS: Readonly<Record<string, string>> = {
     list_amenities_and_features: 'reads the public catalog; the vertical is its only input',
     get_help:
         "answers from the static help catalog; its topicId names a catalog entry, and the editor links it builds come only from the caller's own listings",
+    get_plan_prices:
+        'reads the public plan catalog, the same data as the pricing page; the vertical is its only input (HOS-2909)',
     get_listing_creation_guide:
         "reads the public catalog and the caller's own drafts; the vertical is its only input",
     create_listing:
