@@ -188,7 +188,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #4992, #4993, #4994, #5002, #4991
+    // origin: #4992, #4993, #4994, #5002, #4991, #5012
     {
         id: '2026-12-07-whatsapp-assistant-smarter',
         publishedAt: 'on-promotion',
@@ -200,9 +200,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'O assistente do WhatsApp entende mais e responde melhor'
         },
         body: {
-            es: 'Ahora podés preguntarle cuántas consultas de WhatsApp te quedan y cuándo termina la prueba gratis, y te dice el número y la fecha reales, sin cobros inventados. Entiende su propio aviso de «40 de 50», te deja cambiar los horarios por WhatsApp con una vista previa para confirmar, y si tenés más de una ficha te pregunta cuál. Sabe si tocaste Enviar o Cancelar, y si contestás «sí» te avisa que toques Enviar.\n\nTe aclara que es un asistente de IA, y podés mandar el código de vinculación dentro de una frase.',
-            en: 'You can now ask how many WhatsApp queries you have left and when the free trial ends, and it gives you the real number and date, with no invented charges. It understands its own "40 of 50" notice, lets you change opening hours by WhatsApp with a preview to confirm, and asks which listing when you have more than one. It knows whether you tapped Enviar or Cancelar, and if you reply "yes" it tells you to tap Enviar.\n\nIt states plainly that it is an AI assistant, and you can send the link code inside a sentence.',
-            pt: 'Agora você pode perguntar quantas consultas de WhatsApp ainda tem e quando termina o teste grátis, e ele diz o número e a data reais, sem cobranças inventadas. Ele entende o próprio aviso de «40 de 50», deixa você mudar os horários pelo WhatsApp com uma prévia para confirmar, e se você tem mais de uma ficha pergunta qual. Ele sabe se você tocou em Enviar ou Cancelar, e se você responder que sim por texto, avisa para tocar em Enviar.\n\nEle deixa claro que é um assistente de IA, e você pode enviar o código de vinculação dentro de uma frase.'
+            es: 'Ahora podés preguntarle cuántas consultas de WhatsApp te quedan y cuándo termina la prueba gratis, y te dice el número y la fecha reales, sin cobros inventados, y al final te deja el enlace al panel «Asistentes de IA» de Mi cuenta. Entiende su propio aviso de «40 de 50», te deja cambiar los horarios por WhatsApp con una vista previa para confirmar, y si tenés más de una ficha te pregunta cuál. Sabe si tocaste Enviar o Cancelar, y si contestás «sí» te avisa que toques Enviar.\n\nTe aclara que es un asistente de IA, y podés mandar el código de vinculación dentro de una frase.',
+            en: 'You can now ask how many WhatsApp queries you have left and when the free trial ends, and it gives you the real number and date, with no invented charges, and ends with a link to the "AI assistants" panel in My account. It understands its own "40 of 50" notice, lets you change opening hours by WhatsApp with a preview to confirm, and asks which listing when you have more than one. It knows whether you tapped Enviar or Cancelar, and if you reply "yes" it tells you to tap Enviar.\n\nIt states plainly that it is an AI assistant, and you can send the link code inside a sentence.',
+            pt: 'Agora você pode perguntar quantas consultas de WhatsApp ainda tem e quando termina o teste grátis, e ele diz o número e a data reais, sem cobranças inventadas, e no final deixa o link para o painel «Assistentes de IA» da Minha conta. Ele entende o próprio aviso de «40 de 50», deixa você mudar os horários pelo WhatsApp com uma prévia para confirmar, e se você tem mais de uma ficha pergunta qual. Ele sabe se você tocou em Enviar ou Cancelar, e se você responder que sim por texto, avisa para tocar em Enviar.\n\nEle deixa claro que é um assistente de IA, e você pode enviar o código de vinculação dentro de uma frase.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
