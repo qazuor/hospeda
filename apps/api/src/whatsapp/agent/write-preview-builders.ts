@@ -71,8 +71,17 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
     website: 'Sitio web',
     openingHours: 'Horarios',
     contactInfo: 'Contacto',
+    priceRange: 'Nivel de precio',
     amenityIds: 'Comodidades',
     featureIds: 'Características'
+};
+
+/** Spanish labels of the venue price tiers, as the panel shows them (`venue.card.priceRange`). */
+const PRICE_RANGE_LABELS: Readonly<Record<string, string>> = {
+    BUDGET: 'Económico',
+    MID: 'Moderado',
+    HIGH: 'Elevado',
+    PREMIUM: 'Premium'
 };
 
 /** Fields that identify the target, not a value to show as a change. */
@@ -447,6 +456,10 @@ async function describeBasicField(input: {
         ];
     }
     if (key === 'openingHours') return describeOpeningHours({ label, value });
+    if (key === 'priceRange') {
+        const tier = typeof value === 'string' && Object.hasOwn(PRICE_RANGE_LABELS, value);
+        return tier ? [{ label, inline: PRICE_RANGE_LABELS[value as string] ?? '' }] : null;
+    }
     return collectPreviewValues({ label, value });
 }
 
