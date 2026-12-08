@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * TEST:V4:20 (AC:V4:15): the exit evidence of V4 (HOS-1449), the trial
@@ -185,7 +186,7 @@ function collectTestFiles(dir: string, out: string[]): void {
 }
 
 describe('TEST:V4:20 AC:V4:15 - V4 exit: guards wired, broken on purpose in the job, every V4 test present', () => {
-    const guards = jobBlock({ source: ciYml, job: 'guards' });
+    const guards = guardsJobsBlock(ciYml);
     const guardsRuns = stepRuns({ block: guards });
 
     describe('(a) the four guards are written and plugged into pnpm check:guards', () => {
@@ -242,7 +243,8 @@ describe('TEST:V4:20 AC:V4:15 - V4 exit: guards wired, broken on purpose in the 
         const needs = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
 
         it('waits on the guards job', () => {
-            expect(needs).toContain('guards');
+            expect(needs).toContain('guards-1');
+            expect(needs).toContain('guards-2');
         });
 
         it('waits on test-unit', () => {

@@ -7,6 +7,7 @@ import {
     apiIntegrationCollection,
     integrationJobRunsBothSuites
 } from './helpers/api-integration-collection';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (file: string): string => readFileSync(path.join(root, file), 'utf8');
@@ -280,7 +281,7 @@ describe('AC:B8b:23 - B8b exit: LISTA:B8b evidence in the tree, G-R1-C wired, AU
     it('wires G-R1-C and additive migrations into package scripts and the guards job', () => {
         const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> })
             .scripts;
-        const guards = jobBlock(read('.github/workflows/ci.yml'), 'guards');
+        const guards = guardsJobsBlock(read('.github/workflows/ci.yml'));
         expect(scripts['check:succession-close']).toBe('tsx scripts/check-succession-close.ts');
         expect(scripts['check:guards']).toContain('pnpm check:succession-close');
         expect(runs(guards)).toContain('pnpm check:succession-close');

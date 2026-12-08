@@ -13,8 +13,20 @@ import { type CiStep, groupByJob, planFromWorkflow } from './ci-steps.ts';
 /** Workflow file the plan is read from. */
 const WORKFLOW = '.github/workflows/ci.yml';
 
-/** Jobs whose steps run here, in the order they should. */
-const JOBS = ['lint', 'guards', 'typecheck'] as const;
+/**
+ * Jobs whose steps run here, in the order they should. CI splits the Guards job in
+ * two parallel jobs (HOS-2802); both run here, one after the other.
+ */
+const JOBS = ['lint', 'guards-1', 'guards-2', 'typecheck'] as const;
+
+/**
+ * Jobs selected by `--only`. `--only guards` keeps meaning "all the guards",
+ * whichever job CI runs them in.
+ */
+export function jobsFor({ only }: { readonly only: string | undefined }): readonly string[] {
+    if (only === undefined) return JOBS;
+    return JOBS.filter((job) => job === only || (only === 'guards' && job.startsWith('guards-')));
+}
 
 /** Branch the diff is measured against. */
 const FALLBACK_BASE = 'origin/staging';
@@ -128,7 +140,7 @@ ${pc.bold('Uso')}
   ${pc.bold('--tests')}       Alias explícito de --changed.
   ${pc.bold('--full')}        TODOS los tests, un paquete por vez. ${pc.dim('Son miles: dejalo')}
                 ${pc.dim('laburando y andá a hacer otra cosa.')}
-  ${pc.bold('--only <job>')}  Sólo un job: ${JOBS.join(', ')}, tests.
+  ${pc.bold('--only <job>')}  Sólo un job: ${JOBS.join(', ')}, tests. ${pc.dim('`guards` corre los dos.')}
     ${pc.bold('--list')}        Muestra el plan y no corre nada.
   ${pc.bold('--json')}        Devuelve un contrato estable para agentes; no mezcla logs de los checks.
   ${pc.bold('--help')}        Esta página.
@@ -292,7 +304,7 @@ export async function runVerify({ argv }: { readonly argv: readonly string[] }):
     }
 
     const only = rest.includes('--only') ? rest[rest.indexOf('--only') + 1] : undefined;
-    const jobs = only === undefined ? JOBS : JOBS.filter((job) => job === only);
+    const jobs = jobsFor({ only });
     const plan = planFromWorkflow({ yaml, jobs: [...jobs] });
 
     const full = rest.includes('--full');

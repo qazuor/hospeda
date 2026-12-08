@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../check-transitions-never-write-roles';
 import { CATALOG_PATH, CORPUS_PATH, type TransitionCorpus } from '../transition-corpus';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const dirs: string[] = [];
@@ -118,7 +119,7 @@ describe('TEST:V5:23 - G4: a subscription or trial transition that writes roles'
         expect(scripts['check:guards']).toContain('pnpm check:transitions-never-write-roles');
         expect(scripts['check:guards'].trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toContain(
             'name: Check no subscription or trial transition writes roles (GUARD:G4)'
         );

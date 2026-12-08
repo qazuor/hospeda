@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { apiIntegrationCollection } from './helpers/api-integration-collection';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * TEST:B7:15 (AC:B7:24, HOS-1567, B7.9), the exit-evidence half. Its other
@@ -283,7 +284,7 @@ describe('TEST:B7:15 AC:B7:24 - B7 exit: LISTA:B7 evidence in the tree, guards w
         titles: testTitles({ source })
     }));
     const allTitles = titledSources.flatMap(({ titles }) => titles);
-    const guards = jobBlock({ source: ciYml, job: 'guards' });
+    const guards = guardsJobsBlock(ciYml);
     const guardsRuns = stepRuns({ block: guards });
 
     describe('(a) the scanner finds B7 titles in the required roots', () => {
@@ -466,7 +467,7 @@ describe('TEST:B7:15 AC:B7:24 - B7 exit: LISTA:B7 evidence in the tree, guards w
         });
 
         const needs = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
-        for (const job of ['guards', 'test-unit', 'test-integration']) {
+        for (const job of ['guards-1', 'guards-2', 'test-unit', 'test-integration']) {
             it(`CI Pass waits on ${job}`, () => expect(needs).toContain(job));
         }
     });

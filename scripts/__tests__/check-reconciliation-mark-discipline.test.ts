@@ -11,6 +11,7 @@ import {
     S14_FILE,
     S15_FILE
 } from '../check-reconciliation-mark-discipline.js';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const parseCounter = vi.hoisted(() => ({ calls: 0 }));
 vi.mock('typescript', async (importOriginal) => {
@@ -248,10 +249,7 @@ describe('G-R1-F is plugged into the guards job', () => {
             chain.indexOf('pnpm check:fake-lies')
         );
         const ci = fs.readFileSync(path.join(repo, '.github/workflows/ci.yml'), 'utf8');
-        const lines = ci.split('\n');
-        const at = lines.findIndex((x) => x.trim() === 'guards:');
-        const end = lines.findIndex((x, i) => i > at && /^ {2}[\w-]+:/.test(x));
-        const block = lines.slice(at + 1, end < 0 ? undefined : end).join('\n');
+        const block = guardsJobsBlock(ci);
         expect(block).toContain('Check reconciliation mark discipline (GUARD:G-R1-F)');
         expect(block).toContain('run: pnpm check:reconciliation-mark-discipline');
     });

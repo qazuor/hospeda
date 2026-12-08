@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * AC:B3:35 (HOS-1531, B3.11): the automatic evidence of the B3 exit, the
@@ -268,7 +269,7 @@ function collectCorpus(): readonly TitledFile[] {
 describe('AC:B3:35 the B3 exit: LISTA:B3 evidence, guards wired, e2e in P0 (HOS-1531)', () => {
     const corpus = collectCorpus();
     const allTitles = corpus.flatMap((file) => file.titles);
-    const guards = jobBlock({ source: ciYml, job: 'guards' });
+    const guards = guardsJobsBlock(ciYml);
     const guardsRuns = stepRuns({ block: guards });
 
     it('(a) the scanner is not blind: B3 ids appear in titles under the four main test roots', () => {

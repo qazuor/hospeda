@@ -6,6 +6,7 @@ import {
     apiIntegrationCollection,
     integrationJobRunsBothSuites
 } from './helpers/api-integration-collection';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * TEST:V8a:16 (AC:V8a:14, HOS-1495, V8a.4) pins the V8a exit evidence in the
@@ -367,7 +368,7 @@ describe('TEST:V8a:16 AC:V8a:14 - V8a exit: LISTA:V8 evidence in the tree, every
             expect(missing, `integration includes missing: ${missing.join('; ')}`).toEqual([]);
         });
         it('guards runs pnpm test:scripts and test-integration runs pnpm test:integration', () => {
-            const guards = stepRuns({ block: jobBlock({ source: ciYml, job: 'guards' }) });
+            const guards = stepRuns({ block: guardsJobsBlock(ciYml) });
             const integration = stepRuns({
                 block: jobBlock({ source: ciYml, job: 'test-integration' })
             });
@@ -376,7 +377,7 @@ describe('TEST:V8a:16 AC:V8a:14 - V8a exit: LISTA:V8 evidence in the tree, every
         });
         it('CI Pass needs guards, test-unit, and test-integration', () => {
             const needs = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
-            for (const job of ['guards', 'test-unit', 'test-integration'])
+            for (const job of ['guards-1', 'guards-2', 'test-unit', 'test-integration'])
                 expect(needs).toContain(job);
         });
     });

@@ -342,8 +342,8 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 | Packages / service-core leg medians | | |
 | Unit shard on full miss (slowest) | | |
 | Integration legs on push with identical tree | | |
-| Guards wall | | |
-| Setup / post step medians | | |
+| Guards wall | 517 s, one job (median of 6 green `staging` runs, 2026-12-07 16:09 to 2026-12-08 02:05 UTC) | Two jobs, simulated from the same 6 runs: 292 s and 290 s (medians). Real after-values pending, see "T-1.7 implementation (PR C)" |
+| Setup / post step medians | Setup composite 39 s, its post 10 s (114 jobs, 6 runs); cache post 10.6 s | Post ~0.3 s and the ~1.5 s pre-install key gone, about 11 s per job, expected. Real after-values pending, see "T-1.6 decision" |
 | T-1.3 external-input audit list | | See "T-1.3 and T-1.4 implementation (PR B)" below and `scripts/guards/turbo-test-inputs.json` |
 | Unit `test` tasks invalidated by a web-only change (dry-run, of 35) | 1 | 11 |
 
@@ -629,6 +629,149 @@ is simplified, and the "(fill during implementation)" suffix is gone from the Me
   deferred to F5 (once it runs 3 workers). It is not changed here.
 - Typecheck OOM is mitigated by `--concurrency=3` (#4955) and is tracked only through
   ci-timings.
+
+### T-1.7 implementation (PR C)
+
+**What changed.** `guards` is now `guards-1` (`Guards (1/2)`) and `guards-2` (`Guards (2/2)`),
+running in parallel. The cut is **contiguous**: `guards-2` is the tail of the old job, in the same
+order, so the diff is a move and the older single-job wiring tests keep their order assertions. The
+cut sits between `check:succession-first-charge` and `check:succession-retention`. Nothing about a
+step changed: names, `if:`, `env:` and `run:` are the old ones. `ci-pass` lists both jobs in `needs`
+and reads `needs.guards-1.result` and `needs.guards-2.result`; no other job needed `guards`.
+
+**Deviation from the design text.** The design named the jobs by theme (`guards-static`,
+`guards-tests`). Measured, that cut gives ~366 s and ~219 s, so it fails AC-F1-7 on the first job.
+The balance comes from a contiguous cut instead, and the jobs are named by position. The theme is
+still visible: the second job holds the i18n, env and drift checks, `test:scripts` and the bun
+suites.
+
+**Measured basis.** Six green `staging` runs, between 2026-12-07 16:09 and 2026-12-08 02:05 UTC (run ids 47853307700, 47886698388,
+47939593650, 47957143982, 47964900771, 47966483007). Per-step durations come from the job logs
+(`gh run view -R qazuor/hospeda --job <id> --log`), as the time between one `##[group]Run ...` line
+and the next, because the jobs API rounds a step to whole seconds (a 0.6 s guard reads 0 or 1). The
+median per step is over the 6 runs.
+
+| | `guards-1` | `guards-2` |
+|---|---|---|
+| Guard run steps | 63 | 51 (the bun suites and the report tail included) |
+| Steps in the job file | 68 | 57 |
+| Heaviest steps | `check:business-line-decisions` 68.9 s, `check:venue-retired-word` 19.0 s, `check:decision-rereads-by-id` 6.6 s, `check:reconciliation-mark-discipline` 6.6 s | `pnpm test:scripts` 106.7 s, `check-bare-cloudinary-img.sh` 38.3 s, `check-schema-drift.sh` 12.7 s, `env:check:registry` 11.8 s, bun suites 7.1 s |
+| Work (median) | 223.3 s | 221.8 s |
+| Fixed preparation (job setup, checkout 16.6 s, baseline, setup composite ~41 s) | 57.4 s | 55.6 s (no G8 step) |
+| Post steps and cleanup | ~11 s | ~12 s (adds the report upload) |
+| **Estimated job wall, median over the 6 runs** | **292 s** | **290 s** |
+| Old single job, same runs | 516 s (median wall) | |
+
+Per run, the two halves simulate at 365/363, 334/332, 278/271, 306/298, 277/282 and 253/238 s (the
+two slowest are consecutive runs of the same SHA, a push and a dispatch). So the median meets AC-F1-7
+(<= 300 s) with only ~8 s of margin, and 2 of the 6 runs would still be above 300 s. T-1.6 below
+returns about 11 s per job, which moves the median to ~281 s. AC-F1-7 still needs its 5 **real** runs
+of `ci-timings --jobs Guards` after the PR merges.
+
+**What the split costs.** The second job repeats checkout with full history (16.6 s), the baseline
+step and the setup composite (~41 s, of which install is 20.6 s): about 57 s of runner time, plus
+~11 s of post steps. One more runner per run, about +4.9 runner-minutes, is the price of cutting the
+wall by ~220 s. The bun suites and the vitest report summary live with `test:scripts` in `guards-2`,
+so the report is produced once; its artifact keeps the name `vitest-report-guards`.
+
+**Not done on purpose.** `guards-2` keeps `fetch-depth: 0`. Several guards read git history
+(`migration-when-order`, additive migrations, the seed dual-write and drop-column checks, the umbrella
+target, the help lock), and a shallow checkout would turn them into fail-open checks. Whether a half
+without a baseline consumer could go shallow (checkout is 16.6 s) is a follow-up that needs a
+step-by-step audit of which guards read history. One guard, `check:business-line-decisions`, is 31%
+of `guards-1`'s work (68.9 s); it is the first candidate if a second round of balancing is needed.
+
+**Guard.** `scripts/__tests__/ci-guards-split.test.ts` (it runs in `test:scripts`, inside
+`guards-2`) fails when:
+
+1. a command chained by `pnpm check:guards` is run by neither job (it compares the script body each
+   step resolves to, so `bash scripts/...` and `pnpm env:check:registry` count for their `check:*`
+   twins);
+2. a command runs twice, in both jobs or twice inside one, except the declared preparation
+   (`bash scripts/resolve-ci-baseline.sh`); the key includes `working-directory`, so the two
+   `bun test` steps are not a duplicate;
+3. `ci-pass` does not list both jobs in `needs`, still needs the retired `guards`, or its
+   `Aggregate result` script, **executed** with fake results, exits 0 when either Guards job is
+   `failure`, `cancelled` or `skipped`, or non-zero when everything succeeded;
+4. a job name does not start with `Guards`, so `ci-timings --jobs Guards` and `hops ci` stay
+   readable.
+
+Rules 1 and 2 read `run:` block scalars (`run: |`) as well as one-line commands, so a guard
+written either way counts. No YAML parser is available to `scripts/` (`yaml` belongs to
+`packages/help` only), so the parsing is text based. Each rule is also proved by an in-test mutation.
+An order assertion across the two jobs means nothing, because they run in parallel. The helper `scripts/__tests__/helpers/ci-guards-jobs.ts`
+hands the two jobs, concatenated in file order, to the 45 older wiring tests that used to read
+`guards`; none of their assertions was weakened (a step may now be in either job).
+
+**Other references.** `hops verify` (`scripts/client-tools/src/commands/verify/verify.ts`) read the
+job `guards` from this workflow: left alone it would have silently skipped every guard. It now plans
+`guards-1` and `guards-2`, and `--only guards` still means both. `ci-timings` matches job names by
+regex, so `--jobs Guards` selects both and the timeout lookup resolves `Guards (1/2)` and
+`Guards (2/2)` (asserted in `ci-timings.test.ts`). `CLAUDE.md` ("Guards") says two jobs now.
+
+**Mutations** (on the real `ci.yml`, restored by edit): replacing the `check:succession-retention`
+run by an `echo` fails rule 1; adding `pnpm check:commercial-values` to `guards-2` fails rule 2;
+removing `guards-2` from the `ci-pass` needs fails rule 3; turning the `||` before the guards-2
+check into `&&`, and appending `|| true` to it, fail the executed aggregation (6 and 1 violations).
+Rule 4, block scalars and in-job duplicates are mutated in-test.
+
+### T-1.6 decision
+
+**Decision: adopt one change, and only that one.** In `.github/actions/setup/action.yml` the cache
+key hashes `pnpm-lock.yaml` instead of `**/pnpm-lock.yaml`. Nothing else in the setup changes.
+
+**Measurements** (6 green `staging` runs; the Guards job logs for the sub-steps, the jobs API for
+all jobs of each run, 114 successful job instances).
+
+| Piece of fixed cost | Median | Rule | Verdict |
+|---|---|---|---|
+| Setup composite, whole step | 39 s (114 jobs); 41 s (Guards) | | |
+| `actions/setup-node` | 1.95 s | | nothing to cut |
+| `pnpm/action-setup` | 1.33 s | | nothing to cut |
+| `pnpm store path` | 0.73 s | | nothing to cut |
+| Key evaluation before the cache step | 1.5 s (1.05 to 1.9) | | gone with the literal path |
+| `actions/cache` restore (549 MB, hit) | 14.95 s | | keep: without it the install downloads 2051 packages |
+| `pnpm install --frozen-lockfile` | 20.6 s (14.8 to 25.1) | install >= 25 s: no | no `node_modules` cache |
+| `pnpm/action-setup` post step (prune) | 0.14 s ("Pruning is unnecessary") | prune >= 5 s: no | nothing to cut |
+| `actions/setup-node` post step | 0.13 s | | nothing to cut |
+| **`actions/cache` post step, on a hit** | **10.6 s** (7.0 to 13.9) | saves >= 10 s: yes | **adopt** |
+| Post of the whole setup composite | 10.0 s (114 jobs; p10 7, p90 14) | | |
+
+**The `hashFiles` suspicion is confirmed, and it is the post step, not the main one.**
+
+1. In the post step of `actions/cache` the delay between the runner's `start-action` line and the
+   action's first output (`Post job cleanup.`) is 6.9 to 13.7 s (median ~10.5), while the post steps
+   of `setup-node` and `pnpm/action-setup`, which have no expression input, take 0.00 s. The action's
+   own work after that is ~0.1 s: it only prints "Cache hit occurred on the primary key ... not
+   saving cache". The 10 s is the runner, before the action starts. The runner evaluates a step's
+   `with:` expressions again for its post step, and by then the install has created `node_modules`.
+2. The same glob measured with `@actions/glob` (the library behind the runner's `hashFiles`) on the
+   installed worktree: `**/pnpm-lock.yaml` 6.2 to 6.7 s; `**/pnpm-lock.yaml` plus
+   `!**/node_modules/**` 7.0 to 7.4 s (the exclusion does **not** prune the walk); `pnpm-lock.yaml`
+   0.00 s. On a fresh tree without `node_modules` the recursive glob takes 0.75 to 0.82 s, which
+   matches the 1.5 s pre-install gap on the slower runner. 6.3 s locally against ~10 s in CI is
+   consistent with a runner about 1.5x slower.
+3. The three patterns return the same hash (`d46418b470f18f4b...`, the one in every CI cache key),
+   and the repo tracks one lockfile (`git ls-files` finds only `pnpm-lock.yaml`). The key is therefore
+   unchanged, so the existing cache entry keeps hitting. No invalidation, no cold run.
+
+**Expected saving per job:** post ~10.0 s (leaving ~0.3 s) plus the ~1.5 s pre-install key, about
+11 s on the median job (the rule asks for >= 10 s). The margin is thin, so it needs its after-values:
+run `ci-timings` over the first 5 green `staging` runs after merge and compare the setup and post step
+medians with the table above. Across the jobs of a run that is ~3.5 runner-minutes, and ~11 s off
+every serial hop of the critical path (build, tests, `ci-pass`).
+
+**What was not done.**
+
+- The same `hashFiles('**/pnpm-lock.yaml')` is inline in `validate-docs.yml`, `lighthouse.yml`,
+  `e2e-nightly.yml`, `e2e-local.self-hosted.yml` and `e2e-pr.yml`, and in the examples of
+  `docs/deployment/ci-cd.md`. They compute the same hash, so the change would be safe there, but they
+  are outside the setup composite and were not touched. A decision for the owner.
+- `hashFiles` documentation was not read through context7 (not reachable from this run); the claims
+  above rest on log timestamps and the `@actions/glob` experiment, not on documented behaviour.
+- A `node_modules` cache is not adopted (install is 20.6 s, below the 25 s threshold).
+- A regression test pins the literal path and the single lockfile:
+  `scripts/__tests__/ci-setup-cache-key.test.ts`.
 
 ## Deletion ledger
 

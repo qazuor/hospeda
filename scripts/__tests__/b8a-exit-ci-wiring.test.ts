@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * Static evidence for AC:B8a:14: the LISTA:B8a clauses, the B8/B8b split,
@@ -254,7 +255,7 @@ describe('AC:B8a:14 - B8a exit: LISTA:B8a evidence in the tree, B8 split to B8b,
             'packages/service-core/test/integration/services/global-setup.ts'
         );
         const db = read('packages/db/vitest.config.integration.ts');
-        const guards = jobBlock({ source: ciYml, job: 'guards' });
+        const guards = guardsJobsBlock(ciYml);
         const needs = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
         expect(service).toContain("'test/integration/services/**/*.test.ts'");
         expect(service).toContain('global-setup.ts');
@@ -262,7 +263,7 @@ describe('AC:B8a:14 - B8a exit: LISTA:B8a evidence in the tree, B8 split to B8b,
             expect(serviceSetup).toContain(value);
         expect(db).toContain("'test/integration/**/*.test.ts'");
         expect(stepRuns({ block: guards })).toContain('pnpm test:scripts');
-        const missingJobs = ['guards', 'test-unit', 'test-integration'].filter(
+        const missingJobs = ['guards-1', 'guards-2', 'test-unit', 'test-integration'].filter(
             (job) => !needs.includes(job)
         );
         expect(guards.length).toBeGreaterThan(0);

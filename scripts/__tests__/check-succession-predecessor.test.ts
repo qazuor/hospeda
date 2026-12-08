@@ -9,6 +9,7 @@ import {
     REFUSED_STATUSES,
     run
 } from '../check-succession-predecessor.js';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const rootRepo = path.resolve(import.meta.dirname, '../..');
 const dirs: string[] = [];
@@ -130,7 +131,7 @@ describe('G-R1-A is plugged into the guards job', () => {
             chain.indexOf('pnpm check:fake-lies')
         );
         const ci = fs.readFileSync(path.join(rootRepo, '.github/workflows/ci.yml'), 'utf8');
-        const block = ci.match(/(?<= {2}guards:\n)[\s\S]*?(?=\n {2}[\w-]+:|$)/)?.[0] ?? '';
+        const block = guardsJobsBlock(ci);
         expect(block).toContain('Check succession predecessor');
         expect(block).toContain('pnpm check:succession-predecessor');
     });

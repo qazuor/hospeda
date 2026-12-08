@@ -6,6 +6,7 @@ import {
     apiIntegrationCollection,
     integrationJobRunsBothSuites
 } from './helpers/api-integration-collection';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * Static evidence for AC:B13a:15: the LISTA:B13a clauses, explicit phase 2/4
@@ -366,14 +367,15 @@ describe('AC:B13a:15 - B13a exit: LISTA:B13a evidence in the tree, phase 2 and 4
     });
 
     it('(j) CI runs script and integration suites and makes both required by ci-pass', () => {
-        const guards = stepRuns({ block: jobBlock({ source: ciYml, job: 'guards' }) });
+        const guards = stepRuns({ block: guardsJobsBlock(ciYml) });
         const integration = stepRuns({
             block: jobBlock({ source: ciYml, job: 'test-integration' })
         });
         const passNeeds = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
         expect(guards.some((run) => run.includes('pnpm test:scripts'))).toBe(true);
         expect(integrationJobRunsBothSuites({ runs: integration })).toBe(true);
-        expect(passNeeds).toContain('guards');
+        expect(passNeeds).toContain('guards-1');
+        expect(passNeeds).toContain('guards-2');
         expect(passNeeds).toContain('test-integration');
     });
 });

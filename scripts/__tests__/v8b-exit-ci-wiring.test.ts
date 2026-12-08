@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (file: string): string => readFileSync(path.join(root, file), 'utf8');
@@ -214,7 +215,7 @@ describe('TEST:V8b:8 AC:V8b:7 — V8b exit evidence and phase guards', () => {
 
     it('AC:V8b:7 keeps drift and additive migrations as separate required Guards steps', () => {
         const ci = read('.github/workflows/ci.yml');
-        const guards = jobBlock(ci, 'guards');
+        const guards = guardsJobsBlock(ci);
         const drift = stepBlock(guards, 'Check schema drift (SPEC-178)');
         const additive = stepBlock(
             guards,
@@ -227,7 +228,8 @@ describe('TEST:V8b:8 AC:V8b:7 — V8b exit evidence and phase guards', () => {
             expect(step).not.toMatch(/^\s+if:\s*false\s*$/m);
         }
         expect(guards.indexOf(drift)).toBeLessThan(guards.indexOf(additive));
-        expect(jobBlock(ci, 'ci-pass')).toMatch(/^\s+- guards\s*$/m);
+        expect(jobBlock(ci, 'ci-pass')).toMatch(/^\s+- guards-1\s*$/m);
+        expect(jobBlock(ci, 'ci-pass')).toMatch(/^\s+- guards-2\s*$/m);
         expect(ci).toMatch(/push:[\s\S]*?- ['"]?epic\/\*\*['"]?/);
         expect(ci).toMatch(/pull_request:[\s\S]*?- ['"]?epic\/\*\*['"]?/);
         const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };

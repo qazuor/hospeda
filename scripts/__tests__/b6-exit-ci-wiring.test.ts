@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { apiIntegrationCollection } from './helpers/api-integration-collection';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * B6 exit evidence (TEST:B6:11, AC:B6:13, HOS-1555): this static check pins
@@ -247,7 +248,7 @@ function titlesInRoot({ root }: { readonly root: string }): readonly string[] {
 
 describe('TEST:B6:11 AC:B6:13 - B6 exit: LISTA:B6 evidence in the tree, the sweep deferred, suite collected (HOS-1555)', () => {
     const allTitles = collectSources().flatMap((source) => testTitles({ source }));
-    const guards = jobBlock({ source: ciYml, job: 'guards' });
+    const guards = guardsJobsBlock(ciYml);
     const guardsRuns = stepRuns({ block: guards });
 
     describe('(a) the scanner is not blind', () => {
@@ -486,7 +487,7 @@ describe('TEST:B6:11 AC:B6:13 - B6 exit: LISTA:B6 evidence in the tree, the swee
         });
         it('guards runs test:scripts and ci-pass needs guards, test-unit and test-integration', () => {
             const needs = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
-            const missing = ['guards', 'test-unit', 'test-integration'].filter(
+            const missing = ['guards-1', 'guards-2', 'test-unit', 'test-integration'].filter(
                 (job) => !needs.includes(job)
             );
             expect(guards.length).toBeGreaterThan(0);

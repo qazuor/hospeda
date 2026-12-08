@@ -6,6 +6,7 @@ import {
     apiIntegrationCollection,
     integrationJobRunsBothSuites
 } from './helpers/api-integration-collection';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 /**
  * Static exit evidence for V9b (AC:V9b:13, HOS-1505, V9b.5). The spec assigns
@@ -364,7 +365,7 @@ describe('AC:V9b:13 - V9b exit: LISTA:V9b evidence in the tree, from-empty base 
                 expect(existsSync(path.join(repoRoot, file)), file).toBe(true);
         });
         it('guards job runs the freeze check and mutation suite', () => {
-            const runs = stepRuns({ block: jobBlock({ source: ciYml, job: 'guards' }) });
+            const runs = stepRuns({ block: guardsJobsBlock(ciYml) });
             expect(runs).toContain(`pnpm ${FREEZE.check}`);
             expect(runs).toContain('pnpm test:scripts');
         });
@@ -433,7 +434,7 @@ describe('AC:V9b:13 - V9b exit: LISTA:V9b evidence in the tree, from-empty base 
                 })
             ).toBe(true);
             const needs = needsOf({ block: jobBlock({ source: ciYml, job: 'ci-pass' }) });
-            for (const job of ['guards', 'test-unit', 'test-integration'])
+            for (const job of ['guards-1', 'guards-2', 'test-unit', 'test-integration'])
                 expect(needs).toContain(job);
         });
     });
