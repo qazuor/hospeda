@@ -29,6 +29,9 @@ runs:
         # The repo has one lockfile, so the hash, and the existing cache, are the
         # same. Evidence: .specs/HOS-2799-ci-fast-healthy-test-suite/docs/
         # phase-1-ci-quick-wins.md, "T-1.6 decision".
+        # Follow-up, not done here: validate-docs, lighthouse, e2e-pr, e2e-nightly
+        # and e2e-local carry the same `**` glob inline. It gives the same key, so
+        # nothing breaks, but those workflows still pay the post-step walk.
         key: ${{ runner.os }}-pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
         restore-keys: |
           ${{ runner.os }}-pnpm-store-
