@@ -155,6 +155,29 @@ describe('WhatsApp assistant default prompt (T-037)', () => {
             expect(rules).toContain('NEVER proof that something was saved');
         });
 
+        it('never answers only "no puedo": explains a restriction with its reason and link, in the rules half (HOS-2922 AC-13)', () => {
+            // Arrange
+            const rules = DEFAULT_RULES[feature];
+            const content = DEFAULT_PROMPTS[feature];
+
+            // Assert
+            for (const anchor of [
+                'NEVER answer only "no puedo"',
+                'actionUrl',
+                'explain_restriction',
+                'decidedByHospeda',
+                'get_help'
+            ]) {
+                expect(rules).toContain(anchor);
+                expect(content).not.toContain(anchor);
+            }
+        });
+
+        it('still forbids a link no tool returned', () => {
+            // Assert
+            expect(DEFAULT_RULES[feature]).toContain('link that no tool returned');
+        });
+
         it('asks for short, WhatsApp-friendly answers', () => {
             // Arrange
             const prompt = composed(feature).toLowerCase();
