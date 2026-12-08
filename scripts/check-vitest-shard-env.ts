@@ -227,11 +227,13 @@ export function checkTurboEnv({
         ).tasks ?? {};
     // A `<pkg>#<task>` entry REPLACES the generic task definition, env included, so a
     // per-package override of a test task must repeat both variables (HOS-2802 T-1.3).
-    const overrides = Object.keys(tasks).filter((key) =>
-        (TURBO_TASKS_WITH_ENV as readonly string[]).includes(key.slice(key.indexOf('#') + 1))
-            ? key.includes('#')
-            : false
-    );
+    const overrides = Object.keys(tasks).filter((key) => {
+        const separator = key.indexOf('#');
+        return (
+            separator !== -1 &&
+            (TURBO_TASKS_WITH_ENV as readonly string[]).includes(key.slice(separator + 1))
+        );
+    });
     return [...TURBO_TASKS_WITH_ENV, ...overrides].flatMap((task) =>
         (['VITEST_SHARD', 'VITEST_ARGS'] as const)
             .filter((name) => !(tasks[task]?.env ?? []).includes(name))

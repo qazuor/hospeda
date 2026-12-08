@@ -14,18 +14,23 @@
  *
  * `scripts/guards/turbo-test-inputs.json` holds the audit:
  * - `readers`: every test file that reads outside its package, frozen;
- * - `declared`: per turbo package and task, the external globs the audit relied on.
+ * - `declared`: per turbo package and task, the external globs the audit relied on;
+ * - `emptyReasons`: `<pkg>#<task>` keys that deliberately declare nothing, with the reason;
+ * - `buildInputExceptions`: `<pkg>#build` keys allowed to drop `$TURBO_DEFAULT$`, with the reason.
  *
  * ## Predicates
  *
- * (a) The set of test files that read outside their package equals `readers`. A
- *     file is a reader when it names an fs/process API (`readFileSync`, `readdirSync`,
- *     `globSync`, `existsSync`, `execFileSync`, ...) AND has a string literal
- *     containing `../` that resolves outside its `apps/<x>` or `packages/<x>`
- *     directory. A new reader fails ("review it, declare its inputs, add it"); a
- *     listed file that no longer matches fails too, so the list only shrinks on
- *     purpose.
- * (b) Every package that has a reader has a `declared` entry.
+ * (a) The set of test files that read outside their package equals `readers`. The
+ *     detection (an fs/process API plus a `../` literal, a `join`/`resolve` climbing out
+ *     of its base, `process.cwd()` or a repo-root name) lives in
+ *     `scripts/lib/turbo-test-readers.ts`; a file whose derived roots all stay inside its
+ *     package carries the comment marker documented there. A new reader fails ("review it,
+ *     declare its inputs, add it"); a listed file that no longer matches fails too, so the
+ *     list only shrinks on purpose.
+ * (b) Every reader is bound to a task (integration for the paths each package's
+ *     integration vitest config includes, `test` otherwise, and `test:coverage` too for
+ *     unit readers), and `declared[pkg][task]` exists for that exact task, or
+ *     `emptyReasons["<pkg>#<task>"]` says why it is empty.
  * (c) Every glob in `declared[pkg][task]` is in the effective `inputs` of
  *     `<pkg>#<task>` in `turbo.json` (a `<pkg>#<task>` entry replaces the generic
  *     one, it does not merge with it).
@@ -43,11 +48,17 @@
  * (g) {@link NONCE_ENV} is in no other task's `env` or `passThroughEnv` and not in
  *     `globalEnv` or `globalPassThroughEnv`: anywhere else it is hashed into every
  *     `#build`, and every job rebuilds the monorepo on those runs.
+ * (h) Every `build` and `<pkg>#build` definition keeps `$TURBO_DEFAULT$`, unless
+ *     `buildInputExceptions` lists it with a reason. A narrowed build hash hides the
+ *     package's source from every task that depends on it (`@repo/i18n` exports
+ *     TypeScript source, so narrowing its build left `src/*.ts` out of every hash).
  *
  * ## What it cannot see
  *
- * - A path built at run time (`join(root, name)`, a `process.cwd()`-relative read, a
- *   path assembled in a helper module). Only literals containing `../` are seen.
+ * - A path built at run time from a non-literal part, or assembled in a helper module.
+ *   Climbs through an unknown base are flagged, but only when written as literals.
+ * - A file carrying the package-internal marker that later reads outside its package
+ *   through a derived root. The marker is a claim reviewed once.
  * - A read made by a helper imported from another file: the helper is scanned on its
  *   own, but a test that calls `loadRepoFile('docs/x.md')` shows no literal.
  * - A cross-package IMPORT (`from '../../../seed/src/x'`, or a vitest `alias`). It is
@@ -69,7 +80,10 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { join } from 'node:path';
+import { packageDirOf, readsOutsidePackage, taskOfReader } from './lib/turbo-test-readers.js';
+
+export { readsOutsidePackage };
 
 /** Test files scanned when this guard was written (7,945). */
 const MIN_SCANNED_FILES = 7000;
@@ -109,18 +123,20 @@ export const GENERATED_EXCLUDES: readonly string[] = [
     '!$TURBO_ROOT$/apps/*/coverage/**',
     '!$TURBO_ROOT$/packages/*/coverage/**',
     '!$TURBO_ROOT$/**/routeTree.gen.ts',
-    '!$TURBO_ROOT$/packages/i18n/src/types.ts'
+    '!$TURBO_ROOT$/packages/i18n/src/types.ts',
+    '!$TURBO_ROOT$/**/build/**',
+    '!$TURBO_ROOT$/**/tmp/**',
+    '!$TURBO_ROOT$/**/.vite/**',
+    '!$TURBO_ROOT$/**/test-results/**',
+    '!$TURBO_ROOT$/**/playwright-report/**',
+    '!$TURBO_ROOT$/**/.next/**',
+    '!$TURBO_ROOT$/**/.nitro/**',
+    '!$TURBO_ROOT$/**/.vinxi/**',
+    '!$TURBO_ROOT$/**/*.tsbuildinfo'
 ];
 
 /** The turbo-level vitest config every test task already lists; not an audited external. */
 const SHARED_CONFIG_INPUT = '$TURBO_ROOT$/vitest.shared.config.ts';
-
-/** An fs or process API a test uses to read something that is not an import. */
-const READ_API =
-    /\b(?:readFileSync|readdirSync|globSync|readFile|readdir|existsSync|statSync|lstatSync|opendirSync|readlinkSync|execFileSync|execSync|spawnSync|execFile|spawn)\b/;
-
-/** A quoted literal that starts like a relative path. */
-const RELATIVE_LITERAL = /['"`](\.{1,2}\/[^'"`\n]*)['"`]/g;
 
 const TEST_FILE = /(?:^|\/)(?:test|tests|__tests__)\/|\.(?:test|spec)\./;
 const SCRIPT_FILE = /\.(?:ts|tsx|mts|js|mjs|cjs)$/;
@@ -128,7 +144,7 @@ const FIXTURE_DIR = /(?:^|\/)(?:fixtures|__fixtures__)\//;
 
 /** One predicate failure. */
 export interface TurboInputsViolation {
-    readonly predicate: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g';
+    readonly predicate: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h';
     readonly detail: string;
 }
 
@@ -136,6 +152,8 @@ export interface TurboInputsViolation {
 export interface TurboInputsData {
     readonly readers: readonly string[];
     readonly declared: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+    readonly emptyReasons?: Readonly<Record<string, string>>;
+    readonly buildInputExceptions?: Readonly<Record<string, string>>;
 }
 
 /** The parts of `turbo.json` this guard reads. */
@@ -152,40 +170,6 @@ interface TurboConfig {
             }
         >
     >;
-}
-
-/** The owning `apps/<x>` or `packages/<x>` directory of a repo-relative file, or null. */
-function packageDirOf({ file }: { readonly file: string }): string | null {
-    const parts = file.split('/');
-    return (parts[0] === 'apps' || parts[0] === 'packages') && parts[1] !== undefined
-        ? `${parts[0]}/${parts[1]}`
-        : null;
-}
-
-/**
- * True when a test file reads outside its package: it names a read API and holds a
- * `../` literal that resolves outside its `apps/<x>` or `packages/<x>` directory.
- *
- * @param input - The repo-relative path and the file text.
- * @returns Whether the file is an external reader.
- */
-export function readsOutsidePackage({
-    file,
-    source
-}: {
-    readonly file: string;
-    readonly source: string;
-}): boolean {
-    const pkgDir = packageDirOf({ file });
-    if (pkgDir === null || !READ_API.test(source)) return false;
-    const fileDir = posix.dirname(file);
-    for (const match of source.matchAll(RELATIVE_LITERAL)) {
-        const literal = match[1] ?? '';
-        if (!literal.includes('../')) continue;
-        const resolved = posix.normalize(posix.join(fileDir, literal));
-        if (resolved !== pkgDir && !resolved.startsWith(`${pkgDir}/`)) return true;
-    }
-    return false;
 }
 
 /** Lists the tracked test files this guard scans. */
@@ -284,19 +268,24 @@ export function checkDeclared({
     readonly packageNameOf: (input: { readonly dir: string }) => string | undefined;
 }): readonly TurboInputsViolation[] {
     const violations: TurboInputsViolation[] = [];
-    const dirs = new Set(
-        data.readers.flatMap((file) => {
-            const dir = packageDirOf({ file });
-            return dir === null ? [] : [dir];
-        })
-    );
-    for (const dir of [...dirs].sort()) {
-        const name = packageNameOf({ dir });
-        const entry = name === undefined ? undefined : data.declared[name];
-        if (name === undefined || entry === undefined || Object.keys(entry).length === 0) {
+    const needed = new Map<string, string>();
+    for (const file of data.readers) {
+        const dir = packageDirOf({ file });
+        if (dir === null) continue;
+        const name = packageNameOf({ dir }) ?? dir;
+        const tasks =
+            taskOfReader({ file }) === 'test' ? ['test', 'test:coverage'] : ['test:integration'];
+        for (const task of tasks)
+            if (!needed.has(`${name}#${task}`)) needed.set(`${name}#${task}`, file);
+    }
+    for (const [key, file] of [...needed].sort(([a], [b]) => a.localeCompare(b))) {
+        const separator = key.indexOf('#');
+        const globs = data.declared[key.slice(0, separator)]?.[key.slice(separator + 1)] ?? [];
+        const reason = data.emptyReasons?.[key] ?? '';
+        if (globs.length === 0 && reason.trim() === '') {
             violations.push({
                 predicate: 'b',
-                detail: `${dir} has test files that read outside it but no "declared" entry in ${DATA_FILE}.`
+                detail: `${key} has a reader (${file}) but no "declared" globs for that task in ${DATA_FILE}. Declare them, or add an "emptyReasons" entry saying why none are needed.`
             });
         }
     }
@@ -354,6 +343,34 @@ export function checkTaskDefinitions({
                 detail: `${key} adds $TURBO_ROOT$ globs and must also list "${exclude}" (those globs do not honour .gitignore).`
             });
         }
+    }
+    return violations;
+}
+
+/**
+ * Predicate (h): a `build` definition keeps `$TURBO_DEFAULT$`, so the package's source is
+ * in the hash of every task that depends on it.
+ *
+ * @param input - The parsed `turbo.json` and the keys allowed to drop it, with reasons.
+ * @returns The violations found.
+ */
+export function checkBuildInputs({
+    turbo,
+    exceptions
+}: {
+    readonly turbo: TurboConfig;
+    readonly exceptions?: Readonly<Record<string, string>>;
+}): readonly TurboInputsViolation[] {
+    const violations: TurboInputsViolation[] = [];
+    for (const [key, definition] of Object.entries(turbo.tasks ?? {})) {
+        const task = key.includes('#') ? key.slice(key.indexOf('#') + 1) : key;
+        if (task !== 'build') continue;
+        if ((definition.inputs ?? ['$TURBO_DEFAULT$']).includes('$TURBO_DEFAULT$')) continue;
+        if ((exceptions?.[key] ?? '').trim() !== '') continue;
+        violations.push({
+            predicate: 'h',
+            detail: `${key} narrows its inputs without "$TURBO_DEFAULT$": the package's source is then in no hash that depends on it. Keep it, or list "${key}" in "buildInputExceptions" with the reason.`
+        });
     }
     return violations;
 }
@@ -441,7 +458,8 @@ export function run({
         ...checkReaders({ found, frozen: data.readers }),
         ...checkDeclared({ data, turbo, packageNameOf }),
         ...checkTaskDefinitions({ turbo }),
-        ...checkIntegrationNonce({ turbo })
+        ...checkIntegrationNonce({ turbo }),
+        ...checkBuildInputs({ turbo, exceptions: data.buildInputExceptions })
     ];
     if (violations.length > 0) {
         for (const item of violations) lines.push(`FAIL (${item.predicate}) ${item.detail}`);

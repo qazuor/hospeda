@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+    checkBuildInputs,
     checkDeclared,
     checkIntegrationNonce,
     checkReaders,
@@ -20,6 +21,7 @@ import {
     readsOutsidePackage,
     run
 } from '../check-turbo-test-inputs.js';
+import { INTERNAL_MARKER, taskOfReader } from '../lib/turbo-test-readers.js';
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 const tempDirs: string[] = [];
@@ -138,12 +140,14 @@ describe('checkDeclared (predicates b and c)', () => {
     const turbo = {
         tasks: {
             test: { inputs: ['$TURBO_DEFAULT$'] },
-            'a#test': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB] }
+            'test:coverage': { inputs: ['$TURBO_DEFAULT$'] },
+            'a#test': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB] },
+            'a#test:coverage': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB] }
         }
     };
     const data = {
         readers: ['packages/a/test/x.ts'],
-        declared: { a: { test: [ROOT_GLOB] } }
+        declared: { a: { test: [ROOT_GLOB], 'test:coverage': [ROOT_GLOB] } }
     };
     const packageNameOf = ({ dir }: { readonly dir: string }) =>
         dir === 'packages/a' ? 'a' : undefined;
@@ -158,17 +162,63 @@ describe('checkDeclared (predicates b and c)', () => {
             turbo,
             packageNameOf
         });
-        expect(result.map((v) => v.predicate)).toEqual(['b']);
-        expect(result[0]?.detail).toContain('packages/a');
+        expect(result.map((v) => v.predicate)).toEqual(['b', 'b']);
+        expect(result[0]?.detail).toContain('a#test');
     });
 
-    it('fails a package whose declaration lists no task', () => {
+    it('binds a unit reader to test AND test:coverage, not just to the package', () => {
         const result = checkDeclared({
-            data: { ...data, declared: { a: {} } },
+            data: { ...data, declared: { a: { test: [ROOT_GLOB] } } },
             turbo,
             packageNameOf
         });
         expect(result.map((v) => v.predicate)).toEqual(['b']);
+        expect(result[0]?.detail).toContain('a#test:coverage');
+    });
+
+    it('binds an integration reader to test:integration, so a test declaration is not enough', () => {
+        const result = checkDeclared({
+            data: {
+                readers: ['packages/db/test/integration/y.test.ts'],
+                declared: { db: { test: [ROOT_GLOB], 'test:coverage': [ROOT_GLOB] } }
+            },
+            turbo,
+            packageNameOf: ({ dir }) => (dir === 'packages/db' ? 'db' : undefined)
+        });
+        expect(result.filter((v) => v.predicate === 'b').map((v) => v.detail)).toEqual([
+            expect.stringContaining('db#test:integration')
+        ]);
+    });
+
+    it('accepts an empty declaration only with a written reason', () => {
+        const base = { readers: ['packages/service-core/test/integration/services/z.test.ts'] };
+        const names = ({ dir }: { readonly dir: string }) =>
+            dir === 'packages/service-core' ? 'sc' : undefined;
+        const without = checkDeclared({
+            data: { ...base, declared: {} },
+            turbo,
+            packageNameOf: names
+        });
+        expect(without.map((v) => v.predicate)).toEqual(['b']);
+        expect(without[0]?.detail).toContain('sc#test:integration');
+        expect(
+            checkDeclared({
+                data: {
+                    ...base,
+                    declared: {},
+                    emptyReasons: { 'sc#test:integration': 'closure only' }
+                },
+                turbo,
+                packageNameOf: names
+            })
+        ).toEqual([]);
+        expect(
+            checkDeclared({
+                data: { ...base, declared: {}, emptyReasons: { 'sc#test:integration': '  ' } },
+                turbo,
+                packageNameOf: names
+            }).map((v) => v.predicate)
+        ).toEqual(['b']);
     });
 
     it('fails a declared glob that turbo.json does not carry (mutation: glob removed)', () => {
@@ -182,7 +232,9 @@ describe('checkDeclared (predicates b and c)', () => {
         const generic = {
             tasks: {
                 test: { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB] },
-                'a#test': { inputs: ['$TURBO_DEFAULT$'] }
+                'test:coverage': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB] },
+                'a#test': { inputs: ['$TURBO_DEFAULT$'] },
+                'a#test:coverage': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB] }
             }
         };
         expect(
@@ -191,13 +243,24 @@ describe('checkDeclared (predicates b and c)', () => {
     });
 
     it('uses the generic task when the package has no entry of its own', () => {
-        const generic = { tasks: { test: { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB] } } };
+        const generic = {
+            tasks: {
+                test: { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB] },
+                'test:coverage': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB] }
+            }
+        };
         expect(checkDeclared({ data, turbo: generic, packageNameOf })).toEqual([]);
     });
 
     it('fails a declaration for a task turbo.json does not define', () => {
         const result = checkDeclared({
-            data: { ...data, declared: { a: { 'test:integration': [ROOT_GLOB] } } },
+            data: {
+                ...data,
+                declared: {
+                    ...data.declared,
+                    a: { ...data.declared.a, 'test:integration': [ROOT_GLOB] }
+                }
+            },
             turbo,
             packageNameOf
         });
@@ -330,7 +393,10 @@ describe('run', () => {
             JSON.stringify({
                 tasks: {
                     test: { inputs: ['$TURBO_DEFAULT$'] },
-                    'a#test': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB, ...GENERATED_EXCLUDES] }
+                    'a#test': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB, ...GENERATED_EXCLUDES] },
+                    'a#test:coverage': {
+                        inputs: ['$TURBO_DEFAULT$', ROOT_GLOB, ...GENERATED_EXCLUDES]
+                    }
                 }
             })
         );
@@ -338,7 +404,7 @@ describe('run', () => {
             path.join(root, DATA_FILE),
             JSON.stringify({
                 readers: ['packages/a/test/x.test.ts'],
-                declared: { a: { test: [ROOT_GLOB] } }
+                declared: { a: { test: [ROOT_GLOB], 'test:coverage': [ROOT_GLOB] } }
             })
         );
         execFileSync('git', ['init', '-q'], { cwd: root });
@@ -528,9 +594,14 @@ describe('test:coverage definitions (predicates c, d, e)', () => {
     it('fails a declared glob dropped from a test:coverage entry (mutation)', () => {
         const data = {
             readers: ['packages/a/test/x.ts'],
-            declared: { a: { 'test:coverage': [ROOT_GLOB] } }
+            declared: { a: { test: [ROOT_GLOB], 'test:coverage': [ROOT_GLOB] } }
         };
-        const turbo = { tasks: { 'a#test:coverage': { inputs: ['$TURBO_DEFAULT$'] } } };
+        const turbo = {
+            tasks: {
+                'a#test': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB] },
+                'a#test:coverage': { inputs: ['$TURBO_DEFAULT$'] }
+            }
+        };
         const result = checkDeclared({
             data,
             turbo,
@@ -539,4 +610,186 @@ describe('test:coverage definitions (predicates c, d, e)', () => {
         expect(result.map((v) => v.predicate)).toEqual(['c']);
         expect(result[0]?.detail).toContain('a#test:coverage');
     });
+});
+
+describe('derived roots (predicate a, S1)', () => {
+    const file = 'apps/api/test/static-guards/x.guard.test.ts';
+    const flagged = (source: string, as = file) => readsOutsidePackage({ file: as, source });
+
+    it('flags join(PKG_ROOT, "../../.github/x"): an unknown base that climbs out (AC-F1-6 form)', () => {
+        const source = `const ci = readFileSync(join(PKG_ROOT, '../../.github/workflows/ci.yml'), 'utf8');`;
+        expect(flagged(source)).toBe(true);
+    });
+
+    it('flags the real shape that was missed: join(API_ROOT, "../../.github/...")', () => {
+        const source = `readFileSync(join(API_ROOT, '../../.github/workflows/ci.yml'), 'utf8')`;
+        expect(flagged(source)).toBe(true);
+    });
+
+    it('measures a multi-segment climb by its total hops', () => {
+        const inside = `readFileSync(resolve(import.meta.dirname, '..', '..', 'src/a.ts'))`;
+        const outside = `readFileSync(resolve(import.meta.dirname, '..', '..', '..', '..', 'x'))`;
+        expect(flagged(inside)).toBe(false);
+        expect(flagged(outside)).toBe(true);
+    });
+
+    it('flags process.cwd() and repo-root names next to a read', () => {
+        expect(flagged(`readFileSync(join(process.cwd(), 'src/a.ts'))`)).toBe(true);
+        expect(flagged(`const root = REPO_ROOT; readFileSync(join(root, 'a'))`)).toBe(true);
+        expect(flagged(`const r = repoRoot; existsSync(r)`)).toBe(true);
+    });
+
+    it('does not flag a join that never climbs', () => {
+        expect(flagged(`readFileSync(join(SRC_DIR, 'routes', 'a.ts'))`)).toBe(false);
+    });
+
+    it('does not flag derived roots without a read API', () => {
+        expect(flagged(`const x = join(PKG_ROOT, '../../a'); use(process.cwd())`)).toBe(false);
+    });
+
+    it('lets the package-internal marker silence the heuristics', () => {
+        const head = `// ${INTERNAL_MARKER}\n`;
+        expect(flagged(`${head}readFileSync(join(process.cwd(), 'src/a.ts'))`)).toBe(false);
+        expect(flagged(`${head}readFileSync(join(PKG_ROOT, '../../a'))`)).toBe(false);
+    });
+
+    it('does not let the marker silence a literal that really leaves the package', () => {
+        const source = `// ${INTERNAL_MARKER}\nreadFileSync(resolve(import.meta.dirname, '../../../../scripts/a.json'))`;
+        expect(flagged(source)).toBe(true);
+    });
+
+    it('marks every integration-config path as test:integration and the rest as test', () => {
+        const task = (file: string) => taskOfReader({ file });
+        expect(task('apps/api/test/integration/a/b.test.ts')).toBe('test:integration');
+        expect(task('apps/api/test/static-guards/a.test.ts')).toBe('test');
+        expect(task('packages/db/test/integration/a.test.ts')).toBe('test:integration');
+        expect(task('packages/db/test/models/a.test.ts')).toBe('test');
+        expect(task('packages/seed/test/data-migrations/0001-x.integration.test.ts')).toBe(
+            'test:integration'
+        );
+        expect(task('packages/seed/test/data-migrations/0001-x.test.ts')).toBe('test');
+        expect(task('packages/service-core/test/integration/services/a.test.ts')).toBe(
+            'test:integration'
+        );
+        expect(task('packages/service-core/test/integration/a.test.ts')).toBe('test');
+        expect(task('packages/feedback/test/integration/a.test.ts')).toBe('test');
+    });
+});
+
+describe('checkBuildInputs (predicate h)', () => {
+    it('accepts build definitions that keep $TURBO_DEFAULT$ or set no inputs', () => {
+        expect(
+            checkBuildInputs({
+                turbo: {
+                    tasks: {
+                        build: { inputs: ['$TURBO_DEFAULT$', '.env*'] },
+                        'admin#build': { inputs: ['$TURBO_DEFAULT$'] },
+                        'x#build': {}
+                    }
+                }
+            })
+        ).toEqual([]);
+    });
+
+    it('fails a narrowed build override (mutation: the i18n narrowing comes back)', () => {
+        const result = checkBuildInputs({
+            turbo: {
+                tasks: {
+                    '@repo/i18n#build': {
+                        inputs: ['src/locales/**/*.json', 'scripts/generate-types.ts']
+                    }
+                }
+            }
+        });
+        expect(result.map((v) => v.predicate)).toEqual(['h']);
+        expect(result[0]?.detail).toContain('@repo/i18n#build');
+    });
+
+    it('accepts a narrowed build listed with a reason, and rejects a blank reason', () => {
+        const turbo = { tasks: { 'x#build': { inputs: ['src/a.json'] } } };
+        expect(
+            checkBuildInputs({ turbo, exceptions: { 'x#build': 'generated, own src only' } })
+        ).toEqual([]);
+        expect(
+            checkBuildInputs({ turbo, exceptions: { 'x#build': ' ' } }).map((v) => v.predicate)
+        ).toEqual(['h']);
+    });
+});
+
+describe('the real turbo.json (review findings)', () => {
+    const turbo = JSON.parse(readFileSync(path.join(repoRoot, 'turbo.json'), 'utf8')) as {
+        tasks: Record<string, { inputs?: string[] }>;
+    };
+
+    it('hashes the i18n source: @repo/i18n#build keeps the default inputs and drops only its output', () => {
+        expect(turbo.tasks['@repo/i18n#build']?.inputs).toEqual([
+            '$TURBO_DEFAULT$',
+            '!src/types.ts'
+        ]);
+    });
+
+    it('covers the CI workflow the api static guard reads, for test and test:coverage', () => {
+        for (const task of ['hospeda-api#test', 'hospeda-api#test:coverage']) {
+            expect(turbo.tasks[task]?.inputs, task).toContain(
+                '$TURBO_ROOT$/.github/workflows/ci.yml'
+            );
+        }
+    });
+
+    // `scripts/` is left out on purpose: its tracked `.vitest-report` fixtures belong to the
+    // root scripts tests, which no turbo task reads.
+    it('excludes only paths that git does not track (apps and packages)', () => {
+        const tracked = execFileSync('git', ['ls-files', '-z', '--', 'apps', 'packages'], {
+            cwd: repoRoot,
+            encoding: 'utf8',
+            maxBuffer: 256 * 1024 * 1024
+        })
+            .split('\0')
+            .filter(Boolean);
+        for (const exclude of GENERATED_EXCLUDES) {
+            const segment = /\*\*\/(\.?[a-z-]+)\/\*\*$/.exec(exclude)?.[1];
+            if (segment === undefined) continue;
+            const hit = tracked.find((file) => file.split('/').includes(segment));
+            expect(hit, `${exclude} would drop the tracked file ${hit}`).toBeUndefined();
+        }
+        expect(tracked.filter((file) => file.endsWith('.tsbuildinfo'))).toEqual([]);
+    });
+
+    it('hashes only git-visible files for one wide task (dry run)', () => {
+        const output = execFileSync(
+            'pnpm',
+            [
+                '--silent',
+                'exec',
+                'turbo',
+                'run',
+                'test:integration',
+                '--dry=json',
+                '--filter=@repo/verticals'
+            ],
+            {
+                cwd: repoRoot,
+                encoding: 'utf8',
+                maxBuffer: 256 * 1024 * 1024,
+                env: { ...process.env, CI: 'true' }
+            }
+        );
+        const task = (
+            JSON.parse(output) as {
+                tasks: { taskId: string; directory: string; inputs: Record<string, string> }[];
+            }
+        ).tasks.find((candidate) => candidate.taskId === '@repo/verticals#test:integration');
+        const visible = new Set(
+            execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+                cwd: repoRoot,
+                encoding: 'utf8',
+                maxBuffer: 256 * 1024 * 1024
+            }).split('\0')
+        );
+        const extra = Object.keys(task?.inputs ?? {})
+            .map((input) => path.normalize(path.join(task?.directory ?? '', input)))
+            .filter((file) => !visible.has(file));
+        expect(Object.keys(task?.inputs ?? {}).length).toBeGreaterThan(100);
+        expect(extra).toEqual([]);
+    }, 120_000);
 });
