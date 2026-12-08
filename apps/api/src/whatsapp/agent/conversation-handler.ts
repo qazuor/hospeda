@@ -350,7 +350,9 @@ async function handleText(turn: Turn): Promise<void> {
         const delivered = await sendBestEffort({
             turn,
             kind: gate.notice.kind,
-            text: gate.notice.text
+            text: gate.notice.text,
+            // The fixed limit reply is stored with the quota set of its cut-off.
+            ...(gate.notice.quotaKey ? { quotaKey: gate.notice.quotaKey } : {})
         });
         // The slot was claimed before the send: a notice that never left must
         // not cost the user the next 10 minutes of it.

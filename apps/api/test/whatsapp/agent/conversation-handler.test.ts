@@ -337,6 +337,12 @@ describe('handleLinkedMessage: the gate', () => {
             expect(h.attributions).toEqual([]);
             expect(h.appended).toEqual([]);
             expect(release).not.toHaveBeenCalled();
+            expect(h.sentFull).toHaveLength(1);
+            expect(h.sentFull[0]).toMatchObject({
+                inboundId: inbound().id,
+                kind: 'quota_limit_reply',
+                quotaKey: 'k'
+            });
         });
 
         it('AC-5: should give the brake slot back when the reply failed to send', async () => {

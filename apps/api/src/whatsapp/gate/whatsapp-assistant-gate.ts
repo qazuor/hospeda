@@ -305,7 +305,7 @@ async function fixedLimitReply(input: {
  *
  * @example
  * ```ts
- * const gate = await evaluateWhatsAppGate({ userId, now: new Date() });
+ * const gate = await evaluateWhatsAppGate({ userId, phone, now: new Date() });
  * if (gate.decision === 'silent') return;
  * ```
  */
@@ -396,8 +396,8 @@ export async function evaluateWhatsAppGate(
 /**
  * The links of the cut-off and of the fixed reply. With a trial term: the trial
  * wording, the plans of the trial's vertical and the panel. Otherwise the
- * monthly one: add-ons, the plans of the first vertical that grants access
- * (consumption order of {@link WHATSAPP_VERTICALS}) and the panel.
+ * monthly one: add-ons, the plans of the first vertical that adds to the monthly
+ * term (consumption order of {@link WHATSAPP_VERTICALS}) and the panel.
  */
 function limitUrls(input: {
     readonly deps: WhatsAppGateDeps;
@@ -417,7 +417,12 @@ function limitUrls(input: {
         const trial = { plansUrl: deps.plansUrl({ vertical: earliestTrial.vertical }), panelUrl };
         return { trial, monthly: { addonsUrl: deps.addonsUrl(), ...trial } };
     }
-    const vertical = WHATSAPP_VERTICALS.find((entry) => quota.verticalsWithAccess.includes(entry));
+    // Plans of the first vertical that adds to the monthly term; a vertical with
+    // access but no monthly contribution (a courtesy) never wins. The fallback
+    // covers a person whose every monthly limit is 0.
+    const vertical =
+        quota.monthlyVerticals[0] ??
+        WHATSAPP_VERTICALS.find((entry) => quota.verticalsWithAccess.includes(entry));
     return {
         trial: null,
         monthly: {

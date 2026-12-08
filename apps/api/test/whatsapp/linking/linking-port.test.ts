@@ -264,6 +264,30 @@ describe('createLinkingPort', () => {
             expect(sendReply).toHaveBeenCalledTimes(2);
         });
 
+        it('should hand the brake slot back when the send throws, and still propagate', async () => {
+            // Arrange
+            let fail = true;
+            const sendReply = vi.fn<LinkingPortDeps['sendReply']>(async () => {
+                if (fail) throw new Error('socket hang up');
+                return { ok: true };
+            });
+            const port = createLinkingPort({
+                sendReply,
+                bind: vi.fn(),
+                links: { findActiveByPhone: vi.fn(async () => null) },
+                panelUrl: () => PANEL,
+                now: () => NOW
+            });
+            await expect(port.tryHandle({ inbound: row() })).rejects.toThrow('socket hang up');
+            fail = false;
+
+            // Act
+            await port.tryHandle({ inbound: row({ id: 'in-2' }) });
+
+            // Assert
+            expect(sendReply).toHaveBeenCalledTimes(2);
+        });
+
         it('should hand the brake slot back when the notice failed, so the next message gets one', async () => {
             // Arrange
             let sendResult: Awaited<ReturnType<LinkingPortDeps['sendReply']>> = {

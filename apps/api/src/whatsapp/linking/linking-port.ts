@@ -161,15 +161,20 @@ export function createLinkingPort(
     }): Promise<void> => {
         const slot = await fixedReplyBrake.claim({ subject: args.phoneE164, now: args.now });
         if (!slot.first) return;
-        const delivered = await sendReplyLogged({
-            row: args.row,
-            toE164: args.phoneE164,
-            userId: null,
-            kind: 'unlinked_notice',
-            text: buildUnlinkedNotice({ panelUrl: panelUrl() })
-        });
-        // A notice that never left must not cost the number the next 10 minutes.
-        if (!delivered) await fixedReplyBrake.release({ subject: args.phoneE164 });
+        let delivered = false;
+        try {
+            delivered = await sendReplyLogged({
+                row: args.row,
+                toE164: args.phoneE164,
+                userId: null,
+                kind: 'unlinked_notice',
+                text: buildUnlinkedNotice({ panelUrl: panelUrl() })
+            });
+        } finally {
+            // A notice that never left (refused or thrown) must not cost the
+            // number the next 10 minutes; a throw still propagates.
+            if (!delivered) await fixedReplyBrake.release({ subject: args.phoneE164 });
+        }
     };
 
     return {

@@ -12,6 +12,10 @@ const TRIAL_LIMIT = 'max_whatsapp_interactions_per_trial';
 const USER = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const PLANS_URL = 'https://hospeda.test/es/planes/anfitriones/';
+const VENUE_PLANS_URL = 'https://hospeda.test/es/planes/comer-y-salir/';
+const EXPERIENCE_PLANS_URL = 'https://hospeda.test/es/planes/experiencias/';
+/** What the mock returns when no vertical is asked for (the real port defaults to accommodation). */
+const NO_VERTICAL_PLANS_URL = 'https://hospeda.test/es/planes/sin-vertical/';
 const PANEL_URL = 'https://hospeda.test/es/mi-cuenta/asistentes-ia/';
 const DEC_5 = new Date('2026-12-05T15:00:00Z');
 
@@ -43,6 +47,10 @@ function makeGate(args: {
     readonly limit?: number;
     readonly count?: number;
     readonly pilot?: readonly string[] | undefined;
+    /** Verticals that grant the entitlement (default: accommodation only). */
+    readonly verticals?: readonly VerticalEnum[];
+    /** Per-vertical monthly limit, over `limit`. */
+    readonly verticalLimits?: Partial<Record<VerticalEnum, number>>;
     readonly sent?: SentNotice[];
     /** HOS-2783: an accommodation trial with the trial key, and its used count. */
     readonly trial?: {
@@ -55,7 +63,9 @@ function makeGate(args: {
     const sent = args.sent ?? [];
     const claimed = new Set<string>();
     const effectiveSet = vi.fn(async ({ vertical }: { userId: string; vertical: VerticalEnum }) => {
-        const has = (args.access ?? true) && vertical === VerticalEnum.ACCOMMODATION;
+        const has =
+            (args.access ?? true) &&
+            (args.verticals ?? [VerticalEnum.ACCOMMODATION]).includes(vertical);
         return {
             entitlements: {
                 get: ({ key }: { key: string }) => (key === ENTITLEMENT && has ? 1 : undefined)
@@ -63,7 +73,11 @@ function makeGate(args: {
             limits: {
                 get: ({ key }: { key: string }) => {
                     if (!has) return undefined;
-                    if (key === LIMIT) return args.trial ? args.limit : (args.limit ?? 100);
+                    if (key === LIMIT) {
+                        const own = args.verticalLimits?.[vertical];
+                        if (own !== undefined) return own;
+                        return args.trial ? args.limit : (args.limit ?? 100);
+                    }
                     if (key === TRIAL_LIMIT) return args.trial?.limit;
                     return undefined;
                 }
@@ -93,9 +107,12 @@ function makeGate(args: {
               } as never)
             : null
     );
-    const plansUrl = vi.fn((input?: { vertical?: string }) =>
-        input?.vertical === 'venue' ? 'https://hospeda.test/es/planes/comer-y-salir/' : PLANS_URL
-    );
+    const plansUrl = vi.fn((input?: { vertical?: string }) => {
+        if (input?.vertical === 'venue') return VENUE_PLANS_URL;
+        if (input?.vertical === 'experience') return EXPERIENCE_PLANS_URL;
+        if (input?.vertical === 'accommodation') return PLANS_URL;
+        return NO_VERTICAL_PLANS_URL;
+    });
     const deps: WhatsAppGateDeps = {
         effectiveSet,
         trials: { findTrial },
@@ -147,7 +164,7 @@ describe('evaluateWhatsAppGate: access (AC-14)', () => {
         expect(first.decision).toBe('deny_not_in_plan');
         if (first.decision !== 'deny_not_in_plan') return;
         expect(first.notice.kind).toBe('not_in_plan');
-        expect(first.notice.text).toContain(PLANS_URL);
+        expect(first.notice.text).toContain(NO_VERTICAL_PLANS_URL);
     });
 
     it('stays silent on the next not-in-plan message of the same window', async () => {
@@ -786,6 +803,67 @@ describe('evaluateWhatsAppGate: fixed replies and rate brake (HOS-2921)', () => 
         expect(result).toMatchObject(LIMIT_REPLY);
         if (result.decision !== 'deny_limit_reply') return;
         expect(result.notice.text).toContain(PLANS_URL);
+        expect(result.notice.text).toContain('prueba');
+    });
+
+    it('AC-9: monthly plans link follows the vertical that adds to the monthly term (venue only)', async () => {
+        const gate = makeGate({
+            verticals: [VerticalEnum.VENUE],
+            limit: 100,
+            count: 100,
+            sent: [CUT_OFF_SENT]
+        });
+
+        const result = await run(gate);
+
+        expect(result.decision).toBe('deny_limit_reply');
+        if (result.decision !== 'deny_limit_reply') return;
+        expect(result.notice.text).toContain(VENUE_PLANS_URL);
+        expect(result.notice.text).not.toContain(PLANS_URL);
+    });
+
+    it('does not pick a vertical with access but 0 monthly contribution (a courtesy)', async () => {
+        const gate = makeGate({
+            verticals: [VerticalEnum.ACCOMMODATION, VerticalEnum.EXPERIENCE],
+            verticalLimits: { [VerticalEnum.ACCOMMODATION]: 0, [VerticalEnum.EXPERIENCE]: 100 },
+            limit: 0,
+            count: 100,
+            sent: [CUT_OFF_SENT]
+        });
+
+        const result = await run(gate);
+
+        expect(result.decision).toBe('deny_limit_reply');
+        if (result.decision !== 'deny_limit_reply') return;
+        expect(result.notice.text).toContain(EXPERIENCE_PLANS_URL);
+        expect(result.notice.text).not.toContain(PLANS_URL);
+    });
+
+    it('AC-2: a live trial cut-off links the trial vertical plans and the panel', async () => {
+        const gate = makeGate({
+            verticals: [VerticalEnum.VENUE],
+            trial: {
+                limit: 50,
+                used: 50,
+                startedAt: new Date('2026-11-10T03:00:00Z'),
+                endsAt: new Date('2027-01-10T03:00:00Z')
+            },
+            sent: [
+                {
+                    userId: USER,
+                    kind: 'quota_cut_off',
+                    quotaKey: 'trial:venue@2026-11-10T03:00:00.000Z',
+                    createdAt: new Date('2026-12-04T12:00:00Z')
+                }
+            ]
+        });
+
+        const result = await run(gate);
+
+        expect(result.decision).toBe('deny_limit_reply');
+        if (result.decision !== 'deny_limit_reply') return;
+        expect(result.notice.text).toContain(VENUE_PLANS_URL);
+        expect(result.notice.text).toContain(PANEL_URL);
         expect(result.notice.text).toContain('prueba');
     });
 });
