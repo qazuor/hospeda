@@ -152,6 +152,42 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4963
+    {
+        id: '2026-12-06-experience-welcome-tour',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EXPERIENCE_OWNER'],
+        title: {
+            es: 'El tour de bienvenida de Mis experiencias habla de tu experiencia',
+            en: 'The My experiences welcome tour talks about your experience',
+            pt: 'O tour de boas-vindas de Minhas experiências fala da sua experiência'
+        },
+        body: {
+            es: 'Si además tenés un local en Comer y salir, el tour de **Mis experiencias** ya no te habla de tu local: cada paso se refiere a tu experiencia, y el de **Mis locales** sigue mostrando el de tu comercio.',
+            en: 'If you also have a venue in Eat & go out, the **My experiences** tour no longer talks about your venue: every step refers to your experience, and **My venues** still shows the one for your business.',
+            pt: 'Se você também tem um local em Comer e sair, o tour de **Minhas experiências** não fala mais do seu local: cada passo se refere à sua experiência, e o de **Meus locais** continua mostrando o do seu comércio.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4961
+    {
+        id: '2026-12-06-checkout-tourist-category',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['USER'],
+        title: {
+            es: 'El resumen del checkout de Turista VIP muestra bien la categoría',
+            en: 'The Tourist VIP checkout summary shows the right category',
+            pt: 'O resumo do checkout de Turista VIP mostra a categoria certa'
+        },
+        body: {
+            es: 'Al confirmar una suscripción, la fila **Categoría** del resumen ahora dice «Turista» (no el nombre del plan), y el aviso de la suscripción que ya tenés muestra la fecha sin puntos de más.',
+            en: 'When you confirm a subscription, the **Category** row of the summary now says “Tourist” (not the plan name), and the notice about the subscription you already have shows its date without stray periods.',
+            pt: 'Ao confirmar uma assinatura, a linha **Categoria** do resumo agora diz “Turista” (não o nome do plano), e o aviso da assinatura que você já tem mostra a data sem pontos a mais.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4998
     {
         id: '2026-12-07-revocation-discards-scheduled-plan-change',
