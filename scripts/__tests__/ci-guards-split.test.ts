@@ -284,8 +284,8 @@ describe('CI Guards split (HOS-2802, T-1.7)', () => {
             // second job's setup so it runs there too.
             const ci = mutate({
                 source: ciYml,
-                from: '        run: bash scripts/resolve-ci-baseline.sh\n      - uses: ./.github/actions/setup\n      # GUARD:G-R1-D',
-                to: '        run: bash scripts/resolve-ci-baseline.sh\n      - uses: ./.github/actions/setup\n      - name: copied guard\n        run: pnpm check:commercial-values\n      # GUARD:G-R1-D'
+                from: '        run: bash scripts/resolve-ci-baseline.sh\n      - uses: ./.github/actions/setup\n      # GUARD:G19 (HOS-1459',
+                to: '        run: bash scripts/resolve-ci-baseline.sh\n      - uses: ./.github/actions/setup\n      - name: copied guard\n        run: pnpm check:commercial-values\n      # GUARD:G19 (HOS-1459'
             });
             expect(guardsSplitViolations({ ci, scripts: rootPkg.scripts })).toEqual([
                 `"${rootPkg.scripts['check:commercial-values']}" runs in both guards-1 and guards-2`
