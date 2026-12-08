@@ -132,8 +132,11 @@ docker restart "$PG"   # existing restart + readiness loop
    Apply the same to `test:integration:coverage`, except that it keeps
    `outputs: ["coverage/**"]`.
 3. **Safety valves.**
-   - Pushes to `main` and every `workflow_dispatch` run with `--force`, through a step
-     env `TURBO_FORCE: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}`.
+   - Pushes to `main` and every `workflow_dispatch` bypass the cache through a per-run
+     nonce, not `--force` (owner decision, 2026-12-07: `--force` is run-wide and would
+     re-execute every `#build` too). `TURBO_INTEGRATION_NONCE` is in the `env` of the
+     integration tasks only; the job sets it to `<run_id>-<run_attempt>` on those runs
+     and to the empty string on every other run.
    - A failed run is never cached, so a flaky failure is not "remembered".
 4. **The cutover-db step** (`ci.yml:1154-1156`) does not go through turbo and is
    unaffected; F3 T-3.8 deletes it (OQ-1).
@@ -152,7 +155,11 @@ docker restart "$PG"   # existing restart + readiness loop
   - The header lists its blind spots: dynamic paths and helpers.
   - It is its own Guards step and is in `check:guards`.
 - **Measure the hit rate before and after** (ci-timings plus the turbo summary). Expect
-  a slightly lower hit rate and no stale hits.
+  a lower hit rate and no stale hits. Measured (dry-run hashes, 35 `test` tasks): a
+  web-only change now invalidates 11 of them, where before it invalidated 1, and a change
+  to `scripts/production-catalog/catalog.ts` invalidates 12, where before it invalidated 0
+  although 12 packages read it. The owner accepts that cost; F2/F8 recover the hit rate by
+  moving the repo-wide scans to the Guards job.
 
 ### T-1.5 Timeouts and failure classification
 
@@ -202,8 +209,10 @@ docker restart "$PG"   # existing restart + readiness loop
 - **AC-F1-3.** A `staging` push whose tree equals an already-green PR merge-ref shows
   `cache hit` for every `test:integration` task, and every integration leg finishes in
   ≤ 4 min.
-- **AC-F1-4.** A push to `main`, or a dispatch, runs integration with `--force`. The
-  log shows `cache bypass`/`force`.
+- **AC-F1-4.** A push to `main`, or a dispatch, runs integration without replaying the
+  cache. Verification: every `test:integration*` task shows `cache miss` in the turbo log,
+  because a per-run nonce (`TURBO_INTEGRATION_NONCE`) is part of its hash, while every
+  `#build` task still shows `cache hit`.
 - **AC-F1-5.** A deliberate change to an audited external input (e.g., one migration
   file in a scratch PR) invalidates `test:integration` for api, db, seed, verticals and
   service-core. The PR is a mutation check and is closed unmerged.
@@ -219,7 +228,7 @@ docker restart "$PG"   # existing restart + readiness loop
 ## Risks and mitigations
 
 - **R-F1-1. A cached integration result hides a change in an unhashed input.**
-  - Mitigation: the audit, the `--force` valves and the mutation check AC-F1-5; the
+  - Mitigation: the audit, the per-run nonce on `main` and dispatch and the mutation check AC-F1-5; the
     guard in T-1.4 prevents new undeclared reads in unit tests.
   - For integration tests, the T-1.3 audit list lives in the phase doc, and F7 extends
     the guard to integration dirs.
@@ -267,7 +276,7 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 |---|---|---|---|
 | T-1.1 | Postgres durability off in integration legs | S | T-0.1 |
 | T-1.2 | Diagnose and fix the build hash per shard (`VITEST_SHARD` env) | M | T-0.1 |
-| T-1.3 | Cache `test:integration` with audited inputs + force valves | M | T-1.2, T-1.4 |
+| T-1.3 | Cache `test:integration` with audited inputs + per-run nonce on main/dispatch | M | T-1.2, T-1.4 |
 | T-1.4 | Correct unit `test` inputs + `check-turbo-test-inputs` guard | M | — |
 | T-1.5 | Timeout policy and hand-off of slow files | S | T-1.2 |
 | T-1.6 | Measure and decide on fixed per-job overhead | S | T-0.2 |
@@ -404,8 +413,14 @@ Run from the F1 worktree with `CI=true`; `a` = `test --dry=json -- --shard=1/5`,
   - A `<pkg>#test` or `<pkg>#test:integration` entry per package that reads outside itself. Such
     an entry REPLACES the generic definition, so each repeats `dependsOn`, `outputs`, `env`
     (and `cache`). `check-vitest-shard-env` predicate (c) now also covers these entries.
-- `ci.yml`: job-level `TURBO_FORCE` on `test-integration`. The expression is
-  `github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'`.
+- `ci.yml`: job-level `TURBO_INTEGRATION_NONCE` on `test-integration`, set to
+  `format('{0}-{1}', github.run_id, github.run_attempt)` when
+  `github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'` and to the
+  empty string otherwise. It is listed in the `env` of `test:integration`,
+  `test:integration:coverage` and every `<pkg>#test:integration` entry, and nowhere else.
+- `test:coverage` has the same per-package entries as `test` (same inputs and externals,
+  `outputs: ["coverage/**"]`, `VITEST_*` env); the generic `test:coverage` also takes the
+  default inputs and the shared vitest config.
 - `scripts/check-turbo-test-inputs.ts`, its test and `scripts/guards/turbo-test-inputs.json`
   (the frozen readers and the declared globs), its own Guards step and `check:guards`.
 
@@ -481,34 +496,45 @@ feedback src, `scripts/production-catalog/**`, the HOS-2780 examples), `@repo/po
   | `apps/web/README.md`, `docs/guides/README.md` | none |
 
 - `#build` hashes are unchanged for each CI test leg with its exact step env plus the workflow env,
-  with `TURBO_FORCE` both `false` and `true`: unit coverage shard (35 `#build` tasks), unit shard
+  with the nonce empty and set to `999-1`: unit coverage shard (35 `#build` tasks), unit shard
   (35), packages leg (26), service-core leg (15), service-core coverage leg (15), API leg (25). All
-  equal to a plain `turbo run build --dry=json` (0 differ in 12 of 12 runs).
-- `TURBO_FORCE=false` replays (`cache hit, replaying logs`), `TURBO_FORCE=true` prints
-  `cache bypass, force executing` (checked on `@repo/cache-tags#build`). The variable does not change a hash.
+  equal to a plain `turbo run build --dry=json` (0 differ in 12 of 12 runs). The unit coverage leg
+  (35 `#build` tasks) is one of them, with the new `test:coverage` entries in place.
+- Nonce hashing (`turbo run test:integration test:integration:coverage --dry=json`, five packages):
+  an unset variable, an empty one, `123-1` and `123-2` give four different hashes for each of the 10
+  integration tasks (e.g. `@repo/verticals#test:integration` d02bac14, 2d1a9665, 16b201a3, 82338d06).
+  The empty value is deterministic (two runs, same hash) but differs from unset, so CI always sets
+  the variable: PR and staging runs hash with `=""` on every run. All `#build` hashes are identical
+  across the four cases.
+- Coverage parity (dry-run, 35 tasks): touching `scripts/production-catalog/catalog.ts` changes the same
+  12 packages' hashes for `test` and for `test:coverage`; touching
+  `apps/web/src/lib/__tests__/account-roles.test.ts` changes the same 11 for both.
 - Unit side, same one-line probe (dry-run, 35 `test` tasks): `apps/web/src/lib/__tests__/account-roles.test.ts`
   invalidated 1 task before and 11 now. `scripts/production-catalog/catalog.ts` invalidated 0 before and
   12 now: 12 packages read it and none had it in its hash, which is the stale-hit risk this change closes.
 
-**Findings and open decisions** (not resolved here):
+**Findings and decisions** (owner, 2026-12-07):
 
-1. **Hit rate on the unit side drops more than "slightly".** The 10 repo-scanning packages (api, web,
-   service-core, db, ...) now miss on any `apps/**`, `packages/**` or `scripts/**` change. The honest
-   alternative is to move those scans out of the per-package test tasks into the Guards job (F2/F8).
-2. **`--force` is run-wide.** On `main` and dispatch the `#build` dependencies of each integration leg
-   execute instead of restoring from the Build artifact, which adds their build time to those legs (not
-   measured). A per-task bypass without that cost would put a nonce env var (for example the run id) in
-   the `env` of the integration tasks only; the log would then say `cache miss`, not `cache bypass`.
+1. **Unit hit rate: accepted.** The 10 repo-scanning packages (api, web, service-core, db, ...) now miss
+   on any `apps/**`, `packages/**` or `scripts/**` change: a web-only change invalidates 11 of 35 `test`
+   tasks (was 1), and `catalog.ts`, read by 12 packages that had it in no hash, invalidates 12 (was 0).
+   F2/F8 recover the hit rate by moving the repo-wide scans to the Guards job.
+2. **`--force` rejected for a per-run nonce.** `--force` is run-wide, so on `main` and dispatch every
+   `#build` would re-execute inside each integration leg. The nonce touches the integration tasks only,
+   so those show `cache miss` and the builds still `cache hit`. The guard (predicates f and g) fails
+   when an integration task, overrides included, loses the nonce, and when it reaches `globalEnv`,
+   `globalPassThroughEnv` or any other task.
 3. **`!**/*.md` and `!docs/**` are no-ops while `test` depends on the package's own `build`.** The build
    hash includes the markdown, so a README change still invalidates the package's test (probe:
    `packages/utils/README.md` invalidated 23 of 35).
-4. **`test:coverage` is not covered.** It has the same unhashed externals as `test` and the default
-   inputs. It runs on `main` pushes and on PRs to `main`.
+4. **`test:coverage` has the same externals as `test`** (it runs on `main` pushes and on PRs to `main`).
+   It now carries the same per-package entries; the guard's data file declares them under
+   `test:coverage` and `check-vitest-shard-env` checks their `VITEST_*` env.
 5. **The plan-publication scan makes api integration miss on any `apps/**/*.ts(x)` change**, web and
    admin included. It is a static guard living in the integration suite; moving it to Guards removes
    the `apps/**` declaration.
 6. **Not in any hash:** Node, Postgres 15 and Redis 7 image versions, and the clock. A cached green
-   cannot notice a test that starts failing with the date; `main` and dispatch runs force for that reason.
+   cannot notice a test that starts failing with the date; `main` and dispatch runs carry the nonce for that reason.
 7. `@repo/i18n#build` has narrowed inputs (`src/locales/**/*.json`, one script), so a change to an i18n
    `src/*.ts` file does not change the build hash. This predates PR B and was not touched.
 
