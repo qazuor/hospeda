@@ -25,7 +25,9 @@
  *
  * Each rule is proved with one mutation of the real file.
  */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ATTEMPT_SUMMARY_FILE } from '../ci/aggregate-flake-reports.js';
@@ -241,7 +243,8 @@ describe('flake-hunt.yml: triggers, concurrency, permissions', () => {
             'repeat',
             'retry',
             'shuffle',
-            'with_postgres'
+            'with_postgres',
+            'shard'
         ]);
     });
 });
@@ -261,7 +264,7 @@ describe('flake-hunt.yml: shell safety', () => {
         const uses = workflow
             .split('\n')
             .filter((line) => line.includes(ghExpr('inputs.').slice(0, -3)));
-        expect(uses).toHaveLength(7);
+        expect(uses).toHaveLength(8);
         for (const line of uses) {
             expect(line).toMatch(/^ {10}FH_[A-Z_]+: \$\{\{ inputs\.[a-z_]+ \}\}$/);
         }
@@ -281,7 +284,16 @@ describe('flake-hunt.yml: jobs', () => {
             (step) => step.uses === './.github/actions/flake-hunt-attempt'
         );
         expect(Object.keys(call?.with ?? {}).sort()).toEqual(
-            ['attempt', 'files', 'package', 'package-dir', 'retry', 'shuffle', 'task'].sort()
+            [
+                'attempt',
+                'files',
+                'package',
+                'package-dir',
+                'retry',
+                'shard',
+                'shuffle',
+                'task'
+            ].sort()
         );
         expect(needsOf({ source: workflow, job })).toEqual(['validate', 'build']);
     });
@@ -398,10 +410,98 @@ describe('fidelity with CI', () => {
         );
     });
 
+    it('gives each attempt the per-leg timeout of ci.yml (test-unit and test-integration)', () => {
+        const timeout = ({ source, job }: { readonly source: string; readonly job: string }) =>
+            jobBodyLines({ source, job })
+                .map((line) => /^ {4}timeout-minutes: (\d+)$/.exec(line)?.[1])
+                .filter((value) => value !== undefined);
+        const ci = [
+            ...timeout({ source: ciYml, job: 'test-unit' }),
+            ...timeout({ source: ciYml, job: 'test-integration' })
+        ];
+        expect(ci).toHaveLength(2);
+        expect(new Set(ci).size).toBe(1);
+        expect(timeout({ source: workflow, job: 'attempt' })).toEqual([ci[0]]);
+        expect(timeout({ source: workflow, job: 'attempt-postgres' })).toEqual([ci[0]]);
+    });
+
     it('carries the Postgres tuning step of ci.yml test-integration byte for byte', () => {
         const ours = tuningScript({ source: workflow, job: 'attempt-postgres' });
         expect(ours).toContain('max_locks_per_transaction = 1024');
         expect(ours).toBe(tuningScript({ source: ciYml, job: 'test-integration' }));
+    });
+});
+
+/**
+ * Runs the composite's real `run` script in a throwaway directory, with a stub `pnpm`
+ * on PATH that records what turbo would have received: whether VITEST_SHARD is set
+ * (and to what), VITEST_ARGS, and the arguments.
+ */
+function runAttemptScript({ shard }: { readonly shard: string }) {
+    const script = runScripts(composite).find((item) => item.includes('turbo run')) ?? '';
+    const dir = mkdtempSync(path.join(tmpdir(), 'flake-attempt-'));
+    try {
+        mkdirSync(path.join(dir, 'bin'));
+        const record = path.join(dir, 'record.txt');
+        writeFileSync(
+            path.join(dir, 'bin', 'pnpm'),
+            `#!/usr/bin/env bash\nprintf 'shard=%s\\nargs=%s\\ncmd=%s\\n' "\${VITEST_SHARD-<unset>}" "$VITEST_ARGS" "$*" > '${record}'\n`
+        );
+        chmodSync(path.join(dir, 'bin', 'pnpm'), 0o755);
+        writeFileSync(path.join(dir, 'out.txt'), '');
+        const { env } = process;
+        const result = spawnSync('bash', ['-c', script], {
+            cwd: dir,
+            encoding: 'utf8',
+            env: {
+                PATH: `${path.join(dir, 'bin')}:${env.PATH ?? ''}`,
+                GITHUB_OUTPUT: path.join(dir, 'out.txt'),
+                GITHUB_RUN_ID: '1',
+                FH_ATTEMPT: '1',
+                FH_PACKAGE: 'hospeda-web',
+                FH_PACKAGE_DIR: 'apps/web',
+                FH_TASK: 'test',
+                FH_FILES: '',
+                FH_RETRY: '0',
+                FH_SHUFFLE: 'false',
+                FH_SHARD: shard
+            }
+        });
+        expect(result.status, result.stderr).toBe(0);
+        const lines = readFileSync(record, 'utf8').split('\n');
+        const field = (key: string) =>
+            lines.find((line) => line.startsWith(`${key}=`))?.slice(key.length + 1);
+        return { shard: field('shard'), args: field('args') ?? '', cmd: field('cmd') ?? '' };
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}
+
+describe('flake-hunt-attempt composite: VITEST_SHARD, as ci.yml passes it', () => {
+    it('exports VITEST_SHARD=N/M when a shard is given, never a --shard flag', () => {
+        const seen = runAttemptScript({ shard: '2/5' });
+        expect(seen.shard).toBe('2/5');
+        expect(seen.args).not.toContain('--shard');
+        expect(seen.cmd).toBe('turbo run test --filter=hospeda-web --only --force --summarize');
+    });
+
+    it('leaves VITEST_SHARD unset, not empty, without a shard (like an unsharded CI leg)', () => {
+        expect(runAttemptScript({ shard: '' }).shard).toBe('<unset>');
+    });
+
+    it('declares the shard input and hands it to the run step only through env', () => {
+        expect(composite).toMatch(
+            /^ {2}shard:\n {4}description: .+\n {4}required: false\n {4}default: ''$/m
+        );
+        expect(composite).toContain(`FH_SHARD: ${ghExpr('inputs.shard')}`);
+    });
+
+    it('matches ci.yml: every CI test leg shards through VITEST_SHARD, never VITEST_ARGS', () => {
+        const shardLines = ciYml.split('\n').filter((line) => /^\s+VITEST_SHARD:/.test(line));
+        expect(shardLines.length).toBeGreaterThanOrEqual(4);
+        for (const line of ciYml.split('\n').filter((item) => /^\s+VITEST_ARGS:/.test(item))) {
+            expect(line).not.toContain('--shard');
+        }
     });
 });
 

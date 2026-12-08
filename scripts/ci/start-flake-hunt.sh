@@ -4,7 +4,8 @@
 # Usage:
 #   scripts/ci/start-flake-hunt.sh [--dry-run] [--remote <name>] [--branch flake-hunt/<x>] \
 #     <base-ref> package=<pkg> [task=test|test:integration] [files="<a b>"] \
-#     [repeat=<1-50>] [retry=<n>] [shuffle=true|false] [with_postgres=true|false]
+#     [repeat=<1-50>] [retry=<n>] [shuffle=true|false] [with_postgres=true|false] \
+#     [shard=N/M]
 #
 # <base-ref> is anything git can resolve to a commit: a branch (origin/staging), a SHA,
 # a tag, or a PR head (refs/pull/<n>/head). A remote-tracking ref (<remote>/<branch>)
@@ -23,6 +24,10 @@
 # node_modules for lint-staged, and the commit only adds the request file to a
 # throwaway branch that check-no-flake-hunt-request keeps off staging and main.
 #
+# Only the key names are checked here. The values (shard N/M, repeat limits, shard
+# together with files, ...) are validated by the workflow's validate job, the same
+# code path as a dispatch, so the two can never disagree.
+#
 # --dry-run prints the branch and the request file and does nothing else.
 # Exit codes: 0 = pushed (or dry run); 1 = a git step failed; 2 = bad arguments.
 
@@ -30,10 +35,10 @@ set -euo pipefail
 
 readonly REQUEST_FILE='.github/flake-hunt.request.json'
 readonly WORKFLOW_FILE='.github/workflows/flake-hunt.yml'
-readonly ALLOWED_KEYS=' package task files repeat retry shuffle with_postgres '
+readonly ALLOWED_KEYS=' package task files repeat retry shuffle with_postgres shard '
 
 usage() {
-  sed -n '3,8p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -69,6 +74,7 @@ esac
 # spliced into JSON or shell text here.
 pairs=()
 package=''
+shard=''
 seen=' '
 for pair in "$@"; do
   case "$pair" in
@@ -86,12 +92,13 @@ for pair in "$@"; do
   esac
   seen="$seen$key "
   [ "$key" = 'package' ] && package="$value"
+  [ "$key" = 'shard' ] && shard="$value"
   pairs+=("$pair")
 done
 [ -n "$package" ] || die 'package=<workspace name> is required' 2
 
 if [ -z "$branch" ]; then
-  slug=$(printf '%s' "$package" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')
+  slug=$(printf '%s' "$package${shard:+-shard-$shard}" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')
   branch="flake-hunt/${slug}-$(date -u +%Y%m%d-%H%M%S)"
 fi
 case "$branch" in

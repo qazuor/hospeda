@@ -23,12 +23,17 @@
  *   expands `$VITEST_ARGS` (the only way the attempt's reporter and filter flags reach
  *   vitest), and turbo passes `VITEST_ARGS` to that task in strict env mode.
  * - `test:integration` needs `with_postgres: true`, like every integration leg in CI.
+ * - `shard` (`N/M`, 1 <= N <= M <= {@link MAX_SHARD_TOTAL}) reproduces one CI shard: the
+ *   attempt exports `VITEST_SHARD=N/M` as ci.yml does, so the task script must expand
+ *   `${VITEST_SHARD:+--shard=$VITEST_SHARD}` and turbo must pass `VITEST_SHARD`. A shard
+ *   is rejected together with `files`: vitest slices AFTER the filter, so the attempt
+ *   would run a slice of the filtered set, which is no CI shard at all.
  *
  * ## Usage (in the workflow)
  *
  * `tsx scripts/ci/flake-hunt-inputs.ts` with `FH_EVENT` (`push` or `workflow_dispatch`)
  * and, for a dispatch, `FH_PACKAGE`, `FH_TASK`, `FH_FILES`, `FH_REPEAT`, `FH_RETRY`,
- * `FH_SHUFFLE` and `FH_WITH_POSTGRES`. It appends `key=value` lines to `$GITHUB_OUTPUT`
+ * `FH_SHUFFLE`, `FH_WITH_POSTGRES` and `FH_SHARD`. It appends `key=value` lines to `$GITHUB_OUTPUT`
  * (or prints them when unset) and exits 1 with one `::error::` line per problem.
  */
 
@@ -45,6 +50,14 @@ export const MAX_FILE_FILTERS = 50;
 export const REQUEST_FILE = '.github/flake-hunt.request.json';
 /** The turbo test tasks a hunt may run. Coverage and watch tasks are not hunts. */
 export const ALLOWED_TASKS = ['test', 'test:integration'] as const;
+/** Highest shard total accepted (CI uses 5 for unit, 2 and 4 for integration legs). */
+export const MAX_SHARD_TOTAL = 50;
+/** How every package script consumes the shard (HOS-2802); `validate` requires it. */
+// biome-ignore lint/suspicious/noTemplateCurlyInString: the literal shell text of a package script
+export const SHARD_SCRIPT_FRAGMENT = '${VITEST_SHARD:+--shard=$VITEST_SHARD}';
+
+/** `N/M` with no leading zero and no sign. */
+const SHARD_SHAPE = /^[1-9][0-9]*\/[1-9][0-9]*$/;
 
 /** One path-like token: no leading `-`, no whitespace, no shell metacharacter. */
 const SAFE_TOKEN = /^[A-Za-z0-9_./][A-Za-z0-9_./@+-]*$/;
@@ -70,6 +83,7 @@ export interface RawFlakeHuntInputs {
     readonly retry?: string;
     readonly shuffle?: string;
     readonly withPostgres?: string;
+    readonly shard?: string;
 }
 
 /** The validated request the later jobs consume. */
@@ -83,6 +97,8 @@ export interface FlakeHuntPlan {
     readonly retry: number;
     readonly shuffle: boolean;
     readonly withPostgres: boolean;
+    /** `N/M` for the attempt's `VITEST_SHARD`, or `''` for the whole suite. */
+    readonly shard: string;
     /** `{"attempt":[1,...,repeat]}`, the value for `strategy.matrix`. */
     readonly matrix: string;
 }
@@ -121,6 +137,51 @@ function taskErrors({
     if (!env?.includes('VITEST_ARGS')) {
         errors.push(
             `turbo.json does not list VITEST_ARGS in the env of ${workspace.name}#${task}; strict env mode would drop it`
+        );
+    }
+    return errors;
+}
+
+/** Validates `shard` and that the package's task consumes `VITEST_SHARD` as CI does. */
+function shardErrors({
+    shard,
+    hasFiles,
+    task,
+    workspace,
+    turboTaskEnv
+}: {
+    readonly shard: string;
+    readonly hasFiles: boolean;
+    readonly task: string;
+    readonly workspace: Workspace | undefined;
+    readonly turboTaskEnv: TurboTaskEnv;
+}): readonly string[] {
+    if (shard === '') return [];
+    if (!SHARD_SHAPE.test(shard)) {
+        return [`shard ${JSON.stringify(shard)} must look like N/M (for example 2/5)`];
+    }
+    const [index, total] = shard.split('/').map(Number) as [number, number];
+    const errors: string[] = [];
+    if (total > MAX_SHARD_TOTAL)
+        errors.push(`shard total ${total} must be at most ${MAX_SHARD_TOTAL}`);
+    if (index > total) errors.push(`shard ${shard}: the index must not exceed the total`);
+    if (hasFiles) {
+        errors.push(
+            'shard and files cannot be combined: vitest applies the shard after the filter, so the attempt would run a slice of the filtered files, which is not the CI shard. Use one or the other'
+        );
+    }
+    const script = workspace?.scripts[task];
+    if (workspace && script !== undefined && !script.includes(SHARD_SCRIPT_FRAGMENT)) {
+        errors.push(
+            `${workspace.name}'s "${task}" script does not expand ${SHARD_SCRIPT_FRAGMENT}, so the shard would never reach vitest`
+        );
+    }
+    const env = workspace
+        ? (turboTaskEnv[`${workspace.name}#${task}`] ?? turboTaskEnv[task])
+        : undefined;
+    if (workspace && script !== undefined && !env?.includes('VITEST_SHARD')) {
+        errors.push(
+            `turbo.json does not list VITEST_SHARD in the env of ${workspace.name}#${task}; strict env mode would drop it`
         );
     }
     return errors;
@@ -171,6 +232,11 @@ export function validateFlakeHuntInputs({
         }
     }
 
+    const shard = (raw.shard ?? '').trim();
+    errors.push(
+        ...shardErrors({ shard, hasFiles: fileTokens.length > 0, task, workspace, turboTaskEnv })
+    );
+
     const repeat = integerText.safeParse(raw.repeat ?? '20');
     const repeatValue = repeat.success ? Number(repeat.data) : Number.NaN;
     if (!repeat.success || repeatValue < 1 || repeatValue > MAX_REPEAT) {
@@ -219,6 +285,7 @@ export function validateFlakeHuntInputs({
             retry: Number(retry.data),
             shuffle: shuffle.data === 'true',
             withPostgres: withPostgres.data === 'true',
+            shard,
             matrix: JSON.stringify({ attempt: attempts })
         }
     };
@@ -237,7 +304,8 @@ export const requestFileSchema = z
         repeat: numberLike.optional(),
         retry: numberLike.optional(),
         shuffle: booleanLike.optional(),
-        with_postgres: booleanLike.optional()
+        with_postgres: booleanLike.optional(),
+        shard: z.string().optional()
     })
     .strict();
 
@@ -287,7 +355,8 @@ export function parseRequestFile({
             repeat: asText(parsed.data.repeat),
             retry: asText(parsed.data.retry),
             shuffle: asText(parsed.data.shuffle),
-            withPostgres: asText(parsed.data.with_postgres)
+            withPostgres: asText(parsed.data.with_postgres),
+            shard: parsed.data.shard
         }
     };
 }
@@ -350,6 +419,7 @@ export function toOutputLines({ plan }: { readonly plan: FlakeHuntPlan }): reado
         `retry=${plan.retry}`,
         `shuffle=${plan.shuffle}`,
         `with_postgres=${plan.withPostgres}`,
+        `shard=${plan.shard}`,
         `matrix=${plan.matrix}`
     ];
 }
@@ -380,7 +450,8 @@ if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
             repeat: env.FH_REPEAT,
             retry: env.FH_RETRY,
             shuffle: env.FH_SHUFFLE,
-            withPostgres: env.FH_WITH_POSTGRES
+            withPostgres: env.FH_WITH_POSTGRES,
+            shard: env.FH_SHARD
         };
     } else {
         fail([
