@@ -323,4 +323,20 @@ OQ-9 are decided).
 | Deleted / merged (path > test) | Category | Justification | Mutation check | PR |
 |---|---|---|---|---|
 | apps/api/test/e2e/flows/owner/registration-trial.test.ts (all) | D | (b) never runs; cannot load (missing `trial.service.js`, undefined `getQZPayBilling`) | n/a (b) | |
+| apps/admin/test/examples/{api-mocking.test.ts,component-testing.test.tsx,hooks-testing.test.tsx} | D | (a) tutorial examples of MSW, hook and component testing; they exercise the test helpers, not product code | n/a (a) | |
+| apps/admin/test/basic.test.tsx | D | (a) renders a trivial element; cannot fail on product code | n/a (a) | |
+| apps/admin/test/smoke/access.smoke.test.tsx (8 modules under routes/_authed/access) | D | (a) asserts `body.textContent.length > 0`. Moved to `apps/admin/test/routes-mount.test.tsx` (heading marker per page); no other route test imports these modules | marker mutated in routes-mount (access/roles): test fails | |
+| apps/admin/test/smoke/account.smoke.test.tsx (account/preferences, account/profile, change-password, me/accommodations) | D | (a) same. Moved to `routes-mount.test.tsx`; `test/routes/account-preferences.test.ts` and `account-profile.test.ts` also touch the first two | same | |
+| apps/admin/test/smoke/content.smoke.test.tsx (12 modules under content/) | D | (a) same. Moved to `routes-mount.test.tsx` | same | |
+| apps/admin/test/smoke/destinations.smoke.test.tsx | D | (a) same. `$id_.edit` is covered by `test/routes/_authed/destinations/$id_.edit.test.tsx`; the other 6 modules are in `routes-mount.test.tsx` | same | |
+| apps/admin/test/smoke/events.smoke.test.tsx | D | (a) same. `events/$id_.edit` by `test/routes/_authed/events/$id_.edit.test.tsx`, `organizers/$id_.edit` by `test/routes/_authed/events/organizers/edit-logo-upload.test.tsx`; the other 15 modules are in `routes-mount.test.tsx` | same | |
+| apps/admin/test/smoke/platform.smoke.test.tsx | D | (a) same. `platform/critical/index` by `test/routes/platform-critical.test.ts`; `platform/configuration/seo` is in `routes-mount.test.tsx` | same | |
+| apps/admin/test/smoke/posts.smoke.test.tsx | D | (a) same. `posts/$id_.edit` by `test/routes/_authed/posts/$id_.edit.test.tsx`; the other 5 modules are in `routes-mount.test.tsx` | same | |
+| apps/admin/test/smoke/sponsors.smoke.test.tsx | D | (a) same. `sponsors/$id_.edit` by `test/routes/_authed/sponsors/edit-logo-upload.test.tsx`; the other 6 modules are in `routes-mount.test.tsx` | same | |
+| apps/admin/test/smoke/system.smoke.test.tsx | D | (a) same. `notifications` and `platform/cache/revalidation/index` are in `routes-mount.test.tsx` | same | |
+| apps/admin/test/smoke/analytics-views.smoke.test.tsx > test/routes/_authed/analytics/views.test.tsx | M | MOVED, not deleted: it has 11 real assertions (summary tiles, top-10 tables, chart), so the smoke justification (a) does not apply | n/a (moved) | |
+| packages/schemas/test/enums/permission-hos{1445,1457,1460,1475,1484,1487,1489,1493,1494,1498,1515,1540,1541,1543,1551,1580,1591,1595,1612,1697,2347,2519}.test.ts (22 files) | D | change detector on literal enum values. Category coverage: `test/utils/permission-grouping.test.ts` and new `test/enums/permission-catalog-completeness.test.ts`; naming: `permission-naming-convention.guard.test.ts` | duplicate value injected: completeness fails (unique-value test). A plain rename of one value is NOT caught by completeness nor by `packages/seed/test/role-permission-audit.test.ts` (17 pass): both resolve by enum member | |
+| packages/schemas/test/enums/host-trade-hos376.permissions.test.ts | D | same; HOST_TRADE category still covered by `src/enums/__tests__/permission-host-trade.test.ts` and `permission-grouping.test.ts` | same | |
+| packages/seed/test/required/host-trade-hos376-permissions.test.ts | D | same; role seeding covered by `rolePermissions.seed.test.ts` and `role-permission-audit.test.ts` | same | |
+| packages/service-core/test/services/amenity/{amenity.helpers.test.ts,amenity.normalizers.test.ts} | D | (a) re-verified: each holds one empty `it` with a TODO and no assertion | n/a (a) | |
 | | | | | |
