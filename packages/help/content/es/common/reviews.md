@@ -56,7 +56,7 @@ Responder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pant
 
 ### Responder con un asistente de IA {#asistente}
 
-Pedile al asistente que responda una reseña: podés dictarle el texto o pedirle que lo redacte. Antes de publicar te muestra el texto exacto que va a quedar en la ficha, y se publica recién cuando lo confirmás (en WhatsApp, con el botón «Enviar»). Pasa por el mismo filtro automático que una respuesta escrita en la pantalla. Para editar o eliminar una respuesta ya publicada, usá «Reseñas recibidas».
+Pedile al asistente que responda una reseña: podés dictarle el texto o pedirle que lo redacte. Antes de publicar te muestra el texto exacto que va a quedar en la ficha, y se publica recién cuando lo confirmás (en WhatsApp, con el botón «Enviar»). Si le pedís cambios, te muestra una vista previa nueva y la anterior deja de valer: tocar «Enviar» en la vieja ya no publica nada. Pasa por el mismo filtro automático que una respuesta escrita en la pantalla. Para editar o eliminar una respuesta ya publicada, usá «Reseñas recibidas».
 
 ## Qué esperar
 
