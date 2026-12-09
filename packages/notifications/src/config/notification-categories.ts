@@ -142,5 +142,10 @@ export const NOTIFICATION_CATEGORY_MAP: Record<NotificationType, NotificationCat
     // owner who opted out of reminders and then finds the chat gone with no notice
     // reads it as the platform failing silently; it is operational information
     // about their account, not a nudge.
-    [NotificationType.AI_CHAT_QUOTA_THRESHOLD]: NotificationCategory.TRANSACTIONAL
+    [NotificationType.AI_CHAT_QUOTA_THRESHOLD]: NotificationCategory.TRANSACTIONAL,
+    // HOS-2939 — TRANSACTIONAL: the old account learns its own access changed, and
+    // the requester gets the answer to its own request.
+    [NotificationType.WHATSAPP_LINK_REVOKED_BY_REVIEW]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.WHATSAPP_LINK_REVIEW_APPROVED]: NotificationCategory.TRANSACTIONAL,
+    [NotificationType.WHATSAPP_LINK_REVIEW_REJECTED]: NotificationCategory.TRANSACTIONAL
 };
