@@ -49,6 +49,7 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
         input,
         schema,
         ctx,
+        authorize,
         privateLogInput,
         execute
     }: {
@@ -56,6 +57,7 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
         input: { actor: Actor } & Record<string, unknown>;
         schema: TInput;
         ctx?: ServiceContext;
+        authorize?: (input: { readonly actor: Actor }) => void;
         /** Safe projection for sensitive operations; also suppresses raw error text. */
         privateLogInput?: Readonly<Record<string, unknown>>;
         execute: (data: z.infer<TInput>, actor: Actor, ctx: ServiceContext) => Promise<TOutput>;
@@ -70,6 +72,7 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
         this.logMethodStart(methodName, loggedInput, actor);
         try {
             validateActor(actor);
+            authorize?.({ actor });
             // biome-ignore lint/suspicious/noImplicitAnyLet: type is inferred after safeParseAsync which returns a discriminated union that cannot be annotated ahead of time
             let validationResult;
             try {

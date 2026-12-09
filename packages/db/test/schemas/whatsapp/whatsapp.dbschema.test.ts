@@ -107,7 +107,7 @@ describe('whatsapp_inbound_message schema', () => {
             'failed',
             'ignored'
         ]);
-        expect([...WHATSAPP_INBOUND_TYPES]).toEqual(['text', 'interactive', 'other']);
+        expect([...WHATSAPP_INBOUND_TYPES]).toEqual(['text', 'interactive', 'audio', 'other']);
     });
 
     it('indexes (status, lease_until) for recovery and created_at for retention', () => {

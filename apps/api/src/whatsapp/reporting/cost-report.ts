@@ -7,7 +7,9 @@
  * - interactions: `ai_usage` rows of feature `whatsapp_assistant` (one per
  *   answered message), never the model steps;
  * - LLM cost: the sum of `cost_estimate_micro_usd` over the
- *   `whatsapp_assistant_step` rows (one per model call);
+ *   `whatsapp_assistant_step` rows (one per model call) PLUS the
+ *   `whatsapp_transcription` rows (one per voice-note speech-to-text call,
+ *   HOS-2923), which count in `llmCalls` too;
  * - Meta: outbound messages Meta reports as `delivered` or `read`. The price
  *   per message is NOT in the code (G7, spec OQ-4): the caller passes it, and
  *   without it the Meta cost columns stay `null`. Meta's free service tier
@@ -22,6 +24,7 @@ import { getQuotaMonthRangeForYearMonth, getUsageByUser } from '@repo/ai-core';
 import { whatsappOutboundMessageModel } from '@repo/db';
 import type { WhatsAppCostReportBaseRow, WhatsAppCostReportSummary } from '@repo/schemas';
 import { WHATSAPP_INTERACTION_FEATURE, WHATSAPP_STEP_FEATURE } from '../agent/conversation-handler';
+import { WHATSAPP_TRANSCRIPTION_FEATURE } from '../agent/voice-note';
 
 /** One `ai_usage` aggregate row of a person, as `getUsageByUser` returns it. */
 export interface CostReportUsageRow {
@@ -43,6 +46,8 @@ export interface BuildWhatsAppCostReportInput {
     readonly interactions: readonly CostReportUsageRow[];
     /** `ai_usage` aggregate of feature `whatsapp_assistant_step`. */
     readonly steps: readonly CostReportUsageRow[];
+    /** `ai_usage` aggregate of feature `whatsapp_transcription`; added to the LLM cost and calls. */
+    readonly transcriptions?: readonly CostReportUsageRow[];
     /** Delivered or read outbound messages per person. */
     readonly delivered: readonly CostReportDeliveredRow[];
     /** Price of one delivered message in micro-USD; absent leaves Meta cost `null`. */
@@ -114,7 +119,7 @@ function perInteraction({ total, count }: { readonly total: number; readonly cou
 export function buildWhatsAppCostReport(
     input: BuildWhatsAppCostReportInput
 ): readonly WhatsAppCostReportBaseRow[] {
-    const { interactions, steps, delivered, metaMessagePriceMicroUsd } = input;
+    const { interactions, steps, transcriptions = [], delivered, metaMessagePriceMicroUsd } = input;
     const people = new Map<string, { userId: string | null }>();
     const touch = (userId: string | null): string => {
         const key = userId ?? ANONYMISED_KEY;
@@ -128,7 +133,7 @@ export function buildWhatsAppCostReport(
         interactionsByKey.set(key, (interactionsByKey.get(key) ?? 0) + row.calls);
     }
     const stepsByKey = new Map<string, { calls: number; costMicroUsd: number }>();
-    for (const row of steps) {
+    for (const row of [...steps, ...transcriptions]) {
         const key = touch(row.userId);
         const current = stepsByKey.get(key) ?? { calls: 0, costMicroUsd: 0 };
         stepsByKey.set(key, {
@@ -240,15 +245,23 @@ export async function loadWhatsAppCostReport(
     const deps = input.deps ?? createDefaultWhatsAppCostReportDeps();
     const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({ year, month });
 
-    const [interactions, steps, delivered, totalDeliveredServiceMessages] = await Promise.all([
-        deps.getUsageByUser({ year, month, feature: WHATSAPP_INTERACTION_FEATURE }),
-        deps.getUsageByUser({ year, month, feature: WHATSAPP_STEP_FEATURE }),
-        deps.countDeliveredByUser({ from: monthStart, to: monthEnd }),
-        deps.countDeliveredTotal({ from: monthStart, to: monthEnd })
-    ]);
+    const [interactions, steps, transcriptions, delivered, totalDeliveredServiceMessages] =
+        await Promise.all([
+            deps.getUsageByUser({ year, month, feature: WHATSAPP_INTERACTION_FEATURE }),
+            deps.getUsageByUser({ year, month, feature: WHATSAPP_STEP_FEATURE }),
+            deps.getUsageByUser({ year, month, feature: WHATSAPP_TRANSCRIPTION_FEATURE }),
+            deps.countDeliveredByUser({ from: monthStart, to: monthEnd }),
+            deps.countDeliveredTotal({ from: monthStart, to: monthEnd })
+        ]);
 
     return {
-        rows: buildWhatsAppCostReport({ interactions, steps, delivered, metaMessagePriceMicroUsd }),
+        rows: buildWhatsAppCostReport({
+            interactions,
+            steps,
+            transcriptions,
+            delivered,
+            metaMessagePriceMicroUsd
+        }),
         totalDeliveredServiceMessages
     };
 }

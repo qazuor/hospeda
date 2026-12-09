@@ -50,14 +50,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { SocialDraftIngestionService } from '../../../../src/services/social/social-draft-ingestion.service';
 import { SocialImagePipelineService } from '../../../../src/services/social/social-image-pipeline.service';
 import { SocialPublishDispatchService } from '../../../../src/services/social/social-publish-dispatch.service';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from '../helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from '../helpers';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -149,12 +142,10 @@ async function withSocialTestTransaction(fn: (tx: DrizzleClient) => Promise<void
 
 describe('HOS-65 FIX 1 — per-target media does not collide on social_post_media', () => {
     beforeAll(() => {
-        if (!dbAvailable) return;
         getServiceTestDb();
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
@@ -163,128 +154,120 @@ describe('HOS-65 FIX 1 — per-target media does not collide on social_post_medi
         vi.restoreAllMocks();
     });
 
-    it.skipIf(!dbAvailable)(
-        'ingests two targets with distinct media and keeps each target’s media isolated, and a third asset-less co-target publishes [] (HOS-65 FIX 6)',
-        async () => {
-            await withSocialTestTransaction(async (tx) => {
-                // Arrange
-                mockImageDownload();
-                await seedImageFeedFormat(tx, 'INSTAGRAM');
-                await seedImageFeedFormat(tx, 'FACEBOOK');
-                // Media-capable co-target platform for the FIX 6 asset-less target.
-                await seedImageFeedFormat(tx, 'X');
+    it('ingests two targets with distinct media and keeps each target’s media isolated, and a third asset-less co-target publishes [] (HOS-65 FIX 6)', async () => {
+        await withSocialTestTransaction(async (tx) => {
+            // Arrange
+            mockImageDownload();
+            await seedImageFeedFormat(tx, 'INSTAGRAM');
+            await seedImageFeedFormat(tx, 'FACEBOOK');
+            // Media-capable co-target platform for the FIX 6 asset-less target.
+            await seedImageFeedFormat(tx, 'X');
 
-                const serviceConfig = {};
-                const imagePipeline = new SocialImagePipelineService(
-                    serviceConfig,
-                    new InMemoryImageProvider({ cloudName: 'test-cloud' })
-                );
-                const ingestionService = new SocialDraftIngestionService(
-                    serviceConfig,
-                    imagePipeline
-                );
-                const dispatchService = new SocialPublishDispatchService(serviceConfig);
+            const serviceConfig = {};
+            const imagePipeline = new SocialImagePipelineService(
+                serviceConfig,
+                new InMemoryImageProvider({ cloudName: 'test-cloud' })
+            );
+            const ingestionService = new SocialDraftIngestionService(serviceConfig, imagePipeline);
+            const dispatchService = new SocialPublishDispatchService(serviceConfig);
 
-                // Act — ingest a draft whose two targets EACH carry a distinct
-                // image, plus a third media-capable co-target with none.
-                // `gpt-action` mirrors the real synthetic GPT actor: a non-UUID
-                // id so the pipeline persists `social_assets.created_by_id` as
-                // NULL (no `users` FK row required).
-                const ingestResult = await ingestionService.ingestDraft({
-                    payload: buildThreeTargetDraft(),
-                    actorId: 'gpt-action'
-                });
+            // Act — ingest a draft whose two targets EACH carry a distinct
+            // image, plus a third media-capable co-target with none.
+            // `gpt-action` mirrors the real synthetic GPT actor: a non-UUID
+            // id so the pipeline persists `social_assets.created_by_id` as
+            // NULL (no `users` FK row required).
+            const ingestResult = await ingestionService.ingestDraft({
+                payload: buildThreeTargetDraft(),
+                actorId: 'gpt-action'
+            });
 
-                // Assert — ingestion succeeded and reported media uploaded.
-                expect(ingestResult.code).toBe('SUCCESS');
-                if (ingestResult.code !== 'SUCCESS') throw new Error('expected SUCCESS');
-                expect(ingestResult.data.assetStatus).toBe('uploaded');
-                const postId = ingestResult.data.postId;
+            // Assert — ingestion succeeded and reported media uploaded.
+            expect(ingestResult.code).toBe('SUCCESS');
+            if (ingestResult.code !== 'SUCCESS') throw new Error('expected SUCCESS');
+            expect(ingestResult.data.assetStatus).toBe('uploaded');
+            const postId = ingestResult.data.postId;
 
-                // Assert — TWO social_post_media rows exist (no unique violation)
-                // with POST-GLOBAL positions 0 and 1 (never both 0). The third
-                // (asset-less) target never dispatches, so it never creates one.
-                const mediaRows = await tx.execute<{ position: number }>(sql`
+            // Assert — TWO social_post_media rows exist (no unique violation)
+            // with POST-GLOBAL positions 0 and 1 (never both 0). The third
+            // (asset-less) target never dispatches, so it never creates one.
+            const mediaRows = await tx.execute<{ position: number }>(sql`
                     SELECT position
                     FROM social_post_media
                     WHERE social_post_id = ${postId}
                     ORDER BY position ASC
                 `);
-                expect(mediaRows.rows?.length).toBe(2);
-                expect(mediaRows.rows?.map((r) => r.position)).toEqual([0, 1]);
+            expect(mediaRows.rows?.length).toBe(2);
+            expect(mediaRows.rows?.map((r) => r.position)).toEqual([0, 1]);
 
-                // Assert — the two media-carrying targets each have exactly ONE
-                // social_post_target_media link row; the third (X / asset-less)
-                // co-target has ZERO — a valid, expected state, not an error.
-                const targetModel = new SocialPostTargetModel();
-                const { items: targets } = await targetModel.findAll(
-                    { socialPostId: postId },
-                    { pageSize: 50 }
-                );
-                expect(targets.length).toBe(3);
+            // Assert — the two media-carrying targets each have exactly ONE
+            // social_post_target_media link row; the third (X / asset-less)
+            // co-target has ZERO — a valid, expected state, not an error.
+            const targetModel = new SocialPostTargetModel();
+            const { items: targets } = await targetModel.findAll(
+                { socialPostId: postId },
+                { pageSize: 50 }
+            );
+            expect(targets.length).toBe(3);
 
-                const mediaCarryingTargets = targets.filter(
-                    (target) => (target.platform as string) !== 'X'
-                );
-                const assetlessTarget = targets.find(
-                    (target) => (target.platform as string) === 'X'
-                );
-                expect(mediaCarryingTargets.length).toBe(2);
-                if (!assetlessTarget) throw new Error('asset-less X target not found');
+            const mediaCarryingTargets = targets.filter(
+                (target) => (target.platform as string) !== 'X'
+            );
+            const assetlessTarget = targets.find((target) => (target.platform as string) === 'X');
+            expect(mediaCarryingTargets.length).toBe(2);
+            if (!assetlessTarget) throw new Error('asset-less X target not found');
 
-                for (const target of mediaCarryingTargets) {
-                    const linkRows = await tx.execute<{ n: number }>(sql`
+            for (const target of mediaCarryingTargets) {
+                const linkRows = await tx.execute<{ n: number }>(sql`
                         SELECT COUNT(*)::int AS n
                         FROM social_post_target_media
                         WHERE social_post_target_id = ${target.id as string}
                     `);
-                    expect(linkRows.rows?.[0]?.n).toBe(1);
-                }
+                expect(linkRows.rows?.[0]?.n).toBe(1);
+            }
 
-                const assetlessLinkRows = await tx.execute<{ n: number }>(sql`
+            const assetlessLinkRows = await tx.execute<{ n: number }>(sql`
                     SELECT COUNT(*)::int AS n
                     FROM social_post_target_media
                     WHERE social_post_target_id = ${assetlessTarget.id as string}
                 `);
-                expect(assetlessLinkRows.rows?.[0]?.n).toBe(0);
+            expect(assetlessLinkRows.rows?.[0]?.n).toBe(0);
 
-                // Assert — buildMakePayload returns each media-carrying target's
-                // OWN media URL (exactly one each) with NO cross-leak between them.
-                const postModel = new SocialPostModel();
-                const post = await postModel.findOne({ id: postId });
-                if (!post) throw new Error('post not found');
+            // Assert — buildMakePayload returns each media-carrying target's
+            // OWN media URL (exactly one each) with NO cross-leak between them.
+            const postModel = new SocialPostModel();
+            const post = await postModel.findOne({ id: postId });
+            if (!post) throw new Error('post not found');
 
-                const payloads = await Promise.all(
-                    mediaCarryingTargets.map((target) =>
-                        dispatchService.buildMakePayload({
-                            target: target as unknown as Record<string, unknown>,
-                            post: post as unknown as Record<string, unknown>
-                        })
-                    )
-                );
+            const payloads = await Promise.all(
+                mediaCarryingTargets.map((target) =>
+                    dispatchService.buildMakePayload({
+                        target: target as unknown as Record<string, unknown>,
+                        post: post as unknown as Record<string, unknown>
+                    })
+                )
+            );
 
-                const mediaUrlSets = payloads.map((p) => p.payload.mediaUrls);
-                for (const urls of mediaUrlSets) {
-                    expect(urls.length).toBe(1);
-                }
-                // Each media-carrying target resolves to a DISTINCT media URL — no leak.
-                const [first, second] = mediaUrlSets;
-                expect(first?.[0]).toBeDefined();
-                expect(second?.[0]).toBeDefined();
-                expect(first?.[0]).not.toBe(second?.[0]);
+            const mediaUrlSets = payloads.map((p) => p.payload.mediaUrls);
+            for (const urls of mediaUrlSets) {
+                expect(urls.length).toBe(1);
+            }
+            // Each media-carrying target resolves to a DISTINCT media URL — no leak.
+            const [first, second] = mediaUrlSets;
+            expect(first?.[0]).toBeDefined();
+            expect(second?.[0]).toBeDefined();
+            expect(first?.[0]).not.toBe(second?.[0]);
 
-                // Assert (HOS-65 FIX 6) — the asset-less co-target has ZERO link
-                // rows of its own, but the POST has already been migrated to
-                // per-target media (the other two targets' link rows exist), so
-                // its payload must resolve to `[]` — NOT a sibling's media URL.
-                const { payload: assetlessPayload } = await dispatchService.buildMakePayload({
-                    target: assetlessTarget as unknown as Record<string, unknown>,
-                    post: post as unknown as Record<string, unknown>
-                });
-                expect(assetlessPayload.mediaUrls).toEqual([]);
-                expect(assetlessPayload.mediaUrls).not.toContain(first?.[0]);
-                expect(assetlessPayload.mediaUrls).not.toContain(second?.[0]);
+            // Assert (HOS-65 FIX 6) — the asset-less co-target has ZERO link
+            // rows of its own, but the POST has already been migrated to
+            // per-target media (the other two targets' link rows exist), so
+            // its payload must resolve to `[]` — NOT a sibling's media URL.
+            const { payload: assetlessPayload } = await dispatchService.buildMakePayload({
+                target: assetlessTarget as unknown as Record<string, unknown>,
+                post: post as unknown as Record<string, unknown>
             });
-        }
-    );
+            expect(assetlessPayload.mediaUrls).toEqual([]);
+            expect(assetlessPayload.mediaUrls).not.toContain(first?.[0]);
+            expect(assetlessPayload.mediaUrls).not.toContain(second?.[0]);
+        });
+    });
 });

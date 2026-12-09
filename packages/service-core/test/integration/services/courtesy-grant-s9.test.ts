@@ -15,7 +15,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { resolveCourtesySources } from '../../../src/services/billing/coverage/courtesy-sources.js';
 import { grantTemporaryCourtesy } from '../../../src/services/billing/subscription/grant-temporary-courtesy.service.js';
 import { readPauseQuota } from '../../../src/services/billing/subscription/pause-quota.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     courtesyNow,
     createPermanentAnchor,
@@ -38,7 +38,7 @@ const grant = async (s: Awaited<ReturnType<typeof seedCourtesyPrincipal>>, month
 afterEach(retireCourtesyFixtures);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B9b:7 temporary courtesy S9', () => {
+describe('TEST:B9b:7 temporary courtesy S9', () => {
     it('grants calendar months, opens a courtesy pause, emits coverage, and preserves customer quota', async () => {
         const s = await seedCourtesyPrincipal();
         const before = await readPauseQuota({

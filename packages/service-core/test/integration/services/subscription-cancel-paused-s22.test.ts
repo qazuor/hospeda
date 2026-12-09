@@ -18,7 +18,7 @@ import { classifyCancellationCrossing } from '../../../src/services/billing/subs
 import { resumeSubscription } from '../../../src/services/billing/subscription/resume-subscription.service.js';
 import { applyS12ToPrincipal } from '../../../src/services/billing/subscription/service-end-s12.js';
 import type { Actor } from '../../../src/types/index.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { unusedComplementPolicy } from './support/cancel-active-fixtures.js';
 import {
     pausedNow,
@@ -88,7 +88,7 @@ afterEach(async () => {
 afterEach(retireComplementRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:5 S22 paused cancellation', () => {
+describe('TEST:B8b:5 S22 paused cancellation', () => {
     it('(a) cancels a customer pause today with one S22 decision and direct notice', async () => {
         const fake = fakeProvider();
         const seeded = await seedPausedCancellation({ fake });

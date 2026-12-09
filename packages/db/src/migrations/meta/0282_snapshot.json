@@ -1,6 +1,6 @@
 {
-  "id": "d5e77795-5bf7-4eac-91eb-3b3b6fdd62a4",
-  "prevId": "d704164d-e207-4892-b808-618268818d8c",
+  "id": "727e80f0-5557-46d8-b9e4-479be5537c32",
+  "prevId": "93e1e04a-a264-4da3-b95f-1ba3bdca2563",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4530,6 +4530,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "audio_seconds": {
+          "name": "audio_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "latency_ms": {
           "name": "latency_ms",
@@ -16844,6 +16850,33 @@
           "method": "btree",
           "with": {}
         },
+        "newsletter_deliveries_subscriber_status_created_idx": {
+          "name": "newsletter_deliveries_subscriber_status_created_idx",
+          "columns": [
+            {
+              "expression": "subscriber_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "newsletter_deliveries_provider_message_id_idx": {
           "name": "newsletter_deliveries_provider_message_id_idx",
           "columns": [
@@ -16958,6 +16991,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "schedule_id": {
+          "name": "schedule_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "total_recipients": {
           "name": "total_recipients",
           "type": "integer",
@@ -16973,6 +17018,12 @@
         },
         "sent_at": {
           "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enqueued_at": {
+          "name": "enqueued_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -17052,9 +17103,37 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "newsletter_campaigns_schedule_idx": {
+          "name": "newsletter_campaigns_schedule_idx",
+          "columns": [
+            {
+              "expression": "schedule_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
+        "newsletter_campaigns_schedule_id_newsletter_schedules_id_fk": {
+          "name": "newsletter_campaigns_schedule_id_newsletter_schedules_id_fk",
+          "tableFrom": "newsletter_campaigns",
+          "tableTo": "newsletter_schedules",
+          "columnsFrom": [
+            "schedule_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "newsletter_campaigns_created_by_users_id_fk": {
           "name": "newsletter_campaigns_created_by_users_id_fk",
           "tableFrom": "newsletter_campaigns",
@@ -17063,6 +17142,876 @@
             "created_by"
           ],
           "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "newsletter_campaigns_run_owner_fk": {
+          "name": "newsletter_campaigns_run_owner_fk",
+          "tableFrom": "newsletter_campaigns",
+          "tableTo": "newsletter_schedule_runs",
+          "columnsFrom": [
+            "schedule_id",
+            "run_id"
+          ],
+          "columnsTo": [
+            "schedule_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.newsletter_schedule_bodies": {
+      "name": "newsletter_schedule_bodies",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "version_id": {
+          "name": "version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locale": {
+          "name": "locale",
+          "type": "varchar(2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject": {
+          "name": "subject",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "public_name": {
+          "name": "public_name",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body_json": {
+          "name": "body_json",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "newsletter_schedule_bodies_locale_uniq": {
+          "name": "newsletter_schedule_bodies_locale_uniq",
+          "columns": [
+            {
+              "expression": "version_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "newsletter_schedule_bodies_version_id_newsletter_schedule_versions_id_fk": {
+          "name": "newsletter_schedule_bodies_version_id_newsletter_schedule_versions_id_fk",
+          "tableFrom": "newsletter_schedule_bodies",
+          "tableTo": "newsletter_schedule_versions",
+          "columnsFrom": [
+            "version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.newsletter_schedule_run_items": {
+      "name": "newsletter_schedule_run_items",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "block_key": {
+          "name": "block_key",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_type": {
+          "name": "entity_type",
+          "type": "entity_type_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_repeat": {
+          "name": "is_repeat",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "newsletter_schedule_run_items_entity_uniq": {
+          "name": "newsletter_schedule_run_items_entity_uniq",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "block_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "entity_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "newsletter_schedule_run_items_run_id_newsletter_schedule_runs_id_fk": {
+          "name": "newsletter_schedule_run_items_run_id_newsletter_schedule_runs_id_fk",
+          "tableFrom": "newsletter_schedule_run_items",
+          "tableTo": "newsletter_schedule_runs",
+          "columnsFrom": [
+            "run_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.newsletter_schedule_runs": {
+      "name": "newsletter_schedule_runs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "schedule_id": {
+          "name": "schedule_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_id": {
+          "name": "version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slot_at": {
+          "name": "slot_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "newsletter_schedule_run_status_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status_reason": {
+          "name": "status_reason",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_late": {
+          "name": "is_late",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "claim_token": {
+          "name": "claim_token",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "claimed_at": {
+          "name": "claimed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "generated_at": {
+          "name": "generated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "review_deadline_at": {
+          "name": "review_deadline_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reminder_sent_at": {
+          "name": "reminder_sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approved_at": {
+          "name": "approved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approved_by": {
+          "name": "approved_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "report": {
+          "name": "report",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "warnings": {
+          "name": "warnings",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "newsletter_schedule_runs_slot_uniq": {
+          "name": "newsletter_schedule_runs_slot_uniq",
+          "columns": [
+            {
+              "expression": "schedule_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "slot_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "newsletter_schedule_runs_status_slot_idx": {
+          "name": "newsletter_schedule_runs_status_slot_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "slot_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "newsletter_schedule_runs_schedule_status_slot_idx": {
+          "name": "newsletter_schedule_runs_schedule_status_slot_idx",
+          "columns": [
+            {
+              "expression": "schedule_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "slot_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "newsletter_schedule_runs_schedule_id_newsletter_schedules_id_fk": {
+          "name": "newsletter_schedule_runs_schedule_id_newsletter_schedules_id_fk",
+          "tableFrom": "newsletter_schedule_runs",
+          "tableTo": "newsletter_schedules",
+          "columnsFrom": [
+            "schedule_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "newsletter_schedule_runs_approved_by_users_id_fk": {
+          "name": "newsletter_schedule_runs_approved_by_users_id_fk",
+          "tableFrom": "newsletter_schedule_runs",
+          "tableTo": "users",
+          "columnsFrom": [
+            "approved_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "newsletter_schedule_runs_version_owner_fk": {
+          "name": "newsletter_schedule_runs_version_owner_fk",
+          "tableFrom": "newsletter_schedule_runs",
+          "tableTo": "newsletter_schedule_versions",
+          "columnsFrom": [
+            "schedule_id",
+            "version_id"
+          ],
+          "columnsTo": [
+            "schedule_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "newsletter_schedule_runs_owner_uniq": {
+          "name": "newsletter_schedule_runs_owner_uniq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "schedule_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.newsletter_schedule_versions": {
+      "name": "newsletter_schedule_versions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "schedule_id": {
+          "name": "schedule_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_number": {
+          "name": "version_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "send_mode": {
+          "name": "send_mode",
+          "type": "newsletter_schedule_send_mode_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "soft_cap_policy": {
+          "name": "soft_cap_policy",
+          "type": "newsletter_soft_cap_policy_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'respect'"
+        },
+        "content_type": {
+          "name": "content_type",
+          "type": "newsletter_content_type_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled_locales": {
+          "name": "enabled_locales",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "catch_up_window_hours": {
+          "name": "catch_up_window_hours",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "review_window_hours": {
+          "name": "review_window_hours",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "blocks": {
+          "name": "blocks",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "newsletter_schedule_versions_number_uniq": {
+          "name": "newsletter_schedule_versions_number_uniq",
+          "columns": [
+            {
+              "expression": "schedule_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "version_number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "newsletter_schedule_versions_schedule_id_newsletter_schedules_id_fk": {
+          "name": "newsletter_schedule_versions_schedule_id_newsletter_schedules_id_fk",
+          "tableFrom": "newsletter_schedule_versions",
+          "tableTo": "newsletter_schedules",
+          "columnsFrom": [
+            "schedule_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "newsletter_schedule_versions_created_by_users_id_fk": {
+          "name": "newsletter_schedule_versions_created_by_users_id_fk",
+          "tableFrom": "newsletter_schedule_versions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "newsletter_schedule_versions_owner_uniq": {
+          "name": "newsletter_schedule_versions_owner_uniq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "schedule_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.newsletter_schedules": {
+      "name": "newsletter_schedules",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "newsletter_schedule_state_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'paused'"
+        },
+        "frequency": {
+          "name": "frequency",
+          "type": "newsletter_schedule_frequency_enum",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "time_of_day_minutes": {
+          "name": "time_of_day_minutes",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weekday": {
+          "name": "weekday",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "day_of_month": {
+          "name": "day_of_month",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "current_version_id": {
+          "name": "current_version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "next_slot_at": {
+          "name": "next_slot_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "next_action_at": {
+          "name": "next_action_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "skip_next_run": {
+          "name": "skip_next_run",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "skip_until": {
+          "name": "skip_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "max_editions": {
+          "name": "max_editions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "editions_sent": {
+          "name": "editions_sent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "activated_at": {
+          "name": "activated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "paused_at": {
+          "name": "paused_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_reason": {
+          "name": "ended_reason",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "duplicated_from_id": {
+          "name": "duplicated_from_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "newsletter_schedules_state_next_action_idx": {
+          "name": "newsletter_schedules_state_next_action_idx",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "next_action_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "newsletter_schedules_created_by_idx": {
+          "name": "newsletter_schedules_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "newsletter_schedules_duplicated_from_id_newsletter_schedules_id_fk": {
+          "name": "newsletter_schedules_duplicated_from_id_newsletter_schedules_id_fk",
+          "tableFrom": "newsletter_schedules",
+          "tableTo": "newsletter_schedules",
+          "columnsFrom": [
+            "duplicated_from_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "newsletter_schedules_created_by_users_id_fk": {
+          "name": "newsletter_schedules_created_by_users_id_fk",
+          "tableFrom": "newsletter_schedules",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "newsletter_schedules_current_version_owner_fk": {
+          "name": "newsletter_schedules_current_version_owner_fk",
+          "tableFrom": "newsletter_schedules",
+          "tableTo": "newsletter_schedule_versions",
+          "columnsFrom": [
+            "id",
+            "current_version_id"
+          ],
+          "columnsTo": [
+            "schedule_id",
             "id"
           ],
           "onDelete": "restrict",
@@ -38190,6 +39139,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "media_id": {
+          "name": "media_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "varchar(16)",
@@ -38282,27 +39237,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "whatsapp_inbound_message_from_phone_received_idx": {
-          "name": "whatsapp_inbound_message_from_phone_received_idx",
-          "columns": [
-            {
-              "expression": "from_phone",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "received_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -38338,7 +39272,7 @@
         },
         "whatsapp_inbound_message_type_check": {
           "name": "whatsapp_inbound_message_type_check",
-          "value": "\"whatsapp_inbound_message\".\"type\" IN ('text', 'interactive', 'other')"
+          "value": "\"whatsapp_inbound_message\".\"type\" IN ('text', 'interactive', 'audio', 'other')"
         },
         "whatsapp_inbound_message_attempts_check": {
           "name": "whatsapp_inbound_message_attempts_check",
@@ -38380,24 +39314,6 @@
         "revoked_at": {
           "name": "revoked_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_by": {
-          "name": "revoked_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_reason": {
-          "name": "revoked_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_kind": {
-          "name": "revoked_kind",
-          "type": "varchar(8)",
           "primaryKey": false,
           "notNull": false
         }
@@ -38449,30 +39365,12 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "whatsapp_link_revoked_by_users_id_fk": {
-          "name": "whatsapp_link_revoked_by_users_id_fk",
-          "tableFrom": "whatsapp_link",
-          "tableTo": "users",
-          "columnsFrom": [
-            "revoked_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "whatsapp_link_revoked_kind_check": {
-          "name": "whatsapp_link_revoked_kind_check",
-          "value": "\"whatsapp_link\".\"revoked_kind\" IS NULL OR \"whatsapp_link\".\"revoked_kind\" IN ('USER', 'ADMIN')"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.whatsapp_link_code": {
@@ -38562,210 +39460,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.whatsapp_link_review_request": {
-      "name": "whatsapp_link_review_request",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "phone_e164": {
-          "name": "phone_e164",
-          "type": "varchar(20)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PENDING'"
-        },
-        "requested_at": {
-          "name": "requested_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "requested_inbound_id": {
-          "name": "requested_inbound_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "requester_user_id": {
-          "name": "requester_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "target_link_id": {
-          "name": "target_link_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolved_at": {
-          "name": "resolved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolved_by": {
-          "name": "resolved_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolution_reason": {
-          "name": "resolution_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "requester_notified_at": {
-          "name": "requester_notified_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "whatsapp_link_review_pending_phone_unique": {
-          "name": "whatsapp_link_review_pending_phone_unique",
-          "columns": [
-            {
-              "expression": "phone_e164",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"whatsapp_link_review_request\".\"status\" = 'PENDING'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "whatsapp_link_review_phone_requested_idx": {
-          "name": "whatsapp_link_review_phone_requested_idx",
-          "columns": [
-            {
-              "expression": "phone_e164",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "requested_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "whatsapp_link_review_status_requested_idx": {
-          "name": "whatsapp_link_review_status_requested_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "requested_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "whatsapp_link_review_request_requester_user_id_users_id_fk": {
-          "name": "whatsapp_link_review_request_requester_user_id_users_id_fk",
-          "tableFrom": "whatsapp_link_review_request",
-          "tableTo": "users",
-          "columnsFrom": [
-            "requester_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "whatsapp_link_review_request_target_link_id_whatsapp_link_id_fk": {
-          "name": "whatsapp_link_review_request_target_link_id_whatsapp_link_id_fk",
-          "tableFrom": "whatsapp_link_review_request",
-          "tableTo": "whatsapp_link",
-          "columnsFrom": [
-            "target_link_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "whatsapp_link_review_request_resolved_by_users_id_fk": {
-          "name": "whatsapp_link_review_request_resolved_by_users_id_fk",
-          "tableFrom": "whatsapp_link_review_request",
-          "tableTo": "users",
-          "columnsFrom": [
-            "resolved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "whatsapp_link_review_status_check": {
-          "name": "whatsapp_link_review_status_check",
-          "value": "\"whatsapp_link_review_request\".\"status\" IN ('PENDING', 'REVOKED', 'REJECTED', 'SUPERSEDED')"
-        },
-        "whatsapp_link_review_resolution_check": {
-          "name": "whatsapp_link_review_resolution_check",
-          "value": "\"whatsapp_link_review_request\".\"status\" NOT IN ('REVOKED', 'REJECTED') OR (\"whatsapp_link_review_request\".\"resolved_at\" IS NOT NULL AND \"whatsapp_link_review_request\".\"resolution_reason\" IS NOT NULL AND length(btrim(\"whatsapp_link_review_request\".\"resolution_reason\")) > 0)"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.whatsapp_outbound_message": {
@@ -38930,7 +39624,7 @@
       "checkConstraints": {
         "whatsapp_outbound_message_kind_check": {
           "name": "whatsapp_outbound_message_kind_check",
-          "value": "\"whatsapp_outbound_message\".\"kind\" IN ('reply', 'confirmation', 'link_confirmed', 'unlinked_notice', 'not_in_plan', 'quota_warning_80', 'quota_cut_off', 'quota_limit_reply', 'expired_action', 'non_text', 'apology', 'link_review_ack', 'link_review_resolved', 'link_review_rejected')"
+          "value": "\"whatsapp_outbound_message\".\"kind\" IN ('reply', 'confirmation', 'link_confirmed', 'unlinked_notice', 'not_in_plan', 'quota_warning_80', 'quota_cut_off', 'quota_limit_reply', 'expired_action', 'non_text', 'apology')"
         },
         "whatsapp_outbound_message_status_check": {
           "name": "whatsapp_outbound_message_status_check",
@@ -39700,6 +40394,58 @@
         "skipped"
       ]
     },
+    "public.newsletter_schedule_frequency_enum": {
+      "name": "newsletter_schedule_frequency_enum",
+      "schema": "public",
+      "values": [
+        "daily",
+        "weekly",
+        "monthly"
+      ]
+    },
+    "public.newsletter_schedule_run_status_enum": {
+      "name": "newsletter_schedule_run_status_enum",
+      "schema": "public",
+      "values": [
+        "claimed",
+        "generated",
+        "pending_review",
+        "sent",
+        "skipped_empty",
+        "skipped_manual",
+        "skipped_paused",
+        "missed",
+        "cancelled",
+        "expired",
+        "failed"
+      ]
+    },
+    "public.newsletter_schedule_send_mode_enum": {
+      "name": "newsletter_schedule_send_mode_enum",
+      "schema": "public",
+      "values": [
+        "auto",
+        "approval",
+        "window"
+      ]
+    },
+    "public.newsletter_schedule_state_enum": {
+      "name": "newsletter_schedule_state_enum",
+      "schema": "public",
+      "values": [
+        "active",
+        "paused",
+        "ended"
+      ]
+    },
+    "public.newsletter_soft_cap_policy_enum": {
+      "name": "newsletter_soft_cap_policy_enum",
+      "schema": "public",
+      "values": [
+        "respect",
+        "ignore"
+      ]
+    },
     "public.newsletter_source_enum": {
       "name": "newsletter_source_enum",
       "schema": "public",
@@ -39847,6 +40593,7 @@
         "BENEFIT_PARTNER",
         "TOURIST_SERVICE",
         "NEWSLETTER_CAMPAIGN",
+        "NEWSLETTER_SCHEDULE",
         "NEWSLETTER_SUBSCRIBER",
         "NOTIFICATION",
         "SERVICE_ORDER",
@@ -40377,6 +41124,9 @@
         "newsletter.campaign.view",
         "newsletter.campaign.write",
         "newsletter.campaign.send",
+        "newsletter.schedule.view",
+        "newsletter.schedule.write",
+        "newsletter.schedule.manage",
         "newsletter.subscriber.view",
         "notification.create",
         "notification.update",
@@ -40502,7 +41252,6 @@
         "ai.settings.manage",
         "aiConversation.viewAny",
         "mcpActivity.view",
-        "whatsapp.linkReview.manage",
         "platform.featureFlag.manage",
         "platform.qrCode.view",
         "platform.qrCode.create",

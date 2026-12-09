@@ -167,10 +167,15 @@ describe('buildWhatsAppCostReport', () => {
 });
 
 describe('loadWhatsAppCostReport', () => {
-    it('reads both ai_usage features and the delivered messages of the Argentina month', async () => {
+    it('reads the three ai_usage features and the delivered messages of the Argentina month', async () => {
         // Arrange
-        const getUsageByUser = vi.fn(async ({ feature }: { feature: string }) =>
-            feature === 'whatsapp_assistant' ? [usage(ANA, 2, 0)] : [usage(ANA, 5, 800)]
+        const byFeature: Record<string, ReturnType<typeof usage>[]> = {
+            whatsapp_assistant: [usage(ANA, 2, 0)],
+            whatsapp_assistant_step: [usage(ANA, 5, 800)],
+            whatsapp_transcription: [usage(ANA, 1, 90)]
+        };
+        const getUsageByUser = vi.fn(
+            async ({ feature }: { feature: string }) => byFeature[feature] ?? []
         );
         const countDeliveredByUser = vi.fn(async () => [{ userId: ANA, delivered: 4 }]);
         const countDeliveredTotal = vi.fn(async () => 4);
@@ -193,6 +198,11 @@ describe('loadWhatsAppCostReport', () => {
             month: 11,
             feature: 'whatsapp_assistant_step'
         });
+        expect(getUsageByUser).toHaveBeenCalledWith({
+            year: 2026,
+            month: 11,
+            feature: 'whatsapp_transcription'
+        });
         expect(countDeliveredByUser).toHaveBeenCalledWith({
             from: new Date('2026-11-01T03:00:00.000Z'),
             to: new Date('2026-12-01T03:00:00.000Z')
@@ -201,7 +211,9 @@ describe('loadWhatsAppCostReport', () => {
             expect.objectContaining({
                 userId: ANA,
                 interactions: 2,
-                llmCostMicroUsd: 800,
+                // Model steps plus the voice-note transcription (HOS-2923).
+                llmCalls: 6,
+                llmCostMicroUsd: 890,
                 deliveredServiceMessages: 4
             })
         ]);

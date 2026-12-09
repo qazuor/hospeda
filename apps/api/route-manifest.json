@@ -1635,6 +1635,90 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/newsletter/schedules/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/activate"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id/calendar"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/duplicate"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/end"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/pause"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/newsletter/schedules/:id/recurrence"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/resume"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id/runs"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id/runs/:runId"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/simulate"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/simulate/test-send"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/skip-next"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/skip-until"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id/versions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/versions"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id/versions/:versionId"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/config"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/newsletter/subscribers"
         },
         {

@@ -456,6 +456,13 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Close newsletter campaigns whose deliveries have all resolved (status sending → sent).'
     },
     {
+        name: 'newsletter-schedule-tick',
+        displayName: 'Corridas de newsletters recurrentes',
+        category: 'notifications',
+        schedule: '*/5 * * * *',
+        description: 'Process due recurring newsletter schedules and reconcile stale claims.'
+    },
+    {
         name: 'newsletter-signup-reconciliation',
         displayName: 'Conciliación de suscripciones de registro',
         category: 'notifications',

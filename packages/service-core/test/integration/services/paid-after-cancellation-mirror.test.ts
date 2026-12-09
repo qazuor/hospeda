@@ -9,7 +9,7 @@ import {
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { mirrorOurCancellationOnActive } from '../../../src/services/billing/notice/mirror-our-cancellation-on-active.js';
 import { openReconciliationMark } from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     complementNow,
     providerHarness,
@@ -21,7 +21,7 @@ import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice.
 afterEach(retireComplementRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:1623:1 AC:B13a:17 R18 mirror notice', () => {
+describe('TEST:1623:1 AC:B13a:17 R18 mirror notice', () => {
     it('a — enqueues one row with its payload and stable dedup key when recurring addons are cut', async () => {
         const harness = providerHarness();
         const seeded = await seedCommittedComplement({

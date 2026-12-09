@@ -58,6 +58,8 @@ export interface InsertAiUsageInput {
      * 1 USD = 1,000,000 µUSD). USD native, no FX conversion. NEVER pass a float here.
      */
     readonly costEstimateMicroUsd: number;
+    /** Whole seconds of transcribed audio (HOS-2923); `null`/absent for text calls. */
+    readonly audioSeconds?: number | null;
     /** End-to-end latency of the AI call in milliseconds. */
     readonly latencyMs: number;
     /** Call outcome: `success | error | fallback | quota_exceeded | ceiling_hit | kill_switch`. */
@@ -103,6 +105,7 @@ export async function insertAiUsage(input: InsertAiUsageInput): Promise<SelectAi
         tokensIn: rest.tokensIn,
         tokensOut: rest.tokensOut,
         costEstimateMicroUsd: rest.costEstimateMicroUsd,
+        audioSeconds: rest.audioSeconds ?? null,
         latencyMs: rest.latencyMs,
         status: rest.status
     };

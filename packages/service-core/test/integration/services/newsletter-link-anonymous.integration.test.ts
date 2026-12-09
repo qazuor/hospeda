@@ -47,9 +47,8 @@ import { eq, sql, users } from '@repo/db';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { retrySignupNewsletter } from '../../../src/services/newsletter/newsletter-signup-reconciliation';
 import { NewsletterSubscriberService } from '../../../src/services/newsletter/newsletter-subscriber.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
+import { fixturePreferences } from './newsletter-audience.fixtures';
 
 const HMAC_SECRET = 'newsletter-link-anon-integration-secret-0123456789';
 
@@ -120,11 +119,12 @@ async function seedAnonymousSubscriber(
 ): Promise<string> {
     const db = getServiceTestDb();
     const rows = await db.execute<{ id: string }>(sql`
-        INSERT INTO newsletter_subscribers (email, status, channel)
+        INSERT INTO newsletter_subscribers (email, status, channel, preferences)
         VALUES (
             ${email},
             ${status}::newsletter_subscriber_status_enum,
-            ${channel}::newsletter_channel_enum
+            ${channel}::newsletter_channel_enum,
+            ${JSON.stringify(fixturePreferences())}::jsonb
         )
         RETURNING id
     `);
@@ -157,180 +157,177 @@ async function cleanup(emails: readonly string[], userIds: readonly string[]): P
     }
 }
 
-describe.skipIf(!dbAvailable)(
-    'NewsletterSubscriberService.linkAnonymousSubscribersToUser (real DB)',
-    () => {
-        afterAll(async () => {
-            await closeServiceTestPool();
-        });
+describe('NewsletterSubscriberService.linkAnonymousSubscribersToUser (real DB)', () => {
+    afterAll(async () => {
+        await closeServiceTestPool();
+    });
 
-        it('links TWO anonymous rows — the shape that made the bare-array cast unparseable', async () => {
-            const email = uniqueEmail('two-rows');
-            const userId = await seedUser(email);
-            try {
-                await seedAnonymousSubscriber(email, 'active', 'email');
-                await seedAnonymousSubscriber(email, 'active', 'whatsapp');
+    it('links TWO anonymous rows — the shape that made the bare-array cast unparseable', async () => {
+        const email = uniqueEmail('two-rows');
+        const userId = await seedUser(email);
+        try {
+            await seedAnonymousSubscriber(email, 'active', 'email');
+            await seedAnonymousSubscriber(email, 'active', 'whatsapp');
 
-                const { svc } = makeService();
+            const { svc } = makeService();
 
-                // Before the fix this rejects inside the service with
-                // `cannot cast type record to uuid[]`, surfacing as result.error.
-                const result = await svc.linkAnonymousSubscribersToUser({
-                    userId,
-                    email,
-                    accountEmailVerified: false
-                });
-
-                expect(result.error).toBeUndefined();
-                expect(result.data?.linkedCount).toBe(2);
-
-                // The counts come from the pre-update lookup, so they would be
-                // right even if the UPDATE matched nothing. Read the rows back:
-                // this is what proves the ANY actually matched BOTH ids rather
-                // than parsing cleanly and updating zero rows.
-                const rows = await readSubscribers(email);
-                expect(rows).toHaveLength(2);
-                expect(rows.every((row) => row.user_id === userId)).toBe(true);
-            } finally {
-                await cleanup([email], [userId]);
-            }
-        });
-
-        it('links and PROMOTES two pending rows when the account email is verified — the other UPDATE branch', async () => {
-            const email = uniqueEmail('promote');
-            const userId = await seedUser(email);
-            try {
-                await seedAnonymousSubscriber(email, 'pending_verification', 'email');
-                await seedAnonymousSubscriber(email, 'pending_verification', 'whatsapp');
-
-                const { svc } = makeService();
-
-                const result = await svc.linkAnonymousSubscribersToUser({
-                    userId,
-                    email,
-                    accountEmailVerified: true
-                });
-
-                expect(result.error).toBeUndefined();
-                expect(result.data?.linkedCount).toBe(2);
-                expect(result.data?.promotedToActiveCount).toBe(2);
-
-                const rows = await readSubscribers(email);
-                expect(rows).toHaveLength(2);
-                expect(rows.every((row) => row.user_id === userId)).toBe(true);
-                expect(rows.every((row) => row.status === 'active')).toBe(true);
-            } finally {
-                await cleanup([email], [userId]);
-            }
-        });
-
-        it('links a SINGLE anonymous row — the bare-array form failed here too, with a different error', async () => {
-            const email = uniqueEmail('one-row');
-            const userId = await seedUser(email);
-            try {
-                await seedAnonymousSubscriber(email, 'active');
-
-                const { svc } = makeService();
-
-                // Before the fix: `malformed array literal: "<uuid>"`, because
-                // `($1)::uuid[]` is a scalar cast rather than a row constructor.
-                const result = await svc.linkAnonymousSubscribersToUser({
-                    userId,
-                    email,
-                    accountEmailVerified: false
-                });
-
-                expect(result.error).toBeUndefined();
-                expect(result.data?.linkedCount).toBe(1);
-
-                const rows = await readSubscribers(email);
-                expect(rows).toHaveLength(1);
-                expect(rows[0]?.user_id).toBe(userId);
-            } finally {
-                await cleanup([email], [userId]);
-            }
-        });
-
-        it('leaves another address alone — the UPDATE is scoped to the looked-up ids', async () => {
-            const email = uniqueEmail('scoped');
-            const otherEmail = uniqueEmail('scoped-other');
-            const userId = await seedUser(email);
-            try {
-                await seedAnonymousSubscriber(email, 'active', 'email');
-                await seedAnonymousSubscriber(email, 'active', 'whatsapp');
-                await seedAnonymousSubscriber(otherEmail, 'active', 'email');
-
-                const { svc } = makeService();
-
-                const result = await svc.linkAnonymousSubscribersToUser({
-                    userId,
-                    email,
-                    accountEmailVerified: false
-                });
-
-                expect(result.error).toBeUndefined();
-                expect(result.data?.linkedCount).toBe(2);
-
-                const otherRows = await readSubscribers(otherEmail);
-                expect(otherRows).toHaveLength(1);
-                expect(otherRows[0]?.user_id).toBeNull();
-            } finally {
-                await cleanup([email, otherEmail], [userId]);
-            }
-        });
-
-        it.each([
-            { conflict: 'duplicate guests', newsletterOptIn: true },
-            { conflict: 'duplicate guests', newsletterOptIn: false },
-            { conflict: 'occupied slot', newsletterOptIn: true },
-            { conflict: 'occupied slot', newsletterOptIn: false }
-        ])('settles signup retry with $conflict (checked: $newsletterOptIn)', async ({
-            conflict,
-            newsletterOptIn
-        }) => {
-            const email = uniqueEmail('retry');
-            const userId = await seedUser(email);
-            const { svc, dispatcher } = makeService();
-            const db = getServiceTestDb();
-            const snapshot = {
+            // Before the fix this rejects inside the service with
+            // `cannot cast type record to uuid[]`, surfacing as result.error.
+            const result = await svc.linkAnonymousSubscribersToUser({
+                userId,
                 email,
-                newsletterOptIn,
-                locale: 'en',
-                consent: { version: 'hos-2940-signup-v1' }
-            } as const;
-            try {
-                await db
-                    .update(users)
-                    .set({ newsletterSignupConsent: snapshot })
-                    .where(eq(users.id, userId));
-                await seedAnonymousSubscriber(email, 'pending_verification');
-                const secondId = await seedAnonymousSubscriber(email, 'active');
-                if (conflict === 'occupied slot') {
-                    await db.execute(
-                        sql`UPDATE newsletter_subscribers SET user_id = ${userId} WHERE id = ${secondId}`
-                    );
-                }
-                const before = await readSubscribers(email);
+                accountEmailVerified: false
+            });
 
-                const list = async () => [
-                    { id: userId, email, emailVerified: true, newsletterSignupConsent: snapshot }
-                ];
-                await expect(retrySignupNewsletter({ service: svc, list })).resolves.toEqual({
-                    processed: 1,
-                    errors: 0
-                });
+            expect(result.error).toBeUndefined();
+            expect(result.data?.linkedCount).toBe(2);
 
-                const [saved] = await db
-                    .select({ snapshot: users.newsletterSignupConsent })
-                    .from(users)
-                    .where(eq(users.id, userId));
-                expect(saved?.snapshot).toMatchObject({ newsletterOptIn, reconciled: true });
-                expect(await readSubscribers(email)).toEqual(expect.arrayContaining(before));
-                expect(await readSubscribers(email)).toHaveLength(before.length);
-                expect(dispatcher.sendWelcome).not.toHaveBeenCalled();
-            } finally {
-                await cleanup([email], [userId]);
+            // The counts come from the pre-update lookup, so they would be
+            // right even if the UPDATE matched nothing. Read the rows back:
+            // this is what proves the ANY actually matched BOTH ids rather
+            // than parsing cleanly and updating zero rows.
+            const rows = await readSubscribers(email);
+            expect(rows).toHaveLength(2);
+            expect(rows.every((row) => row.user_id === userId)).toBe(true);
+        } finally {
+            await cleanup([email], [userId]);
+        }
+    });
+
+    it('links and PROMOTES two pending rows when the account email is verified — the other UPDATE branch', async () => {
+        const email = uniqueEmail('promote');
+        const userId = await seedUser(email);
+        try {
+            await seedAnonymousSubscriber(email, 'pending_verification', 'email');
+            await seedAnonymousSubscriber(email, 'pending_verification', 'whatsapp');
+
+            const { svc } = makeService();
+
+            const result = await svc.linkAnonymousSubscribersToUser({
+                userId,
+                email,
+                accountEmailVerified: true
+            });
+
+            expect(result.error).toBeUndefined();
+            expect(result.data?.linkedCount).toBe(2);
+            expect(result.data?.promotedToActiveCount).toBe(2);
+
+            const rows = await readSubscribers(email);
+            expect(rows).toHaveLength(2);
+            expect(rows.every((row) => row.user_id === userId)).toBe(true);
+            expect(rows.every((row) => row.status === 'active')).toBe(true);
+        } finally {
+            await cleanup([email], [userId]);
+        }
+    });
+
+    it('links a SINGLE anonymous row — the bare-array form failed here too, with a different error', async () => {
+        const email = uniqueEmail('one-row');
+        const userId = await seedUser(email);
+        try {
+            await seedAnonymousSubscriber(email, 'active');
+
+            const { svc } = makeService();
+
+            // Before the fix: `malformed array literal: "<uuid>"`, because
+            // `($1)::uuid[]` is a scalar cast rather than a row constructor.
+            const result = await svc.linkAnonymousSubscribersToUser({
+                userId,
+                email,
+                accountEmailVerified: false
+            });
+
+            expect(result.error).toBeUndefined();
+            expect(result.data?.linkedCount).toBe(1);
+
+            const rows = await readSubscribers(email);
+            expect(rows).toHaveLength(1);
+            expect(rows[0]?.user_id).toBe(userId);
+        } finally {
+            await cleanup([email], [userId]);
+        }
+    });
+
+    it('leaves another address alone — the UPDATE is scoped to the looked-up ids', async () => {
+        const email = uniqueEmail('scoped');
+        const otherEmail = uniqueEmail('scoped-other');
+        const userId = await seedUser(email);
+        try {
+            await seedAnonymousSubscriber(email, 'active', 'email');
+            await seedAnonymousSubscriber(email, 'active', 'whatsapp');
+            await seedAnonymousSubscriber(otherEmail, 'active', 'email');
+
+            const { svc } = makeService();
+
+            const result = await svc.linkAnonymousSubscribersToUser({
+                userId,
+                email,
+                accountEmailVerified: false
+            });
+
+            expect(result.error).toBeUndefined();
+            expect(result.data?.linkedCount).toBe(2);
+
+            const otherRows = await readSubscribers(otherEmail);
+            expect(otherRows).toHaveLength(1);
+            expect(otherRows[0]?.user_id).toBeNull();
+        } finally {
+            await cleanup([email, otherEmail], [userId]);
+        }
+    });
+
+    it.each([
+        { conflict: 'duplicate guests', newsletterOptIn: true },
+        { conflict: 'duplicate guests', newsletterOptIn: false },
+        { conflict: 'occupied slot', newsletterOptIn: true },
+        { conflict: 'occupied slot', newsletterOptIn: false }
+    ])('settles signup retry with $conflict (checked: $newsletterOptIn)', async ({
+        conflict,
+        newsletterOptIn
+    }) => {
+        const email = uniqueEmail('retry');
+        const userId = await seedUser(email);
+        const { svc, dispatcher } = makeService();
+        const db = getServiceTestDb();
+        const snapshot = {
+            email,
+            newsletterOptIn,
+            locale: 'en',
+            consent: { version: 'hos-2940-signup-v1' }
+        } as const;
+        try {
+            await db
+                .update(users)
+                .set({ newsletterSignupConsent: snapshot })
+                .where(eq(users.id, userId));
+            await seedAnonymousSubscriber(email, 'pending_verification');
+            const secondId = await seedAnonymousSubscriber(email, 'active');
+            if (conflict === 'occupied slot') {
+                await db.execute(
+                    sql`UPDATE newsletter_subscribers SET user_id = ${userId} WHERE id = ${secondId}`
+                );
             }
-        });
-    }
-);
+            const before = await readSubscribers(email);
+
+            const list = async () => [
+                { id: userId, email, emailVerified: true, newsletterSignupConsent: snapshot }
+            ];
+            await expect(retrySignupNewsletter({ service: svc, list })).resolves.toEqual({
+                processed: 1,
+                errors: 0
+            });
+
+            const [saved] = await db
+                .select({ snapshot: users.newsletterSignupConsent })
+                .from(users)
+                .where(eq(users.id, userId));
+            expect(saved?.snapshot).toMatchObject({ newsletterOptIn, reconciled: true });
+            expect(await readSubscribers(email)).toEqual(expect.arrayContaining(before));
+            expect(await readSubscribers(email)).toHaveLength(before.length);
+            expect(dispatcher.sendWelcome).not.toHaveBeenCalled();
+        } finally {
+            await cleanup([email], [userId]);
+        }
+    });
+});

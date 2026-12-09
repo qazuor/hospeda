@@ -74,6 +74,7 @@ vi.mock('@repo/db', async (importOriginal) => {
         const methods = [
             'select',
             'from',
+            'innerJoin',
             'where',
             'and',
             'limit',
@@ -134,7 +135,8 @@ import {
     NewsletterCampaignLocaleFilterEnum,
     NewsletterContentTypeEnum,
     PermissionEnum,
-    RoleEnum
+    RoleEnum,
+    ServiceErrorCode
 } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import type { DynamicSourcePort } from '../../../src/services/newsletter/dynamic/dynamic-source.port.js';
@@ -142,7 +144,12 @@ import type { INewsletterDeliveryService } from '../../../src/services/newslette
 import { NewsletterCampaignService } from '../../../src/services/newsletter/newsletter-campaign.service.js';
 import type { NewsletterSubscriberService } from '../../../src/services/newsletter/newsletter-subscriber.service.js';
 import type { Actor } from '../../../src/types/index.js';
-import { dynamicDocument, dynamicPort, frozenContent } from './dynamic/content.fixtures.js';
+import {
+    dynamicConfig,
+    dynamicDocument,
+    dynamicPort,
+    frozenContent
+} from './dynamic/content.fixtures.js';
 
 // ---------------------------------------------------------------------------
 // Test helpers
@@ -317,6 +324,11 @@ beforeEach(() => {
     txState.insert.mockReset();
     txState.update.mockReset();
     txState.select.mockReset();
+    txState.select.mockReturnValue({
+        from: () => ({
+            where: () => ({ for: async () => [{ updatedAt: new Date('2026-05-01T00:00:00Z') }] })
+        })
+    });
     txState.execute.mockReset();
 });
 
@@ -329,13 +341,10 @@ afterEach(() => {
 // ===========================================================================
 
 /**
- * Campaign UPDATE where() result: awaitable for the final status write and
- * `.returning()`-able for the atomic draft claim in persistCampaignDispatch.
+ * Campaign UPDATE builder for a successful conditional status transition.
  */
-function claimableWhere() {
-    return Object.assign(Promise.resolve([]), {
-        returning: vi.fn(async () => [{ id: CAMPAIGN_ID }])
-    });
+function campaignUpdateWhere() {
+    return { returning: async () => [{ id: CAMPAIGN_ID }] };
 }
 
 describe('dynamic campaign content (HOS-2636)', () => {
@@ -345,7 +354,7 @@ describe('dynamic campaign content (HOS-2636)', () => {
                 returning: async () => [{ id: DELIVERY_ID_1 }, { id: DELIVERY_ID_2 }]
             })
         }));
-        const set = vi.fn(() => ({ where: vi.fn(() => claimableWhere()) }));
+        const set = vi.fn(() => ({ where: vi.fn(campaignUpdateWhere) }));
         txState.insert.mockReturnValue({ values });
         txState.update.mockReturnValue({ set });
         const deliveryService = makeDeliveryService();
@@ -432,8 +441,8 @@ describe('dynamic campaign content (HOS-2636)', () => {
                 }
             ]
         ]);
-        // First UPDATE is the atomic draft claim; the snapshot lands in the final one.
-        expect((set.mock.calls as unknown[][])[0]?.[0]).toEqual({ status: 'sending' });
+        // The draft is locked before any deliveries are inserted.
+        expect(txState.select).toHaveBeenCalledBefore(txState.insert);
         const saved = (set.mock.calls as unknown[][]).at(-1)?.[0] as {
             resolvedBodyJson: unknown;
             resolvedAt: Date;
@@ -447,9 +456,11 @@ describe('dynamic campaign content (HOS-2636)', () => {
     it('does not resolve or persist a snapshot for legacy content', async () => {
         const { svc, set, fetch } = arrangeSend();
         enqueueQueryResponse([makeCampaignRow()]);
-        expect((await svc.send(makeAdminActor(), { id: CAMPAIGN_ID })).error).toBeUndefined();
+        const result = await svc.send(makeAdminActor(), { id: CAMPAIGN_ID });
+
+        expect(result).toEqual({ data: { enqueued: 2, softcapped: 2 } });
         expect(fetch).not.toHaveBeenCalled();
-        expect(set).toHaveBeenCalledTimes(2);
+        expect(set).toHaveBeenCalledOnce();
         const saved = (set.mock.calls as unknown[][]).at(-1)?.[0] as Record<string, unknown>;
         expect(saved.status).toBe('sending');
         expect(saved.resolvedBodyJson).toBeUndefined();
@@ -588,8 +599,8 @@ describe('NewsletterCampaignService.softDelete', () => {
 
         // SELECT → DRAFT row
         enqueueQueryResponse([makeCampaignRow()]);
-        // UPDATE (no return) → []
-        enqueueQueryResponse([]);
+        // UPDATE returning the affected id
+        enqueueQueryResponse([{ id: CAMPAIGN_ID }]);
 
         const result = await svc.softDelete(actor, { id: CAMPAIGN_ID });
 
@@ -648,18 +659,19 @@ describe('NewsletterCampaignService.send', () => {
             txState.insert.mockReturnValue({ values: vi.fn(() => valuesMock) });
         }
 
-        // tx.update (campaign) → resolves to []
-        {
-            const whereMock = claimableWhere();
-            const setMock = { where: vi.fn(() => whereMock) };
-            txState.update.mockReturnValue({ set: vi.fn(() => setMock) });
-        }
+        const set = vi.fn(() => ({ where: vi.fn(campaignUpdateWhere) }));
+        txState.update.mockReturnValue({ set });
 
         const result = await svc.send(actor, { id: CAMPAIGN_ID });
 
         expect(result.error).toBeUndefined();
         expect(result.data?.enqueued).toBe(2);
         expect(result.data?.softcapped).toBe(1);
+        expect(txState.insert).toHaveBeenCalledOnce();
+        expect(set).toHaveBeenCalledWith(
+            expect.objectContaining({ status: 'sending', totalRecipients: 2, totalSoftcapped: 1 })
+        );
+        expect(set).toHaveBeenCalledBefore(vi.mocked(deliverySvc.enqueueBatches));
         expect(deliverySvc.enqueueBatches).toHaveBeenCalledWith({
             campaignId: CAMPAIGN_ID,
             deliveryIds: [DELIVERY_ID_1, DELIVERY_ID_2],
@@ -675,12 +687,34 @@ describe('NewsletterCampaignService.send', () => {
             onConflictDoNothing: vi.fn(() => ({ returning: vi.fn(() => returningMock) }))
         };
         txState.insert.mockReturnValue({ values: vi.fn(() => valuesMock) });
-        const set = vi.fn(() => ({ where: vi.fn(() => claimableWhere()) }));
+        const set = vi.fn(() => ({ where: vi.fn(campaignUpdateWhere) }));
         txState.update.mockReturnValue({ set });
         return set;
     }
 
     const ATTRIBUTION_SLUG = 'novedades-de-otono-aaaaaaaa';
+
+    it('keeps the manual reservation successful when enqueue returns an error', async () => {
+        const set = arrangeDispatch();
+        const deliveryService = makeDeliveryService();
+        vi.mocked(deliveryService.enqueueBatches).mockResolvedValue({
+            error: { code: ServiceErrorCode.INTERNAL_ERROR, message: 'Queue unavailable' }
+        });
+        const svc = makeService({
+            deliveryService,
+            subscriberService: makeSubscriberService({
+                eligibleIds: [SUBSCRIBER_ID_1, SUBSCRIBER_ID_2],
+                softCappedCount: 0,
+                totalCandidates: 2
+            })
+        });
+
+        const result = await svc.send(makeAdminActor(), { id: CAMPAIGN_ID });
+
+        expect(result.data).toEqual({ enqueued: 2, softcapped: 0 });
+        expect(set).toHaveBeenCalledWith(expect.objectContaining({ status: 'sending' }));
+        expect(deliveryService.enqueueBatches).toHaveBeenCalledOnce();
+    });
 
     it('stores the attribution slug with SENDING (HOS-2359, no pixel since HOS-2583)', async () => {
         // Arrange
@@ -754,6 +788,7 @@ describe('NewsletterCampaignService.send', () => {
         // No delivery insert, no campaign update, no enqueue
         expect(deliverySvc.enqueueBatches).not.toHaveBeenCalled();
         expect(txState.insert).not.toHaveBeenCalled();
+        expect(txState.update).not.toHaveBeenCalled();
     });
 
     it('rejects actor without NEWSLETTER_CAMPAIGN_SEND', async () => {
@@ -1290,9 +1325,7 @@ describe('NewsletterCampaignService — contentType segmentation', () => {
         const onConflictMock = { returning: vi.fn(() => returningMock) };
         const valuesMock = { onConflictDoNothing: vi.fn(() => onConflictMock) };
         txState.insert.mockReturnValue({ values: vi.fn(() => valuesMock) });
-        const whereMock = claimableWhere();
-        const setMock = { where: vi.fn(() => whereMock) };
-        txState.update.mockReturnValue({ set: vi.fn(() => setMock) });
+        txState.update.mockReturnValue({ set: () => ({ where: campaignUpdateWhere }) });
 
         const result = await svc.send(actor, { id: CAMPAIGN_ID });
 
@@ -1324,12 +1357,11 @@ describe('NewsletterCampaignService — contentType segmentation', () => {
         const onConflictMock = { returning: vi.fn(() => returningMock) };
         const valuesMock = { onConflictDoNothing: vi.fn(() => onConflictMock) };
         txState.insert.mockReturnValue({ values: vi.fn(() => valuesMock) });
-        const whereMock = claimableWhere();
-        const setMock = { where: vi.fn(() => whereMock) };
-        txState.update.mockReturnValue({ set: vi.fn(() => setMock) });
+        txState.update.mockReturnValue({ set: () => ({ where: campaignUpdateWhere }) });
 
-        await svc.send(actor, { id: CAMPAIGN_ID });
+        const result = await svc.send(actor, { id: CAMPAIGN_ID });
 
+        expect(result).toEqual({ data: { enqueued: 1, softcapped: 0 } });
         const passedArg = subscriberSvc.getEligibleForCampaign.mock.calls[0]?.[0];
         expect(passedArg).toBeDefined();
         // Null collapses to `undefined` so the SQL helper applies no filter.
@@ -1344,6 +1376,26 @@ describe('NewsletterCampaignService — contentType segmentation', () => {
 describe('NewsletterCampaignService.getAudienceEstimate', () => {
     beforeEach(() => {
         queryBuilderResponses = [];
+    });
+
+    it.each(['respect', 'ignore'])('uses the generated run version policy %s', async (policy) => {
+        const subscriberSvc = makeSubscriberService();
+        const svc = makeService({ subscriberService: subscriberSvc });
+        enqueueQueryResponse([
+            { ...makeCampaignRow(), scheduleId: CAMPAIGN_ID, runId: CAMPAIGN_ID }
+        ]);
+        enqueueQueryResponse([{ policy }]);
+
+        const result = await svc.getAudienceEstimate(makeAdminActor(), { id: CAMPAIGN_ID });
+
+        expect(result.error).toBeUndefined();
+        const args = subscriberSvc.getEligibleForCampaign.mock.calls[0]?.[0];
+        if (policy === 'respect') {
+            expect(args).toMatchObject({ excludeScheduleId: CAMPAIGN_ID, softCapWindowDays: 7 });
+        } else {
+            expect(args).not.toHaveProperty('softCapWindowDays');
+            expect(args).not.toHaveProperty('excludeScheduleId');
+        }
     });
 
     it('returns the eligible, soft-capped and total counts for a draft', async () => {
@@ -1378,11 +1430,14 @@ describe('NewsletterCampaignService.getAudienceEstimate', () => {
         await svc.getAudienceEstimate(makeAdminActor(), { id: CAMPAIGN_ID });
 
         // Assert
-        expect(subscriberSvc.getEligibleForCampaign).toHaveBeenCalledWith({
-            localeFilter: 'en',
-            softCapWindowDays: 7,
-            contentType: NewsletterContentTypeEnum.OFFERS
-        });
+        expect(subscriberSvc.getEligibleForCampaign).toHaveBeenCalledWith(
+            {
+                localeFilter: 'en',
+                softCapWindowDays: 7,
+                contentType: NewsletterContentTypeEnum.OFFERS
+            },
+            undefined
+        );
     });
 
     it('bypasses the soft-cap window when ignoreSoftCap is true', async () => {
@@ -1425,4 +1480,49 @@ describe('NewsletterCampaignService.getAudienceEstimate', () => {
         // Assert
         expect(result.error?.code).toBe('FORBIDDEN');
     });
+});
+
+it('threads schedule history to send-time refill while a manual send keeps fresh selection', async () => {
+    const [first, second] = [SUBSCRIBER_ID_1, SUBSCRIBER_ID_2];
+    const port: DynamicSourcePort = {
+        ...dynamicPort(),
+        fetchCandidates: async ({ excludeIds, limit }) =>
+            [first, second].filter((id) => !excludeIds.includes(id)).slice(0, limit)
+    };
+    const svc = makeService({
+        dynamicSourcePort: port,
+        deliveryService: makeDeliveryService(),
+        subscriberService: makeSubscriberService({
+            eligibleIds: [],
+            softCappedCount: 0,
+            totalCandidates: 0
+        })
+    });
+    const bodyJson = {
+        type: 'doc',
+        content: [
+            {
+                type: 'dynamicBlock',
+                attrs: {
+                    blockKey: dynamicConfig.blockKey,
+                    config: JSON.stringify({ ...dynamicConfig, count: 1, excludeRecentEditions: 1 })
+                }
+            }
+        ]
+    };
+    enqueueQueryResponse([{ ...makeCampaignRow(), bodyJson }]);
+    enqueueQueryResponse([{ ...makeCampaignRow(), bodyJson }]);
+
+    const scheduled = await svc.send(makeAdminActor(), {
+        id: CAMPAIGN_ID,
+        history: [
+            { blockKey: dynamicConfig.blockKey, sentAt: new Date('2026-12-07'), itemIds: [first] }
+        ]
+    });
+    const manual = await svc.send(makeAdminActor(), { id: CAMPAIGN_ID });
+
+    expect(scheduled.data?.resolutionReport?.blocks[0]?.candidates).toEqual([second]);
+    expect(manual.data?.resolutionReport?.blocks[0]?.candidates).toEqual([first]);
+    expect(scheduled.data?.enqueued).toBe(0);
+    expect(txState.update).not.toHaveBeenCalled();
 });

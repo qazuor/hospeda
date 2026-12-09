@@ -26,6 +26,7 @@ import type {
     loadRecentMessages
 } from './history-store';
 import type { buildAgentTools } from './tool-adapter';
+import type { TranscribeVoiceNote } from './voice-note';
 
 /** Feature of the ONE `ai_usage` row that counts an interaction (spec 6.7). */
 export const WHATSAPP_INTERACTION_FEATURE = 'whatsapp_assistant' as const;
@@ -105,6 +106,18 @@ export interface ConversationHandlerDeps {
         readonly terms: readonly WhatsAppQuotaTerm[];
         readonly now: Date;
     }) => Promise<unknown>;
+    /**
+     * Voice notes (HOS-2923): the transcriber, and the write of the transcript
+     * into the audio row's `body` (for the history and for a recovery pass,
+     * which then does not transcribe the same note again).
+     */
+    readonly voiceNotes: {
+        readonly transcribe: TranscribeVoiceNote;
+        readonly saveTranscript: (input: {
+            readonly id: string;
+            readonly text: string;
+        }) => Promise<unknown>;
+    };
 }
 
 /** Input of {@link handleLinkedMessage}. */

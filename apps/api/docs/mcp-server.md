@@ -376,12 +376,12 @@ texts stay Spanish: only the page the link opens changes.
 
 ## Tool catalog
 
-Twenty-three tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
+Twenty-six tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
 
 | Tool | Kind | Annotations | Notes |
 |---|---|---|---|
 | `list_my_listings` | read | read-only | Accommodations, venues and experiences the user owns, in any state. At most 100 per vertical; `total` and `hasMore` say when the list is truncated. With `BILLING_VIEW_OWN`, `plans`: the `get_my_plan` item per listing vertical with a plan, from one plan read per call. |
-| `get_owner_summary` | read | read-only | One summary of all the user's listings: counts per vertical and state, plan-gated metrics per vertical, and up to 10 "needs your attention" items with portal links. Period `7d` or `30d`. |
+| `get_owner_summary` | read | read-only | One summary of all the user's listings: counts per vertical and state, plan-gated metrics per vertical, and up to 10 "needs your attention" items with portal links. Period: `period` (`7d` or `30d`), `days` (the last N days, 1 to 90) or `preset` (`this_month`, `previous_month`), at most one of them; default `30d`. |
 | `whoami` | read | read-only | Which account and environment the connection is attached to: `displayName` (null when the account has none), `environment` (`prod`, `staging`, `dev` or `unknown`, from `HOSPEDA_DEPLOY_ENV`) and `verticals` (those with at least one listing, same counting rule as `get_owner_summary`). No email, phone, ids or billing data. |
 | `get_my_plan` | read | read-only | The user's plan per vertical (live subscription, permanent grant, courtesy or running trial): catalog plan name and version, status with its label, next charge, service end, grace end, trial days left, labelled `includes`, recurring add-ons and the subscription page link. Optional `vertical`. Needs `BILLING_VIEW_OWN`. With no plan: an empty list and the plans pages. |
 | `get_listing` | read | read-only | Editable fields, amenities and features as `{ id, slug }`, plus `photos` (`count`, `hasMain`), `calendar` (accommodations: `hasFutureBlockedOrOccupiedDays`, not a publish requirement) and `publishReadiness` (the panel's measure, each gap with its editor section) (HOS-2912). |
@@ -389,6 +389,7 @@ Twenty-three tools. `readOnlyHint` is derived from `isWrite`, so the two cannot 
 | `get_listing_amenities` | read | read-only | The catalog of one listing grouped by category (amenity `type`, feature `category`) with `selected` marked, scoped to the listing's vertical. Truncates to the response budget and lists `omittedGroups`. |
 | `get_listing_stats` | read | read-only | Periods `7d`, `30d`, `90d`. Needs the plan's `view_basic_stats` entitlement. Reviews are untrusted text. With `BILLING_VIEW_OWN`, `plan`: the `get_my_plan` item of the listing's vertical (`null` without one); `omitted: { plan: 'unavailable' }` when it cannot be read. |
 | `list_reviews` | read | read-only | Reviews received on the user's listings, newest first, every moderation state with its `moderationState`. Filters: `vertical`, `listingId`, `minRating`, `maxRating`, `since`, `moderationState`, paging. Titles, texts and author names are untrusted text. |
+| `list_promotions` | read | read-only | Promotions the user created for their listings (HOS-2925), active ones by default (`status`: active, scheduled, paused, draft, ended, all) with `countsByStatus`. Filters: `vertical`, `listingId` (includes the promotions that apply to all the user's listings of that vertical), paging. Needs `OWNER_PROMOTION_VIEW_OWN`. "Active" means published and in force, not visible to every tourist: each row carries its `audience`. Every per-vertical difference comes from `OWNER_PROMOTION_SCOPES` (`@repo/schemas`), so a new vertical with promotions needs one registry row and no change in the tool. Returns the panel link. |
 | `get_help` | read | read-only | "How do I do X in Hospeda" for owners and providers, from the curated Spanish help catalog (`@repo/help`). `question` (up to 300 characters) or `topicId`, optional `audience`. At most 3 topics with `steps` and portal `links`; no match returns no topics plus the FAQ and contact links. |
 | `explain_restriction` | read | read-only | Why the assistant cannot do something from the chat (HOS-2922). `restrictionId` is one of the catalog ids (`apps/api/src/mcp/tools/restrictions/restriction-catalog.ts`); optional `vertical` and `listingId` (used only when the listing is the caller's). Answers `decidedByHospeda` (false for a capability that is just missing), the approved Spanish `reason` and `action` (the exact panel section, built from `@repo/portal-routes`). |
 | `get_plan_prices` | read | read-only | List prices of the sellable plans of one listing vertical (HOS-2909), read with the public pricing page's reader: per plan, prices per billing cycle in centavos and pesos, plus the vertical's plans page link. A promotional code is applied at checkout. |
@@ -482,9 +483,11 @@ Tool-specific rules:
     exposes which plan versions carry the entitlement (HOS-1967 forbids
     hardcoding names). Listings and attention are never gated.
   - Metric sources:
-    - views: `getStatsForHostAccommodations` / `getStatsForOwnListings`, summed;
-    - new reviews in the period, every moderation state: `readOwnerListingReviews`
-      with `since`;
+    - views: `getStatsForOwnListingsInRange` (HOS-2371), summed. One aggregation per
+      vertical over the whole range (`DISTINCT (visitor, 30 min)`), never a sum of a
+      daily series;
+    - new reviews in the range, every moderation state: `readOwnerListingReviews`
+      with `since` and `until`;
     - accommodation inquiries and reply speed: `getHostMonthlyInquiries` /
       `getHostResponseRate`;
     - unanswered inquiries: conversations in `PENDING_OWNER`, the `total` of the
@@ -496,6 +499,19 @@ Tool-specific rules:
       so a user who saved two counts twice.
     A metric that cannot be read for a permission reason is left out and listed in
     `omitted`, never zero.
+  - Period (HOS-2371): the input is `period` (`7d`/`30d`), `days` (1 to 90) or
+    `preset` (`this_month`: day 1 to today; `previous_month`: the whole previous
+    month), mutually exclusive. Every period is a range of **Argentina calendar
+    days, today included** (so `7d` is today and the 6 days before it, no longer a
+    168-hour rolling window; figures move a little against the portal cards, which
+    keep the rolling window). The result carries a root `range`
+    `{ from, to, days, label, timezone, coversToday }` and the model must cite it;
+    a metrics entry's `period` is `7d`/`30d` or `custom`. Only `views` and
+    `newReviews` follow the range; inquiries, `unansweredInquiries` and `favorites`
+    do not. A range starting before the oldest day views are kept
+    (`ENTITY_VIEWS_RETENTION_DAYS`, 120, shared by the purge cron and
+    `EntityViewService`) is refused with `VALIDATION_ERROR` naming that day; more than
+    90 days is refused by the schema.
   - Counts and metrics skip `PURGED` listings: a vertical whose only listings are
     purged gets no metrics entry.
   - A vertical with more than 100 listings marks its metrics entry `partial: true`

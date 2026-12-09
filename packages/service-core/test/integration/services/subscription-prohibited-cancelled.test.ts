@@ -5,7 +5,7 @@ import { activateSubscription } from '../../../src/services/billing/subscription
 import { cancelActiveSubscription } from '../../../src/services/billing/subscription/cancel-active-subscription.service.js';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
 import { refuseUndeclaredSubscriptionTransition } from '../../../src/services/billing/subscription/refuse-undeclared-transition.js';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool } from './helpers.js';
 import { cancelActiveNow, unusedComplementPolicy } from './support/cancel-active-fixtures.js';
 import {
     retireCancelCrossingRows,
@@ -87,7 +87,7 @@ async function seedCancelled(transition: 'S12' | 'S23' | 'S24') {
 afterEach(retireCancelCrossingRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8a:13 CANCELLED rows never revive', () => {
+describe('TEST:B8a:13 CANCELLED rows never revive', () => {
     describe.each(['S12', 'S23', 'S24'] as const)('%s cancellation', (transition) => {
         it(`TEST:B8a:13 (a), ${transition}: refuses every destination and accumulates one mark`, async () => {
             const { seeded } = await seedCancelled(transition);

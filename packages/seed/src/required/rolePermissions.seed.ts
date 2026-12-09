@@ -236,6 +236,9 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.NEWSLETTER_CAMPAIGN_VIEW,
         PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE,
         PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
+        PermissionEnum.NEWSLETTER_SCHEDULE_VIEW,
+        PermissionEnum.NEWSLETTER_SCHEDULE_WRITE,
+        PermissionEnum.NEWSLETTER_SCHEDULE_MANAGE,
         PermissionEnum.NEWSLETTER_SUBSCRIBER_VIEW,
 
         // DIRECT EMAIL: one-to-one admin emails (HOS-2685). SUPER_ADMIN and ADMIN only.
@@ -407,7 +410,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         // NOT granted to ADMIN. Live envs get it from data-migration 0183.
         PermissionEnum.MCP_ACTIVITY_VIEW,
         // HOS-2939 (D-4): revoke or reject WhatsApp link review requests — SUPER_ADMIN-only
-        // for now, NOT granted to ADMIN. Live envs get it from data-migration 0209.
+        // for now, NOT granted to ADMIN. Live envs get it from data-migration 0211.
         PermissionEnum.WHATSAPP_LINK_REVIEW_MANAGE,
 
         // MODERATION: Content auto-moderation management (SPEC-195)
@@ -720,6 +723,9 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.NEWSLETTER_CAMPAIGN_VIEW,
         PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE,
         PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
+        PermissionEnum.NEWSLETTER_SCHEDULE_VIEW,
+        PermissionEnum.NEWSLETTER_SCHEDULE_WRITE,
+        PermissionEnum.NEWSLETTER_SCHEDULE_MANAGE,
         PermissionEnum.NEWSLETTER_SUBSCRIBER_VIEW,
 
         // DIRECT EMAIL: one-to-one admin emails (HOS-2685). SUPER_ADMIN and ADMIN only.

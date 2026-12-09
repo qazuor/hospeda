@@ -46,6 +46,7 @@ export enum PermissionCategoryEnum {
     BENEFIT_PARTNER = 'BENEFIT_PARTNER',
     TOURIST_SERVICE = 'TOURIST_SERVICE',
     NEWSLETTER_CAMPAIGN = 'NEWSLETTER_CAMPAIGN',
+    NEWSLETTER_SCHEDULE = 'NEWSLETTER_SCHEDULE',
     NEWSLETTER_SUBSCRIBER = 'NEWSLETTER_SUBSCRIBER',
     NOTIFICATION = 'NOTIFICATION',
     SERVICE_ORDER = 'SERVICE_ORDER',
@@ -743,6 +744,10 @@ export enum PermissionEnum {
     NEWSLETTER_CAMPAIGN_VIEW = 'newsletter.campaign.view', // Allows viewing newsletter campaigns and their deliveries.
     NEWSLETTER_CAMPAIGN_WRITE = 'newsletter.campaign.write', // Allows creating, editing, and deleting draft newsletter campaigns.
     NEWSLETTER_CAMPAIGN_SEND = 'newsletter.campaign.send', // Allows dispatching a campaign (test send, real send, and cancellation).
+
+    NEWSLETTER_SCHEDULE_VIEW = 'newsletter.schedule.view', // Allows viewing recurring newsletter schedules and their runs.
+    NEWSLETTER_SCHEDULE_WRITE = 'newsletter.schedule.write', // Allows creating schedules and editing their versions and recurrence.
+    NEWSLETTER_SCHEDULE_MANAGE = 'newsletter.schedule.manage', // Allows changing schedule lifecycle and skip controls.
     NEWSLETTER_SUBSCRIBER_VIEW = 'newsletter.subscriber.view', // Allows admin listing of newsletter subscribers.
 
     // NOTIFICATION: Permissions related to notification management

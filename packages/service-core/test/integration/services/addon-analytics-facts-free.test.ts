@@ -13,7 +13,7 @@ import type { SinkFact } from '../../../src/services/billing/facts/billing-fact-
 import { grantPermanentGrant } from '../../../src/services/billing/grant/permanent-grant.service';
 import { previewPermanentGrant } from '../../../src/services/billing/grant/permanent-grant-preview';
 import { processProviderNotice } from '../../../src/services/billing/notice/process-provider-notice.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { payingPrincipal } from './support/addon-a2-fixtures';
 import { freeChoiceFixture, retireFreeChoiceFixtures } from './support/addon-free-choice-fixtures';
 import {
@@ -78,7 +78,7 @@ async function identityOf(instanceId: string) {
     };
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: one-time page', () => {
+describe('HOS-1883 add-on facts: one-time page', () => {
     it('an approved page payment emits addon_activated and addon_charge_succeeded (AC-4)', async () => {
         // Arrange
         const f = await purchaseFixture();
@@ -140,7 +140,7 @@ describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: one-time pa
     });
 });
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: free paths (O-5)', () => {
+describe('HOS-1883 add-on facts: free paths (O-5)', () => {
     it('a free choice emits addon_granted_free{FREE_CHOICE} and no activation (AC-22)', async () => {
         // Arrange
         const f = await freeChoiceFixture();

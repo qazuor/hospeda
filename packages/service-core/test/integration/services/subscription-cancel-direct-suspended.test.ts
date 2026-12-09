@@ -4,7 +4,7 @@ import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
 import type { Actor } from '../../../src/types/index.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { cancelActiveNow, seedCancelActive } from './support/cancel-active-fixtures.js';
 import {
     retireCancelDirectRows,
@@ -47,7 +47,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8a:8 S23 from SUSPENDED', () => {
+describe('TEST:B8a:8 S23 from SUSPENDED', () => {
     it('TEST:B8a:8 (a), TEST:1570:1 (a,e): cancels after commit and repeats idempotently', async () => {
         const fake = new FakePaymentProvider({ idNamespace: crypto.randomUUID(), clock });
         const seeded = await seedDirectCancellation({
