@@ -331,9 +331,9 @@ export class NewsletterSubscriberModel extends BaseModelImpl<SelectNewsletterSub
                     sql`${users.newsletterSignupConsent}->>'reconciled' is null`,
                     signupMailbox,
                     partnerOwner,
+                    eq(users.emailVerified, true),
                     or(
                         and(
-                            eq(users.emailVerified, true),
                             eq(users.newsletterProfileRefused, false),
                             sql`${users.newsletterSignupConsent}->'newsletterOptIn' = 'true'::jsonb`
                         ),

@@ -149,18 +149,22 @@ describe('auth newsletter consent', () => {
         expect(calls.linkAnonymousSubscribersToUser).not.toHaveBeenCalled();
     });
 
-    it('records an explicit refusal even before verification', async () => {
+    it('writes no subscriber history for an unverified refusal, then syncs it after verification', async () => {
+        const refusing = {
+            ...account,
+            newsletterSignupConsent: { ...snapshot, newsletterOptIn: false }
+        };
         await syncSignupNewsletter({
-            user: {
-                ...account,
-                emailVerified: false,
-                newsletterSignupConsent: { ...snapshot, newsletterOptIn: false }
-            },
+            user: { ...refusing, emailVerified: false },
             linkGuest: true
         });
-        expect(calls.recordRefusal).toHaveBeenCalledOnce();
+        expect(calls.recordRefusal).not.toHaveBeenCalled();
         expect(calls.ensureDefaultSubscription).not.toHaveBeenCalled();
         expect(calls.linkAnonymousSubscribersToUser).not.toHaveBeenCalled();
+
+        await syncSignupNewsletter({ user: { ...refusing, emailVerified: true } });
+        expect(calls.recordRefusal).toHaveBeenCalledOnce();
+        expect(calls.ensureDefaultSubscription).not.toHaveBeenCalled();
     });
 
     it('leaves a pending guest anonymous when a verified signup refuses', async () => {

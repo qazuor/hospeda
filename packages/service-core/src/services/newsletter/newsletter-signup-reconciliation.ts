@@ -62,7 +62,10 @@ export async function reconcileSignupNewsletter({
             consent,
             locale
         };
-        if (newsletterOptIn && !user.emailVerified) return;
+        // Only a verified mailbox may write subscriber history, refusals included: an
+        // unverified sign-up could otherwise suppress somebody else's address. The refusal
+        // stays on the user row (honoured by default/bulk) and is synced after verification.
+        if (!user.emailVerified) return;
         // Saved signup intent is account-local. Any existing history wins, including guests.
         const result = newsletterOptIn
             ? await service.ensureDefaultSubscription(input)
