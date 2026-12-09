@@ -68,3 +68,27 @@ export const ResolvedNewsletterContentResponseSchema = z.object({
     doc: z.object({ type: z.literal('doc'), content: z.array(z.unknown()) }).passthrough(),
     blocks: z.array(blockSchema)
 });
+
+/** Shared dynamic-block resolver report used by preview, simulation and run history. */
+export const CampaignResolutionReportSchema = z.object({
+    blocks: z.array(
+        z.object({
+            blockKey: z.string(),
+            candidates: z.array(z.string()),
+            dropped: z.array(
+                z.object({
+                    id: z.string(),
+                    reason: z.enum([
+                        'not_published',
+                        'deleted',
+                        'below_min_reviews',
+                        'destination_mismatch'
+                    ])
+                })
+            ),
+            repeatsUsed: z.number().int().nonnegative(),
+            belowMin: z.boolean(),
+            action: z.enum(['send', 'skip_run', 'hide_block', 'send_anyway'])
+        })
+    )
+});

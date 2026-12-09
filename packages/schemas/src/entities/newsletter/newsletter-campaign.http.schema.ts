@@ -5,6 +5,10 @@
  */
 
 import { z } from 'zod';
+import { NewsletterCampaignSchema } from './newsletter-campaign.schema.js';
+
+/** Campaign read response including optional schedule and run provenance. */
+export const NewsletterCampaignResponseSchema = NewsletterCampaignSchema;
 
 // ============================================================================
 // TestSendNewsletterCampaignRequestSchema

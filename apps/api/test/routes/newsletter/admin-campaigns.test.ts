@@ -113,6 +113,8 @@ const draftCampaign: SelectNewsletterCampaign = {
     status: 'draft',
     localeFilter: 'all',
     contentType: null,
+    scheduleId: null,
+    runId: null,
     totalRecipients: null,
     totalSoftcapped: 0,
     sentAt: null,

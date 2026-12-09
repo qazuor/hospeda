@@ -123,6 +123,12 @@ const EDITOR_PERMISSIONS: readonly PermissionEnum[] = [
 // ---------------------------------------------------------------------------
 
 describe(`AC-13 — ${RoleEnum.EDITOR} role navigation`, () => {
+    it('grants campaign authoring without recurring schedule permissions', () => {
+        expect(EDITOR_PERMISSIONS).toContain(PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE);
+        expect(
+            EDITOR_PERMISSIONS.filter((permission) => permission.startsWith('newsletter.schedule.'))
+        ).toEqual([]);
+    });
     // ── mainMenu ────────────────────────────────────────────────────────────
 
     it('mainMenu is exactly [inicio, editorial, marketing, analisis, miCuenta] — 5 sections', () => {

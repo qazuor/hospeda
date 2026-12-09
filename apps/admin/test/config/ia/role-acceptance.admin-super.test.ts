@@ -189,6 +189,9 @@ const ADMIN_PERMISSIONS: readonly PermissionEnum[] = [
     PermissionEnum.NEWSLETTER_CAMPAIGN_VIEW,
     PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE,
     PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
+    PermissionEnum.NEWSLETTER_SCHEDULE_VIEW,
+    PermissionEnum.NEWSLETTER_SCHEDULE_WRITE,
+    PermissionEnum.NEWSLETTER_SCHEDULE_MANAGE,
     PermissionEnum.NEWSLETTER_SUBSCRIBER_VIEW,
     PermissionEnum.SEO_MANAGE,
     // ACCESS
