@@ -82,6 +82,69 @@ export function registerRecoveryHandoffCases({
     });
 
     const locales = ['es', 'pt'] as const;
+    it('retains the acknowledged ES history when a restart leaves the PT draft unstarted', async () => {
+        const { schedule } = await scheduleFixture({ creatorId, locales, dynamic: true });
+        const ids = getItemIds();
+        await audience({ es: 1, pt: 1 });
+        const owner = tickDeps({ ids });
+        const recovery = tickDeps();
+        const now = new Date(+slotAt + 16 * 60_000);
+        const recover = () =>
+            executeTick({ now, tickRunId: crypto.randomUUID(), deps: recovery.deps });
+
+        // Let ES dispatch normally, then stop before PT can persist anything or the run finalizes.
+        const interrupted = vi.spyOn(finalization, 'finalizeRun').mockResolvedValueOnce({
+            status: 'lost'
+        });
+        try {
+            await executeTick({
+                now: slotAt,
+                tickRunId: crypto.randomUUID(),
+                deps: {
+                    ...owner.deps,
+                    createCampaignService: (input) => {
+                        const service = owner.deps.createCampaignService(input);
+                        const send = service.send.bind(service);
+                        vi.spyOn(service, 'send')
+                            .mockImplementationOnce(send)
+                            .mockRejectedValueOnce(new Error('Interrupted before PT dispatch'));
+                        return service;
+                    }
+                }
+            });
+            expect(interrupted).toHaveBeenCalledOnce();
+        } finally {
+            interrupted.mockRestore();
+        }
+        const before = await saved({ scheduleId: schedule.id });
+        expect(before).toMatchObject({
+            runs: [{ status: 'generated', sentAt: null }],
+            campaigns: [
+                { localeFilter: 'es', status: 'sending', enqueuedAt: slotAt },
+                { localeFilter: 'pt', status: 'draft', enqueuedAt: null }
+            ],
+            items: []
+        });
+        expect(owner.enqueueBatches).toHaveBeenCalledOnce();
+
+        const result = await recover();
+        const repeated = await recover();
+        const after = await saved({ scheduleId: schedule.id });
+
+        expect(result).toMatchObject({ claimed: 0, failed: 1 });
+        expect(repeated).toMatchObject({ claimed: 0, failed: 0 });
+        expect(recovery.enqueueBatches).not.toHaveBeenCalled();
+        expect(after).toMatchObject({
+            schedule: { editionsSent: 0 },
+            runs: [{ status: 'failed', statusReason: 'stale_claim', sentAt: now }],
+            campaigns: [
+                { localeFilter: 'es', status: 'sending', enqueuedAt: slotAt },
+                { localeFilter: 'pt', status: 'cancelled', enqueuedAt: null }
+            ]
+        });
+        expect(after.items.map(({ entityId }) => entityId)).toEqual(ids);
+    });
+
     it.each(locales)('recovers a %s dispatch after cancelling the empty locale', async (locale) => {
         const { schedule } = await scheduleFixture({
             creatorId,

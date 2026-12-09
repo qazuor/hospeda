@@ -1,9 +1,9 @@
+import type { InsertNewsletterScheduleRunItem } from '@repo/db';
 import { NewsletterScheduleTickModel } from '@repo/db';
 import { loadBlockHistory } from './dedup-history.js';
 import type { enqueueScheduledDeliveries } from './enqueue-scheduled-deliveries.js';
 import { readSchedule, updateSchedule, writeSchedule } from './newsletter-schedule.repository.js';
-import { extractSentItems, sentEditionPatch } from './run-finalize.js';
-import { transitionRun } from './schedule-run.repository.js';
+import { extractSentItems, sentEditionPatch, transitionRunWithHistory } from './run-finalize.js';
 
 type RecoveryOutcome =
     | { readonly status: 'lost' | 'sent' | 'failed' }
@@ -83,9 +83,19 @@ async function reconcile({
             if (allowEnqueue && !schedule.deletedAt && unsubmitted.length) {
                 return { status: 'enqueue', dispatches: unsubmitted } as const;
             }
-            const first = dispatches.find(({ confirmed }) => confirmed)?.campaign;
-            let items: ReturnType<typeof extractSentItems>['items'] | undefined;
-            if (first && dispatches.every(({ confirmed, empty }) => confirmed || empty)) {
+            const complete = dispatches.every(({ confirmed, empty }) => confirmed || empty);
+            const first = complete
+                ? dispatches.find(({ confirmed }) => confirmed)?.campaign
+                : undefined;
+            // All-delivered reservations can prove a completed edition, but only a durable
+            // acknowledgement is enough to retain history for an incomplete edition.
+            const acknowledged = campaigns.filter(({ enqueuedAt }) => enqueuedAt !== null);
+            const snapshots = first
+                ? [first, ...acknowledged.filter(({ id }) => id !== first.id)]
+                : acknowledged;
+            const itemsByBlock = new Map<string, Map<string, InsertNewsletterScheduleRunItem>>();
+            let validFirst = false;
+            if (snapshots.length) {
                 const history = await loadBlockHistory({
                     scheduleId: run.scheduleId,
                     maxEditions: Math.max(
@@ -95,39 +105,56 @@ async function reconcile({
                     beforeSlotAt: run.slotAt,
                     tx
                 });
-                // Prefer the first actual dispatch, matching the normal run engine's history policy.
-                try {
-                    items = extractSentItems({
-                        snapshot: first.resolvedBodyJson,
-                        runId: run.id,
-                        blocks,
-                        history
-                    }).items;
-                } catch {
-                    // Invalid frozen data is not evidence of a successful edition.
+                for (const campaign of snapshots) {
+                    try {
+                        const { items } = extractSentItems({
+                            snapshot: campaign.resolvedBodyJson,
+                            runId: run.id,
+                            blocks,
+                            history
+                        });
+                        if (campaign === first) validFirst = true;
+                        for (const item of items) {
+                            const blockItems = itemsByBlock.get(item.blockKey) ?? new Map();
+                            itemsByBlock.set(item.blockKey, blockItems);
+                            // Run history has no locale column: keep each visible entity once per block.
+                            if (!blockItems.has(item.entityId)) {
+                                blockItems.set(item.entityId, {
+                                    ...item,
+                                    position: blockItems.size
+                                });
+                            }
+                        }
+                    } catch {
+                        // An invalid snapshot cannot supply items, but does not erase an acknowledgement.
+                    }
                 }
             }
-            const status = items ? 'sent' : 'failed';
-            const changed = await transitionRun({
+            const status = validFirst ? 'sent' : 'failed';
+            const { changed } = await transitionRunWithHistory({
                 id: run.id,
                 from,
                 to: status,
                 tx,
+                now,
+                acknowledged: acknowledged.length > 0,
+                items:
+                    validFirst || acknowledged.length > 0
+                        ? [...itemsByBlock.values()].flatMap((block) => [...block.values()])
+                        : undefined,
                 patch: {
-                    statusReason: items ? null : 'stale_claim',
-                    sentAt: items ? now : null,
+                    statusReason: validFirst ? null : 'stale_claim',
                     finishedAt: now,
                     updatedAt: now,
                     report: {
                         ...(typeof run.report === 'object' ? run.report : {}),
                         reconciled: status,
-                        ...(items ? {} : { error: 'stale_claim' })
+                        ...(validFirst ? {} : { error: 'stale_claim' })
                     }
                 }
             });
             if (!changed) return { status: 'lost' } as const;
-            if (items) {
-                await model.saveItems({ rows: items, tx });
+            if (status === 'sent') {
                 if (!schedule.deletedAt) {
                     await updateSchedule({
                         scheduleId: schedule.id,

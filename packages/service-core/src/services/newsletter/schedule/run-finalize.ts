@@ -1,12 +1,13 @@
 import type { InsertNewsletterScheduleRunItem, SelectNewsletterSchedule } from '@repo/db';
 import {
+    NewsletterScheduleTickModel,
     newsletterCampaigns,
-    newsletterScheduleRunItems,
     newsletterScheduleRuns,
     newsletterSchedules
 } from '@repo/db';
 import { EntityTypeEnum, ResolvedNewsletterContentSchema } from '@repo/schemas';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
+import type { ResolutionReport } from '../dynamic/resolution.types.js';
 import { historySelection } from '../dynamic/resolve-blocks.js';
 import { readSchedule, writeSchedule } from './newsletter-schedule.repository.js';
 import { transitionRun } from './schedule-run.repository.js';
@@ -85,6 +86,33 @@ export function sentEditionPatch({
               updatedAt: now
           }
         : { editionsSent, updatedAt: now };
+}
+
+type RunTransition = Parameters<typeof transitionRun>[0];
+
+/** Save handoff history with the terminal compare-and-set, independently of the run outcome. */
+export async function transitionRunWithHistory({
+    tx,
+    patch,
+    now,
+    acknowledged,
+    items,
+    ...transition
+}: Omit<RunTransition, 'tx' | 'patch'> & {
+    readonly tx: NonNullable<RunTransition['tx']>;
+    readonly patch: Omit<RunTransition['patch'], 'sentAt'>;
+    readonly now: Date;
+    readonly acknowledged: boolean;
+    readonly items: readonly InsertNewsletterScheduleRunItem[] | undefined;
+}) {
+    const changed = await transitionRun({
+        ...transition,
+        tx,
+        patch: { ...patch, sentAt: items !== undefined || acknowledged ? now : null }
+    });
+    if (changed && items?.length)
+        await new NewsletterScheduleTickModel().saveItems({ rows: items, tx });
+    return { changed };
 }
 
 /** Publish final status, actual items and edition count in one compare-and-set transaction. */
@@ -169,16 +197,18 @@ export async function finalizeRun({
             }
             const sent = items !== undefined;
             const status = failure ? 'failed' : sent ? 'sent' : 'skipped_empty';
-            const changed = await transitionRun({
+            const { changed } = await transitionRunWithHistory({
                 id: runId,
                 from: 'generated',
                 to: status,
                 tx,
+                now,
+                acknowledged: failure?.firstQueuedCampaignId !== undefined,
+                items,
                 patch: {
                     statusReason: sent || failure ? null : 'no_audience',
                     finishedAt: now,
                     updatedAt: now,
-                    sentAt: sent || failure?.firstQueuedCampaignId ? now : null,
                     report: failure
                         ? { ...report, error: 'Newsletter schedule run failed' }
                         : report,
@@ -186,7 +216,6 @@ export async function finalizeRun({
                 }
             });
             if (!changed) return { status: 'lost' as const };
-            if (items?.length) await tx.insert(newsletterScheduleRunItems).values([...items]);
             if (status === 'sent' && schedule) {
                 await tx
                     .update(newsletterSchedules)
@@ -202,5 +231,3 @@ export async function finalizeRun({
         }
     });
 }
-
-import type { ResolutionReport } from '../dynamic/resolution.types.js';
