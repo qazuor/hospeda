@@ -19,9 +19,9 @@
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app.js';
-import { seedComment, seedEvent, seedPost } from '../setup/seed-comment-helpers.js';
-import { createTestUser } from '../setup/seed-helpers.js';
-import { testDb } from '../setup/test-database.js';
+import { seedComment, seedEvent, seedPost } from '../../e2e/setup/seed-comment-helpers.js';
+import { createTestUser } from '../../e2e/setup/seed-helpers.js';
+import { testDb } from '../../e2e/setup/test-database.js';
 
 /** Minimal headers for an unauthenticated public request. */
 const PUBLIC_HEADERS = { accept: 'application/json', 'user-agent': 'vitest' };
