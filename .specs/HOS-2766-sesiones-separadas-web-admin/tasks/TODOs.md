@@ -327,7 +327,7 @@
   - AC: AC-17
   - Tests: added literal -> red; literal inside a comment -> green; concatenation -> green (declared blind spot)
   - Blocked by: T-012 — Blocks: T-016
-- [ ] **T-015** (complexity: 2, PR1) — Confirm cookie-name and shared-session tests are untouched by PR1
+- [x] **T-015** (complexity: 2, PR1) — Confirm cookie-name and shared-session tests are untouched by PR1
   - Files: apps/api/test/lib/auth-cookie-prefix-wiring.guard.test.ts; packages/config/src/\_\_tests\_\_/auth-session-cookie.test.ts
   - AC: G-7
   - Tests: affected-suite run via pnpm test:changed (never full suites)
