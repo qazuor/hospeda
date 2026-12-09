@@ -1,5 +1,5 @@
 {
-  "contentHash": "28a89bbf645636f1f8929054ea5154fa7392c1c547e32da373c9f465beea5532",
+  "contentHash": "2db1239845862359d369a0283714508bc8cd0ef0f7ceb4763382bb8e53d8ccb2",
   "locales": {
     "es": [
       {
@@ -30,17 +30,17 @@
           "addon",
           "add-on",
           "destaque",
-          "destacar",
-          "destacado",
           "promocionar",
-          "comprar complemento"
+          "comprar complemento",
+          "comprar destaque"
         ],
         "locale": "es",
         "public": false,
         "related": [
           "change-plan",
           "delete-listing",
-          "pause-resume"
+          "pause-resume",
+          "featured-listing"
         ],
         "reviewedAt": "2026-12-07",
         "sections": {
@@ -324,7 +324,7 @@
         "keywords": [
           "proveedor",
           "soy proveedor",
-          "mi ficha",
+          "mi ficha de proveedor",
           "registrar uso",
           "confirmar uso",
           "codigo qr",
@@ -392,6 +392,9 @@
           "calendario",
           "disponibilidad",
           "bloquear",
+          "bloqueo fechas",
+          "bloquear fechas",
+          "bloquear dias",
           "fechas ocupadas",
           "ocupado",
           "sincronizar",
@@ -575,7 +578,9 @@
           "publicar comercio",
           "publicar experiencia",
           "empezar a publicar",
-          "borrador"
+          "borrador",
+          "mi ficha no aparece",
+          "no aparece en el sitio"
         ],
         "locale": "es",
         "public": true,
@@ -646,6 +651,9 @@
         "keywords": [
           "eliminar",
           "borrar",
+          "borrar ficha",
+          "borro mi ficha",
+          "borrar mi ficha",
           "dar de baja una publicacion",
           "quitar publicacion",
           "eliminar propiedad",
@@ -677,6 +685,109 @@
         },
         "summary": "Cómo se elimina una propiedad, qué se pierde y qué pasa en comercios y experiencias.",
         "title": "Eliminar una publicación",
+        "translation": null,
+        "verticals": [
+          "accommodation",
+          "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "experience",
+          "host",
+          "venue"
+        ],
+        "covers": [
+          "entitlement:featured_listing",
+          "file:apps/api/src/routes/accommodation/public/list.ts",
+          "file:packages/db/src/models/accommodation/accommodation.model.ts",
+          "file:packages/verticals/src/featured/sync-listing-featured.ts"
+        ],
+        "destinations": [
+          {
+            "kind": "addons",
+            "label": "Complementos"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para alojamientos",
+            "vertical": "accommodation"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para experiencias",
+            "vertical": "experience"
+          }
+        ],
+        "entryFor": [],
+        "folder": "common",
+        "id": "featured-listing",
+        "keywords": [
+          "destacar ficha",
+          "destacar mi local",
+          "destacar mi alojamiento",
+          "destacar mi publicacion",
+          "destacar mi comercio",
+          "destacar mi experiencia",
+          "ficha destacada",
+          "aparecer destacado",
+          "salir primero",
+          "aparecer primero",
+          "aparecer arriba",
+          "salir arriba",
+          "salgo primero",
+          "aparezco primero",
+          "aparezco arriba",
+          "primeros lugares",
+          "primeros resultados",
+          "primero en la busqueda",
+          "arriba en la busqueda",
+          "mejorar posicion",
+          "posicion busqueda",
+          "posicion resultados",
+          "posicionamiento",
+          "ranking",
+          "ranking busqueda",
+          "mas visibilidad",
+          "visibilidad",
+          "que me vean",
+          "destaque",
+          "destaques",
+          "visibility boost",
+          "aumentar visibilidad",
+          "mas visitas"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "addons",
+          "change-plan",
+          "photos"
+        ],
+        "reviewedAt": "2026-12-09",
+        "sections": {
+          "canDo": "Hacer que tu ficha aparezca destacada. En los listados públicos de alojamientos, comercios y experiencias, una ficha destacada se muestra antes que las que no lo están y lleva la insignia «Destacado».",
+          "expect": "- Tus fichas destacadas aparecen antes que las que no lo están, en los listados de alojamientos, comercios y experiencias.\n- Llevan la insignia «Destacado».\n- El destacado dura mientras dura el plan o el complemento que lo da. Cuando el plan o el complemento termina o se da de baja, el destacado se apaga.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Mirá si tu plan lo incluye. Entrá a {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}} y buscá «Aparecer destacado en búsquedas». Si tu plan lo incluye, todas tus fichas de ese tipo se destacan solas.",
+              "Si tu plan no lo incluye, podés comprar un complemento de visibilidad en {{link:addons|Complementos}}. Destaca una sola ficha, la que elijas, por un período. Los pasos de la compra están en {{article:addons|comprar o dar de baja un complemento}}.",
+              "Esperá un poco: el destacado puede tardar en verse en el sitio.",
+              "Mirá tu ficha en la búsqueda pública: tiene que mostrar la insignia «Destacado»."
+            ]
+          },
+          "notExpect": "- Un lugar fijo en la lista. Entre las fichas destacadas manda el orden que elige quien busca, por ejemplo por puntuación o por precio, y si hay muchas destacadas en el mismo destino ninguna tiene el primer puesto asegurado.\n- Que la prueba gratis te destaque: no lo hace.\n- Que completar la ficha, sumar fotos o juntar reseñas cambie su lugar en el listado. Eso ayuda a que te elijan, no a que aparezcas antes.\n- Cambiar el orden que elige quien busca.",
+          "troubleshooting": "### Compré un complemento y no veo la insignia {#sin-insignia}\n\nPuede tardar un poco en verse. Revisá que la ficha esté publicada: una ficha sin publicar no aparece en la búsqueda. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n\n### Mi plan lo incluye y mi ficha no sale destacada {#plan-sin-destacado}\n\nVerificá que la ficha esté publicada y que el plan esté activo; la prueba gratis no destaca. Si seguís sin verla destacada, escribinos desde {{article:help-center|el centro de ayuda}}.\n\n### ¿Puedo destacar solo una ficha? {#una-ficha}\n\nCon un complemento sí: destaca la ficha que elijas. Con un plan que lo incluye se destacan todas las de ese tipo."
+        },
+        "summary": "Qué significa que tu ficha aparezca destacada, cómo conseguirlo y qué esperar: pasa antes que las no destacadas, pero no hay un lugar fijo asegurado.",
+        "title": "Destacar tu ficha en los resultados de búsqueda",
         "translation": null,
         "verticals": [
           "accommodation",
@@ -1022,6 +1133,8 @@
           "pausar",
           "pausa",
           "despublicar",
+          "despublico mi",
+          "despublicar mi",
           "sacar del sitio",
           "ocultar",
           "reanudar",
