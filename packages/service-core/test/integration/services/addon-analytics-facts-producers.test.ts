@@ -13,12 +13,7 @@ import { expireAddonAuthorizationWindows } from '../../../src/services/billing/a
 import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addon.service';
 import { grantPermanentGrant } from '../../../src/services/billing/grant/permanent-grant.service';
 import { endScheduledServices } from '../../../src/services/billing/subscription/end-scheduled-services.service';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
 import { payingPrincipal } from './support/addon-a2-fixtures';
 import { createA6Fixture, retireA6Fixtures } from './support/addon-a6-fixtures';
 import {
@@ -61,7 +56,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: real ending producers', () => {
+describe('HOS-1883 add-on facts: real ending producers', () => {
     it('S12: phase 1 orphanhood emits ORPHANED, phase 2 emits SERVICE_END with was_scheduled (AC-10, AC-11)', async () => {
         await withServiceTestTransaction(async (tx) => {
             // Arrange: a scheduled principal; a LISTING complement it orphans (phase 1) and a

@@ -7,10 +7,9 @@
 import { idempotencyKeys, refundCalls, refunds } from '@repo/db';
 import { afterAll, describe, expect, it } from 'vitest';
 import { listStuckRefunds } from '../../../src/services/billing/refund/list-stuck-refunds.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { creditedPayment } from './support/refund-fixtures';
 
-const skip = !isServiceTestDbAvailable();
 const NOW = new Date();
 const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 60 * 60 * 1000);
 
@@ -75,7 +74,7 @@ async function addCall(input: {
 }
 
 describe('HOS-2560 listStuckRefunds', () => {
-    it.skipIf(skip)('suggests the retry for a call left unanswered an hour ago', async () => {
+    it('suggests the retry for a call left unanswered an hour ago', async () => {
         // Arrange
         const seeded = await refundOnPayment();
         await addCall({ refundId: seeded.refundId, createdAt: hoursAgo(1) });
@@ -97,103 +96,88 @@ describe('HOS-2560 listStuckRefunds', () => {
         });
     });
 
-    it.skipIf(skip)(
-        'suggests the remainder settlement for a call unanswered for 30 hours',
-        async () => {
-            // Arrange
-            const seeded = await refundOnPayment();
-            await addCall({ refundId: seeded.refundId, createdAt: hoursAgo(30) });
+    it('suggests the remainder settlement for a call unanswered for 30 hours', async () => {
+        // Arrange
+        const seeded = await refundOnPayment();
+        await addCall({ refundId: seeded.refundId, createdAt: hoursAgo(30) });
 
-            // Act
-            const item = await listed(seeded.refundId);
+        // Act
+        const item = await listed(seeded.refundId);
 
-            // Assert
-            expect(item?.suggestedAction).toBe('SETTLE_REMAINDER');
-            expect(item?.oldestUnansweredAt).toEqual(hoursAgo(30));
-        }
-    );
+        // Assert
+        expect(item?.suggestedAction).toBe('SETTLE_REMAINDER');
+        expect(item?.oldestUnansweredAt).toEqual(hoursAgo(30));
+    });
 
-    it.skipIf(skip)(
-        'suggests the remainder settlement for a partial acceptance with nothing unanswered',
-        async () => {
-            // Arrange
-            const seeded = await refundOnPayment();
-            await addCall({
-                refundId: seeded.refundId,
-                createdAt: hoursAgo(2),
-                answered: true,
-                providerRefundId: `prov-${crypto.randomUUID()}`,
-                amount: 4000
+    it('suggests the remainder settlement for a partial acceptance with nothing unanswered', async () => {
+        // Arrange
+        const seeded = await refundOnPayment();
+        await addCall({
+            refundId: seeded.refundId,
+            createdAt: hoursAgo(2),
+            answered: true,
+            providerRefundId: `prov-${crypto.randomUUID()}`,
+            amount: 4000
+        });
+
+        // Act
+        const item = await listed(seeded.refundId);
+
+        // Assert
+        expect(item).toMatchObject({
+            unansweredCallCount: 0,
+            oldestUnansweredAt: null,
+            acceptedAmountMinor: 4000,
+            suggestedAction: 'SETTLE_REMAINDER'
+        });
+    });
+
+    it('suggests the retry for a fully accepted refund the provider has not credited yet', async () => {
+        const seeded = await refundOnPayment();
+        await addCall({
+            refundId: seeded.refundId,
+            createdAt: hoursAgo(2),
+            answered: true,
+            providerRefundId: `prov-${crypto.randomUUID()}`
+        });
+        expect((await listed(seeded.refundId))?.suggestedAction).toBe('RETRY');
+    });
+
+    it('leaves out refunds that are not CONFIRMED, even with a live call', async () => {
+        // Arrange
+        const ids: string[] = [];
+        for (const status of ['REQUESTED', 'EXECUTED', 'FAILED'] as const) {
+            const seeded = await refundOnPayment({
+                status,
+                ...(status === 'EXECUTED'
+                    ? { executedVia: 'PROVIDER', executedAt: new Date() }
+                    : {})
             });
-
-            // Act
-            const item = await listed(seeded.refundId);
-
-            // Assert
-            expect(item).toMatchObject({
-                unansweredCallCount: 0,
-                oldestUnansweredAt: null,
-                acceptedAmountMinor: 4000,
-                suggestedAction: 'SETTLE_REMAINDER'
-            });
+            await addCall({ refundId: seeded.refundId, createdAt: hoursAgo(1) });
+            ids.push(seeded.refundId);
         }
-    );
 
-    it.skipIf(skip)(
-        'suggests the retry for a fully accepted refund the provider has not credited yet',
-        async () => {
-            const seeded = await refundOnPayment();
-            await addCall({
-                refundId: seeded.refundId,
-                createdAt: hoursAgo(2),
-                answered: true,
-                providerRefundId: `prov-${crypto.randomUUID()}`
-            });
-            expect((await listed(seeded.refundId))?.suggestedAction).toBe('RETRY');
-        }
-    );
+        // Act + Assert
+        for (const id of ids) expect(await listed(id)).toBeUndefined();
+    });
 
-    it.skipIf(skip)(
-        'leaves out refunds that are not CONFIRMED, even with a live call',
-        async () => {
-            // Arrange
-            const ids: string[] = [];
-            for (const status of ['REQUESTED', 'EXECUTED', 'FAILED'] as const) {
-                const seeded = await refundOnPayment({
-                    status,
-                    ...(status === 'EXECUTED'
-                        ? { executedVia: 'PROVIDER', executedAt: new Date() }
-                        : {})
-                });
-                await addCall({ refundId: seeded.refundId, createdAt: hoursAgo(1) });
-                ids.push(seeded.refundId);
-            }
+    it('leaves out a CONFIRMED refund with no live call: none at all, or answered without an id', async () => {
+        // Arrange
+        const bare = await refundOnPayment();
+        const rejected = await refundOnPayment();
+        await addCall({
+            refundId: rejected.refundId,
+            createdAt: hoursAgo(1),
+            answered: true,
+            providerRefundId: null
+        });
 
-            // Act + Assert
-            for (const id of ids) expect(await listed(id)).toBeUndefined();
-        }
-    );
+        // Act + Assert
+        expect(await listed(bare.refundId)).toBeUndefined();
+        expect(await listed(rejected.refundId)).toBeUndefined();
+    });
 
-    it.skipIf(skip)(
-        'leaves out a CONFIRMED refund with no live call: none at all, or answered without an id',
-        async () => {
-            // Arrange
-            const bare = await refundOnPayment();
-            const rejected = await refundOnPayment();
-            await addCall({
-                refundId: rejected.refundId,
-                createdAt: hoursAgo(1),
-                answered: true,
-                providerRefundId: null
-            });
-
-            // Act + Assert
-            expect(await listed(bare.refundId)).toBeUndefined();
-            expect(await listed(rejected.refundId)).toBeUndefined();
-        }
-    );
-
-    it.skipIf(skip)('paginates in the database, oldest first', async () => {
+    it('paginates in the database, oldest first', async () => {
         // Arrange: createdAt far ahead puts these rows last; non-stuck rows interleave.
         const stuck: string[] = [];
         for (let index = 0; index < 5; index++) {
@@ -233,7 +217,7 @@ describe('HOS-2560 listStuckRefunds', () => {
         expect(wholeIds.filter((id) => stuck.includes(id))).toEqual(stuck);
     });
 
-    it.skipIf(skip)('refuses invalid pagination with a typed error', async () => {
+    it('refuses invalid pagination with a typed error', async () => {
         await expect(listStuckRefunds({ page: 0, pageSize: 50, now: NOW })).rejects.toMatchObject({
             reason: 'STUCK_REFUNDS_INPUT_INVALID'
         });

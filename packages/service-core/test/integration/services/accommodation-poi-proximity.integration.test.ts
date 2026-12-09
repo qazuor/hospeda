@@ -26,9 +26,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
 import { createSuperAdminActor } from '../../factories/actorFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
 /** Base center point (Concepción del Uruguay area, matches other HOS-113 fixtures). */
 const POI_LAT = -32.4825;
@@ -54,18 +52,15 @@ describe('HOS-113 T-036 — AccommodationService "near POI" search (AC-4)', () =
     let destinationId: string | undefined;
 
     beforeAll(() => {
-        if (!dbAvailable) return;
         getServiceTestDb();
         service = new AccommodationService({ logger: createLoggerMock() });
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
     afterEach(async () => {
-        if (!dbAvailable) return;
         const db = getServiceTestDb();
         for (const id of insertedAccommodationIds) {
             await db.delete(accommodations).where(eq(accommodations.id, id));
@@ -177,54 +172,48 @@ describe('HOS-113 T-036 — AccommodationService "near POI" search (AC-4)', () =
         } as typeof destinations.$inferInsert);
     }
 
-    it.skipIf(!dbAvailable)(
-        'returns accommodations ranked/filtered by distance to the resolved POI (AC-4)',
-        async () => {
-            await seedOwnerAndDestination();
-            const poiSlug = `t036-poi-${crypto.randomUUID().slice(0, 8)}`;
-            await insertPoi(poiSlug);
+    it('returns accommodations ranked/filtered by distance to the resolved POI (AC-4)', async () => {
+        await seedOwnerAndDestination();
+        const poiSlug = `t036-poi-${crypto.randomUUID().slice(0, 8)}`;
+        await insertPoi(poiSlug);
 
-            // ~0.3km from the POI — well within the 5km OQ-5 default radius.
-            const nearId = await insertAccommodationAt({ latOffsetKm: 0.3, slugSuffix: 'near' });
-            // ~3km from the POI — within the default radius, farther than `near`.
-            const midId = await insertAccommodationAt({ latOffsetKm: 3, slugSuffix: 'mid' });
-            // ~55km from the POI — outside the default 5km radius.
-            await insertAccommodationAt({ latOffsetKm: 55, slugSuffix: 'far' });
+        // ~0.3km from the POI — well within the 5km OQ-5 default radius.
+        const nearId = await insertAccommodationAt({ latOffsetKm: 0.3, slugSuffix: 'near' });
+        // ~3km from the POI — within the default radius, farther than `near`.
+        const midId = await insertAccommodationAt({ latOffsetKm: 3, slugSuffix: 'mid' });
+        // ~55km from the POI — outside the default 5km radius.
+        await insertAccommodationAt({ latOffsetKm: 55, slugSuffix: 'far' });
 
-            const actor = createSuperAdminActor();
-            const result = await service.search(actor, {
-                poiSlug,
-                page: 1,
-                pageSize: 10
-            });
+        const actor = createSuperAdminActor();
+        const result = await service.search(actor, {
+            poiSlug,
+            page: 1,
+            pageSize: 10
+        });
 
-            expect(result.error).toBeUndefined();
-            const items = result.data?.items ?? [];
-            const ids = items.map((item) => item.id);
+        expect(result.error).toBeUndefined();
+        const items = result.data?.items ?? [];
+        const ids = items.map((item) => item.id);
 
-            // The far accommodation (outside the default 5km radius) must be excluded.
-            expect(ids).not.toContain(
-                insertedAccommodationIds.find((id) => id !== nearId && id !== midId)
-            );
-            // Both near and mid must be present, near ranked before mid (AC-4 — distance ascending default).
-            expect(ids).toContain(nearId);
-            expect(ids).toContain(midId);
-            expect(ids.indexOf(nearId)).toBeLessThan(ids.indexOf(midId));
-        }
-    );
+        // The far accommodation (outside the default 5km radius) must be excluded.
+        expect(ids).not.toContain(
+            insertedAccommodationIds.find((id) => id !== nearId && id !== midId)
+        );
+        // Both near and mid must be present, near ranked before mid (AC-4 — distance ascending default).
+        expect(ids).toContain(nearId);
+        expect(ids).toContain(midId);
+        expect(ids.indexOf(nearId)).toBeLessThan(ids.indexOf(midId));
+    });
 
-    it.skipIf(!dbAvailable)(
-        'returns a clean NOT_FOUND for an unknown poiSlug (no silent empty result)',
-        async () => {
-            const actor = createSuperAdminActor();
-            const result = await service.search(actor, {
-                poiSlug: `t036-does-not-exist-${crypto.randomUUID()}`,
-                page: 1,
-                pageSize: 10
-            });
+    it('returns a clean NOT_FOUND for an unknown poiSlug (no silent empty result)', async () => {
+        const actor = createSuperAdminActor();
+        const result = await service.search(actor, {
+            poiSlug: `t036-does-not-exist-${crypto.randomUUID()}`,
+            page: 1,
+            pageSize: 10
+        });
 
-            expect(result.data).toBeUndefined();
-            expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
-        }
-    );
+        expect(result.data).toBeUndefined();
+        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+    });
 });

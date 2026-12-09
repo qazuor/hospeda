@@ -25,12 +25,9 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedAccommodation,
     withServiceTestTransaction
 } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
 
 /**
  * A markdown snippet small enough to be readable in test output but rich enough
@@ -44,7 +41,6 @@ describe('SPEC-187 P2-T3 — AccommodationService richDescription round-trip', (
     let service: AccommodationService;
 
     beforeAll(() => {
-        if (!dbAvailable) return;
         // Pre-warm the cached test DB and wire it as @repo/db's runtime
         // client (see helpers.getServiceTestDb).
         getServiceTestDb();
@@ -52,105 +48,95 @@ describe('SPEC-187 P2-T3 — AccommodationService richDescription round-trip', (
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
-    it.skipIf(!dbAvailable)(
-        'persists richDescription on update and reads it back via getById',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange — seed owner + destination + accommodation
-                const seeded = await seedAccommodation(tx);
-                // The host actor must own the seeded accommodation so
-                // _canUpdate (ACC_UPDATE_OWN) passes.
-                const actor = createHostActor({ id: seeded.userId });
-                const ctx: ServiceContext = { tx };
+    it('persists richDescription on update and reads it back via getById', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange — seed owner + destination + accommodation
+            const seeded = await seedAccommodation(tx);
+            // The host actor must own the seeded accommodation so
+            // _canUpdate (ACC_UPDATE_OWN) passes.
+            const actor = createHostActor({ id: seeded.userId });
+            const ctx: ServiceContext = { tx };
 
-                // Act — host updates with richDescription
-                const updateResult = await service.update(
-                    actor,
-                    seeded.accommodationId,
-                    { richDescription: RICH_DESCRIPTION },
-                    ctx
-                );
+            // Act — host updates with richDescription
+            const updateResult = await service.update(
+                actor,
+                seeded.accommodationId,
+                { richDescription: RICH_DESCRIPTION },
+                ctx
+            );
 
-                // Assert — update returned the new value
-                expect(updateResult.error).toBeUndefined();
-                expect(updateResult.data).toBeDefined();
-                if (!updateResult.data) throw new Error('expected populated update result.data');
-                expect(updateResult.data.richDescription).toBe(RICH_DESCRIPTION);
+            // Assert — update returned the new value
+            expect(updateResult.error).toBeUndefined();
+            expect(updateResult.data).toBeDefined();
+            if (!updateResult.data) throw new Error('expected populated update result.data');
+            expect(updateResult.data.richDescription).toBe(RICH_DESCRIPTION);
 
-                // Act — re-fetch through the public read path
-                const fetched = await service.getById(actor, seeded.accommodationId, ctx);
+            // Act — re-fetch through the public read path
+            const fetched = await service.getById(actor, seeded.accommodationId, ctx);
 
-                // Assert — read returned the SAME value (no normalization, no strip)
-                expect(fetched.error).toBeUndefined();
-                expect(fetched.data).toBeDefined();
-                if (!fetched.data) throw new Error('expected populated fetched result.data');
-                expect(fetched.data.richDescription).toBe(RICH_DESCRIPTION);
-                // Sanity: the plain description field is untouched.
-                expect(fetched.data.description).toBe('Seed accommodation description');
-            });
-        }
-    );
+            // Assert — read returned the SAME value (no normalization, no strip)
+            expect(fetched.error).toBeUndefined();
+            expect(fetched.data).toBeDefined();
+            if (!fetched.data) throw new Error('expected populated fetched result.data');
+            expect(fetched.data.richDescription).toBe(RICH_DESCRIPTION);
+            // Sanity: the plain description field is untouched.
+            expect(fetched.data.description).toBe('Seed accommodation description');
+        });
+    });
 
-    it.skipIf(!dbAvailable)(
-        'returns richDescription as null when the owner has not set one',
-        async () => {
-            // This is the most important regression test: when the owner
-            // does NOT have the entitlement, the public payload must
-            // OMIT the field. The service stores NULL in the column by
-            // default (Drizzle schema makes it nullable), and the
-            // getById call must surface that as null — not undefined
-            // (the field is present on the type, just empty). The
-            // public route (P2-T6) is the one that turns this null
-            // into an omission via the entitlement filter.
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedAccommodation(tx);
-                const actor = createHostActor({ id: seeded.userId });
-                const ctx: ServiceContext = { tx };
+    it('returns richDescription as null when the owner has not set one', async () => {
+        // This is the most important regression test: when the owner
+        // does NOT have the entitlement, the public payload must
+        // OMIT the field. The service stores NULL in the column by
+        // default (Drizzle schema makes it nullable), and the
+        // getById call must surface that as null — not undefined
+        // (the field is present on the type, just empty). The
+        // public route (P2-T6) is the one that turns this null
+        // into an omission via the entitlement filter.
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedAccommodation(tx);
+            const actor = createHostActor({ id: seeded.userId });
+            const ctx: ServiceContext = { tx };
 
-                const fetched = await service.getById(actor, seeded.accommodationId, ctx);
+            const fetched = await service.getById(actor, seeded.accommodationId, ctx);
 
-                expect(fetched.error).toBeUndefined();
-                expect(fetched.data).toBeDefined();
-                if (!fetched.data) throw new Error('expected populated fetched result.data');
-                expect(fetched.data.richDescription).toBeNull();
-            });
-        }
-    );
+            expect(fetched.error).toBeUndefined();
+            expect(fetched.data).toBeDefined();
+            if (!fetched.data) throw new Error('expected populated fetched result.data');
+            expect(fetched.data.richDescription).toBeNull();
+        });
+    });
 
-    it.skipIf(!dbAvailable)(
-        'accepts a 5000-character richDescription (Zod upper-boundary)',
-        async () => {
-            // P2-T1 set `.max(5000)` on the Zod schema; the service
-            // validates input through that schema on update. This
-            // test proves the boundary value passes through end to
-            // end against a real column.
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedAccommodation(tx);
-                const actor = createHostActor({ id: seeded.userId });
-                const ctx: ServiceContext = { tx };
+    it('accepts a 5000-character richDescription (Zod upper-boundary)', async () => {
+        // P2-T1 set `.max(5000)` on the Zod schema; the service
+        // validates input through that schema on update. This
+        // test proves the boundary value passes through end to
+        // end against a real column.
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedAccommodation(tx);
+            const actor = createHostActor({ id: seeded.userId });
+            const ctx: ServiceContext = { tx };
 
-                const maxLengthValue = 'a'.repeat(5000);
+            const maxLengthValue = 'a'.repeat(5000);
 
-                const updateResult = await service.update(
-                    actor,
-                    seeded.accommodationId,
-                    { richDescription: maxLengthValue },
-                    ctx
-                );
+            const updateResult = await service.update(
+                actor,
+                seeded.accommodationId,
+                { richDescription: maxLengthValue },
+                ctx
+            );
 
-                expect(updateResult.error).toBeUndefined();
-                if (!updateResult.data) throw new Error('expected populated update result.data');
-                expect(updateResult.data.richDescription).toBe(maxLengthValue);
-                expect(updateResult.data.richDescription).toHaveLength(5000);
+            expect(updateResult.error).toBeUndefined();
+            if (!updateResult.data) throw new Error('expected populated update result.data');
+            expect(updateResult.data.richDescription).toBe(maxLengthValue);
+            expect(updateResult.data.richDescription).toHaveLength(5000);
 
-                const fetched = await service.getById(actor, seeded.accommodationId, ctx);
-                if (!fetched.data) throw new Error('expected populated fetched result.data');
-                expect(fetched.data.richDescription).toHaveLength(5000);
-            });
-        }
-    );
+            const fetched = await service.getById(actor, seeded.accommodationId, ctx);
+            if (!fetched.data) throw new Error('expected populated fetched result.data');
+            expect(fetched.data.richDescription).toHaveLength(5000);
+        });
+    });
 });

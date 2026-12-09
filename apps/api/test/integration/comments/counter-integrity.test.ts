@@ -17,15 +17,15 @@ import { eq, events } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app.js';
-import { createAuthenticatedRequest, createMockActor } from '../../helpers/auth.js';
 import {
     readPostCommentsCounter,
     seedComment,
     seedEvent,
     seedPost
-} from '../setup/seed-comment-helpers.js';
-import { createTestUser } from '../setup/seed-helpers.js';
-import { testDb } from '../setup/test-database.js';
+} from '../../e2e/setup/seed-comment-helpers.js';
+import { createTestUser } from '../../e2e/setup/seed-helpers.js';
+import { testDb } from '../../e2e/setup/test-database.js';
+import { createAuthenticatedRequest, createMockActor } from '../../helpers/auth.js';
 
 /** Helper: build request headers for a USER with POST_COMMENT_CREATE. */
 function userHeaders(userId: string): HeadersInit {

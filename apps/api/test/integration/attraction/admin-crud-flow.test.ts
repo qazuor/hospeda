@@ -1,40 +1,66 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { initApp } from '../../../../src/app.js';
-import { createMockAdminActor } from '../../../helpers/auth.js';
-import { E2EApiClient } from '../../helpers/api-client.js';
-import { createTestDestination, createTestUser } from '../../setup/seed-helpers.js';
-import { testDb } from '../../setup/test-database.js';
+/**
+ * Admin CRUD flow for attractions over HTTP, against the real database.
+ *
+ * Ported from `test/e2e/flows/attraction/scenario-1-complete-flow.test.ts`
+ * (HOS-2804 / T-3.1), which called the removed `/api/v1/attractions` path and so
+ * never passed. It now exercises `/api/v1/admin/attractions` with the current
+ * contract: the `{ items, pagination }` list envelope, `search` (not `q`), and
+ * 410 for a soft-deleted row. The destination link and destination filter were
+ * dropped: the admin API no longer exposes them on attractions.
+ */
 
-describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
+import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { initApp } from '../../../src/app.js';
+import { E2EApiClient } from '../../e2e/helpers/api-client.js';
+import { createTestUser } from '../../e2e/setup/seed-helpers.js';
+import { testDb } from '../../e2e/setup/test-database.js';
+import { createMockActor } from '../../helpers/auth.js';
+import { ADMIN_GATE_PERMISSIONS } from '../helpers/mock-actor.js';
+
+// The mock-actor headers are only honoured when CI is unset.
+delete process.env.CI;
+
+describe('Admin attraction CRUD flow', () => {
     let app: ReturnType<typeof initApp>;
     let apiClient: E2EApiClient;
     let _transactionClient: unknown;
     let testUser: Awaited<ReturnType<typeof createTestUser>>;
-    let testDestination: Awaited<ReturnType<typeof createTestDestination>>;
     let attractionCounter = 0;
 
     // Helper to create valid attraction data
-    const createValidAttractionData = (destinationId?: string) => {
+    const createValidAttractionData = () => {
         attractionCounter++;
         return {
             name: `Test Attraction ${attractionCounter}`,
             slug: `test-attraction-${attractionCounter}`,
             description: 'A beautiful attraction that visitors love to explore and discover',
             icon: 'landmark',
-            destinationId: destinationId || undefined,
             isFeatured: false,
             isBuiltin: false
         };
     };
 
     beforeAll(async () => {
+        process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         await testDb.setup();
         app = initApp();
 
         testUser = await createTestUser();
-        const actor = createMockAdminActor({
-            id: testUser.id
-        });
+        const actor = createMockActor(
+            RoleEnum.ADMIN,
+            [
+                ...ADMIN_GATE_PERMISSIONS,
+                PermissionEnum.ATTRACTION_CREATE,
+                PermissionEnum.ATTRACTION_UPDATE,
+                PermissionEnum.ATTRACTION_DELETE,
+                PermissionEnum.ATTRACTION_VIEW,
+                PermissionEnum.DESTINATION_CREATE,
+                PermissionEnum.DESTINATION_UPDATE,
+                PermissionEnum.DESTINATION_DELETE
+            ],
+            testUser.id
+        );
         apiClient = new E2EApiClient(app, actor);
     });
 
@@ -44,7 +70,6 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
 
     beforeEach(async () => {
         _transactionClient = await testDb.beginTransaction();
-        testDestination = await createTestDestination();
     });
 
     afterEach(async () => {
@@ -60,7 +85,7 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
         };
 
         // ACT
-        const response = await apiClient.post('/api/v1/attractions', attractionData);
+        const response = await apiClient.post('/api/v1/admin/attractions', attractionData);
 
         // ASSERT
         const attraction = await apiClient.expectSuccess(response, 201);
@@ -73,34 +98,33 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
     it('should create attraction with all fields', async () => {
         // ARRANGE
         const attractionData = {
-            ...createValidAttractionData(testDestination.id),
+            ...createValidAttractionData(),
             isFeatured: true,
             isBuiltin: true
         };
 
         // ACT
-        const response = await apiClient.post('/api/v1/attractions', attractionData);
+        const response = await apiClient.post('/api/v1/admin/attractions', attractionData);
 
         // ASSERT
         const attraction = await apiClient.expectSuccess(response, 201);
 
         expect(attraction.id).toBeTruthy();
         expect(attraction.name).toContain('Test Attraction');
-        expect(attraction.destinationId).toBe(testDestination.id);
         expect(attraction.isFeatured).toBe(true);
         expect(attraction.isBuiltin).toBe(true);
     });
 
     it('should get attraction by ID', async () => {
         // ARRANGE - Create an attraction first
-        const createResponse = await apiClient.post('/api/v1/attractions', {
+        const createResponse = await apiClient.post('/api/v1/admin/attractions', {
             ...createValidAttractionData(),
             name: 'Get Test Attraction'
         });
         const created = await apiClient.expectSuccess(createResponse, 201);
 
         // ACT
-        const response = await apiClient.get(`/api/v1/attractions/${created.id}`);
+        const response = await apiClient.get(`/api/v1/admin/attractions/${created.id}`);
 
         // ASSERT
         const result = await apiClient.expectSuccess(response, 200);
@@ -112,17 +136,17 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
     it('should list attractions with pagination', async () => {
         // ARRANGE - Create multiple attractions
         for (let i = 0; i < 3; i++) {
-            await apiClient.post('/api/v1/attractions', createValidAttractionData());
+            await apiClient.post('/api/v1/admin/attractions', createValidAttractionData());
         }
 
         // ACT
-        const response = await apiClient.get('/api/v1/attractions', {
+        const response = await apiClient.get('/api/v1/admin/attractions', {
             page: 1,
             pageSize: 2
         });
 
         // ASSERT
-        const { data, pagination } = await apiClient.expectPaginatedSuccess(response);
+        const { items: data, pagination } = await apiClient.expectSuccess(response, 200);
 
         expect(data).toHaveLength(2);
         expect(pagination.page).toBe(1);
@@ -133,7 +157,7 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
     it('should update attraction', async () => {
         // ARRANGE
         const createResponse = await apiClient.post(
-            '/api/v1/attractions',
+            '/api/v1/admin/attractions',
             createValidAttractionData()
         );
         const created = await apiClient.expectSuccess(createResponse, 201);
@@ -144,7 +168,7 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
         };
 
         // ACT
-        const response = await apiClient.put(`/api/v1/attractions/${created.id}`, updateData);
+        const response = await apiClient.put(`/api/v1/admin/attractions/${created.id}`, updateData);
 
         // ASSERT
         const result = await apiClient.expectSuccess(response, 200);
@@ -157,20 +181,20 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
     it('should delete attraction (soft delete)', async () => {
         // ARRANGE
         const createResponse = await apiClient.post(
-            '/api/v1/attractions',
+            '/api/v1/admin/attractions',
             createValidAttractionData()
         );
         const created = await apiClient.expectSuccess(createResponse, 201);
 
         // ACT
-        const deleteResponse = await apiClient.delete(`/api/v1/attractions/${created.id}`);
+        const deleteResponse = await apiClient.delete(`/api/v1/admin/attractions/${created.id}`);
 
         // ASSERT
         expect(deleteResponse.status).toBe(200);
 
-        // Verify deleted attraction is not returned in normal queries
-        const getResponse = await apiClient.get(`/api/v1/attractions/${created.id}`);
-        expect(getResponse.status).toBe(404);
+        // A soft-deleted attraction answers 410 Gone on the admin read
+        const getResponse = await apiClient.get(`/api/v1/admin/attractions/${created.id}`);
+        expect(getResponse.status).toBe(410);
     });
 
     it('should reject creation with invalid name (too short)', async () => {
@@ -182,7 +206,7 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
         };
 
         // ACT
-        const response = await apiClient.post('/api/v1/attractions', attractionData);
+        const response = await apiClient.post('/api/v1/admin/attractions', attractionData);
 
         // ASSERT
         expect(response.status).toBe(400);
@@ -197,7 +221,7 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
         };
 
         // ACT
-        const response = await apiClient.post('/api/v1/attractions', attractionData);
+        const response = await apiClient.post('/api/v1/admin/attractions', attractionData);
 
         // ASSERT
         expect(response.status).toBe(400);
@@ -211,7 +235,7 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
         };
 
         // ACT
-        const response = await apiClient.post('/api/v1/attractions', attractionData);
+        const response = await apiClient.post('/api/v1/admin/attractions', attractionData);
 
         // ASSERT
         expect(response.status).toBe(400);
@@ -220,88 +244,67 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
     it('should return 404 for non-existent attraction', async () => {
         // ACT
         const response = await apiClient.get(
-            '/api/v1/attractions/00000000-0000-0000-0000-000000000000'
+            '/api/v1/admin/attractions/00000000-0000-0000-0000-000000000000'
         );
 
         // ASSERT
         expect(response.status).toBe(404);
     });
 
-    it('should filter attractions by destination', async () => {
-        // ARRANGE - Create another destination
-        const anotherDestination = await createTestDestination();
-
-        await apiClient.post('/api/v1/attractions', createValidAttractionData(testDestination.id));
-        await apiClient.post(
-            '/api/v1/attractions',
-            createValidAttractionData(anotherDestination.id)
-        );
-
-        // ACT
-        const response = await apiClient.get('/api/v1/attractions', {
-            destinationId: testDestination.id
-        });
-
-        // ASSERT
-        const { data } = await apiClient.expectPaginatedSuccess(response);
-
-        expect(data.every((attr: any) => attr.destinationId === testDestination.id)).toBe(true);
-    });
-
     it('should filter attractions by isFeatured', async () => {
         // ARRANGE
-        await apiClient.post('/api/v1/attractions', {
+        await apiClient.post('/api/v1/admin/attractions', {
             ...createValidAttractionData(),
             isFeatured: true
         });
-        await apiClient.post('/api/v1/attractions', {
+        await apiClient.post('/api/v1/admin/attractions', {
             ...createValidAttractionData(),
             isFeatured: false
         });
 
         // ACT
-        const response = await apiClient.get('/api/v1/attractions', {
+        const response = await apiClient.get('/api/v1/admin/attractions', {
             isFeatured: true
         });
 
         // ASSERT
-        const { data } = await apiClient.expectPaginatedSuccess(response);
+        const { items: data } = await apiClient.expectSuccess(response, 200);
 
         expect(data.every((attr: any) => attr.isFeatured === true)).toBe(true);
     });
 
     it('should search attractions by name', async () => {
         // ARRANGE
-        await apiClient.post('/api/v1/attractions', {
+        await apiClient.post('/api/v1/admin/attractions', {
             ...createValidAttractionData(),
             name: 'Beach Paradise'
         });
-        await apiClient.post('/api/v1/attractions', {
+        await apiClient.post('/api/v1/admin/attractions', {
             ...createValidAttractionData(),
             name: 'Mountain View'
         });
 
         // ACT
-        const response = await apiClient.get('/api/v1/attractions', {
-            q: 'Beach'
+        const response = await apiClient.get('/api/v1/admin/attractions', {
+            search: 'Beach'
         });
 
         // ASSERT
-        const { data } = await apiClient.expectPaginatedSuccess(response);
+        const { items: data } = await apiClient.expectSuccess(response, 200);
 
         expect(data.some((attr: any) => attr.name.includes('Beach'))).toBe(true);
     });
 
     it('should update attraction featured status', async () => {
         // ARRANGE
-        const createResponse = await apiClient.post('/api/v1/attractions', {
+        const createResponse = await apiClient.post('/api/v1/admin/attractions', {
             ...createValidAttractionData(),
             isFeatured: false
         });
         const created = await apiClient.expectSuccess(createResponse, 201);
 
         // ACT
-        const response = await apiClient.put(`/api/v1/attractions/${created.id}`, {
+        const response = await apiClient.put(`/api/v1/admin/attractions/${created.id}`, {
             isFeatured: true
         });
 
@@ -314,13 +317,13 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
     it('should update attraction icon', async () => {
         // ARRANGE
         const createResponse = await apiClient.post(
-            '/api/v1/attractions',
+            '/api/v1/admin/attractions',
             createValidAttractionData()
         );
         const created = await apiClient.expectSuccess(createResponse, 201);
 
         // ACT
-        const response = await apiClient.put(`/api/v1/attractions/${created.id}`, {
+        const response = await apiClient.put(`/api/v1/admin/attractions/${created.id}`, {
             icon: 'beach'
         });
 
@@ -328,24 +331,5 @@ describe('E2E: Attraction Flow - Scenario 1: Complete CRUD Operations', () => {
         const result = await apiClient.expectSuccess(response, 200);
 
         expect(result.icon).toBe('beach');
-    });
-
-    it('should link attraction to destination', async () => {
-        // ARRANGE - Create attraction without destination
-        const createResponse = await apiClient.post('/api/v1/attractions', {
-            ...createValidAttractionData(),
-            destinationId: undefined
-        });
-        const created = await apiClient.expectSuccess(createResponse, 201);
-
-        // ACT - Link to destination
-        const response = await apiClient.put(`/api/v1/attractions/${created.id}`, {
-            destinationId: testDestination.id
-        });
-
-        // ASSERT
-        const result = await apiClient.expectSuccess(response, 200);
-
-        expect(result.destinationId).toBe(testDestination.id);
     });
 });

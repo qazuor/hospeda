@@ -8,7 +8,7 @@ import {
     grantPermanentGrant,
     resumePermanentGrant
 } from '../../../src/services/billing/grant/permanent-grant.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     addonPolicyFromTx,
     seedCoveragePlanVersion,
@@ -92,121 +92,118 @@ function s13CancelledFact(input: {
     };
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B9a:1 — S13 analytics facts: every committing act emits its exact subscription-cancelled fact',
-    () => {
-        it('a — grantPermanentGrant emits one fact for the principal it cancels', async () => {
-            const seeded = await seedBeneficiary();
-            const row = await seedPrincipal(seeded.userId, V, 'ACTIVE');
-            const facts: SinkFact[] = [];
-            await grantPermanentGrant(
-                {
-                    beneficiaryUserId: seeded.userId,
-                    actor: grantSignerActor(seeded.adminId),
-                    reason: 'S13 grant fact',
-                    includesAddons: false,
-                    anchors: [{ vertical: V, ...seeded.anchor }]
-                },
-                ports(facts)
-            );
-            expect(facts).toEqual([
-                s13CancelledFact({
-                    userId: seeded.userId,
-                    vertical: V,
-                    subscriptionId: row.subscriptionId,
-                    wasScheduled: false
-                })
-            ]);
-        });
+describe('TEST:B9a:1 — S13 analytics facts: every committing act emits its exact subscription-cancelled fact', () => {
+    it('a — grantPermanentGrant emits one fact for the principal it cancels', async () => {
+        const seeded = await seedBeneficiary();
+        const row = await seedPrincipal(seeded.userId, V, 'ACTIVE');
+        const facts: SinkFact[] = [];
+        await grantPermanentGrant(
+            {
+                beneficiaryUserId: seeded.userId,
+                actor: grantSignerActor(seeded.adminId),
+                reason: 'S13 grant fact',
+                includesAddons: false,
+                anchors: [{ vertical: V, ...seeded.anchor }]
+            },
+            ports(facts)
+        );
+        expect(facts).toEqual([
+            s13CancelledFact({
+                userId: seeded.userId,
+                vertical: V,
+                subscriptionId: row.subscriptionId,
+                wasScheduled: false
+            })
+        ]);
+    });
 
-        it('b — anchorPermanentGrantVertical emits one fact for the anchored vertical row', async () => {
-            const seeded = await seedBeneficiary();
-            const facts: SinkFact[] = [];
-            const factPorts = ports(facts);
-            const granted = await grantPermanentGrant(
-                {
-                    beneficiaryUserId: seeded.userId,
-                    actor: grantSignerActor(seeded.adminId),
-                    reason: 'S13 anchor fact',
-                    includesAddons: false,
-                    anchors: [{ vertical: V, ...seeded.anchor }]
-                },
-                factPorts
-            );
-            const row = await seedPrincipal(seeded.userId, W, 'ACTIVE');
-            const anchorW = await getServiceTestDb().transaction((tx) => seedGrantPlan(tx, W));
-            await anchorPermanentGrantVertical(
-                {
-                    permanentGrantId: granted.permanentGrantId,
-                    actor: grantSignerActor(seeded.adminId),
-                    vertical: W,
-                    ...anchorW
-                },
-                factPorts
-            );
-            expect(facts).toEqual([
-                s13CancelledFact({
-                    userId: seeded.userId,
-                    vertical: W,
-                    subscriptionId: row.subscriptionId,
-                    wasScheduled: false
-                })
-            ]);
-        });
+    it('b — anchorPermanentGrantVertical emits one fact for the anchored vertical row', async () => {
+        const seeded = await seedBeneficiary();
+        const facts: SinkFact[] = [];
+        const factPorts = ports(facts);
+        const granted = await grantPermanentGrant(
+            {
+                beneficiaryUserId: seeded.userId,
+                actor: grantSignerActor(seeded.adminId),
+                reason: 'S13 anchor fact',
+                includesAddons: false,
+                anchors: [{ vertical: V, ...seeded.anchor }]
+            },
+            factPorts
+        );
+        const row = await seedPrincipal(seeded.userId, W, 'ACTIVE');
+        const anchorW = await getServiceTestDb().transaction((tx) => seedGrantPlan(tx, W));
+        await anchorPermanentGrantVertical(
+            {
+                permanentGrantId: granted.permanentGrantId,
+                actor: grantSignerActor(seeded.adminId),
+                vertical: W,
+                ...anchorW
+            },
+            factPorts
+        );
+        expect(facts).toEqual([
+            s13CancelledFact({
+                userId: seeded.userId,
+                vertical: W,
+                subscriptionId: row.subscriptionId,
+                wasScheduled: false
+            })
+        ]);
+    });
 
-        it('c — resumePermanentGrant emits one fact for the row it cancels', async () => {
-            const seeded = await seedBeneficiary();
-            const facts: SinkFact[] = [];
-            const factPorts = ports(facts);
-            const granted = await grantPermanentGrant(
-                {
-                    beneficiaryUserId: seeded.userId,
-                    actor: grantSignerActor(seeded.adminId),
-                    reason: 'S13 resume fact',
-                    includesAddons: false,
-                    anchors: [{ vertical: V, ...seeded.anchor }]
-                },
-                factPorts
-            );
-            const row = await seedPrincipal(seeded.userId, V, 'ACTIVE');
-            await resumePermanentGrant(
-                {
-                    permanentGrantId: granted.permanentGrantId,
-                    actor: grantSignerActor(seeded.adminId)
-                },
-                factPorts
-            );
-            expect(facts).toEqual([
-                s13CancelledFact({
-                    userId: seeded.userId,
-                    vertical: V,
-                    subscriptionId: row.subscriptionId,
-                    wasScheduled: false
-                })
-            ]);
-        });
+    it('c — resumePermanentGrant emits one fact for the row it cancels', async () => {
+        const seeded = await seedBeneficiary();
+        const facts: SinkFact[] = [];
+        const factPorts = ports(facts);
+        const granted = await grantPermanentGrant(
+            {
+                beneficiaryUserId: seeded.userId,
+                actor: grantSignerActor(seeded.adminId),
+                reason: 'S13 resume fact',
+                includesAddons: false,
+                anchors: [{ vertical: V, ...seeded.anchor }]
+            },
+            factPorts
+        );
+        const row = await seedPrincipal(seeded.userId, V, 'ACTIVE');
+        await resumePermanentGrant(
+            {
+                permanentGrantId: granted.permanentGrantId,
+                actor: grantSignerActor(seeded.adminId)
+            },
+            factPorts
+        );
+        expect(facts).toEqual([
+            s13CancelledFact({
+                userId: seeded.userId,
+                vertical: V,
+                subscriptionId: row.subscriptionId,
+                wasScheduled: false
+            })
+        ]);
+    });
 
-        it('d — a PENDING_AUTHORIZATION row is cancelled locally but emits no fact', async () => {
-            const seeded = await seedBeneficiary();
-            const row = await seedPrincipal(seeded.userId, V, 'PENDING_AUTHORIZATION');
-            const facts: SinkFact[] = [];
-            const result = await grantPermanentGrant(
-                {
-                    beneficiaryUserId: seeded.userId,
-                    actor: grantSignerActor(seeded.adminId),
-                    reason: 'S13 pending-authorization fact',
-                    includesAddons: false,
-                    anchors: [{ vertical: V, ...seeded.anchor }]
-                },
-                ports(facts)
-            );
-            expect(result.cancelledSubscriptionIds).toContain(row.subscriptionId);
-            const [cancelled] = await getServiceTestDb()
-                .select()
-                .from(subscriptions)
-                .where(eq(subscriptions.id, row.subscriptionId));
-            expect(cancelled?.status).toBe('CANCELLED');
-            expect(facts).toEqual([]);
-        });
-    }
-);
+    it('d — a PENDING_AUTHORIZATION row is cancelled locally but emits no fact', async () => {
+        const seeded = await seedBeneficiary();
+        const row = await seedPrincipal(seeded.userId, V, 'PENDING_AUTHORIZATION');
+        const facts: SinkFact[] = [];
+        const result = await grantPermanentGrant(
+            {
+                beneficiaryUserId: seeded.userId,
+                actor: grantSignerActor(seeded.adminId),
+                reason: 'S13 pending-authorization fact',
+                includesAddons: false,
+                anchors: [{ vertical: V, ...seeded.anchor }]
+            },
+            ports(facts)
+        );
+        expect(result.cancelledSubscriptionIds).toContain(row.subscriptionId);
+        const [cancelled] = await getServiceTestDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, row.subscriptionId));
+        expect(cancelled?.status).toBe('CANCELLED');
+        expect(facts).toEqual([]);
+    });
+});
