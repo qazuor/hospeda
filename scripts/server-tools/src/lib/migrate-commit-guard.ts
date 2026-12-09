@@ -1,7 +1,7 @@
 /**
  * Commit-equality guard for `hops db-migrate` (HOS-1957 G4).
  *
- * Cutover step 3 migrates "on the same commit as the new image": whoever
+ * A migration run migrates "on the same commit as the new image": whoever
  * migrates reads its own copy of the code on the VPS checkout, so a checkout
  * that is not the commit Coolify will build applies a different migration set
  * than the image expects. This module refuses to continue in that case.
@@ -15,7 +15,9 @@
  * Everything here is pure or takes injected dependencies: no git, no Docker.
  */
 
-/** Minimum length of an expected commit, matching `cutover-step-3`'s 10-char prefix. */
+import type { Runner } from './runner.ts';
+
+/** Minimum length of an expected commit (10-char prefix). */
 export const MIN_EXPECTED_COMMIT_LENGTH = 10;
 
 /** Result of {@link checkMigrateCommit}. */
@@ -143,4 +145,24 @@ export async function runMigratePullPhase(
 
     if (input.shouldPull && input.install) await input.installDeps();
     return { ok: true };
+}
+
+/**
+ * Read the checkout's HEAD SHA.
+ *
+ * @param input - Injected runner and the repo checkout root.
+ * @returns The full SHA printed by `git rev-parse HEAD`.
+ * @throws when git fails, so the command stops before touching the database.
+ */
+export async function readCheckoutSha(input: {
+    readonly runner: Runner;
+    readonly repoRoot: string;
+}): Promise<string> {
+    const result = await input.runner.run(['git', '-C', input.repoRoot, 'rev-parse', 'HEAD']);
+    if (result.exitCode !== 0) {
+        throw new Error(
+            `git rev-parse HEAD failed in '${input.repoRoot}' (exit ${result.exitCode}): ${result.stderr.trim() || result.stdout.trim()}`
+        );
+    }
+    return result.stdout.trim();
 }

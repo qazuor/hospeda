@@ -88,7 +88,8 @@ vi.mock('@repo/logger', () => {
         USER_ADMIN_MUTATION: 'user.admin.mutation',
         ROUTE_MUTATION: 'route.mutation',
         MCP_TOOL_CALL: 'mcp.tool.call',
-        MCP_CONNECTION_REVOKED: 'mcp.connection.revoked'
+        MCP_CONNECTION_REVOKED: 'mcp.connection.revoked',
+        WHATSAPP_LINK_REVIEW_RESOLVED: 'whatsapp.link_review.resolved'
     } as const;
 
     return {
@@ -1110,7 +1111,8 @@ describe('audit-logger — queryable persistence (SPEC-162)', () => {
             AuditEventType.USER_ADMIN_MUTATION,
             AuditEventType.ROUTE_MUTATION,
             AuditEventType.MCP_TOOL_CALL,
-            AuditEventType.MCP_CONNECTION_REVOKED
+            AuditEventType.MCP_CONNECTION_REVOKED,
+            AuditEventType.WHATSAPP_LINK_REVIEW_RESOLVED
         ])('classifies %s as audit', (event) => {
             expect(classifyAuditLogType(event)).toBe('audit');
         });

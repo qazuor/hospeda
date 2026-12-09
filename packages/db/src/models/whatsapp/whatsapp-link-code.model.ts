@@ -31,6 +31,13 @@ export interface ConsumeLinkCodeInput {
     readonly tx?: DrizzleClient;
 }
 
+/** Input of {@link WhatsappLinkCodeModel.findPendingByHash}. */
+export interface FindPendingLinkCodeInput {
+    readonly codeHash: string;
+    readonly now: Date;
+    readonly tx?: DrizzleClient;
+}
+
 /** Input of {@link WhatsappLinkCodeModel.invalidatePendingForUser}. */
 export interface InvalidatePendingLinkCodesInput {
     readonly userId: string;
@@ -113,6 +120,39 @@ export class WhatsappLinkCodeModel extends BaseModelImpl<SelectWhatsappLinkCode>
             return rows[0]?.userId ?? null;
         } catch (error) {
             failWhatsappModel({ entity: this.entityName, method: 'consumeByHash', context, error });
+        }
+    }
+
+    /**
+     * READ-ONLY lookup of a pending code (HOS-2939 D-6): the owner of an unused,
+     * unexpired code, WITHOUT consuming it. The link review request uses it to
+     * record which account the requester was trying to link; the code stays
+     * usable.
+     *
+     * @returns The user id, or null for an unknown, used or expired code.
+     * @throws DbError if the query fails.
+     */
+    async findPendingByHash(input: FindPendingLinkCodeInput): Promise<string | null> {
+        try {
+            const [row] = await this.getClient(input.tx)
+                .select({ userId: whatsappLinkCodes.userId })
+                .from(whatsappLinkCodes)
+                .where(
+                    and(
+                        eq(whatsappLinkCodes.codeHash, input.codeHash),
+                        isNull(whatsappLinkCodes.usedAt),
+                        gt(whatsappLinkCodes.expiresAt, input.now)
+                    )
+                )
+                .limit(1);
+            return row?.userId ?? null;
+        } catch (error) {
+            failWhatsappModel({
+                entity: this.entityName,
+                method: 'findPendingByHash',
+                context: {},
+                error
+            });
         }
     }
 

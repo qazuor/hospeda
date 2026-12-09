@@ -1,14 +1,14 @@
 # Testing Patterns and Examples
 
-This directory contains example tests that demonstrate best practices and patterns for testing in the admin application.
+This directory documents best practices and patterns for testing in the admin application. The example test files that used to live here were removed (HOS-2799); the patterns below remain valid.
 
 ## Overview
 
-The examples cover three main areas:
+The patterns cover three main areas:
 
-1. **API Mocking** (`api-mocking.test.ts`) - How to use MSW to mock API calls
-2. **Hook Testing** (`hooks-testing.test.tsx`) - How to test React hooks with API dependencies
-3. **Component Testing** (`component-testing.test.tsx`) - How to test React components
+1. **API Mocking** - How to use MSW to mock API calls
+2. **Hook Testing** - How to test React hooks with API dependencies
+3. **Component Testing** - How to test React components
 
 ## Prerequisites
 
@@ -292,7 +292,7 @@ afterEach(() => {
 pnpm test
 
 # Run specific test file
-pnpm test test/examples/api-mocking.test.ts
+pnpm test test/routes-mount.test.tsx
 
 # Run tests in watch mode
 pnpm test:watch

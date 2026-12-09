@@ -30,11 +30,10 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { findContainer, getActiveTarget } from '../lib/container-lookup.ts';
-import { readCheckoutSha } from '../lib/cutover-step-3-core.ts';
 import { get } from '../lib/env.ts';
 import { ENCRYPTED_SUFFIX, gpgSymmetricEncrypt } from '../lib/gpg.ts';
 import { die, log } from '../lib/log.ts';
-import { runMigratePullPhase } from '../lib/migrate-commit-guard.ts';
+import { readCheckoutSha, runMigratePullPhase } from '../lib/migrate-commit-guard.ts';
 import { buildDbDependencies, runMigrateSequence } from '../lib/migrate-core.ts';
 import { buildPostgresUrl, pgDumpToBuffer } from '../lib/postgres.ts';
 import { confirm } from '../lib/prompt.ts';

@@ -43,6 +43,7 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Autores: ['pt'],
     Editores: ['pt'],
     Comparar: ['pt'],
+    Estado: ['pt'], // HOS-2939: 'status' is spelled the same in Spanish and Portuguese.
     Destinos: ['pt'],
     Eventos: ['pt'],
     Funcionalidades: ['pt'],

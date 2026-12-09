@@ -115,6 +115,7 @@
         "credentials": "Credentials",
         "prompts": "Prompts",
         "playground": "Playground",
-        "conversations": "Conversations"
+        "conversations": "Conversations",
+        "whatsappLinkReviews": "WhatsApp links"
     }
 }

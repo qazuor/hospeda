@@ -88,6 +88,10 @@ export const whatsappInboundMessages = pgTable(
         whatsapp_inbound_message_user_idx: index('whatsapp_inbound_message_user_idx').on(
             table.userId
         ),
+        /** HOS-2939: the latest inbound of a number anchors the 24 h window of a late notice. */
+        whatsapp_inbound_message_from_phone_received_idx: index(
+            'whatsapp_inbound_message_from_phone_received_idx'
+        ).on(table.fromPhone, table.receivedAt),
         whatsapp_inbound_message_status_check: check(
             'whatsapp_inbound_message_status_check',
             sql`${table.status} IN (${integrationSqlList({ values: WHATSAPP_INBOUND_STATUSES })})`

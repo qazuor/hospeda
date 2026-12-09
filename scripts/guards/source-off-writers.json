@@ -669,14 +669,5 @@
         "effect": "turns-off",
         "via": "notice",
         "reason": "The third S10 event ends the live courtesy grant while resuming the principal; the existing S10 path emits coverage change after commit (AC:B9b:13)."
-    },
-    {
-        "file": "packages/service-core/src/services/trial/cutover-v6-trials.ts",
-        "symbol": "writeCutoverTrials",
-        "table": "trials",
-        "effect": "turns-on",
-        "via": "caller",
-        "notifiedBy": "apps/api/src/services/cutover-v6/step-3.service.ts",
-        "reason": "V6 cutover inserts an active trial for an eligible listing inside runStep3's transaction; runStep3 emits one TRIAL/CHANGED coverage notice per written trial after that commit and none for a conflict-skipped one (HOS-2091)."
     }
 ]
