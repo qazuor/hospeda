@@ -529,9 +529,33 @@ Fakes del modelo, de Redis y del cliente de WhatsApp; reloj inyectado.
 - Es un cambio de WhatsApp con un canal externo: el smoke de staging es el gate
   (`status-needs-smoke-staging`).
 
-## 14. Decisiones pendientes del owner
+## 14. Decisiones
 
-Una a la vez, cerrando cada punto antes del siguiente.
+### 14.1 Decisiones tomadas (owner, 2026-12-09, también en un comentario de HOS-2939)
+
+- **D-1 → 1.** Sólo desde el bot (botón). Sin ruta ni sección en el panel. (El owner
+  eligió primero la 2 y la revirtió a la 1 al ver el costo en D-2: un número tipeado no
+  está probado.)
+- **D-2 → 1.** Mail informativo a la cuenta vieja después de revocar, sin datos de
+  quién pidió. Sin estado intermedio ni plazo de objeción.
+- **D-3 → 1.** Unicidad + tope + enfriamiento (§6.5): un pedido abierto por número, 3
+  cada 30 días, 7 días tras un rechazo, revalidación del conflicto en el servidor,
+  respuesta única.
+- **D-4 → 1.** Permiso nuevo `whatsapp.linkReview.manage`, asignado inicialmente sólo a
+  SUPER_ADMIN.
+- **D-5 → 1 + 3.** Aviso por WhatsApp si la ventana de 24 h está abierta; si no, queda
+  pendiente y se entrega una vez con el siguiente mensaje de ese número
+  (`requester_notified_at`). **Además**, si el pedido tiene `requester_user_id` (D-6),
+  se manda un mail a esa cuenta al resolver (aprobado o rechazado). El mail no
+  reemplaza al aviso por WhatsApp: los dos corren. La pantalla del admin muestra si el
+  aviso por WhatsApp sigue pendiente.
+- **D-6 → 1.** Se guarda `requester_user_id` leyendo el código sin consumirlo
+  (`WhatsappLinkCodeModel.findPendingByHash`, sólo lectura). Si el código ya venció,
+  queda nulo y no hay mail; sólo el aviso por WhatsApp.
+
+### 14.2 Decisiones pendientes del owner
+
+Ninguna. Las opciones originales se conservan abajo como registro.
 
 ### D-1. Desde dónde se pide la revisión
 
