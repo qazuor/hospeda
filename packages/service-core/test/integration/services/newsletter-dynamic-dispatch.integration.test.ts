@@ -25,6 +25,7 @@ import {
     frozenContent
 } from '../../services/newsletter/dynamic/content.fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import { fixtureContentTypes, fixturePreferences } from './newsletter-audience.fixtures.js';
 
 const creatorId = randomUUID();
 const subscriberId = randomUUID();
@@ -36,6 +37,7 @@ async function createCampaign() {
             title: 'Dynamic dispatch test',
             subject: 'Frozen content',
             bodyJson: dynamicDocument(),
+            contentType: fixtureContentTypes.dispatch,
             createdBy: creatorId,
             updatedAt: new Date('2026-05-01T00:00:00Z')
         })
@@ -267,7 +269,8 @@ describe('dynamic campaign dispatch transaction (real PostgreSQL)', () => {
             email: `${subscriberId}@dispatch.test`,
             status: 'active',
             channel: 'email',
-            locale: 'es'
+            locale: 'es',
+            preferences: fixturePreferences({ contentType: fixtureContentTypes.dispatch })
         });
     });
     afterAll(async () => {

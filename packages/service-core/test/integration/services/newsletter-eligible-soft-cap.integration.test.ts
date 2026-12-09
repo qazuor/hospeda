@@ -8,8 +8,8 @@
  *
  * Isolation: the service resolves its own client through `getDb()`, so rows written inside
  * a rolled-back test transaction would be invisible to it. Fixtures are seeded through the
- * shared client and removed in `afterAll`; assertions only look at this file's own ids
- * because the query scans every active subscriber in the database.
+ * shared client and removed in `afterAll`. The content-type filter keeps each eligibility
+ * query and reservation inside its own audience, even when files run in parallel.
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -30,26 +30,37 @@ import {
     isServiceTestDbAvailable,
     withServiceTestTransaction
 } from './helpers';
+import { fixtureContentTypes, fixturePreferences } from './newsletter-audience.fixtures';
 
 const dbAvailable = isServiceTestDbAvailable();
 
 const HMAC_SECRET = 'newsletter-eligible-soft-cap-secret-0123456789';
+const contentType = fixtureContentTypes.softCap;
+const preferences = JSON.stringify(fixturePreferences({ contentType }));
 
 let creatorId = '';
 let campaignId = '';
 let recentId = '';
 let oldId = '';
 let neverId = '';
+let unrelatedId = '';
 
-async function seedSubscriber(label: string): Promise<string> {
+async function seedSubscriber({
+    label,
+    preferences: subscriberPreferences = preferences
+}: {
+    readonly label: string;
+    readonly preferences?: string;
+}): Promise<string> {
     const db = getServiceTestDb();
     const rows = await db.execute<{ id: string }>(sql`
-        INSERT INTO newsletter_subscribers (email, status, channel, locale)
+        INSERT INTO newsletter_subscribers (email, status, channel, locale, preferences)
         VALUES (
             ${`${label}-${randomUUID()}@soft-cap-test.local`},
             'active'::newsletter_subscriber_status_enum,
             'email'::newsletter_channel_enum,
-            'es'
+            'es',
+            ${subscriberPreferences}::jsonb
         )
         RETURNING id
     `);
@@ -98,9 +109,13 @@ describe.skipIf(!dbAvailable)(
             campaignId = rows.rows?.[0]?.id ?? '';
             if (!campaignId) throw new Error('beforeAll: campaign insert returned no id');
 
-            recentId = await seedSubscriber('recent');
-            oldId = await seedSubscriber('old');
-            neverId = await seedSubscriber('never');
+            recentId = await seedSubscriber({ label: 'recent' });
+            oldId = await seedSubscriber({ label: 'old' });
+            neverId = await seedSubscriber({ label: 'never' });
+            unrelatedId = await seedSubscriber({
+                label: 'another-audience',
+                preferences: JSON.stringify(fixturePreferences())
+            });
             await seedDelivery(recentId, 1);
             await seedDelivery(oldId, 400);
         });
@@ -113,7 +128,7 @@ describe.skipIf(!dbAvailable)(
                     sql`DELETE FROM newsletter_campaigns WHERE id = ${campaignId}::uuid`
                 );
             }
-            for (const id of [recentId, oldId, neverId]) {
+            for (const id of [recentId, oldId, neverId, unrelatedId]) {
                 if (id)
                     await db.execute(
                         sql`DELETE FROM newsletter_subscribers WHERE id = ${id}::uuid`
@@ -126,6 +141,7 @@ describe.skipIf(!dbAvailable)(
         it('excludes a subscriber mailed yesterday when a 7-day window applies', async () => {
             const result = await svc.getEligibleForCampaign({
                 localeFilter: 'es',
+                contentType,
                 softCapWindowDays: 7
             });
 
@@ -137,7 +153,7 @@ describe.skipIf(!dbAvailable)(
         });
 
         it('keeps a subscriber mailed yesterday eligible when no window is given (ignore soft cap)', async () => {
-            const result = await svc.getEligibleForCampaign({ localeFilter: 'es' });
+            const result = await svc.getEligibleForCampaign({ localeFilter: 'es', contentType });
 
             expect(result.error).toBeUndefined();
             const ids = result.data?.eligibleIds ?? [];
@@ -173,8 +189,8 @@ describe.skipIf(!dbAvailable)(
                     fixtures.map(async ({ age, label }) => {
                         const [subscriber] = (
                             await tx.execute<{ id: string }>(sql`
-                        INSERT INTO newsletter_subscribers (email, status, channel, locale)
-                        VALUES (${`${label}-${randomUUID()}@soft-cap-test.local`}, 'active', 'email', 'es') RETURNING id
+                         INSERT INTO newsletter_subscribers (email, status, channel, locale, preferences)
+                         VALUES (${`${label}-${randomUUID()}@soft-cap-test.local`}, 'active', 'email', 'es', ${preferences}::jsonb) RETURNING id
                     `)
                         ).rows;
                         if (!subscriber) throw new Error('Missing subscriber fixture');
@@ -195,6 +211,7 @@ describe.skipIf(!dbAvailable)(
                 const result = await svc.getEligibleForCampaign(
                     {
                         localeFilter: 'es',
+                        contentType,
                         softCapWindowDays: 7,
                         excludeScheduleId: schedule.id,
                         deliveredReferenceAt: new Date(clock.slot)
@@ -218,7 +235,7 @@ describe.skipIf(!dbAvailable)(
                 `);
 
                 const result = await svc.getEligibleForCampaign(
-                    { localeFilter: 'es', softCapWindowDays: 7 },
+                    { localeFilter: 'es', contentType, softCapWindowDays: 7 },
                     { tx }
                 );
 
@@ -237,7 +254,8 @@ describe.skipIf(!dbAvailable)(
                         subject: title,
                         bodyJson: { type: 'doc', content: [] },
                         createdBy: creatorId,
-                        localeFilter: 'es'
+                        localeFilter: 'es',
+                        contentType
                     }))
                 )
                 .returning({ id: newsletterCampaigns.id });
@@ -308,14 +326,21 @@ describe.skipIf(!dbAvailable)(
                 expect((await firstSend).error).toBeUndefined();
                 expect((await secondSend).error).toBeUndefined();
                 const deliveries = await db
-                    .select({ campaignId: newsletterCampaignDeliveries.campaignId })
+                    .select({
+                        campaignId: newsletterCampaignDeliveries.campaignId,
+                        subscriberId: newsletterCampaignDeliveries.subscriberId
+                    })
                     .from(newsletterCampaignDeliveries)
-                    .where(eq(newsletterCampaignDeliveries.subscriberId, neverId));
-                expect(deliveries).toEqual([{ campaignId: drafts[0]?.id }]);
-                expect(
-                    (await campaigns.send(actor, { id: second.id, ignoreSoftCap: true })).data
-                        ?.enqueued
-                ).toBeGreaterThan(0);
+                    .where(inArray(newsletterCampaignDeliveries.campaignId, [first.id, second.id]))
+                    .orderBy(newsletterCampaignDeliveries.subscriberId);
+                expect(deliveries).toEqual(
+                    [neverId, oldId].sort().map((subscriberId) => ({
+                        campaignId: first.id,
+                        subscriberId
+                    }))
+                );
+                const retry = await campaigns.send(actor, { id: second.id, ignoreSoftCap: true });
+                expect(retry.data?.enqueued).toBe(3);
             } finally {
                 spy.mockRestore();
                 await db.delete(newsletterCampaigns).where(

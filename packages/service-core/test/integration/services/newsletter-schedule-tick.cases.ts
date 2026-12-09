@@ -5,7 +5,6 @@ import {
     newsletterScheduleRunItems,
     newsletterScheduleRuns,
     newsletterSchedules,
-    newsletterSubscribers,
     users
 } from '@repo/db';
 import { ResolvedNewsletterContentSchema } from '@repo/schemas';
@@ -23,6 +22,7 @@ import { registerCalendarCases } from './newsletter-schedule-calendar.cases.js';
 import { registerRecoveryHandoffCases } from './newsletter-schedule-recovery.cases.js';
 import {
     audience,
+    cleanupAudience,
     latch,
     renderNewsletterEmailFn,
     renderTiptapEmailFn,
@@ -57,7 +57,7 @@ describe('recurring newsletter tick and simulation (real PostgreSQL)', () => {
             .update(newsletterSchedules)
             .set({ deletedAt: slotAt })
             .where(eq(newsletterSchedules.createdBy, creatorId));
-        await db.delete(newsletterSubscribers);
+        await cleanupAudience();
     });
     afterAll(closeServiceTestPool);
 

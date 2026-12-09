@@ -1,6 +1,7 @@
 import type { InsertNewsletterSchedule } from '@repo/db';
 import {
     eq,
+    inArray,
     newsletterCampaigns,
     newsletterScheduleRunItems,
     newsletterScheduleRuns,
@@ -9,7 +10,6 @@ import {
 } from '@repo/db';
 import {
     DynamicBlockConfigSchema,
-    NewsletterContentTypeEnum,
     NewsletterScheduleSendModeEnum,
     NewsletterSoftCapPolicyEnum
 } from '@repo/schemas';
@@ -24,6 +24,9 @@ import {
 import type { ScheduleTickDeps } from '../../../src/services/newsletter/schedule/schedule-tick.service.js';
 import { dynamicConfig, frozenCards } from '../../services/newsletter/dynamic/content.fixtures.js';
 import { getServiceTestDb } from './helpers.js';
+import { fixtureContentTypes, fixturePreferences } from './newsletter-audience.fixtures.js';
+
+const audienceIds = new Set<string>();
 
 /** Fixed slot: Tuesday, 08:00 in Buenos Aires. */
 export const slotAt = new Date('2026-12-01T11:00:00Z');
@@ -116,7 +119,7 @@ export async function scheduleFixture({
                         softCapPolicy === 'respect'
                             ? NewsletterSoftCapPolicyEnum.RESPECT
                             : NewsletterSoftCapPolicyEnum.IGNORE,
-                    contentType: NewsletterContentTypeEnum.OFFERS,
+                    contentType: fixtureContentTypes.schedule,
                     enabledLocales: [...locales],
                     blocks,
                     bodies: locales.map((locale) => ({
@@ -161,7 +164,7 @@ export async function audience({
     readonly pt?: number;
 } = {}) {
     const locales = { es, en, pt };
-    return getServiceTestDb()
+    const subscribers = await getServiceTestDb()
         .insert(newsletterSubscribers)
         .values(
             Object.entries(locales).flatMap(([locale, count]) =>
@@ -169,11 +172,23 @@ export async function audience({
                     email: `${crypto.randomUUID()}@schedule.test`,
                     status: 'active' as const,
                     channel: 'email' as const,
-                    locale
+                    locale,
+                    preferences: fixturePreferences({ contentType: fixtureContentTypes.schedule })
                 }))
             )
         )
         .returning();
+    for (const { id } of subscribers) audienceIds.add(id);
+    return subscribers;
+}
+
+/** Remove only subscribers seeded by this fixture for the case that just finished. */
+export async function cleanupAudience() {
+    if (audienceIds.size === 0) return;
+    await getServiceTestDb()
+        .delete(newsletterSubscribers)
+        .where(inArray(newsletterSubscribers.id, [...audienceIds]));
+    audienceIds.clear();
 }
 
 /** Real campaign service with a fake listing port and acknowledged queue handoff. */

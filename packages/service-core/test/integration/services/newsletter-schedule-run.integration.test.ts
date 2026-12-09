@@ -13,7 +13,6 @@ import {
     users
 } from '@repo/db';
 import {
-    NewsletterContentTypeEnum,
     NewsletterScheduleFrequencyEnum,
     NewsletterScheduleRunReportSchema,
     NewsletterSoftCapPolicyEnum,
@@ -45,6 +44,7 @@ import {
     isServiceTestDbAvailable,
     seedAccommodation
 } from './helpers.js';
+import { fixtureContentTypes, fixturePreferences } from './newsletter-audience.fixtures.js';
 import './newsletter-schedule-tick.cases.js';
 
 describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL', () => {
@@ -116,7 +116,8 @@ describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL
                     email: `${id}@schedule.test`,
                     status: allEmpty || (emptyPt && i === 1) ? 'unsubscribed' : 'active',
                     channel: 'email',
-                    locale: i === 0 ? 'es' : 'pt'
+                    locale: i === 0 ? 'es' : 'pt',
+                    preferences: fixturePreferences({ contentType: fixtureContentTypes.schedule })
                 }))
             );
             const service = new NewsletterScheduleService({}, { now: () => now });
@@ -129,7 +130,7 @@ describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL
                 },
                 version: {
                     enabledLocales: ['es', 'pt', 'en'],
-                    contentType: NewsletterContentTypeEnum.OFFERS,
+                    contentType: fixtureContentTypes.schedule,
                     softCapPolicy:
                         scenario === 'locale switch ignore'
                             ? NewsletterSoftCapPolicyEnum.IGNORE
