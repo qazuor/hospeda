@@ -51,20 +51,24 @@ export const listLinkReviewsRoute = createAdminRoute({
     path: '/link-reviews',
     summary: 'List WhatsApp link review requests',
     description:
-        'Requests sent from the bot button «Pedir revisión» when a WhatsApp number is linked to another account. Filtered by `status` (PENDING by default), newest first, paginated with `page` + `pageSize`. A PENDING request whose number has no active link any more is shown as SUPERSEDED. Requires WHATSAPP_LINK_REVIEW_MANAGE.',
+        'Requests sent from the bot button «Pedir revisión» when a WhatsApp number is linked to another account. Filtered by `status` (PENDING by default), newest first, paginated with `page` + `pageSize`. A PENDING request whose target link is no longer active is marked SUPERSEDED when read (spec 6.3), so the filter matches what is shown. Requires WHATSAPP_LINK_REVIEW_MANAGE.',
     tags: [TAG],
     requiredPermissions: [PERMISSION],
     requestQuery: WhatsAppLinkReviewListQuerySchema.shape,
     responseSchema: WhatsAppLinkReviewListResponseSchema,
     handler: async (_ctx, _params, _body, query) => {
         const { status, page, pageSize } = WhatsAppLinkReviewListQuerySchema.parse(query ?? {});
+        // Spec 6.3: the listing persists SUPERSEDED when it reads it, so the
+        // status filter, the stored row and the display always agree.
+        await whatsappLinkReviewRequestModel.supersedeStale({ now: new Date() });
         const { items, total } = await whatsappLinkReviewRequestModel.list({
             status,
             page,
             pageSize
         });
         return { items: items.map(toLinkReviewListItem), total, page, pageSize };
-    }
+    },
+    options: { customRateLimit: { requests: 120, windowMs: 60_000 } }
 });
 
 /** GET /link-reviews/{id} — detail. */
@@ -79,10 +83,13 @@ export const getLinkReviewRoute = createAdminRoute({
     requestParams: idParam,
     responseSchema: WhatsAppLinkReviewDetailSchema,
     handler: async (_ctx: Context, params: Record<string, unknown>) => {
-        const row = await whatsappLinkReviewRequestModel.findDetail({ id: params.id as string });
+        const id = params.id as string;
+        await whatsappLinkReviewRequestModel.supersedeStale({ now: new Date(), id });
+        const row = await whatsappLinkReviewRequestModel.findDetail({ id });
         if (!row) throw notFound();
         return toLinkReviewDetail(row);
-    }
+    },
+    options: { customRateLimit: { requests: 120, windowMs: 60_000 } }
 });
 
 const buildResolveRoute = (action: LinkReviewAction) =>

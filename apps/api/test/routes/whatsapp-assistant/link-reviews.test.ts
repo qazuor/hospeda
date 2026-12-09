@@ -12,7 +12,8 @@ import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { anonymousHeaders } from './harness';
 
-const { listMock, detailMock, resolveMock } = vi.hoisted(() => ({
+const { listMock, detailMock, resolveMock, supersedeMock } = vi.hoisted(() => ({
+    supersedeMock: vi.fn(),
     listMock: vi.fn(),
     detailMock: vi.fn(),
     resolveMock: vi.fn()
@@ -23,7 +24,11 @@ vi.mock('../../../src/utils/logger', () => ({
 }));
 vi.mock('@repo/db', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/db')>()),
-    whatsappLinkReviewRequestModel: { list: listMock, findDetail: detailMock }
+    whatsappLinkReviewRequestModel: {
+        list: listMock,
+        findDetail: detailMock,
+        supersedeStale: supersedeMock
+    }
 }));
 vi.mock('../../../src/whatsapp/linking/link-review-resolve', () => ({
     resolveLinkReview: resolveMock
@@ -100,6 +105,8 @@ describe('admin WhatsApp link reviews', () => {
 
     beforeEach(() => {
         listMock.mockReset();
+        supersedeMock.mockReset();
+        supersedeMock.mockResolvedValue(0);
         detailMock.mockReset();
         resolveMock.mockReset();
         listMock.mockResolvedValue({
@@ -139,6 +146,7 @@ describe('admin WhatsApp link reviews', () => {
             ).toBe(401);
             expect((await app.request(url, init(NOT_REVIEWER))).status).toBe(403);
             expect(listMock).not.toHaveBeenCalled();
+            expect(supersedeMock).not.toHaveBeenCalled();
             expect(detailMock).not.toHaveBeenCalled();
             expect(resolveMock).not.toHaveBeenCalled();
         });
@@ -159,6 +167,11 @@ describe('admin WhatsApp link reviews', () => {
             };
         };
         expect(listMock).toHaveBeenCalledWith({ status: 'PENDING', page: 1, pageSize: 20 });
+        // Spec 6.3: stale PENDING rows are persisted SUPERSEDED BEFORE the filter runs.
+        expect(supersedeMock).toHaveBeenCalledWith({ now: expect.any(Date) });
+        expect(supersedeMock.mock.invocationCallOrder[0]).toBeLessThan(
+            listMock.mock.invocationCallOrder[0] ?? 0
+        );
         expect(body.data.total).toBe(1);
         expect(body.data.items[0]).toMatchObject({
             status: 'PENDING',
@@ -198,6 +211,11 @@ describe('admin WhatsApp link reviews', () => {
             canResolve: false,
             requesterAccount: { id: OLD_USER, deleted: false }
         });
+    });
+
+    it('the detail sweeps only its own request before reading it', async () => {
+        await app.request(`${BASE}/${REQ_ID}`, { headers: REVIEWER });
+        expect(supersedeMock).toHaveBeenCalledWith({ now: expect.any(Date), id: REQ_ID });
     });
 
     it('AC-16: an unknown id answers 404 NOT_FOUND', async () => {
