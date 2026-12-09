@@ -69,6 +69,7 @@ export type { ListingNameResult, WritePreviewDeps };
  */
 export const TWO_STEP_WRITE_TOOLS: ReadonlySet<string> = new Set([
     'reply_inquiry',
+    'reply_review',
     'create_listing',
     'confirm_benefit_usage',
     'reject_benefit_usage'
