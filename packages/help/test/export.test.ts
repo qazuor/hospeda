@@ -165,7 +165,10 @@ describe('help export (HOS-2410 US-10)', () => {
                 siteUrl: SITE
             });
             expect(out).toContain(`[Calendario](${SITE}/es/mi-cuenta/propiedades/)`);
-            expect(out).not.toContain('/editar/');
+            // An editor section (`…/editar/<section>/`) needs a record id, so it
+            // never appears; the account's own `mi-cuenta/editar/` page may
+            // (HOS-2941: edit-profile and password link to it).
+            expect(out).not.toMatch(/\/editar\/[a-z]/);
         });
 
         it('writes an article reference as the target title in «»', () => {
