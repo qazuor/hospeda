@@ -91,7 +91,7 @@
   - AC: G-1 (prep)
   - Tests: apps/api/test/lib/auth-instance.test.ts (web returns getAuth())
   - Blocked by: T-007 — Blocks: T-010, T-016
-- [ ] **T-009** (complexity: 2, PR1) — Give auth-sandbox-guard a basePath argument
+- [x] **T-009** (complexity: 2, PR1) — Give auth-sandbox-guard a basePath argument
   - Files: apps/api/src/lib/auth-sandbox-guard.ts; apps/api/src/lib/auth.ts
   - AC: G-7
   - Tests: existing sandbox-account-guard tests green

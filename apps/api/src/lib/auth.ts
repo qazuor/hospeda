@@ -378,7 +378,10 @@ function buildAuth() {
              * middleware swallows a `getSession` failure). See
              * `./auth-sandbox-guard.ts`.
              */
-            createSandboxAccountAuthGuard({ readSandboxFlag: readSandboxAccountFlag }),
+            createSandboxAccountAuthGuard({
+                readSandboxFlag: readSandboxAccountFlag,
+                basePath: WEB_AUTH_BASE_PATH
+            }),
             /**
              * HOS-2184: `jwt`, `oauthProvider` and `cimd`, only when
              * HOSPEDA_MCP_ENABLED is on. See `./auth-mcp-oauth.ts`.

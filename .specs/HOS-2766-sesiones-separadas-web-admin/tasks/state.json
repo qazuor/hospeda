@@ -256,31 +256,31 @@
             "id": "T-009",
             "title": "Give auth-sandbox-guard a basePath argument",
             "description": "Replace ${AUTH_BASE_PATH}${ctx.path} (line 72) by an injected basePath; web passes WEB_AUTH_BASE_PATH. Files: apps/api/src/lib/auth-sandbox-guard.ts; apps/api/src/lib/auth.ts. AC: G-7. Tests: existing sandbox-account-guard tests green.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-001"],
             "blocks": ["T-012"],
             "subtasks": [
                 {
                     "title": "Implement: Give auth-sandbox-guard a basePath argument",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: existing sandbox-account-guard tests green",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T23:09:30Z",
+                "completed": "2026-12-09T23:09:58Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 79,
+        "pending": 78,
         "inProgress": 0,
-        "completed": 8,
+        "completed": 9,
         "blocked": 0,
         "averageComplexity": 2.1
     }
