@@ -36,7 +36,7 @@ const ID = '123e4567-e89b-12d3-a456-426614174000';
 const MOCK_ACTOR_ID = '11111111-1111-4111-8111-111111111111';
 
 /** Who sends the request. */
-type ContractActor = 'guest' | 'user' | 'admin-without-perm';
+type ContractActor = 'guest' | 'user' | 'admin-without-perm' | 'admin-with-perm';
 
 /** One row of the contract table. */
 interface ContractRow {
@@ -49,11 +49,19 @@ interface ContractRow {
     readonly body?: unknown;
     /** Extra request headers. An empty string removes the default header. */
     readonly headers?: Readonly<Record<string, string>>;
+    /** Permission the `admin-with-perm` actor holds (besides `access.panelAdmin`). */
+    readonly permission?: string;
     readonly expectedStatus: number;
     readonly expectedCode: string;
+    /** `error.message` must equal this. */
+    readonly expectedMessage?: string;
+    /** `error.details` must hold an entry with this field (and code when given). */
+    readonly expectedDetail?: { readonly field: string; readonly code?: string };
 }
 
-const ACTOR_HEADERS: Readonly<Record<ContractActor, Readonly<Record<string, string>>>> = {
+const ACTOR_HEADERS: Readonly<
+    Record<Exclude<ContractActor, 'admin-with-perm'>, Readonly<Record<string, string>>>
+> = {
     guest: {},
     user: {
         'x-mock-actor-id': MOCK_ACTOR_ID,
@@ -75,7 +83,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/posts/not-a-uuid',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'id', code: 'INVALID_FORMAT' }
     },
     {
         id: 'post-public-list-invalid-sort-order',
@@ -83,7 +92,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/posts?sortOrder=INVALID',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'sortOrder', code: 'INVALID_VALUE' }
     },
     {
         id: 'post-public-list-page-zero',
@@ -91,7 +101,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/posts?page=0',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'page' }
     },
     {
         id: 'post-public-list-page-size-too-high',
@@ -99,7 +110,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/posts?pageSize=1000',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'pageSize' }
     },
     {
         id: 'post-public-list-missing-user-agent',
@@ -319,7 +331,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/events/not-a-uuid',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'id', code: 'INVALID_FORMAT' }
     },
     {
         id: 'event-public-list-invalid-sort-order',
@@ -327,7 +340,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/events?sortOrder=INVALID',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'sortOrder', code: 'INVALID_VALUE' }
     },
     {
         id: 'event-public-list-page-zero',
@@ -335,7 +349,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/events?page=0',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'page' }
     },
     {
         id: 'event-public-list-page-size-too-high',
@@ -343,7 +358,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/events?pageSize=1000',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'pageSize' }
     },
     {
         id: 'event-public-list-missing-user-agent',
@@ -563,7 +579,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/destinations/not-a-uuid',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'id', code: 'INVALID_FORMAT' }
     },
     {
         id: 'destination-public-list-invalid-sort-order',
@@ -571,7 +588,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/destinations?sortOrder=INVALID',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'sortOrder', code: 'INVALID_VALUE' }
     },
     {
         id: 'destination-public-list-page-zero',
@@ -579,7 +597,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/destinations?page=0',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'page' }
     },
     {
         id: 'destination-public-list-page-size-too-high',
@@ -587,7 +606,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/destinations?pageSize=1000',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'pageSize' }
     },
     {
         id: 'destination-public-list-missing-user-agent',
@@ -655,7 +675,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/destinations/not-a-uuid/stats',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'id', code: 'INVALID_FORMAT' }
     },
     {
         id: 'destination-public-summary-invalid-uuid',
@@ -663,7 +684,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/destinations/not-a-uuid/summary',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'id', code: 'INVALID_FORMAT' }
     },
     // ---- destination: admin tier
     {
@@ -826,20 +848,13 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         expectedCode: 'NOT_FOUND'
     },
     {
-        id: 'post-public-featured-invalid-visibility',
-        method: 'GET',
-        path: '/api/v1/public/posts/featured?visibility=INVALID',
-        actor: 'guest',
-        expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
-    },
-    {
         id: 'post-public-list-page-size-negative',
         method: 'GET',
         path: '/api/v1/public/posts?pageSize=-5',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'pageSize', code: 'TOO_SMALL' }
     },
     {
         id: 'event-public-list-page-not-a-number',
@@ -847,23 +862,8 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         path: '/api/v1/public/events?page=abc',
         actor: 'guest',
         expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
-    },
-    {
-        id: 'event-public-upcoming-invalid-from-date',
-        method: 'GET',
-        path: '/api/v1/public/events/upcoming?fromDate=not-a-date',
-        actor: 'guest',
-        expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
-    },
-    {
-        id: 'event-public-upcoming-invalid-to-date',
-        method: 'GET',
-        path: '/api/v1/public/events/upcoming?toDate=invalid',
-        actor: 'guest',
-        expectedStatus: 400,
-        expectedCode: 'VALIDATION_ERROR'
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'page', code: 'INVALID_TYPE' }
     },
     {
         id: 'post-protected-list-guest',
@@ -905,14 +905,257 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         actor: 'guest',
         expectedStatus: 404,
         expectedCode: 'NOT_FOUND'
+    },
+    // ---- authorized actor, invalid input (step 4 runs before any handler, no db needed)
+    {
+        id: 'post-public-featured-unknown-visibility-param',
+        method: 'GET',
+        path: '/api/v1/public/posts/featured?visibility=INVALID',
+        actor: 'guest',
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedMessage: 'Unknown query parameters: visibility'
+    },
+    {
+        id: 'event-public-upcoming-unknown-from-date-param',
+        method: 'GET',
+        path: '/api/v1/public/events/upcoming?fromDate=not-a-date',
+        actor: 'guest',
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedMessage: 'Unknown query parameters: fromDate'
+    },
+    {
+        id: 'event-public-upcoming-unknown-to-date-param',
+        method: 'GET',
+        path: '/api/v1/public/events/upcoming?toDate=invalid',
+        actor: 'guest',
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedMessage: 'Unknown query parameters: toDate'
+    },
+    {
+        id: 'event-public-list-page-size-negative',
+        method: 'GET',
+        path: '/api/v1/public/events?pageSize=-5',
+        actor: 'guest',
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'pageSize', code: 'TOO_SMALL' }
+    },
+    {
+        id: 'destination-public-list-page-size-negative',
+        method: 'GET',
+        path: '/api/v1/public/destinations?pageSize=-5',
+        actor: 'guest',
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'pageSize', code: 'TOO_SMALL' }
+    },
+    {
+        id: 'post-admin-create-empty-body-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/posts',
+        actor: 'admin-with-perm',
+        permission: 'post.create',
+        body: {},
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'title', code: 'INVALID_TYPE' }
+    },
+    {
+        id: 'post-admin-create-title-too-short-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/posts',
+        actor: 'admin-with-perm',
+        permission: 'post.create',
+        body: { title: '', category: 'NEWS' },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'title', code: 'TOO_SMALL' }
+    },
+    {
+        id: 'post-admin-create-invalid-category-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/posts',
+        actor: 'admin-with-perm',
+        permission: 'post.create',
+        body: { title: 'Valid title here', category: 'INVALID' },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'category' }
+    },
+    {
+        id: 'post-admin-create-invalid-featured-image-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/posts',
+        actor: 'admin-with-perm',
+        permission: 'post.create',
+        body: { title: 'Valid title here', category: 'NEWS', media: { featuredImage: {} } },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'media.featuredImage.url' }
+    },
+    {
+        id: 'post-admin-create-malformed-body-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/posts',
+        actor: 'admin-with-perm',
+        permission: 'post.create',
+        body: '{ not json',
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedMessage: 'Malformed JSON in request body'
+    },
+    {
+        id: 'post-admin-update-title-not-a-string-with-perm',
+        method: 'PUT',
+        path: `/api/v1/admin/posts/${ID}`,
+        actor: 'admin-with-perm',
+        permission: 'post.update',
+        body: { title: 123 },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'title', code: 'INVALID_TYPE' }
+    },
+    {
+        id: 'post-admin-update-invalid-media-with-perm',
+        method: 'PUT',
+        path: `/api/v1/admin/posts/${ID}`,
+        actor: 'admin-with-perm',
+        permission: 'post.update',
+        body: { media: { featuredImage: { url: 'x' }, gallery: [{}] } },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'media.featuredImage.url', code: 'INVALID_FORMAT' }
+    },
+    {
+        id: 'event-admin-create-empty-body-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/events',
+        actor: 'admin-with-perm',
+        permission: 'event.create',
+        body: {},
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'name', code: 'INVALID_TYPE' }
+    },
+    {
+        id: 'event-admin-create-malformed-body-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/events',
+        actor: 'admin-with-perm',
+        permission: 'event.create',
+        body: '{ not json',
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedMessage: 'Malformed JSON in request body'
+    },
+    {
+        id: 'event-admin-update-name-not-a-string-with-perm',
+        method: 'PUT',
+        path: `/api/v1/admin/events/${ID}`,
+        actor: 'admin-with-perm',
+        permission: 'event.update',
+        body: { name: 123 },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'name', code: 'INVALID_TYPE' }
+    },
+    {
+        id: 'event-admin-update-invalid-uuid-with-perm',
+        method: 'PUT',
+        path: '/api/v1/admin/events/not-a-uuid',
+        actor: 'admin-with-perm',
+        permission: 'event.update',
+        body: { name: 'Valid name' },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'id', code: 'INVALID_FORMAT' }
+    },
+    {
+        id: 'destination-admin-create-empty-body-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/destinations',
+        actor: 'admin-with-perm',
+        permission: 'destination.create',
+        body: {},
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'name' }
+    },
+    {
+        id: 'destination-admin-create-name-too-short-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/destinations',
+        actor: 'admin-with-perm',
+        permission: 'destination.create',
+        body: { name: 'ab', summary: 'short summary', description: 'short description' },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'name', code: 'TOO_SMALL' }
+    },
+    {
+        id: 'destination-admin-create-name-too-long-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/destinations',
+        actor: 'admin-with-perm',
+        permission: 'destination.create',
+        body: { name: 'n'.repeat(101), summary: 's'.repeat(50), description: 'd'.repeat(50) },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'name', code: 'TOO_BIG' }
+    },
+    {
+        id: 'destination-admin-create-malformed-body-with-perm',
+        method: 'POST',
+        path: '/api/v1/admin/destinations',
+        actor: 'admin-with-perm',
+        permission: 'destination.create',
+        body: '{ not json',
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedMessage: 'Malformed JSON in request body'
+    },
+    {
+        id: 'destination-admin-update-name-empty-with-perm',
+        method: 'PUT',
+        path: `/api/v1/admin/destinations/${ID}`,
+        actor: 'admin-with-perm',
+        permission: 'destination.update',
+        body: { name: '' },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'name', code: 'TOO_SMALL' }
+    },
+    {
+        id: 'destination-admin-update-name-too-long-with-perm',
+        method: 'PUT',
+        path: `/api/v1/admin/destinations/${ID}`,
+        actor: 'admin-with-perm',
+        permission: 'destination.update',
+        body: { name: 'n'.repeat(101) },
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR',
+        expectedDetail: { field: 'name', code: 'TOO_BIG' }
     }
 ];
+
+/** Headers of the mocked actor of a row. */
+const actorHeaders = ({ row }: { readonly row: ContractRow }): Readonly<Record<string, string>> => {
+    if (row.actor !== 'admin-with-perm') return ACTOR_HEADERS[row.actor];
+    return {
+        'x-mock-actor-id': MOCK_ACTOR_ID,
+        'x-mock-actor-role': 'ADMIN',
+        'x-mock-actor-permissions': JSON.stringify(['access.panelAdmin', row.permission])
+    };
+};
 
 /** Builds the request init for a row. */
 const toRequestInit = ({ row }: { readonly row: ContractRow }): RequestInit => {
     const headers: Record<string, string> = {
         'user-agent': 'vitest',
-        ...ACTOR_HEADERS[row.actor],
+        ...actorHeaders({ row }),
         ...row.headers
     };
     for (const [name, value] of Object.entries(headers)) {
@@ -940,7 +1183,14 @@ describe('HTTP contract table (post, event, destination)', () => {
 
     it.each(CONTRACT_ROWS.map((row) => [row.id, row] as const))('%s', async (_id, row) => {
         const res = await app.request(row.path, toRequestInit({ row }));
-        const body = (await res.json()) as { success?: boolean; error?: { code?: string } };
+        const body = (await res.json()) as {
+            success?: boolean;
+            error?: {
+                code?: string;
+                message?: string;
+                details?: readonly { field?: string; code?: string }[];
+            };
+        };
 
         expect(res.status).toBe(row.expectedStatus);
         expect(body.success).toBe(false);
