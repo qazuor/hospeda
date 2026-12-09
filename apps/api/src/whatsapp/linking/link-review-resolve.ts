@@ -5,9 +5,10 @@
  *  1. lock the request row (`FOR UPDATE`): two admins acting at once must not
  *     both resolve it;
  *  2. refuse anything not `PENDING`;
- *  3. read the number's CURRENT active link (never the request's
- *     `target_link_id`, which may be stale). None left means the owner
- *     unlinked meanwhile: the request becomes `SUPERSEDED`;
+ *  3. read the number's CURRENT active link and require it to be the
+ *     request's `target_link_id`. None left, or a different link (the owner
+ *     unlinked and the number was linked again), makes the request
+ *     `SUPERSEDED`: a link nobody asked about is never revoked;
  *  4. on revoke, revoke that link with the admin and reason (`ADMIN` kind);
  *  5. mark the request resolved.
  *
@@ -129,7 +130,10 @@ export async function resolveLinkReview(
         }
 
         const link = await deps.links.findActiveByPhone({ phoneE164: request.phoneE164, tx });
-        if (!link) {
+        // The request was about ONE link. Gone, or replaced by another link of the
+        // same number (unlinked and relinked meanwhile): nothing left to decide,
+        // and a different link is never revoked on its behalf.
+        if (!link || link.id !== request.targetLinkId) {
             await deps.reviews.resolve({
                 id: request.id,
                 status: 'SUPERSEDED',

@@ -26,6 +26,7 @@ const setup = (
         readonly latestInbound?: boolean;
         readonly sendOk?: boolean;
         readonly requesterUserId?: string | null;
+        readonly targetLinkId?: string | null;
     } = {}
 ) => {
     const request =
@@ -37,7 +38,7 @@ const setup = (
                   status: input.status ?? 'PENDING',
                   requesterUserId:
                       input.requesterUserId === undefined ? 'u-req' : input.requesterUserId,
-                  targetLinkId: 'link-STALE'
+                  targetLinkId: input.targetLinkId === undefined ? 'link-now' : input.targetLinkId
               };
     const activeLink =
         input.activeLink === undefined ? { id: 'link-now', userId: 'u-old' } : input.activeLink;
@@ -119,6 +120,18 @@ describe('resolveLinkReview', () => {
             now: NOW,
             tx: TX
         });
+    });
+
+    it.each([
+        ['a different link of the same number', 'link-OLD'],
+        ['no recorded target', null]
+    ])('supersedes instead of revoking when the active link is %s', async (_name, targetLinkId) => {
+        const ctx = setup({ targetLinkId });
+        const result = await resolveLinkReview(revoke, ctx.deps);
+        expect(result).toEqual({ status: 'not_pending', current: 'SUPERSEDED' });
+        expect(ctx.revokeById).not.toHaveBeenCalled();
+        expect(ctx.resolve).toHaveBeenCalledWith(expect.objectContaining({ status: 'SUPERSEDED' }));
+        expect(ctx.audit).not.toHaveBeenCalled();
     });
 
     it('reject: resolves REJECTED and revokes nothing', async () => {
