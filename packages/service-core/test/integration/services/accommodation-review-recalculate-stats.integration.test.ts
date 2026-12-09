@@ -18,12 +18,9 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedAccommodation,
     withServiceTestTransaction
 } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
 
 interface RatingInput {
     readonly cleanliness: number;
@@ -84,125 +81,117 @@ describe('HOS-25 T-025 — AccommodationReviewService.recalculateStats (real DB)
     let service: AccommodationReviewService;
 
     beforeAll(() => {
-        if (!dbAvailable) return;
         getServiceTestDb();
         service = new AccommodationReviewService({ logger: createLoggerMock() });
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
-    it.skipIf(!dbAvailable)(
-        'recomputes reviewsCount/averageRating/rating from model-direct-inserted reviews',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { accommodationId } = await seedAccommodation(tx);
-                const ctx: ServiceContext = { tx };
+    it('recomputes reviewsCount/averageRating/rating from model-direct-inserted reviews', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            const ctx: ServiceContext = { tx };
 
-                await insertReviewerAndReview(tx, accommodationId, {
-                    cleanliness: 5,
-                    hospitality: 5,
-                    services: 4,
-                    accuracy: 5,
-                    communication: 5,
-                    location: 4
-                });
-                await insertReviewerAndReview(tx, accommodationId, {
-                    cleanliness: 3,
-                    hospitality: 4,
-                    services: 3,
-                    accuracy: 4,
-                    communication: 3,
-                    location: 4
-                });
-
-                // Sanity: model-direct review inserts never touch the parent row —
-                // this is exactly the gap `recalculateStats()` closes.
-                const beforeRows = await tx
-                    .select({ reviewsCount: accommodations.reviewsCount })
-                    .from(accommodations)
-                    .where(eq(accommodations.id, accommodationId));
-                expect(beforeRows[0]?.reviewsCount).toBe(0);
-
-                await service.recalculateStats(accommodationId, ctx);
-
-                const afterRows = await tx
-                    .select({
-                        reviewsCount: accommodations.reviewsCount,
-                        averageRating: accommodations.averageRating,
-                        rating: accommodations.rating
-                    })
-                    .from(accommodations)
-                    .where(eq(accommodations.id, accommodationId));
-
-                const row = afterRows[0];
-                expect(row).toBeDefined();
-                expect(row?.reviewsCount).toBe(2);
-                expect(row?.rating).toEqual({
-                    cleanliness: 4,
-                    hospitality: 4.5,
-                    services: 3.5,
-                    accuracy: 4.5,
-                    communication: 4,
-                    location: 4
-                });
-                // Overall average is the mean of the 6 per-dimension averages above.
-                // The `averageRating` column is `numeric(3,2)`, so the DB itself
-                // rounds the stored value to 2 decimals — assert against that
-                // precision rather than the unrounded JS float.
-                const expectedOverall = (4 + 4.5 + 3.5 + 4.5 + 4 + 4) / 6;
-                expect(row?.averageRating).toBeCloseTo(expectedOverall, 2);
+            await insertReviewerAndReview(tx, accommodationId, {
+                cleanliness: 5,
+                hospitality: 5,
+                services: 4,
+                accuracy: 5,
+                communication: 5,
+                location: 4
             });
-        }
-    );
-
-    it.skipIf(!dbAvailable)(
-        'excludes non-APPROVED and soft-deleted reviews from the recomputed aggregate',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { accommodationId } = await seedAccommodation(tx);
-                const ctx: ServiceContext = { tx };
-
-                // One clean APPROVED (implicit default) review.
-                await insertReviewerAndReview(tx, accommodationId, {
-                    cleanliness: 5,
-                    hospitality: 5,
-                    services: 5,
-                    accuracy: 5,
-                    communication: 5,
-                    location: 5
-                });
-
-                // A PENDING review must not count toward the public aggregate.
-                await insertReviewerAndReview(
-                    tx,
-                    accommodationId,
-                    {
-                        cleanliness: 1,
-                        hospitality: 1,
-                        services: 1,
-                        accuracy: 1,
-                        communication: 1,
-                        location: 1
-                    },
-                    { moderationState: 'PENDING' }
-                );
-
-                await service.recalculateStats(accommodationId, ctx);
-
-                const afterRows = await tx
-                    .select({
-                        reviewsCount: accommodations.reviewsCount,
-                        averageRating: accommodations.averageRating
-                    })
-                    .from(accommodations)
-                    .where(eq(accommodations.id, accommodationId));
-
-                expect(afterRows[0]?.reviewsCount).toBe(1);
-                expect(afterRows[0]?.averageRating).toBe(5);
+            await insertReviewerAndReview(tx, accommodationId, {
+                cleanliness: 3,
+                hospitality: 4,
+                services: 3,
+                accuracy: 4,
+                communication: 3,
+                location: 4
             });
-        }
-    );
+
+            // Sanity: model-direct review inserts never touch the parent row —
+            // this is exactly the gap `recalculateStats()` closes.
+            const beforeRows = await tx
+                .select({ reviewsCount: accommodations.reviewsCount })
+                .from(accommodations)
+                .where(eq(accommodations.id, accommodationId));
+            expect(beforeRows[0]?.reviewsCount).toBe(0);
+
+            await service.recalculateStats(accommodationId, ctx);
+
+            const afterRows = await tx
+                .select({
+                    reviewsCount: accommodations.reviewsCount,
+                    averageRating: accommodations.averageRating,
+                    rating: accommodations.rating
+                })
+                .from(accommodations)
+                .where(eq(accommodations.id, accommodationId));
+
+            const row = afterRows[0];
+            expect(row).toBeDefined();
+            expect(row?.reviewsCount).toBe(2);
+            expect(row?.rating).toEqual({
+                cleanliness: 4,
+                hospitality: 4.5,
+                services: 3.5,
+                accuracy: 4.5,
+                communication: 4,
+                location: 4
+            });
+            // Overall average is the mean of the 6 per-dimension averages above.
+            // The `averageRating` column is `numeric(3,2)`, so the DB itself
+            // rounds the stored value to 2 decimals — assert against that
+            // precision rather than the unrounded JS float.
+            const expectedOverall = (4 + 4.5 + 3.5 + 4.5 + 4 + 4) / 6;
+            expect(row?.averageRating).toBeCloseTo(expectedOverall, 2);
+        });
+    });
+
+    it('excludes non-APPROVED and soft-deleted reviews from the recomputed aggregate', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            const ctx: ServiceContext = { tx };
+
+            // One clean APPROVED (implicit default) review.
+            await insertReviewerAndReview(tx, accommodationId, {
+                cleanliness: 5,
+                hospitality: 5,
+                services: 5,
+                accuracy: 5,
+                communication: 5,
+                location: 5
+            });
+
+            // A PENDING review must not count toward the public aggregate.
+            await insertReviewerAndReview(
+                tx,
+                accommodationId,
+                {
+                    cleanliness: 1,
+                    hospitality: 1,
+                    services: 1,
+                    accuracy: 1,
+                    communication: 1,
+                    location: 1
+                },
+                { moderationState: 'PENDING' }
+            );
+
+            await service.recalculateStats(accommodationId, ctx);
+
+            const afterRows = await tx
+                .select({
+                    reviewsCount: accommodations.reviewsCount,
+                    averageRating: accommodations.averageRating
+                })
+                .from(accommodations)
+                .where(eq(accommodations.id, accommodationId));
+
+            expect(afterRows[0]?.reviewsCount).toBe(1);
+            expect(afterRows[0]?.averageRating).toBe(5);
+        });
+    });
 });

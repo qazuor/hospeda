@@ -7,7 +7,7 @@ import {
     createChargebackSuspension
 } from '../../../src/services/billing/reconciliation/chargeback/chargeback-detection.js';
 import { runCreditedPaymentsCheck } from '../../../src/services/billing/reconciliation/sweep/credited-payments-check.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { orphanPorts } from './support/addon-orphan-fixtures.js';
 import { chargebackMarks, retireChargebackFixtures } from './support/chargeback-fixtures.js';
 import {
@@ -55,57 +55,51 @@ async function expectSuspended(fixture: Awaited<ReturnType<typeof creditedCharge
     ]);
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B7:7 AC:B7:10 both RC-8 chargeback read branches',
-    () => {
-        it('suspends from the credited-payments check after the provider reads charged_back', async () => {
-            const fixture = await creditedCharge();
-            await fixture.fixture.provider.chargeBack({ chargeId: fixture.chargeId });
-            const listing = isolateListing();
-            try {
-                const summary = await runCreditedPaymentsCheck(
-                    { correlationId: crypto.randomUUID(), pageSize: 50 },
-                    {
-                        provider: fixture.fixture.provider,
-                        clock: fixture.fixture.clock,
-                        markPayments: createPaymentReconciliationMarkPayments(
-                            fixture.fixture.clock
-                        ),
-                        deadlines: deadlines(180),
-                        chargebacks: completeDetection(fixture)
-                    }
-                );
-                expect(
-                    summary.failures.filter(
-                        (failure) =>
-                            failure.subscriptionId === fixture.fixture.started.subscriptionId
-                    )
-                ).toEqual([]);
-            } finally {
-                listing.mockRestore();
-            }
-            await expectSuspended(fixture);
-        });
-
-        it('suspends when recordChargeFact rereads its credited payment as charged back', async () => {
-            const fixture = await creditedCharge();
-            await fixture.fixture.provider.chargeBack({ chargeId: fixture.chargeId });
-            const result = await recordChargeFact(
-                { chargeId: fixture.chargeId },
+describe('TEST:B7:7 AC:B7:10 both RC-8 chargeback read branches', () => {
+    it('suspends from the credited-payments check after the provider reads charged_back', async () => {
+        const fixture = await creditedCharge();
+        await fixture.fixture.provider.chargeBack({ chargeId: fixture.chargeId });
+        const listing = isolateListing();
+        try {
+            const summary = await runCreditedPaymentsCheck(
+                { correlationId: crypto.randomUUID(), pageSize: 50 },
                 {
                     provider: fixture.fixture.provider,
                     clock: fixture.fixture.clock,
-                    beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
-                    coverageNotices: fixture.fixture.coverageNotices,
                     markPayments: createPaymentReconciliationMarkPayments(fixture.fixture.clock),
+                    deadlines: deadlines(180),
                     chargebacks: completeDetection(fixture)
                 }
             );
-            expect(result).toMatchObject({
-                outcome: 'CHARGEBACK_DETECTED',
-                detection: { outcome: 'MARKED', suspension: { outcome: 'SUSPENDED' } }
-            });
-            await expectSuspended(fixture);
+            expect(
+                summary.failures.filter(
+                    (failure) => failure.subscriptionId === fixture.fixture.started.subscriptionId
+                )
+            ).toEqual([]);
+        } finally {
+            listing.mockRestore();
+        }
+        await expectSuspended(fixture);
+    });
+
+    it('suspends when recordChargeFact rereads its credited payment as charged back', async () => {
+        const fixture = await creditedCharge();
+        await fixture.fixture.provider.chargeBack({ chargeId: fixture.chargeId });
+        const result = await recordChargeFact(
+            { chargeId: fixture.chargeId },
+            {
+                provider: fixture.fixture.provider,
+                clock: fixture.fixture.clock,
+                beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
+                coverageNotices: fixture.fixture.coverageNotices,
+                markPayments: createPaymentReconciliationMarkPayments(fixture.fixture.clock),
+                chargebacks: completeDetection(fixture)
+            }
+        );
+        expect(result).toMatchObject({
+            outcome: 'CHARGEBACK_DETECTED',
+            detection: { outcome: 'MARKED', suspension: { outcome: 'SUSPENDED' } }
         });
-    }
-);
+        await expectSuspended(fixture);
+    });
+});

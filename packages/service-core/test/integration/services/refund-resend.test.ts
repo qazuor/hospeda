@@ -4,11 +4,10 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { confirmRefund } from '../../../src/services/billing/refund/confirm-refund.service.js';
 import { executeRefundFromProviderRead } from '../../../src/services/billing/refund/execute-refund.service.js';
 import { resendUnansweredRefundCalls } from '../../../src/services/billing/refund/resend-refund-call.service.js';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool } from './helpers.js';
 import { refundConfirmFixture, refundConfirmRows } from './support/refund-confirm-fixtures.js';
 
 afterAll(closeServiceTestPool);
-const skip = !isServiceTestDbAvailable();
 
 function lostResponseProvider(provider: PaymentProvider) {
     const refund = vi.fn(provider.refund.bind(provider));
@@ -55,106 +54,100 @@ function laggingFirstRead(provider: PaymentProvider): PaymentProvider {
 }
 
 describe('HOS-1553 TEST:B6:8 AC:B6:10 refund call resend', () => {
-    it.skipIf(skip)(
-        'replays a payment with the same key and amount and binds the empty response by reread',
-        async () => {
-            const seeded = await refundConfirmFixture(10000, 4000);
-            try {
-                await seeded.fixture.provider.refund({
-                    chargeId: seeded.charge.chargeId,
-                    amount: { amountMinor: 1, currency: 'ARS' },
-                    reference: `m13-${crypto.randomUUID()}`
-                });
-            } catch (error) {
-                expect(error).toMatchObject({ refundRefusal: 'AMOUNT_NOT_ACCEPTED' });
-            }
-            const lost = lostResponseProvider(seeded.fixture.provider);
-            const first = await confirmRefund(
-                { actor: seeded.actor, refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: lost.wrapped }
-            );
-            expect(first.outcome).toBe('AWAITING_PROVIDER_ANSWER');
-            const before = await refundConfirmRows(seeded.refundId);
-            expect(before.calls).toHaveLength(1);
-            const key = before.calls[0]!.idempotencyKey;
-            const replay = await resendUnansweredRefundCalls(
-                { refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: laggingFirstRead(lost.wrapped) }
-            );
-            expect(replay.outcomes).toEqual([{ idempotencyKey: key, outcome: 'SENT' }]);
-            expect(lost.refund).toHaveBeenNthCalledWith(2, {
-                chargeId: seeded.charge.chargeId,
-                amount: { amountMinor: before.calls[0]!.amount, currency: 'ARS' },
-                reference: key
-            });
-            const after = await refundConfirmRows(seeded.refundId);
-            const charge = await seeded.fixture.provider.readCharge({
-                chargeId: seeded.charge.chargeId
-            });
-            expect(after.calls).toHaveLength(1);
-            expect(after.keys).toHaveLength(1);
-            expect(charge.snapshot.refunds).toHaveLength(1);
-            expect(after.calls[0]?.providerRefundId).toBe(charge.snapshot.refunds[0]?.refundId);
-            expect(after.keys[0]?.result).toEqual({
-                outcome: 'ACCEPTED',
-                providerRefundId: charge.snapshot.refunds[0]?.refundId
-            });
-            expect(
-                (
-                    await executeRefundFromProviderRead(
-                        { refundId: seeded.refundId },
-                        { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
-                    )
-                ).outcome
-            ).toBe('EXECUTED');
-        }
-    );
-
-    it.skipIf(skip)(
-        'leaves a payment call pending with two unnamed equal amount candidates',
-        async () => {
-            const seeded = await refundConfirmFixture(10000, 4000);
-            try {
-                await seeded.fixture.provider.refund({
-                    chargeId: seeded.charge.chargeId,
-                    amount: { amountMinor: 1, currency: 'ARS' },
-                    reference: `m13-${crypto.randomUUID()}`
-                });
-            } catch (error) {
-                expect(error).toMatchObject({ refundRefusal: 'AMOUNT_NOT_ACCEPTED' });
-            }
-            const lost = lostResponseProvider(seeded.fixture.provider);
-            await confirmRefund(
-                { actor: seeded.actor, refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: lost.wrapped }
-            );
+    it('replays a payment with the same key and amount and binds the empty response by reread', async () => {
+        const seeded = await refundConfirmFixture(10000, 4000);
+        try {
             await seeded.fixture.provider.refund({
                 chargeId: seeded.charge.chargeId,
-                amount: { amountMinor: 4000, currency: 'ARS' },
-                reference: `unrelated-${crypto.randomUUID()}`
+                amount: { amountMinor: 1, currency: 'ARS' },
+                reference: `m13-${crypto.randomUUID()}`
             });
-            const replay = await resendUnansweredRefundCalls(
-                { refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: lost.wrapped }
-            );
-            const rows = await refundConfirmRows(seeded.refundId);
-            expect(replay.outcomes).toEqual([
-                {
-                    idempotencyKey: rows.calls[0]!.idempotencyKey,
-                    outcome: 'AWAITING_PROVIDER_ANSWER'
-                }
-            ]);
-            expect(rows.calls).toHaveLength(1);
-            expect(rows.calls[0]?.providerRefundId).toBeNull();
-            expect(rows.keys[0]?.completedAt).toBeNull();
-            expect(
-                (await seeded.fixture.provider.readCharge({ chargeId: seeded.charge.chargeId }))
-                    .snapshot.refunds
-            ).toHaveLength(2);
+        } catch (error) {
+            expect(error).toMatchObject({ refundRefusal: 'AMOUNT_NOT_ACCEPTED' });
         }
-    );
+        const lost = lostResponseProvider(seeded.fixture.provider);
+        const first = await confirmRefund(
+            { actor: seeded.actor, refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: lost.wrapped }
+        );
+        expect(first.outcome).toBe('AWAITING_PROVIDER_ANSWER');
+        const before = await refundConfirmRows(seeded.refundId);
+        expect(before.calls).toHaveLength(1);
+        const key = before.calls[0]!.idempotencyKey;
+        const replay = await resendUnansweredRefundCalls(
+            { refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: laggingFirstRead(lost.wrapped) }
+        );
+        expect(replay.outcomes).toEqual([{ idempotencyKey: key, outcome: 'SENT' }]);
+        expect(lost.refund).toHaveBeenNthCalledWith(2, {
+            chargeId: seeded.charge.chargeId,
+            amount: { amountMinor: before.calls[0]!.amount, currency: 'ARS' },
+            reference: key
+        });
+        const after = await refundConfirmRows(seeded.refundId);
+        const charge = await seeded.fixture.provider.readCharge({
+            chargeId: seeded.charge.chargeId
+        });
+        expect(after.calls).toHaveLength(1);
+        expect(after.keys).toHaveLength(1);
+        expect(charge.snapshot.refunds).toHaveLength(1);
+        expect(after.calls[0]?.providerRefundId).toBe(charge.snapshot.refunds[0]?.refundId);
+        expect(after.keys[0]?.result).toEqual({
+            outcome: 'ACCEPTED',
+            providerRefundId: charge.snapshot.refunds[0]?.refundId
+        });
+        expect(
+            (
+                await executeRefundFromProviderRead(
+                    { refundId: seeded.refundId },
+                    { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
+                )
+            ).outcome
+        ).toBe('EXECUTED');
+    });
 
-    it.skipIf(skip)('does nothing when the confirmed refund has no unanswered call', async () => {
+    it('leaves a payment call pending with two unnamed equal amount candidates', async () => {
+        const seeded = await refundConfirmFixture(10000, 4000);
+        try {
+            await seeded.fixture.provider.refund({
+                chargeId: seeded.charge.chargeId,
+                amount: { amountMinor: 1, currency: 'ARS' },
+                reference: `m13-${crypto.randomUUID()}`
+            });
+        } catch (error) {
+            expect(error).toMatchObject({ refundRefusal: 'AMOUNT_NOT_ACCEPTED' });
+        }
+        const lost = lostResponseProvider(seeded.fixture.provider);
+        await confirmRefund(
+            { actor: seeded.actor, refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: lost.wrapped }
+        );
+        await seeded.fixture.provider.refund({
+            chargeId: seeded.charge.chargeId,
+            amount: { amountMinor: 4000, currency: 'ARS' },
+            reference: `unrelated-${crypto.randomUUID()}`
+        });
+        const replay = await resendUnansweredRefundCalls(
+            { refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: lost.wrapped }
+        );
+        const rows = await refundConfirmRows(seeded.refundId);
+        expect(replay.outcomes).toEqual([
+            {
+                idempotencyKey: rows.calls[0]!.idempotencyKey,
+                outcome: 'AWAITING_PROVIDER_ANSWER'
+            }
+        ]);
+        expect(rows.calls).toHaveLength(1);
+        expect(rows.calls[0]?.providerRefundId).toBeNull();
+        expect(rows.keys[0]?.completedAt).toBeNull();
+        expect(
+            (await seeded.fixture.provider.readCharge({ chargeId: seeded.charge.chargeId }))
+                .snapshot.refunds
+        ).toHaveLength(2);
+    });
+
+    it('does nothing when the confirmed refund has no unanswered call', async () => {
         const seeded = await refundConfirmFixture();
         const refund = vi.fn(seeded.fixture.provider.refund.bind(seeded.fixture.provider));
         const provider = new Proxy(seeded.fixture.provider as PaymentProvider, {

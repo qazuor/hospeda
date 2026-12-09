@@ -13,6 +13,9 @@ verticals:
 keywords:
   - "eliminar"
   - "borrar"
+  - "borrar ficha"
+  - "borro mi ficha"
+  - "borrar mi ficha"
   - "dar de baja una publicacion"
   - "quitar publicacion"
   - "eliminar propiedad"

@@ -25,6 +25,8 @@ export * from './hostTrade/index.ts';
 export * from './integration/index.ts';
 export * from './listing/index.ts';
 export * from './newsletter/newsletter-subscriber.model.ts';
+export * from './newsletter-schedule-admin.model.ts';
+export * from './newsletter-schedule-tick.model.ts';
 export * from './notification-log/index.ts';
 export * from './oauth-provider/index.ts';
 export * from './owner-promotion/index.ts';

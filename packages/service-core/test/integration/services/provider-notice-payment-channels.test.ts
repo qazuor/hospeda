@@ -3,7 +3,7 @@ import type { NoticeDelivery } from '@repo/payments';
 import { encodeFakeNotice } from '@repo/payments/fake';
 import { afterAll, describe, expect, it } from 'vitest';
 import { receiveProviderDelivery } from '../../../src/services/billing/notice/receive-provider-delivery.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { paymentFixture } from './support/payment-fixtures.js';
 
 afterAll(closeServiceTestPool);
@@ -29,49 +29,8 @@ function approvedDelivery(chargeId: string): NoticeDelivery {
 }
 
 describe('TEST:B5:21 payment notice channel deduplication', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'TEST:B5:21 records one payment for every ordering of two webhooks and one IPN',
-        async () => {
-            for (const order of orders) {
-                const fixture = await paymentFixture();
-                const { chargeId } = await fixture.provider.charge({
-                    authorizationId: fixture.started.authorizationId,
-                    amount: { amountMinor: 250000, currency: 'ARS' },
-                    reference: fixture.started.subscriptionId
-                });
-                const token = crypto.randomUUID();
-                const delivery = approvedDelivery(chargeId);
-                let webhookCount = 0;
-                const outcomes = [];
-                for (const channel of order) {
-                    if (channel === 'W') {
-                        webhookCount += 1;
-                        if (webhookCount === 2) fixture.clock.advance({ ms: 500 });
-                    } else if (webhookCount > 0) {
-                        fixture.clock.advance({ ms: 250 });
-                    }
-                    outcomes.push(
-                        await receiveProviderDelivery(
-                            { url: url(token, channel), delivery },
-                            {
-                                provider: fixture.provider,
-                                clock: fixture.clock,
-                                beforeCancelNotice,
-                                coverageNotices: fixture.coverageNotices,
-                                promoCharges: fixture.promoCharges,
-                                promoExhaustion: fixture.promoExhaustion
-                            }
-                        )
-                    );
-                }
-                await assertEffects({ fixture, chargeId, token, outcomes });
-            }
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'TEST:B5:21 accepts the two webhooks in parallel and stores both deliveries',
-        async () => {
+    it('TEST:B5:21 records one payment for every ordering of two webhooks and one IPN', async () => {
+        for (const order of orders) {
             const fixture = await paymentFixture();
             const { chargeId } = await fixture.provider.charge({
                 authorizationId: fixture.started.authorizationId,
@@ -80,13 +39,18 @@ describe('TEST:B5:21 payment notice channel deduplication', () => {
             });
             const token = crypto.randomUUID();
             const delivery = approvedDelivery(chargeId);
-            const results = await Promise.all(
-                [1, 2].map(() =>
-                    receiveProviderDelivery(
-                        {
-                            url: url(token, 'W'),
-                            delivery
-                        },
+            let webhookCount = 0;
+            const outcomes = [];
+            for (const channel of order) {
+                if (channel === 'W') {
+                    webhookCount += 1;
+                    if (webhookCount === 2) fixture.clock.advance({ ms: 500 });
+                } else if (webhookCount > 0) {
+                    fixture.clock.advance({ ms: 250 });
+                }
+                outcomes.push(
+                    await receiveProviderDelivery(
+                        { url: url(token, channel), delivery },
                         {
                             provider: fixture.provider,
                             clock: fixture.clock,
@@ -96,11 +60,41 @@ describe('TEST:B5:21 payment notice channel deduplication', () => {
                             promoExhaustion: fixture.promoExhaustion
                         }
                     )
-                )
-            );
-            await assertEffects({ fixture, chargeId, token, outcomes: results });
+                );
+            }
+            await assertEffects({ fixture, chargeId, token, outcomes });
         }
-    );
+    });
+
+    it('TEST:B5:21 accepts the two webhooks in parallel and stores both deliveries', async () => {
+        const fixture = await paymentFixture();
+        const { chargeId } = await fixture.provider.charge({
+            authorizationId: fixture.started.authorizationId,
+            amount: { amountMinor: 250000, currency: 'ARS' },
+            reference: fixture.started.subscriptionId
+        });
+        const token = crypto.randomUUID();
+        const delivery = approvedDelivery(chargeId);
+        const results = await Promise.all(
+            [1, 2].map(() =>
+                receiveProviderDelivery(
+                    {
+                        url: url(token, 'W'),
+                        delivery
+                    },
+                    {
+                        provider: fixture.provider,
+                        clock: fixture.clock,
+                        beforeCancelNotice,
+                        coverageNotices: fixture.coverageNotices,
+                        promoCharges: fixture.promoCharges,
+                        promoExhaustion: fixture.promoExhaustion
+                    }
+                )
+            )
+        );
+        await assertEffects({ fixture, chargeId, token, outcomes: results });
+    });
 });
 
 async function assertEffects(args: {

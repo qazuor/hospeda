@@ -12,6 +12,7 @@
 
 import { entityComments, eq, events, getDb, posts } from '@repo/db';
 import type { EntityComment, Event, Post } from '@repo/schemas';
+import { EventDatePrecisionEnum } from '@repo/schemas';
 
 // ---------------------------------------------------------------------------
 // Post factory
@@ -120,8 +121,9 @@ export async function seedEvent(options: SeedEventOptions): Promise<SeedEventRes
             summary: 'Summary for E2E test event.',
             category: 'CULTURE',
             date: {
-                start: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-                end: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString()
+                start: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+                end: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000),
+                precision: EventDatePrecisionEnum.EXACT
             },
             authorId: options.authorId,
             visibility: options.visibility ?? 'PUBLIC',

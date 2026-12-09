@@ -353,5 +353,25 @@ export const tabs: Record<string, TabsConfigInput> = {
     event: eventTabs,
     destination: destinationTabs,
     user: userTabs,
-    newsletterCampaign: newsletterCampaignTabs
+    newsletterCampaign: newsletterCampaignTabs,
+    newsletterSchedule: {
+        entity: 'newsletterSchedule',
+        tabs: [
+            {
+                id: 'editor',
+                label: { es: 'Plantilla', en: 'Template', pt: 'Modelo' },
+                permissions: ['NEWSLETTER_SCHEDULE_VIEW']
+            },
+            {
+                id: 'preview',
+                label: { es: 'Simulación', en: 'Simulation', pt: 'Simulação' },
+                permissions: ['NEWSLETTER_SCHEDULE_VIEW']
+            },
+            {
+                id: 'history',
+                label: { es: 'Historial', en: 'History', pt: 'Histórico' },
+                permissions: ['NEWSLETTER_SCHEDULE_VIEW']
+            }
+        ]
+    }
 };

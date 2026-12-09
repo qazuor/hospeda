@@ -42,11 +42,9 @@ import {
     closeServiceTestPool,
     getServiceTestDb,
     getServiceTestPool,
-    isServiceTestDbAvailable,
     withServiceTestTransaction
 } from './helpers';
 
-const dbAvailable = isServiceTestDbAvailable();
 const RUN = crypto.randomUUID().slice(0, 8);
 
 const adminActor: Actor = {
@@ -166,7 +164,7 @@ async function settleError(call: Promise<{ error?: { code?: string } }>) {
     }
 }
 
-describe.skipIf(!dbAvailable)('Provider trade categories — real DB (HOS-919 T-048)', () => {
+describe('Provider trade categories — real DB (HOS-919 T-048)', () => {
     const hostTradeModel = new HostTradeModel();
     const categoryModel = new HostTradeCategoryModel();
 
@@ -375,7 +373,6 @@ describe.skipIf(!dbAvailable)('Provider trade categories — real DB (HOS-919 T-
         };
 
         afterAll(async () => {
-            if (!dbAvailable) return;
             const db = getServiceTestDb();
             if (committed.providerIds.length > 0) {
                 await db

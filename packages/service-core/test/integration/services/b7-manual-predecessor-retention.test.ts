@@ -19,7 +19,7 @@ import { settleExternalRefund } from '../../../src/services/billing/refund/settl
 import { expireManualGraces } from '../../../src/services/billing/subscription/expire-manual-grace.service';
 import { registerLateManualPayment } from '../../../src/services/billing/subscription/register-late-manual-payment.service';
 import { registerManualPayment } from '../../../src/services/billing/subscription/register-manual-payment.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
 
 const now = new Date('2026-10-20T12:00:00.000Z');
@@ -184,7 +184,7 @@ async function read(f: Awaited<ReturnType<typeof seed>>) {
     return { subscription, installment, retentions, coverage, receipt, marks };
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B7:10 (manual) AC:B7:16', () => {
+describe('TEST:B7:10 (manual) AC:B7:16', () => {
     it('retains MP1 on a live predecessor; an open retention keeps its expired grace from suspension', async () => {
         const f = await seed();
         await successor(f);

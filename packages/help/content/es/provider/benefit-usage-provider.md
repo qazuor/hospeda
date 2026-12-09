@@ -8,7 +8,7 @@ verticals: []
 keywords:
   - "proveedor"
   - "soy proveedor"
-  - "mi ficha"
+  - "mi ficha de proveedor"
   - "registrar uso"
   - "confirmar uso"
   - "codigo qr"

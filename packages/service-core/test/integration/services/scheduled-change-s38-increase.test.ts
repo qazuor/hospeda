@@ -9,7 +9,7 @@ import {
 } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { applyScheduledChangeInTx } from '../../../src/services/billing/subscription/apply-scheduled-change.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     retirePlanChanges,
     seedPlanChange,
@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:15 S38 increase migration', () => {
+describe('TEST:B8b:15 S38 increase migration', () => {
     it('applies PRICE_INCREASE while preserving the live promo and applied cohort state', async () => {
         const seeded = await seedPlanChange({});
         const [deadline] = await getServiceTestDb()
