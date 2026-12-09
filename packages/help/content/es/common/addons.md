@@ -16,10 +16,13 @@ keywords:
   - "addon"
   - "add-on"
   - "destaque"
-  - "destacar"
-  - "destacado"
   - "promocionar"
   - "comprar complemento"
+  - "comprar destaque"
+  - "comprar destacado"
+  - "cancelar destaque"
+  - "cancelar destacado"
+  - "dar de baja destaque"
 destinations:
   - kind: addons
     label: "Complementos"
@@ -29,12 +32,13 @@ related:
   - change-plan
   - delete-listing
   - pause-resume
+  - featured-listing
 covers:
   - "entitlement:featured_listing"
   - "page:mi-cuenta/suscripcion"
 entryFor:
   - "page:mi-cuenta/complementos"
-reviewedAt: "2026-12-07"
+reviewedAt: "2026-12-09"
 ---
 
 ## Qué podés hacer
