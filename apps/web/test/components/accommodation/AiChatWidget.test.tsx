@@ -418,7 +418,9 @@ describe('AiChatWidget', () => {
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
         expect(await screen.findByText('Catalog Gold')).toBeInTheDocument();
-        expect(screen.getByText('271 monthly questions')).toBeInTheDocument();
+        // The allowance line renders only once the usage read has failed, a fetch
+        // independent of the plan chip: wait for it on its own (HOS-2803 T-2.4).
+        expect(await screen.findByText('271 monthly questions')).toBeInTheDocument();
         expect(screen.queryByText('Old name')).not.toBeInTheDocument();
     });
 
@@ -432,7 +434,9 @@ describe('AiChatWidget', () => {
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
         expect(await screen.findByText('Catalog Gold')).toBeInTheDocument();
-        expect(screen.getByText('271 monthly questions')).toBeInTheDocument();
+        // The allowance line renders only once the usage read has failed, a fetch
+        // independent of the plan chip: wait for it on its own (HOS-2803 T-2.4).
+        expect(await screen.findByText('271 monthly questions')).toBeInTheDocument();
         expect(screen.queryByText('17 monthly questions')).not.toBeInTheDocument();
     });
 
@@ -476,7 +480,9 @@ describe('AiChatWidget', () => {
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
         expect(await screen.findByText('Catalog Gold')).toBeInTheDocument();
-        expect(screen.getByText('83 monthly questions')).toBeInTheDocument();
+        // The allowance line renders only once the usage read has failed, a fetch
+        // independent of the plan chip: wait for it on its own (HOS-2803 T-2.4).
+        expect(await screen.findByText('83 monthly questions')).toBeInTheDocument();
         expect(screen.queryByText('Stored Gold')).not.toBeInTheDocument();
         expect(mockSubscriptions).not.toHaveBeenCalled();
     });
