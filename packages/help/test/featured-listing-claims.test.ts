@@ -34,12 +34,12 @@ describe('featured-listing guide claims', () => {
     });
 
     it.each(FORBIDDEN)('does not contain: $label', ({ pattern }) => {
-        const text = JSON.stringify(guide?.locales ?? guide);
+        const text = JSON.stringify(guide);
         expect(text).not.toMatch(pattern);
     });
 
     it('states the two true claims about position', () => {
-        const text = JSON.stringify(guide?.locales ?? guide);
+        const text = JSON.stringify(guide);
         expect(text).toContain('antes que las que no lo están');
         expect(text).toContain('Destacado');
     });
