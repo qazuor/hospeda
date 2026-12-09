@@ -16,7 +16,7 @@ import {
     grantPermanentGrant,
     resumePermanentGrant
 } from '../../../src/services/billing/grant/permanent-grant.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     addonPolicyFromTx,
     seedCoveragePlanVersion,
@@ -54,7 +54,7 @@ afterEach(async () => {
     await retirePermanentGrantRows(users.splice(0));
 });
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B9a:4 — S20 provider half', () => {
+describe('TEST:B9a:4 — S20 provider half', () => {
     it('p — TEST:B9a:4 sends the addon notice before cancel, records the addon kind and never refunds', async () => {
         const fake = new FakePaymentProvider({ idNamespace: crypto.randomUUID(), clock });
         const user = await seedCoverageUser(getServiceTestDb());

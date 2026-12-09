@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { confirmOneTimePagePayment } from '../../../src/services/billing/addon/addon-instance-a2-one-time-page';
 import { abandonOneTimeAddon } from '../../../src/services/billing/addon/expire-addon-authorization-windows-one-time';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool } from './helpers';
 import { retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import {
     activationPagePayments,
@@ -17,8 +17,6 @@ import {
     refusePageMarks,
     retirePageMarks
 } from './support/one-time-page-fixtures';
-
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -59,7 +57,7 @@ async function paidAfterAbandon() {
 }
 
 describe('HOS-2179 §5.8 AC-11 a second payment on the same page opens COBRO_DUPLICADO', () => {
-    it.skipIf(skip)('opens the mark with the charge and a proposed full refund', async () => {
+    it('opens the mark with the charge and a proposed full refund', async () => {
         const { s, instance, second } = await paidTwice();
 
         const result = await confirmOneTimePagePayment(
@@ -89,25 +87,22 @@ describe('HOS-2179 §5.8 AC-11 a second payment on the same page opens COBRO_DUP
         ).toBe(10000);
     });
 
-    it.skipIf(skip)(
-        'accumulates a repeated notice of the same duplicate on one open mark',
-        async () => {
-            const { s, instance, second } = await paidTwice();
-            for (let i = 0; i < 2; i++)
-                expect(
-                    await confirmOneTimePagePayment(
-                        { instanceId: instance.id, chargeId: second.chargeId },
-                        s.ports
-                    )
-                ).toEqual({ outcome: 'DUPLICATE_PAYMENT' });
-            expect(await pageMarks(instance.id)).toEqual([
-                { reason: 'COBRO_DUPLICADO', liftedAt: null }
-            ]);
-            expect(await pageMarkEvents(instance.id)).toHaveLength(2);
-        }
-    );
+    it('accumulates a repeated notice of the same duplicate on one open mark', async () => {
+        const { s, instance, second } = await paidTwice();
+        for (let i = 0; i < 2; i++)
+            expect(
+                await confirmOneTimePagePayment(
+                    { instanceId: instance.id, chargeId: second.chargeId },
+                    s.ports
+                )
+            ).toEqual({ outcome: 'DUPLICATE_PAYMENT' });
+        expect(await pageMarks(instance.id)).toEqual([
+            { reason: 'COBRO_DUPLICADO', liftedAt: null }
+        ]);
+        expect(await pageMarkEvents(instance.id)).toHaveLength(2);
+    });
 
-    it.skipIf(skip)('does not reopen a lifted duplicate for the same charge', async () => {
+    it('does not reopen a lifted duplicate for the same charge', async () => {
         const { s, instance, second } = await paidTwice();
         await confirmOneTimePagePayment(
             { instanceId: instance.id, chargeId: second.chargeId },
@@ -126,7 +121,7 @@ describe('HOS-2179 §5.8 AC-11 a second payment on the same page opens COBRO_DUP
         expect(await pageMarkEvents(instance.id)).toHaveLength(1);
     });
 
-    it.skipIf(skip)('opens a new duplicate for a third payment after one was lifted', async () => {
+    it('opens a new duplicate for a third payment after one was lifted', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         // RP18: the open page takes all three before the activation closes it.
@@ -154,7 +149,7 @@ describe('HOS-2179 §5.8 AC-11 a second payment on the same page opens COBRO_DUP
         expect(marks.filter((mark) => mark.liftedAt === null)).toHaveLength(1);
     });
 
-    it.skipIf(skip)('leaves a duplicate undecided when its mark cannot open', async () => {
+    it('leaves a duplicate undecided when its mark cannot open', async () => {
         const { s, instance, second } = await paidTwice();
         await refusePageMarks(instance.id, async () => {
             expect(
@@ -167,7 +162,7 @@ describe('HOS-2179 §5.8 AC-11 a second payment on the same page opens COBRO_DUP
         expect(await pageMarks(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('opens nothing for a repeated notice of the payment it holds', async () => {
+    it('opens nothing for a repeated notice of the payment it holds', async () => {
         const { s, instance, first } = await paidTwice();
         expect(
             await confirmOneTimePagePayment(
@@ -180,7 +175,7 @@ describe('HOS-2179 §5.8 AC-11 a second payment on the same page opens COBRO_DUP
 });
 
 describe('HOS-2179 §5.9 AC-12 a payment after the purchase closed opens mark 23', () => {
-    it.skipIf(skip)('opens mark 23 with a proposed refund and activates nothing', async () => {
+    it('opens mark 23 with a proposed refund and activates nothing', async () => {
         const { s, instance, paid } = await paidAfterAbandon();
 
         const result = await confirmOneTimePagePayment(
@@ -207,7 +202,7 @@ describe('HOS-2179 §5.9 AC-12 a payment after the purchase closed opens mark 23
         ).toBe(10000);
     });
 
-    it.skipIf(skip)('accumulates a repeated late notice on one open mark 23', async () => {
+    it('accumulates a repeated late notice on one open mark 23', async () => {
         const { s, instance, paid } = await paidAfterAbandon();
         for (let i = 0; i < 2; i++)
             expect(
@@ -222,7 +217,7 @@ describe('HOS-2179 §5.9 AC-12 a payment after the purchase closed opens mark 23
         expect(await pageMarkEvents(instance.id)).toHaveLength(2);
     });
 
-    it.skipIf(skip)('records the sweep as the actor when the sweep opens it', async () => {
+    it('records the sweep as the actor when the sweep opens it', async () => {
         const { s, instance, paid } = await paidAfterAbandon();
         const correlationId = crypto.randomUUID();
         expect(
@@ -239,7 +234,7 @@ describe('HOS-2179 §5.9 AC-12 a payment after the purchase closed opens mark 23
         expect(event?.actorType).toBe('job');
     });
 
-    it.skipIf(skip)('does not reopen a lifted mark 23 for the same charge', async () => {
+    it('does not reopen a lifted mark 23 for the same charge', async () => {
         const { s, instance, paid } = await paidAfterAbandon();
         await confirmOneTimePagePayment(
             { instanceId: instance.id, chargeId: paid.chargeId },
@@ -256,7 +251,7 @@ describe('HOS-2179 §5.9 AC-12 a payment after the purchase closed opens mark 23
         expect(await pageMarkEvents(instance.id)).toHaveLength(1);
     });
 
-    it.skipIf(skip)('leaves a late payment undecided when its mark cannot open', async () => {
+    it('leaves a late payment undecided when its mark cannot open', async () => {
         const { s, instance, paid } = await paidAfterAbandon();
         await refusePageMarks(instance.id, async () => {
             expect(
@@ -269,26 +264,23 @@ describe('HOS-2179 §5.9 AC-12 a payment after the purchase closed opens mark 23
         expect(await pageMarks(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)(
-        'raises only the amount divergence for another amount on a closed purchase',
-        async () => {
-            const { s, instance, paid } = await paidAfterAbandon();
-            await pagePriceIs(instance.productId, 12000);
-            expect(
-                await confirmOneTimePagePayment(
-                    { instanceId: instance.id, chargeId: paid.chargeId },
-                    s.ports
-                )
-            ).toEqual({ outcome: 'AMOUNT_MISMATCH' });
-            expect(await pageMarks(instance.id)).toEqual([
-                { reason: 'DIVERGENCIA_DE_MONTO', liftedAt: null }
-            ]);
-        }
-    );
+    it('raises only the amount divergence for another amount on a closed purchase', async () => {
+        const { s, instance, paid } = await paidAfterAbandon();
+        await pagePriceIs(instance.productId, 12000);
+        expect(
+            await confirmOneTimePagePayment(
+                { instanceId: instance.id, chargeId: paid.chargeId },
+                s.ports
+            )
+        ).toEqual({ outcome: 'AMOUNT_MISMATCH' });
+        expect(await pageMarks(instance.id)).toEqual([
+            { reason: 'DIVERGENCIA_DE_MONTO', liftedAt: null }
+        ]);
+    });
 });
 
 describe('HOS-2179 one payment holds at most one mark, even after the price changes', () => {
-    it.skipIf(skip)('opens no mark 23 for a charge an open divergence holds', async () => {
+    it('opens no mark 23 for a charge an open divergence holds', async () => {
         const { s, instance, paid } = await paidAfterAbandon();
         await pagePriceIs(instance.productId, 12000);
         await confirmOneTimePagePayment(
@@ -309,7 +301,7 @@ describe('HOS-2179 one payment holds at most one mark, even after the price chan
         expect(await pageMarkEvents(instance.id)).toHaveLength(1);
     });
 
-    it.skipIf(skip)('opens no duplicate for a charge a lifted divergence holds', async () => {
+    it('opens no duplicate for a charge a lifted divergence holds', async () => {
         const { s, instance, second } = await paidTwice();
         await pagePriceIs(instance.productId, 12000);
         await confirmOneTimePagePayment(

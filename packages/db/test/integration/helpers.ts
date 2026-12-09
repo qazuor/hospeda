@@ -163,43 +163,6 @@ export async function closeTestPool(): Promise<void> {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Legacy helpers (pre-SPEC-061)
-// ---------------------------------------------------------------------------
-// These predate the SPEC-061 globalSetup pipeline and are still consumed by
-// `test/migrations/*.test.ts` to introspect the dev database via
-// `HOSPEDA_DATABASE_URL`. Do NOT use them in new tests — prefer
-// `withTestTransaction` + `getTestDb`.
-
-/** Legacy: true when `HOSPEDA_DATABASE_URL` is set (dev DB available). */
-export function isDbAvailable(): boolean {
-    return Boolean(process.env.HOSPEDA_DATABASE_URL);
-}
-
-/** Legacy context returned by {@link getIntegrationContext}. */
-export interface IntegrationContext {
-    db: ReturnType<typeof drizzle>;
-    pool: Pool;
-}
-
-/**
- * Legacy: builds a Drizzle client + Pool against `HOSPEDA_DATABASE_URL` for
- * one-off migration introspection tests. Callers must `await ctx.pool.end()`
- * in their `afterAll` hook.
- */
-export function getIntegrationContext(): IntegrationContext {
-    const connectionString = process.env.HOSPEDA_DATABASE_URL;
-    if (!connectionString) {
-        throw new Error(
-            'Integration tests require HOSPEDA_DATABASE_URL. ' +
-                'Run `pnpm db:start` and ensure apps/api/.env.local is populated.'
-        );
-    }
-    const legacyPool = new Pool({ connectionString, max: 3 });
-    const db = drizzle(legacyPool);
-    return { db, pool: legacyPool };
-}
-
 /**
  * Minimal test data factories. Each factory returns the smallest payload that
  * satisfies all NOT NULL constraints for an entity. Tests should override only

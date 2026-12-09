@@ -10,15 +10,9 @@ import {
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { DrizzleDynamicSource } from '../../../src/services/newsletter/dynamic/drizzle-dynamic-source.js';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    seedAccommodation,
-    withServiceTestTransaction
-} from './helpers.js';
+import { closeServiceTestPool, seedAccommodation, withServiceTestTransaction } from './helpers.js';
 
 const now = new Date('2026-11-26T12:00:00Z');
-const run = it.skipIf(!isServiceTestDbAvailable());
 
 function config(
     input: {
@@ -60,111 +54,102 @@ async function fixtures(input: { readonly tx: DrizzleClient }) {
 describe('newsletter dynamic sources against PostgreSQL', () => {
     afterAll(closeServiceTestPool);
 
-    run(
-        'newest orders by creation date and ID, applies destination, exclusions and limit',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { ids, destinationId } = await fixtures({ tx });
-                const source = port({ tx });
-                const block = config({ params: { destinationId } });
-                expect(
-                    await source.fetchCandidates({ block, now, excludeIds: [], limit: 3 })
-                ).toEqual(ids);
-                await tx
-                    .update(accommodations)
-                    .set({ createdAt: new Date(now.getTime() + 1000) })
-                    .where(eq(accommodations.id, ids[2]!));
-                expect(
-                    await source.fetchCandidates({ block, now, excludeIds: [ids[0]!], limit: 1 })
-                ).toEqual([ids[2]]);
-                expect(
-                    await source.fetchCandidates({
-                        block: config({ params: { destinationId: crypto.randomUUID() } }),
-                        now,
-                        excludeIds: [],
-                        limit: 3
-                    })
-                ).toEqual([]);
-            });
-        }
-    );
+    it('newest orders by creation date and ID, applies destination, exclusions and limit', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ids, destinationId } = await fixtures({ tx });
+            const source = port({ tx });
+            const block = config({ params: { destinationId } });
+            expect(await source.fetchCandidates({ block, now, excludeIds: [], limit: 3 })).toEqual(
+                ids
+            );
+            await tx
+                .update(accommodations)
+                .set({ createdAt: new Date(now.getTime() + 1000) })
+                .where(eq(accommodations.id, ids[2]!));
+            expect(
+                await source.fetchCandidates({ block, now, excludeIds: [ids[0]!], limit: 1 })
+            ).toEqual([ids[2]]);
+            expect(
+                await source.fetchCandidates({
+                    block: config({ params: { destinationId: crypto.randomUUID() } }),
+                    now,
+                    excludeIds: [],
+                    limit: 3
+                })
+            ).toEqual([]);
+        });
+    });
 
-    run(
-        'most_viewed counts only accommodation views within the configured window (AC-F1-4)',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { ids, destinationId } = await fixtures({ tx });
-                for (const [index, total] of [10, 5, 20].entries()) {
-                    await tx.insert(entityViews).values(
-                        Array.from({ length: total }, (_, i) => ({
-                            entityType: 'ACCOMMODATION' as const,
-                            entityId: ids[index]!,
-                            visitorHash: `viewer-${index}-${i}`,
-                            viewedAt: new Date(now.getTime() - (index === 2 ? 40 : 7) * 86_400_000)
-                        }))
-                    );
-                }
+    it('most_viewed counts only accommodation views within the configured window (AC-F1-4)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ids, destinationId } = await fixtures({ tx });
+            for (const [index, total] of [10, 5, 20].entries()) {
                 await tx.insert(entityViews).values(
-                    Array.from({ length: 30 }, (_, i) => ({
-                        entityType: 'POST' as const,
-                        entityId: ids[2]!,
-                        visitorHash: `post-${i}`,
-                        viewedAt: now
-                    }))
-                );
-                const source = port({ tx });
-                const block = config({
-                    source: NewsletterDynamicSourceEnum.MOST_VIEWED,
-                    params: { destinationId, windowDays: 30 }
-                });
-                expect(
-                    await source.fetchCandidates({ block, now, excludeIds: [], limit: 2 })
-                ).toEqual(ids.slice(0, 2));
-                // C only has views outside the window: zero views never fill the block.
-                expect(
-                    await source.fetchCandidates({ block, now, excludeIds: [], limit: 3 })
-                ).toEqual(ids.slice(0, 2));
-                expect(
-                    await source.fetchCandidates({
-                        block: { ...block, params: { destinationId, windowDays: 1 } },
-                        now,
-                        excludeIds: [],
-                        limit: 3
-                    })
-                ).toEqual([]);
-            });
-        }
-    );
-
-    run(
-        'most_viewed includes the exact window boundary and breaks positive-count ties by ID',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { ids, destinationId } = await fixtures({ tx });
-                await tx.insert(entityViews).values(
-                    ids.map((entityId) => ({
+                    Array.from({ length: total }, (_, i) => ({
                         entityType: 'ACCOMMODATION' as const,
-                        entityId,
-                        visitorHash: entityId,
-                        viewedAt: new Date(now.getTime() - 30 * 86_400_000)
+                        entityId: ids[index]!,
+                        visitorHash: `viewer-${index}-${i}`,
+                        viewedAt: new Date(now.getTime() - (index === 2 ? 40 : 7) * 86_400_000)
                     }))
                 );
-                const source = port({ tx });
-                const block = config({
-                    source: NewsletterDynamicSourceEnum.MOST_VIEWED,
-                    params: { destinationId }
-                });
-                expect(
-                    await source.fetchCandidates({ block, now, excludeIds: [], limit: 3 })
-                ).toEqual(ids);
-                expect(
-                    await source.fetchCandidates({ block, now, excludeIds: [ids[0]!], limit: 1 })
-                ).toEqual([ids[1]]);
+            }
+            await tx.insert(entityViews).values(
+                Array.from({ length: 30 }, (_, i) => ({
+                    entityType: 'POST' as const,
+                    entityId: ids[2]!,
+                    visitorHash: `post-${i}`,
+                    viewedAt: now
+                }))
+            );
+            const source = port({ tx });
+            const block = config({
+                source: NewsletterDynamicSourceEnum.MOST_VIEWED,
+                params: { destinationId, windowDays: 30 }
             });
-        }
-    );
+            expect(await source.fetchCandidates({ block, now, excludeIds: [], limit: 2 })).toEqual(
+                ids.slice(0, 2)
+            );
+            // C only has views outside the window: zero views never fill the block.
+            expect(await source.fetchCandidates({ block, now, excludeIds: [], limit: 3 })).toEqual(
+                ids.slice(0, 2)
+            );
+            expect(
+                await source.fetchCandidates({
+                    block: { ...block, params: { destinationId, windowDays: 1 } },
+                    now,
+                    excludeIds: [],
+                    limit: 3
+                })
+            ).toEqual([]);
+        });
+    });
 
-    run('top_rated filters minReviews and orders by rating, reviews, ID (AC-F1-6)', async () => {
+    it('most_viewed includes the exact window boundary and breaks positive-count ties by ID', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ids, destinationId } = await fixtures({ tx });
+            await tx.insert(entityViews).values(
+                ids.map((entityId) => ({
+                    entityType: 'ACCOMMODATION' as const,
+                    entityId,
+                    visitorHash: entityId,
+                    viewedAt: new Date(now.getTime() - 30 * 86_400_000)
+                }))
+            );
+            const source = port({ tx });
+            const block = config({
+                source: NewsletterDynamicSourceEnum.MOST_VIEWED,
+                params: { destinationId }
+            });
+            expect(await source.fetchCandidates({ block, now, excludeIds: [], limit: 3 })).toEqual(
+                ids
+            );
+            expect(
+                await source.fetchCandidates({ block, now, excludeIds: [ids[0]!], limit: 1 })
+            ).toEqual([ids[1]]);
+        });
+    });
+
+    it('top_rated filters minReviews and orders by rating, reviews, ID (AC-F1-6)', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { ids, destinationId } = await fixtures({ tx });
             await tx
@@ -206,7 +191,7 @@ describe('newsletter dynamic sources against PostgreSQL', () => {
         });
     });
 
-    run('all sources and revalidation reject unpublished and deleted accommodations', async () => {
+    it('all sources and revalidation reject unpublished and deleted accommodations', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { ids, destinationId } = await fixtures({ tx });
             await tx
@@ -265,63 +250,60 @@ describe('newsletter dynamic sources against PostgreSQL', () => {
         });
     });
 
-    run(
-        'cards use localized text with Spanish fallback, featured media and the injected origin (AC-F1-14)',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { accommodationId: id } = await seedAccommodation(tx);
-                await tx
-                    .update(accommodations)
-                    .set({
-                        slug: 'hotel-test',
-                        name: 'Nombre español',
-                        summary: 'Resumen español',
-                        nameI18n: { es: '', en: '', pt: 'Nome' },
-                        summaryI18n: { es: '', en: 'English summary', pt: ' ' }
-                    })
-                    .where(eq(accommodations.id, id));
-                await tx.insert(accommodationMedia).values({
-                    accommodationId: id,
-                    url: 'https://images.example.test/cover.jpg',
-                    publicId: 'test-cover',
-                    isFeatured: true,
-                    sortOrder: 0
-                });
-                const source = port({ tx });
-                const cards = await source.loadCards({ ids: [id], locales: ['es', 'en', 'pt'] });
-                expect(cards.get(id)?.en).toEqual({
+    it('cards use localized text with Spanish fallback, featured media and the injected origin (AC-F1-14)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId: id } = await seedAccommodation(tx);
+            await tx
+                .update(accommodations)
+                .set({
+                    slug: 'hotel-test',
                     name: 'Nombre español',
-                    summary: 'English summary',
-                    imageUrl: 'https://images.example.test/cover.jpg',
-                    url: 'https://newsletter.example.test/en/alojamientos/hotel-test/'
-                });
-                expect(cards.get(id)?.pt).toMatchObject({
-                    name: 'Nome',
-                    summary: 'Resumen español'
-                });
-                expect(cards.get(id)?.es).toMatchObject({
-                    name: 'Nombre español',
-                    summary: 'Resumen español'
-                });
-                await tx
-                    .update(accommodationMedia)
-                    .set({ url: 'http://images.example.test/cover.jpg' })
-                    .where(eq(accommodationMedia.accommodationId, id));
-                expect(
-                    (await source.loadCards({ ids: [id], locales: ['en'] })).get(id)?.en?.imageUrl
-                ).toBeNull();
-                await tx
-                    .update(accommodationMedia)
-                    .set({ url: 'https://images.example.test/cover.jpg', deletedAt: now })
-                    .where(eq(accommodationMedia.accommodationId, id));
-                expect(
-                    (await source.loadCards({ ids: [id], locales: ['en'] })).get(id)?.en?.imageUrl
-                ).toBeNull();
+                    summary: 'Resumen español',
+                    nameI18n: { es: '', en: '', pt: 'Nome' },
+                    summaryI18n: { es: '', en: 'English summary', pt: ' ' }
+                })
+                .where(eq(accommodations.id, id));
+            await tx.insert(accommodationMedia).values({
+                accommodationId: id,
+                url: 'https://images.example.test/cover.jpg',
+                publicId: 'test-cover',
+                isFeatured: true,
+                sortOrder: 0
             });
-        }
-    );
+            const source = port({ tx });
+            const cards = await source.loadCards({ ids: [id], locales: ['es', 'en', 'pt'] });
+            expect(cards.get(id)?.en).toEqual({
+                name: 'Nombre español',
+                summary: 'English summary',
+                imageUrl: 'https://images.example.test/cover.jpg',
+                url: 'https://newsletter.example.test/en/alojamientos/hotel-test/'
+            });
+            expect(cards.get(id)?.pt).toMatchObject({
+                name: 'Nome',
+                summary: 'Resumen español'
+            });
+            expect(cards.get(id)?.es).toMatchObject({
+                name: 'Nombre español',
+                summary: 'Resumen español'
+            });
+            await tx
+                .update(accommodationMedia)
+                .set({ url: 'http://images.example.test/cover.jpg' })
+                .where(eq(accommodationMedia.accommodationId, id));
+            expect(
+                (await source.loadCards({ ids: [id], locales: ['en'] })).get(id)?.en?.imageUrl
+            ).toBeNull();
+            await tx
+                .update(accommodationMedia)
+                .set({ url: 'https://images.example.test/cover.jpg', deletedAt: now })
+                .where(eq(accommodationMedia.accommodationId, id));
+            expect(
+                (await source.loadCards({ ids: [id], locales: ['en'] })).get(id)?.en?.imageUrl
+            ).toBeNull();
+        });
+    });
 
-    run('empty requests return empty collections', async () => {
+    it('empty requests return empty collections', async () => {
         await withServiceTestTransaction(async (tx) => {
             const source = port({ tx });
             expect(

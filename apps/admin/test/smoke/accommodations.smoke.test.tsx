@@ -196,10 +196,7 @@ describe('Accommodations smoke tests', () => {
         );
     });
 
-    // The gallery page hangs in jsdom because the Cloudinary media-handler
-    // integration polls a remote endpoint that MSW does not stub. Skip until
-    // a proper MSW handler is wired up for the gallery route.
-    it.skip('renders accommodation gallery page without crashing', async () => {
+    it('renders accommodation gallery page without crashing', async () => {
         const Page = AccommodationGalleryRoute.options.component;
         if (!Page) throw new Error('Component not found in Route.options');
 

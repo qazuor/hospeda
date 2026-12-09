@@ -16,7 +16,7 @@ import {
 import { runPlanMigrationS37ForRow } from '../../../src/services/billing/plan-migration/plan-migration-s37.service.js';
 import { applyPlanMigrationUpcomingNotice } from '../../../src/services/billing/plan-migration/plan-migration-upcoming-notice.js';
 import { applyScheduledChangeInTx } from '../../../src/services/billing/subscription/apply-scheduled-change.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { cleanupPlanMigrationCases } from './support/plan-migration-fixtures.js';
 import {
     alignNextChargeWithApplication,
@@ -141,149 +141,146 @@ async function redemption(redemptionId: string) {
     return row;
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B12:10 AC:B12:9 el aumento anunciado, con la fecha de cada cliente — mutación y `S38`',
-    () => {
-        it('cláusula 6 · «la mutación se verifica releyendo y queda registrado a quién se aplicó»', async () => {
-            const journey = await createIncreaseJourney({
-                cycle: 'monthly',
-                nextChargeAt: MONTHLY_NEXT_CHARGE
-            });
-
-            await driveToAppliedCard(journey);
-
-            const reread = await journey.fake.readAuthorization({
-                authorizationId: journey.authorizationId
-            });
-            expect(reread.snapshot.amount).toEqual({
-                amountMinor: S37_INCREASE_TARGET_AMOUNT_MINOR,
-                currency: 'ARS'
-            });
-
-            const events = await decisions(journey.subscriptionId);
-            expect(events).toEqual([
-                {
-                    reason: 'S37',
-                    eventType: 'subscription.amount_mutation_decided',
-                    entityType: 'subscription',
-                    entityId: journey.subscriptionId,
-                    changes: [
-                        { field: 'plan_migration_subscription.id', new: journey.scope.id },
-                        {
-                            field: 'subscription.transaction_amount',
-                            new: 'migration_target_list_price'
-                        }
-                    ]
-                }
-            ]);
-            expect(await appliedScope(journey.scope.id)).toEqual({
-                status: 'APLICADA',
-                appliedAt: localDayInstant(shiftLocalDay(journey.applicationDate, -7))
-            });
+describe('TEST:B12:10 AC:B12:9 el aumento anunciado, con la fecha de cada cliente — mutación y `S38`', () => {
+    it('cláusula 6 · «la mutación se verifica releyendo y queda registrado a quién se aplicó»', async () => {
+        const journey = await createIncreaseJourney({
+            cycle: 'monthly',
+            nextChargeAt: MONTHLY_NEXT_CHARGE
         });
 
-        it('cláusula 7 · «sobre la misma autorización, sin re-autorizar»', async () => {
-            const journey = await createIncreaseJourney({
-                cycle: 'monthly',
-                nextChargeAt: MONTHLY_NEXT_CHARGE
-            });
-            const authorize = vi.spyOn(journey.fake, 'authorize');
-            const changeAmount = vi.spyOn(journey.fake, 'changeAmount');
-            const [linkBefore] = await db
-                .select({ providerId: providerLinks.providerId })
-                .from(providerLinks)
-                .where(eq(providerLinks.subscriptionId, journey.subscriptionId));
+        await driveToAppliedCard(journey);
 
-            await driveToAppliedCard(journey);
-
-            const [linkAfter] = await db
-                .select({ providerId: providerLinks.providerId })
-                .from(providerLinks)
-                .where(eq(providerLinks.subscriptionId, journey.subscriptionId));
-            expect(linkBefore?.providerId).toBe(journey.authorizationId);
-            expect(linkAfter?.providerId).toBe(journey.authorizationId);
-            expect(authorize).toHaveBeenCalledTimes(0);
-            const mutatingCalls = changeAmount.mock.calls.filter(
-                ([input]) => input.authorizationId === journey.authorizationId
-            );
-            expect(mutatingCalls).toHaveLength(1);
+        const reread = await journey.fake.readAuthorization({
+            authorizationId: journey.authorizationId
+        });
+        expect(reread.snapshot.amount).toEqual({
+            amountMinor: S37_INCREASE_TARGET_AMOUNT_MINOR,
+            currency: 'ARS'
         });
 
-        it('cláusula 8 · «por S38 en la fecha, que deja la fila en la versión nueva»', async () => {
-            const journey = await createIncreaseJourney({
-                cycle: 'annual',
-                nextChargeAt: ANNUAL_NEXT_CHARGE
-            });
+        const events = await decisions(journey.subscriptionId);
+        expect(events).toEqual([
+            {
+                reason: 'S37',
+                eventType: 'subscription.amount_mutation_decided',
+                entityType: 'subscription',
+                entityId: journey.subscriptionId,
+                changes: [
+                    { field: 'plan_migration_subscription.id', new: journey.scope.id },
+                    {
+                        field: 'subscription.transaction_amount',
+                        new: 'migration_target_list_price'
+                    }
+                ]
+            }
+        ]);
+        expect(await appliedScope(journey.scope.id)).toEqual({
+            status: 'APLICADA',
+            appliedAt: localDayInstant(shiftLocalDay(journey.applicationDate, -7))
+        });
+    });
 
-            await driveToAppliedCard(journey);
+    it('cláusula 7 · «sobre la misma autorización, sin re-autorizar»', async () => {
+        const journey = await createIncreaseJourney({
+            cycle: 'monthly',
+            nextChargeAt: MONTHLY_NEXT_CHARGE
+        });
+        const authorize = vi.spyOn(journey.fake, 'authorize');
+        const changeAmount = vi.spyOn(journey.fake, 'changeAmount');
+        const [linkBefore] = await db
+            .select({ providerId: providerLinks.providerId })
+            .from(providerLinks)
+            .where(eq(providerLinks.subscriptionId, journey.subscriptionId));
 
-            const applied = await db.transaction((tx) =>
-                applyScheduledChangeInTx({
-                    subscriptionId: journey.subscriptionId,
-                    now: localDayInstant(journey.applicationDate),
-                    tx
-                })
-            );
-            expect(applied).toMatchObject({
-                outcome: 'APPLIED',
-                motive: 'PRICE_INCREASE',
-                toPlanVersionId: journey.targetPlanVersionId,
-                toBillingOptionId: journey.targetOptionId
-            });
+        await driveToAppliedCard(journey);
 
-            const [row] = await db
-                .select({
-                    planVersionId: subscriptions.planVersionId,
-                    billingOptionId: subscriptions.billingOptionId
-                })
-                .from(subscriptions)
-                .where(eq(subscriptions.id, journey.subscriptionId));
-            expect(row).toEqual({
-                planVersionId: journey.targetPlanVersionId,
-                billingOptionId: journey.targetOptionId
-            });
+        const [linkAfter] = await db
+            .select({ providerId: providerLinks.providerId })
+            .from(providerLinks)
+            .where(eq(providerLinks.subscriptionId, journey.subscriptionId));
+        expect(linkBefore?.providerId).toBe(journey.authorizationId);
+        expect(linkAfter?.providerId).toBe(journey.authorizationId);
+        expect(authorize).toHaveBeenCalledTimes(0);
+        const mutatingCalls = changeAmount.mock.calls.filter(
+            ([input]) => input.authorizationId === journey.authorizationId
+        );
+        expect(mutatingCalls).toHaveLength(1);
+    });
+
+    it('cláusula 8 · «por S38 en la fecha, que deja la fila en la versión nueva»', async () => {
+        const journey = await createIncreaseJourney({
+            cycle: 'annual',
+            nextChargeAt: ANNUAL_NEXT_CHARGE
         });
 
-        it('cláusula 10 · «una fila sembrada con una promo viva conserva sus cobros_restantes, con el monto mutado igual al precio nuevo menos la promo»', async () => {
-            const journey = await createIncreaseJourney({
-                cycle: 'monthly',
-                nextChargeAt: MONTHLY_NEXT_CHARGE,
-                withPromo: true
-            });
-            if (!journey.promo) throw new Error('Journey promo missing');
-            const changeAmount = vi.spyOn(journey.fake, 'changeAmount');
-            const before = await redemption(journey.promo.id);
-            expect(before).toEqual({ remainingCharges: 2 });
+        await driveToAppliedCard(journey);
 
-            await driveToAppliedCard(journey);
-
-            const mutatedAmount = S37_INCREASE_TARGET_AMOUNT_MINOR - INCREASE_PROMO_VALUE_MINOR;
-            expect(
-                changeAmount.mock.calls
-                    .filter(([input]) => input.authorizationId === journey.authorizationId)
-                    .map(([input]) => input)
-            ).toEqual([
-                {
-                    authorizationId: journey.authorizationId,
-                    amount: { amountMinor: mutatedAmount, currency: 'ARS' }
-                }
-            ]);
-            expect(await redemption(journey.promo.id)).toEqual(before);
-
-            await db.transaction((tx) =>
-                applyScheduledChangeInTx({
-                    subscriptionId: journey.subscriptionId,
-                    now: localDayInstant(journey.applicationDate),
-                    tx
-                })
-            );
-
-            expect(await redemption(journey.promo.id)).toEqual(before);
-            const [row] = await db
-                .select({ planVersionId: subscriptions.planVersionId })
-                .from(subscriptions)
-                .where(eq(subscriptions.id, journey.subscriptionId));
-            expect(row?.planVersionId).toBe(journey.targetPlanVersionId);
+        const applied = await db.transaction((tx) =>
+            applyScheduledChangeInTx({
+                subscriptionId: journey.subscriptionId,
+                now: localDayInstant(journey.applicationDate),
+                tx
+            })
+        );
+        expect(applied).toMatchObject({
+            outcome: 'APPLIED',
+            motive: 'PRICE_INCREASE',
+            toPlanVersionId: journey.targetPlanVersionId,
+            toBillingOptionId: journey.targetOptionId
         });
-    }
-);
+
+        const [row] = await db
+            .select({
+                planVersionId: subscriptions.planVersionId,
+                billingOptionId: subscriptions.billingOptionId
+            })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, journey.subscriptionId));
+        expect(row).toEqual({
+            planVersionId: journey.targetPlanVersionId,
+            billingOptionId: journey.targetOptionId
+        });
+    });
+
+    it('cláusula 10 · «una fila sembrada con una promo viva conserva sus cobros_restantes, con el monto mutado igual al precio nuevo menos la promo»', async () => {
+        const journey = await createIncreaseJourney({
+            cycle: 'monthly',
+            nextChargeAt: MONTHLY_NEXT_CHARGE,
+            withPromo: true
+        });
+        if (!journey.promo) throw new Error('Journey promo missing');
+        const changeAmount = vi.spyOn(journey.fake, 'changeAmount');
+        const before = await redemption(journey.promo.id);
+        expect(before).toEqual({ remainingCharges: 2 });
+
+        await driveToAppliedCard(journey);
+
+        const mutatedAmount = S37_INCREASE_TARGET_AMOUNT_MINOR - INCREASE_PROMO_VALUE_MINOR;
+        expect(
+            changeAmount.mock.calls
+                .filter(([input]) => input.authorizationId === journey.authorizationId)
+                .map(([input]) => input)
+        ).toEqual([
+            {
+                authorizationId: journey.authorizationId,
+                amount: { amountMinor: mutatedAmount, currency: 'ARS' }
+            }
+        ]);
+        expect(await redemption(journey.promo.id)).toEqual(before);
+
+        await db.transaction((tx) =>
+            applyScheduledChangeInTx({
+                subscriptionId: journey.subscriptionId,
+                now: localDayInstant(journey.applicationDate),
+                tx
+            })
+        );
+
+        expect(await redemption(journey.promo.id)).toEqual(before);
+        const [row] = await db
+            .select({ planVersionId: subscriptions.planVersionId })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, journey.subscriptionId));
+        expect(row?.planVersionId).toBe(journey.targetPlanVersionId);
+    });
+});

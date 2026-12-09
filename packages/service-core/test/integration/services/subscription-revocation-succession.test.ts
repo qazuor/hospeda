@@ -3,7 +3,7 @@
 import { eq, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { revokeSubscription } from '../../../src/services/billing/subscription/revoke-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     retireRevocationRows,
     revocationFixture,
@@ -12,11 +12,10 @@ import {
     untouchedState
 } from './support/revocation-fixtures.js';
 
-const live = !isServiceTestDbAvailable();
 afterEach(retireRevocationRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(live)('TEST:B5:18 AC:B5:34 S36 calls S18', () => {
+describe('TEST:B5:18 AC:B5:34 S36 calls S18', () => {
     it.each([
         'ACTIVE',
         'GRACE_PERIOD',

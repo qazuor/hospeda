@@ -34,6 +34,14 @@ const item = (n: number): AttentionItem => ({
 });
 
 const summaryWith = (count: number): OwnerSummary => ({
+    range: {
+        from: '2026-11-01',
+        to: '2026-11-30',
+        days: 30,
+        label: 'previous_month',
+        timezone: 'America/Argentina/Buenos_Aires',
+        coversToday: false
+    },
     listings: { accommodation: zero, venue: zero, experience: zero },
     metrics: {},
     attention: Array.from({ length: count }, (_, n) => item(n)),
