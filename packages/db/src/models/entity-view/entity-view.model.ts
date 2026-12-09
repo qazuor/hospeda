@@ -76,6 +76,21 @@ export interface GetStatsForEntitiesInput {
 }
 
 /**
+ * Input to retrieve aggregated stats for a batch of entities over an explicit
+ * half-open instant range (HOS-2371).
+ */
+export interface GetStatsForEntitiesInRangeInput {
+    /** Shared entity type for all IDs in the batch. */
+    readonly entityType: TrackableEntityType;
+    /** Array of entity UUIDs to aggregate. Must not be empty. */
+    readonly entityIds: readonly string[];
+    /** First instant counted (INCLUSIVE): `viewed_at >= from`. */
+    readonly from: Date;
+    /** First instant NOT counted (EXCLUSIVE): `viewed_at < toExclusive`. */
+    readonly toExclusive: Date;
+}
+
+/**
  * Input to retrieve the top-N most-viewed entities for a given entity type
  * over a rolling window. (SPEC-197 §4.1 method A)
  */
@@ -449,6 +464,88 @@ export class EntityViewModel {
                 logError('entityViews', 'getStatsForEntities', logContext, err);
             } catch {}
             throw new DbError('entityViews', 'getStatsForEntities', logContext, err.message);
+        }
+    }
+
+    /**
+     * Returns aggregated view-count statistics for a batch of entities over an
+     * explicit half-open range `[from, toExclusive)` (HOS-2371).
+     *
+     * Same aggregation as {@link getStatsForEntities} (`unique` = distinct
+     * visitors, `total` = distinct `(visitor, 30-minute bucket)` pairs) computed
+     * in ONE statement over the whole range. It is deliberately not a sum of a
+     * daily series: a visitor who crosses midnight inside a 30-minute bucket
+     * would be counted once per day. Entities with no rows in the range are
+     * omitted (the service zero-fills them).
+     *
+     * @param input - entityType, entityIds and the `[from, toExclusive)` range.
+     * @param tx - Optional transaction client.
+     * @returns One `EntityViewStats` per entity with at least one view in the range.
+     * @throws {DbError} If the database operation fails.
+     */
+    async getStatsForEntitiesInRange(
+        input: GetStatsForEntitiesInRangeInput,
+        tx?: DrizzleClient
+    ): Promise<EntityViewStats[]> {
+        const { entityType, entityIds, from, toExclusive } = input;
+
+        if (entityIds.length === 0) {
+            return [];
+        }
+
+        const db = this.getClient(tx);
+        const logContext = {
+            entityType,
+            entityIdCount: entityIds.length,
+            from: from.toISOString(),
+            toExclusive: toExclusive.toISOString()
+        };
+
+        try {
+            const entityIdList = sql.join(
+                entityIds.map((id) => sql`${id}::uuid`),
+                sql`, `
+            );
+
+            const rows = await db.execute<RawStatsRow>(sql`
+                SELECT
+                    entity_id                                                    AS "entityId",
+                    COUNT(DISTINCT visitor_hash)::int                            AS "unique",
+                    COUNT(DISTINCT (
+                        visitor_hash,
+                        FLOOR(EXTRACT(EPOCH FROM viewed_at) / 1800)
+                    ))::int                                                      AS "total"
+                FROM entity_views
+                WHERE entity_type = ${entityType}::entity_type_enum
+                  AND entity_id IN (${entityIdList})
+                  AND viewed_at >= ${from}
+                  AND viewed_at < ${toExclusive}
+                GROUP BY entity_id
+            `);
+
+            const rawRows: RawStatsRow[] = Array.isArray(rows)
+                ? (rows as RawStatsRow[])
+                : ((rows as { rows?: RawStatsRow[] }).rows ?? []);
+
+            const stats: EntityViewStats[] = rawRows.map((row) => ({
+                entityId: row.entityId,
+                unique: Number(row.unique),
+                total: Number(row.total)
+            }));
+
+            try {
+                logQuery('entityViews', 'getStatsForEntitiesInRange', logContext, {
+                    rowCount: stats.length
+                });
+            } catch {}
+
+            return stats;
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            try {
+                logError('entityViews', 'getStatsForEntitiesInRange', logContext, err);
+            } catch {}
+            throw new DbError('entityViews', 'getStatsForEntitiesInRange', logContext, err.message);
         }
     }
 
