@@ -1,3 +1,10 @@
+> **Status (HOS-2804, T-3.1): this directory now holds only the shared setup of the integration suite.**
+> `setup/` is loaded by `vitest.config.integration.ts` and `vitest.config.e2e.ts` through `setupFiles`
+> (357+ integration files import it), and `helpers/` is imported by integration tests. The e2e test files
+> that used to live here were never run by CI; each was deleted or ported into `test/integration/`.
+> Everything below this banner describes that retired suite and is historical. A follow-up may rename
+> this directory to `test/integration/setup/`.
+
 # E2E Testing Infrastructure
 
 > **Canonical reference**: `.qtm/specs/SPEC-143-billing-testing-coverage/docs/e2e-infrastructure-design.md` (legacy `.qtm/` spec, removed in HOS-1352 U1; still present on `staging`) is the authoritative description of the e2e infra as of SPEC-143 (factories, fixtures, vitest configs, sealed test patterns, Workstream A vs B). The sections below predate that doc and describe scenarios that no longer exist; the **Isolation contract** and **CI wiring** sections immediately below are current — the rest is being phased out.
