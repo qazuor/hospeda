@@ -14,8 +14,15 @@ export const publicPartnerClaimSignUpRoute = createPublicRoute({
     requestBody: PartnerClaimSignUpRequestSchema,
     responseSchema: PartnerClaimSignUpResponseSchema,
     handler: async (
-        _ctx: Context,
+        ctx: Context,
         _params: Record<string, unknown>,
         body: Record<string, unknown>
-    ) => signUpAndClaimPartner(PartnerClaimSignUpRequestSchema.parse(body))
+    ) =>
+        signUpAndClaimPartner({
+            ...PartnerClaimSignUpRequestSchema.parse(body),
+            headers: ctx.req.raw.headers,
+            ip: resolveClientIp({ c: ctx }).trustedIp
+        })
 });
+
+import { resolveClientIp } from '../../../middlewares/rate-limit';

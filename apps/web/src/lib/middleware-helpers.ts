@@ -597,6 +597,7 @@ export interface ProfileStatus {
     readonly setPasswordPrompted: boolean;
     readonly hasOAuthAccount: boolean;
     readonly hasCredentialAccount: boolean;
+    readonly canChooseNewsletter?: boolean;
 }
 
 /**
@@ -1466,6 +1467,7 @@ export async function parseProfileStatus({
                 setPasswordPrompted?: boolean;
                 hasOAuthAccount?: boolean;
                 hasCredentialAccount?: boolean;
+                canChooseNewsletter?: boolean;
             };
         };
 
@@ -1477,7 +1479,8 @@ export async function parseProfileStatus({
             profileCompleted: data.data.profileCompleted ?? false,
             setPasswordPrompted: data.data.setPasswordPrompted ?? false,
             hasOAuthAccount: data.data.hasOAuthAccount ?? false,
-            hasCredentialAccount: data.data.hasCredentialAccount ?? false
+            hasCredentialAccount: data.data.hasCredentialAccount ?? false,
+            canChooseNewsletter: data.data.canChooseNewsletter === true
         };
     } catch {
         webLogger.warn('[middleware] Failed to fetch profile status from API');

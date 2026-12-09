@@ -1,0 +1,370 @@
+import { and, eq, exists, gt, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
+import { BaseModelImpl } from '../../base/base.model.ts';
+import { getDb } from '../../client.ts';
+import type {
+    InsertNewsletterSubscriber,
+    SelectNewsletterSubscriber
+} from '../../schemas/newsletter/newsletter_subscribers.dbschema.ts';
+import { newsletterSubscribers } from '../../schemas/newsletter/newsletter_subscribers.dbschema.ts';
+import { partners } from '../../schemas/partner/partner.dbschema.ts';
+import { users } from '../../schemas/user/user.dbschema.ts';
+import type { DrizzleClient } from '../../types.ts';
+
+const subscriber = newsletterSubscribers;
+
+function matchingHistory({
+    userId,
+    email
+}: {
+    readonly userId: string | typeof users.id;
+    readonly email: string | SQL;
+}) {
+    return or(eq(subscriber.userId, userId), sql`lower(trim(${subscriber.email})) = ${email}`);
+}
+
+const refusedOnboarding = sql<boolean>`(${users.newsletterProfileRefused} or coalesce(${users.newsletterSignupConsent}->'newsletterOptIn' = 'false'::jsonb, false))`;
+const historicalAccount = isNull(users.newsletterSignupConsent);
+const noOnboardingChoice = and(historicalAccount, eq(users.newsletterProfileRefused, false));
+const signupMailbox = sql`lower(trim(${users.email})) = ${users.newsletterSignupConsent}->>'email'`;
+const partnerOwner = sql`(${users.newsletterSignupConsent}->>'partnerId' is null or exists (${getPartnerClaim()}))`;
+
+function getPartnerClaim() {
+    return sql`select 1 from ${partners} where ${partners.id}::text = ${users.newsletterSignupConsent}->>'partnerId' and ${partners.ownerUserId} = ${users.id}`;
+}
+
+function lockEmail({ tx, email }: { tx: DrizzleClient; email: string }) {
+    return tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended('newsletter:' || ${email}, 0))`
+    );
+}
+
+function liveAccount({ userId, email }: { readonly userId: string; readonly email: string }) {
+    return and(
+        eq(users.id, userId),
+        sql`lower(trim(${users.email})) = ${email}`,
+        isNull(users.deletedAt)
+    );
+}
+
+/**
+ * Result of an atomic initial account consent write.
+ * `created`: inserted a row; `skipped_existing`: history exists or the insert lost a race.
+ * `skipped_ineligible`: the account failed the locked eligibility check; this does not imply history.
+ */
+export type InsertNewsletterAccountConsentResult =
+    | { readonly status: 'created'; readonly id: string }
+    | { readonly status: 'skipped_existing' | 'skipped_ineligible' };
+
+/** Persistence for account consent and bulk candidate reads. */
+export class NewsletterSubscriberModel extends BaseModelImpl<SelectNewsletterSubscriber> {
+    protected table = newsletterSubscribers;
+    readonly entityName = 'newsletterSubscriber';
+
+    protected getTableName(): string {
+        return 'newsletterSubscribers';
+    }
+
+    /** Whether a live account has neither saved onboarding consent nor subscriber history. */
+    async canChooseProfileNewsletter({ userId }: { readonly userId: string }): Promise<boolean> {
+        const db = getDb();
+        const [account] = await db
+            .select({ id: users.id })
+            .from(users)
+            .where(
+                and(
+                    eq(users.id, userId),
+                    isNull(users.deletedAt),
+                    noOnboardingChoice,
+                    sql`not exists (${db
+                        .select({ id: subscriber.id })
+                        .from(subscriber)
+                        .where(
+                            matchingHistory({
+                                userId: users.id,
+                                email: sql`lower(trim(${users.email}))`
+                            })
+                        )})`
+                )
+            );
+        return account !== undefined;
+    }
+
+    /** Insert only without history. Profile opt-in also requires no saved onboarding choice. */
+    async insertAccountConsent({
+        row,
+        explicitProfile = false
+    }: {
+        readonly row: InsertNewsletterSubscriber & { readonly userId: string };
+        readonly explicitProfile?: boolean;
+    }): Promise<InsertNewsletterAccountConsentResult> {
+        const email = row.email.trim().toLowerCase();
+        return getDb().transaction(
+            async (tx) => {
+                // Acquire the mailbox lock before the eligibility statement, so its READ
+                // COMMITTED snapshot sees guest rows from the preceding lock holder.
+                await lockEmail({ tx, email });
+                const [preflight] = await tx
+                    .select({
+                        hasHistory: exists(
+                            tx
+                                .select({ id: subscriber.id })
+                                .from(subscriber)
+                                .where(matchingHistory({ ...row, email }))
+                        )
+                    })
+                    .from(users)
+                    .where(
+                        and(
+                            liveAccount({ userId: row.userId, email }),
+                            row.source === 'migration' ? historicalAccount : undefined,
+                            row.status === 'active'
+                                ? and(
+                                      eq(users.emailVerified, true),
+                                      explicitProfile
+                                          ? noOnboardingChoice
+                                          : sql`not ${refusedOnboarding}`
+                                  )
+                                : undefined
+                        )
+                    )
+                    // Prevent email, verification, deletion and refusal changes until insert commits.
+                    .for('no key update');
+                if (!preflight) return { status: 'skipped_ineligible' };
+                if (preflight.hasHistory) return { status: 'skipped_existing' };
+
+                // Retain the live (user_id, channel) constraint as a backstop for other writers.
+                const [inserted] = await tx
+                    .insert(subscriber)
+                    .values({ ...row, email })
+                    .onConflictDoNothing({
+                        target: [subscriber.userId, subscriber.channel],
+                        where: isNull(subscriber.deletedAt)
+                    })
+                    .returning({ id: subscriber.id });
+                return inserted
+                    ? { status: 'created', id: inserted.id }
+                    : { status: 'skipped_existing' };
+            },
+            { isolationLevel: 'read committed' }
+        );
+    }
+
+    /** Read the footer-safe projection; linked status and row details stay private. */
+    async findFooterSubscription({
+        email,
+        channel,
+        tx = getDb()
+    }: {
+        readonly email: string;
+        readonly channel: string;
+        readonly tx?: DrizzleClient;
+    }) {
+        const [existing] = await tx
+            .select({
+                id: sql<
+                    string | null
+                >`case when ${subscriber.userId} is null then ${subscriber.id} end`,
+                locale: sql<
+                    string | null
+                >`case when ${subscriber.userId} is null then ${subscriber.locale} end`,
+                status: sql<string>`case when ${subscriber.userId} is not null then 'already_pending' else ${subscriber.status}::text end`
+            })
+            .from(subscriber)
+            .where(
+                and(
+                    sql`lower(trim(${subscriber.email})) = ${email.trim().toLowerCase()}`,
+                    eq(subscriber.channel, channel),
+                    isNull(subscriber.deletedAt)
+                )
+            )
+            .orderBy(sql`${subscriber.userId} is null`, subscriber.id)
+            .limit(1);
+        return existing;
+    }
+
+    /** Refresh only the same live, still-anonymous state observed by the footer. */
+    async refreshGuestSubscription({
+        id,
+        status,
+        now
+    }: {
+        readonly id: string;
+        readonly status: 'pending_verification' | 'unsubscribed';
+        readonly now: Date;
+    }) {
+        const [updated] = await getDb()
+            .update(subscriber)
+            .set({
+                ...(status === 'unsubscribed'
+                    ? { status: 'pending_verification', unsubscribedAt: null }
+                    : {}),
+                subscribedAt: now,
+                updatedAt: now
+            })
+            .where(
+                and(
+                    eq(subscriber.id, id),
+                    isNull(subscriber.userId),
+                    eq(subscriber.status, status),
+                    isNull(subscriber.deletedAt)
+                )
+            )
+            .returning({ id: subscriber.id, email: subscriber.email, locale: subscriber.locale });
+        return updated;
+    }
+
+    /** A token can only win against the same live, still-pending owner and channel. */
+    async activateVerification({
+        id,
+        userId,
+        channel,
+        now
+    }: {
+        readonly id: string;
+        readonly userId: string | null;
+        readonly channel: string;
+        readonly now: Date;
+    }) {
+        const [updated] = await getDb()
+            .update(subscriber)
+            .set({ status: 'active', verifiedAt: now, updatedAt: now })
+            .where(
+                and(
+                    eq(subscriber.id, id),
+                    userId === null ? isNull(subscriber.userId) : eq(subscriber.userId, userId),
+                    eq(subscriber.channel, channel),
+                    eq(subscriber.status, 'pending_verification'),
+                    isNull(subscriber.deletedAt)
+                )
+            )
+            .returning({
+                email: subscriber.email,
+                locale: subscriber.locale,
+                userId: subscriber.userId
+            });
+        return updated;
+    }
+
+    /** Serialize footer inserts with account consent and recheck live email/channel state. */
+    async insertGuestIfMissing({
+        row
+    }: {
+        readonly row: Omit<InsertNewsletterSubscriber, 'userId'>;
+    }) {
+        const email = row.email.trim().toLowerCase();
+        return getDb().transaction(
+            async (tx) => {
+                await lockEmail({ tx, email });
+                const existing = await this.findFooterSubscription({
+                    email,
+                    channel: row.channel ?? 'email',
+                    tx
+                });
+                if (existing) return { id: null, status: existing.status };
+                const [inserted] = await tx
+                    .insert(subscriber)
+                    .values({ ...row, email, userId: null })
+                    .returning({ id: subscriber.id });
+                if (!inserted) throw new Error('Guest subscriber insert returned no row');
+                return { id: inserted.id, status: 'pending_verification' as const };
+            },
+            { isolationLevel: 'read committed' }
+        );
+    }
+
+    /** Keyset page over verified, live accounts, classifying any newsletter history. */
+    async listBulkAccounts({ after, limit }: { readonly after?: string; readonly limit: number }) {
+        const db = getDb();
+        return db
+            .select({
+                userId: users.id,
+                email: users.email,
+                locale: sql<
+                    string | null
+                >`coalesce(${users.settings}->>'languageWeb', ${users.settings}->>'language')`,
+                hasHistory: exists(
+                    db
+                        .select({ id: subscriber.id })
+                        .from(subscriber)
+                        .where(
+                            matchingHistory({
+                                userId: users.id,
+                                email: sql`lower(trim(${users.email}))`
+                            })
+                        )
+                ),
+                refusedAtSignup: users.newsletterProfileRefused
+            })
+            .from(users)
+            .where(
+                and(
+                    eq(users.emailVerified, true),
+                    isNull(users.deletedAt),
+                    historicalAccount,
+                    after ? gt(users.id, after) : undefined
+                )
+            )
+            .orderBy(users.id)
+            .limit(limit);
+    }
+
+    /** Find durable signup work ready for consent reconciliation, without scanning settled rows. */
+    async listPendingSignupConsent({
+        after,
+        limit
+    }: {
+        readonly after?: string;
+        readonly limit: number;
+    }) {
+        return getDb()
+            .select({
+                id: users.id,
+                email: users.email,
+                emailVerified: users.emailVerified,
+                newsletterSignupConsent: users.newsletterSignupConsent
+            })
+            .from(users)
+            .where(
+                and(
+                    isNull(users.deletedAt),
+                    isNotNull(users.newsletterSignupConsent),
+                    sql`${users.newsletterSignupConsent}->>'reconciled' is null`,
+                    signupMailbox,
+                    partnerOwner,
+                    or(
+                        and(
+                            eq(users.emailVerified, true),
+                            eq(users.newsletterProfileRefused, false),
+                            sql`${users.newsletterSignupConsent}->'newsletterOptIn' = 'true'::jsonb`
+                        ),
+                        sql`${users.newsletterSignupConsent}->'newsletterOptIn' = 'false'::jsonb`
+                    ),
+                    after ? gt(users.id, after) : undefined
+                )
+            )
+            .orderBy(users.id)
+            .limit(limit);
+    }
+
+    /** Acknowledge successful or deliberately skipped signup work while preserving its audit snapshot. */
+    async markSignupConsentReconciled({
+        userId,
+        email
+    }: {
+        readonly userId: string;
+        readonly email: string;
+    }) {
+        await getDb()
+            .update(users)
+            .set({
+                newsletterSignupConsent: sql`${users.newsletterSignupConsent} || '{"reconciled":true}'::jsonb`
+            })
+            .where(
+                and(
+                    liveAccount({ userId, email: email.trim().toLowerCase() }),
+                    signupMailbox,
+                    sql`${users.newsletterSignupConsent}->>'reconciled' is null`
+                )
+            );
+    }
+}

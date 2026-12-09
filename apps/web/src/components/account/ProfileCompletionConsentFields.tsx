@@ -21,6 +21,8 @@ import { Checkbox, TextLink } from './ui';
 export interface ProfileCompletionConsentFieldsProps {
     /** Active locale — used for the terms link URL. */
     readonly locale: SupportedLocale;
+    /** Whether there is no recorded newsletter choice. */
+    readonly canChooseNewsletter: boolean;
     /** Whether newsletter opt-in is checked. */
     readonly newsletter: boolean;
     /** Whether terms checkbox is checked. */
@@ -46,6 +48,7 @@ export interface ProfileCompletionConsentFieldsProps {
  */
 export function ProfileCompletionConsentFields({
     locale,
+    canChooseNewsletter,
     newsletter,
     acceptedTerms,
     errors,
@@ -57,15 +60,17 @@ export function ProfileCompletionConsentFields({
     return (
         <div className={styles.consent}>
             {/* ── Newsletter opt-in ─────────────────────────────────── */}
-            <Checkbox
-                checked={newsletter}
-                onChange={(e) => onNewsletterChange(e.target.checked)}
-                disabled={submitting}
-                label={t(
-                    'account.profileCompletion.fields.newsletter',
-                    'Quiero recibir novedades y promociones por email'
-                )}
-            />
+            {canChooseNewsletter && (
+                <Checkbox
+                    checked={newsletter}
+                    onChange={(e) => onNewsletterChange(e.target.checked)}
+                    disabled={submitting}
+                    label={t(
+                        'account.profileCompletion.fields.newsletter',
+                        'Quiero recibir novedades y promociones por email'
+                    )}
+                />
+            )}
 
             {/* ── Terms acceptance ──────────────────────────────────── */}
             <div>

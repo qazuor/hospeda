@@ -15,6 +15,14 @@ import { apiLogger } from '../../../utils/logger';
 let cachedNewsletterService: NewsletterSubscriberService | null = null;
 let cachedUserService: UserService | null = null;
 
+/** Consent-only operations do not sign tokens or depend on a mailer. */
+export function getNewsletterConsentWriter(): Pick<
+    NewsletterSubscriberService,
+    'ensureDefaultSubscription' | 'recordRefusal'
+> {
+    return new NewsletterSubscriberService({ logger: apiLogger }, { hmacSecret: '' });
+}
+
 /**
  * Returns a process-wide {@link UserService} instance. First call constructs
  * it, subsequent calls reuse the cached one.

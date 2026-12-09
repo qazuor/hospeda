@@ -10,5 +10,6 @@ export enum NewsletterSourceEnum {
     /** Subscribed (or re-subscribed) from /mi-cuenta/preferencias/newsletter/. */
     ACCOUNT_PREFERENCES = 'account_preferences',
     /** Seeded by the SPEC-101 one-time SQL migration of legacy opt-ins. */
-    MIGRATION = 'migration'
+    MIGRATION = 'migration',
+    SIGNUP_DEFAULT = 'signup_default'
 }

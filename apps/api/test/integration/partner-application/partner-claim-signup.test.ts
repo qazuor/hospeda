@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { getDb, sql } from '@repo/db';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
+import * as partnerClaim from '../../../src/services/partner-application/partner-link-claim.service';
 import { claimPartnerByLink } from '../../../src/services/partner-application/partner-link-claim.service';
 import { issuePartnerClaimSecret } from '../../../src/utils/partner-application/partner-claim-secret';
 import { testDb } from '../../e2e/setup/test-database';
 import { createOwner } from '../listing-publication/publication-routes.helpers';
 
 const app = initApp();
+const claimPartnerByLinkOriginal = claimPartnerByLink;
 
 describe('public Partner claim signup', () => {
     const users: string[] = [];
@@ -28,6 +30,56 @@ describe('public Partner claim signup', () => {
                 sql`DELETE FROM email_outbox WHERE lower(recipient_email) = lower(${email})`
             );
         await testDb.teardown();
+    });
+
+    it('preserves anonymous suppression history when the second claim transaction fails', async () => {
+        const creator = await createOwner();
+        users.push(creator.id);
+        const email = `claim-rollback-${randomUUID()}@example.test`;
+        const guestId = randomUUID();
+        const inserted = await getDb().execute(sql`
+            INSERT INTO partners (slug, name, type, lifecycle_state, created_by_id, updated_by_id)
+            VALUES (${`claim-rollback-${randomUUID()}`}, 'Claim rollback', 'business', 'ACTIVE', ${creator.id}::uuid, ${creator.id}::uuid)
+            RETURNING id`);
+        const partnerId = String(inserted.rows[0]?.id);
+        partners.push(partnerId);
+        const issued = await issuePartnerClaimSecret({ partnerId, email });
+        await getDb().execute(
+            sql`INSERT INTO newsletter_subscribers (id, email, status, unsubscribed_at) VALUES (${guestId}, ${email}, 'unsubscribed', now())`
+        );
+        const claim = vi
+            .spyOn(partnerClaim, 'claimPartnerByLink')
+            .mockImplementationOnce(async (input) => {
+                // Invalidate the original link after account creation but before the real claim.
+                await issuePartnerClaimSecret({ partnerId, email });
+                return claimPartnerByLinkOriginal(input);
+            });
+        try {
+            const response = await app.request('/api/v1/public/partner-claims/signup', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+                body: JSON.stringify({
+                    partnerId,
+                    secret: issued?.secret,
+                    password: 'StrongPass123!'
+                })
+            });
+            expect(claim).toHaveBeenCalledOnce();
+            expect(response.status, await response.text()).toBe(404);
+            expect(
+                (await getDb().execute(sql`SELECT id FROM users WHERE email = ${email}`)).rows
+            ).toEqual([]);
+            expect(
+                (
+                    await getDb().execute(
+                        sql`SELECT user_id, status FROM newsletter_subscribers WHERE id = ${guestId}`
+                    )
+                ).rows
+            ).toEqual([{ user_id: null, status: 'unsubscribed' }]);
+        } finally {
+            claim.mockRestore();
+            await getDb().execute(sql`DELETE FROM newsletter_subscribers WHERE id = ${guestId}`);
+        }
     });
 
     it('looks up a claim mailbox only with a valid token and signs up a verified owner without verification mail', async () => {

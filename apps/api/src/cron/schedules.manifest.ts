@@ -456,6 +456,13 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Close newsletter campaigns whose deliveries have all resolved (status sending → sent).'
     },
     {
+        name: 'newsletter-signup-reconciliation',
+        displayName: 'Conciliación de suscripciones de registro',
+        category: 'notifications',
+        schedule: '*/5 * * * *',
+        description: 'Reconcile outstanding newsletter consent captured during signup.'
+    },
+    {
         name: 'notification-log-purge',
         displayName: 'Purga de logs de notificaciones',
         category: 'notifications',

@@ -14,6 +14,7 @@
  */
 
 import { getAuth } from '../../lib/auth';
+import { withSignupNewsletterIp } from '../../lib/auth-newsletter';
 import { Sentry } from '../../lib/sentry';
 import {
     checkLockout,
@@ -389,7 +390,7 @@ app.post('/sign-up/email', async (c) => {
 
     // 3. Forward ORIGINAL request to Better Auth
     const auth = getAuth();
-    const response = await auth.handler(c.req.raw);
+    const response = await withSignupNewsletterIp({ c, dispatch: () => auth.handler(c.req.raw) });
 
     // 4. Record every request as an attempt (skip Better Auth's own 429 responses
     //    to avoid double-counting when Better Auth's built-in rate limiter fires).
@@ -699,7 +700,7 @@ export function maybeObserveOAuthFailure({
  */
 app.on(['GET', 'POST'], '/*', async (c) => {
     const auth = getAuth();
-    const response = await auth.handler(c.req.raw);
+    const response = await withSignupNewsletterIp({ c, dispatch: () => auth.handler(c.req.raw) });
     return maybeObserveOAuthFailure({
         requestUrl: new URL(c.req.url),
         userAgent: c.req.header('user-agent'),

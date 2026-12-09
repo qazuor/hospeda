@@ -3,6 +3,11 @@ import { eq, getDb, partnerApplicationModel, users } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
 import { getAuth } from '../../lib/auth';
+import {
+    captureSignupNewsletter,
+    syncSignupNewsletter,
+    withPartnerSignupConsent
+} from '../../lib/auth-newsletter';
 import { apiLogger } from '../../utils/logger';
 import {
     PARTNER_ALREADY_CLAIMED,
@@ -67,6 +72,10 @@ export async function signUpAndClaimPartner(input: {
     readonly partnerId: string;
     readonly secret: string;
     readonly password: string;
+    readonly newsletterOptIn?: boolean;
+    readonly newsletterLocale?: string;
+    readonly headers?: Headers;
+    readonly ip?: string;
 }): Promise<{ readonly claimed: true; readonly partnerId: string; readonly email: string }> {
     const { email } = await getDb().transaction(async (rawTx) => {
         const tx = rawTx as DrizzleClient;
@@ -83,15 +92,31 @@ export async function signUpAndClaimPartner(input: {
         return { email: claimEmail };
     });
 
+    // Store the choice as part of account creation, before the verified account
+    // can enter the bulk cohort. Apply subscriber consent only after the claim succeeds.
+    const newsletterSignupConsent = {
+        ...captureSignupNewsletter({
+            choice: input.newsletterOptIn,
+            locale: input.newsletterLocale,
+            headers: input.headers,
+            ip: input.ip
+        }),
+        email: email.trim().toLowerCase(),
+        partnerId: input.partnerId
+    };
     let newUserId: string;
     try {
-        const created = await getAuth().api.createUser({
-            body: {
-                email,
-                password: input.password,
-                name: '',
-                data: { emailVerified: true }
-            }
+        const created = await withPartnerSignupConsent({
+            consent: newsletterSignupConsent,
+            create: () =>
+                getAuth().api.createUser({
+                    body: {
+                        email,
+                        password: input.password,
+                        name: '',
+                        data: { emailVerified: true }
+                    }
+                })
         });
         newUserId = created.user.id;
     } catch (error) {
@@ -127,5 +152,13 @@ export async function signUpAndClaimPartner(input: {
         throw error;
     }
 
+    await syncSignupNewsletter({
+        user: {
+            id: newUserId,
+            email,
+            emailVerified: true,
+            newsletterSignupConsent
+        }
+    });
     return { claimed: true, partnerId: input.partnerId, email };
 }
