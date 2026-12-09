@@ -11,7 +11,7 @@ import type { PaymentProvider } from '@repo/payments';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service';
 import { settleChargedPeriod } from '../../../src/services/billing/reconciliation/sweep/grace-expiry-check';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { addonFactSpy, addonFactSubjectOf } from './support/addon-fact-subject';
 import { retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import { retireWithdrawalFixtures, withdrawalFixture } from './support/addon-withdrawal-fixtures';
@@ -88,7 +88,7 @@ async function pendingCharge(s: Fixture) {
     return { chargeId, subject, price: product.price };
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: pending then rejected', () => {
+describe('HOS-1883 add-on facts: pending then rejected', () => {
     it('pending then rejected with a retry window emits one addon_charge_declined; a redelivery and a cron pass emit nothing more', async () => {
         // Arrange
         const s = await withdrawalFixture();

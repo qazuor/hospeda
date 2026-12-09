@@ -8,11 +8,10 @@
 import { addonInstances, eq, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addon.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { purchaseFixture, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import { pendingOccupant, statusOf } from './support/addon-purchase-occupied-fixtures';
 
-const skip = !isServiceTestDbAvailable();
 afterEach(async () => {
     vi.restoreAllMocks();
     await retirePurchaseFixtures();
@@ -57,39 +56,36 @@ const unusable: readonly {
 
 describe('HOS-2680 the payer email of a purchase recreated after a release', () => {
     for (const { name, make } of unusable) {
-        it.skipIf(skip)(
-            `keeps the occupant's declared payer email when ${name} and the request declares none`,
-            async () => {
-                // Arrange
-                const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
-                const occupant = await pendingOccupant(f);
-                const declared = await declaredPayerEmailOf(occupant.instance.id);
-                expect(declared).toBe('payer@example.test');
-                await make(f, occupant);
-                const authorize = vi.spyOn(f.fake, 'authorize');
-                const { payerEmail: _omitted, ...retry } = f.input();
+        it(`keeps the occupant's declared payer email when ${name} and the request declares none`, async () => {
+            // Arrange
+            const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
+            const occupant = await pendingOccupant(f);
+            const declared = await declaredPayerEmailOf(occupant.instance.id);
+            expect(declared).toBe('payer@example.test');
+            await make(f, occupant);
+            const authorize = vi.spyOn(f.fake, 'authorize');
+            const { payerEmail: _omitted, ...retry } = f.input();
 
-                // Act
-                const result = await purchaseAddon(retry, f.ports);
+            // Act
+            const result = await purchaseAddon(retry, f.ports);
 
-                // Assert
-                expect(result).toMatchObject({
-                    outcome: 'CREATED',
-                    checkoutUrl: expect.any(String)
-                });
-                if (result.outcome !== 'CREATED') throw new Error('Expected a new purchase');
-                expect(await statusOf(occupant)).toEqual({
-                    instance: 'ABANDONED',
-                    complement: 'ABANDONED'
-                });
-                expect(await declaredPayerEmailOf(result.instanceId)).toBe(declared);
-                expect(authorize).toHaveBeenCalledTimes(1);
-                expect(authorize.mock.calls[0]?.[0]).toMatchObject({ payerEmail: declared });
-            }
-        );
+            // Assert
+            expect(result).toMatchObject({
+                outcome: 'CREATED',
+                checkoutUrl: expect.any(String)
+            });
+            if (result.outcome !== 'CREATED') throw new Error('Expected a new purchase');
+            expect(await statusOf(occupant)).toEqual({
+                instance: 'ABANDONED',
+                complement: 'ABANDONED'
+            });
+            expect(await declaredPayerEmailOf(result.instanceId)).toBe(declared);
+            expect(authorize).toHaveBeenCalledTimes(1);
+            expect(authorize.mock.calls[0]?.[0]).toMatchObject({ payerEmail: declared });
+        });
     }
 
-    it.skipIf(skip)('an email the request declares wins over the occupant one', async () => {
+    it('an email the request declares wins over the occupant one', async () => {
         // Arrange
         const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
         const occupant = await pendingOccupant(f);

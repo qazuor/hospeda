@@ -13,7 +13,7 @@ import {
 } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { revokeSubscription } from '../../../src/services/billing/subscription/revoke-subscription.service';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool } from './helpers';
 import { seedVerticalAddon } from './support/addon-orphan-fixtures';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice';
 import {
@@ -54,7 +54,7 @@ afterEach(async () => {
     await retireRevocationRows();
 });
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B5:12 A5 provider half from S36', () => {
+describe('TEST:B5:12 A5 provider half from S36', () => {
     it('TEST:B5:12 (f) sends addon notice before one provider call; pending notice defers it', async () => {
         const f = await revocationFixture();
         const addon = await seedVerticalAddon(getDb(), {

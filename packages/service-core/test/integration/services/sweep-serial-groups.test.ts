@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { isServiceTestDbAvailable } from './helpers.js';
 import { planSerialLocks } from './sweep-serial-groups.js';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -124,41 +123,36 @@ describe('sweep serial lock planning', () => {
                 `${file} is a victim via ${module}`
             ).toBe(true);
     });
-    it.skipIf(!isServiceTestDbAvailable())(
-        'enforces shared/exclusive advisory lock compatibility',
-        async () => {
-            const first = new Client({ connectionString: process.env.HOSPEDA_TEST_DATABASE_URL });
-            const second = new Client({ connectionString: process.env.HOSPEDA_TEST_DATABASE_URL });
-            const key = 1_777_233;
-            let firstShared = false;
-            let secondShared = false;
-            try {
-                await Promise.all([first.connect(), second.connect()]);
-                firstShared = (
-                    await first.query('SELECT pg_try_advisory_lock_shared($1) AS ok', [key])
-                ).rows[0].ok;
-                secondShared = (
-                    await second.query('SELECT pg_try_advisory_lock_shared($1) AS ok', [key])
-                ).rows[0].ok;
-                expect(firstShared).toBe(true);
-                expect(secondShared).toBe(true);
-                expect(
-                    (await second.query('SELECT pg_try_advisory_lock($1) AS ok', [key])).rows[0].ok
-                ).toBe(false);
-                await first.query('SELECT pg_advisory_unlock_shared($1)', [key]);
-                firstShared = false;
-                await second.query('SELECT pg_advisory_unlock_shared($1)', [key]);
-                secondShared = false;
-                const exclusive = (
-                    await second.query('SELECT pg_try_advisory_lock($1) AS ok', [key])
-                ).rows[0].ok;
-                expect(exclusive).toBe(true);
-                if (exclusive) await second.query('SELECT pg_advisory_unlock($1)', [key]);
-            } finally {
-                if (firstShared) await first.query('SELECT pg_advisory_unlock_shared($1)', [key]);
-                if (secondShared) await second.query('SELECT pg_advisory_unlock_shared($1)', [key]);
-                await Promise.all([first.end(), second.end()]);
-            }
+    it('enforces shared/exclusive advisory lock compatibility', async () => {
+        const first = new Client({ connectionString: process.env.HOSPEDA_TEST_DATABASE_URL });
+        const second = new Client({ connectionString: process.env.HOSPEDA_TEST_DATABASE_URL });
+        const key = 1_777_233;
+        let firstShared = false;
+        let secondShared = false;
+        try {
+            await Promise.all([first.connect(), second.connect()]);
+            firstShared = (await first.query('SELECT pg_try_advisory_lock_shared($1) AS ok', [key]))
+                .rows[0].ok;
+            secondShared = (
+                await second.query('SELECT pg_try_advisory_lock_shared($1) AS ok', [key])
+            ).rows[0].ok;
+            expect(firstShared).toBe(true);
+            expect(secondShared).toBe(true);
+            expect(
+                (await second.query('SELECT pg_try_advisory_lock($1) AS ok', [key])).rows[0].ok
+            ).toBe(false);
+            await first.query('SELECT pg_advisory_unlock_shared($1)', [key]);
+            firstShared = false;
+            await second.query('SELECT pg_advisory_unlock_shared($1)', [key]);
+            secondShared = false;
+            const exclusive = (await second.query('SELECT pg_try_advisory_lock($1) AS ok', [key]))
+                .rows[0].ok;
+            expect(exclusive).toBe(true);
+            if (exclusive) await second.query('SELECT pg_advisory_unlock($1)', [key]);
+        } finally {
+            if (firstShared) await first.query('SELECT pg_advisory_unlock_shared($1)', [key]);
+            if (secondShared) await second.query('SELECT pg_advisory_unlock_shared($1)', [key]);
+            await Promise.all([first.end(), second.end()]);
         }
-    );
+    });
 });

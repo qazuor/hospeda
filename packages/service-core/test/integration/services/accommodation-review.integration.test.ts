@@ -12,56 +12,48 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedAccommodationReview,
     withServiceTestTransaction
 } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
 
 describe('SPEC-080 — AccommodationReviewService.getById relation loading', () => {
     let service: AccommodationReviewService;
 
     beforeAll(() => {
-        if (!dbAvailable) return;
         getServiceTestDb();
         service = new AccommodationReviewService({ logger: createLoggerMock() });
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
-    it.skipIf(!dbAvailable)(
-        'returns populated `user` and `accommodation` objects (not FK strings)',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedAccommodationReview(tx);
-                const actor = createSuperAdminActor();
-                const ctx: ServiceContext = { tx };
+    it('returns populated `user` and `accommodation` objects (not FK strings)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedAccommodationReview(tx);
+            const actor = createSuperAdminActor();
+            const ctx: ServiceContext = { tx };
 
-                const result = await service.getById(actor, seeded.reviewId, ctx);
+            const result = await service.getById(actor, seeded.reviewId, ctx);
 
-                expect(result.error).toBeUndefined();
-                expect(result.data).toBeDefined();
-                if (!result.data) throw new Error('expected populated result.data');
+            expect(result.error).toBeUndefined();
+            expect(result.data).toBeDefined();
+            if (!result.data) throw new Error('expected populated result.data');
 
-                expect(result.data.id).toBe(seeded.reviewId);
-                expect(result.data.userId).toBe(seeded.userId);
-                expect(result.data.accommodationId).toBe(seeded.accommodationId);
+            expect(result.data.id).toBe(seeded.reviewId);
+            expect(result.data.userId).toBe(seeded.userId);
+            expect(result.data.accommodationId).toBe(seeded.accommodationId);
 
-                const data = result.data as unknown as {
-                    user?: { id?: string } | null;
-                    accommodation?: { id?: string } | null;
-                };
-                expect(data.user?.id).toBe(seeded.userId);
-                expect(data.accommodation?.id).toBe(seeded.accommodationId);
-            });
-        }
-    );
+            const data = result.data as unknown as {
+                user?: { id?: string } | null;
+                accommodation?: { id?: string } | null;
+            };
+            expect(data.user?.id).toBe(seeded.userId);
+            expect(data.accommodation?.id).toBe(seeded.accommodationId);
+        });
+    });
 
-    it.skipIf(!dbAvailable)('throws NOT_FOUND when the review does not exist', async () => {
+    it('throws NOT_FOUND when the review does not exist', async () => {
         await withServiceTestTransaction(async (tx) => {
             const actor = createSuperAdminActor();
             const ctx: ServiceContext = { tx };

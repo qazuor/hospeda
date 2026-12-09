@@ -74,14 +74,11 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedAccommodation,
     seedExperience,
     seedVenue,
     withServiceTestTransaction
 } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
 
 type Vertical = 'accommodation' | 'venue' | 'experience';
 
@@ -524,7 +521,6 @@ describe('HOS-1642 V9a — owner FAQ/media writes land in domain_event (integrat
     }[] = [];
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         // Best-effort cleanup of the route-behavior test's committed rows:
         // media/FAQ rows cascade with the listing. `domain_event` is
         // append-only (its trigger rejects deletes), so those event rows stay —
@@ -541,196 +537,178 @@ describe('HOS-1642 V9a — owner FAQ/media writes land in domain_event (integrat
     });
 
     // TEST:V9a:6 — AC:V9a:6 (FAQ) + AC:V9a:6 (photos/media), one test per vertical.
-    it.skipIf(!dbAvailable)(
-        'TEST:V9a:6 — accommodation: each FAQ and media add/update/reorder/remove writes exactly one name-only event',
-        () => runVerticalCycle('accommodation')
-    );
+    it('TEST:V9a:6 — accommodation: each FAQ and media add/update/reorder/remove writes exactly one name-only event', () =>
+        runVerticalCycle('accommodation'));
 
-    it.skipIf(!dbAvailable)(
-        'TEST:V9a:6 — venue: each FAQ and media add/update/reorder/remove writes exactly one name-only event',
-        () => runVerticalCycle('venue')
-    );
+    it('TEST:V9a:6 — venue: each FAQ and media add/update/reorder/remove writes exactly one name-only event', () =>
+        runVerticalCycle('venue'));
 
-    it.skipIf(!dbAvailable)(
-        'TEST:V9a:6 — experience: each FAQ and media add/update/reorder/remove writes exactly one name-only event',
-        () => runVerticalCycle('experience')
-    );
+    it('TEST:V9a:6 — experience: each FAQ and media add/update/reorder/remove writes exactly one name-only event', () =>
+        runVerticalCycle('experience'));
 
     // TEST:V9a:6 — the owner gate: a non-owner edit records nothing.
-    it.skipIf(!dbAvailable)(
-        'TEST:V9a:6 — accommodation: a non-owner adding a FAQ writes no event',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { accommodationId } = await seedAccommodation(tx);
-                // A second seed gives the non-owner a real user row (same pattern
-                // as the HOS-1499 admin test).
-                const { userId: adminId } = await seedAccommodation(tx);
-                const admin: Actor = {
-                    id: adminId,
-                    roles: [RoleEnum.ADMIN],
-                    permissions: [PermissionEnum.ACCOMMODATION_UPDATE_ANY]
-                };
+    it('TEST:V9a:6 — accommodation: a non-owner adding a FAQ writes no event', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            // A second seed gives the non-owner a real user row (same pattern
+            // as the HOS-1499 admin test).
+            const { userId: adminId } = await seedAccommodation(tx);
+            const admin: Actor = {
+                id: adminId,
+                roles: [RoleEnum.ADMIN],
+                permissions: [PermissionEnum.ACCOMMODATION_UPDATE_ANY]
+            };
 
-                const result = await new AccommodationService({
-                    logger: createLoggerMock()
-                }).addFaq(
-                    admin,
-                    {
-                        accommodationId,
-                        faq: { question: FAQ_ADDED_QUESTION, answer: FAQ_ADDED_ANSWER }
-                    },
-                    { tx }
-                );
-                expect(result.error).toBeUndefined();
+            const result = await new AccommodationService({
+                logger: createLoggerMock()
+            }).addFaq(
+                admin,
+                {
+                    accommodationId,
+                    faq: { question: FAQ_ADDED_QUESTION, answer: FAQ_ADDED_ANSWER }
+                },
+                { tx }
+            );
+            expect(result.error).toBeUndefined();
 
-                const events = await domainEventModel.findByEntity({
-                    entityType: 'accommodation',
-                    entityId: accommodationId,
-                    tx
-                });
-                expect(events).toHaveLength(0);
+            const events = await domainEventModel.findByEntity({
+                entityType: 'accommodation',
+                entityId: accommodationId,
+                tx
             });
-        }
-    );
+            expect(events).toHaveLength(0);
+        });
+    });
 
     // TEST:V9a:6 (atomicity, FAQ) — the event dies with a rolled-back write.
-    it.skipIf(!dbAvailable)(
-        'TEST:V9a:6 — accommodation FAQ add inside a rolled-back savepoint leaves no event',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { userId, accommodationId } = await seedAccommodation(tx);
+    it('TEST:V9a:6 — accommodation FAQ add inside a rolled-back savepoint leaves no event', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId, accommodationId } = await seedAccommodation(tx);
 
-                let failed = false;
-                try {
-                    await tx.transaction(async (savepoint) => {
-                        const result = await new AccommodationService({
-                            logger: createLoggerMock()
-                        }).addFaq(
-                            ownerActor(userId),
-                            {
-                                accommodationId,
-                                faq: { question: FAQ_ADDED_QUESTION, answer: FAQ_ADDED_ANSWER }
-                            },
-                            { tx: savepoint as unknown as ServiceContext['tx'] }
-                        );
-                        if (result.error) throw result.error;
+            let failed = false;
+            try {
+                await tx.transaction(async (savepoint) => {
+                    const result = await new AccommodationService({
+                        logger: createLoggerMock()
+                    }).addFaq(
+                        ownerActor(userId),
+                        {
+                            accommodationId,
+                            faq: { question: FAQ_ADDED_QUESTION, answer: FAQ_ADDED_ANSWER }
+                        },
+                        { tx: savepoint as unknown as ServiceContext['tx'] }
+                    );
+                    if (result.error) throw result.error;
 
-                        const inside = await domainEventModel.findByEntity({
-                            entityType: 'accommodation',
-                            entityId: accommodationId,
-                            tx: savepoint as unknown as ServiceContext['tx']
-                        });
-                        expect(inside, 'event exists inside the savepoint').toHaveLength(1);
-
-                        // Force the savepoint to roll back.
-                        throw new Error('rollback the savepoint');
+                    const inside = await domainEventModel.findByEntity({
+                        entityType: 'accommodation',
+                        entityId: accommodationId,
+                        tx: savepoint as unknown as ServiceContext['tx']
                     });
-                } catch {
-                    failed = true;
-                }
-                expect(failed, 'the savepoint rolled back').toBe(true);
+                    expect(inside, 'event exists inside the savepoint').toHaveLength(1);
 
-                const after = await domainEventModel.findByEntity({
-                    entityType: 'accommodation',
-                    entityId: accommodationId,
-                    tx
+                    // Force the savepoint to roll back.
+                    throw new Error('rollback the savepoint');
                 });
-                expect(after, 'no event survives the savepoint rollback').toHaveLength(0);
+            } catch {
+                failed = true;
+            }
+            expect(failed, 'the savepoint rolled back').toBe(true);
+
+            const after = await domainEventModel.findByEntity({
+                entityType: 'accommodation',
+                entityId: accommodationId,
+                tx
             });
-        }
-    );
+            expect(after, 'no event survives the savepoint rollback').toHaveLength(0);
+        });
+    });
 
     // TEST:V9a:6 (atomicity, media) — same savepoint pattern for a media write.
-    it.skipIf(!dbAvailable)(
-        'TEST:V9a:6 — venue media add inside a rolled-back savepoint leaves no event',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { ownerId, venueId } = await seedVenue(tx);
+    it('TEST:V9a:6 — venue media add inside a rolled-back savepoint leaves no event', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, venueId } = await seedVenue(tx);
 
-                let failed = false;
-                try {
-                    await tx.transaction(async (savepoint) => {
-                        const result = await addVenueMedia(
-                            new VenueModel(),
-                            ownerActor(ownerId),
-                            { venueId, media: { url: MEDIA_ADDED_URL } },
-                            { tx: savepoint as unknown as ServiceContext['tx'] }
-                        );
-                        if (result.error) throw result.error;
+            let failed = false;
+            try {
+                await tx.transaction(async (savepoint) => {
+                    const result = await addVenueMedia(
+                        new VenueModel(),
+                        ownerActor(ownerId),
+                        { venueId, media: { url: MEDIA_ADDED_URL } },
+                        { tx: savepoint as unknown as ServiceContext['tx'] }
+                    );
+                    if (result.error) throw result.error;
 
-                        const inside = await domainEventModel.findByEntity({
-                            entityType: 'venue',
-                            entityId: venueId,
-                            tx: savepoint as unknown as ServiceContext['tx']
-                        });
-                        expect(inside, 'event exists inside the savepoint').toHaveLength(1);
-
-                        throw new Error('rollback the savepoint');
+                    const inside = await domainEventModel.findByEntity({
+                        entityType: 'venue',
+                        entityId: venueId,
+                        tx: savepoint as unknown as ServiceContext['tx']
                     });
-                } catch {
-                    failed = true;
-                }
-                expect(failed, 'the savepoint rolled back').toBe(true);
+                    expect(inside, 'event exists inside the savepoint').toHaveLength(1);
 
-                const after = await domainEventModel.findByEntity({
-                    entityType: 'venue',
-                    entityId: venueId,
-                    tx
+                    throw new Error('rollback the savepoint');
                 });
-                expect(after, 'no event survives the savepoint rollback').toHaveLength(0);
+            } catch {
+                failed = true;
+            }
+            expect(failed, 'the savepoint rolled back').toBe(true);
+
+            const after = await domainEventModel.findByEntity({
+                entityType: 'venue',
+                entityId: venueId,
+                tx
             });
-        }
-    );
+            expect(after, 'no event survives the savepoint rollback').toHaveLength(0);
+        });
+    });
 
     // TEST:V9a:6 (route behavior) — an op called WITHOUT ctx opens its own
     // transaction and must STILL leave the event. Its seed data must be
     // COMMITTED (a second connection cannot see the rollback tx's rows), so
     // this test registers its committed rows for the afterAll cleanup above.
-    it.skipIf(!dbAvailable)(
-        'TEST:V9a:6 — accommodation FAQ + media ops called without ctx still leave one event each',
-        async () => {
-            const db = getServiceTestDb();
-            // Committed seed data (plain client, no transaction).
-            const seeded = await seedAccommodation(db);
-            committedRows.push(seeded);
-            const { userId, accommodationId } = seeded;
-            const service = new AccommodationService({ logger: createLoggerMock() });
+    it('TEST:V9a:6 — accommodation FAQ + media ops called without ctx still leave one event each', async () => {
+        const db = getServiceTestDb();
+        // Committed seed data (plain client, no transaction).
+        const seeded = await seedAccommodation(db);
+        committedRows.push(seeded);
+        const { userId, accommodationId } = seeded;
+        const service = new AccommodationService({ logger: createLoggerMock() });
 
-            const addedFaq = await service.addFaq(
-                ownerActor(userId),
-                {
-                    accommodationId,
-                    faq: { question: FAQ_ADDED_QUESTION, answer: FAQ_ADDED_ANSWER }
-                }
-                // no ctx: the op opens its own transaction, exactly like the route
-            );
-            expect(addedFaq.error, 'FAQ add without ctx succeeds').toBeUndefined();
-
-            const addedMedia = await service.addMedia(
-                ownerActor(userId),
-                { accommodationId, media: { url: MEDIA_ADDED_URL } }
-                // no ctx
-            );
-            expect(addedMedia.error, 'media add without ctx succeeds').toBeUndefined();
-
-            // The events were committed by the ops' own transactions.
-            const events = await domainEventModel.findByEntity({
-                entityType: 'accommodation',
-                entityId: accommodationId
-            });
-            expect(events, 'one event per op').toHaveLength(2);
-            const changesJson = events.map((e) => JSON.stringify(e.changes));
-            expect(changesJson).toContain(JSON.stringify([{ field: 'faqs' }]));
-            expect(changesJson).toContain(JSON.stringify([{ field: 'media' }]));
-            for (const event of events) {
-                expectSubEntityEvent({
-                    event,
-                    vertical: 'accommodation',
-                    listingId: accommodationId,
-                    ownerId: userId,
-                    field: event.changes[0]?.field === 'faqs' ? 'faqs' : 'media'
-                });
+        const addedFaq = await service.addFaq(
+            ownerActor(userId),
+            {
+                accommodationId,
+                faq: { question: FAQ_ADDED_QUESTION, answer: FAQ_ADDED_ANSWER }
             }
+            // no ctx: the op opens its own transaction, exactly like the route
+        );
+        expect(addedFaq.error, 'FAQ add without ctx succeeds').toBeUndefined();
+
+        const addedMedia = await service.addMedia(
+            ownerActor(userId),
+            { accommodationId, media: { url: MEDIA_ADDED_URL } }
+            // no ctx
+        );
+        expect(addedMedia.error, 'media add without ctx succeeds').toBeUndefined();
+
+        // The events were committed by the ops' own transactions.
+        const events = await domainEventModel.findByEntity({
+            entityType: 'accommodation',
+            entityId: accommodationId
+        });
+        expect(events, 'one event per op').toHaveLength(2);
+        const changesJson = events.map((e) => JSON.stringify(e.changes));
+        expect(changesJson).toContain(JSON.stringify([{ field: 'faqs' }]));
+        expect(changesJson).toContain(JSON.stringify([{ field: 'media' }]));
+        for (const event of events) {
+            expectSubEntityEvent({
+                event,
+                vertical: 'accommodation',
+                listingId: accommodationId,
+                ownerId: userId,
+                field: event.changes[0]?.field === 'faqs' ? 'faqs' : 'media'
+            });
         }
-    );
+    });
 });

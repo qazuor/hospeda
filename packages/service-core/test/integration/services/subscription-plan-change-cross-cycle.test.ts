@@ -1,14 +1,14 @@
 import { eq, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { requestPlanChange } from '../../../src/services/billing/subscription/request-plan-change.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { retirePlanChanges, seedPlanChange } from './support/plan-change-fixtures.js';
 import { scheduledChangesOf } from './support/scheduled-change-fixtures.js';
 
 afterEach(retirePlanChanges);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:27 D1-(b) cross-cycle plan change', () => {
+describe('TEST:B8b:27 D1-(b) cross-cycle plan change', () => {
     it('routes an annual-to-monthly DOWN through succession, preserving the predecessor authorization', async () => {
         const seeded = await seedPlanChange({
             rankRelation: 'HIGHER',

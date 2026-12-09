@@ -5,7 +5,7 @@ import { launchPlanMigration } from '../../../src/services/billing/plan-migratio
 import { previewPlanMigration } from '../../../src/services/billing/plan-migration/plan-migration-preview.service.js';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
 import { resumeSubscription } from '../../../src/services/billing/subscription/resume-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { pausePlanPolicy } from './support/pause-fixtures.js';
 import { seedPlanChangePromo } from './support/plan-change-fixtures.js';
 import {
@@ -115,38 +115,35 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B8b:4 el «cuánto» al reanudar también vale para un retiro',
-    () => {
-        it('si el cobro reanudado es la fecha de aplicación, informa el monto del destino', async () => {
-            const seeded = await createRetirementCase();
-            const { scope } = await launchRetirement(seeded);
-            const applicationDay = getLocalDateString({ instant: scope.applicationDate });
+describe('TEST:B8b:4 el «cuánto» al reanudar también vale para un retiro', () => {
+    it('si el cobro reanudado es la fecha de aplicación, informa el monto del destino', async () => {
+        const seeded = await createRetirementCase();
+        const { scope } = await launchRetirement(seeded);
+        const applicationDay = getLocalDateString({ instant: scope.applicationDate });
 
-            const resumed = await pauseAndResumeOnApplicationDay(seeded, applicationDay);
-            expect(resumed.nextCharge).toEqual({
-                at: localDayInstant(applicationDay),
-                amountMinor: TARGET_AMOUNT_MINOR,
-                currency: 'ARS'
-            });
+        const resumed = await pauseAndResumeOnApplicationDay(seeded, applicationDay);
+        expect(resumed.nextCharge).toEqual({
+            at: localDayInstant(applicationDay),
+            amountMinor: TARGET_AMOUNT_MINOR,
+            currency: 'ARS'
         });
+    });
 
-        it('en un retiro con una promo viva, el monto informado no descuenta la promo', async () => {
-            const seeded = await createRetirementCase();
-            await seedPlanChangePromo({
-                subscriptionId: seeded.predecessor.id,
-                userId: seeded.user.id
-            });
-            const { scope } = await launchRetirement(seeded);
-            const applicationDay = getLocalDateString({ instant: scope.applicationDate });
-
-            const resumed = await pauseAndResumeOnApplicationDay(seeded, applicationDay);
-            // A retirement drops the live promo, so the destination list price is reported.
-            expect(resumed.nextCharge).toEqual({
-                at: localDayInstant(applicationDay),
-                amountMinor: TARGET_AMOUNT_MINOR,
-                currency: 'ARS'
-            });
+    it('en un retiro con una promo viva, el monto informado no descuenta la promo', async () => {
+        const seeded = await createRetirementCase();
+        await seedPlanChangePromo({
+            subscriptionId: seeded.predecessor.id,
+            userId: seeded.user.id
         });
-    }
-);
+        const { scope } = await launchRetirement(seeded);
+        const applicationDay = getLocalDateString({ instant: scope.applicationDate });
+
+        const resumed = await pauseAndResumeOnApplicationDay(seeded, applicationDay);
+        // A retirement drops the live promo, so the destination list price is reported.
+        expect(resumed.nextCharge).toEqual({
+            at: localDayInstant(applicationDay),
+            amountMinor: TARGET_AMOUNT_MINOR,
+            currency: 'ARS'
+        });
+    });
+});
