@@ -35,6 +35,17 @@ function sliceAdvancedBlock(source: string): string {
     return source.slice(start, end);
 }
 
+/**
+ * Slice the `buildBaseAuthOptions({ ... })` call in `auth.ts`, from the call
+ * up to the closing `}),` of its argument.
+ */
+function sliceBuildBaseCall(source: string): string {
+    const start = source.indexOf('buildBaseAuthOptions({');
+    const end = source.indexOf('\n        }),', start);
+    if (start === -1 || end === -1) return '';
+    return source.slice(start, end);
+}
+
 describe('Better Auth cookie prefix wiring (HOS-955)', () => {
     const advanced = sliceAdvancedBlock(BASE_OPTIONS_SOURCE);
 
@@ -48,14 +59,16 @@ describe('Better Auth cookie prefix wiring (HOS-955)', () => {
     });
 
     it('feeds that input from the shared resolver, keyed on HOSPEDA_DEPLOY_ENV', () => {
-        expect(AUTH_SOURCE).toMatch(
+        const call = sliceBuildBaseCall(AUTH_SOURCE);
+        expect(call).toContain("surface: 'web'");
+        expect(call).toMatch(
             /cookiePrefix: resolveAuthCookiePrefix\(\{\s*deployEnv: env\.HOSPEDA_DEPLOY_ENV,\s*surface: 'web'\s*\}\),/
         );
     });
 
     it('imports the resolver from @repo/config, the source the web app also reads', () => {
         expect(AUTH_SOURCE).toMatch(
-            /^import \{ resolveAuthCookiePrefix, WEB_AUTH_BASE_PATH \} from '@repo\/config';$/m
+            /^import \{[^}]*\bresolveAuthCookiePrefix\b[^}]*\} from '@repo\/config';$/m
         );
     });
 });
