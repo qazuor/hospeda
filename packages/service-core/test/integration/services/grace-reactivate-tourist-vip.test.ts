@@ -24,7 +24,7 @@ import { graceExpiredOccurrenceId } from '../../../src/services/billing/reconcil
 import { cancelInheritedTouristVips } from '../../../src/services/billing/subscription/cancel-inherited-tourist-vip.service.js';
 import { reactivateSuspendedOnCreditedPayment } from '../../../src/services/billing/subscription/reactivate-suspended.service.js';
 import { suspendForArrears } from '../../../src/services/billing/subscription/suspend-for-arrears.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
 import { liftedMarkColumns } from './support/lifted-mark-columns';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice.js';
@@ -232,257 +232,205 @@ async function suspendedByHand({
 }
 
 describe('TEST:B7:19 — S7 cancels the paid Tourist VIP the plan grants again (AC:B7:31)', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a — S7 to ACTIVE cancels the VIP after its email is sent, without refund, and REMOVED goes out after the commit',
-        async () => {
-            // Arrange
-            const fixture = await suspendedByHand({ inheritsTouristVip: true });
-            const vip = await seedPaidVip(fixture);
-            track(fixture, vip.id);
-            const spy = coverageSpy(fixture.started.subscriptionId, () => vip.id);
-            const provider = providerSpies(fixture, () => vip.authorizationId);
-            fixture.advanceToAttempt(2);
-            const now = fixture.clock.now();
+    it('a — S7 to ACTIVE cancels the VIP after its email is sent, without refund, and REMOVED goes out after the commit', async () => {
+        // Arrange
+        const fixture = await suspendedByHand({ inheritsTouristVip: true });
+        const vip = await seedPaidVip(fixture);
+        track(fixture, vip.id);
+        const spy = coverageSpy(fixture.started.subscriptionId, () => vip.id);
+        const provider = providerSpies(fixture, () => vip.authorizationId);
+        fixture.advanceToAttempt(2);
+        const now = fixture.clock.now();
 
-            // Act
-            const result = await recordChargeFact(
-                { chargeId: fixture.chargeId },
-                {
-                    ...fixture.ports,
-                    coverageNotices: spy.coverageNotices,
-                    beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
-                    touristVipInheritance: touristVipInheritanceFromDb
-                }
-            );
+        // Act
+        const result = await recordChargeFact(
+            { chargeId: fixture.chargeId },
+            {
+                ...fixture.ports,
+                coverageNotices: spy.coverageNotices,
+                beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
+                touristVipInheritance: touristVipInheritanceFromDb
+            }
+        );
 
-            // Assert
-            expect(result).toMatchObject({
-                outcome: 'CREDITED',
-                reactivation: {
-                    outcome: 'REACTIVATED',
-                    destination: 'ACTIVE',
-                    touristVip: { cancelled: 1, deferred: 0, skipped: 0 }
-                }
-            });
-            expect((await subscriptionRow(fixture.started.subscriptionId)).status).toBe('ACTIVE');
-            const vipRow = await subscriptionRow(vip.id);
-            expect(vipRow.status).toBe('CANCELLED');
-            expect(vipRow.serviceEndsAt).toEqual(now);
-            expect(provider.vipCancels()).toHaveLength(1);
-            expect(provider.order).toEqual([{ call: 'cancel', outbox: ['sent'] }]);
-            const outbox = await vipOutboxRows(fixture.user.id);
-            expect(outbox.map((row) => [row.status, row.payload])).toEqual([
-                ['sent', { subscriptionId: vip.id }]
-            ]);
-            expect(provider.refund).not.toHaveBeenCalled();
-            expect(await refundRowsOf([fixture.started.subscriptionId, vip.id])).toEqual([]);
-            expect(spy.removedTourist()).toEqual([
-                {
-                    event: {
-                        userId: fixture.user.id,
-                        vertical: VerticalEnum.TOURIST,
-                        sourceType: 'SUBSCRIPTION',
-                        change: 'REMOVED'
-                    },
-                    principal: 'ACTIVE',
-                    vip: 'CANCELLED'
-                }
-            ]);
-            const changes = spy.seen.map(({ event }) => event.change);
-            expect(changes).toEqual(['ADDED', 'REMOVED']);
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'b — a charge in flight at S6 takes S7 to CANCEL_SCHEDULED through recordChargeFact and cancels the VIP the same way',
-        async () => {
-            // Arrange: grace by a failed cycle the provider approves on attempt 3; the real S6 suspends.
-            const fixture = await graceWithFailedCycle({
-                approveOnAttempt: 3,
-                inheritsTouristVip: true
-            });
-            const subscriptionId = fixture.started.subscriptionId;
-            const vip = await seedPaidVip(fixture);
-            track(fixture, vip.id);
-            const spy = coverageSpy(subscriptionId, () => vip.id);
-            const inGrace = await subscriptionRow(subscriptionId);
-            if (!inGrace.graceEndsAt) throw new Error('Grace clock missing');
-            const graceEndsAt = inGrace.graceEndsAt;
-            fixture.clock.advance({
-                ms: graceEndsAt.getTime() + HOUR_MS - fixture.clock.now().getTime()
-            });
-            const suspension = await suspendForArrears(
-                {
-                    subscriptionId,
-                    event: 'GRACE_EXPIRED',
-                    occurrenceId: graceExpiredOccurrenceId({ subscriptionId, graceEndsAt })
+        // Assert
+        expect(result).toMatchObject({
+            outcome: 'CREDITED',
+            reactivation: {
+                outcome: 'REACTIVATED',
+                destination: 'ACTIVE',
+                touristVip: { cancelled: 1, deferred: 0, skipped: 0 }
+            }
+        });
+        expect((await subscriptionRow(fixture.started.subscriptionId)).status).toBe('ACTIVE');
+        const vipRow = await subscriptionRow(vip.id);
+        expect(vipRow.status).toBe('CANCELLED');
+        expect(vipRow.serviceEndsAt).toEqual(now);
+        expect(provider.vipCancels()).toHaveLength(1);
+        expect(provider.order).toEqual([{ call: 'cancel', outbox: ['sent'] }]);
+        const outbox = await vipOutboxRows(fixture.user.id);
+        expect(outbox.map((row) => [row.status, row.payload])).toEqual([
+            ['sent', { subscriptionId: vip.id }]
+        ]);
+        expect(provider.refund).not.toHaveBeenCalled();
+        expect(await refundRowsOf([fixture.started.subscriptionId, vip.id])).toEqual([]);
+        expect(spy.removedTourist()).toEqual([
+            {
+                event: {
+                    userId: fixture.user.id,
+                    vertical: VerticalEnum.TOURIST,
+                    sourceType: 'SUBSCRIPTION',
+                    change: 'REMOVED'
                 },
-                {
-                    provider: fixture.provider,
-                    clock: fixture.clock,
-                    beforeCancelNotice: { beforeCancel: async () => 'SENT' },
-                    coverageNotices: spy.coverageNotices
-                }
-            );
-            expect(suspension).toMatchObject({ outcome: 'SUSPENDED', cancelCall: 'SENT' });
-            expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
-            const provider = providerSpies(fixture, () => vip.authorizationId);
-            fixture.advanceToAttempt(3);
-            const now = fixture.clock.now();
-
-            // Act
-            const result = await recordChargeFact(
-                { chargeId: fixture.chargeId },
-                {
-                    ...fixture.ports,
-                    coverageNotices: spy.coverageNotices,
-                    beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
-                    touristVipInheritance: touristVipInheritanceFromDb
-                }
-            );
-
-            // Assert
-            expect(result).toMatchObject({
-                outcome: 'CREDITED',
-                reactivation: {
-                    outcome: 'REACTIVATED',
-                    destination: 'CANCEL_SCHEDULED',
-                    touristVip: { cancelled: 1, deferred: 0, skipped: 0 }
-                }
-            });
-            expect((await subscriptionRow(subscriptionId)).status).toBe('CANCEL_SCHEDULED');
-            const vipRow = await subscriptionRow(vip.id);
-            expect(vipRow.status).toBe('CANCELLED');
-            expect(vipRow.serviceEndsAt).toEqual(now);
-            expect(provider.vipCancels()).toHaveLength(1);
-            expect(provider.order).toEqual([{ call: 'cancel', outbox: ['sent'] }]);
-            expect(provider.refund).not.toHaveBeenCalled();
-            expect(await refundRowsOf([subscriptionId, vip.id])).toEqual([]);
-            expect(spy.removedTourist()).toHaveLength(1);
-            expect(spy.removedTourist()[0]).toMatchObject({
-                principal: 'CANCEL_SCHEDULED',
+                principal: 'ACTIVE',
                 vip: 'CANCELLED'
-            });
-        }
-    );
+            }
+        ]);
+        const changes = spy.seen.map(({ event }) => event.change);
+        expect(changes).toEqual(['ADDED', 'REMOVED']);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'c — a transient email failure defers the VIP cancellation; the retry cancels it with the same single outbox row',
-        async () => {
-            // Arrange
-            const fixture = await suspendedByHand({ inheritsTouristVip: true });
-            const vip = await seedPaidVip(fixture);
-            track(fixture, vip.id);
-            const spy = coverageSpy(fixture.started.subscriptionId, () => vip.id);
-            const provider = providerSpies(fixture, () => vip.authorizationId);
-            fixture.advanceToAttempt(2);
+    it('b — a charge in flight at S6 takes S7 to CANCEL_SCHEDULED through recordChargeFact and cancels the VIP the same way', async () => {
+        // Arrange: grace by a failed cycle the provider approves on attempt 3; the real S6 suspends.
+        const fixture = await graceWithFailedCycle({
+            approveOnAttempt: 3,
+            inheritsTouristVip: true
+        });
+        const subscriptionId = fixture.started.subscriptionId;
+        const vip = await seedPaidVip(fixture);
+        track(fixture, vip.id);
+        const spy = coverageSpy(subscriptionId, () => vip.id);
+        const inGrace = await subscriptionRow(subscriptionId);
+        if (!inGrace.graceEndsAt) throw new Error('Grace clock missing');
+        const graceEndsAt = inGrace.graceEndsAt;
+        fixture.clock.advance({
+            ms: graceEndsAt.getTime() + HOUR_MS - fixture.clock.now().getTime()
+        });
+        const suspension = await suspendForArrears(
+            {
+                subscriptionId,
+                event: 'GRACE_EXPIRED',
+                occurrenceId: graceExpiredOccurrenceId({ subscriptionId, graceEndsAt })
+            },
+            {
+                provider: fixture.provider,
+                clock: fixture.clock,
+                beforeCancelNotice: { beforeCancel: async () => 'SENT' },
+                coverageNotices: spy.coverageNotices
+            }
+        );
+        expect(suspension).toMatchObject({ outcome: 'SUSPENDED', cancelCall: 'SENT' });
+        expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
+        const provider = providerSpies(fixture, () => vip.authorizationId);
+        fixture.advanceToAttempt(3);
+        const now = fixture.clock.now();
 
-            // Act
-            const result = await recordChargeFact(
-                { chargeId: fixture.chargeId },
-                {
-                    ...fixture.ports,
-                    coverageNotices: spy.coverageNotices,
-                    beforeCancelNotice: outboxBeforeCancelNotice(),
-                    touristVipInheritance: touristVipInheritanceFromDb
-                }
-            );
+        // Act
+        const result = await recordChargeFact(
+            { chargeId: fixture.chargeId },
+            {
+                ...fixture.ports,
+                coverageNotices: spy.coverageNotices,
+                beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
+                touristVipInheritance: touristVipInheritanceFromDb
+            }
+        );
 
-            // Assert: S7 happened, the VIP waits for its email.
-            expect(result).toMatchObject({
-                reactivation: {
-                    outcome: 'REACTIVATED',
-                    destination: 'ACTIVE',
-                    touristVip: { cancelled: 0, deferred: 1, skipped: 0 }
-                }
-            });
-            expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
-            expect(provider.vipCancels()).toHaveLength(0);
-            const pending = await vipOutboxRows(fixture.user.id);
-            expect(pending.map((row) => row.status)).toEqual(['pending']);
-            expect(spy.removedTourist()).toHaveLength(0);
+        // Assert
+        expect(result).toMatchObject({
+            outcome: 'CREDITED',
+            reactivation: {
+                outcome: 'REACTIVATED',
+                destination: 'CANCEL_SCHEDULED',
+                touristVip: { cancelled: 1, deferred: 0, skipped: 0 }
+            }
+        });
+        expect((await subscriptionRow(subscriptionId)).status).toBe('CANCEL_SCHEDULED');
+        const vipRow = await subscriptionRow(vip.id);
+        expect(vipRow.status).toBe('CANCELLED');
+        expect(vipRow.serviceEndsAt).toEqual(now);
+        expect(provider.vipCancels()).toHaveLength(1);
+        expect(provider.order).toEqual([{ call: 'cancel', outbox: ['sent'] }]);
+        expect(provider.refund).not.toHaveBeenCalled();
+        expect(await refundRowsOf([subscriptionId, vip.id])).toEqual([]);
+        expect(spy.removedTourist()).toHaveLength(1);
+        expect(spy.removedTourist()[0]).toMatchObject({
+            principal: 'CANCEL_SCHEDULED',
+            vip: 'CANCELLED'
+        });
+    });
 
-            // Arrange: the outbox sender delivers that row.
-            await getServiceTestDb()
-                .update(emailOutbox)
-                .set({ status: 'sent' })
-                .where(eq(emailOutbox.id, pending[0]?.id ?? ''));
+    it('c — a transient email failure defers the VIP cancellation; the retry cancels it with the same single outbox row', async () => {
+        // Arrange
+        const fixture = await suspendedByHand({ inheritsTouristVip: true });
+        const vip = await seedPaidVip(fixture);
+        track(fixture, vip.id);
+        const spy = coverageSpy(fixture.started.subscriptionId, () => vip.id);
+        const provider = providerSpies(fixture, () => vip.authorizationId);
+        fixture.advanceToAttempt(2);
 
-            // Act: the retry (the window-expiry sweep's per-user clause).
-            const retry = await cancelInheritedTouristVips(
-                { userId: fixture.user.id },
-                {
-                    provider: fixture.provider,
-                    clock: fixture.clock,
-                    beforeCancelNotice: outboxBeforeCancelNotice(),
-                    touristVipInheritance: touristVipInheritanceFromDb,
-                    coverageNotices: spy.coverageNotices
-                }
-            );
+        // Act
+        const result = await recordChargeFact(
+            { chargeId: fixture.chargeId },
+            {
+                ...fixture.ports,
+                coverageNotices: spy.coverageNotices,
+                beforeCancelNotice: outboxBeforeCancelNotice(),
+                touristVipInheritance: touristVipInheritanceFromDb
+            }
+        );
 
-            // Assert
-            expect(retry).toEqual({ cancelled: 1, deferred: 0, skipped: 0 });
-            expect((await subscriptionRow(vip.id)).status).toBe('CANCELLED');
-            expect(provider.order).toEqual([{ call: 'cancel', outbox: ['sent'] }]);
-            expect((await vipOutboxRows(fixture.user.id)).map((row) => row.id)).toEqual([
-                pending[0]?.id
-            ]);
-            expect(provider.refund).not.toHaveBeenCalled();
-            expect(spy.removedTourist()).toHaveLength(1);
-        }
-    );
+        // Assert: S7 happened, the VIP waits for its email.
+        expect(result).toMatchObject({
+            reactivation: {
+                outcome: 'REACTIVATED',
+                destination: 'ACTIVE',
+                touristVip: { cancelled: 0, deferred: 1, skipped: 0 }
+            }
+        });
+        expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
+        expect(provider.vipCancels()).toHaveLength(0);
+        const pending = await vipOutboxRows(fixture.user.id);
+        expect(pending.map((row) => row.status)).toEqual(['pending']);
+        expect(spy.removedTourist()).toHaveLength(0);
+
+        // Arrange: the outbox sender delivers that row.
+        await getServiceTestDb()
+            .update(emailOutbox)
+            .set({ status: 'sent' })
+            .where(eq(emailOutbox.id, pending[0]?.id ?? ''));
+
+        // Act: the retry (the window-expiry sweep's per-user clause).
+        const retry = await cancelInheritedTouristVips(
+            { userId: fixture.user.id },
+            {
+                provider: fixture.provider,
+                clock: fixture.clock,
+                beforeCancelNotice: outboxBeforeCancelNotice(),
+                touristVipInheritance: touristVipInheritanceFromDb,
+                coverageNotices: spy.coverageNotices
+            }
+        );
+
+        // Assert
+        expect(retry).toEqual({ cancelled: 1, deferred: 0, skipped: 0 });
+        expect((await subscriptionRow(vip.id)).status).toBe('CANCELLED');
+        expect(provider.order).toEqual([{ call: 'cancel', outbox: ['sent'] }]);
+        expect((await vipOutboxRows(fixture.user.id)).map((row) => row.id)).toEqual([
+            pending[0]?.id
+        ]);
+        expect(provider.refund).not.toHaveBeenCalled();
+        expect(spy.removedTourist()).toHaveLength(1);
+    });
 
     for (const [label, lastError, notice] of [
         ['an undeliverable address', 'undeliverable:hard_bounce', 'NO_RECIPIENT'],
         ['a definitive failure after the retries', 'smtp:retries_exhausted', 'DELIVERY_EXHAUSTED']
     ] as const) {
-        it.skipIf(!isServiceTestDbAvailable())(
-            `d — ${label} does not block: the VIP is cancelled and the case is logged`,
-            async () => {
-                // Arrange
-                const warnings = captureLogs('cancel-inherited-tourist-vip');
-                const fixture = await suspendedByHand({ inheritsTouristVip: true });
-                const vip = await seedPaidVip(fixture);
-                track(fixture, vip.id);
-                const provider = providerSpies(fixture, () => vip.authorizationId);
-                fixture.advanceToAttempt(2);
-
-                // Act
-                const result = await recordChargeFact(
-                    { chargeId: fixture.chargeId },
-                    {
-                        ...fixture.ports,
-                        beforeCancelNotice: outboxBeforeCancelNotice({ failWith: lastError }),
-                        touristVipInheritance: touristVipInheritanceFromDb
-                    }
-                );
-
-                // Assert
-                expect(result).toMatchObject({
-                    reactivation: {
-                        outcome: 'REACTIVATED',
-                        touristVip: { cancelled: 1, deferred: 0, skipped: 0 }
-                    }
-                });
-                expect((await subscriptionRow(vip.id)).status).toBe('CANCELLED');
-                expect(provider.vipCancels()).toHaveLength(1);
-                expect(provider.order).toEqual([{ call: 'cancel', outbox: ['failed'] }]);
-                expect(provider.refund).not.toHaveBeenCalled();
-                expect(
-                    warnings.filter((entry) => {
-                        const text = JSON.stringify(entry);
-                        return text.includes(vip.id) && text.includes(notice);
-                    })
-                ).toHaveLength(1);
-            }
-        );
-    }
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'e — a plan that does not inherit Tourist VIP leaves the paid VIP alone',
-        async () => {
+        it(`d — ${label} does not block: the VIP is cancelled and the case is logged`, async () => {
             // Arrange
-            const fixture = await suspendedByHand({ inheritsTouristVip: false });
+            const warnings = captureLogs('cancel-inherited-tourist-vip');
+            const fixture = await suspendedByHand({ inheritsTouristVip: true });
             const vip = await seedPaidVip(fixture);
             track(fixture, vip.id);
             const provider = providerSpies(fixture, () => vip.authorizationId);
@@ -493,7 +441,7 @@ describe('TEST:B7:19 — S7 cancels the paid Tourist VIP the plan grants again (
                 { chargeId: fixture.chargeId },
                 {
                     ...fixture.ports,
-                    beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
+                    beforeCancelNotice: outboxBeforeCancelNotice({ failWith: lastError }),
                     touristVipInheritance: touristVipInheritanceFromDb
                 }
             );
@@ -502,183 +450,208 @@ describe('TEST:B7:19 — S7 cancels the paid Tourist VIP the plan grants again (
             expect(result).toMatchObject({
                 reactivation: {
                     outcome: 'REACTIVATED',
-                    destination: 'ACTIVE',
-                    touristVip: { cancelled: 0, deferred: 0, skipped: 1 }
+                    touristVip: { cancelled: 1, deferred: 0, skipped: 0 }
                 }
             });
-            expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
-            expect(await vipOutboxRows(fixture.user.id)).toEqual([]);
-            expect(provider.vipCancels()).toHaveLength(0);
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'f — without a paid VIP nothing is cancelled and no email is enqueued',
-        async () => {
-            // Arrange
-            const fixture = await suspendedByHand({ inheritsTouristVip: true });
-            track(fixture);
-            const provider = providerSpies(fixture, () => null);
-            fixture.advanceToAttempt(2);
-
-            // Act
-            const result = await recordChargeFact(
-                { chargeId: fixture.chargeId },
-                {
-                    ...fixture.ports,
-                    beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
-                    touristVipInheritance: touristVipInheritanceFromDb
-                }
-            );
-
-            // Assert
-            expect(result).toMatchObject({
-                reactivation: {
-                    outcome: 'REACTIVATED',
-                    destination: 'ACTIVE',
-                    touristVip: { cancelled: 0, deferred: 0, skipped: 0 }
-                }
-            });
-            expect(await vipOutboxRows(fixture.user.id)).toEqual([]);
-            expect(provider.cancel).not.toHaveBeenCalled();
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'g — S7 that does not reactivate (condition 3) never runs the clause',
-        async () => {
-            // Arrange: another live principal of the same user + vertical (condition 3).
-            const fixture = await suspendedByHand({ inheritsTouristVip: true });
-            const own = await subscriptionRow(fixture.started.subscriptionId);
-            const [retired] = await getServiceTestDb()
-                .insert(subscriptions)
-                .values({
-                    userId: own.userId,
-                    vertical: own.vertical,
-                    planVersionId: own.planVersionId,
-                    billingOptionId: own.billingOptionId,
-                    paymentMethod: 'CARD',
-                    class: 'PRINCIPAL',
-                    status: 'CANCELLED'
-                })
-                .returning();
-            if (!retired) throw new Error('Could not seed the retired origin');
-            const [other] = await getServiceTestDb()
-                .insert(subscriptions)
-                .values({
-                    userId: own.userId,
-                    vertical: own.vertical,
-                    planVersionId: own.planVersionId,
-                    billingOptionId: own.billingOptionId,
-                    paymentMethod: 'CARD',
-                    class: 'PRINCIPAL',
-                    status: 'PENDING_AUTHORIZATION',
-                    succeedsId: retired.id
-                })
-                .returning();
-            if (!other) throw new Error('Could not seed the other live principal');
-            const vip = await seedPaidVip(fixture);
-            track(fixture, vip.id, other.id, retired.id);
-            // Inheritance answers yes on every read: only S7's verdict keeps the clause off.
-            const inherits = vi.fn(async () => true);
-            const provider = providerSpies(fixture, () => vip.authorizationId);
-            fixture.advanceToAttempt(2);
-
-            // Act
-            const result = await recordChargeFact(
-                { chargeId: fixture.chargeId },
-                {
-                    ...fixture.ports,
-                    beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
-                    touristVipInheritance: { inherits }
-                }
-            );
-
-            // Assert
-            expect(result).toMatchObject({
-                reactivation: { outcome: 'CONDITION_FAILED', failedCondition: 3 }
-            });
-            expect(result).not.toHaveProperty('reactivation.touristVip');
-            expect(inherits).not.toHaveBeenCalled();
-            expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
-            expect(await vipOutboxRows(fixture.user.id)).toEqual([]);
-            expect(provider.vipCancels()).toHaveLength(0);
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'g — a replayed payment (condition 4) never runs the clause either',
-        async () => {
-            // Arrange
-            const fixture = await suspendedByHand({ inheritsTouristVip: true });
-            const vip = await seedPaidVip(fixture);
-            track(fixture, vip.id);
-            const inherits = vi.fn(async () => true);
-            const provider = providerSpies(fixture, () => vip.authorizationId);
-            const [previous] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.providerFactId, fixture.initialChargeId));
-            if (!previous) throw new Error('Initial payment missing');
-            fixture.clock.advance({ ms: 60_000 });
-
-            // Act
-            const result = await reactivateSuspendedOnCreditedPayment(
-                { paymentId: previous.id },
-                {
-                    ...fixture.ports,
-                    beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
-                    touristVipInheritance: { inherits }
-                }
-            );
-
-            // Assert
-            expect(result).toMatchObject({ outcome: 'CONDITION_FAILED', failedCondition: 4 });
-            expect(inherits).not.toHaveBeenCalled();
-            expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
-            expect(await vipOutboxRows(fixture.user.id)).toEqual([]);
-            expect(provider.vipCancels()).toHaveLength(0);
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'h — without the inheritance port S7 still reactivates, keeps the VIP and logs that the clause is not wired',
-        async () => {
-            // Arrange
-            const warnings = captureLogs('reactivate-suspended');
-            const fixture = await suspendedByHand({ inheritsTouristVip: true });
-            const vip = await seedPaidVip(fixture);
-            track(fixture, vip.id);
-            const provider = providerSpies(fixture, () => vip.authorizationId);
-            fixture.advanceToAttempt(2);
-
-            // Act: the ports a caller that never wired the clause would pass.
-            const result = await recordChargeFact(
-                { chargeId: fixture.chargeId },
-                {
-                    ...fixture.ports,
-                    beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true })
-                }
-            );
-
-            // Assert
-            expect(result).toMatchObject({
-                reactivation: { outcome: 'REACTIVATED', destination: 'ACTIVE' }
-            });
-            expect(result).not.toHaveProperty('reactivation.touristVip');
-            expect((await subscriptionRow(fixture.started.subscriptionId)).status).toBe('ACTIVE');
-            expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
-            expect(await vipOutboxRows(fixture.user.id)).toEqual([]);
-            expect(provider.vipCancels()).toHaveLength(0);
+            expect((await subscriptionRow(vip.id)).status).toBe('CANCELLED');
+            expect(provider.vipCancels()).toHaveLength(1);
+            expect(provider.order).toEqual([{ call: 'cancel', outbox: ['failed'] }]);
+            expect(provider.refund).not.toHaveBeenCalled();
             expect(
                 warnings.filter((entry) => {
                     const text = JSON.stringify(entry);
-                    return (
-                        text.includes('Tourist VIP clause not wired') &&
-                        text.includes(fixture.started.subscriptionId)
-                    );
+                    return text.includes(vip.id) && text.includes(notice);
                 })
             ).toHaveLength(1);
-        }
-    );
+        });
+    }
+
+    it('e — a plan that does not inherit Tourist VIP leaves the paid VIP alone', async () => {
+        // Arrange
+        const fixture = await suspendedByHand({ inheritsTouristVip: false });
+        const vip = await seedPaidVip(fixture);
+        track(fixture, vip.id);
+        const provider = providerSpies(fixture, () => vip.authorizationId);
+        fixture.advanceToAttempt(2);
+
+        // Act
+        const result = await recordChargeFact(
+            { chargeId: fixture.chargeId },
+            {
+                ...fixture.ports,
+                beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
+                touristVipInheritance: touristVipInheritanceFromDb
+            }
+        );
+
+        // Assert
+        expect(result).toMatchObject({
+            reactivation: {
+                outcome: 'REACTIVATED',
+                destination: 'ACTIVE',
+                touristVip: { cancelled: 0, deferred: 0, skipped: 1 }
+            }
+        });
+        expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
+        expect(await vipOutboxRows(fixture.user.id)).toEqual([]);
+        expect(provider.vipCancels()).toHaveLength(0);
+    });
+
+    it('f — without a paid VIP nothing is cancelled and no email is enqueued', async () => {
+        // Arrange
+        const fixture = await suspendedByHand({ inheritsTouristVip: true });
+        track(fixture);
+        const provider = providerSpies(fixture, () => null);
+        fixture.advanceToAttempt(2);
+
+        // Act
+        const result = await recordChargeFact(
+            { chargeId: fixture.chargeId },
+            {
+                ...fixture.ports,
+                beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
+                touristVipInheritance: touristVipInheritanceFromDb
+            }
+        );
+
+        // Assert
+        expect(result).toMatchObject({
+            reactivation: {
+                outcome: 'REACTIVATED',
+                destination: 'ACTIVE',
+                touristVip: { cancelled: 0, deferred: 0, skipped: 0 }
+            }
+        });
+        expect(await vipOutboxRows(fixture.user.id)).toEqual([]);
+        expect(provider.cancel).not.toHaveBeenCalled();
+    });
+
+    it('g — S7 that does not reactivate (condition 3) never runs the clause', async () => {
+        // Arrange: another live principal of the same user + vertical (condition 3).
+        const fixture = await suspendedByHand({ inheritsTouristVip: true });
+        const own = await subscriptionRow(fixture.started.subscriptionId);
+        const [retired] = await getServiceTestDb()
+            .insert(subscriptions)
+            .values({
+                userId: own.userId,
+                vertical: own.vertical,
+                planVersionId: own.planVersionId,
+                billingOptionId: own.billingOptionId,
+                paymentMethod: 'CARD',
+                class: 'PRINCIPAL',
+                status: 'CANCELLED'
+            })
+            .returning();
+        if (!retired) throw new Error('Could not seed the retired origin');
+        const [other] = await getServiceTestDb()
+            .insert(subscriptions)
+            .values({
+                userId: own.userId,
+                vertical: own.vertical,
+                planVersionId: own.planVersionId,
+                billingOptionId: own.billingOptionId,
+                paymentMethod: 'CARD',
+                class: 'PRINCIPAL',
+                status: 'PENDING_AUTHORIZATION',
+                succeedsId: retired.id
+            })
+            .returning();
+        if (!other) throw new Error('Could not seed the other live principal');
+        const vip = await seedPaidVip(fixture);
+        track(fixture, vip.id, other.id, retired.id);
+        // Inheritance answers yes on every read: only S7's verdict keeps the clause off.
+        const inherits = vi.fn(async () => true);
+        const provider = providerSpies(fixture, () => vip.authorizationId);
+        fixture.advanceToAttempt(2);
+
+        // Act
+        const result = await recordChargeFact(
+            { chargeId: fixture.chargeId },
+            {
+                ...fixture.ports,
+                beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
+                touristVipInheritance: { inherits }
+            }
+        );
+
+        // Assert
+        expect(result).toMatchObject({
+            reactivation: { outcome: 'CONDITION_FAILED', failedCondition: 3 }
+        });
+        expect(result).not.toHaveProperty('reactivation.touristVip');
+        expect(inherits).not.toHaveBeenCalled();
+        expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
+        expect(await vipOutboxRows(fixture.user.id)).toEqual([]);
+        expect(provider.vipCancels()).toHaveLength(0);
+    });
+
+    it('g — a replayed payment (condition 4) never runs the clause either', async () => {
+        // Arrange
+        const fixture = await suspendedByHand({ inheritsTouristVip: true });
+        const vip = await seedPaidVip(fixture);
+        track(fixture, vip.id);
+        const inherits = vi.fn(async () => true);
+        const provider = providerSpies(fixture, () => vip.authorizationId);
+        const [previous] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.providerFactId, fixture.initialChargeId));
+        if (!previous) throw new Error('Initial payment missing');
+        fixture.clock.advance({ ms: 60_000 });
+
+        // Act
+        const result = await reactivateSuspendedOnCreditedPayment(
+            { paymentId: previous.id },
+            {
+                ...fixture.ports,
+                beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
+                touristVipInheritance: { inherits }
+            }
+        );
+
+        // Assert
+        expect(result).toMatchObject({ outcome: 'CONDITION_FAILED', failedCondition: 4 });
+        expect(inherits).not.toHaveBeenCalled();
+        expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
+        expect(await vipOutboxRows(fixture.user.id)).toEqual([]);
+        expect(provider.vipCancels()).toHaveLength(0);
+    });
+
+    it('h — without the inheritance port S7 still reactivates, keeps the VIP and logs that the clause is not wired', async () => {
+        // Arrange
+        const warnings = captureLogs('reactivate-suspended');
+        const fixture = await suspendedByHand({ inheritsTouristVip: true });
+        const vip = await seedPaidVip(fixture);
+        track(fixture, vip.id);
+        const provider = providerSpies(fixture, () => vip.authorizationId);
+        fixture.advanceToAttempt(2);
+
+        // Act: the ports a caller that never wired the clause would pass.
+        const result = await recordChargeFact(
+            { chargeId: fixture.chargeId },
+            {
+                ...fixture.ports,
+                beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true })
+            }
+        );
+
+        // Assert
+        expect(result).toMatchObject({
+            reactivation: { outcome: 'REACTIVATED', destination: 'ACTIVE' }
+        });
+        expect(result).not.toHaveProperty('reactivation.touristVip');
+        expect((await subscriptionRow(fixture.started.subscriptionId)).status).toBe('ACTIVE');
+        expect((await subscriptionRow(vip.id)).status).toBe('ACTIVE');
+        expect(await vipOutboxRows(fixture.user.id)).toEqual([]);
+        expect(provider.vipCancels()).toHaveLength(0);
+        expect(
+            warnings.filter((entry) => {
+                const text = JSON.stringify(entry);
+                return (
+                    text.includes('Tourist VIP clause not wired') &&
+                    text.includes(fixture.started.subscriptionId)
+                );
+            })
+        ).toHaveLength(1);
+    });
 });

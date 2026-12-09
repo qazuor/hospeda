@@ -24,12 +24,9 @@ import { syncAccommodationMedia } from '../../../src/services/accommodation/acco
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedAccommodation,
     withServiceTestTransaction
 } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -86,12 +83,10 @@ function entityFor(
 // ---------------------------------------------------------------------------
 
 beforeAll(() => {
-    if (!dbAvailable) return;
     getServiceTestDb();
 });
 
 afterAll(async () => {
-    if (!dbAvailable) return;
     await closeServiceTestPool();
 });
 
@@ -100,111 +95,99 @@ afterAll(async () => {
 // ---------------------------------------------------------------------------
 
 describe('accommodation media read switch — T-015 (golden shape stability)', () => {
-    it.skipIf(!dbAvailable)(
-        'T-015-a: round-trips featured + gallery (ordered) + archived from the table',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { accommodationId } = await seedAccommodation(tx);
-                await syncAccommodationMedia({
-                    accommodationId,
-                    media: FULL_MEDIA,
-                    mediaModel,
-                    tx
-                });
-
-                // Read entity carries only videos (own column); photos come from the table.
-                const entity = entityFor(accommodationId, null, FULL_MEDIA.videos);
-                const result = await attachComposedMedia({ entity, mediaModel, tx });
-
-                expect(result?.media?.featuredImage).toEqual({
-                    url: 'https://cdn.example.com/featured.jpg',
-                    caption: 'Featured photo',
-                    alt: 'Alt text for featured',
-                    publicId: 'hospeda/dev/featured',
-                    moderationState: 'APPROVED'
-                });
-                // Gallery preserves write order via sort_order.
-                expect(result?.media?.gallery?.map((g) => g.url)).toEqual([
-                    'https://cdn.example.com/gal-0.jpg',
-                    'https://cdn.example.com/gal-1.jpg'
-                ]);
-                // Archived gallery composed from archived rows.
-                expect(result?.media?.archivedGallery?.map((g) => g.url)).toEqual([
-                    'https://cdn.example.com/archived-0.jpg'
-                ]);
-                // Videos carried from JSONB unchanged.
-                expect(result?.media?.videos).toEqual(FULL_MEDIA.videos);
+    it('T-015-a: round-trips featured + gallery (ordered) + archived from the table', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            await syncAccommodationMedia({
+                accommodationId,
+                media: FULL_MEDIA,
+                mediaModel,
+                tx
             });
-        }
-    );
 
-    it.skipIf(!dbAvailable)(
-        'T-015-b: gallery is sourced from the table, NOT the stale JSONB media',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { accommodationId } = await seedAccommodation(tx);
-                await syncAccommodationMedia({
-                    accommodationId,
-                    media: FULL_MEDIA,
-                    mediaModel,
-                    tx
-                });
+            // Read entity carries only videos (own column); photos come from the table.
+            const entity = entityFor(accommodationId, null, FULL_MEDIA.videos);
+            const result = await attachComposedMedia({ entity, mediaModel, tx });
 
-                // Entity carries a different (stale) gallery — must be IGNORED.
-                const staleMedia = {
-                    gallery: [img('https://stale.example.com/WRONG.jpg', 'stale')]
-                } as Media;
-                const result = await attachComposedMedia({
-                    entity: entityFor(accommodationId, staleMedia, FULL_MEDIA.videos),
-                    mediaModel,
-                    tx
-                });
-
-                const urls = result?.media?.gallery?.map((g) => g.url) ?? [];
-                expect(urls).toEqual([
-                    'https://cdn.example.com/gal-0.jpg',
-                    'https://cdn.example.com/gal-1.jpg'
-                ]);
-                expect(urls).not.toContain('https://stale.example.com/WRONG.jpg');
+            expect(result?.media?.featuredImage).toEqual({
+                url: 'https://cdn.example.com/featured.jpg',
+                caption: 'Featured photo',
+                alt: 'Alt text for featured',
+                publicId: 'hospeda/dev/featured',
+                moderationState: 'APPROVED'
             });
-        }
-    );
+            // Gallery preserves write order via sort_order.
+            expect(result?.media?.gallery?.map((g) => g.url)).toEqual([
+                'https://cdn.example.com/gal-0.jpg',
+                'https://cdn.example.com/gal-1.jpg'
+            ]);
+            // Archived gallery composed from archived rows.
+            expect(result?.media?.archivedGallery?.map((g) => g.url)).toEqual([
+                'https://cdn.example.com/archived-0.jpg'
+            ]);
+            // Videos carried from JSONB unchanged.
+            expect(result?.media?.videos).toEqual(FULL_MEDIA.videos);
+        });
+    });
 
-    it.skipIf(!dbAvailable)(
-        'T-015-c: videos-only (no photo rows) composes only videos from the column',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { accommodationId } = await seedAccommodation(tx);
-                // No syncAccommodationMedia → zero rows in the table.
-                const result = await attachComposedMedia({
-                    entity: entityFor(accommodationId, null, FULL_MEDIA.videos),
-                    mediaModel,
-                    tx
-                });
-
-                expect(result?.media?.videos).toEqual(FULL_MEDIA.videos);
-                expect(result?.media?.featuredImage).toBeUndefined();
-                expect(result?.media?.gallery).toBeUndefined();
+    it('T-015-b: gallery is sourced from the table, NOT the stale JSONB media', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            await syncAccommodationMedia({
+                accommodationId,
+                media: FULL_MEDIA,
+                mediaModel,
+                tx
             });
-        }
-    );
 
-    it.skipIf(!dbAvailable)(
-        'T-015-d: no rows + null media preserves null (fidelity guard, no null→{} drift)',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { accommodationId } = await seedAccommodation(tx);
-                const result = await attachComposedMedia({
-                    entity: entityFor(accommodationId, null),
-                    mediaModel,
-                    tx
-                });
-
-                // Composed is empty → original (null) preserved, not coerced to {}.
-                expect(result?.media).toBeNull();
+            // Entity carries a different (stale) gallery — must be IGNORED.
+            const staleMedia = {
+                gallery: [img('https://stale.example.com/WRONG.jpg', 'stale')]
+            } as Media;
+            const result = await attachComposedMedia({
+                entity: entityFor(accommodationId, staleMedia, FULL_MEDIA.videos),
+                mediaModel,
+                tx
             });
-        }
-    );
+
+            const urls = result?.media?.gallery?.map((g) => g.url) ?? [];
+            expect(urls).toEqual([
+                'https://cdn.example.com/gal-0.jpg',
+                'https://cdn.example.com/gal-1.jpg'
+            ]);
+            expect(urls).not.toContain('https://stale.example.com/WRONG.jpg');
+        });
+    });
+
+    it('T-015-c: videos-only (no photo rows) composes only videos from the column', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            // No syncAccommodationMedia → zero rows in the table.
+            const result = await attachComposedMedia({
+                entity: entityFor(accommodationId, null, FULL_MEDIA.videos),
+                mediaModel,
+                tx
+            });
+
+            expect(result?.media?.videos).toEqual(FULL_MEDIA.videos);
+            expect(result?.media?.featuredImage).toBeUndefined();
+            expect(result?.media?.gallery).toBeUndefined();
+        });
+    });
+
+    it('T-015-d: no rows + null media preserves null (fidelity guard, no null→{} drift)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            const result = await attachComposedMedia({
+                entity: entityFor(accommodationId, null),
+                mediaModel,
+                tx
+            });
+
+            // Composed is empty → original (null) preserved, not coerced to {}.
+            expect(result?.media).toBeNull();
+        });
+    });
 });
 
 describe('enforcePhotoLimit row-count — T-016', () => {
@@ -214,40 +197,37 @@ describe('enforcePhotoLimit row-count — T-016', () => {
     // decision itself lives in billing `checkLimit` and is covered there — here we
     // only validate the COUNT that feeds it (the part SPEC-204 T-014 changed).
 
-    it.skipIf(!dbAvailable)(
-        'T-016-a: visible count includes featured + gallery and EXCLUDES archived',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { accommodationId } = await seedAccommodation(tx);
-                // FULL_MEDIA = 1 featured + 2 gallery (visible) + 1 archived.
-                await syncAccommodationMedia({
-                    accommodationId,
-                    media: FULL_MEDIA,
-                    mediaModel,
-                    tx
-                });
-
-                const visible = await mediaModel.findByAccommodation({
-                    accommodationId,
-                    state: 'visible',
-                    tx
-                });
-                const archived = await mediaModel.findByAccommodation({
-                    accommodationId,
-                    state: 'archived',
-                    tx
-                });
-                const all = await mediaModel.findByAccommodation({ accommodationId, tx });
-
-                // featured (1) + gallery (2) = 3 visible; archived NOT counted.
-                expect(visible.total).toBe(3);
-                expect(archived.total).toBe(1);
-                expect(all.total).toBe(4);
+    it('T-016-a: visible count includes featured + gallery and EXCLUDES archived', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            // FULL_MEDIA = 1 featured + 2 gallery (visible) + 1 archived.
+            await syncAccommodationMedia({
+                accommodationId,
+                media: FULL_MEDIA,
+                mediaModel,
+                tx
             });
-        }
-    );
 
-    it.skipIf(!dbAvailable)('T-016-b: empty gallery yields a visible count of 0', async () => {
+            const visible = await mediaModel.findByAccommodation({
+                accommodationId,
+                state: 'visible',
+                tx
+            });
+            const archived = await mediaModel.findByAccommodation({
+                accommodationId,
+                state: 'archived',
+                tx
+            });
+            const all = await mediaModel.findByAccommodation({ accommodationId, tx });
+
+            // featured (1) + gallery (2) = 3 visible; archived NOT counted.
+            expect(visible.total).toBe(3);
+            expect(archived.total).toBe(1);
+            expect(all.total).toBe(4);
+        });
+    });
+
+    it('T-016-b: empty gallery yields a visible count of 0', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { accommodationId } = await seedAccommodation(tx);
             const visible = await mediaModel.findByAccommodation({
@@ -259,32 +239,29 @@ describe('enforcePhotoLimit row-count — T-016', () => {
         });
     });
 
-    it.skipIf(!dbAvailable)(
-        'T-016-c: gallery-only (no featured) counts every gallery photo as visible',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { accommodationId } = await seedAccommodation(tx);
-                const galleryOnly = {
-                    gallery: [
-                        img('https://cdn.example.com/g0.jpg'),
-                        img('https://cdn.example.com/g1.jpg'),
-                        img('https://cdn.example.com/g2.jpg')
-                    ]
-                } as Media;
-                await syncAccommodationMedia({
-                    accommodationId,
-                    media: galleryOnly,
-                    mediaModel,
-                    tx
-                });
-
-                const visible = await mediaModel.findByAccommodation({
-                    accommodationId,
-                    state: 'visible',
-                    tx
-                });
-                expect(visible.total).toBe(3);
+    it('T-016-c: gallery-only (no featured) counts every gallery photo as visible', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            const galleryOnly = {
+                gallery: [
+                    img('https://cdn.example.com/g0.jpg'),
+                    img('https://cdn.example.com/g1.jpg'),
+                    img('https://cdn.example.com/g2.jpg')
+                ]
+            } as Media;
+            await syncAccommodationMedia({
+                accommodationId,
+                media: galleryOnly,
+                mediaModel,
+                tx
             });
-        }
-    );
+
+            const visible = await mediaModel.findByAccommodation({
+                accommodationId,
+                state: 'visible',
+                tx
+            });
+            expect(visible.total).toBe(3);
+        });
+    });
 });

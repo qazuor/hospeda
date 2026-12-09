@@ -4,7 +4,7 @@
  * payment's refunded amount squares. Every other state is a typed rejection that moves nothing.
  */
 import { afterAll, describe, expect, it } from 'vitest';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool } from './helpers.js';
 import { paymentRow, refundById, seedAdminActor } from './support/refund-fixtures.js';
 import {
     panelRefund,
@@ -14,52 +14,47 @@ import {
 
 afterAll(closeServiceTestPool);
 
-const skip = !isServiceTestDbAvailable();
-
 describe('HOS-2406 the manual remainder closes a partially accepted refund', () => {
-    it.skipIf(skip)(
-        'closes the refund EXECUTED with the panel record, and the payment counts accepted + remainder',
-        async () => {
-            // Arrange
-            const arranged = await partiallyAcceptedRefund();
-            const reference = await panelRefund(arranged);
-            const before = await refundById(arranged.refundId);
+    it('closes the refund EXECUTED with the panel record, and the payment counts accepted + remainder', async () => {
+        // Arrange
+        const arranged = await partiallyAcceptedRefund();
+        const reference = await panelRefund(arranged);
+        const before = await refundById(arranged.refundId);
 
-            // Act
-            const result = await settleRemainder(arranged.settler, arranged, { reference });
+        // Act
+        const result = await settleRemainder(arranged.settler, arranged, { reference });
 
-            // Assert
-            expect(result).toEqual({
-                refundId: arranged.refundId,
-                subjectId: arranged.credited.fixture.user.id,
-                acceptedAmount: 4000,
-                remainderAmount: 2000,
-                paymentOutcome: 'P4',
-                coverageReleased: false,
-                settledStaleCallKeys: []
-            });
-            expect(await refundById(arranged.refundId)).toMatchObject({
-                status: 'EXECUTED',
-                executedVia: 'EXTERNAL',
-                externalChannel: 'PROVIDER_PANEL',
-                externalRef: reference,
-                settledBy: arranged.settler.id,
-                confirmedBy: arranged.confirmer.id,
-                amount: 6000,
-                reason: 'REVOCATION',
-                version: (before?.version ?? 0) + 1,
-                // HOS-2780 D-14: the remainder settlement records the execution instant.
-                executedAt: arranged.credited.fixture.clock.now()
-            });
-            expect(before?.executedAt).toBeNull();
-            expect(await paymentRow(arranged.credited.payment.id)).toMatchObject({
-                status: 'PARTIALLY_REFUNDED',
-                refundedAmount: 6000
-            });
-        }
-    );
+        // Assert
+        expect(result).toEqual({
+            refundId: arranged.refundId,
+            subjectId: arranged.credited.fixture.user.id,
+            acceptedAmount: 4000,
+            remainderAmount: 2000,
+            paymentOutcome: 'P4',
+            coverageReleased: false,
+            settledStaleCallKeys: []
+        });
+        expect(await refundById(arranged.refundId)).toMatchObject({
+            status: 'EXECUTED',
+            executedVia: 'EXTERNAL',
+            externalChannel: 'PROVIDER_PANEL',
+            externalRef: reference,
+            settledBy: arranged.settler.id,
+            confirmedBy: arranged.confirmer.id,
+            amount: 6000,
+            reason: 'REVOCATION',
+            version: (before?.version ?? 0) + 1,
+            // HOS-2780 D-14: the remainder settlement records the execution instant.
+            executedAt: arranged.credited.fixture.clock.now()
+        });
+        expect(before?.executedAt).toBeNull();
+        expect(await paymentRow(arranged.credited.payment.id)).toMatchObject({
+            status: 'PARTIALLY_REFUNDED',
+            refundedAmount: 6000
+        });
+    });
 
-    it.skipIf(skip)('accepts several accepted calls and sums them', async () => {
+    it('accepts several accepted calls and sums them', async () => {
         // Arrange
         const arranged = await partiallyAcceptedRefund([
             { kind: 'ACCEPTED', amount: 1500 },
@@ -90,51 +85,45 @@ describe('HOS-2406 every other state is a typed rejection that moves nothing', (
         });
     }
 
-    it.skipIf(skip)(
-        'a remainder that is not exactly what is owed: REMAINDER_AMOUNT_MISMATCH',
-        async () => {
-            // Arrange
-            const arranged = await partiallyAcceptedRefund();
+    it('a remainder that is not exactly what is owed: REMAINDER_AMOUNT_MISMATCH', async () => {
+        // Arrange
+        const arranged = await partiallyAcceptedRefund();
 
-            // Act: one after the other; concurrent settlements of one refund are single-flight
-            // (HOS-2538, REFUND_RETRY_IN_PROGRESS).
-            const tooMuch = await settleRemainder(arranged.settler, arranged, {
-                amount: 2001
-            }).catch((error: unknown) => error);
-            const tooLittle = await settleRemainder(arranged.settler, arranged, {
-                amount: 1999
-            }).catch((error: unknown) => error);
+        // Act: one after the other; concurrent settlements of one refund are single-flight
+        // (HOS-2538, REFUND_RETRY_IN_PROGRESS).
+        const tooMuch = await settleRemainder(arranged.settler, arranged, {
+            amount: 2001
+        }).catch((error: unknown) => error);
+        const tooLittle = await settleRemainder(arranged.settler, arranged, {
+            amount: 1999
+        }).catch((error: unknown) => error);
 
-            // Assert
-            expect(tooMuch).toMatchObject({
-                code: 'VALIDATION_ERROR',
-                reason: 'REMAINDER_AMOUNT_MISMATCH',
-                message: expect.stringContaining('must be 2000')
-            });
-            expect(tooLittle).toMatchObject({ reason: 'REMAINDER_AMOUNT_MISMATCH' });
-            await expectUntouched(arranged);
-        }
-    );
+        // Assert
+        expect(tooMuch).toMatchObject({
+            code: 'VALIDATION_ERROR',
+            reason: 'REMAINDER_AMOUNT_MISMATCH',
+            message: expect.stringContaining('must be 2000')
+        });
+        expect(tooLittle).toMatchObject({ reason: 'REMAINDER_AMOUNT_MISMATCH' });
+        await expectUntouched(arranged);
+    });
 
-    it.skipIf(skip)(
-        'a refund the provider accepted in full owes nothing: REMAINDER_AMOUNT_MISMATCH',
-        async () => {
-            // Arrange
-            const arranged = await partiallyAcceptedRefund([{ kind: 'ACCEPTED', amount: 6000 }]);
+    it('a refund the provider accepted in full owes nothing: REMAINDER_AMOUNT_MISMATCH', async () => {
+        // Arrange
+        const arranged = await partiallyAcceptedRefund([{ kind: 'ACCEPTED', amount: 6000 }]);
 
-            // Act
-            const settled = settleRemainder(arranged.settler, arranged, { amount: 1 });
+        // Act
+        const settled = settleRemainder(arranged.settler, arranged, { amount: 1 });
 
-            // Assert
-            await expect(settled).rejects.toMatchObject({
-                reason: 'REMAINDER_AMOUNT_MISMATCH',
-                message: expect.stringContaining('must be 0')
-            });
-            await expectUntouched(arranged);
-        }
-    );
+        // Assert
+        await expect(settled).rejects.toMatchObject({
+            reason: 'REMAINDER_AMOUNT_MISMATCH',
+            message: expect.stringContaining('must be 0')
+        });
+        await expectUntouched(arranged);
+    });
 
-    it.skipIf(skip)('no accepted call: REFUND_HAS_NO_ACCEPTED_CALL', async () => {
+    it('no accepted call: REFUND_HAS_NO_ACCEPTED_CALL', async () => {
         // Arrange
         const arranged = await partiallyAcceptedRefund([{ kind: 'REJECTED', amount: 6000 }]);
 
@@ -149,7 +138,7 @@ describe('HOS-2406 every other state is a typed rejection that moves nothing', (
         await expectUntouched(arranged);
     });
 
-    it.skipIf(skip)('a call still unanswered: REFUND_CALL_UNANSWERED', async () => {
+    it('a call still unanswered: REFUND_CALL_UNANSWERED', async () => {
         // Arrange
         const arranged = await partiallyAcceptedRefund([
             { kind: 'ACCEPTED', amount: 4000 },
@@ -167,7 +156,7 @@ describe('HOS-2406 every other state is a typed rejection that moves nothing', (
         await expectUntouched(arranged);
     });
 
-    it.skipIf(skip)('a refund that is not CONFIRMED: REFUND_NOT_CONFIRMED', async () => {
+    it('a refund that is not CONFIRMED: REFUND_NOT_CONFIRMED', async () => {
         // Arrange
         const arranged = await partiallyAcceptedRefund();
         await settleRemainder(arranged.settler, arranged);
@@ -184,7 +173,7 @@ describe('HOS-2406 every other state is a typed rejection that moves nothing', (
         expect((await paymentRow(arranged.credited.payment.id))?.refundedAmount).toBe(6000);
     });
 
-    it.skipIf(skip)('an unknown refund: REFUND_NOT_FOUND', async () => {
+    it('an unknown refund: REFUND_NOT_FOUND', async () => {
         // Arrange
         const arranged = await partiallyAcceptedRefund();
 
@@ -202,57 +191,48 @@ describe('HOS-2406 every other state is a typed rejection that moves nothing', (
         await expectUntouched(arranged);
     });
 
-    it.skipIf(skip)(
-        'a person without action 14 permission: ADMINISTRATIVE_ACTION_FORBIDDEN',
-        async () => {
-            // Arrange
-            const arranged = await partiallyAcceptedRefund();
-            const outsider = await seedAdminActor([]);
+    it('a person without action 14 permission: ADMINISTRATIVE_ACTION_FORBIDDEN', async () => {
+        // Arrange
+        const arranged = await partiallyAcceptedRefund();
+        const outsider = await seedAdminActor([]);
 
-            // Act
-            const settled = settleRemainder(outsider, arranged);
+        // Act
+        const settled = settleRemainder(outsider, arranged);
 
-            // Assert
-            await expect(settled).rejects.toMatchObject({
-                code: 'FORBIDDEN',
-                reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN'
-            });
-            await expectUntouched(arranged);
-        }
-    );
+        // Assert
+        await expect(settled).rejects.toMatchObject({
+            code: 'FORBIDDEN',
+            reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN'
+        });
+        await expectUntouched(arranged);
+    });
 
-    it.skipIf(skip)(
-        'a panel reference already recorded as one of our calls: EXTERNAL_REFERENCE_ALREADY_SETTLED',
-        async () => {
-            // Arrange
-            const arranged = await partiallyAcceptedRefund();
-            const [acceptedId] = arranged.acceptedIds;
+    it('a panel reference already recorded as one of our calls: EXTERNAL_REFERENCE_ALREADY_SETTLED', async () => {
+        // Arrange
+        const arranged = await partiallyAcceptedRefund();
+        const [acceptedId] = arranged.acceptedIds;
 
-            // Act
-            const settled = settleRemainder(arranged.settler, arranged, { reference: acceptedId });
+        // Act
+        const settled = settleRemainder(arranged.settler, arranged, { reference: acceptedId });
 
-            // Assert
-            await expect(settled).rejects.toMatchObject({
-                reason: 'EXTERNAL_REFERENCE_ALREADY_SETTLED'
-            });
-            await expectUntouched(arranged);
-        }
-    );
+        // Assert
+        await expect(settled).rejects.toMatchObject({
+            reason: 'EXTERNAL_REFERENCE_ALREADY_SETTLED'
+        });
+        await expectUntouched(arranged);
+    });
 
-    it.skipIf(skip)(
-        'an empty reference or a non-positive amount is rejected before reading',
-        async () => {
-            // Arrange
-            const arranged = await partiallyAcceptedRefund();
+    it('an empty reference or a non-positive amount is rejected before reading', async () => {
+        // Arrange
+        const arranged = await partiallyAcceptedRefund();
 
-            // Act
-            const empty = settleRemainder(arranged.settler, arranged, { reference: '' });
-            const zero = settleRemainder(arranged.settler, arranged, { amount: 0 });
+        // Act
+        const empty = settleRemainder(arranged.settler, arranged, { reference: '' });
+        const zero = settleRemainder(arranged.settler, arranged, { amount: 0 });
 
-            // Assert
-            await expect(empty).rejects.toMatchObject({ reason: 'EXTERNAL_REFERENCE_INVALID' });
-            await expect(zero).rejects.toMatchObject({ reason: 'REFUND_AMOUNT_INVALID' });
-            await expectUntouched(arranged);
-        }
-    );
+        // Assert
+        await expect(empty).rejects.toMatchObject({ reason: 'EXTERNAL_REFERENCE_INVALID' });
+        await expect(zero).rejects.toMatchObject({ reason: 'REFUND_AMOUNT_INVALID' });
+        await expectUntouched(arranged);
+    });
 });

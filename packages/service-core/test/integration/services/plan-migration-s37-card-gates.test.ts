@@ -17,7 +17,7 @@ import {
 import { runPlanMigrationS37ForRow } from '../../../src/services/billing/plan-migration/plan-migration-s37.service.js';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
 import { requestPlanChange } from '../../../src/services/billing/subscription/request-plan-change.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { migrationClock } from './support/plan-migration-fixtures.js';
 import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 import {
@@ -157,265 +157,262 @@ async function decisionEvents(subscriptionId: string) {
         );
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B12:4 AC:B12:4 S37 sobre un pagador con tarjeta: sale el tercer correo antes de mutar',
-    () => {
-        it('con falla transitoria, la mutación espera esa fila sin encolar otro correo', async () => {
-            const caseRow = await createS37MigrationCase();
-            const changeAmount = vi.spyOn(caseRow.fake, 'changeAmount');
+describe('TEST:B12:4 AC:B12:4 S37 sobre un pagador con tarjeta: sale el tercer correo antes de mutar', () => {
+    it('con falla transitoria, la mutación espera esa fila sin encolar otro correo', async () => {
+        const caseRow = await createS37MigrationCase();
+        const changeAmount = vi.spyOn(caseRow.fake, 'changeAmount');
 
-            expect(await run(caseRow)).toEqual({ outcome: 'NOTICE_PENDING' });
-            const first = await upcomingRows(caseRow);
-            expect(first).toHaveLength(1);
-            expect(first[0]).toMatchObject({
-                dedupKey: upcomingKey(caseRow),
-                status: 'pending'
-            });
-
-            // Declared seed: the sender moves the row to `retry` after a transient failure.
-            await setNoticeStatus(caseRow, 'retry');
-            expect(await run(caseRow)).toEqual({ outcome: 'NOTICE_PENDING' });
-            expect(await upcomingRows(caseRow)).toHaveLength(1);
-            expect(changeAmount).toHaveBeenCalledTimes(0);
+        expect(await run(caseRow)).toEqual({ outcome: 'NOTICE_PENDING' });
+        const first = await upcomingRows(caseRow);
+        expect(first).toHaveLength(1);
+        expect(first[0]).toMatchObject({
+            dedupKey: upcomingKey(caseRow),
+            status: 'pending'
         });
 
-        it('con no-entregable o failed definitivo, la mutación sale igual y el caso se registra y escala', async () => {
-            const caseRow = await createS37MigrationCase();
-            const changeAmount = vi.spyOn(caseRow.fake, 'changeAmount');
-            await run(caseRow);
+        // Declared seed: the sender moves the row to `retry` after a transient failure.
+        await setNoticeStatus(caseRow, 'retry');
+        expect(await run(caseRow)).toEqual({ outcome: 'NOTICE_PENDING' });
+        expect(await upcomingRows(caseRow)).toHaveLength(1);
+        expect(changeAmount).toHaveBeenCalledTimes(0);
+    });
 
-            // Declared seed: the sender exhausts the retries and marks the row `failed`.
-            await setNoticeStatus(caseRow, 'failed');
-            expect(await run(caseRow)).toEqual({
-                outcome: 'APPLIED_CARD',
-                escalated: true
-            });
-            expect(await scopeRow(caseRow.scope.id)).toMatchObject({ status: 'APLICADA' });
-            expect(await queueRows(caseRow.subscriptionId)).toHaveLength(1);
-            expect(changeAmount).toHaveBeenCalledTimes(1);
+    it('con no-entregable o failed definitivo, la mutación sale igual y el caso se registra y escala', async () => {
+        const caseRow = await createS37MigrationCase();
+        const changeAmount = vi.spyOn(caseRow.fake, 'changeAmount');
+        await run(caseRow);
+
+        // Declared seed: the sender exhausts the retries and marks the row `failed`.
+        await setNoticeStatus(caseRow, 'failed');
+        expect(await run(caseRow)).toEqual({
+            outcome: 'APPLIED_CARD',
+            escalated: true
         });
+        expect(await scopeRow(caseRow.scope.id)).toMatchObject({ status: 'APLICADA' });
+        expect(await queueRows(caseRow.subscriptionId)).toHaveLength(1);
+        expect(changeAmount).toHaveBeenCalledTimes(1);
+    });
 
-        it('el correo que falló y después salió no escala la mutación', async () => {
+    it('el correo que falló y después salió no escala la mutación', async () => {
+        const caseRow = await createS37MigrationCase();
+        const changeAmount = vi.spyOn(caseRow.fake, 'changeAmount');
+        await run(caseRow);
+
+        // Declared seed: the sender exhausts the retries (`failed`) and a later
+        // retry delivers the same notice (`sent`) before S37 acts.
+        await setNoticeStatus(caseRow, 'failed');
+        await setNoticeStatus(caseRow, 'sent');
+
+        expect(await run(caseRow)).toEqual({
+            outcome: 'APPLIED_CARD',
+            escalated: false
+        });
+        expect(await scopeRow(caseRow.scope.id)).toMatchObject({ status: 'APLICADA' });
+        expect(await queueRows(caseRow.subscriptionId)).toHaveLength(1);
+        expect(changeAmount).toHaveBeenCalledTimes(1);
+    });
+
+    it('con el preapproval no authorized, S37 no corre', async () => {
+        for (const status of ['paused', 'cancelled'] as const) {
             const caseRow = await createS37MigrationCase();
-            const changeAmount = vi.spyOn(caseRow.fake, 'changeAmount');
             await run(caseRow);
-
-            // Declared seed: the sender exhausts the retries (`failed`) and a later
-            // retry delivers the same notice (`sent`) before S37 acts.
-            await setNoticeStatus(caseRow, 'failed');
             await setNoticeStatus(caseRow, 'sent');
+            if (status === 'paused')
+                await caseRow.fake.pause({ authorizationId: caseRow.authorizationId });
+            else await caseRow.fake.cancel({ authorizationId: caseRow.authorizationId });
 
-            expect(await run(caseRow)).toEqual({
-                outcome: 'APPLIED_CARD',
-                escalated: false
+            const result = await run(caseRow);
+
+            expect(result).toMatchObject({ outcome: 'NOT_AUTHORIZED' });
+            expect(await scopeRow(caseRow.scope.id)).toMatchObject({
+                status: 'PENDIENTE',
+                appliedAt: null
             });
-            expect(await scopeRow(caseRow.scope.id)).toMatchObject({ status: 'APLICADA' });
-            expect(await queueRows(caseRow.subscriptionId)).toHaveLength(1);
-            expect(changeAmount).toHaveBeenCalledTimes(1);
-        });
+            expect(await queueRows(caseRow.subscriptionId)).toHaveLength(0);
+            expect(await decisionEvents(caseRow.subscriptionId)).toHaveLength(0);
+        }
+    });
 
-        it('con el preapproval no authorized, S37 no corre', async () => {
-            for (const status of ['paused', 'cancelled'] as const) {
-                const caseRow = await createS37MigrationCase();
-                await run(caseRow);
-                await setNoticeStatus(caseRow, 'sent');
-                if (status === 'paused')
-                    await caseRow.fake.pause({ authorizationId: caseRow.authorizationId });
-                else await caseRow.fake.cancel({ authorizationId: caseRow.authorizationId });
-
-                const result = await run(caseRow);
-
-                expect(result).toMatchObject({ outcome: 'NOT_AUTHORIZED' });
-                expect(await scopeRow(caseRow.scope.id)).toMatchObject({
-                    status: 'PENDIENTE',
-                    appliedAt: null
-                });
-                expect(await queueRows(caseRow.subscriptionId)).toHaveLength(0);
-                expect(await decisionEvents(caseRow.subscriptionId)).toHaveLength(0);
+    it('las guardas sobre filas reales: pausada espera, migración cancelada y cambio encolado se saltan', async () => {
+        const pausedCase = await createS37MigrationCase();
+        const paused = await pauseSubscription(
+            { subscriptionId: pausedCase.subscriptionId, requestedMonths: 2 },
+            {
+                provider: pausedCase.provider,
+                clock: pausedCase.clock,
+                planPolicy: async () => ({
+                    graceDays: 10,
+                    allowsPause: true,
+                    current: true,
+                    sellable: true
+                }),
+                complements,
+                coverageNotices
             }
+        );
+        expect(paused.outcome).toBe('PAUSED');
+        expect(await run(pausedCase)).toMatchObject({
+            outcome: 'WAITING',
+            reason: 'SUBSCRIPTION_NOT_ACTIVE'
+        });
+        expect(await upcomingRows(pausedCase)).toHaveLength(0);
+
+        const cancelledCase = await createS37MigrationCase();
+        await cancelPlanMigration(
+            { actor: cancelledCase.case.actor, planMigrationId: cancelledCase.migrationId },
+            { clock: migrationClock }
+        );
+        expect(await run(cancelledCase)).toMatchObject({
+            outcome: 'SKIPPED',
+            reason: 'MIGRATION_CANCELLED'
         });
 
-        it('las guardas sobre filas reales: pausada espera, migración cancelada y cambio encolado se saltan', async () => {
-            const pausedCase = await createS37MigrationCase();
-            const paused = await pauseSubscription(
-                { subscriptionId: pausedCase.subscriptionId, requestedMonths: 2 },
-                {
-                    provider: pausedCase.provider,
-                    clock: pausedCase.clock,
-                    planPolicy: async () => ({
-                        graceDays: 10,
-                        allowsPause: true,
-                        current: true,
-                        sellable: true
-                    }),
-                    complements,
-                    coverageNotices
-                }
-            );
-            expect(paused.outcome).toBe('PAUSED');
-            expect(await run(pausedCase)).toMatchObject({
-                outcome: 'WAITING',
-                reason: 'SUBSCRIPTION_NOT_ACTIVE'
-            });
-            expect(await upcomingRows(pausedCase)).toHaveLength(0);
+        const queuedCase = await createS37MigrationCase();
+        queuedCase.case.verticals.setChangeDirection({
+            fromPlanVersionId: queuedCase.case.planVersionId,
+            toPlanVersionId: queuedCase.targetPlanVersionId,
+            direction: 'DOWN'
+        });
+        const requested = await requestPlanChange(
+            {
+                actor: { id: queuedCase.userId },
+                subscriptionId: queuedCase.subscriptionId,
+                billingOptionId: queuedCase.targetOptionId,
+                returnUrl: 'https://hospeda.example/account'
+            },
+            {
+                ...queuedCase.case.ports,
+                provider: queuedCase.provider,
+                clock: queuedCase.clock,
+                changeDirection: queuedCase.case.verticals.changeDirection.bind(
+                    queuedCase.case.verticals
+                )
+            }
+        );
+        expect(requested.path).toBe('DOWNGRADE');
+        expect(await scopeRow(queuedCase.scope.id)).toMatchObject({ status: 'FUERA' });
+        expect(await run(queuedCase)).toMatchObject({
+            outcome: 'SKIPPED',
+            reason: 'SCOPE_NOT_PENDING'
+        });
+        expect(await queueRows(queuedCase.subscriptionId)).toHaveLength(1);
+    });
 
-            const cancelledCase = await createS37MigrationCase();
-            await cancelPlanMigration(
-                { actor: cancelledCase.case.actor, planMigrationId: cancelledCase.migrationId },
-                { clock: migrationClock }
-            );
-            expect(await run(cancelledCase)).toMatchObject({
-                outcome: 'SKIPPED',
-                reason: 'MIGRATION_CANCELLED'
-            });
+    it('INV: la mutación confirmada no escribe plan_version_id ni billing_option_id: eso es S38', async () => {
+        const caseRow = await createS37MigrationCase();
+        const beforeAnchor = await anchor(caseRow.subscriptionId);
+        const changeAmount = vi.spyOn(caseRow.fake, 'changeAmount');
 
-            const queuedCase = await createS37MigrationCase();
-            queuedCase.case.verticals.setChangeDirection({
-                fromPlanVersionId: queuedCase.case.planVersionId,
-                toPlanVersionId: queuedCase.targetPlanVersionId,
-                direction: 'DOWN'
-            });
-            const requested = await requestPlanChange(
-                {
-                    actor: { id: queuedCase.userId },
-                    subscriptionId: queuedCase.subscriptionId,
-                    billingOptionId: queuedCase.targetOptionId,
-                    returnUrl: 'https://hospeda.example/account'
-                },
-                {
-                    ...queuedCase.case.ports,
-                    provider: queuedCase.provider,
-                    clock: queuedCase.clock,
-                    changeDirection: queuedCase.case.verticals.changeDirection.bind(
-                        queuedCase.case.verticals
-                    )
-                }
-            );
-            expect(requested.path).toBe('DOWNGRADE');
-            expect(await scopeRow(queuedCase.scope.id)).toMatchObject({ status: 'FUERA' });
-            expect(await run(queuedCase)).toMatchObject({
-                outcome: 'SKIPPED',
-                reason: 'SCOPE_NOT_PENDING'
-            });
-            expect(await queueRows(queuedCase.subscriptionId)).toHaveLength(1);
+        expect(await run(caseRow)).toEqual({ outcome: 'NOTICE_PENDING' });
+        await setNoticeStatus(caseRow, 'sent');
+        expect(await run(caseRow)).toEqual({
+            outcome: 'APPLIED_CARD',
+            escalated: false
         });
 
-        it('INV: la mutación confirmada no escribe plan_version_id ni billing_option_id: eso es S38', async () => {
-            const caseRow = await createS37MigrationCase();
-            const beforeAnchor = await anchor(caseRow.subscriptionId);
-            const changeAmount = vi.spyOn(caseRow.fake, 'changeAmount');
+        expect(await anchor(caseRow.subscriptionId)).toEqual(beforeAnchor);
+        expect(changeAmount).toHaveBeenCalledTimes(1);
+        expect(S37_DAY).toEqual(caseRow.clock.now());
+        vi.restoreAllMocks();
+        const afterRead = await caseRow.fake.readAuthorization({
+            authorizationId: caseRow.authorizationId
+        });
+        expect(afterRead.snapshot.amount).toEqual({
+            amountMinor: caseRow.targetAmountMinor,
+            currency: 'ARS'
+        });
+    });
 
-            expect(await run(caseRow)).toEqual({ outcome: 'NOTICE_PENDING' });
-            await setNoticeStatus(caseRow, 'sent');
-            expect(await run(caseRow)).toEqual({
-                outcome: 'APPLIED_CARD',
-                escalated: false
-            });
+    it('APPLICATION_DATE_MISMATCH también corta al pagador con tarjeta sin llamar al proveedor', async () => {
+        const caseRow = await createS37MigrationCase();
+        // Declared seed: the notice enqueuer recalcula a 2026-12-15 mientras el
+        // día local de `next_charge_at` es 2026-11-15. D-4 corre antes de mutar.
+        await setNextChargeAt(caseRow.subscriptionId, new Date('2026-11-15T11:00:00.000Z'));
+        const readAuthorization = vi.spyOn(caseRow.fake, 'readAuthorization');
+        const changeAmount = vi.spyOn(caseRow.fake, 'changeAmount');
+        const before = await scopeRow(caseRow.scope.id);
 
-            expect(await anchor(caseRow.subscriptionId)).toEqual(beforeAnchor);
-            expect(changeAmount).toHaveBeenCalledTimes(1);
-            expect(S37_DAY).toEqual(caseRow.clock.now());
-            vi.restoreAllMocks();
-            const afterRead = await caseRow.fake.readAuthorization({
-                authorizationId: caseRow.authorizationId
-            });
-            expect(afterRead.snapshot.amount).toEqual({
-                amountMinor: caseRow.targetAmountMinor,
-                currency: 'ARS'
-            });
+        expect(await run(caseRow)).toEqual({
+            outcome: 'SKIPPED',
+            reason: 'APPLICATION_DATE_MISMATCH'
         });
 
-        it('APPLICATION_DATE_MISMATCH también corta al pagador con tarjeta sin llamar al proveedor', async () => {
-            const caseRow = await createS37MigrationCase();
-            // Declared seed: the notice enqueuer recalcula a 2026-12-15 mientras el
-            // día local de `next_charge_at` es 2026-11-15. D-4 corre antes de mutar.
-            await setNextChargeAt(caseRow.subscriptionId, new Date('2026-11-15T11:00:00.000Z'));
-            const readAuthorization = vi.spyOn(caseRow.fake, 'readAuthorization');
-            const changeAmount = vi.spyOn(caseRow.fake, 'changeAmount');
+        expect(readAuthorization).toHaveBeenCalledTimes(0);
+        expect(changeAmount).toHaveBeenCalledTimes(0);
+        vi.restoreAllMocks();
+        expect(await upcomingRows(caseRow)).toHaveLength(0);
+        expect(await queueRows(caseRow.subscriptionId)).toHaveLength(0);
+        expect(await scopeRow(caseRow.scope.id)).toEqual(before);
+        expect(before).toMatchObject({ status: 'PENDIENTE', appliedAt: null });
+    });
+
+    it('QUEUED_CHANGE_EXISTS saltea una fila PENDIENTE que ya tiene un cambio encolado', async () => {
+        const caseRow = await createS37MigrationCase();
+        // Declared seed: direct insert into the queue, because requestPlanChange
+        // moves the scope to FUERA. The row must stay PENDIENTE for this branch.
+        await seedScheduledChange({
+            subscriptionId: caseRow.subscriptionId,
+            effectiveAt: S37_NEXT_CHARGE_AT
+        });
+        const before = await scopeRow(caseRow.scope.id);
+
+        expect(await run(caseRow)).toEqual({
+            outcome: 'SKIPPED',
+            reason: 'QUEUED_CHANGE_EXISTS'
+        });
+
+        expect(await upcomingRows(caseRow)).toHaveLength(0);
+        expect(await queueRows(caseRow.subscriptionId)).toHaveLength(1);
+        expect(await scopeRow(caseRow.scope.id)).toEqual(before);
+        expect(before).toMatchObject({ status: 'PENDIENTE', appliedAt: null });
+    });
+
+    it('SUCCESSION_IN_PROGRESS espera una suscripción en sucesión sin escribir', async () => {
+        const caseRow = await createS37MigrationCase();
+        // Declared seed (HOS-2351): an open succession is a live successor whose
+        // succeeds_id names the row; the predecessor's succeeded_by_id stays NULL
+        // until S18 closes it.
+        const successorId = await seedSuccessor(caseRow, 'PENDING_AUTHORIZATION');
+        try {
             const before = await scopeRow(caseRow.scope.id);
 
             expect(await run(caseRow)).toEqual({
-                outcome: 'SKIPPED',
-                reason: 'APPLICATION_DATE_MISMATCH'
+                outcome: 'WAITING',
+                reason: 'SUCCESSION_IN_PROGRESS'
             });
 
-            expect(readAuthorization).toHaveBeenCalledTimes(0);
-            expect(changeAmount).toHaveBeenCalledTimes(0);
-            vi.restoreAllMocks();
             expect(await upcomingRows(caseRow)).toHaveLength(0);
             expect(await queueRows(caseRow.subscriptionId)).toHaveLength(0);
             expect(await scopeRow(caseRow.scope.id)).toEqual(before);
-            expect(before).toMatchObject({ status: 'PENDIENTE', appliedAt: null });
-        });
+        } finally {
+            await db.delete(subscriptions).where(eq(subscriptions.id, successorId));
+        }
+    });
 
-        it('QUEUED_CHANGE_EXISTS saltea una fila PENDIENTE que ya tiene un cambio encolado', async () => {
-            const caseRow = await createS37MigrationCase();
-            // Declared seed: direct insert into the queue, because requestPlanChange
-            // moves the scope to FUERA. The row must stay PENDIENTE for this branch.
-            await seedScheduledChange({
-                subscriptionId: caseRow.subscriptionId,
-                effectiveAt: S37_NEXT_CHARGE_AT
-            });
-            const before = await scopeRow(caseRow.scope.id);
-
-            expect(await run(caseRow)).toEqual({
-                outcome: 'SKIPPED',
-                reason: 'QUEUED_CHANGE_EXISTS'
-            });
-
-            expect(await upcomingRows(caseRow)).toHaveLength(0);
-            expect(await queueRows(caseRow.subscriptionId)).toHaveLength(1);
-            expect(await scopeRow(caseRow.scope.id)).toEqual(before);
-            expect(before).toMatchObject({ status: 'PENDIENTE', appliedAt: null });
-        });
-
-        it('SUCCESSION_IN_PROGRESS espera una suscripción en sucesión sin escribir', async () => {
-            const caseRow = await createS37MigrationCase();
-            // Declared seed (HOS-2351): an open succession is a live successor whose
-            // succeeds_id names the row; the predecessor's succeeded_by_id stays NULL
-            // until S18 closes it.
-            const successorId = await seedSuccessor(caseRow, 'PENDING_AUTHORIZATION');
-            try {
-                const before = await scopeRow(caseRow.scope.id);
-
-                expect(await run(caseRow)).toEqual({
-                    outcome: 'WAITING',
-                    reason: 'SUCCESSION_IN_PROGRESS'
-                });
-
-                expect(await upcomingRows(caseRow)).toHaveLength(0);
-                expect(await queueRows(caseRow.subscriptionId)).toHaveLength(0);
-                expect(await scopeRow(caseRow.scope.id)).toEqual(before);
-            } finally {
-                await db.delete(subscriptions).where(eq(subscriptions.id, successorId));
-            }
-        });
-
-        it('HOS-2351: un sucesor muerto (ABANDONED) no deja la fila esperando', async () => {
-            const caseRow = await createS37MigrationCase();
-            const successorId = await seedSuccessor(caseRow, 'ABANDONED');
-            try {
-                expect(await run(caseRow)).toEqual({ outcome: 'NOTICE_PENDING' });
-                expect(await upcomingRows(caseRow)).toHaveLength(1);
-            } finally {
-                await db.delete(subscriptions).where(eq(subscriptions.id, successorId));
-            }
-        });
-
-        it('D-5: con el destinatario del tercer correo borrado, la mutación sale escalada', async () => {
-            const caseRow = await createS37MigrationCase();
+    it('HOS-2351: un sucesor muerto (ABANDONED) no deja la fila esperando', async () => {
+        const caseRow = await createS37MigrationCase();
+        const successorId = await seedSuccessor(caseRow, 'ABANDONED');
+        try {
             expect(await run(caseRow)).toEqual({ outcome: 'NOTICE_PENDING' });
             expect(await upcomingRows(caseRow)).toHaveLength(1);
+        } finally {
+            await db.delete(subscriptions).where(eq(subscriptions.id, successorId));
+        }
+    });
 
-            // Declared seed: the recipient is soft-deleted after the mail left.
-            await db.update(users).set({ deletedAt: S37_DAY }).where(eq(users.id, caseRow.userId));
+    it('D-5: con el destinatario del tercer correo borrado, la mutación sale escalada', async () => {
+        const caseRow = await createS37MigrationCase();
+        expect(await run(caseRow)).toEqual({ outcome: 'NOTICE_PENDING' });
+        expect(await upcomingRows(caseRow)).toHaveLength(1);
 
-            expect(await run(caseRow)).toEqual({
-                outcome: 'APPLIED_CARD',
-                escalated: true
-            });
-            const [mail] = await upcomingRows(caseRow);
-            expect(mail).toMatchObject({ status: 'pending' });
+        // Declared seed: the recipient is soft-deleted after the mail left.
+        await db.update(users).set({ deletedAt: S37_DAY }).where(eq(users.id, caseRow.userId));
+
+        expect(await run(caseRow)).toEqual({
+            outcome: 'APPLIED_CARD',
+            escalated: true
         });
-    }
-);
+        const [mail] = await upcomingRows(caseRow);
+        expect(mail).toMatchObject({ status: 'pending' });
+    });
+});

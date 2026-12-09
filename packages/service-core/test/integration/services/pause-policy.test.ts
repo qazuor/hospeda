@@ -2,7 +2,7 @@ import { billingOptions, courtesyGrants, eq, subscriptionPauses, subscriptions }
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { canPause } from '../../../src/services/billing/subscription/pause-policy.js';
 import { readPauseQuota } from '../../../src/services/billing/subscription/pause-quota.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { complementNow, providerHarness } from './support/complement-fixtures.js';
 import {
     pausePlanPolicy,
@@ -15,7 +15,7 @@ const clock = { now: () => complementNow };
 afterEach(retirePauseRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('Pause policy reason order and quota', () => {
+describe('Pause policy reason order and quota', () => {
     it('returns the first applicable refusal reason', async () => {
         const harness = providerHarness();
         const principal = await seedPausePrincipal({ harness, paymentMethod: 'MANUAL' });

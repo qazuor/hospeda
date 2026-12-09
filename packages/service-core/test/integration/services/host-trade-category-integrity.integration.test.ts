@@ -40,11 +40,9 @@ import {
     closeServiceTestPool,
     getServiceTestDb,
     getServiceTestPool,
-    isServiceTestDbAvailable,
     withServiceTestTransaction
 } from './helpers';
 
-const dbAvailable = isServiceTestDbAvailable();
 const RUN = crypto.randomUUID().slice(0, 8);
 
 const actor: Actor = {
@@ -150,7 +148,7 @@ async function insertDestination(tx: DrizzleClient): Promise<string> {
     return id;
 }
 
-describe.skipIf(!dbAvailable)('Catalog integrity — real DB (HOS-919 review)', () => {
+describe('Catalog integrity — real DB (HOS-919 review)', () => {
     const categoryModel = new HostTradeCategoryModel();
 
     beforeAll(async () => {
@@ -344,7 +342,7 @@ describe.skipIf(!dbAvailable)('Catalog integrity — real DB (HOS-919 review)', 
         };
 
         afterAll(async () => {
-            if (!dbAvailable || !committed.groupId) return;
+            if (!committed.groupId) return;
             const db = getServiceTestDb();
             await db
                 .delete(rHostTradeCategory)
@@ -417,7 +415,6 @@ describe.skipIf(!dbAvailable)('Catalog integrity — real DB (HOS-919 review)', 
         };
 
         afterAll(async () => {
-            if (!dbAvailable) return;
             const db = getServiceTestDb();
             if (committed.categoryIds.length > 0) {
                 await db

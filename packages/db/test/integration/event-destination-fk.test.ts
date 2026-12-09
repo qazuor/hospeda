@@ -12,23 +12,18 @@
  *     with ON DELETE SET NULL / ON UPDATE NO ACTION behaviour.
  *   - The index events_destination_id_idx exists on events(destination_id).
  *
- * Prerequisites:
- *   - Docker running: `pnpm db:start`
- *   - A database with the migrations applied (`pnpm db:migrate`)
- *   - HOSPEDA_DATABASE_URL set in apps/api/.env.local or the shell environment
- *
- * This test never migrates the database. All tests are skipped when the
- * database is not available (CI-safe) or when it has no `events` table yet
- * (an empty, un-migrated database).
+ * Runs in the `test:integration` suite: its globalSetup creates and migrates an
+ * ephemeral database, and the suite fails loud (HOS-2804) when none is available.
  */
 
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-    getIntegrationContext,
-    type IntegrationContext,
-    isDbAvailable
-} from '../integration/helpers';
+import { closeTestPool, getTestDb } from './helpers';
+
+/** Database handle used by the schema introspection helpers. */
+interface IntegrationContext {
+    db: ReturnType<typeof getTestDb>;
+}
 
 // ---------------------------------------------------------------------------
 // Types for information_schema rows
@@ -125,58 +120,37 @@ async function getIndexInfo(
 // Test suite
 // ---------------------------------------------------------------------------
 
-const dbAvailable = isDbAvailable();
-
 /** Constraint name Drizzle generates for the events -> destinations FK. */
 const FK_NAME = 'events_destination_id_destinations_id_fk';
 
-/** Reason reported when the connected database has not been migrated. */
-const NOT_MIGRATED_REASON =
-    'events table does not exist: database is not migrated (run `pnpm db:migrate`)';
-
-/** Returns true when `public.events` exists in the connected database. */
-async function eventsTableExists(ctx: IntegrationContext): Promise<boolean> {
-    const rows = await ctx.db.execute<{ present: boolean }>(
-        sql`SELECT to_regclass('public.events') IS NOT NULL AS present`
-    );
-    return rows.rows[0]?.present === true;
-}
-
 describe('events.destination_id FK (baseline schema)', () => {
     let ctx: IntegrationContext;
-    let migrated = false;
 
-    beforeAll(async () => {
-        if (!dbAvailable) return;
-        ctx = getIntegrationContext();
-        migrated = await eventsTableExists(ctx);
+    beforeAll(() => {
+        ctx = { db: getTestDb() };
     });
 
     afterAll(async () => {
-        if (!dbAvailable || !ctx) return;
-        await ctx.pool.end();
+        await closeTestPool();
     });
 
     // -------------------------------------------------------------------------
     // Column existence + type
     // -------------------------------------------------------------------------
     describe('Column: events.destination_id', () => {
-        it.skipIf(!dbAvailable)('should exist in the events table', async ({ skip }) => {
-            if (!migrated) skip(NOT_MIGRATED_REASON);
+        it('should exist in the events table', async () => {
             const col = await getColumnInfo(ctx, 'events', 'destination_id');
             expect(col, 'events.destination_id column was not found').toBeDefined();
         });
 
-        it.skipIf(!dbAvailable)('should have data type uuid', async ({ skip }) => {
-            if (!migrated) skip(NOT_MIGRATED_REASON);
+        it('should have data type uuid', async () => {
             const col = await getColumnInfo(ctx, 'events', 'destination_id');
             expect(col).toBeDefined();
             // PostgreSQL reports UUID columns as udt_name='uuid', data_type='uuid'
             expect(col?.udt_name).toBe('uuid');
         });
 
-        it.skipIf(!dbAvailable)('should be nullable (YES)', async ({ skip }) => {
-            if (!migrated) skip(NOT_MIGRATED_REASON);
+        it('should be nullable (YES)', async () => {
             const col = await getColumnInfo(ctx, 'events', 'destination_id');
             expect(col).toBeDefined();
             expect(col?.is_nullable).toBe('YES');
@@ -187,29 +161,25 @@ describe('events.destination_id FK (baseline schema)', () => {
     // FK constraint
     // -------------------------------------------------------------------------
     describe('FK constraint: events_destination_id_destinations_id_fk', () => {
-        it.skipIf(!dbAvailable)('should exist on the events table', async ({ skip }) => {
-            if (!migrated) skip(NOT_MIGRATED_REASON);
+        it('should exist on the events table', async () => {
             const fk = await getFkConstraint(ctx, 'events', FK_NAME);
             expect(fk, `FK constraint ${FK_NAME} was not found`).toBeDefined();
         });
 
-        it.skipIf(!dbAvailable)('should reference the destinations table', async ({ skip }) => {
-            if (!migrated) skip(NOT_MIGRATED_REASON);
+        it('should reference the destinations table', async () => {
             const fk = await getFkConstraint(ctx, 'events', FK_NAME);
             expect(fk).toBeDefined();
             expect(fk?.referenced_table).toBe('destinations');
         });
 
-        it.skipIf(!dbAvailable)('should have ON DELETE SET NULL behaviour', async ({ skip }) => {
-            if (!migrated) skip(NOT_MIGRATED_REASON);
+        it('should have ON DELETE SET NULL behaviour', async () => {
             const fk = await getFkConstraint(ctx, 'events', FK_NAME);
             expect(fk).toBeDefined();
             // information_schema.referential_constraints.delete_rule reports uppercase
             expect(fk?.delete_rule).toBe('SET NULL');
         });
 
-        it.skipIf(!dbAvailable)('should have ON UPDATE NO ACTION behaviour', async ({ skip }) => {
-            if (!migrated) skip(NOT_MIGRATED_REASON);
+        it('should have ON UPDATE NO ACTION behaviour', async () => {
             const fk = await getFkConstraint(ctx, 'events', FK_NAME);
             expect(fk).toBeDefined();
             expect(fk?.update_rule).toBe('NO ACTION');
@@ -220,8 +190,7 @@ describe('events.destination_id FK (baseline schema)', () => {
     // Index
     // -------------------------------------------------------------------------
     describe('Index: events_destination_id_idx', () => {
-        it.skipIf(!dbAvailable)('should exist in pg_indexes', async ({ skip }) => {
-            if (!migrated) skip(NOT_MIGRATED_REASON);
+        it('should exist in pg_indexes', async () => {
             const idx = await getIndexInfo(ctx, 'events_destination_id_idx');
             expect(
                 idx,
@@ -229,8 +198,7 @@ describe('events.destination_id FK (baseline schema)', () => {
             ).toBeDefined();
         });
 
-        it.skipIf(!dbAvailable)('should be on the events table', async ({ skip }) => {
-            if (!migrated) skip(NOT_MIGRATED_REASON);
+        it('should be on the events table', async () => {
             const idx = await getIndexInfo(ctx, 'events_destination_id_idx');
             expect(idx).toBeDefined();
             expect(idx?.tablename).toBe('events');

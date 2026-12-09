@@ -3,7 +3,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { compareCreditedChargeAmount } from '../../../src/services/billing/reconciliation/sweep/comparisons/credited-charge-amount.js';
 import { createCutExpectedAmountPolicy } from '../../../src/services/billing/reconciliation/sweep/comparisons/expected-amount.js';
 import { applyScheduledChangeInTx } from '../../../src/services/billing/subscription/apply-scheduled-change.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     retirePlanChanges,
     seedCoveredPayment,
@@ -81,110 +81,107 @@ async function compare(input: {
     return { divergences, addUndercharge };
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'HOS-2345 a credited charge is compared with the plan in force when it was made',
-    () => {
-        it('does not flag a charge made at the previous plan price before an applied downgrade', async () => {
-            const { subscription } = await appliedDowngrade();
-            const { divergences, addUndercharge } = await compare({
-                subscription,
-                chargedMinor: OLD_PRICE,
-                chargeCreatedAt: new Date('2026-09-01T13:00:00.000Z')
-            });
-            expect(divergences).toEqual([]);
-            expect(addUndercharge).not.toHaveBeenCalled();
+describe('HOS-2345 a credited charge is compared with the plan in force when it was made', () => {
+    it('does not flag a charge made at the previous plan price before an applied downgrade', async () => {
+        const { subscription } = await appliedDowngrade();
+        const { divergences, addUndercharge } = await compare({
+            subscription,
+            chargedMinor: OLD_PRICE,
+            chargeCreatedAt: new Date('2026-09-01T13:00:00.000Z')
         });
+        expect(divergences).toEqual([]);
+        expect(addUndercharge).not.toHaveBeenCalled();
+    });
 
-        it('still flags a charge that really exceeds the price of the plan it was made under', async () => {
-            const { subscription } = await appliedDowngrade();
-            const { divergences } = await compare({
-                subscription,
-                chargedMinor: OLD_PRICE + 150000,
-                chargeCreatedAt: new Date('2026-09-01T13:00:00.000Z')
-            });
-            expect(divergences).toHaveLength(1);
-            expect(divergences[0]?.reason).toBe('IMPORTE_COBRADO_DE_MAS');
-            expect(divergences[0]?.detail).toEqual(
-                expect.arrayContaining([
-                    { field: 'reconciliation_mark.expected_minor', new: OLD_PRICE },
-                    { field: 'reconciliation_mark.proposed_refund_minor', new: 150000 }
-                ])
-            );
+    it('still flags a charge that really exceeds the price of the plan it was made under', async () => {
+        const { subscription } = await appliedDowngrade();
+        const { divergences } = await compare({
+            subscription,
+            chargedMinor: OLD_PRICE + 150000,
+            chargeCreatedAt: new Date('2026-09-01T13:00:00.000Z')
         });
+        expect(divergences).toHaveLength(1);
+        expect(divergences[0]?.reason).toBe('IMPORTE_COBRADO_DE_MAS');
+        expect(divergences[0]?.detail).toEqual(
+            expect.arrayContaining([
+                { field: 'reconciliation_mark.expected_minor', new: OLD_PRICE },
+                { field: 'reconciliation_mark.proposed_refund_minor', new: 150000 }
+            ])
+        );
+    });
 
-        it('compares a charge from the effective instant on with the new plan, even before S38 ran', async () => {
-            const { subscription } = await appliedDowngrade();
-            const policy = createCutExpectedAmountPolicy({ executor: getServiceTestDb() });
-            const atEffective = await policy.expectedAmount({
-                subscription,
-                purpose: { kind: 'PERIOD', chargeCreatedAt: EFFECTIVE_AT }
-            });
-            const justBefore = await policy.expectedAmount({
-                subscription,
-                purpose: {
-                    kind: 'PERIOD',
-                    chargeCreatedAt: new Date(EFFECTIVE_AT.getTime() - 1)
-                }
-            });
-            expect(atEffective).toMatchObject({ kind: 'COMPARABLE', amountMinor: NEW_PRICE });
-            expect(justBefore).toMatchObject({ kind: 'COMPARABLE', amountMinor: OLD_PRICE });
-            const { divergences } = await compare({
-                subscription,
-                chargedMinor: NEW_PRICE,
-                chargeCreatedAt: new Date('2026-10-01T15:00:00.000Z')
-            });
-            expect(divergences).toEqual([]);
+    it('compares a charge from the effective instant on with the new plan, even before S38 ran', async () => {
+        const { subscription } = await appliedDowngrade();
+        const policy = createCutExpectedAmountPolicy({ executor: getServiceTestDb() });
+        const atEffective = await policy.expectedAmount({
+            subscription,
+            purpose: { kind: 'PERIOD', chargeCreatedAt: EFFECTIVE_AT }
         });
-
-        it('records the effective instant on the S38 event', async () => {
-            const { subscription } = await appliedDowngrade();
-            const [event] = (
-                await new DomainEventModel().findByEntity({
-                    entityType: 'subscription',
-                    entityId: subscription.id
-                })
-            ).filter((row) => row.eventType === 'subscription.scheduled_change_applied');
-            expect(event?.changes).toContainEqual({
-                field: 'effective_at',
-                new: EFFECTIVE_AT.toISOString()
-            });
+        const justBefore = await policy.expectedAmount({
+            subscription,
+            purpose: {
+                kind: 'PERIOD',
+                chargeCreatedAt: new Date(EFFECTIVE_AT.getTime() - 1)
+            }
         });
+        expect(atEffective).toMatchObject({ kind: 'COMPARABLE', amountMinor: NEW_PRICE });
+        expect(justBefore).toMatchObject({ kind: 'COMPARABLE', amountMinor: OLD_PRICE });
+        const { divergences } = await compare({
+            subscription,
+            chargedMinor: NEW_PRICE,
+            chargeCreatedAt: new Date('2026-10-01T15:00:00.000Z')
+        });
+        expect(divergences).toEqual([]);
+    });
 
-        it('falls back to the application instant for an S38 event written without the effective instant', async () => {
-            const { seeded, target, subscription } = await appliedDowngrade();
-            const legacy = await new DomainEventModel().insert({
-                eventType: 'subscription.scheduled_change_applied',
+    it('records the effective instant on the S38 event', async () => {
+        const { subscription } = await appliedDowngrade();
+        const [event] = (
+            await new DomainEventModel().findByEntity({
                 entityType: 'subscription',
-                entityId: subscription.id,
-                actorType: 'job',
-                correlationId: subscription.id,
-                reason: 'S38',
-                occurredAt: new Date('2026-08-01T13:00:00.000Z'),
-                changes: [
-                    {
-                        field: 'plan_version_id',
-                        old: target.planVersionId,
-                        new: seeded.planVersionId
-                    },
-                    {
-                        field: 'billing_option_id',
-                        old: target.billingOptionId,
-                        new: seeded.predecessorBillingOptionId
-                    }
-                ]
-            });
-            expect(legacy.id).toBeTruthy();
-            const policy = createCutExpectedAmountPolicy({ executor: getServiceTestDb() });
-            const beforeLegacy = await policy.expectedAmount({
-                subscription,
-                purpose: { kind: 'PERIOD', chargeCreatedAt: new Date('2026-07-01T13:00:00.000Z') }
-            });
-            const betweenBoth = await policy.expectedAmount({
-                subscription,
-                purpose: { kind: 'PERIOD', chargeCreatedAt: new Date('2026-09-01T13:00:00.000Z') }
-            });
-            expect(beforeLegacy).toMatchObject({ amountMinor: NEW_PRICE });
-            expect(betweenBoth).toMatchObject({ amountMinor: OLD_PRICE });
+                entityId: subscription.id
+            })
+        ).filter((row) => row.eventType === 'subscription.scheduled_change_applied');
+        expect(event?.changes).toContainEqual({
+            field: 'effective_at',
+            new: EFFECTIVE_AT.toISOString()
         });
-    }
-);
+    });
+
+    it('falls back to the application instant for an S38 event written without the effective instant', async () => {
+        const { seeded, target, subscription } = await appliedDowngrade();
+        const legacy = await new DomainEventModel().insert({
+            eventType: 'subscription.scheduled_change_applied',
+            entityType: 'subscription',
+            entityId: subscription.id,
+            actorType: 'job',
+            correlationId: subscription.id,
+            reason: 'S38',
+            occurredAt: new Date('2026-08-01T13:00:00.000Z'),
+            changes: [
+                {
+                    field: 'plan_version_id',
+                    old: target.planVersionId,
+                    new: seeded.planVersionId
+                },
+                {
+                    field: 'billing_option_id',
+                    old: target.billingOptionId,
+                    new: seeded.predecessorBillingOptionId
+                }
+            ]
+        });
+        expect(legacy.id).toBeTruthy();
+        const policy = createCutExpectedAmountPolicy({ executor: getServiceTestDb() });
+        const beforeLegacy = await policy.expectedAmount({
+            subscription,
+            purpose: { kind: 'PERIOD', chargeCreatedAt: new Date('2026-07-01T13:00:00.000Z') }
+        });
+        const betweenBoth = await policy.expectedAmount({
+            subscription,
+            purpose: { kind: 'PERIOD', chargeCreatedAt: new Date('2026-09-01T13:00:00.000Z') }
+        });
+        expect(beforeLegacy).toMatchObject({ amountMinor: NEW_PRICE });
+        expect(betweenBoth).toMatchObject({ amountMinor: OLD_PRICE });
+    });
+});

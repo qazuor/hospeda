@@ -14,7 +14,7 @@ import {
     type SettleRefundRemainderInput,
     settleRefundRemainder
 } from '../../../src/services/billing/refund/settle-refund-remainder.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { paymentRow, refundById, seedAdminActor } from './support/refund-fixtures.js';
 import {
     panelRefund,
@@ -25,8 +25,6 @@ import {
 } from './support/refund-remainder-fixtures.js';
 
 afterAll(closeServiceTestPool);
-
-const skip = !isServiceTestDbAvailable();
 
 type Arranged = Awaited<ReturnType<typeof partiallyAcceptedRefund>>;
 
@@ -133,138 +131,120 @@ async function duringFirstChargeRead(
 }
 
 describe('HOS-2517 another refund of the payment with an unanswered call', () => {
-    it.skipIf(skip)(
-        "refuses to cite the other refund's in-flight provider refund as the remainder",
-        async () => {
-            // Arrange: the other refund's call reached the provider (credited 2000) with no id yet.
-            const arranged = await partiallyAcceptedRefund();
-            await otherRefund(arranged, [{ kind: 'UNANSWERED', amount: 2000 }]);
-            const inFlight = await panelRefund(arranged, 2000);
+    it("refuses to cite the other refund's in-flight provider refund as the remainder", async () => {
+        // Arrange: the other refund's call reached the provider (credited 2000) with no id yet.
+        const arranged = await partiallyAcceptedRefund();
+        await otherRefund(arranged, [{ kind: 'UNANSWERED', amount: 2000 }]);
+        const inFlight = await panelRefund(arranged, 2000);
 
-            // Act
-            const settled = settleRemainder(arranged.settler, arranged, { reference: inFlight });
+        // Act
+        const settled = settleRemainder(arranged.settler, arranged, { reference: inFlight });
 
-            // Assert
-            await expect(settled).rejects.toMatchObject({
-                code: 'ALREADY_EXISTS',
-                reason: 'OTHER_REFUND_CALL_UNANSWERED'
+        // Assert
+        await expect(settled).rejects.toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'OTHER_REFUND_CALL_UNANSWERED'
+        });
+        await expectUntouched(arranged);
+    });
+
+    it('refuses while the other call completed without an id (provider unavailable)', async () => {
+        // Arrange
+        const arranged = await partiallyAcceptedRefund();
+        await otherRefund(arranged, [{ kind: 'UNAVAILABLE', amount: 2000 }]);
+
+        // Act
+        const settled = settleRemainder(arranged.settler, arranged);
+
+        // Assert
+        await expect(settled).rejects.toMatchObject({
+            reason: 'OTHER_REFUND_CALL_UNANSWERED'
+        });
+        await expectUntouched(arranged);
+    });
+
+    it('a call persisted and credited while the charge is read is never closed as the remainder', async () => {
+        // Arrange: during the settlement's charge read, a confirmation of the other refund
+        // persists its call (committed, as persistCall does before its provider I/O) and the
+        // provider credits it, then the read takes its snapshot.
+        const arranged = await partiallyAcceptedRefund();
+        const other = await otherRefund(arranged);
+        const raced = await duringFirstChargeRead(arranged, other, 'BEFORE_SNAPSHOT');
+
+        // Act
+        const settled = await settleRefundRemainder(raced.input, {
+            provider: raced.provider,
+            clock: arranged.credited.fixture.clock
+        }).catch((error: unknown) => error);
+
+        // Assert: never settled; the call is committed before the transaction, so it is seen.
+        expect(raced.citedId()).toMatch(/refund/);
+        expect(settled).toMatchObject({ reason: 'OTHER_REFUND_CALL_UNANSWERED' });
+        await expectUntouched(arranged);
+    });
+
+    it('a call persisted and credited after the charge read cannot be cited as the remainder', async () => {
+        // Arrange: the same race, landing after the read returned its snapshot.
+        const arranged = await partiallyAcceptedRefund();
+        const other = await otherRefund(arranged);
+        const raced = await duringFirstChargeRead(arranged, other, 'AFTER_SNAPSHOT');
+
+        // Act
+        const settled = await settleRefundRemainder(raced.input, {
+            provider: raced.provider,
+            clock: arranged.credited.fixture.clock
+        }).catch((error: unknown) => error);
+
+        // Assert
+        expect(settled).toMatchObject({
+            reason: expect.stringMatching(
+                /^(OTHER_REFUND_CALL_UNANSWERED|REMAINDER_NOT_FOUND_AT_PROVIDER)$/
+            )
+        });
+        await expectUntouched(arranged);
+    });
+
+    it('refuses while a FAILED refund of the payment holds an unanswered call', async () => {
+        // Arrange: a chargeback failed the other refund with its call still unanswered.
+        const arranged = await partiallyAcceptedRefund();
+        const other = await otherRefund(arranged, [{ kind: 'UNANSWERED', amount: 2000 }]);
+        const db = getServiceTestDb();
+        await db.transaction(async (tx) => {
+            const [row] = await tx.select().from(refunds).where(eq(refunds.id, other));
+            if (!row) throw new Error('other refund missing');
+            const { failed } = await failRefund({
+                tx,
+                refund: row,
+                at: arranged.credited.fixture.clock.now(),
+                correlationId: crypto.randomUUID()
             });
-            await expectUntouched(arranged);
-        }
-    );
+            expect(failed).toBe(true);
+        });
 
-    it.skipIf(skip)(
-        'refuses while the other call completed without an id (provider unavailable)',
-        async () => {
-            // Arrange
-            const arranged = await partiallyAcceptedRefund();
-            await otherRefund(arranged, [{ kind: 'UNAVAILABLE', amount: 2000 }]);
+        // Act
+        const settled = settleRemainder(arranged.settler, arranged);
 
-            // Act
-            const settled = settleRemainder(arranged.settler, arranged);
+        // Assert
+        await expect(settled).rejects.toMatchObject({ reason: 'OTHER_REFUND_CALL_UNANSWERED' });
+        await expectUntouched(arranged);
+    });
 
-            // Assert
-            await expect(settled).rejects.toMatchObject({
-                reason: 'OTHER_REFUND_CALL_UNANSWERED'
-            });
-            await expectUntouched(arranged);
-        }
-    );
+    it('settles when the other refund calls are all answered (accepted or rejected)', async () => {
+        // Arrange
+        const arranged = await partiallyAcceptedRefund();
+        const other = await otherRefund(arranged, [{ kind: 'REJECTED', amount: 2000 }]);
 
-    it.skipIf(skip)(
-        'a call persisted and credited while the charge is read is never closed as the remainder',
-        async () => {
-            // Arrange: during the settlement's charge read, a confirmation of the other refund
-            // persists its call (committed, as persistCall does before its provider I/O) and the
-            // provider credits it, then the read takes its snapshot.
-            const arranged = await partiallyAcceptedRefund();
-            const other = await otherRefund(arranged);
-            const raced = await duringFirstChargeRead(arranged, other, 'BEFORE_SNAPSHOT');
+        // Act
+        const result = await settleRemainder(arranged.settler, arranged);
 
-            // Act
-            const settled = await settleRefundRemainder(raced.input, {
-                provider: raced.provider,
-                clock: arranged.credited.fixture.clock
-            }).catch((error: unknown) => error);
-
-            // Assert: never settled; the call is committed before the transaction, so it is seen.
-            expect(raced.citedId()).toMatch(/refund/);
-            expect(settled).toMatchObject({ reason: 'OTHER_REFUND_CALL_UNANSWERED' });
-            await expectUntouched(arranged);
-        }
-    );
-
-    it.skipIf(skip)(
-        'a call persisted and credited after the charge read cannot be cited as the remainder',
-        async () => {
-            // Arrange: the same race, landing after the read returned its snapshot.
-            const arranged = await partiallyAcceptedRefund();
-            const other = await otherRefund(arranged);
-            const raced = await duringFirstChargeRead(arranged, other, 'AFTER_SNAPSHOT');
-
-            // Act
-            const settled = await settleRefundRemainder(raced.input, {
-                provider: raced.provider,
-                clock: arranged.credited.fixture.clock
-            }).catch((error: unknown) => error);
-
-            // Assert
-            expect(settled).toMatchObject({
-                reason: expect.stringMatching(
-                    /^(OTHER_REFUND_CALL_UNANSWERED|REMAINDER_NOT_FOUND_AT_PROVIDER)$/
-                )
-            });
-            await expectUntouched(arranged);
-        }
-    );
-
-    it.skipIf(skip)(
-        'refuses while a FAILED refund of the payment holds an unanswered call',
-        async () => {
-            // Arrange: a chargeback failed the other refund with its call still unanswered.
-            const arranged = await partiallyAcceptedRefund();
-            const other = await otherRefund(arranged, [{ kind: 'UNANSWERED', amount: 2000 }]);
-            const db = getServiceTestDb();
-            await db.transaction(async (tx) => {
-                const [row] = await tx.select().from(refunds).where(eq(refunds.id, other));
-                if (!row) throw new Error('other refund missing');
-                const { failed } = await failRefund({
-                    tx,
-                    refund: row,
-                    at: arranged.credited.fixture.clock.now(),
-                    correlationId: crypto.randomUUID()
-                });
-                expect(failed).toBe(true);
-            });
-
-            // Act
-            const settled = settleRemainder(arranged.settler, arranged);
-
-            // Assert
-            await expect(settled).rejects.toMatchObject({ reason: 'OTHER_REFUND_CALL_UNANSWERED' });
-            await expectUntouched(arranged);
-        }
-    );
-
-    it.skipIf(skip)(
-        'settles when the other refund calls are all answered (accepted or rejected)',
-        async () => {
-            // Arrange
-            const arranged = await partiallyAcceptedRefund();
-            const other = await otherRefund(arranged, [{ kind: 'REJECTED', amount: 2000 }]);
-
-            // Act
-            const result = await settleRemainder(arranged.settler, arranged);
-
-            // Assert
-            expect(result).toMatchObject({ acceptedAmount: 4000, remainderAmount: 2000 });
-            expect((await refundById(other))?.status).toBe('CONFIRMED');
-        }
-    );
+        // Assert
+        expect(result).toMatchObject({ acceptedAmount: 4000, remainderAmount: 2000 });
+        expect((await refundById(other))?.status).toBe('CONFIRMED');
+    });
 });
 
 describe('HOS-2517 404 and 403 answer before the provider is read', () => {
-    it.skipIf(skip)('an unknown refund and an outsider never reach the provider', async () => {
+    it('an unknown refund and an outsider never reach the provider', async () => {
         // Arrange
         const arranged = await partiallyAcceptedRefund();
         const reference = await panelRefund(arranged);
