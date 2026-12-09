@@ -58,7 +58,9 @@ const READINESS = {
 vi.mock('../../../../src/mcp/tools/listing/get-listing-readiness', () => ({
     buildListingReadiness: vi.fn(async ({ vertical }: { vertical: string }) => ({
         ...READINESS,
-        ...(vertical === 'accommodation' ? { calendar: { hasAvailabilityLoaded: true } } : {})
+        ...(vertical === 'accommodation'
+            ? { calendar: { hasFutureBlockedOrOccupiedDays: true } }
+            : {})
     }))
 }));
 
@@ -232,7 +234,7 @@ describe('get_listing', () => {
                     amenityNames: { names: [expect.any(String)], total: 1 },
                     featureNames: { names: [expect.any(String)], total: 1 },
                     ...READINESS,
-                    calendar: { hasAvailabilityLoaded: true }
+                    calendar: { hasFutureBlockedOrOccupiedDays: true }
                 }
             });
         });

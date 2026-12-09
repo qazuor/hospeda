@@ -22,6 +22,7 @@ import { accommodationOccupancyModel } from '@repo/db';
 import type { PortalSectionId } from '@repo/portal-routes';
 import { type Accommodation, type Experience, type Venue, VerticalEnum } from '@repo/schemas';
 import { evaluateListingPublishCompleteness } from '../../../services/listing-publication/listing-publish-completeness';
+import { getClock } from '../../../utils/clock';
 import { apiLogger } from '../../../utils/logger';
 import type { OwnListingRow } from './get-listing';
 import { firstMissingSection } from './listing-refusal-actions';
@@ -55,11 +56,13 @@ export interface ListingReadiness {
     /** The photos. */
     readonly photos: ListingPhotosSummary;
     /**
-     * Accommodations only. `true` when the calendar holds at least one day
-     * (blocked manually or synced from another calendar); `false` when it is
-     * empty, so no availability has been loaded. `null` when it could not be read.
+     * Accommodations only. The calendar stores days that are BLOCKED or
+     * OCCUPIED (by the owner or synced from another calendar), not availability,
+     * and it is not a publish requirement. `true` when at least one such day is
+     * today or later; `false` when there is none (past days do not count).
+     * `null` when it could not be read.
      */
-    readonly calendar?: { readonly hasAvailabilityLoaded: boolean } | null;
+    readonly calendar?: { readonly hasFutureBlockedOrOccupiedDays: boolean } | null;
     /** Same measure as the panel. `null` when it could not be read. */
     readonly publishReadiness: PublishReadinessSummary | null;
 }
@@ -116,15 +119,29 @@ async function readPublishReadiness({
     };
 }
 
-/** Whether an accommodation's calendar holds any day; `null` when it cannot be read. */
+/** Upper bound (exclusive) of the calendar read: later than any day a calendar holds. */
+const CALENDAR_RANGE_END = '9999-12-31';
+
+/** Today in the platform's calendar (`YYYY-MM-DD`, Argentina), from the injected clock. */
+function todayInArgentina(): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Argentina/Buenos_Aires'
+    }).format(getClock().clock.now());
+}
+
+/** Whether an accommodation has blocked or occupied days from today on; `null` when it cannot be read. */
 async function readCalendar({
     accommodationId
 }: {
     readonly accommodationId: string;
-}): Promise<{ readonly hasAvailabilityLoaded: boolean } | null> {
+}): Promise<{ readonly hasFutureBlockedOrOccupiedDays: boolean } | null> {
     try {
-        const rows = await accommodationOccupancyModel.findByAccommodation({ accommodationId });
-        return { hasAvailabilityLoaded: rows.length > 0 };
+        const rows = await accommodationOccupancyModel.findByAccommodationAndRange({
+            accommodationId,
+            from: todayInArgentina(),
+            to: CALENDAR_RANGE_END
+        });
+        return { hasFutureBlockedOrOccupiedDays: rows.length > 0 };
     } catch (error) {
         logReadFailure({ block: 'calendar', error });
         return null;
