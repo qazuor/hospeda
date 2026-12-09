@@ -567,9 +567,30 @@ sin el plan:
 - Smoke obligatorio en staging antes de dar por cerrada la spec: toca un canal externo
   (Meta) y una escritura pública.
 
-## 12. Decisiones pendientes del owner
+## 12. Decisiones
 
-Ninguna bloquea el arranque. Se confirman en la revisión de este PR.
+### 12.1 Decisiones tomadas (owner, 2026-12-09, también en un comentario de HOS-2926)
+
+- **D-1 → 1.** Sólo responder, una vez por reseña. Editar o borrar se hace en el panel;
+  `REVIEW_ALREADY_REPLIED` lleva al panel con su link.
+- **D-2 → 1.** La misma política de moderación del panel (HOS-2199): se publica al
+  instante salvo que el filtro la marque. La tool llama a `respond`.
+- **D-3 → 1, sin lógica por vertical.** Hoy sólo alojamiento. Las verticales que se
+  pueden responder salen de un registro tipado y exhaustivo por vertical (mismo patrón
+  que `OWNER_PROMOTION_SCOPES` de HOS-2925). Hoy tiene una sola fila con soporte
+  (alojamiento); las demás verticales contestan una negativa honesta. Sumar una
+  vertical, cuando exista su respuesta en el panel, es agregar una fila. Un test obliga
+  a que el registro cubra todo `VerticalEnum`.
+- **D-4 → 1, con una regla.** Redacta directo y la vista previa es la compuerta. Regla
+  del prompt: si la reseña es negativa o el tono es ambiguo, el asistente pregunta la
+  intención (agradecer, disculparse, aclarar) antes de redactar. Nunca inventa datos de
+  la ficha que no le devolvió una tool.
+- **D-5 → 1.** Sin tope propio: valen los límites de cada canal y la confirmación
+  humana por respuesta.
+
+### 12.2 Decisiones pendientes del owner
+
+Ninguna. Las opciones originales se conservan abajo como registro.
 
 ### D-1. Una sola respuesta o editable
 
