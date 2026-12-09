@@ -56,6 +56,11 @@ const compose = (input: { readonly linked: boolean; readonly enabled: boolean })
         linking: createLinkingPort({
             sendReply: h.send as unknown as InboundProcessorDeps['sendReply'],
             links: { findActiveByPhone } as never,
+            // HOS-2939 stores: no resolved link review is owed to this number.
+            reviews: {
+                findUnnotifiedResolvedByPhone: vi.fn(async () => null),
+                markRequesterNotified: vi.fn()
+            } as never,
             panelUrl: () => 'https://hospeda.test/es/mi-cuenta/asistentes-ia/',
             now: () => new Date('2026-12-05T12:00:00Z'),
             fixedReplyBrake: {
