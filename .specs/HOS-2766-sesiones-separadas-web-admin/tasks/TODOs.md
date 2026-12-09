@@ -101,7 +101,7 @@
   - AC: G-7, AC-4
   - Tests: existing handler/lockout tests green, unchanged expectations
   - Blocked by: T-008 — Blocks: T-012, T-015, T-032
-- [ ] **T-011** (complexity: 2, PR1) — Replace hardcoded /api/auth literals with constants in middlewares
+- [x] **T-011** (complexity: 2, PR1) — Replace hardcoded /api/auth literals with constants in middlewares
   - Files: apps/api/src/middlewares/rate-limit.ts; apps/api/src/middlewares/validation.ts; apps/api/src/middlewares/sandbox-account-guard.ts; apps/api/src/middlewares/cache.constants.ts
   - AC: AC-17 (prep)
   - Tests: existing rate-limit, validation, sandbox-account-guard and cache tests green

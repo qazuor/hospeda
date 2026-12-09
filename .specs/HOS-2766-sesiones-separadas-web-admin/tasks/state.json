@@ -318,31 +318,31 @@
             "id": "T-011",
             "title": "Replace hardcoded /api/auth literals with constants in middlewares",
             "description": "Build SESSION_READ_PATHS, MCP OAuth paths, validation discovery paths, sandbox allowlist and NO_CACHE_ENDPOINTS from WEB_AUTH_BASE_PATH. No behaviour change. Files: apps/api/src/middlewares/rate-limit.ts; apps/api/src/middlewares/validation.ts; apps/api/src/middlewares/sandbox-account-guard.ts; apps/api/src/middlewares/cache.constants.ts. AC: AC-17 (prep). Tests: existing rate-limit, validation, sandbox-account-guard and cache tests green.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-001"],
             "blocks": ["T-012", "T-015", "T-033", "T-034"],
             "subtasks": [
                 {
                     "title": "Implement: Replace hardcoded /api/auth literals with constants in middlewares",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: existing rate-limit, validation, sandbox-account-guard and cache tests green",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "api"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T23:13:06Z",
+                "completed": "2026-12-09T23:15:31Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 77,
+        "pending": 76,
         "inProgress": 0,
-        "completed": 10,
+        "completed": 11,
         "blocked": 0,
         "averageComplexity": 2.1
     }
