@@ -18,7 +18,7 @@ import TextAlign from '@tiptap/extension-text-align';
 import type { Editor, JSONContent } from '@tiptap/react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { cn } from '@/lib/utils';
@@ -79,10 +79,15 @@ export function buildEditorExtensions({
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
+/** Synchronously emit an outstanding debounced document update. */
+export type RichTextEditorHandle = Readonly<{ flush: () => void }>;
+
 /**
  * Props for the RichTextEditor component.
  */
 export interface RichTextEditorProps {
+    /** Optional handle to emit a pending edit before a parent replaces the document. */
+    readonly ref?: Ref<RichTextEditorHandle>;
     /** Current value as a TipTap JSON document. `null` means "empty". */
     readonly value: TiptapDocument | null;
     /** Called whenever the editor content changes (debounced at 200 ms). */
@@ -353,8 +358,6 @@ function Toolbar({ editor, disabled, enableDynamicBlocks }: ToolbarProps) {
  * the editor without triggering a re-emit (avoids feedback loops). Debounces
  * onChange at 200 ms to limit upstream re-renders during typing.
  *
- * @param props - RichTextEditorProps
- *
  * @example
  * ```tsx
  * const [body, setBody] = useState<TiptapDocument | null>(null);
@@ -367,6 +370,7 @@ function Toolbar({ editor, disabled, enableDynamicBlocks }: ToolbarProps) {
  * ```
  */
 export function RichTextEditor({
+    ref,
     value,
     onChange,
     disabled = false,
@@ -377,6 +381,15 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
     const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [selection, setSelection] = useState<DynamicBlockEditInput | null>(null);
+    const flush = useCallback(
+        (ed: Editor) => {
+            if (debounceTimer.current === null) return;
+            clearTimeout(debounceTimer.current);
+            debounceTimer.current = null;
+            onChange(ed.getJSON() as TiptapDocument);
+        },
+        [onChange]
+    );
 
     const editor = useEditor({
         extensions: buildEditorExtensions({ enableDynamicBlocks, onEdit: setSelection }),
@@ -398,11 +411,18 @@ export function RichTextEditor({
             if (debounceTimer.current) {
                 clearTimeout(debounceTimer.current);
             }
-            debounceTimer.current = setTimeout(() => {
-                onChange(ed.getJSON() as TiptapDocument);
-            }, 200);
+            debounceTimer.current = setTimeout(() => flush(ed), 200);
         }
     });
+    useImperativeHandle(
+        ref,
+        () => ({
+            flush: () => {
+                if (editor) flush(editor);
+            }
+        }),
+        [editor, flush]
+    );
 
     // Sync external value changes into the editor without re-emitting onChange.
     useEffect(() => {

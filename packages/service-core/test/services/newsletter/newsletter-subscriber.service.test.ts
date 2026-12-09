@@ -1385,6 +1385,26 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
         // The second captured SQL (eligible query) must contain NOT EXISTS
         const eligibleSql = capturedSqlStrings[1] ?? '';
         expect(eligibleSql.toLowerCase()).toContain('not exists');
+        expect(eligibleSql).toContain("d.status = 'pending'");
+        expect(eligibleSql).toContain('d.created_at >= statement_timestamp()');
+        expect(eligibleSql).not.toContain('IS DISTINCT FROM');
+    });
+
+    it('excludes only the same schedule from the delivery lookback', async () => {
+        const { svc } = makeService();
+        enqueueResponse([{ total: 1 }]);
+        enqueueResponse([{ id: 'id-1' }]);
+        const excludeScheduleId = '00000000-0000-4000-8000-000000000001';
+
+        const result = await svc.getEligibleForCampaign({
+            localeFilter: 'es',
+            softCapWindowDays: 7,
+            excludeScheduleId
+        });
+
+        expect(result.error).toBeUndefined();
+        expect(capturedSqlStrings[1]).toContain('c.schedule_id IS DISTINCT FROM');
+        expect(capturedSqlStrings[1]).toContain(excludeScheduleId);
     });
 
     it('adds a COALESCE-defaulted preferences JSONB filter when contentType is provided', async () => {
