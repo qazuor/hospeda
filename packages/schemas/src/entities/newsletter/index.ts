@@ -18,12 +18,14 @@ export * from './newsletter-delivery.schema.js';
 export * from './newsletter-delivery-queue.schema.js';
 export * from './newsletter-dynamic-block.defaults.js';
 export * from './newsletter-dynamic-block.schema.js';
+export * from './newsletter-preview.schema';
 export * from './newsletter-resolved-content.schema.js';
 export * from './newsletter-schedule.admin-search.schema.js';
 export * from './newsletter-schedule.crud.schema.js';
 export * from './newsletter-schedule.http.schema.js';
 export * from './newsletter-schedule.schema.js';
 export * from './newsletter-schedule-calendar.schema.js';
+export * from './newsletter-schedule-optout.schema.js';
 export * from './newsletter-schedule-run.schema.js';
 export * from './newsletter-schedule-simulation.schema.js';
 // Admin search schemas

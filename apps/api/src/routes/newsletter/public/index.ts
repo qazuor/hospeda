@@ -29,6 +29,7 @@ import { env } from '../../../utils/env';
 import { apiLogger } from '../../../utils/logger';
 import { getDefaultNewsletterService } from '../protected/_singletons';
 import { newsletterGuestResendRoute } from './resend';
+import { scheduleOptOutPostHandler } from './schedule-optout-post';
 import { newsletterGuestSubscribeRoute } from './subscribe';
 import { unsubscribePostHandler } from './unsubscribe-post';
 
@@ -137,6 +138,7 @@ export const newsletterPublicRoutes = createRouter()
     .get('/verify', verifyRateLimiter, verifyHandler)
     .get('/unsubscribe', unsubscribeRateLimiter, unsubscribeHandler)
     .post('/unsubscribe', unsubscribeRateLimiter, unsubscribePostHandler)
+    .post('/schedule-optout', unsubscribeRateLimiter, scheduleOptOutPostHandler)
     .route('/', newsletterGuestSubscribeRoute)
     .route('/', newsletterGuestResendRoute);
 

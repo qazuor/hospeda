@@ -277,6 +277,7 @@
                 "saveRecurrence": "Salvar recorrência",
                 "saveVersion": "Salvar nova versão",
                 "versionSaved": "Versão {{number}} salva.",
+                "optOutCount": "Cancelamentos deste resumo: {{count}}",
                 "version": "Versão {{number}}",
                 "versionLabel": "Versão",
                 "saved": "Modelo atualizado.",

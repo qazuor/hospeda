@@ -23,6 +23,7 @@ export * from './newsletter-token.helpers.js';
 export * from './newsletter-tracking.service.js';
 export * from './schedule/newsletter-schedule.service.js';
 export * from './schedule/newsletter-schedule-admin.service.js';
+export * from './schedule/newsletter-schedule-optout.service.js';
 export * from './schedule/schedule-calendar.js';
 export * from './schedule/schedule-tick.service.js';
 export * from './schedule/simulate-run.js';

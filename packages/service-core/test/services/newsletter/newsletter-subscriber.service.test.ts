@@ -50,30 +50,44 @@ const activateVerification = vi.hoisted(() => vi.fn());
 
 vi.mock('@repo/db', async (importOriginal) => {
     const original = await importOriginal<typeof import('@repo/db')>();
+    const getDb = vi.fn(() => ({
+        execute: vi.fn(async (sqlExpr: { queryChunks?: unknown[]; sql?: string }) => {
+            // Capture the SQL string for assertions
+            const rawSql =
+                typeof sqlExpr === 'object' && sqlExpr !== null && 'sql' in sqlExpr
+                    ? String(sqlExpr.sql)
+                    : JSON.stringify(sqlExpr);
+            capturedSqlStrings.push(rawSql);
+
+            // Return the next queued response
+            if (queryResponses.length > 0) {
+                return queryResponses.shift() as { rows: unknown[] };
+            }
+            return { rows: [] };
+        })
+    }));
     return {
         ...original,
-        NewsletterSubscriberModel: class {
+        NewsletterSubscriberModel: class extends original.NewsletterSubscriberModel {
             readonly insertGuestIfMissing = insertGuestIfMissing;
             readonly findFooterSubscription = findFooterSubscription;
             readonly refreshGuestSubscription = refreshGuestSubscription;
             readonly activateVerification = activateVerification;
-        },
-        getDb: vi.fn(() => ({
-            execute: vi.fn(async (sqlExpr: { queryChunks?: unknown[]; sql?: string }) => {
-                // Capture the SQL string for assertions
-                const rawSql =
-                    typeof sqlExpr === 'object' && sqlExpr !== null && 'sql' in sqlExpr
-                        ? String(sqlExpr.sql)
-                        : JSON.stringify(sqlExpr);
-                capturedSqlStrings.push(rawSql);
 
-                // Return the next queued response
-                if (queryResponses.length > 0) {
-                    return queryResponses.shift() as { rows: unknown[] };
-                }
-                return { rows: [] };
-            })
-        }))
+            override findEligibleForCampaign(
+                input: Parameters<
+                    InstanceType<
+                        typeof original.NewsletterSubscriberModel
+                    >['findEligibleForCampaign']
+                >[0]
+            ) {
+                return super.findEligibleForCampaign({
+                    ...input,
+                    tx: input.tx ?? (getDb() as unknown as ReturnType<typeof original.getDb>)
+                });
+            }
+        },
+        getDb
     };
 });
 
@@ -1334,13 +1348,28 @@ describe('NewsletterSubscriberService.linkAnonymousSubscribersToUser', () => {
 // ===========================================================================
 
 describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
+    it('keeps the reservation audience and soft-cap count on one snapshot during a revert', async () => {
+        const { svc } = makeService();
+        // The first statement sees one candidate; another statement would see the reverted one too.
+        enqueueResponse([{ total: 1, eligible_ids: ['id-1'] }]);
+        enqueueResponse([{ id: 'id-1' }, { id: 'id-2' }]);
+
+        const result = await svc.getEligibleForCampaign({
+            localeFilter: 'es',
+            excludeOptedOutOfScheduleId: '00000000-0000-4000-8000-000000000001'
+        });
+
+        expect(result.data).toEqual({
+            eligibleIds: ['id-1'],
+            softCappedCount: 0,
+            totalCandidates: 1
+        });
+        expect(capturedSqlStrings).toHaveLength(1);
+    });
     it('returns eligible ids and soft-capped count', async () => {
         const { svc } = makeService();
 
-        // First query: totalCandidates count
-        enqueueResponse([{ total: 5 }]);
-        // Second query: eligible ids (2 out of 5 are soft-capped)
-        enqueueResponse([{ id: 'id-1' }, { id: 'id-2' }, { id: 'id-3' }]);
+        enqueueResponse([{ total: 5, eligible_ids: ['id-1', 'id-2', 'id-3'] }]);
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'es',
@@ -1358,7 +1387,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
         const { svc } = makeService();
 
         // totalCandidates = 0
-        enqueueResponse([{ total: 0 }]);
+        enqueueResponse([{ total: 0, eligible_ids: null }]);
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'all',
@@ -1374,16 +1403,14 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
     it('includes NOT EXISTS fragment in the SQL for soft-cap enforcement', async () => {
         const { svc } = makeService();
 
-        enqueueResponse([{ total: 2 }]);
-        enqueueResponse([{ id: 'id-1' }, { id: 'id-2' }]);
+        enqueueResponse([{ total: 2, eligible_ids: ['id-1', 'id-2'] }]);
 
         await svc.getEligibleForCampaign({
             localeFilter: 'es',
             softCapWindowDays: 7
         });
 
-        // The second captured SQL (eligible query) must contain NOT EXISTS
-        const eligibleSql = capturedSqlStrings[1] ?? '';
+        const eligibleSql = capturedSqlStrings[0] ?? '';
         expect(eligibleSql.toLowerCase()).toContain('not exists');
         expect(eligibleSql).toContain("d.status = 'pending'");
         expect(eligibleSql).toContain('d.created_at >= statement_timestamp()');
@@ -1392,8 +1419,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
 
     it('excludes only the same schedule from the delivery lookback', async () => {
         const { svc } = makeService();
-        enqueueResponse([{ total: 1 }]);
-        enqueueResponse([{ id: 'id-1' }]);
+        enqueueResponse([{ total: 1, eligible_ids: ['id-1'] }]);
         const excludeScheduleId = '00000000-0000-4000-8000-000000000001';
 
         const result = await svc.getEligibleForCampaign({
@@ -1403,15 +1429,14 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
         });
 
         expect(result.error).toBeUndefined();
-        expect(capturedSqlStrings[1]).toContain('c.schedule_id IS DISTINCT FROM');
-        expect(capturedSqlStrings[1]).toContain(excludeScheduleId);
+        expect(capturedSqlStrings[0]).toContain('c.schedule_id IS DISTINCT FROM');
+        expect(capturedSqlStrings[0]).toContain(excludeScheduleId);
     });
 
     it('adds a COALESCE-defaulted preferences JSONB filter when contentType is provided', async () => {
         const { svc } = makeService();
 
-        enqueueResponse([{ total: 5 }]);
-        enqueueResponse([{ id: 'id-1' }, { id: 'id-2' }, { id: 'id-3' }]);
+        enqueueResponse([{ total: 5, eligible_ids: ['id-1', 'id-2', 'id-3'] }]);
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'es',
@@ -1421,11 +1446,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
 
         expect(result.error).toBeUndefined();
 
-        // Both the count and the eligible query must carry the preferences filter.
-        const countSql = capturedSqlStrings[0] ?? '';
-        const eligibleSql = capturedSqlStrings[1] ?? '';
-        expect(countSql).toContain('preferences->>');
-        expect(countSql).toContain('COALESCE');
+        const eligibleSql = capturedSqlStrings[0] ?? '';
         expect(eligibleSql).toContain('preferences->>');
         expect(eligibleSql).toContain('COALESCE');
     });
@@ -1433,8 +1454,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
     it('omits the preferences filter entirely when contentType is not provided', async () => {
         const { svc } = makeService();
 
-        enqueueResponse([{ total: 5 }]);
-        enqueueResponse([{ id: 'id-1' }]);
+        enqueueResponse([{ total: 5, eligible_ids: ['id-1'] }]);
 
         await svc.getEligibleForCampaign({
             localeFilter: 'es',
@@ -1442,9 +1462,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
             // no contentType
         });
 
-        const countSql = capturedSqlStrings[0] ?? '';
-        const eligibleSql = capturedSqlStrings[1] ?? '';
-        expect(countSql).not.toContain('preferences');
+        const eligibleSql = capturedSqlStrings[0] ?? '';
         expect(eligibleSql).not.toContain('preferences');
     });
 

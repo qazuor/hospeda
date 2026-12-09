@@ -277,6 +277,7 @@
                 "saveRecurrence": "Guardar recurrencia",
                 "saveVersion": "Guardar nueva versión",
                 "versionSaved": "Se guardó la versión {{number}}.",
+                "optOutCount": "Bajas de este resumen: {{count}}",
                 "version": "Versión {{number}}",
                 "versionLabel": "Versión",
                 "saved": "Se actualizó la plantilla.",

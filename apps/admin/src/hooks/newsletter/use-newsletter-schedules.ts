@@ -2,6 +2,7 @@ import type {
     CreateNewsletterSchedule,
     CreateNewsletterScheduleVersionRequest,
     NewsletterSchedule,
+    NewsletterScheduleAdminDetailSchema,
     NewsletterScheduleCalendarItem,
     NewsletterScheduleConfigSchema,
     NewsletterScheduleDetailSchema,
@@ -86,7 +87,10 @@ export function useNewsletterSchedule(target: Target) {
         queryKey: newsletterScheduleQueryKeys.detail(target),
         refetchOnWindowFocus: false,
         refetchInterval: false,
-        queryFn: () => request<Detail>({ path: `/${target.scheduleId}` })
+        queryFn: () =>
+            request<Infer<typeof NewsletterScheduleAdminDetailSchema>>({
+                path: `/${target.scheduleId}`
+            })
     });
 }
 

@@ -9,10 +9,15 @@
  * reported (`token_expired` or `invalid_token`).
  */
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { getApiUrl } from '@/lib/env';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import {
+    clearNewsletterConfirmationToken,
+    readNewsletterConfirmationToken,
+    UNSUBSCRIBE_TOKEN_KEY
+} from '@/lib/newsletter-confirmation-token';
 import styles from './NewsletterUnsubscribeConfirm.module.css';
 
 type Status = 'idle' | 'submitting' | 'error';
@@ -31,10 +36,18 @@ function toErrorReason(body: unknown): 'token_expired' | 'invalid_token' {
     return reason === 'NEWSLETTER_TOKEN_EXPIRED' ? 'token_expired' : 'invalid_token';
 }
 
+/** Confirm a global unsubscribe only after the user clicks. */
 export function NewsletterUnsubscribeConfirm({ token, locale }: NewsletterUnsubscribeConfirmProps) {
     const { t } = createTranslations(locale);
     const liveRegionId = useId();
     const [status, setStatus] = useState<Status>('idle');
+    const [storedToken, setStoredToken] = useState<string>();
+    const credential = token || storedToken;
+
+    useEffect(() => {
+        if (!token)
+            setStoredToken(readNewsletterConfirmationToken({ storageKey: UNSUBSCRIBE_TOKEN_KEY }));
+    }, [token]);
 
     const goTo = (page: 'desuscripto' | 'error', reason?: string): void => {
         const query = reason ? `?reason=${reason}` : '';
@@ -42,11 +55,7 @@ export function NewsletterUnsubscribeConfirm({ token, locale }: NewsletterUnsubs
     };
 
     const handleClick = async (): Promise<void> => {
-        if (status === 'submitting') return;
-        if (!token) {
-            goTo('error', 'invalid_token');
-            return;
-        }
+        if (status === 'submitting' || !credential) return;
         setStatus('submitting');
 
         try {
@@ -55,11 +64,15 @@ export function NewsletterUnsubscribeConfirm({ token, locale }: NewsletterUnsubs
                 {
                     method: 'POST',
                     headers: { 'content-type': 'application/json' },
-                    body: JSON.stringify({ token })
+                    body: JSON.stringify({ token: credential })
                 }
             );
 
             if (response.ok) {
+                clearNewsletterConfirmationToken({
+                    storageKey: UNSUBSCRIBE_TOKEN_KEY,
+                    token: credential
+                });
                 goTo('desuscripto');
                 return;
             }
@@ -78,20 +91,23 @@ export function NewsletterUnsubscribeConfirm({ token, locale }: NewsletterUnsubs
 
     return (
         <div className={styles.wrapper}>
-            <button
-                type="button"
-                className={`${styles.button}${status === 'submitting' ? ` ${styles.buttonBusy}` : ''}`}
-                onClick={() => {
-                    void handleClick();
-                }}
-                disabled={status === 'submitting'}
-                aria-describedby={liveRegionId}
-                aria-busy={status === 'submitting'}
-            >
-                {status === 'submitting'
-                    ? t('newsletter.unsubscribeConfirm.confirming')
-                    : t('newsletter.unsubscribeConfirm.confirmButton')}
-            </button>
+            {credential && (
+                <button
+                    type="button"
+                    className={`${styles.button}${status === 'submitting' ? ` ${styles.buttonBusy}` : ''}`}
+                    onClick={() => {
+                        void handleClick();
+                    }}
+                    disabled={status === 'submitting'}
+                    aria-describedby={liveRegionId}
+                    aria-busy={status === 'submitting'}
+                >
+                    {status === 'submitting'
+                        ? t('newsletter.unsubscribeConfirm.confirming')
+                        : t('newsletter.unsubscribeConfirm.confirmButton')}
+                </button>
+            )}
+            {credential === '' && <p role="alert">{t('newsletter.errorPage.invalidTokenTitle')}</p>}
             <p
                 id={liveRegionId}
                 className={styles.liveRegion}
