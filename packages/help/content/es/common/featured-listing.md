@@ -41,6 +41,8 @@ keywords:
   - "que me vean"
   - "destaque"
   - "destaques"
+  - "destacado"
+  - "destacar"
   - "visibility boost"
   - "aumentar visibilidad"
   - "mas visitas"
@@ -72,26 +74,26 @@ reviewedAt: "2026-12-09"
 
 ## Qué podés hacer
 
-Hacer que tu ficha aparezca destacada. En los listados públicos de alojamientos, comercios y experiencias, una ficha destacada se muestra antes que las que no lo están y lleva la insignia «Destacado».
+Hacer que tu ficha aparezca destacada. En los listados públicos de alojamientos, comercios y experiencias, una ficha destacada se muestra antes que las que no lo están y lleva la insignia «Destacado» («Destacada» en las experiencias).
 
 ## Cómo se hace
 
 1. Mirá si tu plan lo incluye. Entrá a {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}} y buscá «Aparecer destacado en búsquedas». Si tu plan lo incluye, todas tus fichas de ese tipo se destacan solas.
 2. Si tu plan no lo incluye, podés comprar un complemento de visibilidad en {{link:addons|Complementos}}. Destaca una sola ficha, la que elijas, por un período. Los pasos de la compra están en {{article:addons|comprar o dar de baja un complemento}}.
 3. Esperá un poco: el destacado puede tardar en verse en el sitio.
-4. Mirá tu ficha en la búsqueda pública: tiene que mostrar la insignia «Destacado».
+4. Mirá tu ficha en la búsqueda pública: tiene que mostrar la insignia «Destacado» («Destacada» en las experiencias).
 
 ## Qué esperar
 
 - Tus fichas destacadas aparecen antes que las que no lo están, en los listados de alojamientos, comercios y experiencias.
-- Llevan la insignia «Destacado».
+- Llevan la insignia «Destacado» («Destacada» en las experiencias).
 - El destacado dura mientras dura el plan o el complemento que lo da. Cuando el plan o el complemento termina o se da de baja, el destacado se apaga.
 
 ## Qué NO esperar
 
 - Un lugar fijo en la lista. Entre las fichas destacadas manda el orden que elige quien busca, por ejemplo por puntuación o por precio, y si hay muchas destacadas en el mismo destino ninguna tiene el primer puesto asegurado.
-- Que la prueba gratis te destaque: no lo hace.
-- Que completar la ficha, sumar fotos o juntar reseñas cambie su lugar en el listado. Eso ayuda a que te elijan, no a que aparezcas antes.
+- Destacar durante la prueba gratis: la ficha no se destaca mientras dure.
+- Que completar la ficha o sumar fotos la destaque: el destacado lo da un plan que lo incluye o un complemento, no el contenido de la ficha.
 - Cambiar el orden que elige quien busca.
 
 ## Problemas comunes

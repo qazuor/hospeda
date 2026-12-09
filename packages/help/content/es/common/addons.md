@@ -19,6 +19,10 @@ keywords:
   - "promocionar"
   - "comprar complemento"
   - "comprar destaque"
+  - "comprar destacado"
+  - "cancelar destaque"
+  - "cancelar destacado"
+  - "dar de baja destaque"
 destinations:
   - kind: addons
     label: "Complementos"
@@ -34,7 +38,7 @@ covers:
   - "page:mi-cuenta/suscripcion"
 entryFor:
   - "page:mi-cuenta/complementos"
-reviewedAt: "2026-12-07"
+reviewedAt: "2026-12-09"
 ---
 
 ## Qué podés hacer
