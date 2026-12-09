@@ -1979,8 +1979,22 @@
     {
       "idx": 282,
       "version": "7",
-      "when": 1796814764827,
-      "tag": "0282_hos2639_newsletter_schedule_optouts",
+      "when": 1796804520042,
+      "tag": "0282_hos2923_whatsapp_audio",
+      "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "7",
+      "when": 1796810138267,
+      "tag": "0283_hos2923_transcription_reservation",
+      "breakpoints": true
+    },
+    {
+      "idx": 284,
+      "version": "7",
+      "when": 1796835879352,
+      "tag": "0284_hos2639_newsletter_schedule_optouts",
       "breakpoints": true
     }
   ]

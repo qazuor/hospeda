@@ -150,7 +150,8 @@ async function seedSettingsWithFallback(
             post_generate: featureConfig,
             faq_draft: featureConfig,
             whatsapp_assistant: featureConfig,
-            whatsapp_assistant_step: featureConfig
+            whatsapp_assistant_step: featureConfig,
+            whatsapp_transcription: featureConfig
         }
     };
 
@@ -245,7 +246,8 @@ describe('AI provider swap without redeploy (SPEC-173 T-038 AC-1)', () => {
                     post_generate: newFeatureConfig,
                     faq_draft: newFeatureConfig,
                     whatsapp_assistant: newFeatureConfig,
-                    whatsapp_assistant_step: newFeatureConfig
+                    whatsapp_assistant_step: newFeatureConfig,
+                    whatsapp_transcription: newFeatureConfig
                 }
             };
 
@@ -314,7 +316,8 @@ describe('AI provider swap without redeploy (SPEC-173 T-038 AC-1)', () => {
                     post_generate: updatedFeatureConfig,
                     faq_draft: updatedFeatureConfig,
                     whatsapp_assistant: updatedFeatureConfig,
-                    whatsapp_assistant_step: updatedFeatureConfig
+                    whatsapp_assistant_step: updatedFeatureConfig,
+                    whatsapp_transcription: updatedFeatureConfig
                 }
             };
             await saveConfig({ value: updatedSettings, actorId: TEST_ACTOR_ID });
@@ -360,7 +363,8 @@ describe('AI provider swap without redeploy (SPEC-173 T-038 AC-1)', () => {
                     post_generate: updatedFeatureConfig,
                     faq_draft: updatedFeatureConfig,
                     whatsapp_assistant: updatedFeatureConfig,
-                    whatsapp_assistant_step: updatedFeatureConfig
+                    whatsapp_assistant_step: updatedFeatureConfig,
+                    whatsapp_transcription: updatedFeatureConfig
                 }
             };
             await saveConfig({ value: updatedSettings, actorId: TEST_ACTOR_ID });

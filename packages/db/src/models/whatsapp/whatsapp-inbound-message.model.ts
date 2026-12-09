@@ -24,6 +24,8 @@ export interface InsertIfNewInboundInput {
     readonly type: InsertWhatsappInboundMessage['type'];
     readonly body?: string | null;
     readonly buttonPayload?: string | null;
+    /** Meta media id of an `audio` message (HOS-2923). */
+    readonly mediaId?: string | null;
     /** Meta's own timestamp of the message. */
     readonly receivedAt: Date;
     readonly tx?: DrizzleClient;
@@ -48,6 +50,15 @@ export interface ClaimInboundInput {
 /** Input of the terminal transitions. */
 export interface InboundTransitionInput {
     readonly id: string;
+    readonly now?: Date;
+    readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link WhatsappInboundMessageModel.setTranscript}. */
+export interface SetInboundTranscriptInput {
+    readonly id: string;
+    /** The transcript of the voice note. */
+    readonly text: string;
     readonly now?: Date;
     readonly tx?: DrizzleClient;
 }
@@ -96,6 +107,7 @@ export class WhatsappInboundMessageModel extends BaseModelImpl<SelectWhatsappInb
                     type: input.type,
                     body: input.body ?? null,
                     buttonPayload: input.buttonPayload ?? null,
+                    mediaId: input.mediaId ?? null,
                     receivedAt: input.receivedAt
                 })
                 .onConflictDoNothing({ target: whatsappInboundMessages.wamid })
@@ -208,6 +220,39 @@ export class WhatsappInboundMessageModel extends BaseModelImpl<SelectWhatsappInb
             to: 'ignored',
             from: ['pending', 'processing']
         });
+    }
+
+    /**
+     * Stores the transcript of a voice note in the `body` of its `audio` row
+     * (HOS-2923), so recovery and the history read it like a text. A row of any
+     * other type is never touched.
+     *
+     * @returns `true` when an audio row was updated.
+     * @throws DbError if the update fails.
+     */
+    async setTranscript(input: SetInboundTranscriptInput): Promise<boolean> {
+        const context = { id: input.id };
+        try {
+            const rows = await this.getClient(input.tx)
+                .update(whatsappInboundMessages)
+                .set({ body: input.text, updatedAt: input.now ?? new Date() })
+                .where(
+                    and(
+                        eq(whatsappInboundMessages.id, input.id),
+                        eq(whatsappInboundMessages.type, 'audio')
+                    )
+                )
+                .returning({ id: whatsappInboundMessages.id });
+            logWhatsappOk({
+                entity: this.entityName,
+                method: 'setTranscript',
+                context,
+                result: { updated: rows.length }
+            });
+            return rows.length > 0;
+        } catch (error) {
+            failWhatsappModel({ entity: this.entityName, method: 'setTranscript', context, error });
+        }
     }
 
     /**

@@ -6,3 +6,4 @@ export * from './whatsapp-model-support.ts';
 export * from './whatsapp-outbound-message.model.ts';
 export * from './whatsapp-pending-action.model.ts';
 export * from './whatsapp-quota-consumption.model.ts';
+export * from './whatsapp-transcription-reservation.ts';

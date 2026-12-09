@@ -49,6 +49,7 @@ import {
 import { describePriceRange, FIELD_LABELS, HIDDEN_FIELDS } from './write-preview-basic-fields';
 import { describeMapsLocation } from './write-preview-location';
 import { describeOpeningHours } from './write-preview-opening-hours';
+import { buildReplyReview } from './write-preview-reply-review';
 import type {
     PreviewBuilder,
     PreviewBuilderInput,
@@ -193,7 +194,8 @@ const buildReplyInquiry: PreviewBuilder = async (input) => {
             listingName: frameName(parsed.data.accommodationName ?? null),
             guestFirstName: firstNameOf({ text: parsed.data.guestName }),
             receivedAt,
-            text
+            text,
+            fromVoiceNote: input.fromVoiceNote
         })
     };
 };
@@ -476,6 +478,7 @@ const buildUpdateBasic: PreviewBuilder = async (input) => {
  */
 export const WRITE_PREVIEW_BUILDERS: Readonly<Record<string, PreviewBuilder>> = {
     reply_inquiry: buildReplyInquiry,
+    reply_review: buildReplyReview,
     confirm_benefit_usage: buildAnswerBenefitUsage,
     reject_benefit_usage: buildAnswerBenefitUsage,
     create_listing: buildCreateListing,
