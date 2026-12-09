@@ -50,6 +50,7 @@ function input(overrides: {
         title: 'Responder una reseña',
         toolName: 'reply_review',
         actor,
+        fromVoiceNote: false,
         args: {
             vertical: 'accommodation',
             listingId: '22222222-3333-4444-8555-666666666666',
