@@ -10,6 +10,7 @@ import { COMMUNITY_NOTIFICATION_TEMPLATES } from './community.js';
 import { SUBSCRIPTION_NOTIFICATION_TEMPLATES } from './subscription.js';
 import { TRIAL_NOTIFICATION_TEMPLATES } from './trial.js';
 import type { NotificationTemplateSelectors } from './types.js';
+import { WHATSAPP_NOTIFICATION_TEMPLATES } from './whatsapp.js';
 
 export type {
     NotificationTemplateSelector,
@@ -23,5 +24,6 @@ export const NOTIFICATION_TEMPLATE_SELECTORS: NotificationTemplateSelectors = {
     ...SUBSCRIPTION_NOTIFICATION_TEMPLATES,
     ...TRIAL_NOTIFICATION_TEMPLATES,
     ...ADMIN_NOTIFICATION_TEMPLATES,
-    ...COMMUNITY_NOTIFICATION_TEMPLATES
+    ...COMMUNITY_NOTIFICATION_TEMPLATES,
+    ...WHATSAPP_NOTIFICATION_TEMPLATES
 };

@@ -5425,6 +5425,13 @@
             "required": "The reason is required"
         }
     },
+    "whatsappLinkReview": {
+        "reason": {
+            "max": "The reason cannot exceed 500 characters",
+            "min": "The reason must be at least 10 characters",
+            "required": "The reason is required"
+        }
+    },
     "qrCodeTag": {
         "name": {
             "min": "The tag name is required",

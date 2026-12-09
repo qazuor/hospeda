@@ -116,6 +116,7 @@
         "CONFLICT": "El recurso está en conflicto con el estado actual.",
         "CATEGORY_IN_USE": "Esta categoría la usan proveedores. Desactivala en lugar de eliminarla.",
         "PARTNER_TYPE_IN_USE": "Este tipo lo usan partners. Asigná otro tipo a esos partners antes de desactivarlo o eliminarlo.",
+        "LINK_REVIEW_NOT_PENDING": "Este pedido de revisión ya fue resuelto o quedó sin efecto.",
         "SANDBOX_ACCOUNT_READ_ONLY": "Esta es una cuenta de demostración: esta acción está deshabilitada.",
         "SERVICE_UNAVAILABLE": "Este servicio no está disponible temporalmente. Probá de nuevo en unos minutos.",
         "NEWSLETTER_NOT_CONFIGURED": "El newsletter no está disponible en este momento. Estamos trabajando para restablecerlo.",

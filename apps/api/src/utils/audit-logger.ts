@@ -180,6 +180,24 @@ interface McpToolCallEntry extends BaseAuditEntry {
 }
 
 /**
+ * Audit entry for an admin resolving a WhatsApp link review (HOS-2939 6.7).
+ * `resourceType` + `resourceId` feed the `targetId` column. Never the number.
+ */
+interface WhatsappLinkReviewResolvedEntry extends BaseAuditEntry {
+    readonly auditEvent: typeof AuditEventType.WHATSAPP_LINK_REVIEW_RESOLVED;
+    /** Admin who resolved. */
+    readonly actorId: string;
+    /** Always `whatsapp_link_review_request`. */
+    readonly resourceType: 'whatsapp_link_review_request';
+    /** The request id. */
+    readonly resourceId: string;
+    /** REVOKED or REJECTED. */
+    readonly outcome: 'REVOKED' | 'REJECTED';
+    /** The link revoked, on REVOKED; null on REJECTED. */
+    readonly linkId: string | null;
+}
+
+/**
  * Audit entry for a user disconnecting an AI client (HOS-2184 T-026).
  * `resourceType` + `resourceId` feed the `targetId` column as
  * `oauth_client:<clientId>`.
@@ -223,7 +241,8 @@ export type AuditEntry =
     | UserAdminMutationEntry
     | RouteMutationEntry
     | McpToolCallEntry
-    | McpConnectionRevokedEntry;
+    | McpConnectionRevokedEntry
+    | WhatsappLinkReviewResolvedEntry;
 
 /**
  * Audit event types that represent critical security events.
