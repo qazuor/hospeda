@@ -131,6 +131,7 @@ vi.mock('../../../src/utils/accommodation-catalog-relations', () => ({
 
 import { handleMcpToolCall } from '../../../src/lib/mcp/bind-tool';
 import { buildMcpAuthInfo } from '../../../src/lib/mcp/caller';
+import { promotionToolService } from '../../../src/mcp/tools/promotion/promotion-reader';
 import { MCP_TOOL_DEFINITIONS } from '../../../src/mcp/tools/registry';
 import { TOOL_NOT_FOUND_MESSAGE } from '../../../src/mcp/tools/tool-errors';
 import { clearSlidingWindowStore } from '../../../src/middlewares/rate-limit';
@@ -171,7 +172,8 @@ const CALLERS: readonly Caller[] = [
             roles: [RoleEnum.HOST],
             permissions: [
                 PermissionEnum.CONVERSATION_VIEW_OWN,
-                PermissionEnum.CONVERSATION_REPLY_OWN
+                PermissionEnum.CONVERSATION_REPLY_OWN,
+                PermissionEnum.OWNER_PROMOTION_VIEW_OWN
             ],
             emailVerified: true
         } as unknown as Actor
@@ -397,7 +399,19 @@ function arrange(world: World) {
         .spyOn(HostTradeUsageService.prototype, 'undoRejection')
         .mockImplementation(usageRefusal as never);
 
-    return { ...spies, getById, findOwned, listForOwner, getAnswerableUsage, undoRejection };
+    const promotionList = vi
+        .spyOn(promotionToolService, 'list')
+        .mockResolvedValue({ data: { items: [], total: 0 } } as never);
+
+    return {
+        ...spies,
+        getById,
+        findOwned,
+        listForOwner,
+        getAnswerableUsage,
+        undoRejection,
+        promotionList
+    };
 }
 
 type Spies = ReturnType<typeof arrange>;
@@ -462,6 +476,11 @@ const ID_TOOL_CASES: readonly IdToolCase[] = [
     ),
     ...listingCases('get_listing_stats', (vertical) => ({ vertical, listingId: LISTING_ID })),
     ...listingCases('list_reviews', (vertical) => ({ vertical, listingId: LISTING_ID })),
+    // list_promotions refuses a vertical without promotions up front (HOS-2925 AC-11), so the
+    // not-found answer is swept for the verticals that have them.
+    ...listingCases('list_promotions', (vertical) => ({ vertical, listingId: LISTING_ID })).filter(
+        (toolCase) => toolCase.variant !== VerticalEnum.EXPERIENCE
+    ),
     ...VERTICALS.map(
         (vertical): IdToolCase => ({
             tool: 'explain_restriction',
@@ -620,7 +639,7 @@ const WRITE_SPY_KEYS = [
     'createMessage'
 ] as const;
 
-const DATA_READ_SPIES = ['getThread', 'markRead'] as const;
+const DATA_READ_SPIES = ['getThread', 'markRead', 'promotionList'] as const;
 
 describe('the registry is swept', () => {
     it('classifies every registered tool as id-taking (swept) or id-free (listed with a reason)', () => {
