@@ -318,8 +318,8 @@ describe('TEST:V6:16 GUARD:G-R6-B - the four halves of the closed list of listin
 
         it('rejects a second cutTool row', () => {
             const inventory = parsed();
-            const row = inventory.cutTool?.[0] as Record<string, unknown>;
-            inventory.cutTool?.push({ ...row, symbol: 'another' });
+            const row = inventory.transport?.[0] as Record<string, unknown>;
+            inventory.cutTool?.push({ ...row, symbol: 'one' }, { ...row, symbol: 'another' });
             expectInventoryFailure(inventory, 'more than one cutTool row');
         });
 
