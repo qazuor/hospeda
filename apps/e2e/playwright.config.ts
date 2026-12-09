@@ -22,8 +22,10 @@ const isCI = isPR || isNightly;
 // Default URLs derived from apps/e2e/.env.e2e E2E dedicated ports.
 // Override via env vars if running against a different port.
 const WEB_BASE_URL = process.env.HOSPEDA_E2E_WEB_URL ?? 'http://localhost:18321';
-const ADMIN_BASE_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:18000';
-const API_BASE_URL = process.env.HOSPEDA_E2E_API_URL ?? 'http://localhost:18001';
+/** Admin origin used by the Playwright server and browser specs. */
+export const ADMIN_BASE_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:18000';
+/** API origin used by the Playwright server and browser specs. */
+export const API_BASE_URL = process.env.HOSPEDA_E2E_API_URL ?? 'http://localhost:18001';
 
 /**
  * Belt-and-braces half of the CI Cloudinary cost guard (HOS-1144).

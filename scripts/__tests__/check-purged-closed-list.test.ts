@@ -40,7 +40,7 @@ describe('TEST:V6:14 GUARD:G-R9 - every table hanging from a listing has a PURGE
     it('accepts the repository tree', () => {
         const result = run();
         expect(result.exitCode).toBe(0);
-        expect(result.output).toContain('31 tables hang by FK and 17 by entity_type');
+        expect(result.output).toContain('31 tables hang by FK and 18 by entity_type');
         expect(result.output).toMatch(/^OK GUARD:G-R9: /);
     });
 

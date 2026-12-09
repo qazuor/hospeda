@@ -1,11 +1,22 @@
 import { relations } from 'drizzle-orm';
-import { index, integer, jsonb, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+    foreignKey,
+    index,
+    integer,
+    jsonb,
+    pgTable,
+    timestamp,
+    uuid,
+    varchar
+} from 'drizzle-orm/pg-core';
 import {
     NewsletterCampaignLocaleFilterPgEnum,
     NewsletterCampaignStatusPgEnum,
     NewsletterContentTypePgEnum
 } from '../enums.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
+import { newsletterScheduleRuns } from './newsletter_schedule_runs.dbschema.ts';
+import { newsletterSchedules } from './newsletter_schedules.dbschema.ts';
 
 /**
  * Newsletter campaigns table (SPEC-101).
@@ -66,6 +77,12 @@ export const newsletterCampaigns = pgTable(
          */
         contentType: NewsletterContentTypePgEnum('content_type'),
 
+        /** Recurring schedule and slot provenance; NULL on manual campaigns. */
+        scheduleId: uuid('schedule_id').references(() => newsletterSchedules.id, {
+            onDelete: 'restrict'
+        }),
+        runId: uuid('run_id'),
+
         /**
          * Number of subscribers enqueued for delivery. Set at dispatch time
          * (status → SENDING). NULL while in DRAFT.
@@ -80,6 +97,9 @@ export const newsletterCampaigns = pgTable(
 
         /** When the admin triggered dispatch. NULL while in DRAFT. */
         sentAt: timestamp('sent_at', { withTimezone: true }),
+
+        /** Queue acknowledgement for the complete set of reserved scheduled deliveries. */
+        enqueuedAt: timestamp('enqueued_at', { withTimezone: true }),
 
         /** Reserved for V2 scheduled sends. Unused in MVP. */
         scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
@@ -120,7 +140,15 @@ export const newsletterCampaigns = pgTable(
         /** Admin audit trail: campaigns by author. */
         newsletter_campaigns_created_by_idx: index('newsletter_campaigns_created_by_idx').on(
             table.createdBy
-        )
+        ),
+        newsletter_campaigns_schedule_idx: index('newsletter_campaigns_schedule_idx').on(
+            table.scheduleId
+        ),
+        newsletter_campaigns_run_owner_fk: foreignKey({
+            name: 'newsletter_campaigns_run_owner_fk',
+            columns: [table.scheduleId, table.runId],
+            foreignColumns: [newsletterScheduleRuns.scheduleId, newsletterScheduleRuns.id]
+        }).onDelete('restrict')
     })
 );
 
@@ -134,6 +162,14 @@ export const newsletterCampaignsRelations = relations(newsletterCampaigns, ({ on
     creator: one(users, {
         fields: [newsletterCampaigns.createdBy],
         references: [users.id]
+    }),
+    schedule: one(newsletterSchedules, {
+        fields: [newsletterCampaigns.scheduleId],
+        references: [newsletterSchedules.id]
+    }),
+    run: one(newsletterScheduleRuns, {
+        fields: [newsletterCampaigns.scheduleId, newsletterCampaigns.runId],
+        references: [newsletterScheduleRuns.scheduleId, newsletterScheduleRuns.id]
     })
 }));
 

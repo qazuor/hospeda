@@ -1455,7 +1455,11 @@ const marketingSidebar: SidebarInput = {
             label: { es: 'Newsletter', en: 'Newsletter', pt: 'Newsletter' },
             icon: 'NewsletterIcon',
             defaultOpen: false,
-            permissions: ['NEWSLETTER_CAMPAIGN_VIEW', 'NEWSLETTER_SUBSCRIBER_VIEW'],
+            permissions: [
+                'NEWSLETTER_CAMPAIGN_VIEW',
+                'NEWSLETTER_SUBSCRIBER_VIEW',
+                'NEWSLETTER_SCHEDULE_VIEW'
+            ],
             items: [
                 {
                     type: 'link',
@@ -1480,6 +1484,18 @@ const marketingSidebar: SidebarInput = {
                     icon: 'UsersIcon',
                     route: '/newsletter/subscribers',
                     permissions: ['NEWSLETTER_SUBSCRIBER_VIEW']
+                },
+                {
+                    type: 'link',
+                    id: 'plantillas-recurrentes',
+                    label: {
+                        es: 'Plantillas recurrentes',
+                        en: 'Recurring templates',
+                        pt: 'Modelos recorrentes'
+                    },
+                    icon: 'NewsletterIcon',
+                    route: '/newsletter/schedules',
+                    permissions: ['NEWSLETTER_SCHEDULE_VIEW']
                 }
             ]
         },

@@ -40,11 +40,12 @@ covers:
   - "entitlement:vip_only_promotions"
   - "limit:max_active_promotions"
   - "limit:max_free_visible_promotions"
+  - "tool:list_promotions"
 entryFor:
   - "page:mi-cuenta/promociones"
   - "page:mi-cuenta/promociones/nueva"
   - "section:venue.promociones"
-reviewedAt: "2026-12-05"
+reviewedAt: "2026-12-09"
 ---
 
 ## Qué podés hacer

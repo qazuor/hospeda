@@ -10,7 +10,7 @@ import { ServiceError } from '../../../types/index.js';
 import { DynamicResolutionError } from './dynamic-resolution.error.js';
 import type { DynamicSourcePort } from './dynamic-source.port.js';
 import { buildCurrentFromPreviewSelection } from './preview-selection.js';
-import type { ResolutionReport } from './resolution.types.js';
+import type { BlockHistoryEntry, ResolutionReport } from './resolution.types.js';
 import { resolveBlocks } from './resolve-blocks.js';
 
 export type { ResolvedNewsletterContent } from '@repo/schemas';
@@ -43,6 +43,7 @@ export async function resolveCampaignContentWithReport(input: {
     readonly port?: DynamicSourcePort;
     readonly now: Date;
     readonly previewSelection?: NewsletterPreviewSelection;
+    readonly history?: readonly BlockHistoryEntry[];
 }): Promise<{
     readonly content: ResolvedNewsletterContent | null;
     readonly report: ResolutionReport;
@@ -73,6 +74,7 @@ async function resolveDynamicContent(input: {
     readonly port?: DynamicSourcePort;
     readonly now: Date;
     readonly previewSelection?: NewsletterPreviewSelection;
+    readonly history?: readonly BlockHistoryEntry[];
 }): Promise<{ readonly content: ResolvedNewsletterContent; readonly report: ResolutionReport }> {
     const doc = NewsletterDocumentSchema.parse(input.doc);
     const blocks = doc.content
@@ -113,7 +115,7 @@ async function resolveDynamicContent(input: {
         blocks,
         phase: 'send',
         now: input.now,
-        history: [],
+        history: input.history ?? [],
         current: buildCurrentFromPreviewSelection({
             previewSelection: input.previewSelection,
             blockKeys: blocks.map((block) => block.blockKey)

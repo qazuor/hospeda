@@ -61,6 +61,7 @@ const PINNED: Readonly<Record<string, readonly PermissionEnum[]>> = {
     create_listing: [],
     list_reviews: [],
     reply_review: [],
+    list_promotions: [PermissionEnum.OWNER_PROMOTION_VIEW_OWN],
     get_help: [],
     explain_restriction: [],
     get_plan_prices: [],
@@ -154,8 +155,8 @@ describe('requiredPermissions (HOS-2184 T-042)', () => {
             });
         });
 
-        // Assert: the scan saw the four checks, so a green run is not an empty one.
-        expect(files.flatMap(({ source }) => refusedPermissions(source))).toHaveLength(4);
+        // Assert: the scan saw the five checks, so a green run is not an empty one.
+        expect(files.flatMap(({ source }) => refusedPermissions(source))).toHaveLength(5);
         expect(mismatches).toEqual([]);
     });
 });

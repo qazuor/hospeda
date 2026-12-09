@@ -27,6 +27,7 @@ import { updateListingAmenitiesTool } from './listing/update-listing-amenities';
 import { updateListingBasicTool } from './listing/update-listing-basic';
 import { getMyPlanTool } from './plan/get-my-plan';
 import { getPlanPricesTool } from './plan/get-plan-prices';
+import { listPromotionsTool } from './promotion/list-promotions';
 import { explainRestrictionTool } from './restrictions/explain-restriction';
 import { listReviewsTool } from './review/list-reviews';
 import { replyReviewTool } from './review/reply-review';
@@ -49,6 +50,7 @@ export const MCP_TOOL_DEFINITIONS: readonly ToolDefinition[] = [
     createListingTool,
     listReviewsTool,
     replyReviewTool,
+    listPromotionsTool,
     getHelpTool,
     explainRestrictionTool,
     getPlanPricesTool,
