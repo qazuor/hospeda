@@ -53,6 +53,7 @@ import {
 } from '../../../utils/listing-catalog-relations';
 import { defineTool, type ToolErrorPayload, type ToolHandlerResult } from '../tool-definition';
 import { buildListingContext, type ListingContext } from './get-listing-context';
+import { buildListingReadiness, type ListingReadiness } from './get-listing-readiness';
 import { listingRefusalLink, readListingRef } from './listing-refusal-actions';
 import {
     type ListingToolVertical,
@@ -322,7 +323,7 @@ export async function readOwnListingRow(args: {
 }
 
 /** `get_listing` result: the detail plus where it is and what it offers (HOS-2377). */
-export type ListingDetailWithContext = ListingDetail & ListingContext;
+export type ListingDetailWithContext = ListingDetail & ListingContext & ListingReadiness;
 
 /**
  * `get_listing`: read-only, available to an unverified email exactly as the
@@ -332,7 +333,7 @@ export const getListingTool = defineTool({
     name: 'get_listing',
     title: 'Ver publicación',
     description:
-        'Reads one listing the connected Hospeda user owns: its name, publication status, public URL (only when published), where it is (address and destination name) and what it offers (amenityNames and featureNames: the características, servicios and comodidades as Spanish names, capped; get_listing_amenities has the full grouped catalog). Use it for «qué características tiene», «qué servicios/comodidades ofrece» and «dónde queda». It also returns the fields update_listing_basic can change. Accommodations return summary, description, phone, website, amenities and features (accommodations have no opening hours). Venues and experiences return description, openingHours, contactInfo, amenities and features. Amenities and features come as { id, slug }. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and id from list_my_listings.',
+        'Reads one listing the connected Hospeda user owns: its name, publication status, public URL (only when published), where it is (address and destination name) and what it offers (amenityNames and featureNames: the características, servicios and comodidades as Spanish names, capped; get_listing_amenities has the full grouped catalog). Use it for «qué características tiene», «qué servicios/comodidades ofrece» and «dónde queda». It also reports how complete the listing is: photos ({ count, hasMain }: approved photos a visitor sees; a photo waiting for review is not counted), calendar (accommodations only: { hasFutureBlockedOrOccupiedDays }, whether the calendar has blocked or occupied days from today on; it does not store availability and is NOT a publish requirement, so never call a listing incomplete because of it) and publishReadiness ({ complete, missing }: the same measure the panel uses, each missing item with the editor section where it is completed). Use them for «¿mi ficha está completa?», and never say a listing is complete when publishReadiness says otherwise. It also returns the fields update_listing_basic can change. Accommodations return summary, description, phone, website, amenities and features (accommodations have no opening hours). Venues and experiences return description, openingHours, contactInfo, amenities and features. Amenities and features come as { id, slug }. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and id from list_my_listings.',
     inputSchema: GetListingInputSchema,
     isWrite: false,
     emailUnverifiedOperation: 'READ_OWN',
@@ -359,6 +360,7 @@ export const getListingTool = defineTool({
             amenities: detail.data.amenities,
             features: detail.data.features
         });
-        return { data: { ...detail.data, ...context } };
+        const readiness = await buildListingReadiness({ row: owned.row, vertical: input.vertical });
+        return { data: { ...detail.data, ...context, ...readiness } };
     }
 });

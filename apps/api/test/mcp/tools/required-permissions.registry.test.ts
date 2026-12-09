@@ -59,6 +59,8 @@ const PINNED: Readonly<Record<string, readonly PermissionEnum[]>> = {
     create_listing: [],
     list_reviews: [],
     get_help: [],
+    explain_restriction: [],
+    get_plan_prices: [],
     list_inquiries: [PermissionEnum.CONVERSATION_VIEW_OWN],
     get_inquiry: [PermissionEnum.CONVERSATION_VIEW_OWN],
     reply_inquiry: [PermissionEnum.CONVERSATION_REPLY_OWN],
