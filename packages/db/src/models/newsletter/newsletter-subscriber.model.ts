@@ -7,6 +7,7 @@ import type {
 } from '../../schemas/newsletter/newsletter_subscribers.dbschema.ts';
 import { newsletterSubscribers } from '../../schemas/newsletter/newsletter_subscribers.dbschema.ts';
 import { partners } from '../../schemas/partner/partner.dbschema.ts';
+import { userRole } from '../../schemas/user/r_user_role.dbschema.ts';
 import { users } from '../../schemas/user/user.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { buildSoftCapCondition } from './newsletter-soft-cap.ts';
@@ -77,6 +78,7 @@ export class NewsletterSubscriberModel extends BaseModelImpl<SelectNewsletterSub
             readonly excludeOptedOutOfScheduleId?: string;
             readonly excludeRunId?: string;
             readonly deliveredReferenceAt?: Date;
+            readonly recipientIds?: readonly string[];
         };
         readonly tx?: DrizzleClient;
     }) {
@@ -100,9 +102,12 @@ export class NewsletterSubscriberModel extends BaseModelImpl<SelectNewsletterSub
         )`
             : sql`TRUE`;
         // Same-run reservations and template opt-outs are not counted as soft-capped.
+        const subset = audience.recipientIds
+            ? sql`ns.id = ANY(${`{${audience.recipientIds.join(',')}}`}::uuid[])`
+            : sql`TRUE`;
         const candidates = sql`FROM newsletter_subscribers ns
             WHERE ns.status = 'active' AND ns.deleted_at IS NULL
-              AND ${locale} AND ${preference} AND ${unreserved} AND ${notOptedOut}`;
+              AND ${locale} AND ${preference} AND ${unreserved} AND ${notOptedOut} AND ${subset}`;
         const softCap = buildSoftCapCondition({
             weeklyCap: audience.weeklyCap,
             deliveredReferenceAt: audience.deliveredReferenceAt,
@@ -121,6 +126,17 @@ export class NewsletterSubscriberModel extends BaseModelImpl<SelectNewsletterSub
             softCappedCount: totalCandidates - eligibleIds.length,
             totalCandidates
         };
+    }
+
+    /** Fetch audience roles for the whole subscriber batch; guest rows have no roles. */
+    async findAudienceRoles({ recipientIds }: { readonly recipientIds: readonly string[] }) {
+        if (!recipientIds.length) return [];
+        return getDb()
+            .select({ subscriberId: subscriber.id, role: userRole.role })
+            .from(subscriber)
+            .innerJoin(users, and(eq(users.id, subscriber.userId), isNull(users.deletedAt)))
+            .innerJoin(userRole, eq(userRole.userId, users.id))
+            .where(sql`${subscriber.id} = ANY(${`{${recipientIds.join(',')}}`}::uuid[])`);
     }
 
     /** Whether a live account has neither saved onboarding consent nor subscriber history. */

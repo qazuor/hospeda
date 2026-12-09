@@ -116,6 +116,7 @@ const draftCampaign: SelectNewsletterCampaign = {
     contentType: null,
     scheduleId: null,
     runId: null,
+    segmentKey: '',
     totalRecipients: null,
     totalSoftcapped: 0,
     sentAt: null,

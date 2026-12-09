@@ -9,6 +9,7 @@ export const NewsletterAudienceEstimateInputSchema = z.object({
 
 /** Internal subscriber eligibility filters for campaign dispatch and estimation. */
 export const NewsletterEligibleAudienceInputSchema = z.object({
+    recipientIds: z.array(z.uuid()).optional(),
     localeFilter: z.enum(['all', 'es', 'en', 'pt']),
     // Omit the window to bypass the soft cap (HOS-2613).
     weeklyCap: z.number().int().min(1).optional(),

@@ -18,7 +18,10 @@ import { executeRun } from './schedule-run.engine.js';
 import { claimRun, insertTerminalRun } from './schedule-run.repository.js';
 
 /** Dependencies needed only when dispatching a claimed schedule. */
-export type ScheduleTickDeps = Pick<ExecuteRunInput, 'port' | 'createCampaignService'> & {
+export type ScheduleTickDeps = Pick<
+    ExecuteRunInput,
+    'port' | 'createCampaignService' | 'weeklyCap'
+> & {
     readonly deliveryService: Parameters<typeof enqueueScheduledDeliveries>[0]['deliveryService'];
 };
 

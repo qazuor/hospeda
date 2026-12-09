@@ -29,6 +29,7 @@ const versionInputSchema = NewsletterScheduleVersionSchema.pick({
     sendMode: true,
     softCapPolicy: true,
     contentType: true,
+    segmentBy: true,
     enabledLocales: true,
     catchUpWindowHours: true,
     reviewWindowHours: true,

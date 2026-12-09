@@ -46,6 +46,12 @@ describe('Dynamic newsletter enum contracts', () => {
         expect(Object.values(EntityTypeEnum)).toContain(value);
     });
 
+    it('keeps catalog-only IDs out of the shared entity enum', () => {
+        expect(Object.values(EntityTypeEnum)).not.toContain(
+            NewsletterDynamicEntityTypeEnum.WHATS_NEW
+        );
+    });
+
     it('enables accommodations and the static What’s New catalog', () => {
         expect(ENABLED_DYNAMIC_ENTITY_TYPES).toEqual(['ACCOMMODATION', 'WHATS_NEW']);
         for (const value of ENABLED_DYNAMIC_ENTITY_TYPES) {

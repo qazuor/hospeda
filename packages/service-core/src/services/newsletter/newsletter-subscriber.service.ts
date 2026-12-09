@@ -1772,6 +1772,7 @@ export class NewsletterSubscriberService extends BaseService {
             weeklyCap?: number;
             excludeOptedOutOfScheduleId?: string;
             excludeRunId?: string;
+            recipientIds?: readonly string[];
             deliveredReferenceAt?: Date;
             contentType?: NewsletterContentTypeEnum;
         },

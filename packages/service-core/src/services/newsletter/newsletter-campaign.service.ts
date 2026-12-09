@@ -687,6 +687,7 @@ export class NewsletterCampaignService extends BaseService {
             ignoreSoftCap?: boolean;
             previewSelection?: NewsletterPreviewSelection;
             history?: readonly BlockHistoryEntry[];
+            recipientIds?: readonly string[];
         },
         _ctx?: ServiceContext
     ): Promise<ServiceOutput<SendCampaignResult>> {
@@ -729,6 +730,12 @@ export class NewsletterCampaignService extends BaseService {
                     if (!engineDispatch) assertManualCampaign({ runId });
                 };
                 assertOwnership(campaign.runId);
+                if (campaign.segmentKey && (!engineDispatch || !validated.recipientIds)) {
+                    throw new ServiceError(
+                        ServiceErrorCode.VALIDATION_ERROR,
+                        'Missing segment audience'
+                    );
+                }
 
                 if (campaign.status !== NewsletterCampaignStatusEnum.DRAFT) {
                     throw new ServiceError(
@@ -746,6 +753,7 @@ export class NewsletterCampaignService extends BaseService {
                     now: resolvedAt,
                     previewSelection: validated.previewSelection,
                     allowWhatsNew: engineDispatch && Boolean(campaign.runId),
+                    pinSelection: Boolean(campaign.segmentKey),
                     history: validated.history
                 }).then(
                     (resolved) => ({ resolved }),
@@ -770,6 +778,9 @@ export class NewsletterCampaignService extends BaseService {
                             this.resolveEligibleForCampaign({
                                 campaign: { ...campaign, runId },
                                 ignoreSoftCap: validated.ignoreSoftCap,
+                                ...(campaign.segmentKey
+                                    ? { recipientIds: validated.recipientIds }
+                                    : {}),
                                 ctx
                             }),
                         attributionSlug,
@@ -849,6 +860,7 @@ export class NewsletterCampaignService extends BaseService {
             'localeFilter' | 'contentType' | 'scheduleId' | 'runId'
         >;
         readonly ignoreSoftCap?: boolean;
+        readonly recipientIds?: readonly string[];
         readonly ctx?: ServiceContext;
     }): Promise<GetEligibleForCampaignResult> {
         const { campaign } = input;
@@ -860,6 +872,7 @@ export class NewsletterCampaignService extends BaseService {
             {
                 localeFilter: campaign.localeFilter as 'all' | 'es' | 'en' | 'pt',
                 ...(campaign.runId ? { excludeRunId: campaign.runId } : {}),
+                ...(input.recipientIds ? { recipientIds: input.recipientIds } : {}),
                 ...(campaign.scheduleId
                     ? { excludeOptedOutOfScheduleId: campaign.scheduleId }
                     : {}),

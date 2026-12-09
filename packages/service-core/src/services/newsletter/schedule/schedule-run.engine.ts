@@ -5,6 +5,7 @@ import {
     PermissionEnum
 } from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
+import { serviceLogger } from '../../../utils/service-logger.js';
 import { createSystemActor } from '../../../utils/system-actor.js';
 import type { DynamicSourcePort } from '../dynamic/dynamic-source.port.js';
 import type { ResolutionReport } from '../dynamic/resolution.types.js';
@@ -13,7 +14,8 @@ import type { NewsletterCampaignService } from '../newsletter-campaign.service.j
 import { loadBlockHistory } from './dedup-history.js';
 import { bindEditionPort } from './edition-port.js';
 import { materializeBody } from './materialize-body.js';
-import { extractSentItems, finalizeRun } from './run-finalize.js';
+import { bindAudience, planRoleSegments } from './role-segments.js';
+import { extractSentItems, finalizeRun, mergeSentItems } from './run-finalize.js';
 import {
     cancelEmptyDraft,
     commitRun,
@@ -33,6 +35,7 @@ export async function resolveRun({
     now,
     history,
     port,
+    weeklyCap,
     editionPorts = new Map<PlannedCampaign['locale'], DynamicSourcePort>()
 }: ResolveRunInput & {
     readonly editionPorts?: Map<PlannedCampaign['locale'], DynamicSourcePort>;
@@ -41,8 +44,22 @@ export async function resolveRun({
         NewsletterScheduleLocaleSchema.parse(locale)
     );
     const newsBlocks = version.blocks.filter(isWhatsNew);
+    const segmented =
+        version.segmentBy === 'roles'
+            ? await planRoleSegments({
+                  schedule,
+                  version,
+                  bodies,
+                  slotAt,
+                  now,
+                  history,
+                  port,
+                  weeklyCap,
+                  editionPorts
+              })
+            : undefined;
     const shared = await resolveBlocks({
-        blocks: version.blocks.filter((block) => !isWhatsNew(block)),
+        blocks: segmented ? [] : version.blocks.filter((block) => !isWhatsNew(block)),
         phase: 'generate',
         now,
         history,
@@ -59,6 +76,31 @@ export async function resolveRun({
         const body = bodies.find((body) => body.locale === locale);
         if (!body) {
             warnings.push(`locale_without_body:${locale}`);
+            continue;
+        }
+        const draft = () => ({
+            locale,
+            title,
+            subject: body.subject,
+            publicName: body.publicName,
+            bodyJson: materializeBody({
+                bodyJson: NewsletterDocumentSchema.parse(body.bodyJson),
+                blocks: version.blocks
+            })
+        });
+        if (segmented) {
+            const audience = segmented.find((segment) => segment.locale === locale);
+            skippedBelowMin ||= audience?.belowMin ?? false;
+            for (const [segmentKey, segment] of audience?.segments ?? []) {
+                if (!campaigns.length) report = segment.resolution.report;
+                campaigns.push({
+                    ...draft(),
+                    segmentKey,
+                    recipientIds: segment.recipientIds,
+                    audienceRoles: segment.audienceRoles,
+                    itemsByBlock: segment.resolution.blocks
+                });
+            }
             continue;
         }
         if (shared.decision === 'skip_run') continue;
@@ -85,15 +127,8 @@ export async function resolveRun({
             itemsByBlock = blocks;
         }
         campaigns.push({
-            locale,
+            ...draft(),
             segmentKey: '',
-            title,
-            subject: body.subject,
-            publicName: body.publicName,
-            bodyJson: materializeBody({
-                bodyJson: NewsletterDocumentSchema.parse(body.bodyJson),
-                blocks: version.blocks
-            }),
             itemsByBlock
         });
     }
@@ -131,6 +166,7 @@ export async function executeRun(input: ExecuteRunInput) {
     let draftIds: string[] = [];
     let history: ResolveRunInput['history'] = [];
     let first: ReturnType<typeof extractSentItems> | undefined;
+    let sentItems: ReturnType<typeof extractSentItems>['items'] | undefined;
     let firstQueuedCampaignId: string | undefined;
     let acknowledgedReport: ResolutionReport | undefined;
     const localeReports: Partial<Record<PlannedCampaign['locale'], ResolutionReport>> = {};
@@ -160,29 +196,62 @@ export async function executeRun(input: ExecuteRunInput) {
             permissions: [PermissionEnum.NEWSLETTER_CAMPAIGN_SEND]
         });
         let previewSelection: NewsletterPreviewSelection | undefined;
+        let unconfirmedLocale: PlannedCampaign['locale'] | undefined;
+        let segmentDispatchFailed = false;
         for (const { id, campaign } of committed.drafts) {
             const editionPort = editionPorts.get(campaign.locale);
             const dispatcher =
                 campaignService ??
-                input.createCampaignService({ port: editionPort ?? input.port, now });
+                input.createCampaignService({
+                    port: campaign.audienceRoles
+                        ? bindAudience({
+                              port: editionPort ?? input.port,
+                              roles: campaign.audienceRoles
+                          })
+                        : (editionPort ?? input.port),
+                    now
+                });
             const sharedSelection = new Map(previewSelection?.map((item) => [item.blockKey, item]));
-            const result = await dispatcher.send(actor, {
+            const dispatchInput = {
                 id,
+                ...(campaign.recipientIds ? { recipientIds: campaign.recipientIds } : {}),
                 previewSelection: campaign.itemsByBlock.map(
-                    ({ blockKey, entityType, itemIds }) => ({
+                    ({ blockKey, entityType, itemIds, hidden }) => ({
                         blockKey,
-                        itemIds: (entityType === 'WHATS_NEW'
-                            ? undefined
-                            : sharedSelection.get(blockKey)?.itemIds) ?? [...itemIds]
+                        itemIds:
+                            campaign.segmentKey && hidden
+                                ? []
+                                : ((campaign.segmentKey || entityType === 'WHATS_NEW'
+                                      ? undefined
+                                      : sharedSelection.get(blockKey)?.itemIds) ?? [...itemIds])
                     })
                 ),
                 history
-            });
-            if (result.error?.reason === 'QUEUE_HANDOFF_UNCONFIRMED') {
+            };
+            let result: Awaited<ReturnType<typeof dispatcher.send>> | undefined;
+            try {
+                result = await dispatcher.send(actor, dispatchInput);
+            } catch (error) {
+                if (!campaign.segmentKey) throw error;
+            }
+            if (result?.error?.reason === 'QUEUE_HANDOFF_UNCONFIRMED') {
                 // Reservations already committed; stale recovery owns the next attempt.
+                if (campaign.segmentKey) {
+                    unconfirmedLocale ??= campaign.locale;
+                    continue;
+                }
                 return { status: 'queue_handoff_unconfirmed', locale: campaign.locale } as const;
             }
-            if (result.error || !result.data) throw new Error('Schedule campaign dispatch failed');
+            if (result?.error || !result?.data) {
+                if (!campaign.segmentKey) throw new Error('Schedule campaign dispatch failed');
+                segmentDispatchFailed = true;
+                warnings.push(`segment_dispatch_failed:${campaign.locale}:${campaign.segmentKey}`);
+                serviceLogger.warn(
+                    { runId, locale: campaign.locale, segmentKey: campaign.segmentKey },
+                    'Newsletter segment dispatch failed; recipients may miss this edition'
+                );
+                continue;
+            }
             if (result.data.enqueued === 0) {
                 if (!(await cancelEmptyDraft({ id, runId, now })))
                     throw new Error('Schedule draft could not be cancelled');
@@ -198,21 +267,33 @@ export async function executeRun(input: ExecuteRunInput) {
             }
             const snapshot = await readSentSnapshot({ id, runId });
             const sent = extractSentItems({ snapshot, runId, blocks: version.blocks, history });
+            if (campaign.segmentKey)
+                sentItems = mergeSentItems({ groups: [sentItems ?? [], sent.items] });
             if (!first) {
                 first = sent;
                 previewSelection = sent.selection;
-            } else if (JSON.stringify(sent.items) !== JSON.stringify(first.items)) {
+            } else if (
+                !campaign.segmentKey &&
+                JSON.stringify(sent.items) !== JSON.stringify(first.items)
+            ) {
                 warnings.push(`sent_items_mismatch:${campaign.locale}`);
             }
         }
+        // Stale recovery must retain ambiguous reservations. Otherwise finalize after
+        // all segments have been attempted; any acknowledged sibling advances its locale.
+        if (unconfirmedLocale)
+            return { status: 'queue_handoff_unconfirmed', locale: unconfirmedLocale } as const;
         return await finalizeRun({
             runId,
             scheduleId: schedule.id,
             now,
             slotAt: input.slotAt,
-            items: first?.items,
+            items: sentItems ?? first?.items,
             report: { ...(acknowledgedReport ?? plan.report), localeReports },
-            warnings
+            warnings,
+            ...(segmentDispatchFailed
+                ? { failure: { draftIds, firstQueuedCampaignId, history, blocks: version.blocks } }
+                : {})
         });
     } catch {
         if (from === 'generated' && plan) {
@@ -221,7 +302,7 @@ export async function executeRun(input: ExecuteRunInput) {
                 scheduleId: schedule.id,
                 now,
                 slotAt: input.slotAt,
-                items: first?.items,
+                items: sentItems ?? first?.items,
                 report: { ...(acknowledgedReport ?? plan.report), localeReports },
                 warnings,
                 failure: { draftIds, firstQueuedCampaignId, history, blocks: version.blocks }

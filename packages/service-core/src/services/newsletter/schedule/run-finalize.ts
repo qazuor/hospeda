@@ -35,9 +35,9 @@ export function extractSentItems({
     for (const { blockKey, itemIds, hidden } of resolved) {
         const config = byKey.get(blockKey);
         if (!config) throw new Error('Dispatched snapshot does not match its version');
-        if (hidden) continue;
-        // Watermark sources retain their actual items in the frozen campaign snapshot.
-        if (config.entityType === 'WHATS_NEW') continue;
+        // What’s New lives in the campaign snapshot; its locale watermark already
+        // prevents repeats. Catalog IDs are not relational run-item entities.
+        if (hidden || config.entityType === 'WHATS_NEW') continue;
         const entityType = EntityTypeEnum[config.entityType];
         const repeats = new Set(historySelection({ block: config, history }));
         for (const [position, entityId] of itemIds.entries()) {
@@ -58,6 +58,24 @@ export function extractSentItems({
             a.position - b.position
     );
     return { items, selection };
+}
+
+/** Union actual handoffs by block and entity; positions remain contiguous within each block. */
+export function mergeSentItems({
+    groups
+}: {
+    readonly groups: readonly (readonly InsertNewsletterScheduleRunItem[])[];
+}): InsertNewsletterScheduleRunItem[] {
+    const blocks = new Map<string, Map<string, InsertNewsletterScheduleRunItem>>();
+    for (const group of groups)
+        for (const item of group) {
+            const block =
+                blocks.get(item.blockKey) ?? new Map<string, InsertNewsletterScheduleRunItem>();
+            if (!block.has(item.entityId))
+                block.set(item.entityId, { ...item, position: block.size });
+            blocks.set(item.blockKey, block);
+        }
+    return [...blocks.values()].flatMap((block) => [...block.values()]);
 }
 
 /** Apply edition limits to the current locked schedule, preserving an existing end reason. */

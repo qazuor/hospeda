@@ -84,6 +84,7 @@ export async function resolveCampaignContentWithReport(input: {
     readonly previewSelection?: NewsletterPreviewSelection;
     readonly history?: readonly BlockHistoryEntry[];
     readonly allowWhatsNew?: boolean;
+    readonly pinSelection?: boolean;
 }): Promise<{
     readonly content: ResolvedNewsletterContent | null;
     readonly report: ResolutionReport;
@@ -116,6 +117,7 @@ async function resolveDynamicContent(input: {
     readonly now: Date;
     readonly previewSelection?: NewsletterPreviewSelection;
     readonly history?: readonly BlockHistoryEntry[];
+    readonly pinSelection?: boolean;
 }): Promise<{ readonly content: ResolvedNewsletterContent; readonly report: ResolutionReport }> {
     const doc = NewsletterDocumentSchema.parse(input.doc);
     const blocks = doc.content
@@ -159,6 +161,7 @@ async function resolveDynamicContent(input: {
         history: input.history ?? [],
         current: buildCurrentFromPreviewSelection({
             previewSelection: input.previewSelection,
+            pinSelection: input.pinSelection,
             blockKeys: blocks.map((block) => block.blockKey)
         }),
         locales: ['es', 'en', 'pt'],
@@ -171,6 +174,24 @@ async function resolveDynamicContent(input: {
             { statusCode: 422, report: result.report },
             'DYNAMIC_BLOCK_BELOW_MIN'
         );
+    }
+    if (input.pinSelection) {
+        const expected = new Map(
+            input.previewSelection?.map(({ blockKey, itemIds }) => [blockKey, itemIds])
+        );
+        if (
+            result.blocks.some(
+                ({ blockKey, hidden, itemIds }) =>
+                    JSON.stringify(hidden ? [] : itemIds) !== JSON.stringify(expected.get(blockKey))
+            )
+        ) {
+            throw new ServiceError(
+                ServiceErrorCode.ALREADY_EXISTS,
+                'The selected segment content is no longer eligible',
+                undefined,
+                'DYNAMIC_SELECTION_STALE'
+            );
+        }
     }
     const content = ResolvedNewsletterContentSchema.parse({
         version: 1,

@@ -308,6 +308,15 @@
                 "wouldSkip": "Esta edição seria pulada",
                 "noPreview": "Não há edições para visualizar.",
                 "iframe": "Prévia da newsletter: {{locale}}",
+                "segmentPreview_one": "{{locale}} — segmento {{index}} ({{count}} item)",
+                "segmentPreview_other": "{{locale}} — segmento {{index}} ({{count}} itens)",
+                "campaignSegment": "{{locale}} — segmento {{index}}",
+                "campaignStatus": {
+                    "draft": "Rascunho",
+                    "sending": "Enviando",
+                    "sent": "Enviada",
+                    "cancelled": "Cancelada"
+                },
                 "excluded_one": "{{count}} assinante fica de fora porque não há uma edição disponível no seu idioma.",
                 "excluded_other": "{{count}} assinantes ficam de fora porque não há uma edição disponível no seu idioma.",
                 "lastSavedAudience": "Última versão salva (v{{number}})",

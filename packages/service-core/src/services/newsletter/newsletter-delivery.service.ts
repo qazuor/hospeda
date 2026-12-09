@@ -36,8 +36,10 @@ import {
     NewsletterScheduleOptOutModel,
     newsletterCampaignDeliveries,
     newsletterCampaigns,
-    newsletterSubscribers
+    newsletterSubscribers,
+    WHATS_NEW_SCHEDULE_ID
 } from '@repo/db';
+import { trans } from '@repo/i18n';
 import type { NewsletterContentTypeEnum, NewsletterEnqueueBatchesInput } from '@repo/schemas';
 import {
     NewsletterEnqueueBatchesInputSchema,
@@ -173,6 +175,7 @@ export type RenderCampaignEmailFn = (input: {
     bodyHtml: string;
     segments?: readonly string[];
     unsubscribeUrl: string;
+    firstEditionNotice?: { readonly text: string; readonly link: string };
     scheduleOptOut?: ReturnType<typeof buildScheduleOptOutLink>;
     isTest?: boolean;
     /**
@@ -807,6 +810,30 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 // of the map is pure (no shared state across iterations) so
                 // running renders concurrently with `Promise.all` is safe.
                 // ----------------------------------------------------------------
+                const bulkIds = new Set(
+                    campaign.scheduleId === WHATS_NEW_SCHEDULE_ID
+                        ? eligibleDeliveries
+                              .filter(
+                                  ({ subscriberId }) =>
+                                      activeSubscriberMap.get(subscriberId)?.source === 'migration'
+                              )
+                              .map(({ subscriberId }) => subscriberId)
+                        : []
+                );
+                // This read is not atomic across editions. If two editions render before
+                // either records delivery, both can show the notice. The weekly cadence
+                // makes overlapping renders unlikely; that residual risk is accepted.
+                const previousRecipients = new Set(
+                    bulkIds.size
+                        ? (
+                              await optOutModel.findPriorRecipients({
+                                  scheduleId: WHATS_NEW_SCHEDULE_ID,
+                                  campaignId: campaign.id,
+                                  subscriberIds: [...bulkIds]
+                              })
+                          ).map(({ subscriberId }) => subscriberId)
+                        : []
+                );
                 const recipientData = await Promise.all(
                     eligibleDeliveries.map(async (delivery) => {
                         const subscriber = activeSubscriberMap.get(delivery.subscriberId);
@@ -839,11 +866,21 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                                   }
                                 : {};
 
+                        const noticeCopy =
+                            trans[locale === 'en' || locale === 'pt' ? locale : 'es'];
+                        const noticeText = noticeCopy['newsletter.firstEditionNotice.text'];
+                        const noticeLink = noticeCopy['newsletter.firstEditionNotice.link'];
                         const recipientHtml = await this.renderCampaignEmailFn({
                             subject: campaign.subject,
                             ...renderedByLocale.get(locale),
                             bodyHtml: renderedByLocale.get(locale)?.bodyHtml ?? bodyHtml,
                             unsubscribeUrl,
+                            ...(noticeText &&
+                            noticeLink &&
+                            bulkIds.has(subscriberId) &&
+                            !previousRecipients.has(subscriberId)
+                                ? { firstEditionNotice: { text: noticeText, link: noticeLink } }
+                                : {}),
                             scheduleOptOut: buildScheduleOptOutLink({
                                 siteUrl: this.siteUrl,
                                 locale,

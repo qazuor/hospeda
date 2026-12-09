@@ -67,6 +67,7 @@ export async function scheduleFixture({
     dynamic = false,
     patch = {},
     softCapPolicy = 'ignore',
+    segmentBy,
     blocks: customBlocks
 }: {
     readonly creatorId: string;
@@ -74,6 +75,7 @@ export async function scheduleFixture({
     readonly dynamic?: boolean;
     readonly patch?: Partial<InsertNewsletterSchedule>;
     readonly softCapPolicy?: 'ignore' | 'respect';
+    readonly segmentBy?: 'roles';
     readonly blocks?: readonly ReturnType<typeof DynamicBlockConfigSchema.parse>[];
 }) {
     const blocks = customBlocks
@@ -125,6 +127,7 @@ export async function scheduleFixture({
                             : NewsletterSoftCapPolicyEnum.IGNORE,
                     contentType: fixtureContentTypes.schedule,
                     enabledLocales: [...locales],
+                    segmentBy,
                     blocks,
                     bodies: locales.map((locale) => ({
                         locale,

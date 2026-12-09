@@ -22,12 +22,14 @@ export async function planSimulation({
     scheduleId,
     now,
     slotAt = now,
-    port
+    port,
+    weeklyCap
 }: {
     readonly scheduleId: string;
     readonly now: Date;
     readonly slotAt?: Date;
     readonly port: ResolveRunInput['port'];
+    readonly weeklyCap?: number;
 }) {
     const schedule = await readSchedule({ scheduleId });
     const version = await readCurrentVersion({ schedule });
@@ -49,7 +51,8 @@ export async function planSimulation({
         slotAt,
         now,
         history,
-        port
+        port,
+        weeklyCap
     });
     return { schedule, version, bodies, plan };
 }
@@ -108,7 +111,8 @@ export async function simulateRun({
         scheduleId,
         now,
         slotAt,
-        port
+        port,
+        weeklyCap
     });
     const { schedule, version, bodies, plan } = resolved;
     const contentType = NewsletterScheduleVersionSchema.shape.contentType.parse(
@@ -146,7 +150,7 @@ export async function simulateRun({
     }
     const perLocale = await Promise.all(
         plan.campaigns.map(async (campaign) => {
-            const { locale, subject, bodyJson } = campaign;
+            const { locale, segmentKey, subject, bodyJson } = campaign;
             const { blocks, resolvedBodyJson } = simulationSnapshot({ campaign });
             const { bodyHtml } = await renderCampaignContent({
                 bodyJson,
@@ -157,6 +161,7 @@ export async function simulateRun({
             });
             return {
                 locale,
+                ...(segmentKey ? { segmentKey } : {}),
                 subject,
                 html: bodyHtml,
                 itemsByBlock: Object.fromEntries(

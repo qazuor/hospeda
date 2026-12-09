@@ -157,9 +157,15 @@ tables (HOS-1416) and their extras file (HOS-1419).
 HOS-2637 extra `064` enforces recurrence field ranges and presence, positive
 edition limits, the catch-up window range, supported locales (with at least one
 enabled locale and no duplicates per version), and schedule and content-type
-provenance for campaigns linked to a run. It also owns
-`newsletter_campaigns_run_locale_uniq` on `(run_id, locale_filter)` where
-`run_id IS NOT NULL`. Update that index in this same extra if its key changes.
+provenance for campaigns linked to a run. Extra `064` retires the legacy partial
+index only once the replacement is valid.
+
+The replacement `newsletter_campaigns_run_locale_segment_uniq` index enforces
+uniqueness on `(run_id, locale_filter, segment_key)`. Null run IDs remain distinct,
+so manual campaigns are unrestricted. It is declared in
+[`newsletter_campaigns.dbschema.ts`](../src/schemas/newsletter/newsletter_campaigns.dbschema.ts)
+and created by [migration 0283](../src/migrations/0283_hos2940_newsletter_segments.sql).
+Make future changes to this index in the schema and generate a migration.
 
 ---
 

@@ -43,10 +43,15 @@ BEGIN
     END IF;
 END $$;
 
--- Future changes to this index must update this file: extras are reapplied.
+-- HOS-2940: retire the legacy partial index only after its replacement is valid.
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'newsletter_campaigns' AND indexname = 'newsletter_campaigns_run_locale_uniq') THEN
-        CREATE UNIQUE INDEX newsletter_campaigns_run_locale_uniq ON newsletter_campaigns (run_id, locale_filter) WHERE run_id IS NOT NULL;
+    IF EXISTS (
+        SELECT 1 FROM pg_index
+        WHERE indexrelid = to_regclass('newsletter_campaigns_run_locale_segment_uniq')
+          AND indrelid = 'newsletter_campaigns'::regclass
+          AND indisunique AND indisvalid
+    ) THEN
+        DROP INDEX IF EXISTS newsletter_campaigns_run_locale_uniq;
     END IF;
 END $$;

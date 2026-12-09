@@ -6,6 +6,7 @@ import {
     jsonb,
     pgTable,
     timestamp,
+    uniqueIndex,
     uuid,
     varchar
 } from 'drizzle-orm/pg-core';
@@ -82,6 +83,8 @@ export const newsletterCampaigns = pgTable(
             onDelete: 'restrict'
         }),
         runId: uuid('run_id'),
+        /** Hash of the visible item set; empty for unsegmented campaigns. */
+        segmentKey: varchar('segment_key', { length: 64 }).notNull().default(''),
 
         /**
          * Number of subscribers enqueued for delivery. Set at dispatch time
@@ -143,6 +146,10 @@ export const newsletterCampaigns = pgTable(
         newsletter_campaigns_schedule_idx: index('newsletter_campaigns_schedule_idx').on(
             table.scheduleId
         ),
+        // PostgreSQL treats NULL run IDs as distinct, so manual campaigns are unrestricted.
+        newsletter_campaigns_run_locale_segment_uniq: uniqueIndex(
+            'newsletter_campaigns_run_locale_segment_uniq'
+        ).on(table.runId, table.localeFilter, table.segmentKey),
         newsletter_campaigns_run_owner_fk: foreignKey({
             name: 'newsletter_campaigns_run_owner_fk',
             columns: [table.scheduleId, table.runId],

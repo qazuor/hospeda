@@ -143,6 +143,7 @@ export async function commitRun({
                         scheduleId: plan.scheduleId,
                         runId,
                         localeFilter: campaign.locale,
+                        segmentKey: campaign.segmentKey,
                         title: campaign.title,
                         subject: campaign.subject,
                         bodyJson: campaign.bodyJson

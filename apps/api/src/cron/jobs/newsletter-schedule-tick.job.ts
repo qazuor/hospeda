@@ -44,6 +44,7 @@ export const newsletterScheduleTickJob: CronJobDefinition = {
                     ...tick,
                     deps: {
                         port,
+                        weeklyCap: env.HOSPEDA_NEWSLETTER_WEEKLY_CAP,
                         deliveryService,
                         createCampaignService: ({ port, now }) =>
                             new NewsletterCampaignService(

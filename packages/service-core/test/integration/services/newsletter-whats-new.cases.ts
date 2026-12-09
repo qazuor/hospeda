@@ -1,13 +1,28 @@
-import { eq, inArray, newsletterCampaignDeliveries } from '@repo/db';
-import { DynamicBlockConfigSchema, ResolvedNewsletterContentSchema } from '@repo/schemas';
+import {
+    eq,
+    inArray,
+    newsletterCampaignDeliveries,
+    newsletterSubscribers,
+    userRole
+} from '@repo/db';
+import {
+    DynamicBlockConfigSchema,
+    PermissionEnum,
+    ResolvedNewsletterContentSchema,
+    RoleEnum
+} from '@repo/schemas';
 import { createAdjustableClock } from '@repo/test-clock';
 import { expect, it, vi } from 'vitest';
 import { getLastAcknowledgedSlotAt } from '../../../src/services/newsletter/schedule/dedup-history.js';
+import { NewsletterScheduleAdminService } from '../../../src/services/newsletter/schedule/newsletter-schedule-admin.service.js';
 import { executeTick } from '../../../src/services/newsletter/schedule/schedule-tick.service.js';
+import { simulateRun } from '../../../src/services/newsletter/schedule/simulate-run.js';
 import { serviceLogger } from '../../../src/utils/service-logger.js';
 import { getServiceTestDb } from './helpers';
 import {
     audience,
+    renderNewsletterEmailFn,
+    renderTiptapEmailFn,
     saved,
     scheduleFixture,
     slotAt,
@@ -29,6 +44,130 @@ const week = 7 * 86_400_000;
 
 /** Register cases in the serialized PostgreSQL tick suite, using its persisted creator and per-case cleanup. */
 export function registerWhatsNewCases({ creatorId }: Readonly<{ creatorId: string }>) {
+    it('test-sends exactly the selected pinned campaign among same-locale role segments', async () => {
+        const db = getServiceTestDb();
+        const [host] = await audience({ es: 2 });
+        if (!host) throw new Error('Missing host subscriber');
+        await db.insert(userRole).values({ userId: creatorId, role: RoleEnum.HOST });
+        await db
+            .update(newsletterSubscribers)
+            .set({ userId: creatorId })
+            .where(eq(newsletterSubscribers.id, host.id));
+        const { schedule } = await scheduleFixture({
+            creatorId,
+            segmentBy: 'roles',
+            blocks: [newsBlock]
+        });
+        const target = { scheduleId: schedule.id };
+        const touristItem = crypto.randomUUID();
+        const hostItem = crypto.randomUUID();
+        const { input } = tick();
+        const send = vi
+            .fn<
+                ConstructorParameters<
+                    typeof NewsletterScheduleAdminService
+                >[1]['deliveryService']['sendTestEmailFromContent']
+            >()
+            .mockResolvedValue({ data: { sentTo: 'actor@example.test' } });
+        const service = new NewsletterScheduleAdminService(
+            {},
+            {
+                port: {
+                    ...input.deps.port,
+                    fetchCandidates: async ({ audienceRoles }) => [
+                        audienceRoles?.includes(RoleEnum.HOST) ? hostItem : touristItem
+                    ]
+                },
+                now: () => slotAt,
+                renderNewsletterEmailFn,
+                renderTiptapEmailFn,
+                deliveryService: { sendTestEmailFromContent: send },
+                getActorEmail: async () => 'actor@example.test'
+            }
+        );
+        const actor = {
+            id: creatorId,
+            roles: [RoleEnum.ADMIN],
+            permissions: [
+                PermissionEnum.NEWSLETTER_SCHEDULE_VIEW,
+                PermissionEnum.NEWSLETTER_CAMPAIGN_SEND
+            ]
+        };
+        const { data: preview } = await service.simulate(actor, target);
+        expect(preview?.perLocale).toHaveLength(2);
+        const selected = preview?.perLocale[1];
+        if (!preview || !selected?.segmentKey) throw new Error('Missing second segment preview');
+        const { segmentKey } = selected;
+        const request = {
+            ...target,
+            simulationId: preview.simulationId,
+            locale: selected.locale,
+            segmentKey
+        };
+
+        expect((await service.testSendSimulation(actor, request)).data?.sent).toBe(true);
+        const snapshot = ResolvedNewsletterContentSchema.parse(
+            send.mock.calls[0]?.[0].resolvedBodyJson
+        );
+        expect(snapshot.blocks[0]?.itemIds).toEqual(selected.itemsByBlock[newsBlock.blockKey]);
+        expect(selected.html).toContain(selected.itemsByBlock[newsBlock.blockKey]?.[0]);
+        expect(segmentKey).toMatch(/^[a-f0-9]{64}$/);
+        expect(
+            (await service.testSendSimulation(actor, { ...request, segmentKey: '0'.repeat(64) }))
+                .error
+        ).toBeDefined();
+        expect(
+            (
+                await service.testSendSimulation(actor, {
+                    ...target,
+                    simulationId: preview.simulationId,
+                    locale: selected.locale
+                })
+            ).error
+        ).toBeDefined();
+        expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it('agrees on segment eligibility at the inclusive seven-day boundary of the preview clock', async () => {
+        await audience();
+        const prior = await scheduleFixture({ creatorId, softCapPolicy: 'respect' });
+        await executeTick(tick().input);
+        const [campaign] = (await saved({ scheduleId: prior.schedule.id })).campaigns;
+        if (!campaign) throw new Error('Missing prior delivery');
+        const deliveredAt = new Date('2020-01-01T00:00:00Z');
+        const delivered = await getServiceTestDb()
+            .update(newsletterCampaignDeliveries)
+            .set({ status: 'delivered', deliveredAt })
+            .where(eq(newsletterCampaignDeliveries.campaignId, campaign.id))
+            .returning();
+        expect(delivered).toHaveLength(1);
+        const { schedule } = await scheduleFixture({
+            creatorId,
+            segmentBy: 'roles',
+            softCapPolicy: 'respect',
+            blocks: [newsBlock]
+        });
+        const { input } = tick({ ids: [crypto.randomUUID()] });
+        const simulate = (now: Date) =>
+            simulateRun({
+                scheduleId: schedule.id,
+                now,
+                slotAt,
+                weeklyCap: 1,
+                port: input.deps.port,
+                renderNewsletterEmailFn,
+                renderTiptapEmailFn
+            });
+
+        const atBoundary = await simulate(new Date(+deliveredAt + week));
+        const afterBoundary = await simulate(new Date(+deliveredAt + week + 1));
+
+        expect(atBoundary.perLocale).toEqual([]);
+        expect(atBoundary.wouldSkip).not.toBeNull();
+        expect(afterBoundary.perLocale).toHaveLength(1);
+        expect(afterBoundary.wouldSkip).toBeNull();
+    });
+
     it('caps respect editions at two and neither counts nor blocks ignore editions', async () => {
         await audience();
         const schedules = [];

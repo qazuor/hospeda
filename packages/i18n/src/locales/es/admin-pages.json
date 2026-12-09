@@ -308,6 +308,15 @@
                 "wouldSkip": "Se omitiría esta edición",
                 "noPreview": "No hay ediciones para previsualizar.",
                 "iframe": "Vista previa del boletín: {{locale}}",
+                "segmentPreview_one": "{{locale}} — segmento {{index}} ({{count}} elemento)",
+                "segmentPreview_other": "{{locale}} — segmento {{index}} ({{count}} elementos)",
+                "campaignSegment": "{{locale}} — segmento {{index}}",
+                "campaignStatus": {
+                    "draft": "Borrador",
+                    "sending": "Enviando",
+                    "sent": "Enviada",
+                    "cancelled": "Cancelada"
+                },
                 "excluded_one": "Se excluye a {{count}} suscriptor porque no hay una edición disponible en su idioma.",
                 "excluded_other": "Se excluye a {{count}} suscriptores porque no hay una edición disponible en su idioma.",
                 "lastSavedAudience": "Última versión guardada (v{{number}})",

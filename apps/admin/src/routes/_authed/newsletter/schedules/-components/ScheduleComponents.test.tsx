@@ -386,4 +386,57 @@ describe('schedule components', () => {
             simulationId: '00000000-0000-4000-8000-000000000001'
         });
     });
+
+    it('previews and test-sends the selected segment when two tabs share a locale', () => {
+        const send = vi.fn();
+        const simulationId = '00000000-0000-4000-8000-000000000001';
+        const tourist = {
+            locale: 'en' as const,
+            segmentKey: 'a'.repeat(64),
+            subject: 'English edition',
+            html: '<p>Tourist item</p>',
+            itemsByBlock: { news: ['tourist'] }
+        };
+        const owner = {
+            ...tourist,
+            segmentKey: 'b'.repeat(64),
+            html: '<p>Tourist item</p><p>Owner item</p>',
+            itemsByBlock: { news: ['tourist', 'owner'] }
+        };
+        render(
+            <SimulationOutput
+                sending={false}
+                send={send}
+                result={{
+                    simulationId,
+                    versionNumber: 1,
+                    perLocale: [tourist, owner],
+                    report: { blocks: [] },
+                    warnings: [],
+                    wouldSkip: null,
+                    nextSlotHasSkipNextRun: false,
+                    excludedByMissingLocale: { total: 0, byLocale: {} }
+                }}
+            />
+        );
+
+        expect(screen.getByTitle('iframe segmentPreview_one en 1 1')).toHaveAttribute(
+            'srcdoc',
+            tourist.html
+        );
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'segmentPreview_other en 2 2' }), {
+            button: 0
+        });
+        expect(screen.getByTitle('iframe segmentPreview_other en 2 2')).toHaveAttribute(
+            'srcdoc',
+            owner.html
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'testSend' }));
+
+        expect(send).toHaveBeenCalledExactlyOnceWith({
+            locale: 'en',
+            simulationId,
+            segmentKey: owner.segmentKey
+        });
+    });
 });
