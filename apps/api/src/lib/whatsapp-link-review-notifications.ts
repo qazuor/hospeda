@@ -15,7 +15,12 @@
  */
 
 import { getDb, users } from '@repo/db';
-import { type NotificationPayload, NotificationType } from '@repo/notifications';
+import {
+    type NotificationPayload,
+    NotificationType,
+    type WhatsappLinkReviewResolvedPayload,
+    type WhatsappLinkRevokedByReviewPayload
+} from '@repo/notifications';
 import { eq } from 'drizzle-orm';
 import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
@@ -90,23 +95,42 @@ export async function notifyLinkReviewOutcome(
     const urls = { panelUrl: `${site}${PANEL_PATH}`, contactUrl: `${site}${CONTACT_PATH}` };
     let sent = 0;
 
-    const sendTo = async (
-        userId: string,
+    /** Who receives an email: the shared recipient fields of every payload. */
+    type Recipient = Pick<
+        WhatsappLinkRevokedByReviewPayload,
+        'recipientEmail' | 'recipientName' | 'userId'
+    >;
+
+    /** Builds the payload of one type; each branch is checked by the compiler. */
+    const buildPayload = (
         type:
             | NotificationType.WHATSAPP_LINK_REVOKED_BY_REVIEW
             | NotificationType.WHATSAPP_LINK_REVIEW_APPROVED
-            | NotificationType.WHATSAPP_LINK_REVIEW_REJECTED
+            | NotificationType.WHATSAPP_LINK_REVIEW_REJECTED,
+        recipient: Recipient
+    ): NotificationPayload => {
+        if (type === NotificationType.WHATSAPP_LINK_REVOKED_BY_REVIEW) {
+            const payload: WhatsappLinkRevokedByReviewPayload = { type, ...recipient, ...urls };
+            return payload;
+        }
+        const payload: WhatsappLinkReviewResolvedPayload = { type, ...recipient, ...urls };
+        return payload;
+    };
+
+    const sendTo = async (
+        userId: string,
+        type: Parameters<typeof buildPayload>[0]
     ): Promise<void> => {
         try {
             const account = await deps.findAccount({ userId });
             if (!account?.email || account.deletedAt) return;
-            await deps.send({
-                type,
-                recipientEmail: account.email,
-                recipientName: account.displayName ?? '',
-                userId: account.id,
-                ...urls
-            } as NotificationPayload);
+            await deps.send(
+                buildPayload(type, {
+                    recipientEmail: account.email,
+                    recipientName: account.displayName ?? '',
+                    userId: account.id
+                })
+            );
             sent += 1;
         } catch (error) {
             apiLogger.warn(
