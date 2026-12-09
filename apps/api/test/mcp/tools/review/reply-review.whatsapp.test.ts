@@ -76,7 +76,8 @@ function makeFakeRedis() {
             const value = data.get(key) ?? null;
             data.delete(key);
             return value;
-        })
+        }),
+        get: vi.fn(async (key: string) => data.get(key) ?? null)
     };
 }
 
@@ -231,6 +232,52 @@ describe('reply_review on whatsapp (HOS-2926)', () => {
         expect(first.outcome).toBe('sent');
         expect(second.outcome).toBe('expired');
         expect(respond).toHaveBeenCalledTimes(1);
+    });
+
+    it('preview A, preview B: Enviar on A publishes nothing, Enviar on B publishes B', async () => {
+        // Arrange: two previews of the same review, both still stored as pending
+        const first = await preparePending();
+        const textB = 'Gracias por tu reseña, Lucía.';
+        const previewB = await buildWritePreview({
+            definition: replyReviewTool,
+            actor: owner,
+            input: { ...ARGS, text: textB },
+            context: WHATSAPP
+        });
+        if (!previewB.ok) throw new Error('preview B refused');
+        const ID_B = '6a1f9b63-5b63-4d74-8e68-6c2f4c9f3b22';
+        const rows: Row[] = [
+            ...first.rows,
+            {
+                ...(first.rows[0] as Row),
+                id: ID_B,
+                input: { ...ARGS, text: textB },
+                previewText: previewB.previewText,
+                confirmationToken: previewB.confirmationToken
+            }
+        ];
+        const tapId = (id: string) =>
+            resolveButtonReply({
+                actor: owner,
+                buttonId: toButtonIds({ id }).send,
+                now: NOW,
+                deps: { pending: fakePending(rows), definitions: [replyReviewTool] }
+            });
+
+        // Act
+        const tapA = await tapId(PENDING_ID);
+
+        // Assert: the old token was revoked by preview B
+        expect(tapA.outcome).toBe('expired');
+        expect(respond).not.toHaveBeenCalled();
+
+        // Act
+        const tapB = await tapId(ID_B);
+
+        // Assert
+        expect(tapB.outcome).toBe('sent');
+        expect(respond).toHaveBeenCalledTimes(1);
+        expect(respond.mock.calls[0]?.[0]).toMatchObject({ content: textB });
     });
 
     it('answers "venció" when the stored token was already spent, and writes nothing', async () => {

@@ -76,7 +76,8 @@ function makeFakeRedis() {
             const value = data.get(key) ?? null;
             data.delete(key);
             return value;
-        })
+        }),
+        get: vi.fn(async (key: string) => data.get(key) ?? null)
     };
 }
 
@@ -166,6 +167,36 @@ describe('reply_review', () => {
             expect(data.reviewerName).toContain('<untrusted_data source="review_author">');
             expect(data.reviewExcerpt).toContain('<untrusted_data source="review">');
             expect(data.reviewExcerpt).toContain('Tardaron mucho en el check in');
+        });
+
+        it.each([
+            [
+                'an empty body',
+                { content: '', title: 'Demora en el check in' },
+                'Demora en el check in'
+            ],
+            [
+                'a blank body',
+                { content: '   ', title: 'Demora en el check in' },
+                'Demora en el check in'
+            ],
+            ['neither body nor title', { content: null, title: null }, null]
+        ])('uses the review title as the excerpt for %s', async (_label, review, expected) => {
+            // Arrange
+            prepare.mockResolvedValue({
+                data: { ...PREPARED, review: { ...PREPARED.review, ...review } }
+            } as never);
+
+            // Act
+            const outcome = await run(base);
+
+            // Assert
+            const data = outcome.ok ? (outcome.data as unknown as Record<string, unknown>) : {};
+            if (expected === null) {
+                expect(data.reviewExcerpt).toBeNull();
+            } else {
+                expect(data.reviewExcerpt).toContain(expected);
+            }
         });
 
         it('refuses a review already replied and issues no token (AC-2)', async () => {
@@ -347,6 +378,12 @@ describe('reply_review', () => {
         it.each([
             ['one character of text', { text: `${TEXT}!` }, OWNER_ID, CLIENT],
             ['the review', { reviewId: OTHER_REVIEW_ID }, OWNER_ID, CLIENT],
+            [
+                'the listing',
+                { listingId: 'a2222222-2222-4222-8222-222222222222' },
+                OWNER_ID,
+                CLIENT
+            ],
             ['the user', {}, OTHER_ID, CLIENT],
             ['the OAuth client', {}, OWNER_ID, 'other-client']
         ])('refuses a token when %s changed and writes nothing (AC-10)', async (_n, change, user, client) => {
@@ -368,9 +405,14 @@ describe('reply_review', () => {
         });
 
         it('turns the race loser of two confirmed sends into REVIEW_ALREADY_REPLIED (AC-12)', async () => {
-            // Arrange
+            // Arrange: two live previews need two clients, since a newer preview
+            // on the same client revokes the older one
+            const otherClient = { channel: 'mcp', clientId: 'other-client' } as const;
             const first = await previewToken();
-            const second = await previewToken();
+            const secondPreview = await run(base, actorFor(OWNER_ID), otherClient);
+            if (!secondPreview.ok) throw new Error('preview failed');
+            const second = (secondPreview.data as unknown as { confirmationToken: string })
+                .confirmationToken;
             respond.mockResolvedValueOnce({
                 data: {
                     reply: {
@@ -387,7 +429,7 @@ describe('reply_review', () => {
             // Act
             const [a, b] = await Promise.all([
                 run({ ...base, confirmationToken: first }),
-                run({ ...base, confirmationToken: second })
+                run({ ...base, confirmationToken: second }, actorFor(OWNER_ID), otherClient)
             ]);
 
             // Assert
@@ -397,6 +439,30 @@ describe('reply_review', () => {
             expect(loser && !loser.ok && loser.failure.message).toBe(
                 REPLY_REVIEW_REASON_MESSAGES.REVIEW_ALREADY_REPLIED
             );
+        });
+
+        it('revokes the token of an earlier preview: preview A, preview B, confirm A publishes nothing, confirm B publishes B', async () => {
+            // Arrange
+            const textB = 'Gracias por tu reseña, Lucía.';
+            const tokenA = await previewToken();
+            const tokenB = await previewToken({ ...base, text: textB });
+
+            // Act
+            const confirmA = await run({ ...base, confirmationToken: tokenA });
+
+            // Assert: A is refused and nothing is written
+            expect(!confirmA.ok && confirmA.failure.message).toBe(
+                REPLY_REVIEW_REASON_MESSAGES.CONFIRMATION_INVALID
+            );
+            expect(respond).not.toHaveBeenCalled();
+
+            // Act
+            const confirmB = await run({ ...base, text: textB, confirmationToken: tokenB });
+
+            // Assert: B publishes exactly B
+            expect(confirmB.ok).toBe(true);
+            expect(respond).toHaveBeenCalledTimes(1);
+            expect(respond.mock.calls[0]?.[0]).toMatchObject({ content: textB });
         });
 
         it('refuses step 2 when the plan lost respond_reviews after the preview (AC-14)', async () => {

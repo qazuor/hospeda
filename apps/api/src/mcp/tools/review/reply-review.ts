@@ -102,7 +102,7 @@ export interface ReplyReviewPreview {
     readonly accommodationName: string;
     /** The review author's display name inside the untrusted-data envelope, `null` when unknown. */
     readonly reviewerName: string | null;
-    /** An excerpt of the review text inside the envelope, `null` when it has none. */
+    /** An excerpt of the review text (its title when the body is empty) inside the envelope, `null` when it has neither. */
     readonly reviewExcerpt: string | null;
     /** The review's average rating (0 to 5). */
     readonly rating: number;
@@ -213,11 +213,13 @@ export const replyReviewTool = defineTool({
                 ? await readReviewerDisplayNames({ reviewerIds: [review.reviewerId] })
                 : new Map<string, string>();
             const reviewerName = review.reviewerId ? names.get(review.reviewerId) : undefined;
-            const excerpt = review.content
-                ? excerptText({ text: review.content, maxChars: REPLY_REVIEW_EXCERPT_CHARS }).text
+            // The body, or the title when the review has no body (a title-only review).
+            const excerptSource = review.content?.trim() ? review.content : review.title;
+            const excerpt = excerptSource?.trim()
+                ? excerptText({ text: excerptSource, maxChars: REPLY_REVIEW_EXCERPT_CHARS }).text
                 : null;
 
-            const issued = await issueConfirmationToken(binding);
+            const issued = await issueConfirmationToken({ ...binding, revokesEarlier: true });
             if (!issued.ok) {
                 return confirmationUnavailable();
             }
@@ -246,7 +248,11 @@ export const replyReviewTool = defineTool({
 
         // Step 2: the token must prove that THIS text was previewed for THIS
         // user, client and review. Consumed before writing: single use.
-        const consumed = await consumeConfirmationToken({ ...binding, token: confirmationToken });
+        const consumed = await consumeConfirmationToken({
+            ...binding,
+            token: confirmationToken,
+            revokesEarlier: true
+        });
         if (!consumed.ok) {
             return consumed.reason === 'UNAVAILABLE'
                 ? confirmationUnavailable()
