@@ -107,6 +107,7 @@
         "CONFLICT": "The resource conflicts with the current state.",
         "CATEGORY_IN_USE": "This category is used by providers. Deactivate it instead of deleting it.",
         "PARTNER_TYPE_IN_USE": "This type is used by partners. Assign them another type before deactivating or deleting it.",
+        "LINK_REVIEW_NOT_PENDING": "This review request was already resolved or is no longer applicable.",
         "SANDBOX_ACCOUNT_READ_ONLY": "This is a demo account: this action is disabled.",
         "SERVICE_UNAVAILABLE": "This service is temporarily unavailable. Please try again in a few minutes.",
         "NEWSLETTER_NOT_CONFIGURED": "The newsletter isn't available right now. We're working on bringing it back.",

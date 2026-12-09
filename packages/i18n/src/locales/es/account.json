@@ -687,6 +687,7 @@
                 "FAQ_DRAFT_NOT_ELIGIBLE": "Esa pregunta no admite un borrador de respuesta.",
                 "CATEGORY_IN_USE": "Esa categoría todavía está en uso.",
                 "PARTNER_TYPE_IN_USE": "Ese tipo de partner todavía está en uso.",
+                "LINK_REVIEW_NOT_PENDING": "Ese pedido de revisión ya no está pendiente.",
                 "SANDBOX_ACCOUNT_READ_ONLY": "Es una cuenta de demostración: la acción está deshabilitada.",
                 "RATE_LIMIT_EXCEEDED": "El asistente hizo demasiados pedidos seguidos.",
                 "LISTING_INCOMPLETE": "A la publicación le faltan datos obligatorios.",
