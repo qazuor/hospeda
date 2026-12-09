@@ -1,0 +1,90 @@
+---
+id: listing-stats
+title: "Ver las visitas y estadísticas de tus fichas"
+summary: "Dónde ves cuántas personas visitaron tus fichas, de qué depende y cómo pedirle las visitas a un asistente de IA."
+audiences:
+  - host
+  - venue
+  - experience
+verticals:
+  - accommodation
+  - venue
+  - experience
+keywords:
+  - "estadisticas"
+  - "mis estadisticas"
+  - "visitas"
+  - "mis visitas"
+  - "ver visitas"
+  - "veo las visitas"
+  - "cuantas visitas"
+  - "cuantas personas vieron"
+  - "quien vio mi ficha"
+  - "metricas"
+  - "vistas de mi ficha"
+  - "contactos y favoritos"
+  - "trafico"
+destinations:
+  - kind: ownerListings
+    vertical: venue
+    label: "Mi comercio"
+  - kind: page
+    page: hostDashboard
+    label: "Panel del anfitrión"
+  - kind: aiAssistants
+    label: "Asistentes de IA"
+public: false
+related:
+  - reviews
+  - ai-assistants
+  - change-plan
+covers:
+  - "entitlement:view_basic_stats"
+  - "tool:get_listing_stats"
+  - "file:apps/web/src/components/listing/ListingViewsWidget.client.tsx"
+  - "file:apps/web/src/components/host/AnalyticsSection.client.tsx"
+entryFor: []
+reviewedAt: "2026-12-09"
+---
+
+## Qué podés hacer
+
+Ver cuántas personas visitaron tus fichas. En comercios y experiencias las visitas están en {{link:list:venue|Mi comercio}}; en alojamientos, en {{link:page:hostDashboard|Panel del anfitrión}}.
+
+También podés pedirle las visitas de una ficha a un asistente de IA conectado a tu cuenta.
+
+## Cómo se hace
+
+1. Si tenés un comercio o una experiencia, entrá a «Mi comercio»: el bloque «Vistas» muestra las visitas de cada ficha, con personas únicas y visitas en total. Elegí el período con los botones del bloque.
+2. También podés abrir «Tablero de locales» o «Tablero de experiencias» desde el menú de tu cuenta: la tarjeta «Visitas» muestra las visitas de los últimos días y cuántas personas fueron.
+3. Si tenés alojamientos, entrá a «Panel del anfitrión» y bajá hasta «Estadísticas»: ahí están las vistas y tus consultas.
+4. En «Mi comercio» y en «Mis alojamientos», el bloque «Contactos y favoritos» cuenta los toques en tus canales de contacto y cuántas personas guardaron tu ficha.
+5. Para pedírselo a un asistente, preguntale por ejemplo «¿cuántas visitas tuvo mi ficha este mes?». Mirá {{article:ai-assistants|cómo conectar un asistente}}.
+
+## Qué esperar
+
+- Las visitas dependen de tu plan. Si tu plan no las incluye, el bloque aparece bloqueado y te muestra qué planes las traen.
+- «Contactos y favoritos» depende de que tu plan incluya las estadísticas avanzadas.
+- Si la misma persona vuelve a tu ficha en poco tiempo, cuenta una sola vez. Las visitas de robots no se cuentan.
+- Un toque en un canal de contacto no garantiza que la persona se haya comunicado.
+- El asistente lee las visitas de una ficha por período y las compara con el período anterior. También te dice cuántas reseñas tiene.
+
+## Qué NO esperar
+
+- Visitas de tus redes sociales u otros sitios: solo se cuentan las visitas a tu ficha en Hospeda.
+- Un historial sin fin: las visitas se guardan por un tiempo y después se borran.
+- Que el asistente lea las visitas de una ficha que no es tuya.
+
+## Problemas comunes
+
+### El bloque de visitas aparece bloqueado {#bloqueado}
+
+Tu plan no incluye las visitas, o no tenés un plan ni una {{article:free-trial|prueba gratis}} vigente. Mirá {{article:change-plan|cómo cambiar tu plan}}.
+
+### En «Contactos y favoritos» un día dice «sin medir» {#sin-medir}
+
+Ese día todavía no se medía: no es lo mismo que cero.
+
+### El asistente dice que tu plan no incluye estadísticas {#asistente-sin-plan}
+
+El asistente usa las mismas reglas que el sitio: sin visitas en tu plan, no las puede leer.

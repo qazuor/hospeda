@@ -1,0 +1,86 @@
+---
+id: listing-basic-info
+title: "Nombre, tipo y descripción de tu comercio o experiencia"
+summary: "Cómo cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio o experiencia, y qué pasa con la dirección web al renombrarlo."
+audiences:
+  - venue
+  - experience
+verticals:
+  - venue
+  - experience
+keywords:
+  - "nombre de mi comercio"
+  - "nombre de mi local"
+  - "nombre de mi experiencia"
+  - "cambiar nombre comercio"
+  - "cambiar nombre local"
+  - "cambiar nombre experiencia"
+  - "descripcion de mi comercio"
+  - "descripcion de mi local"
+  - "descripcion de mi experiencia"
+  - "cambiar la descripcion de mi comercio"
+  - "cambiar la descripcion de mi local"
+  - "cambiar la descripcion de mi experiencia"
+  - "descripcion ampliada"
+  - "rubros"
+  - "categoria"
+destinations:
+  - kind: ownEditorSection
+    vertical: venue
+    section: basicInfo
+    label: "Información básica"
+  - kind: ownEditorSection
+    vertical: experience
+    section: basicInfo
+    label: "Información básica"
+  - kind: ownerListings
+    vertical: venue
+    label: "Mi comercio"
+public: false
+related:
+  - accommodation-basic-info
+  - opening-hours
+  - photos
+covers:
+  - "file:apps/web/src/components/listing/editor/BasicInfoSection.client.tsx"
+entryFor:
+  - "section:venue.datos"
+  - "section:experience.datos"
+reviewedAt: "2026-12-09"
+---
+
+## Qué podés hacer
+
+Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio en {{link:section:venue:datos|Información básica del comercio}} o de tu experiencia en {{link:section:experience:datos|Información básica de la experiencia}}.
+
+## Cómo se hace
+
+1. Entrá a {{link:list:venue|Mi comercio}} y tocá «Editar» en la tarjeta de tu comercio o experiencia.
+2. Abrí «Información básica».
+3. Cambiá el nombre, la «Ciudad / Destino», la «Categoría», el «Resumen», la «Descripción» o la «Descripción ampliada».
+4. En un comercio, elegí también sus «Rubros».
+5. Si la ficha ya está publicada y cambiaste el nombre, decidí si tildás «Cambiar igual la dirección web para que siga este nuevo nombre».
+6. Tocá «Guardar cambios».
+
+## Qué esperar
+
+- Con la ficha publicada, la dirección web se mantiene aunque cambies el nombre, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.
+- Mientras es borrador, la dirección web sigue al nombre.
+- La «Descripción ampliada» admite formato (negritas, listas, títulos).
+- Los «Rubros» existen solo en los comercios.
+
+## Qué NO esperar
+
+- «Mejorar con IA»: existe solo en el editor de alojamientos, como explica {{article:accommodation-basic-info|la guía de alojamientos}}.
+- Que un asistente de IA cambie el nombre o la categoría: eso se hace en este editor.
+- Que cambiar la categoría de una ficha publicada cambie la dirección web: la casilla aparece solo cuando cambiás el nombre.
+
+## Problemas comunes
+
+### Cambié el nombre y la dirección web sigue igual {#direccion-web}
+
+Es lo esperado en una ficha publicada. Para que cambie, editá de nuevo y tildá «Cambiar igual la dirección web para que siga este nuevo nombre» antes de guardar.
+
+### No veo «Rubros» {#sin-rubros}
+
+Los rubros son solo de los comercios: una experiencia no los tiene.
