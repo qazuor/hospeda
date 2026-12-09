@@ -2879,6 +2879,22 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/whatsapp-assistant/link-reviews"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/whatsapp-assistant/link-reviews/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/whatsapp-assistant/link-reviews/:id/reject"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/whatsapp-assistant/link-reviews/:id/revoke"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/ai/social/catalog"
         },
         {

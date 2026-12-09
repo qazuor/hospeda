@@ -244,6 +244,6 @@ data**, born as `{ "ids": [] }`, and has two readers:
   (`scripts/check-decision-rereads-by-id.ts`, `pnpm check:decision-rereads-by-id`).
   (a) a notice receiver reads only kind, id and version; (b) a decision takes
   the provider's state only as a `ProviderRead` through `assertFreshForAct`;
-  (c) nothing outside `scripts/cutover/` reads the notification table.
+  (c) nothing reads the notification table.
 - Internal `@repo/*` packages are allowed when avoiding them is not simple.
 - No table: the package declares no schema and depends on no database layer.

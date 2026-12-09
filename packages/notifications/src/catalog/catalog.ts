@@ -16,6 +16,7 @@ import { NOTIFICATION_BILLING_ENTRIES } from './entries/notification-billing.js'
 import { NOTIFICATION_COMMUNITY_ENTRIES } from './entries/notification-community.js';
 import { NOTIFICATION_SUBSCRIPTION_ENTRIES } from './entries/notification-subscription.js';
 import { NOTIFICATION_TRIAL_ENTRIES } from './entries/notification-trial.js';
+import { NOTIFICATION_WHATSAPP_ENTRIES } from './entries/notification-whatsapp.js';
 import { OUTBOX_AI_ENTRIES } from './entries/outbox-ai.js';
 import { OUTBOX_BILLING_CANCELLATION_ENTRIES } from './entries/outbox-billing-cancellation.js';
 import { OUTBOX_BILLING_NOTICES_ENTRIES } from './entries/outbox-billing-notices.js';
@@ -41,6 +42,7 @@ export const EMAIL_CATALOG: readonly EmailCatalogEntry[] = Object.freeze([
     ...OUTBOX_AI_ENTRIES,
     ...OUTBOX_PARTNER_ENTRIES,
     ...NOTIFICATION_COMMUNITY_ENTRIES,
+    ...NOTIFICATION_WHATSAPP_ENTRIES,
     ...CONVERSATION_ENTRIES,
     ...NOTIFICATION_ADMIN_ENTRIES,
     ...NEWSLETTER_ENTRIES,

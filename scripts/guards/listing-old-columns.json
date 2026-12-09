@@ -500,22 +500,6 @@
     ],
     "files": [
         {
-            "file": "packages/db/test/integration/cut-migration-over-data.test.ts",
-            "reason": "Migration-history test: builds or inserts the pre-V6.9b columns to prove a structural migration. Stops before 0148 (paso 3)."
-        },
-        {
-            "file": "packages/db/test/integration/legacy-schema-migration-from-empty.test.ts",
-            "reason": "Migration-history test: builds or inserts the pre-V6.9b columns to prove a structural migration. Asserts the three accommodation-only columns are gone at the end of the chain."
-        },
-        {
-            "file": "packages/db/test/integration/legacy-schema-migration-over-data.test.ts",
-            "reason": "Migration-history test: builds or inserts the pre-V6.9b columns to prove a structural migration. Stops before *_v69b_listing_old_columns and then asserts V6.9b dropped them."
-        },
-        {
-            "file": "packages/db/test/integration/listing-publication-model-from-empty.test.ts",
-            "reason": "TEST:V6:17: names the twelve dropped (table, column) pairs as text to assert they are ABSENT."
-        },
-        {
             "file": "packages/schemas/test/entities/accommodation/accommodation.publication-status.schema.test.ts",
             "reason": "Names the six old fields as text to assert the contract does NOT carry them."
         },
