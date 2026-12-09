@@ -12,8 +12,11 @@ import {
 import { integrationSqlList } from '../integration/integration-sql-list.ts';
 import { users } from '../user/user.dbschema.ts';
 
-/** Kinds of inbound WhatsApp message the assistant distinguishes (HOS-2185 spec 6.3). */
-export const WHATSAPP_INBOUND_TYPES = ['text', 'interactive', 'other'] as const;
+/**
+ * Kinds of inbound WhatsApp message the assistant distinguishes (HOS-2185 spec
+ * 6.3). `audio` (HOS-2923) is a voice note, transcribed before the agent runs.
+ */
+export const WHATSAPP_INBOUND_TYPES = ['text', 'interactive', 'audio', 'other'] as const;
 
 /** One value of {@link WHATSAPP_INBOUND_TYPES}. */
 export type WhatsappInboundType = (typeof WHATSAPP_INBOUND_TYPES)[number];
@@ -53,6 +56,11 @@ export const whatsappInboundMessages = pgTable(
         body: text('body'),
         /** Payload of an interactive button reply. */
         buttonPayload: varchar('button_payload', { length: 255 }),
+        /**
+         * Meta media id of an `audio` row (HOS-2923), resolved to a short-lived
+         * download URL when the row is processed. The audio itself is never stored.
+         */
+        mediaId: varchar('media_id', { length: 255 }),
         status: varchar('status', { length: 16 })
             .$type<WhatsappInboundStatus>()
             .notNull()
