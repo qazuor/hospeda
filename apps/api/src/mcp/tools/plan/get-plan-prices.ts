@@ -15,7 +15,7 @@
  * to the vertical's plans page is always in the answer.
  */
 
-import { buildPortalUrl } from '@repo/portal-routes';
+import { buildPortalUrl, describePortalDestination } from '@repo/portal-routes';
 import { z } from 'zod';
 import { readSellablePlanCatalog } from '../../../routes/plan-catalog/public/read-sellable-catalog';
 import { env } from '../../../utils/env';
@@ -35,10 +35,12 @@ export const GetPlanPricesInputSchema = z
 export interface PlanPrice {
     /** Billing cycle: `monthly`, `quarterly`, `semiannual` or `annual`. */
     readonly cycle: string;
-    /** The list price in centavos of the currency (ARS). */
+    /** The list price in hundredths of the currency (centavos). */
     readonly amountCents: number;
-    /** The same price in pesos, for reading aloud. */
-    readonly amountArs: number;
+    /** Currency of the price (ISO code), as the catalog stores it. */
+    readonly currency: string;
+    /** The same price in whole units of {@link PlanPrice.currency}, for reading aloud. */
+    readonly amountMajorUnits: number;
 }
 
 /** One sellable plan. */
@@ -57,7 +59,7 @@ export interface PlanPriceItem {
 export interface GetPlanPricesResult {
     /** The vertical priced. */
     readonly vertical: string;
-    /** Sellable plans, cheapest tier first (the pricing page's order). */
+    /** Sellable plans in the pricing page's order (`pricingOrder`, then `rank`). */
     readonly plans: readonly PlanPriceItem[];
     /** The vertical's plans page, where the user compares and subscribes. */
     readonly action: ToolAction;
@@ -74,7 +76,7 @@ export const getPlanPricesTool = defineTool({
     name: 'get_plan_prices',
     title: 'Precios de los planes',
     description:
-        'Tells what the plans of a vertical cost (accommodation, venue or experience), from the same catalog as the public pricing page. Returns "plans" in the pricing page order (cheapest tier first), each with its name, description and "prices" per billing cycle (monthly, quarterly, semiannual, annual) in centavos (amountCents) and pesos (amountArs), and "action", the plans page link. They are list prices: a promotional code is applied at checkout, so do not promise discounts. Use it for «cuánto sale el plan más caro», «cuánto cuesta el plan básico». It does not say which plan the user has (use get_my_plan) and cannot change or buy a plan: give the link. Always answer in Spanish and give the link.',
+        'Tells what the plans of a vertical cost (accommodation, venue or experience), from the same catalog as the public pricing page. Returns "plans" in the pricing page order (not necessarily cheapest first: compare the prices yourself to find the most or least expensive), each with its name, description and "prices" per billing cycle (monthly, quarterly, semiannual, annual) with the currency, in hundredths (amountCents) and whole units (amountMajorUnits), and "action", the plans page link. They are list prices: a promotional code is applied at checkout, so do not promise discounts. Use it for «cuánto sale el plan más caro», «cuánto cuesta el plan básico». It does not say which plan the user has (use get_my_plan) and cannot change or buy a plan: give the link. Always answer in Spanish and give the link.',
     inputSchema: GetPlanPricesInputSchema,
     isWrite: false,
     emailUnverifiedOperation: 'READ_OWN',
@@ -91,7 +93,8 @@ export const getPlanPricesTool = defineTool({
                     prices: plan.billingOptions.map((option) => ({
                         cycle: option.cycle,
                         amountCents: option.amount,
-                        amountArs: option.amount / 100
+                        currency: option.currency,
+                        amountMajorUnits: option.amount / 100
                     }))
                 })),
                 action: {
@@ -100,7 +103,7 @@ export const getPlanPricesTool = defineTool({
                         locale: context.locale,
                         siteUrl: env.HOSPEDA_SITE_URL
                     }),
-                    label: 'Ver los planes'
+                    label: describePortalDestination({ destination })
                 },
                 note: GET_PLAN_PRICES_NOTE
             }

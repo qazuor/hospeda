@@ -157,7 +157,10 @@ export const explainRestrictionTool = defineTool({
             reason: entry.reason
         } as const;
 
-        const listings = await readOwnListings({ actor });
+        // An account-level page needs no listing: skip the read entirely.
+        const needsListings =
+            entry.destination.scope !== 'all' || entry.destination.target.kind !== 'page';
+        const listings = needsListings ? await readOwnListings({ actor }) : undefined;
         const owned =
             input.listingId === undefined
                 ? undefined

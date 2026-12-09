@@ -204,6 +204,15 @@ describe('explain_restriction', () => {
         expect(result.action?.url).toBe(`${site()}/es/mi-cuenta/resenas-recibidas/`);
     });
 
+    it('should not read the owner listings for an account-level page', async () => {
+        const list = vi.spyOn(VenueService.prototype, 'listOwn');
+
+        const result = await explain({ restrictionId: 'account_security' });
+
+        expect(result.action?.url).toBe(`${site()}/es/mi-cuenta/cambiar-contrasena/`);
+        expect(list).not.toHaveBeenCalled();
+    });
+
     it('should link the promotions section of a venue and the page of an accommodation (AC-17)', async () => {
         const venue = await explain({
             restrictionId: 'read_promotions',

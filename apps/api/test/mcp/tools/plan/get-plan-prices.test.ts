@@ -84,15 +84,32 @@ describe('get_plan_prices', () => {
                 slug: 'basico',
                 description: 'Básico plan',
                 prices: [
-                    { cycle: 'monthly', amountCents: 1500000, amountArs: 15000 },
-                    { cycle: 'annual', amountCents: 15000000, amountArs: 150000 }
+                    {
+                        cycle: 'monthly',
+                        amountCents: 1500000,
+                        currency: 'ARS',
+                        amountMajorUnits: 15000
+                    },
+                    {
+                        cycle: 'annual',
+                        amountCents: 15000000,
+                        currency: 'ARS',
+                        amountMajorUnits: 150000
+                    }
                 ]
             },
             {
                 name: 'Premium',
                 slug: 'premium',
                 description: 'Premium plan',
-                prices: [{ cycle: 'monthly', amountCents: 4500000, amountArs: 45000 }]
+                prices: [
+                    {
+                        cycle: 'monthly',
+                        amountCents: 4500000,
+                        currency: 'ARS',
+                        amountMajorUnits: 45000
+                    }
+                ]
             }
         ]);
     });
@@ -104,6 +121,7 @@ describe('get_plan_prices', () => {
         expect(data.action.url).toBe(
             `${env.HOSPEDA_SITE_URL.replace(/\/+$/, '')}/es/planes/comer-y-salir/`
         );
+        expect(data.action.label).toBe('Ver los planes');
         expect(data.note).toBe(GET_PLAN_PRICES_NOTE);
         expect(data.note).toContain('promotional code');
     });
