@@ -15,12 +15,18 @@ import { apiLogger } from '../../../utils/logger';
 let cachedNewsletterService: NewsletterSubscriberService | null = null;
 let cachedUserService: UserService | null = null;
 
-/** Consent-only operations do not sign tokens or depend on a mailer. */
+/**
+ * Consent-only operations do not sign tokens, so no HMAC secret is needed. The
+ * dispatcher is still wired so subscriber notifications behave like every other site.
+ */
 export function getNewsletterConsentWriter(): Pick<
     NewsletterSubscriberService,
     'ensureDefaultSubscription' | 'recordRefusal'
 > {
-    return new NewsletterSubscriberService({ logger: apiLogger }, { hmacSecret: '' });
+    return new NewsletterSubscriberService(
+        { logger: apiLogger },
+        { hmacSecret: '', notificationDispatcher: createNewsletterNotificationDispatcher() }
+    );
 }
 
 /**
