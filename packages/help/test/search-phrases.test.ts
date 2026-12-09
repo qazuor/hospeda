@@ -51,7 +51,33 @@ const PHRASES: ReadonlyArray<{ readonly phrase: string; readonly first: string |
     { phrase: 'por qué mi ficha no aparece en el sitio', first: 'create-listing' },
     { phrase: 'cómo borro mi ficha', first: 'delete-listing' },
     { phrase: 'cómo publico un evento', first: null },
-    { phrase: 'qué hotel me recomendás en Colón', first: null }
+    { phrase: 'qué hotel me recomendás en Colón', first: null },
+    // PR 2 (spec §6.4, D-1): the five high-priority guides, 3+ phrases each.
+    { phrase: 'cómo edito mi perfil', first: 'edit-profile' },
+    { phrase: 'cómo cambio el teléfono de mi cuenta', first: 'edit-profile' },
+    { phrase: 'cómo cambio mi nombre', first: 'edit-profile' },
+    { phrase: 'cómo cambio mi contraseña', first: 'password' },
+    { phrase: 'me olvidé la contraseña', first: 'password' },
+    { phrase: 'cómo cambio mi clave', first: 'password' },
+    { phrase: 'cómo veo las estadísticas de mis visitas', first: 'listing-stats' },
+    { phrase: 'cuántas visitas tiene mi ficha', first: 'listing-stats' },
+    { phrase: 'dónde veo las visitas de mi local', first: 'listing-stats' },
+    { phrase: 'cómo pruebo gratis', first: 'free-trial' },
+    { phrase: 'qué incluye la prueba gratis', first: 'free-trial' },
+    { phrase: 'se venció mi prueba', first: 'free-trial' },
+    { phrase: 'cómo empiezo la prueba gratis', first: 'free-trial' },
+    { phrase: 'cómo extiendo la prueba', first: 'free-trial' },
+    { phrase: 'cuánto cuesta la prueba', first: 'free-trial' },
+    { phrase: 'cómo cambio la foto de mi local', first: 'photos' },
+    { phrase: 'cómo cargo los horarios de mi local', first: 'opening-hours' },
+    { phrase: 'cómo cambio los horarios', first: 'opening-hours' },
+    { phrase: 'cómo pongo un turno partido', first: 'opening-hours' },
+    { phrase: 'cómo cambio el nombre de mi alojamiento', first: 'accommodation-basic-info' },
+    { phrase: 'cómo cambio la descripción de mi alojamiento', first: 'accommodation-basic-info' },
+    { phrase: 'mejorar con ia', first: 'accommodation-basic-info' },
+    { phrase: 'cómo cambio el nombre de mi local', first: 'listing-basic-info' },
+    { phrase: 'cómo cambio la descripción de mi experiencia', first: 'listing-basic-info' },
+    { phrase: 'cómo cambio la descripción de mi local', first: 'listing-basic-info' }
 ];
 
 const firstId = (question: string): string | null =>
@@ -60,6 +86,19 @@ const firstId = (question: string): string | null =>
 describe('help search phrase table (HOS-2941)', () => {
     it.each(PHRASES)('"$phrase" answers $first', ({ phrase, first }) => {
         expect(firstId(phrase)).toBe(first);
+    });
+
+    it('keeps account questions from stealing listing questions (review of PR 2)', () => {
+        expect(firstId('cómo cambio el teléfono de mi local')).not.toBe('edit-profile');
+        expect(firstId('cómo borro mis datos')).not.toBe('edit-profile');
+    });
+
+    it('offers listing-basic-info for a generic "nombre de mi ficha" question', () => {
+        const ids = searchOwnerHelp({
+            topics: HELP_ARTICLES,
+            question: 'cómo cambio el nombre de mi ficha'
+        }).map((topic) => topic.id);
+        expect(ids).toContain('listing-basic-info');
     });
 
     it('keeps the five wrong answers of the "mi ficha" magnet away (F-3)', () => {
@@ -74,8 +113,19 @@ describe('help search phrase table (HOS-2941)', () => {
         for (const { first } of PHRASES) {
             if (first) counts.set(first, (counts.get(first) ?? 0) + 1);
         }
-        // The new guide of this spec must carry its 3 phrases; older guides are
-        // grandfathered here and listed so the exception list can only shrink.
-        expect(counts.get('featured-listing') ?? 0).toBeGreaterThanOrEqual(3);
+        // The new guides of this spec must carry their 3 phrases; older guides
+        // are grandfathered here and listed so the exception list can only shrink.
+        const guidesOfThisSpec = [
+            'featured-listing',
+            'edit-profile',
+            'password',
+            'listing-stats',
+            'free-trial',
+            'opening-hours',
+            'accommodation-basic-info',
+            'listing-basic-info'
+        ];
+        const short = guidesOfThisSpec.filter((id) => (counts.get(id) ?? 0) < 3);
+        expect(short).toEqual([]);
     });
 });

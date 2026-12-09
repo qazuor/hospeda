@@ -26,6 +26,7 @@ public: false
 related:
   - ai-assistants
   - inquiries
+  - listing-stats
 covers:
   - "tool:list_reviews"
   - "tool:reply_review"
