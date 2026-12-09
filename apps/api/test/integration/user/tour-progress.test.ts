@@ -7,7 +7,7 @@
  * Covers §6.2 + §6.3 (server-side read-modify-write merge):
  *  1. PATCH persists adminTours[tourId]=version in the stored JSONB (DB read assertion).
  *  2. Sibling preservation BOTH directions: pre-seed settings with
- *     onboarding.whatsNew + theme/notifications → PATCH tour-progress →
+ *     onboarding.whatsNew + themeWeb/notifications → PATCH tour-progress →
  *     whatsNew + others intact (mirror of SPEC-175 AC-17).
  *  3. Upsert: same tourId twice with higher version → single key, latest version.
  *  4. Two different tourIds accumulate independently.
@@ -96,7 +96,6 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
         it('PATCH persists adminTours[tourId]=version in the stored JSONB', async () => {
             // Arrange
             const user = await createTestUser({
-                role: RoleEnum.HOST,
                 settings: {
                     notifications: {
                         enabled: true,
@@ -141,16 +140,15 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
     });
 
     // =========================================================================
-    // 2. Sibling preservation — whatsNew + theme + notifications untouched
+    // 2. Sibling preservation — whatsNew + themeWeb + notifications untouched
     // =========================================================================
 
     describe('sibling settings preservation (AC-17 mirror)', () => {
-        it('PATCH tour-progress preserves whatsNew, theme, and notifications sibling keys', async () => {
-            // Arrange — user has pre-existing settings with whatsNew + theme + notifications
+        it('PATCH tour-progress preserves whatsNew, themeWeb, and notifications sibling keys', async () => {
+            // Arrange — user has pre-existing settings with whatsNew + themeWeb + notifications
             const user = await createTestUser({
-                role: RoleEnum.ADMIN,
                 settings: {
-                    theme: 'dark',
+                    themeWeb: 'dark',
                     notifications: {
                         enabled: true,
                         allowEmails: false,
@@ -191,8 +189,8 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
             const after = await readUserSettings(user.id);
             const afterSettings = after as Record<string, unknown>;
 
-            // theme preserved
-            expect(afterSettings?.theme).toBe('dark');
+            // themeWeb preserved
+            expect(afterSettings?.themeWeb).toBe('dark');
 
             // notifications preserved
             const notifications = afterSettings?.notifications as
@@ -217,7 +215,6 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
         it('PATCH tour-progress when adminTours already has entries: new entry added, existing preserved', async () => {
             // Arrange — user already has one tour seen + whatsNew baseline
             const user = await createTestUser({
-                role: RoleEnum.ADMIN,
                 settings: {
                     onboarding: {
                         adminTours: { 'host.welcome': 1 },
@@ -266,7 +263,7 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
     describe('upsert semantics', () => {
         it('calling PATCH twice with the same tourId and higher version stores the latest version', async () => {
             // Arrange
-            const user = await createTestUser({ role: RoleEnum.HOST });
+            const user = await createTestUser();
 
             const actor = createMockActor(
                 RoleEnum.HOST,
@@ -311,7 +308,7 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
     describe('multiple tour accumulation', () => {
         it('two different tourIds written in sequence accumulate as separate keys', async () => {
             // Arrange
-            const user = await createTestUser({ role: RoleEnum.ADMIN });
+            const user = await createTestUser();
 
             const actor = createMockActor(
                 RoleEnum.ADMIN,
@@ -355,7 +352,7 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
     describe('validation', () => {
         it('missing tourId returns 400', async () => {
             // Arrange
-            const user = await createTestUser({ role: RoleEnum.HOST });
+            const user = await createTestUser();
             const actor = createMockActor(
                 RoleEnum.HOST,
                 [
@@ -380,7 +377,7 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
 
         it('missing version returns 400', async () => {
             // Arrange
-            const user = await createTestUser({ role: RoleEnum.HOST });
+            const user = await createTestUser();
             const actor = createMockActor(
                 RoleEnum.HOST,
                 [
@@ -405,7 +402,7 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
 
         it('negative version returns 400', async () => {
             // Arrange
-            const user = await createTestUser({ role: RoleEnum.HOST });
+            const user = await createTestUser();
             const actor = createMockActor(
                 RoleEnum.HOST,
                 [
@@ -430,7 +427,7 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
 
         it('empty tourId string returns 400', async () => {
             // Arrange
-            const user = await createTestUser({ role: RoleEnum.HOST });
+            const user = await createTestUser();
             const actor = createMockActor(
                 RoleEnum.HOST,
                 [

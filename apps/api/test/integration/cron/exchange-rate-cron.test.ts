@@ -125,6 +125,8 @@ function makeCronCtx({ dryRun = false }: { readonly dryRun?: boolean } = {}): {
             }
         },
         startedAt: new Date(),
+        runId: 'test-run',
+        correlationId: 'test-correlation',
         dryRun
     };
     return { ctx, logs };
@@ -215,7 +217,8 @@ describe('SPEC-143 T-143-43 — exchange rate fetch cron (real DB, stubbed HTTP)
         expect(dbRows.length).toBeGreaterThanOrEqual(2);
 
         const usdArs = dbRows.find(
-            (r) => r.fromCurrency === 'USD' && r.toCurrency === 'ARS' && r.source === 'dolarapi'
+            (r: (typeof dbRows)[number]) =>
+                r.fromCurrency === 'USD' && r.toCurrency === 'ARS' && r.source === 'dolarapi'
         );
         expect(usdArs).toBeDefined();
         expect(usdArs?.rate).toBe(1000.5);
@@ -223,7 +226,7 @@ describe('SPEC-143 T-143-43 — exchange rate fetch cron (real DB, stubbed HTTP)
         expect(usdArs?.isManualOverride).toBe(false);
 
         const brlArs = dbRows.find(
-            (r) =>
+            (r: (typeof dbRows)[number]) =>
                 r.fromCurrency === 'BRL' &&
                 r.toCurrency === 'ARS' &&
                 r.source === 'exchangerate-api'

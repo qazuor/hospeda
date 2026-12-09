@@ -7,7 +7,7 @@
  * Covers §12.3 + AC-17:
  *  1. Lazy-init: first GET for a user without `onboarding.whatsNew` persists
  *     baselineAt + seenIds=[] in the DB; second GET does not overwrite baselineAt.
- *  2. AC-17 coexistence: `adminTours` and other sibling keys (theme, notifications)
+ *  2. AC-17 coexistence: `adminTours` and other sibling keys (themeWeb, notifications)
  *     are preserved across a PATCH whats-new-seen.
  *  3. Role filtering with real DB users (HOST vs ADMIN targeted entries).
  *  4. Locale resolution via `languageAdmin` setting (en → en content,
@@ -174,7 +174,6 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
             await injectEntries([UNIVERSAL_ENTRY]);
 
             const user = await createTestUser({
-                role: RoleEnum.ADMIN,
                 settings: {
                     notifications: {
                         enabled: true,
@@ -228,7 +227,7 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
             // Arrange
             await injectEntries([UNIVERSAL_ENTRY]);
 
-            const user = await createTestUser({ role: RoleEnum.ADMIN });
+            const user = await createTestUser();
             const actor = createMockActor(
                 RoleEnum.ADMIN,
                 [PermissionEnum.ACCESS_API_PRIVATE, PermissionEnum.ACCESS_API_PUBLIC],
@@ -271,12 +270,11 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
     // =========================================================================
 
     describe('AC-17 sibling settings coexistence', () => {
-        it('PATCH whats-new-seen preserves adminTours, theme, and notifications keys', async () => {
+        it('PATCH whats-new-seen preserves adminTours, themeWeb, and notifications keys', async () => {
             // Arrange — user has pre-existing settings with adminTours + other keys
             const user = await createTestUser({
-                role: RoleEnum.ADMIN,
                 settings: {
-                    theme: 'dark',
+                    themeWeb: 'dark',
                     notifications: {
                         enabled: true,
                         allowEmails: false,
@@ -316,7 +314,7 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
             // Assert — DB: sibling keys intact
             const after = await readUserSettings(user.id);
             const afterSettings = after as Record<string, unknown>;
-            expect(afterSettings?.theme).toBe('dark');
+            expect(afterSettings?.themeWeb).toBe('dark');
 
             const notifications = afterSettings?.notifications as
                 | Record<string, unknown>
@@ -344,7 +342,6 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
             await injectEntries([HOST_ENTRY, ADMIN_ENTRY, UNIVERSAL_ENTRY]);
 
             const hostUser = await createTestUser({
-                role: RoleEnum.HOST,
                 settings: {
                     onboarding: { whatsNew: { baselineAt: PAST_DATE, seenIds: [] } }
                 }
@@ -378,7 +375,6 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
             await injectEntries([HOST_ENTRY, ADMIN_ENTRY, UNIVERSAL_ENTRY]);
 
             const adminUser = await createTestUser({
-                role: RoleEnum.ADMIN,
                 settings: {
                     onboarding: { whatsNew: { baselineAt: PAST_DATE, seenIds: [] } }
                 }
@@ -418,7 +414,6 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
             await injectEntries([UNIVERSAL_ENTRY]);
 
             const user = await createTestUser({
-                role: RoleEnum.ADMIN,
                 settings: {
                     languageAdmin: 'en',
                     onboarding: { whatsNew: { baselineAt: PAST_DATE, seenIds: [] } }
@@ -451,7 +446,6 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
             await injectEntries([UNIVERSAL_NO_EN]);
 
             const user = await createTestUser({
-                role: RoleEnum.ADMIN,
                 settings: {
                     languageAdmin: 'en',
                     onboarding: { whatsNew: { baselineAt: PAST_DATE, seenIds: [] } }
@@ -488,7 +482,6 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
         it('calling PATCH twice with the same ids does not create duplicates in seenIds', async () => {
             // Arrange
             const user = await createTestUser({
-                role: RoleEnum.ADMIN,
                 settings: {
                     onboarding: { whatsNew: { baselineAt: PAST_DATE, seenIds: [] } }
                 }
@@ -545,7 +538,6 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
             await injectEntries([PAST_ENTRY]);
 
             const user = await createTestUser({
-                role: RoleEnum.ADMIN,
                 settings: {
                     onboarding: {
                         whatsNew: { baselineAt: FUTURE_DATE, seenIds: [] }
@@ -579,7 +571,6 @@ describe('SPEC-175 T-019 — whats-new integration tests (real DB)', () => {
             await injectEntries([FUTURE_ENTRY]);
 
             const user = await createTestUser({
-                role: RoleEnum.ADMIN,
                 settings: {
                     onboarding: {
                         whatsNew: { baselineAt: PAST_DATE, seenIds: [] }
