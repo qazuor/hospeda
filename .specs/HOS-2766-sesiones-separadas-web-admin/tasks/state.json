@@ -411,31 +411,31 @@
             "id": "T-014",
             "title": "Wire the guard into package.json, check:guards and the ci.yml Guards job",
             "description": "Add pnpm check:auth-base-path-literals, chain it into check:guards AND add a step to the Guards job of ci.yml (check-ci-guard-wiring requires both). Files: package.json; .github/workflows/ci.yml. AC: AC-17. Tests: pnpm check:auth-base-path-literals exits 0 on the tree; check-ci-guard-wiring passes.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-012"],
             "blocks": ["T-016"],
             "subtasks": [
                 {
                     "title": "Implement: Wire the guard into package.json, check:guards and the ci.yml Guards job",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm check:auth-base-path-literals exits 0 on the tree; check-ci-guard-wiring passes",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "guard", "ci"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T23:16:49Z",
+                "completed": "2026-12-09T23:17:13Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 74,
+        "pending": 73,
         "inProgress": 0,
-        "completed": 13,
+        "completed": 14,
         "blocked": 0,
         "averageComplexity": 2.1
     }

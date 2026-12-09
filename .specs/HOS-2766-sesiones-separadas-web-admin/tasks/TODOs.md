@@ -269,7 +269,7 @@
 
 #### PR1
 
-- [ ] **T-014** (complexity: 2, PR1) — Wire the guard into package.json, check:guards and the ci.yml Guards job
+- [x] **T-014** (complexity: 2, PR1) — Wire the guard into package.json, check:guards and the ci.yml Guards job
   - Files: package.json; .github/workflows/ci.yml
   - AC: AC-17
   - Tests: pnpm check:auth-base-path-literals exits 0 on the tree; check-ci-guard-wiring passes
