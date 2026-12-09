@@ -2363,6 +2363,91 @@
         },
         "genericError": "No se pudo completar la acción."
     },
+    "whatsappLinkReviews": {
+        "title": "Vínculos de WhatsApp",
+        "description": "Pedidos de personas que quieren vincular un número de WhatsApp que otra cuenta ya tiene vinculado. Revocar libera el número y le avisa a la cuenta anterior; rechazar deja todo como está.",
+        "filters": {
+            "status": "Estado",
+            "PENDING": "Pendientes",
+            "REVOKED": "Revocados",
+            "REJECTED": "Rechazados",
+            "SUPERSEDED": "Reemplazados"
+        },
+        "status": {
+            "PENDING": "Pendiente",
+            "REVOKED": "Revocado",
+            "REJECTED": "Rechazado",
+            "SUPERSEDED": "Reemplazado"
+        },
+        "columns": {
+            "phone": "Número",
+            "status": "Estado",
+            "requestedAt": "Pedido el",
+            "actions": "Acciones"
+        },
+        "viewDetail": "Ver detalle",
+        "noticePending": "Aviso por WhatsApp pendiente",
+        "empty": "No hay pedidos con este estado.",
+        "loading": "Cargando...",
+        "loadError": "No se pudieron cargar los pedidos.",
+        "detailError": "No se pudo cargar el detalle del pedido.",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "revoked": "Vínculo revocado.",
+        "rejected": "Pedido rechazado.",
+        "genericError": "No se pudo completar la acción.",
+        "conflict": {
+            "notPending": "Este pedido ya fue resuelto o quedó reemplazado porque el dueño desvinculó el número. Se actualizó la lista."
+        },
+        "revokeDialog": {
+            "title": "Revocar el vínculo",
+            "description": "La cuenta que tiene hoy el número pierde el asistente de WhatsApp y recibe un email informativo, sin datos de quien lo pidió. El motivo queda en el registro interno.",
+            "reasonLabel": "Motivo (entre 10 y 500 caracteres)",
+            "cancel": "Cancelar",
+            "confirm": "Revocar vínculo"
+        },
+        "rejectDialog": {
+            "title": "Rechazar el pedido",
+            "description": "El vínculo actual se mantiene. Quien lo pidió se entera de que no prosperó, pero NO ve el motivo: queda solo en el registro interno.",
+            "reasonLabel": "Motivo del rechazo (entre 10 y 500 caracteres)",
+            "cancel": "Cancelar",
+            "confirm": "Rechazar"
+        },
+        "detail": {
+            "title": "Detalle del pedido",
+            "close": "Cerrar",
+            "phone": "Número",
+            "status": "Estado",
+            "requestedAt": "Pedido el",
+            "notice": "Aviso a quien lo pidió",
+            "holder": {
+                "title": "Cuenta que tiene hoy el número",
+                "linkedAt": "Vinculado el {date}",
+                "accountUnknown": "No se pudo identificar la cuenta.",
+                "none": "El número ya no tiene un vínculo activo."
+            },
+            "account": {
+                "email": "Email",
+                "displayName": "Nombre",
+                "noName": "Sin nombre",
+                "lifecycleState": "Estado de la cuenta",
+                "deleted": "Eliminada",
+                "deletedBadge": "Cuenta eliminada"
+            },
+            "requester": {
+                "title": "Quien pidió el vínculo",
+                "unknown": "Desconocida: el código venció."
+            },
+            "resolution": {
+                "title": "Resolución",
+                "resolvedAt": "Resuelto el",
+                "reason": "Motivo"
+            },
+            "revoke": "Revocar vínculo",
+            "reject": "Rechazar",
+            "supersededNotice": "El dueño ya desvinculó el número, así que no queda nada por hacer."
+        }
+    },
     "partnerTypes": {
         "title": "Tipos de partner",
         "subtitle": "Catálogo de tipos que se pueden asignar a un partner.",

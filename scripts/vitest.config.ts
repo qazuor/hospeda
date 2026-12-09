@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { configDefaults, defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 import { resolveTestWorkers } from '../vitest.shared.config';
 
 /**
@@ -26,8 +26,6 @@ export default defineConfig({
             .workers,
         root: import.meta.dirname,
         include: ['__tests__/**/*.test.ts'],
-        // Needs a real Postgres: run by `pnpm test:cutover-db` (scripts/vitest.cutover-db.config.ts).
-        exclude: [...configDefaults.exclude, '__tests__/cutover-db/**'],
         environment: 'node',
         // Many guard tests walk the real repository tree; 10s timed out on loaded CI
         // runners for three different suites (HOS-1681), so the default is 30s.

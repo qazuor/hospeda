@@ -49,7 +49,12 @@ export const AuditEventType = {
      * A user disconnected an AI client (OAuth consent + refresh tokens deleted)
      * from their account panel (HOS-2184 T-026).
      */
-    MCP_CONNECTION_REVOKED: 'mcp.connection.revoked'
+    MCP_CONNECTION_REVOKED: 'mcp.connection.revoked',
+    /**
+     * An admin resolved a WhatsApp link review request (HOS-2939): revoked the
+     * number's active link or rejected the request. Ids only, never the number.
+     */
+    WHATSAPP_LINK_REVIEW_RESOLVED: 'whatsapp.link_review.resolved'
 } as const;
 
 /**

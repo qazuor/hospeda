@@ -129,7 +129,13 @@ const SUBJECT_PATTERNS: Record<NotificationType, string> = {
     // which the outbox renderer calls. This entry is the generic line a caller that
     // has no threshold would get; it must not carry a placeholder, because the
     // payload (outbox) has no field a placeholder could read.
-    [NotificationType.AI_CHAT_QUOTA_THRESHOLD]: 'Tus consultas de IA del mes'
+    [NotificationType.AI_CHAT_QUOTA_THRESHOLD]: 'Tus consultas de IA del mes',
+    // HOS-2939: fixed lines, no placeholder (nothing about the other account).
+    [NotificationType.WHATSAPP_LINK_REVOKED_BY_REVIEW]:
+        'Desvinculamos tu WhatsApp del asistente de Hospeda',
+    [NotificationType.WHATSAPP_LINK_REVIEW_APPROVED]: 'Liberamos el número de WhatsApp que pediste',
+    [NotificationType.WHATSAPP_LINK_REVIEW_REJECTED]:
+        'Revisamos tu pedido sobre el número de WhatsApp'
 };
 
 /** What the owner calls each listing vertical in the quota subject, lowercase. */

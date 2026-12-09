@@ -16,7 +16,6 @@
  * the hard-coded KPI layout is no longer used.
  */
 
-import { waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../helpers/render-with-providers';
 
@@ -105,57 +104,37 @@ describe('Dashboard & Analytics smoke tests', () => {
         const Page = DashboardRoute.options.component;
         if (!Page) throw new Error('Component not found in Route.options');
 
-        const { getByTestId } = renderWithProviders(<Page />);
+        const { findByTestId } = renderWithProviders(<Page />);
 
         // T-035: DashboardGrid sets data-testid="dashboard-renderer" — verifies
         // that the config-driven renderer replaced the hard-coded KPI layout.
-        await waitFor(
-            () => {
-                expect(getByTestId('dashboard-renderer')).toBeInTheDocument();
-            },
-            { timeout: 5000 }
-        );
+        expect(await findByTestId('dashboard-renderer')).toBeInTheDocument();
     });
 
     it('renders analytics usage page without crashing', async () => {
         const Page = AnalyticsUsageRoute.options.component;
         if (!Page) throw new Error('Component not found in Route.options');
 
-        renderWithProviders(<Page />);
+        const { findByText } = renderWithProviders(<Page />);
 
-        await waitFor(
-            () => {
-                expect(document.body.textContent?.length).toBeGreaterThan(0);
-            },
-            { timeout: 5000 }
-        );
+        expect(await findByText('admin-pages.analytics.usage.title')).toBeInTheDocument();
     });
 
     it('renders analytics business page without crashing', async () => {
         const Page = AnalyticsBusinessRoute.options.component;
         if (!Page) throw new Error('Component not found in Route.options');
 
-        renderWithProviders(<Page />);
+        const { findByText } = renderWithProviders(<Page />);
 
-        await waitFor(
-            () => {
-                expect(document.body.textContent?.length).toBeGreaterThan(0);
-            },
-            { timeout: 5000 }
-        );
+        expect(await findByText('admin-pages.analytics.business.title')).toBeInTheDocument();
     });
 
     it('renders analytics debug page without crashing', async () => {
         const Page = AnalyticsDebugRoute.options.component;
         if (!Page) throw new Error('Component not found in Route.options');
 
-        renderWithProviders(<Page />);
+        const { findByText } = renderWithProviders(<Page />);
 
-        await waitFor(
-            () => {
-                expect(document.body.textContent?.length).toBeGreaterThan(0);
-            },
-            { timeout: 5000 }
-        );
+        expect(await findByText('admin-pages.analytics.debug.title')).toBeInTheDocument();
     });
 });

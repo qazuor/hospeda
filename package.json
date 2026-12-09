@@ -176,7 +176,6 @@
         "gen:env-registry-json": "tsx scripts/generate-env-registry-json.ts",
         "gen:catalog-sql": "tsx scripts/generate-catalog-sql.ts",
         "test:scripts": "vitest run --config scripts/vitest.config.ts",
-        "test:cutover-db": "vitest run --config scripts/vitest.cutover-db.config.ts",
         "check:no-section-key-literals": "tsx scripts/check-no-section-key-literals.ts",
         "check:business-line-decisions": "tsx scripts/check-business-line-decisions.ts",
         "check:no-listing-dispatch": "tsx scripts/check-no-listing-dispatch.ts",

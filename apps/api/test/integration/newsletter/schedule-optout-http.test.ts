@@ -28,7 +28,7 @@ import {
 import { createAdjustableClock } from '@repo/test-clock';
 import { Hono } from 'hono';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { up as migrateWhatsNewNewsletter } from '../../../../../packages/seed/src/data-migrations/0211-hos-2940-whats-new-template';
+import { up as migrateWhatsNewNewsletter } from '../../../../../packages/seed/src/data-migrations/0212-hos-2940-whats-new-template';
 import { buildMigrationContext } from '../../../../../packages/seed/src/data-migrations/context';
 import { seedWhatsNewNewsletter } from '../../../../../packages/seed/src/required/whatsNewNewsletter.seed';
 import { newsletterPublicRoutes } from '../../../src/routes/newsletter/public';

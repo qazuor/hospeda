@@ -164,7 +164,7 @@ The replacement `newsletter_campaigns_run_locale_segment_uniq` index enforces
 uniqueness on `(run_id, locale_filter, segment_key)`. Null run IDs remain distinct,
 so manual campaigns are unrestricted. It is declared in
 [`newsletter_campaigns.dbschema.ts`](../src/schemas/newsletter/newsletter_campaigns.dbschema.ts)
-and created by [migration 0285](../src/migrations/0285_hos2940_newsletter_segments.sql).
+and created by [migration 0287](../src/migrations/0287_hos2940_newsletter_segments.sql).
 Make future changes to this index in the schema and generate a migration.
 
 ---
