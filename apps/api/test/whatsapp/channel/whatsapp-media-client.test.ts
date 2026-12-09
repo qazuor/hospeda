@@ -1,7 +1,8 @@
 /**
  * WhatsApp media client (HOS-2923): resolving a media id to its URL and
  * downloading the bytes, with the size cap enforced before and during the
- * download. `fetch` is a fake; no network.
+ * download (streamed, cancelled at the cap) and the token sent only to the
+ * allowlisted media host, redirects included. `fetch` is a fake; no network.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createWhatsAppMediaClient } from '../../../src/whatsapp/channel/whatsapp-media-client';
@@ -112,6 +113,111 @@ describe('downloadMedia', () => {
         const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
         expect(url).toBe(MEDIA_URL);
         expect((init.headers as Record<string, string>).Authorization).toBe('Bearer token-x');
+        expect(init.redirect).toBe('manual');
+    });
+
+    it('stops reading an endless body without Content-Length as soon as it passes the cap', async () => {
+        // Arrange: a stream that would emit 100 KB chunks forever.
+        let pulled = 0;
+        let cancelled = false;
+        const body = new ReadableStream<Uint8Array>({
+            pull(controller) {
+                pulled += 1;
+                controller.enqueue(new Uint8Array(100_000));
+            },
+            cancel() {
+                cancelled = true;
+            }
+        });
+        const fetchImpl = vi.fn(async () => new Response(body, { status: 200 }));
+        const client = createWhatsAppMediaClient({ ...CONFIG, fetchImpl });
+
+        // Act
+        const result = await client.downloadMedia({ url: MEDIA_URL, maxBytes: 250_000 });
+
+        // Assert
+        expect(result).toMatchObject({ ok: false, error: { code: 'too_large' } });
+        expect(cancelled).toBe(true);
+        expect(pulled).toBeLessThanOrEqual(5);
+    });
+
+    it('never sends the token to a host outside the allowlist', async () => {
+        // Arrange
+        const fetchImpl = vi.fn();
+        const client = createWhatsAppMediaClient({ ...CONFIG, fetchImpl });
+
+        // Act
+        const results = await Promise.all(
+            [
+                'https://evil.example/x',
+                'https://lookaside.fbsbx.com.evil.example/x',
+                'https://other.fbsbx.com/x',
+                'https://user:pw@lookaside.fbsbx.com/x',
+                'https://lookaside.fbsbx.com:8443/x'
+            ].map((url) => client.downloadMedia({ url, maxBytes: 1_000 }))
+        );
+
+        // Assert
+        for (const result of results) {
+            expect(result).toMatchObject({ ok: false, error: { code: 'invalid_request' } });
+        }
+        expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
+    it('refuses a redirect to a foreign host without sending it the token', async () => {
+        // Arrange
+        const fetchImpl = vi.fn(
+            async () =>
+                new Response(null, {
+                    status: 302,
+                    headers: { Location: 'https://evil.example/steal' }
+                })
+        );
+        const client = createWhatsAppMediaClient({ ...CONFIG, fetchImpl });
+
+        // Act
+        const result = await client.downloadMedia({ url: MEDIA_URL, maxBytes: 1_000 });
+
+        // Assert
+        expect(result).toMatchObject({ ok: false, error: { code: 'invalid_request' } });
+        expect(fetchImpl).toHaveBeenCalledTimes(1);
+        expect((fetchImpl.mock.calls[0] as unknown as [string])[0]).toBe(MEDIA_URL);
+    });
+
+    it('follows a redirect that stays on the allowlisted host', async () => {
+        // Arrange
+        const bytes = new Uint8Array([1, 2, 3]);
+        const fetchImpl = vi
+            .fn()
+            .mockResolvedValueOnce(
+                new Response(null, { status: 302, headers: { Location: '/whatsapp_business/b' } })
+            )
+            .mockResolvedValueOnce(new Response(bytes, { status: 200 }));
+        const client = createWhatsAppMediaClient({ ...CONFIG, fetchImpl });
+
+        // Act
+        const result = await client.downloadMedia({ url: MEDIA_URL, maxBytes: 1_000 });
+
+        // Assert
+        expect(result).toEqual({ ok: true, bytes });
+        expect(fetchImpl.mock.calls[1]?.[0]).toBe(
+            'https://lookaside.fbsbx.com/whatsapp_business/b'
+        );
+    });
+
+    it('gives up after too many redirects', async () => {
+        // Arrange
+        const fetchImpl = vi.fn(
+            async () => new Response(null, { status: 302, headers: { Location: MEDIA_URL } })
+        );
+        const client = createWhatsAppMediaClient({ ...CONFIG, fetchImpl });
+
+        // Act + Assert
+        expect(await client.downloadMedia({ url: MEDIA_URL, maxBytes: 1_000 })).toMatchObject({
+            ok: false,
+            error: { code: 'http_error' }
+        });
+        expect(fetchImpl).toHaveBeenCalledTimes(4);
     });
 
     it('refuses before reading the body when Content-Length is over the cap', async () => {
