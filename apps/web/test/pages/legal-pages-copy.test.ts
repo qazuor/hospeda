@@ -100,7 +100,7 @@ const EXTRA_KEYS: readonly string[] = [
 
 describe('legal pages read real i18n keys (HOS-2681)', () => {
     it('extracts the section tables from the page sources', () => {
-        expect(PRIVACY_SECTIONS.length).toBe(16);
+        expect(PRIVACY_SECTIONS.length).toBe(17);
         expect(TERMS_IDS.length).toBe(11);
         expect(COOKIE_SECTIONS.length).toBe(8);
     });
