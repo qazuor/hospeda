@@ -16,6 +16,7 @@
         "typecheck": "NODE_OPTIONS=--max-old-space-size=6144 tsc --noEmit --project ./tsconfig.json",
         "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest",
+        "test:qr-sweep": "vitest run --config vitest.config.qr-sweep.ts",
         "test:file": "vitest run --passWithNoTests",
         "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --coverage --passWithNoTests",
         "test:cache": "node test-cache.js",
