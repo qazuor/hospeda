@@ -165,13 +165,15 @@ describe('AiService.transcribeAudio', () => {
         // Arrange
         const metering = buildMetering();
         metering.recordUsage.mockRejectedValue(new Error('db down'));
-        const service = createAiService({ getProvider: () => new StubProvider() });
+        const service = createAiService({
+            getProvider: () => new StubProvider({ transcript: 'hola' })
+        });
 
         // Act
         const result = await service.transcribeAudio(buildRequest(metering));
 
         // Assert
-        expect(result.text.length).toBeGreaterThan(0);
+        expect(result.text).toBe('hola');
         expect(metering.onRecordError).toHaveBeenCalledOnce();
     });
 
