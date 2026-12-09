@@ -1,3 +1,4 @@
+import type { SQL } from 'drizzle-orm';
 import { integer, PgDialect, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
@@ -321,6 +322,31 @@ describe('buildWhereClause', () => {
 
             // Assert -- all keys unknown = likely programming error
             expect(() => buildWhereClause(filters, testTable)).toThrow(DbError);
+        });
+    });
+
+    describe('_lt suffix (< comparison, HOS-2371)', () => {
+        it('produces a strict < clause, distinct from the <= of _lte', () => {
+            // Arrange
+            const bound = new Date('2026-03-15T03:00:00.000Z');
+            const dialect = new PgDialect();
+
+            // Act
+            const lt = dialect.sqlToQuery(
+                buildWhereClause({ createdAt_lt: bound }, testTable) as SQL
+            );
+            const lte = dialect.sqlToQuery(
+                buildWhereClause({ createdAt_lte: bound }, testTable) as SQL
+            );
+
+            // Assert
+            expect(lt.sql).toMatch(/"created_at" < \$1/);
+            expect(lte.sql).toMatch(/"created_at" <= \$1/);
+        });
+
+        it('treats an unknown column as an unknown key', () => {
+            // Act / Assert
+            expect(() => buildWhereClause({ nope_lt: 1 }, testTable)).toThrow(DbError);
         });
     });
 
