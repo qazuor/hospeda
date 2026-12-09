@@ -50,7 +50,10 @@ import {
  * (`tablero-locales`, `tablero-experiencias`) have no portal page key to link,
  * so IL-1 blocks them; the three onboarding gates (`completar-perfil`,
  * `cambiar-contrasena`, `agregar-contrasena`) render no «?» by design
- * (`apps/web/test/pages/help-pages.test.ts`).
+ * (`apps/web/test/pages/help-pages.test.ts`). These five already HAVE content;
+ * they are blocked only on `entryFor`. They keep `pending-content` because no
+ * more precise kind exists (`no-user-surface` and `out-of-scope` would be false:
+ * all five are owner screens), and the guard supports no other kind.
  */
 const MAX_PENDING_CONTENT = 107;
 
