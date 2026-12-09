@@ -16,7 +16,11 @@ export const WHATSAPP_OUTBOUND_KINDS = [
     'quota_limit_reply',
     'expired_action',
     'non_text',
-    'apology'
+    'apology',
+    // HOS-2939: the link review flow (acknowledgement, approved, rejected).
+    'link_review_ack',
+    'link_review_resolved',
+    'link_review_rejected'
 ] as const;
 
 /** One value of {@link WHATSAPP_OUTBOUND_KINDS}. */
