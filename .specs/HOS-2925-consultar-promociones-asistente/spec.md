@@ -549,9 +549,14 @@ Con un usuario de prueba con un alojamiento y un local, ambos con plan:
   typecheck. Una vertical futura con promociones queda cubierta con un valor de enum,
   su soporte en el modelo y una fila del registro. Lo exigen AC-18 y AC-19.
 
+- **T-4 (era D-2, owner 2026-12-09). Audiencia «Solo VIP».** Opción 1: la tool informa
+  `audience` y su descripción avisa que «activa» no es «visible para todos».
+- **T-5 (era D-3, owner 2026-12-09). Permiso.** Opción 1:
+  `requiredPermissions: [OWNER_PROMOTION_VIEW_OWN]`.
+
 ### 12.2 Decisiones pendientes del owner
 
-Ninguna bloquea el arranque. Se confirman en la revisión de este PR.
+Ninguna. D-2 y D-3 quedaron resueltas (T-4 y T-5). Se conservan abajo como registro.
 
 ### D-2. Qué hace la tool con la audiencia «Solo VIP»
 
