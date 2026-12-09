@@ -341,10 +341,10 @@ afterEach(() => {
 // ===========================================================================
 
 /**
- * Campaign UPDATE where() result for the final status write.
+ * Campaign UPDATE builder for a successful conditional status transition.
  */
 function campaignUpdateWhere() {
-    return Promise.resolve([]);
+    return { returning: async () => [{ id: CAMPAIGN_ID }] };
 }
 
 describe('dynamic campaign content (HOS-2636)', () => {
@@ -456,7 +456,9 @@ describe('dynamic campaign content (HOS-2636)', () => {
     it('does not resolve or persist a snapshot for legacy content', async () => {
         const { svc, set, fetch } = arrangeSend();
         enqueueQueryResponse([makeCampaignRow()]);
-        expect((await svc.send(makeAdminActor(), { id: CAMPAIGN_ID })).error).toBeUndefined();
+        const result = await svc.send(makeAdminActor(), { id: CAMPAIGN_ID });
+
+        expect(result).toEqual({ data: { enqueued: 2, softcapped: 2 } });
         expect(fetch).not.toHaveBeenCalled();
         expect(set).toHaveBeenCalledOnce();
         const saved = (set.mock.calls as unknown[][]).at(-1)?.[0] as Record<string, unknown>;
@@ -657,18 +659,19 @@ describe('NewsletterCampaignService.send', () => {
             txState.insert.mockReturnValue({ values: vi.fn(() => valuesMock) });
         }
 
-        // tx.update (campaign) → resolves to []
-        {
-            const whereMock = campaignUpdateWhere();
-            const setMock = { where: vi.fn(() => whereMock) };
-            txState.update.mockReturnValue({ set: vi.fn(() => setMock) });
-        }
+        const set = vi.fn(() => ({ where: vi.fn(campaignUpdateWhere) }));
+        txState.update.mockReturnValue({ set });
 
         const result = await svc.send(actor, { id: CAMPAIGN_ID });
 
         expect(result.error).toBeUndefined();
         expect(result.data?.enqueued).toBe(2);
         expect(result.data?.softcapped).toBe(1);
+        expect(txState.insert).toHaveBeenCalledOnce();
+        expect(set).toHaveBeenCalledWith(
+            expect.objectContaining({ status: 'sending', totalRecipients: 2, totalSoftcapped: 1 })
+        );
+        expect(set).toHaveBeenCalledBefore(vi.mocked(deliverySvc.enqueueBatches));
         expect(deliverySvc.enqueueBatches).toHaveBeenCalledWith({
             campaignId: CAMPAIGN_ID,
             deliveryIds: [DELIVERY_ID_1, DELIVERY_ID_2],
@@ -1322,9 +1325,7 @@ describe('NewsletterCampaignService — contentType segmentation', () => {
         const onConflictMock = { returning: vi.fn(() => returningMock) };
         const valuesMock = { onConflictDoNothing: vi.fn(() => onConflictMock) };
         txState.insert.mockReturnValue({ values: vi.fn(() => valuesMock) });
-        const whereMock = campaignUpdateWhere();
-        const setMock = { where: vi.fn(() => whereMock) };
-        txState.update.mockReturnValue({ set: vi.fn(() => setMock) });
+        txState.update.mockReturnValue({ set: () => ({ where: campaignUpdateWhere }) });
 
         const result = await svc.send(actor, { id: CAMPAIGN_ID });
 
@@ -1356,12 +1357,11 @@ describe('NewsletterCampaignService — contentType segmentation', () => {
         const onConflictMock = { returning: vi.fn(() => returningMock) };
         const valuesMock = { onConflictDoNothing: vi.fn(() => onConflictMock) };
         txState.insert.mockReturnValue({ values: vi.fn(() => valuesMock) });
-        const whereMock = campaignUpdateWhere();
-        const setMock = { where: vi.fn(() => whereMock) };
-        txState.update.mockReturnValue({ set: vi.fn(() => setMock) });
+        txState.update.mockReturnValue({ set: () => ({ where: campaignUpdateWhere }) });
 
-        await svc.send(actor, { id: CAMPAIGN_ID });
+        const result = await svc.send(actor, { id: CAMPAIGN_ID });
 
+        expect(result).toEqual({ data: { enqueued: 1, softcapped: 0 } });
         const passedArg = subscriberSvc.getEligibleForCampaign.mock.calls[0]?.[0];
         expect(passedArg).toBeDefined();
         // Null collapses to `undefined` so the SQL helper applies no filter.
