@@ -50,6 +50,12 @@ export interface RecordAiUsageInput {
     readonly promptTokens: number;
     /** Number of output (completion) tokens generated. */
     readonly completionTokens: number;
+    /**
+     * Seconds of audio a speech-to-text call transcribed (HOS-2923). Prices the
+     * call by the model's per-second rate and is stored, rounded up, in
+     * `ai_usage.audio_seconds`. Omit for text calls.
+     */
+    readonly audioSeconds?: number;
     /** End-to-end latency of the AI call in milliseconds. */
     readonly latencyMs: number;
     /**
@@ -114,6 +120,7 @@ export async function recordAiUsage(input: RecordAiUsageInput): Promise<SelectAi
         model,
         promptTokens,
         completionTokens,
+        audioSeconds,
         latencyMs,
         status,
         rateOverrides,
@@ -126,7 +133,8 @@ export async function recordAiUsage(input: RecordAiUsageInput): Promise<SelectAi
         model,
         promptTokens,
         completionTokens,
-        rateOverrides
+        rateOverrides,
+        ...(audioSeconds === undefined ? {} : { audioSeconds })
     });
 
     if (!rated) reportMissingModelRate({ provider, model, onMissingRate });
@@ -140,6 +148,7 @@ export async function recordAiUsage(input: RecordAiUsageInput): Promise<SelectAi
         tokensIn: promptTokens,
         tokensOut: completionTokens,
         costEstimateMicroUsd: costMicroUsd,
+        audioSeconds: audioSeconds === undefined ? null : Math.ceil(audioSeconds),
         latencyMs,
         status,
         tx

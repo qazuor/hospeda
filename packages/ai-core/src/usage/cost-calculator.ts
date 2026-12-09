@@ -37,6 +37,12 @@ export interface CalculateCostInput {
      * `MODEL_RATES` for the given model (decision A, owner-approved 2026-06-04).
      */
     readonly rateOverrides?: Readonly<Record<string, AiModelRate>>;
+    /**
+     * Seconds of audio a speech-to-text call transcribed (HOS-2923). When set,
+     * the call is priced by `rate.microUsdPerAudioSecond` on top of any tokens,
+     * and a rate without that field counts as missing (`rated: false`).
+     */
+    readonly audioSeconds?: number;
 }
 
 /**
@@ -74,6 +80,9 @@ export interface CalculateCostResult {
  * )
  * ```
  *
+ * With `audioSeconds` (HOS-2923) `audioSeconds * rate.microUsdPerAudioSecond`
+ * is added before rounding.
+ *
  * @param input - {@link CalculateCostInput}
  * @returns {@link CalculateCostResult}
  *
@@ -91,17 +100,23 @@ export interface CalculateCostResult {
  * // => { costMicroUsd: 146, rated: true }
  */
 export function calculateCostMicroUsd(input: CalculateCostInput): CalculateCostResult {
-    const { model, promptTokens, completionTokens, rateOverrides } = input;
+    const { model, promptTokens, completionTokens, rateOverrides, audioSeconds } = input;
 
     const rate: AiModelRate | undefined = rateOverrides?.[model] ?? MODEL_RATES[model];
 
     if (rate === undefined) {
         return { costMicroUsd: 0, rated: false };
     }
+    if (audioSeconds !== undefined && rate.microUsdPerAudioSecond === undefined) {
+        return { costMicroUsd: 0, rated: false };
+    }
 
+    const audioCost =
+        audioSeconds === undefined ? 0 : audioSeconds * (rate.microUsdPerAudioSecond ?? 0);
     const costMicroUsd = Math.round(
         (promptTokens * rate.inputMicroUsdPerMillionTokens) / 1_000_000 +
-            (completionTokens * rate.outputMicroUsdPerMillionTokens) / 1_000_000
+            (completionTokens * rate.outputMicroUsdPerMillionTokens) / 1_000_000 +
+            audioCost
     );
 
     return { costMicroUsd, rated: true };
