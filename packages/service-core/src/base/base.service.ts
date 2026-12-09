@@ -49,17 +49,25 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
         input,
         schema,
         ctx,
+        privateLogInput,
         execute
     }: {
         methodName: string;
         input: { actor: Actor } & Record<string, unknown>;
         schema: TInput;
         ctx?: ServiceContext;
+        /** Safe projection for sensitive operations; also suppresses raw error text. */
+        privateLogInput?: Readonly<Record<string, unknown>>;
         execute: (data: z.infer<TInput>, actor: Actor, ctx: ServiceContext) => Promise<TOutput>;
     }): Promise<ServiceOutput<TOutput>> {
         const resolvedCtx: ServiceContext = { hookState: {}, ...ctx };
         const { actor, ...params } = input;
-        this.logMethodStart(methodName, params, actor);
+        const loggedInput = privateLogInput ?? params;
+        const logFailure = (error: Error) =>
+            logError(`${this.entityName}.${methodName}`, error, loggedInput, actor, {
+                omitErrorText: privateLogInput !== undefined
+            });
+        this.logMethodStart(methodName, loggedInput, actor);
         try {
             validateActor(actor);
             // biome-ignore lint/suspicious/noImplicitAnyLet: type is inferred after safeParseAsync which returns a discriminated union that cannot be annotated ahead of time
@@ -72,7 +80,7 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
                     'Invalid input data provided.',
                     zodError instanceof Error ? zodError.message : zodError
                 );
-                logError(`${this.entityName}.${methodName}`, error, params, actor);
+                logFailure(error);
                 return { error };
             }
 
@@ -104,7 +112,7 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
                     issues: zodError.issues,
                     input: params
                 });
-                logError(`${this.entityName}.${methodName}`, error, params, actor);
+                logFailure(error);
                 return { error };
             }
             const validData = validationResult.data;
@@ -113,7 +121,7 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
             return { data: result };
         } catch (error) {
             if (error instanceof ServiceError) {
-                logError(`${this.entityName}.${methodName}`, error, params, actor);
+                logFailure(error);
                 if (ctx?.tx) {
                     throw error;
                 }
@@ -121,7 +129,13 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
             }
 
             // Re-throw database errors to preserve their type for proper HTTP status mapping
-            if (error && typeof error === 'object' && 'name' in error && error.name === 'DbError') {
+            if (
+                !privateLogInput &&
+                error &&
+                typeof error === 'object' &&
+                'name' in error &&
+                error.name === 'DbError'
+            ) {
                 throw error;
             }
 
@@ -130,11 +144,14 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
                 `An unexpected error occurred: ${error instanceof Error ? error.message : String(error)}`,
                 error
             );
-            logError(`${this.entityName}.${methodName}`, serviceError, params, actor);
+            logFailure(serviceError);
+            const resultError = privateLogInput
+                ? new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'An unexpected error occurred')
+                : serviceError;
             if (ctx?.tx) {
-                throw serviceError;
+                throw resultError;
             }
-            return { error: serviceError };
+            return { error: resultError };
         }
     }
 

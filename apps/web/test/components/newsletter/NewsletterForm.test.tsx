@@ -198,7 +198,10 @@ describe('NewsletterForm', () => {
         });
 
         it('POSTs the typed email to /api/v1/public/newsletter/subscribe', async () => {
-            const fetchMock = mockFetchOk({ status: 'pending_verification' });
+            const fetchMock = mockFetchOk({
+                success: true,
+                data: { status: 'pending_verification' }
+            });
             vi.stubGlobal('fetch', fetchMock);
             // Stub window.location.assign so the redirect doesn't navigate jsdom.
             const assignMock = vi.fn();
@@ -227,8 +230,12 @@ describe('NewsletterForm', () => {
             });
         });
 
-        it('redirects to /{locale}/newsletter/confirma-tu-email/ WITH a trailing slash before the query on pending_verification (BETA-191)', async () => {
-            const fetchMock = mockFetchOk({ status: 'pending_verification' });
+        it.each([
+            'pending_verification',
+            'already_pending',
+            'active'
+        ])('redirects to the same check-your-email page on %s (BETA-191)', async (status) => {
+            const fetchMock = mockFetchOk({ success: true, data: { status } });
             vi.stubGlobal('fetch', fetchMock);
             const assignMock = vi.fn();
             Object.defineProperty(window, 'location', {
@@ -258,8 +265,8 @@ describe('NewsletterForm', () => {
             });
         });
 
-        it('shows already-active banner inline when the email is somehow already active', async () => {
-            const fetchMock = mockFetchOk({ status: 'active' });
+        it('rejects an out-of-contract status instead of showing a mailbox-specific banner', async () => {
+            const fetchMock = mockFetchOk({ status: 'unsubscribed' });
             vi.stubGlobal('fetch', fetchMock);
 
             renderGuest();
@@ -269,10 +276,8 @@ describe('NewsletterForm', () => {
             const form = document.querySelector('form');
             if (form) fireEvent.submit(form);
 
-            await waitFor(() => {
-                const banner = document.querySelector('[data-state="already-active"]');
-                expect(banner).toBeInTheDocument();
-            });
+            expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos procesar');
+            expect(document.querySelector('[data-state="already-active"]')).not.toBeInTheDocument();
         });
 
         it('shows the generic error banner on a non-2xx response', async () => {

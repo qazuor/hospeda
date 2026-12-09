@@ -6,6 +6,7 @@
  * Re-exports all named symbols from the schema files in this directory.
  */
 
+export * from './newsletter-account-consent.schema.js';
 export * from './newsletter-campaign.admin-search.schema.js';
 export * from './newsletter-campaign.crud.schema.js';
 export * from './newsletter-campaign.http.schema.js';

@@ -266,6 +266,25 @@ describe('AuthTabs — shared OAuth block', () => {
         expect(screen.getAllByRole('button', { name: /Continuar con Google/ })).toHaveLength(1);
     });
 
+    it('forwards refusal across tabs to OAuth, which can also create an account', async () => {
+        renderAuthTabs({ initialTab: 'signin' });
+        const choice = screen.getByRole('checkbox', { name: 'Quiero recibir novedades por email' });
+        expect(choice).toBeChecked();
+
+        fireEvent.click(choice);
+        fireEvent.click(screen.getByRole('tab', { name: 'Registrarse' }));
+        fireEvent.click(screen.getByRole('button', { name: /Continuar con Google/ }));
+
+        await waitFor(() =>
+            expect(signInSocialMock).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    provider: 'google',
+                    additionalData: { newsletterOptIn: false, newsletterLocale: 'es' }
+                })
+            )
+        );
+    });
+
     // NOTE: when externalRedirect is false, `resolvePostAuthRedirectUrl`
     // deliberately strips whatever host `target` carries and reattaches
     // `window.location.origin` (the reverse-proxy `https://localhost` fix —

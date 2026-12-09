@@ -10,30 +10,23 @@
  * Authenticated users go through the protected subscribe route instead — it
  * skips the double opt-in when their account email is verified.
  *
- * Service-layer behavior (see NewsletterSubscriberService.subscribeGuest):
- *   - Active row exists → idempotent `'active'`.
- *   - Anonymous pending / unsubscribed row → refresh / reactivate + email.
- *   - Linked-to-user row → no side effects, returns `'already_pending'` for
- *     privacy (we don't reveal that the email is registered).
- *   - Bounced / complained → blocked.
+ * The public acknowledgement is identical for every subscription state.
  */
 
 import {
     NewsletterGuestSubscribeRequestSchema,
+    type NewsletterGuestSubscribeResponse,
+    NewsletterGuestSubscribeResponseSchema,
     NewsletterSourceEnum,
     type ServiceErrorCode
 } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { createPublicRoute } from '../../../utils/route-factory';
-import { z } from '../../../utils/zod';
+import type { z } from '../../../utils/zod';
 import { getDefaultNewsletterService } from '../protected/_singletons';
 
 const CONSENT_VERSION = 'spec-101-v1';
-
-const GuestSubscribeResponseSchema = z.object({
-    status: z.enum(['pending_verification', 'active', 'already_pending'])
-});
 
 /**
  * Body shape (post-Zod-parsed) consumed by the handler. Sourced from
@@ -62,7 +55,7 @@ export const guestSubscribeHandler = async (
     ctx: Context,
     body: GuestSubscribeBody,
     deps: { newsletterService?: GuestSubscribeNewsletterService } = {}
-): Promise<{ status: 'pending_verification' | 'active' | 'already_pending' }> => {
+): Promise<NewsletterGuestSubscribeResponse> => {
     const svc =
         deps.newsletterService ??
         // TYPE-WORKAROUND: route declares a narrow GuestSubscribeNewsletterService interface (only subscribeGuest) for the testability seam; the singleton returns the full concrete class which structurally satisfies the narrow shape.
@@ -93,9 +86,10 @@ export const guestSubscribeHandler = async (
             'subscribeGuest returned no data'
         );
     }
-    return { status: result.data.status };
+    return { status: 'pending_verification' };
 };
 
+/** OpenAPI route for the public double-opt-in footer form. */
 export const newsletterGuestSubscribeRoute = createPublicRoute({
     method: 'post',
     path: '/subscribe',
@@ -104,7 +98,7 @@ export const newsletterGuestSubscribeRoute = createPublicRoute({
         'Stores the email as an anonymous pending row and dispatches a double opt-in verification email. The HMAC link in that email flips the row to active. Authenticated users should use the protected subscribe route instead.',
     tags: ['Newsletter'],
     requestBody: NewsletterGuestSubscribeRequestSchema,
-    responseSchema: GuestSubscribeResponseSchema,
+    responseSchema: NewsletterGuestSubscribeResponseSchema,
     handler: async (ctx, _params, body) => guestSubscribeHandler(ctx, body as GuestSubscribeBody),
     options: {
         // Tight per-IP throttle: 3 attempts per minute is enough for an honest

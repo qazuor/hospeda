@@ -61,6 +61,10 @@
         "filterStatus": "Estado",
         "filterLocale": "Idioma",
         "filterSource": "Origen",
+        "sourceWebFooter": "Pie de página web",
+        "sourceAccountPreferences": "Preferencias de la cuenta",
+        "sourceMigration": "Migración",
+        "sourceSignupDefault": "Predeterminado al registrarse",
         "filterChannel": "Canal",
         "searchEmail": "Buscar por email",
         "noResults": "No hay suscriptores que coincidan con los filtros."

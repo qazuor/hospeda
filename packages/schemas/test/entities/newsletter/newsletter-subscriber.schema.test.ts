@@ -9,6 +9,12 @@ import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { UpdateNewsletterPreferencesInputSchema } from '../../../src/entities/newsletter/newsletter-subscriber.crud.schema.js';
 import { NewsletterContentPreferencesSchema } from '../../../src/entities/newsletter/newsletter-subscriber.schema.js';
+import { NewsletterSourceEnum } from '../../../src/enums/newsletter-source.enum.js';
+
+it('keeps signup and bulk acquisition sources distinct', () => {
+    expect(NewsletterSourceEnum.SIGNUP_DEFAULT).toBe('signup_default');
+    expect(NewsletterSourceEnum.MIGRATION).toBe('migration');
+});
 
 describe('NewsletterContentPreferencesSchema', () => {
     const allTrue = {
