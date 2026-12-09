@@ -473,9 +473,11 @@ export class EntityViewModel {
      *
      * Same aggregation as {@link getStatsForEntities} (`unique` = distinct
      * visitors, `total` = distinct `(visitor, 30-minute bucket)` pairs) computed
-     * in ONE statement over the whole range. It is deliberately not a sum of a
-     * daily series: a visitor who crosses midnight inside a 30-minute bucket
-     * would be counted once per day. Entities with no rows in the range are
+     * in ONE statement over the whole range. For `total` this equals the sum of
+     * the daily series over the same local days in UTC-3 (local midnight, 03:00
+     * UTC, sits on a 30-minute bucket boundary, so no bucket straddles two days;
+     * the integration test pins that parity). `unique` is NOT additive: a visitor
+     * seen on two days counts once here and once per day in a series. Entities with no rows in the range are
      * omitted (the service zero-fills them).
      *
      * @param input - entityType, entityIds and the `[from, toExclusive)` range.

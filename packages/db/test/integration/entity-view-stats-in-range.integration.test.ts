@@ -10,6 +10,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { EntityTypeEnum } from '@repo/schemas';
+import { getLocalDayWindow, getUtcInstantForLocalMidnight } from '@repo/utils';
 import { afterAll, describe, expect, it } from 'vitest';
 import { EntityViewModel } from '../../src/models/entity-view/entity-view.model';
 import { entityViews } from '../../src/schemas/entity-view/entity_view.dbschema';
@@ -130,6 +131,68 @@ describe.skipIf(!DB_AVAILABLE)('EntityViewModel.getStatsForEntitiesInRange (inte
             // Assert
             expect(none).toBeUndefined();
             expect(empty).toEqual([]);
+        });
+    });
+
+    it('matches the sum of the daily series over the same 7 local days (AC-12 parity)', async () => {
+        await withTestTransaction(async (tx) => {
+            // Arrange: views 5 minutes either side of every local midnight (the 02:55Z / 03:05Z
+            // pair), plus mid-day, from several visitors, across the 7 local days ending today.
+            const id = randomUUID();
+            const { windowStart, dates } = getLocalDayWindow({ windowDays: 7 });
+            const now = Date.now();
+            const minute = 60_000;
+            const at: Date[] = [];
+            for (let day = 0; day < dates.length; day += 1) {
+                const midnight = windowStart.getTime() + day * 86_400_000;
+                at.push(
+                    new Date(midnight - 5 * minute),
+                    new Date(midnight + 5 * minute),
+                    new Date(midnight + 12 * 60 * minute)
+                );
+            }
+            const past = at.filter((instant) => instant.getTime() >= windowStart.getTime());
+            for (const [index, instant] of past.entries()) {
+                if (instant.getTime() > now) continue;
+                await view(tx, id, `v${index % 3}`, instant.toISOString());
+                // The same visitor again 10 minutes later: collapses inside one bucket.
+                await view(
+                    tx,
+                    id,
+                    `v${index % 3}`,
+                    new Date(instant.getTime() + 10 * minute).toISOString()
+                );
+            }
+            const lastDate = dates[dates.length - 1] ?? '';
+            const nextDay = new Date(
+                Date.UTC(
+                    Number(lastDate.slice(0, 4)),
+                    Number(lastDate.slice(5, 7)) - 1,
+                    Number(lastDate.slice(8, 10)) + 1
+                )
+            )
+                .toISOString()
+                .slice(0, 10);
+
+            // Act
+            const [range] = await model.getStatsForEntitiesInRange(
+                {
+                    entityType: EntityTypeEnum.ACCOMMODATION,
+                    entityIds: [id],
+                    from: windowStart,
+                    toExclusive: getUtcInstantForLocalMidnight({ date: nextDay })
+                },
+                tx
+            );
+            const series = await model.getDailySeriesForEntityIds(
+                { entityType: EntityTypeEnum.ACCOMMODATION, windowDays: 7, entityIds: [id] },
+                tx
+            );
+
+            // Assert
+            const seriesTotal = series.reduce((sum, row) => sum + Number(row.total), 0);
+            expect(seriesTotal).toBeGreaterThan(0);
+            expect(range?.total).toBe(seriesTotal);
         });
     });
 });
