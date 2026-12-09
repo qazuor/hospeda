@@ -202,15 +202,7 @@
             "spec": ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V6.md:810-814"
         }
     ],
-    "cutTool": [
-        {
-            "file": "packages/service-core/src/services/trial/cutover-v6-trials.ts",
-            "symbol": "writeCutoverTrials",
-            "count": 3,
-            "note": "The cutover tool reads the clock as the startedAt of the five trials; admitted by the place of the C write (HOS-1476 H5).",
-            "spec": ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/02-nucleo-glosario.md:58-73"
-        }
-    ],
+    "cutTool": [],
     "pendingConsumers": [],
     "implementedConsumers": [
         {

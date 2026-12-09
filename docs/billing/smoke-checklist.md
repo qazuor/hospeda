@@ -192,7 +192,7 @@ touching PR to `staging` (CLAUDE.md). This part is TEST:B13a:14 and TEST:U1:19.
 - **Expected:** Each cron's schedule matches the manifest; the Sentry monitors exist with the
   correct interval and check-in margin.
 - **Evidence:** Screenshot of the Sentry Crons page for the staging environment; the manifest file.
-  Sentry monitors: see [Cutover smoke: the Sentry cron monitors](../../scripts/cutover/README.md#cutover-smoke-the-sentry-cron-monitors).
+  Sentry monitors: see [Billing cron monitors](./cron-monitors.md#sentry-crons).
 - **Covers:** Cron schedule correctness on staging.
 - **Coverage:**
   - Running schedules against the manifest and the Sentry monitors: `sólo entorno real (Sentry, cron scheduler)`.
@@ -639,7 +639,7 @@ This part is TEST:B13a:15 and TEST:U1:20.
 - **Expected:** Each cron matches the manifest schedule; the Sentry monitors exist with the
   correct interval.
 - **Evidence:** Screenshot of the Sentry Crons page for production; the manifest file.
-  Sentry monitors: see [Cutover smoke: the Sentry cron monitors](../../scripts/cutover/README.md#cutover-smoke-the-sentry-cron-monitors).
+  Sentry monitors: see [Billing cron monitors](./cron-monitors.md#sentry-crons).
 - **Covers:** Cron schedules on production, the first day (includes
   `billing-reconciliation-sweep` and `subscription-renewal-notice`).
 - **Coverage:**
@@ -754,7 +754,7 @@ and seven days of clean daily sweeps) — is what retires `status-needs-smoke-pr
 
 ## Extending this checklist in later phases
 
-Each later phase extends this checklist with its own items ([GATE:FP.2](../../scripts/cutover/README.md#gate-fp-2)):
+Each later phase extends this checklist with its own items (GATE:FP.2 of HOS-1352):
 the staging part, executed before merging the phase branch to `staging`, and a production 5c
 own to the phase, with the owner's card and an approved amount, after the phase reaches production.
 The B9b slice that went to cut (HOS-1588, HOS-1589, HOS-1591) added its item to Part 1; B9b phase 2 (temporary courtesy: pause and resumption, HOS-1590/HOS-1592) adds its own.
@@ -769,7 +769,7 @@ Phase 3 (B12, HOS-1375) closes with HOS-1616: S23 and P14.
 
 ## Related
 
-- [Cutover script (U3)](../../scripts/cutover/README.md) — TEST:U3:11 (manual smoke for the owner) and
-  TEST:U3:12 (staging rehearsal smoke), plus the Sentry cron monitors.
+- [Billing cron monitors](./cron-monitors.md) — the Sentry Crons and Healthchecks.io checklist. The
+  cutover script and its TEST:U3:11/12 smokes were retired with the HOS-1352 cutover tooling (HOS-2804).
 - [CLAUDE.md — billing testing](../../CLAUDE.md) — the smoke rule requiring staging and production
   manual verification before merge and production promotion.
