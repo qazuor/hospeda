@@ -152,6 +152,23 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4965
+    {
+        id: '2026-12-06-clearer-conversation-emails',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Los avisos de mensajes ahora dicen quién te escribió y a qué hora',
+            en: 'Message emails now say who wrote to you and when',
+            pt: 'Os avisos de mensagem agora dizem quem escreveu para você e a que horas'
+        },
+        body: {
+            es: 'Cuando recibís un mail por un mensaje nuevo, ahora nombra a quien escribió y muestra la hora de Argentina. Si pedís el enlace para volver a una consulta, el mail te lleva directo a la conversación.',
+            en: 'When you get an email about a new message, it now names who wrote it and shows the time in Argentina. If you ask for the link to get back to an inquiry, the email takes you straight to the conversation.',
+            pt: 'Quando você recebe um e-mail por uma mensagem nova, ele agora mostra quem escreveu e o horário da Argentina. Se você pedir o link para voltar a uma consulta, o e-mail leva direto à conversa.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4976
     {
         id: '2026-12-08-upload-your-own-mp4-video',
