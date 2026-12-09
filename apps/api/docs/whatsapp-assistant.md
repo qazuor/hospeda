@@ -154,7 +154,7 @@ A write tool call from the model NEVER runs the tool.
    (`agent/write-preview-builders.ts`) builds the preview text from that exact
    validated input, never paraphrased.
 2. A pending action (10 minute TTL) stores the input, and for the two-step tools
-   (`reply_inquiry`, `create_listing`, the benefit-usage answers) also the single-use
+   (`reply_inquiry`, `reply_review`, `create_listing`, the benefit-usage answers) also the single-use
    step-1 token. The preview step makes the only handler call a preview ever makes,
    and only for those tools.
 3. The preview goes out with Enviar / Cancelar buttons that reference the pending
@@ -164,7 +164,9 @@ A write tool call from the model NEVER runs the tool.
    is claimed with one conditional update, so a double tap or a redelivery cannot
    execute twice. Another user's tap, an unknown id and an expired one all read as
    "venció" and leak nothing. Cancelar claims the action as cancelled and stops. Enviar
-   runs the STORED input, and content rules run again inside the tool.
+   runs the STORED input, and content rules run again inside the tool. The success
+   text is `actionSent`, except for the tools in `agent/success-copy.ts`: a
+   `reply_review` the content filter held says it is under review, not "ya está hecho".
 
 A rejected preview (content rules, target not found, a write tool with no builder)
 stores nothing and sends no buttons.
