@@ -12,18 +12,15 @@
  */
 
 import { expo } from '@better-auth/expo';
-import { AnalyticsEvents } from '@repo/analytics';
 import { resolveAuthCookiePrefix } from '@repo/config';
 import {
     accounts,
     and,
-    asc,
     conversations,
     eq,
     getDb,
     isNull,
     sessions,
-    userRole,
     users,
     verifications
 } from '@repo/db';
@@ -39,7 +36,6 @@ import { RoleEnum } from '@repo/schemas';
 import { compare, hash } from 'bcryptjs';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError } from 'better-auth/api';
 import { admin } from 'better-auth/plugins';
 import { claimPartnerOnEmailVerification } from '../services/partner-application/partner-claim.service';
 import {
@@ -49,21 +45,19 @@ import {
 } from '../utils/email-attribution';
 import { sendAppEmail } from '../utils/email-sender';
 import { env } from '../utils/env';
-import { captureServerAnalyticsEvent } from './analytics-client';
 import { adminPluginRoles } from './auth-admin-access';
 import { resolveCookieDomain } from './auth-cookie-domain';
-import { isUserSoftDeleted } from './auth-deleted-user-guard';
 import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { isPartnerSignup, readSignupNewsletter, syncSignupNewsletter } from './auth-newsletter';
 import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-review';
 import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
-import { captureSignupCompleted, resolveSignInVisitor } from './auth-signup-analytics';
+import { createSessionCreateBefore, sessionCreateAfter } from './auth-session-hooks';
+import { captureSignupCompleted } from './auth-signup-analytics';
 import { grantBaselineUserRole } from './auth-signup-baseline-role';
 import { parseTrustedOriginsFromConfig } from './auth-trusted-origins';
 import { AUTH_BASE_PATH } from './mcp-well-known';
 import { readSandboxAccountFlag } from './sandbox-account';
-import { resolveSessionAuthMethod } from './session-auth-method';
 import { resolveVerificationUrl } from './verification-callback';
 
 const logger = createLogger('auth');
@@ -79,40 +73,6 @@ const SESSION_UPDATE_AGE = 60 * 60 * 24;
 
 /** Cookie cache duration: 5 minutes in seconds */
 const COOKIE_CACHE_MAX_AGE = 5 * 60;
-
-/**
- * Maximum number of concurrent active sessions per user.
- *
- * When a new session is created and the user already has this many active
- * sessions, the oldest session (by `createdAt`) is deleted automatically
- * (FIFO eviction). This prevents unbounded session accumulation from
- * forgotten log-ins on multiple devices.
- *
- * Value chosen to accommodate legitimate multi-device usage (phone, tablet,
- * desktop, work computer) while bounding the attack surface.
- */
-const MAX_SESSIONS_PER_USER = 10;
-
-function resolveAnalyticsUserType(
-    roles: readonly (string | null | undefined)[]
-): 'staff' | 'owner' | 'tourist' {
-    if (
-        roles.includes(RoleEnum.ADMIN) ||
-        roles.includes(RoleEnum.CLIENT_MANAGER) ||
-        roles.includes(RoleEnum.SUPER_ADMIN) ||
-        roles.includes(RoleEnum.EDITOR)
-    ) {
-        return 'staff';
-    }
-    if (
-        roles.includes(RoleEnum.HOST) ||
-        roles.includes(RoleEnum.VENUE_OWNER) ||
-        roles.includes(RoleEnum.EXPERIENCE_OWNER)
-    ) {
-        return 'owner';
-    }
-    return 'tourist';
-}
 
 /** Default user settings for new signups */
 const DEFAULT_USER_SETTINGS = {
@@ -690,120 +650,8 @@ function buildAuth() {
         databaseHooks: {
             session: {
                 create: {
-                    /**
-                     * Enforces the per-user concurrent session limit (FIFO eviction).
-                     *
-                     * Before a new session row is written to the database, counts how
-                     * many active sessions the user already has. If the count is at or
-                     * above `MAX_SESSIONS_PER_USER`, the oldest session (by `createdAt`
-                     * ascending) is deleted so the new one can take its place.
-                     *
-                     * This hook never blocks session creation. It only evicts the
-                     * oldest session when the limit is exceeded, providing a seamless
-                     * experience across multiple devices while bounding session growth.
-                     *
-                     * @param session - The session about to be created
-                     */
-                    before: async (session, context) => {
-                        const db = getDb();
-                        const userId = session.userId;
-
-                        // H-163: refuse a deleted account BEFORE anything else.
-                        //
-                        // Deleting an account writes `users.deleted_at` and
-                        // leaves the `account` row — password included —
-                        // untouched, so the credential keeps verifying. Measured
-                        // in production: an account deleted at 00:24 signed in
-                        // successfully at 00:37 and got a fresh seven-day
-                        // session.
-                        //
-                        // This is the same hook, and the same APIError, Better
-                        // Auth's own `admin` plugin uses to refuse banned users.
-                        // It sits here rather than in the email/password handler
-                        // because every credential type — OAuth included — has
-                        // to create a session, so one check covers them all.
-                        //
-                        // It also runs BEFORE the eviction below on purpose: a
-                        // refused sign-in must not cost a live session its slot.
-                        if (await isUserSoftDeleted({ userId })) {
-                            logger.warn(
-                                { userId },
-                                'Refused session creation for a deleted account'
-                            );
-                            throw new APIError('FORBIDDEN', {
-                                message: 'This account has been deleted.',
-                                code: 'ACCOUNT_DELETED'
-                            });
-                        }
-
-                        // Fetch all existing sessions for this user, oldest first
-                        const existingSessions = await db
-                            .select({ id: sessions.id, createdAt: sessions.createdAt })
-                            .from(sessions)
-                            .where(eq(sessions.userId, userId))
-                            .orderBy(asc(sessions.createdAt));
-
-                        if (existingSessions.length >= MAX_SESSIONS_PER_USER) {
-                            // Delete the oldest session to make room (FIFO)
-                            const oldest = existingSessions[0];
-                            if (oldest) {
-                                await db.delete(sessions).where(eq(sessions.id, oldest.id));
-
-                                logger.info(
-                                    {
-                                        userId,
-                                        evictedSessionId: oldest.id,
-                                        sessionCount: existingSessions.length,
-                                        limit: MAX_SESSIONS_PER_USER
-                                    },
-                                    'Oldest session evicted to enforce per-user session limit'
-                                );
-                            }
-                        }
-
-                        // Allow session creation to proceed
-                        return {
-                            data: {
-                                ...session,
-                                authMethod: resolveSessionAuthMethod({
-                                    path: context?.path,
-                                    providerId: context?.params?.providerId ?? context?.params?.id
-                                })
-                            }
-                        };
-                    },
-                    after: async (session, context) => {
-                        try {
-                            const visitor = resolveSignInVisitor({ session, context });
-                            const db = getDb();
-                            const rows = await db
-                                .select({ role: userRole.role })
-                                .from(userRole)
-                                .where(eq(userRole.userId, session.userId));
-
-                            const roles = rows.map((row) => row.role);
-                            const effectiveRoles = roles.length > 0 ? roles : [RoleEnum.USER];
-
-                            captureServerAnalyticsEvent({
-                                distinctId: session.userId,
-                                name: AnalyticsEvents.signInCompleted,
-                                properties: {
-                                    role:
-                                        effectiveRoles.length === 1 ? effectiveRoles[0] : undefined,
-                                    user_type: resolveAnalyticsUserType(effectiveRoles)
-                                },
-                                ...(visitor ? { visitor } : {})
-                            });
-                        } catch (error) {
-                            logger.warn(
-                                {
-                                    userId: session.userId,
-                                    error: error instanceof Error ? error.message : String(error)
-                                },
-                                'Failed to capture sign_in_completed (non-blocking)'
-                            );
-                        }
-                    }
+                    before: createSessionCreateBefore({ surface: 'web' }),
+                    after: sessionCreateAfter
                 }
             },
             user: {

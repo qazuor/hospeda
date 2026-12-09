@@ -101,31 +101,31 @@
             "id": "T-004",
             "title": "Extract createSessionCreateBefore({ surface }) into auth-session-hooks.ts",
             "description": "Move the session.create.before body (deleted-account guard, FIFO MAX_SESSIONS_PER_USER cap, authMethod) and sessionCreateAfter (analytics) into the new file, parametrised by surface. PR1 keeps the cap blind to surface (column arrives in PR2). Files: apps/api/src/lib/auth-session-hooks.ts; apps/api/src/lib/auth.ts. AC: AC-5 (prep). Tests: apps/api/test/lib/auth-session-hooks.test.ts (deleted-account guard before eviction; authMethod written; cap behaviour unchanged, still blind to surface).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-001"],
             "blocks": ["T-006", "T-023"],
             "subtasks": [
                 {
                     "title": "Implement: Extract createSessionCreateBefore({ surface }) into auth-session-hooks.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-session-hooks.test.ts (deleted-account guard before eviction; authMethod written; cap behaviour unchanged, still blind to surface)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "api", "auth", "refactor"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T22:52:33Z",
+                "completed": "2026-12-09T22:57:36Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 84,
+        "pending": 83,
         "inProgress": 0,
-        "completed": 3,
+        "completed": 4,
         "blocked": 0,
         "averageComplexity": 2.1
     }

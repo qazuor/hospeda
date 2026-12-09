@@ -66,7 +66,7 @@
   - AC: AC-4 (issuer unchanged)
   - Tests: existing MCP well-known tests green with no expectation change
   - Blocked by: T-001 — Blocks: T-012
-- [ ] **T-004** (complexity: 3, PR1) — Extract createSessionCreateBefore({ surface }) into auth-session-hooks.ts
+- [x] **T-004** (complexity: 3, PR1) — Extract createSessionCreateBefore({ surface }) into auth-session-hooks.ts
   - Files: apps/api/src/lib/auth-session-hooks.ts; apps/api/src/lib/auth.ts
   - AC: AC-5 (prep)
   - Tests: apps/api/test/lib/auth-session-hooks.test.ts (deleted-account guard before eviction; authMethod written; cap behaviour unchanged, still blind to surface)
