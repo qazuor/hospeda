@@ -267,7 +267,19 @@ Frases del smoke y qué esperan:
 - `apps/api/src/cron/jobs/entity-views-purge.job.ts` (constante compartida)
 - `apps/api/docs/mcp-server.md` (documenta la tool)
 
-## 11. Decisiones abiertas del dueño
+## 11. Decisiones del dueño
+
+### 11.0 Decisiones tomadas (owner, 2026-12-09, también en un comentario de HOS-2371)
+
+- **D-1 → 1.** `days` (1..90) + `preset` (`this_month`, `previous_month`) + `period`
+  heredado, mutuamente excluyentes. Sin `from`/`to`.
+- **D-2 → 1.** Máximo 90 días. Sin lectura de rollups mensuales.
+- **D-3 → 1.** Días calendario de Argentina, hoy incluido, para todos los períodos
+  (también `7d` y `30d`). R-1 aplica: se aclara en la descripción de la tool.
+- **D-4 → 1.** Una sola constante de retención, 120, compartida por el cron y
+  `EntityViewService`, con test de guardia. Corrige de paso `get_listing_stats`.
+
+Las opciones originales se conservan abajo como registro.
 
 ### D-1. Forma del input
 
