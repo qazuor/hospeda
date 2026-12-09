@@ -14,6 +14,13 @@ export {
     STAGING_AUTH_COOKIE_PREFIX
 } from './auth-session-cookie.js';
 export {
+    ADMIN_AUTH_BASE_PATH,
+    AUTH_SURFACE_HEADER,
+    AUTH_SURFACES,
+    type AuthSurface,
+    WEB_AUTH_BASE_PATH
+} from './auth-surface.js';
+export {
     BRAND_CONTACT_EMAIL,
     BRAND_PHONE_DISPLAY,
     BRAND_SOCIAL_PROFILES,
