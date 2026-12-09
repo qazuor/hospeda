@@ -7,6 +7,7 @@
         "apps/admin/test/lib/permission-category-groups.test.ts",
         "apps/api/test/cron/conversation-email-urls.test.ts",
         "apps/api/test/cron/email-outbox-template-registry.guard.test.ts",
+        "apps/api/test/cron/entity-views-retention.guard.test.ts",
         "apps/api/test/cron/one-time-charge-no-clock.guard.test.ts",
         "apps/api/test/cron/view-monthly-rollup.job.test.ts",
         "apps/api/test/guards/ai-quota-month-argentina.guard.test.ts",

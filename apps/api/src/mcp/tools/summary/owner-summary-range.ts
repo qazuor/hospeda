@@ -10,12 +10,7 @@
  */
 
 import { ENTITY_VIEWS_RETENTION_DAYS, getOldestRetainedViewDate } from '@repo/service-core';
-import {
-    getLocalDateString,
-    getUtcInstantForLocalEndOfDay,
-    getUtcInstantForLocalMidnight,
-    MARKET_TIMEZONE
-} from '@repo/utils';
+import { getLocalDateString, getUtcInstantForLocalMidnight, MARKET_TIMEZONE } from '@repo/utils';
 import type { OwnerSummaryPeriod, OwnerSummaryRange } from './owner-summary-types';
 
 /** The longest "last N days" the summary accepts. */
@@ -43,8 +38,10 @@ export interface ResolvedOwnerSummaryRange {
     readonly range: OwnerSummaryRange;
     /** UTC instant of local midnight of `range.from`. Inclusive. */
     readonly since: Date;
-    /** The last millisecond of local `range.to`. Inclusive. */
-    readonly until: Date;
+    /** UTC instant of local midnight of the day AFTER `range.to`. Exclusive. */
+    readonly before: Date;
+    /** The instant "now" the range was resolved at, for the retention check downstream. */
+    readonly now: Date;
 }
 
 /** The range is not one the summary can read. */
@@ -132,6 +129,7 @@ export function resolveOwnerSummaryRange({
             coversToday: to === today
         },
         since: getUtcInstantForLocalMidnight({ date: from }),
-        until: getUtcInstantForLocalEndOfDay({ date: to })
+        before: getUtcInstantForLocalMidnight({ date: addDays(to, 1) }),
+        now
     };
 }

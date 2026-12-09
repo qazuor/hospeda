@@ -46,12 +46,15 @@ function matches(row: Row, where: Row): boolean {
         if (expected === undefined) {
             return true;
         }
-        const column = key.replace(/_(gte|lte)$/, '');
+        const column = key.replace(/_(gte|lte|lt)$/, '');
         if (!(column in KNOWN_COLUMNS)) {
             throw new Error(`the fake model got an unknown where key: ${key}`);
         }
         if (key.endsWith('_gte')) {
             return (row[key.slice(0, -4)] as number | Date) >= (expected as number | Date);
+        }
+        if (key.endsWith('_lt')) {
+            return (row[key.slice(0, -3)] as number | Date) < (expected as number | Date);
         }
         if (key.endsWith('_lte')) {
             return (row[key.slice(0, -4)] as number | Date) <= (expected as number | Date);
@@ -313,17 +316,18 @@ describe('readOwnerListingReviews', () => {
         expect(page.countsByState.APPROVED).toBe(1);
     });
 
-    it('bounds the read from above with until, inclusive (HOS-2371 AC-9)', async () => {
-        // Arrange: the range ends at the last millisecond of a local day.
-        const until = new Date('2026-11-19T02:59:59.999Z');
+    it('bounds the read from above with before, exclusive (HOS-2371 AC-9)', async () => {
+        // Arrange: the range ends at local midnight (03:00Z); 23:50 local is in, 00:10 local is out.
+        const before = new Date('2026-11-19T03:00:00.000Z');
         tables.accommodation = [
             review('accommodationId', ACC, { createdAt: new Date('2026-11-19T02:50:00.000Z') }),
-            review('accommodationId', ACC, { createdAt: until }),
+            review('accommodationId', ACC, { createdAt: new Date('2026-11-19T02:59:59.999Z') }),
+            review('accommodationId', ACC, { createdAt: before }),
             review('accommodationId', ACC, { createdAt: new Date('2026-11-19T03:10:00.000Z') })
         ];
 
         // Act
-        const page = await ownerRead({ filters: { until } });
+        const page = await ownerRead({ filters: { before } });
 
         // Assert
         expect(page.total).toBe(2);

@@ -2,7 +2,8 @@
  * @file entity-views-retention.guard.test.ts
  * @description HOS-2371 AC-14: the purge cron and `EntityViewService` share ONE
  * retention constant. Two copies drifted once (95 vs 120), which made
- * `get_listing_stats` give up its previous-period comparison 25 days early.
+ * the purge horizon (120) and the read-side retention check disagree, so a read
+ * could ask for days already deleted, or refuse days still kept.
  */
 
 import { readFileSync } from 'node:fs';
@@ -44,6 +45,18 @@ describe('HOS-2371 AC-14 entity_views retention is a single constant', () => {
         expect(cron).toMatch(
             /import\s*\{[^}]*\bENTITY_VIEWS_RETENTION_DAYS\b[^}]*\}\s*from\s*'@repo\/service-core'/
         );
+    });
+
+    it('has no renamed numeric retention constant left in the purge cron', () => {
+        // Arrange: any const whose name mentions retention/TTL and is a bare number.
+        const cron = read('apps/api/src/cron/jobs/entity-views-purge.job.ts');
+        const numericRetention =
+            /\bconst\s+\w*(?:RETENTION|TTL|HORIZON)\w*\s*(?::\s*number\s*)?=\s*[\d_]+\s*;/gi;
+
+        // Act / Assert
+        expect(cron.match(numericRetention) ?? []).toEqual([]);
+        // Every purge call takes its days from the shared constant, never a literal.
+        expect(cron).not.toMatch(/purgeOlderThan\(\s*\{\s*days:\s*\d/);
     });
 
     it('is not redeclared anywhere else that reads entity_views', () => {

@@ -168,7 +168,7 @@ describe('get_owner_summary — metrics', () => {
         });
         expect(mocks.ownerReviews.mock.calls[0]?.[0].filters).toEqual({
             since: new Date('2026-11-12T03:00:00.000Z'),
-            until: new Date('2026-11-19T02:59:59.999Z')
+            before: new Date('2026-11-19T03:00:00.000Z')
         });
     });
 

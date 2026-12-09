@@ -258,12 +258,13 @@ describe('get_owner_summary — free periods (HOS-2371)', () => {
                 expect.objectContaining({
                     entityType: 'VENUE',
                     from: '2026-11-04',
-                    to: '2026-11-18'
+                    to: '2026-11-18',
+                    now: NOW
                 })
             );
             expect(mocks.ownerReviews.mock.calls[0]?.[0].filters).toEqual({
                 since: new Date('2026-11-04T03:00:00.000Z'),
-                until: new Date('2026-11-19T02:59:59.999Z')
+                before: new Date('2026-11-19T03:00:00.000Z')
             });
         });
 
@@ -284,7 +285,7 @@ describe('get_owner_summary — free periods (HOS-2371)', () => {
             });
             expect(mocks.ownerReviews.mock.calls[0]?.[0].filters).toEqual({
                 since: new Date('2026-10-01T03:00:00.000Z'),
-                until: new Date('2026-11-01T02:59:59.999Z')
+                before: new Date('2026-11-01T03:00:00.000Z')
             });
         });
 

@@ -11,7 +11,7 @@
  *   owner-wide read over Argentina calendar days, summed. One aggregation per
  *   vertical whatever the range;
  * - new reviews in the range: `readOwnerListingReviews`, the owner review
- *   reader of `list_reviews` (§6.5), filtered by `since` and `until`;
+ *   reader of `list_reviews` (§6.5), filtered by `since` and `before` (exclusive);
  * - accommodation inquiries: `ConversationService.getHostMonthlyInquiries` and
  *   `getHostResponseRate`, as `get_listing_stats` reads them;
  * - unanswered inquiries: conversations in `PENDING_OWNER`, the `total` of the
@@ -95,13 +95,15 @@ async function readViews(args: {
     readonly actor: Actor;
     readonly vertical: ListingToolVertical;
     readonly range: ResolvedOwnerSummaryRange['range'];
+    readonly now: Date;
 }): Promise<ServiceResult<number | undefined>> {
-    const { actor, vertical, range } = args;
+    const { actor, vertical, range, now } = args;
     const result = await entityViewService.getStatsForOwnListingsInRange({
         actor,
         entityType: VIEW_ENTITY_TYPE[vertical],
         from: range.from,
-        to: range.to
+        to: range.to,
+        now
     });
     if (result.error) {
         return result.error.code === ServiceErrorCode.FORBIDDEN
@@ -202,12 +204,12 @@ export async function readVerticalMetrics(args: {
         return { metrics: omittedMetrics(vertical, locale) };
     }
     const isAccommodation = vertical === VerticalEnum.ACCOMMODATION;
-    const { range, since, until } = resolved;
+    const { range, since, before, now } = resolved;
     const [views, reviews, inquiries, includeFavorites] = await Promise.all([
-        readViews({ actor, vertical, range }),
+        readViews({ actor, vertical, range, now }),
         readOwnerListingReviews({
             scopes: [{ vertical, listingIds }],
-            filters: { since, until },
+            filters: { since, before },
             page: 1,
             pageSize: 1
         }),

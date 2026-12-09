@@ -137,13 +137,29 @@ describe('resolveOwnerSummaryRange', () => {
         expect(result).toMatchObject({ ok: true, range: { from: '2026-12-08', to: '2026-12-08' } });
     });
 
-    it('hands the reads local-midnight bounds, the end being the last millisecond of the day', () => {
+    it('hands the reads local-midnight bounds, the end being the next midnight, exclusive', () => {
         // Act
-        const { since, until } = resolve({ preset: 'previous_month' }, '2026-12-08');
+        const { since, before } = resolve({ preset: 'previous_month' }, '2026-12-08');
 
         // Assert
         expect(since).toEqual(new Date('2026-11-01T03:00:00.000Z'));
-        expect(until).toEqual(new Date('2026-12-01T02:59:59.999Z'));
+        expect(before).toEqual(new Date('2026-12-01T03:00:00.000Z'));
+    });
+
+    it('puts a review at 23:50 local of the last day in, and one at 00:10 local the next day out (AC-9)', () => {
+        // Arrange: days: 15 ending today 2026-12-08, and previous_month ending 2026-11-30.
+        const inRange = (r: { since: Date; before: Date }, instant: string): boolean =>
+            r.since <= new Date(instant) && new Date(instant) < r.before;
+        const lastDays = resolve({ days: 15 }, '2026-12-08');
+        const lastMonth = resolve({ preset: 'previous_month' }, '2026-12-08');
+
+        // Act / Assert
+        expect(inRange(lastDays, '2026-12-09T02:50:00.000Z')).toBe(true);
+        expect(inRange(lastDays, '2026-12-09T03:10:00.000Z')).toBe(false);
+        expect(inRange(lastMonth, '2026-12-01T02:50:00.000Z')).toBe(true);
+        expect(inRange(lastMonth, '2026-12-01T03:10:00.000Z')).toBe(false);
+        expect(inRange(lastMonth, '2026-11-01T02:50:00.000Z')).toBe(false);
+        expect(inRange(lastMonth, '2026-11-01T03:10:00.000Z')).toBe(true);
     });
 
     it('refuses a range that starts before the retention, naming the oldest day (AC-8)', () => {
