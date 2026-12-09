@@ -20,7 +20,10 @@ const mocks = vi.hoisted(() => ({
     recordFailedAttempt: vi.fn(async () => ({ attemptNumber: 1, locked: false })),
     recordFailedAttemptByKey: vi.fn(async () => ({ attemptNumber: 1, locked: false })),
     resetLockout: vi.fn(async () => undefined),
-    captureMessage: vi.fn()
+    captureMessage: vi.fn(),
+    withSignupNewsletterIp: vi.fn(async ({ dispatch }: { dispatch: () => Promise<Response> }) =>
+        dispatch()
+    )
 }));
 
 vi.mock('../../../src/lib/auth-instance', () => ({
@@ -42,8 +45,7 @@ vi.mock('../../../src/middlewares/rate-limit', async (importOriginal) => ({
     getClientIp: () => '203.0.113.9'
 }));
 vi.mock('../../../src/lib/auth-newsletter', () => ({
-    withSignupNewsletterIp: async ({ dispatch }: { dispatch: () => Promise<Response> }) =>
-        dispatch()
+    withSignupNewsletterIp: mocks.withSignupNewsletterIp
 }));
 
 import { createBetterAuthRouter } from '../../../src/routes/auth/handler';
@@ -134,5 +136,31 @@ describe('createBetterAuthRouter', () => {
         // Assert
         expect(webCalls).toBe(1);
         expect(mocks.captureMessage.mock.calls.length).toBe(webCalls);
+    });
+
+    it('captures the signup newsletter IP on web for sign-up and the catch-all', async () => {
+        // Arrange
+        const router = createBetterAuthRouter({ surface: 'web' });
+
+        // Act
+        await post(router, '/sign-up/email');
+        const afterSignUp = mocks.withSignupNewsletterIp.mock.calls.length;
+        await router.request('/get-session');
+
+        // Assert
+        expect(afterSignUp).toBe(1);
+        expect(mocks.withSignupNewsletterIp).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not capture the signup newsletter IP on a non-web catch-all', async () => {
+        // Arrange
+        const router = createBetterAuthRouter({ surface: 'admin' });
+
+        // Act
+        await router.request('/get-session');
+
+        // Assert
+        expect(mocks.handler).toHaveBeenCalledTimes(1);
+        expect(mocks.withSignupNewsletterIp).not.toHaveBeenCalled();
     });
 });
