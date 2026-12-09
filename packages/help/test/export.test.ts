@@ -169,6 +169,7 @@ describe('help export (HOS-2410 US-10)', () => {
             // never appears; the account's own `mi-cuenta/editar/` page may
             // (HOS-2941: edit-profile and password link to it).
             expect(out).not.toMatch(/\/editar\/[a-z]/);
+            expect(out).not.toMatch(/\/(?:propiedades|comercio)\/[^)\s]*\/editar/);
         });
 
         it('writes an article reference as the target title in «»', () => {

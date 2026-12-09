@@ -54,7 +54,7 @@ const PHRASES: ReadonlyArray<{ readonly phrase: string; readonly first: string |
     { phrase: 'qué hotel me recomendás en Colón', first: null },
     // PR 2 (spec §6.4, D-1): the five high-priority guides, 3+ phrases each.
     { phrase: 'cómo edito mi perfil', first: 'edit-profile' },
-    { phrase: 'cómo cambio mi teléfono', first: 'edit-profile' },
+    { phrase: 'cómo cambio el teléfono de mi cuenta', first: 'edit-profile' },
     { phrase: 'cómo cambio mi nombre', first: 'edit-profile' },
     { phrase: 'cómo cambio mi contraseña', first: 'password' },
     { phrase: 'me olvidé la contraseña', first: 'password' },
@@ -65,6 +65,10 @@ const PHRASES: ReadonlyArray<{ readonly phrase: string; readonly first: string |
     { phrase: 'cómo pruebo gratis', first: 'free-trial' },
     { phrase: 'qué incluye la prueba gratis', first: 'free-trial' },
     { phrase: 'se venció mi prueba', first: 'free-trial' },
+    { phrase: 'cómo empiezo la prueba gratis', first: 'free-trial' },
+    { phrase: 'cómo extiendo la prueba', first: 'free-trial' },
+    { phrase: 'cuánto cuesta la prueba', first: 'free-trial' },
+    { phrase: 'cómo cambio la foto de mi local', first: 'photos' },
     { phrase: 'cómo cargo los horarios de mi local', first: 'opening-hours' },
     { phrase: 'cómo cambio los horarios', first: 'opening-hours' },
     { phrase: 'cómo pongo un turno partido', first: 'opening-hours' },
@@ -82,6 +86,19 @@ const firstId = (question: string): string | null =>
 describe('help search phrase table (HOS-2941)', () => {
     it.each(PHRASES)('"$phrase" answers $first', ({ phrase, first }) => {
         expect(firstId(phrase)).toBe(first);
+    });
+
+    it('keeps account questions from stealing listing questions (review of PR 2)', () => {
+        expect(firstId('cómo cambio el teléfono de mi local')).not.toBe('edit-profile');
+        expect(firstId('cómo borro mis datos')).not.toBe('edit-profile');
+    });
+
+    it('offers listing-basic-info for a generic "nombre de mi ficha" question', () => {
+        const ids = searchOwnerHelp({
+            topics: HELP_ARTICLES,
+            question: 'cómo cambio el nombre de mi ficha'
+        }).map((topic) => topic.id);
+        expect(ids).toContain('listing-basic-info');
     });
 
     it('keeps the five wrong answers of the "mi ficha" magnet away (F-3)', () => {
