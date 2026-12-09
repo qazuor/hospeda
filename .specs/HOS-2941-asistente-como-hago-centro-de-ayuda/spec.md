@@ -600,7 +600,27 @@ el esperado es `create-listing`; la 26, `delete-listing`. El reparto entre
 - Opcional (D-2): `packages/help/src/search.ts`
 - `CLAUDE.md` (sección de complementos de pago único; commit aparte)
 
-## 11. Decisiones abiertas del dueño
+## 11. Decisiones del dueño
+
+### 11.0 Decisiones tomadas (owner, 2026-12-09, también en un comentario de HOS-2941)
+
+- **D-1 → 1 + 2 escalonado.** PR 1: guía `featured-listing` + arreglos de palabras
+  clave (§6.2). PR 2, en esta misma spec: las 5 guías de prioridad Alta de §6.4 (perfil
+  y contraseña, estadísticas, prueba gratis, horarios, nombre y descripción). Sólo el PR 2
+  lleva `Closes HOS-2941`.
+- **D-2 → 1.** Sólo palabras clave; no se toca `search.ts`.
+- **D-3 → 1.** La guía nueva gana en «cómo funciona / cómo destaco»; `addons` gana en
+  «comprar / dar de baja». Se quitan `destacar` y `destacado` sueltos de `addons.md`.
+- **D-4 → 1.** La guía no nombra planes; remite a la página de planes. El asistente
+  puede personalizar con `get_my_plan`. Sobre la regla de fondo, el owner decidió
+  **sólo Premium** en las tres verticales: es otra spec, **HOS-2943**. Medido el
+  2026-12-09: hoy el catálogo (prod y staging) da `featured_listing` a Profesional y
+  Premium; prod no tiene suscripciones activas en esos planes. Esta guía no depende de
+  HOS-2943 porque no nombra planes.
+- **D-5 → 1.** Sólo lo verdadero: aparece antes que las no destacadas y con la insignia
+  «Destacado». Sin promesa de posición entre destacadas.
+
+Las opciones originales se conservan abajo como registro.
 
 ### D-1. Cuántas guías «cómo hago» escribir en esta spec
 
