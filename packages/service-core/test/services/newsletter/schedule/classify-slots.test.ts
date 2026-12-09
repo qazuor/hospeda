@@ -73,6 +73,48 @@ describe('classifySlots', () => {
         expect(slots.every(({ isLate }) => isLate)).toBe(true);
     });
 
+    it('records the whole paused gap without consuming a skip or running late', () => {
+        const now = new Date(+slot + 50 * 3_600_000);
+
+        const slots = classifySlots({
+            schedule: { ...schedule, state: 'paused', pausedAt: slot, skipNextRun: true },
+            version: { catchUpWindowHours: 3 },
+            now,
+            lastRunSlotAt: null
+        });
+
+        expect(slots.map(({ status, isLate }) => [status, isLate])).toEqual(
+            Array.from({ length: 3 }, () => ['skipped_paused', false])
+        );
+    });
+
+    it.each([
+        { hours: 2, status: 'work' },
+        { hours: 4, status: 'missed' }
+    ])('classifies a pre-pause slot as $status at +$hours hours', ({ hours, status }) => {
+        const slots = classifySlots({
+            schedule: { ...schedule, state: 'paused', pausedAt: new Date(+slot + 60_000) },
+            version: { catchUpWindowHours: 3 },
+            now: new Date(+slot + hours * 3_600_000),
+            lastRunSlotAt: null
+        });
+
+        expect(slots).toMatchObject([{ slotAt: slot, status, isLate: true }]);
+    });
+
+    it('uses skip-next on the first unclaimed slot, even if several are due', () => {
+        const now = new Date(+slot + 48 * 3_600_000);
+
+        const slots = classifySlots({
+            schedule: { ...schedule, skipNextRun: true },
+            version: { catchUpWindowHours: 3 },
+            now,
+            lastRunSlotAt: null
+        });
+
+        expect(slots.map(({ status }) => status)).toEqual(['skipped_manual', 'missed', 'work']);
+    });
+
     it.each([
         { state: 'paused', skipNextRun: true, untilOffset: 1, reason: 'paused' },
         { state: 'active', skipNextRun: true, untilOffset: 1, reason: 'skip_next_run' },
@@ -86,6 +128,7 @@ describe('classifySlots', () => {
             schedule: {
                 ...schedule,
                 state,
+                pausedAt: state === 'paused' ? slot : null,
                 skipNextRun,
                 skipUntil: new Date(slot.getTime() + untilOffset)
             },

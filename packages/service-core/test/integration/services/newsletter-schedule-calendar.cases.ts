@@ -12,7 +12,13 @@ export function registerCalendarCases({ creatorId }: { readonly creatorId: strin
         const { state, delayHours, skipNextRun, status } = scenario;
         const { schedule } = await scheduleFixture({
             creatorId,
-            patch: { state, skipNextRun, maxEditions: 2, editionsSent: 1 }
+            patch: {
+                state,
+                pausedAt: state === 'paused' ? slotAt : null,
+                skipNextRun,
+                maxEditions: 2,
+                editionsSent: 1
+            }
         });
         const now = new Date(+slotAt + delayHours * 3_600_000);
         const before = await saved({ scheduleId: schedule.id });
@@ -21,15 +27,45 @@ export function registerCalendarCases({ creatorId }: { readonly creatorId: strin
         expect(await saved({ scheduleId: schedule.id })).toEqual(before);
         await executeTick(tick({ now }).input);
 
-        expect(projection).toMatchObject([
-            { slotAt, skipped: true, afterEnd: false },
-            { localDate: '2026-12-02', skipped: skipNextRun, afterEnd: false },
-            { localDate: '2026-12-03', skipped: false, afterEnd: !skipNextRun },
-            { localDate: '2026-12-04', skipped: false, afterEnd: true }
-        ]);
+        expect(projection).toMatchObject(
+            state === 'paused'
+                ? [
+                      { localDate: '2026-12-01', skipped: true, afterEnd: false },
+                      { localDate: '2026-12-02', skipped: true, afterEnd: false },
+                      { localDate: '2026-12-03', skipped: true, afterEnd: false },
+                      { localDate: '2026-12-04', skipped: true, afterEnd: false }
+                  ]
+                : [
+                      { slotAt, skipped: true, afterEnd: false },
+                      { localDate: '2026-12-02', skipped: skipNextRun, afterEnd: false },
+                      { localDate: '2026-12-03', skipped: false, afterEnd: !skipNextRun },
+                      { localDate: '2026-12-04', skipped: false, afterEnd: true }
+                  ]
+        );
         expect(await saved({ scheduleId: schedule.id })).toMatchObject({
             schedule: { editionsSent: 1, skipNextRun },
             runs: [{ slotAt, status }]
         });
+    });
+
+    it('projects every future paused slot as skipped without charging the last edition', async () => {
+        const now = new Date(+slotAt - 3_600_000);
+        const { schedule } = await scheduleFixture({
+            creatorId,
+            patch: { state: 'paused', pausedAt: now, maxEditions: 2, editionsSent: 1 }
+        });
+        const target = { scheduleId: schedule.id };
+        const before = await saved(target);
+
+        const projection = await getCalendar({ ...target, now, count: 3 });
+
+        expect(projection).toMatchObject(
+            ['2026-12-01', '2026-12-02', '2026-12-03'].map((localDate) => ({
+                localDate,
+                skipped: true,
+                afterEnd: false
+            }))
+        );
+        expect(await saved(target)).toEqual(before);
     });
 }

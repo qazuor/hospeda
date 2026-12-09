@@ -10,7 +10,7 @@ export type ClassifiedSlot = { readonly slotAt: Date; readonly isLate: boolean }
     | { readonly status: 'skipped_manual'; readonly reason: 'skip_next_run' | 'skip_until' }
 );
 
-/** Find unprocessed due slots; only the newest can consume the one-shot skip. */
+/** Find unprocessed due slots, starting at the persisted cursor. */
 export function dueSlots({
     schedule,
     now,
@@ -30,30 +30,45 @@ export function dueSlots({
     });
 }
 
+/** A slot belongs to a pause starting at the exact instant it took effect. */
+export function isPausedSlot({
+    schedule,
+    slotAt
+}: {
+    readonly schedule: Pick<SelectNewsletterSchedule, 'state' | 'pausedAt'>;
+    readonly slotAt: Date;
+}): boolean {
+    return schedule.state === 'paused' && schedule.pausedAt !== null && slotAt >= schedule.pausedAt;
+}
+
 /** Classify due slots in priority order. The stored cursor is the floor after activation or edits. */
 export function classifySlots({
     schedule,
     version,
     now,
-    lastRunSlotAt
+    lastRunSlotAt,
+    recordedSlotTimes
 }: {
     readonly schedule: SelectNewsletterSchedule;
     readonly version: Pick<SelectNewsletterScheduleVersion, 'catchUpWindowHours'>;
     readonly now: Date;
     readonly lastRunSlotAt: Date | null;
+    readonly recordedSlotTimes?: ReadonlySet<number>;
 }): ClassifiedSlot[] {
-    const slots = dueSlots({ schedule, now, lastRunSlotAt });
+    const slots = dueSlots({ schedule, now, lastRunSlotAt }).filter(
+        (slotAt) => !recordedSlotTimes?.has(slotAt.getTime())
+    );
     return slots.map((slotAt, index) => {
         const age = now.getTime() - slotAt.getTime();
         const slot = { slotAt, isLate: age > 0 };
         const missed = { ...slot, status: 'missed', reason: 'outside_catch_up' } as const;
-        if (index < slots.length - 1) return missed;
-        if (schedule.state === 'paused')
-            return { ...slot, status: 'skipped_paused', reason: 'paused' };
-        if (schedule.skipNextRun)
+        if (isPausedSlot({ schedule, slotAt }))
+            return { slotAt, isLate: false, status: 'skipped_paused', reason: 'paused' };
+        if (schedule.skipNextRun && index === 0)
             return { ...slot, status: 'skipped_manual', reason: 'skip_next_run' };
         if (schedule.skipUntil && slotAt < schedule.skipUntil)
             return { ...slot, status: 'skipped_manual', reason: 'skip_until' };
+        if (index < slots.length - 1) return missed;
         if (age > version.catchUpWindowHours * 3_600_000) return missed;
         return { ...slot, status: 'work' };
     });

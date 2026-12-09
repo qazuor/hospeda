@@ -3,7 +3,7 @@ import type { NewsletterScheduleCalendarItem } from '@repo/schemas';
 import { NewsletterScheduleCalendarQuerySchema } from '@repo/schemas';
 import { getLocalDateString } from '@repo/utils';
 import type { ClassifiedSlot } from './classify-slots.js';
-import { classifySlots } from './classify-slots.js';
+import { classifySlots, isPausedSlot } from './classify-slots.js';
 import {
     readCurrentVersion,
     readRecurrence,
@@ -25,15 +25,19 @@ export async function getCalendar({
     const schedule = await readSchedule({ scheduleId });
     const recurrence = readRecurrence({ schedule });
     let due: ClassifiedSlot | undefined;
+    let usedSkip = false;
     if (schedule.nextSlotAt && schedule.nextSlotAt <= now) {
         const latest = await new NewsletterScheduleTickModel().findLatestRun({ scheduleId });
         const version = await readCurrentVersion({ schedule });
         const lastRunSlotAt = latest?.slotAt ?? null;
-        due = classifySlots({ schedule, version, now, lastRunSlotAt }).at(-1);
+        const classified = classifySlots({ schedule, version, now, lastRunSlotAt });
+        due = classified.at(-1);
+        usedSkip = classified.some(
+            (slot) => slot.status === 'skipped_manual' && slot.reason === 'skip_next_run'
+        );
     }
     const future = computeSlots({ recurrence, from: now, ...query });
     const slots = due ? [due.slotAt, ...future.slice(0, query.count - 1)] : future;
-    const usedSkip = due?.status === 'skipped_manual' && due.reason === 'skip_next_run';
     const futureSkip = schedule.skipNextRun && !usedSkip;
     let remaining =
         schedule.maxEditions === null ? Infinity : schedule.maxEditions - schedule.editionsSent;
@@ -41,7 +45,8 @@ export async function getCalendar({
         const skipped =
             due && index === 0
                 ? due.status !== 'work'
-                : (futureSkip && index === (due ? 1 : 0)) ||
+                : (schedule.activatedAt !== null && isPausedSlot({ schedule, slotAt })) ||
+                  (futureSkip && index === (due ? 1 : 0)) ||
                   (schedule.skipUntil !== null && slotAt < schedule.skipUntil);
         const afterEnd =
             schedule.state === 'ended' ||

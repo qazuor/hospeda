@@ -18,6 +18,7 @@ import { claimRun } from '../../../src/services/newsletter/schedule/schedule-run
 import { executeTick } from '../../../src/services/newsletter/schedule/schedule-tick.service.js';
 import { simulateRun } from '../../../src/services/newsletter/schedule/simulate-run.js';
 import { closeServiceTestPool, getServiceTestDb, seedAccommodation } from './helpers.js';
+import { registerAdminScheduleCases } from './newsletter-schedule-admin.cases.js';
 import { registerCalendarCases } from './newsletter-schedule-calendar.cases.js';
 import { registerRecoveryHandoffCases } from './newsletter-schedule-recovery.cases.js';
 import {
@@ -62,6 +63,7 @@ describe('recurring newsletter tick and simulation (real PostgreSQL)', () => {
 
     registerRecoveryHandoffCases({ creatorId, getItemIds: () => ids });
     registerCalendarCases({ creatorId });
+    registerAdminScheduleCases({ creatorId });
 
     it('renders the identical localized edition, including hidden blocks and repeats, without writes', async () => {
         const fixture = await scheduleFixture({
@@ -148,40 +150,6 @@ describe('recurring newsletter tick and simulation (real PostgreSQL)', () => {
             { entityId: ids[1], isRepeat: false },
             { entityId: ids[0], isRepeat: true }
         ]);
-    });
-
-    it('reports 3 en and 2 pt excluded, and dispatches only the 10 es subscribers', async () => {
-        const { schedule } = await scheduleFixture({ creatorId });
-        const subscribers = await audience({ es: 10, en: 3, pt: 2 });
-        const { input } = tick();
-
-        const preview = await simulateRun({
-            scheduleId: schedule.id,
-            now: slotAt,
-            port: input.deps.port,
-            renderNewsletterEmailFn,
-            renderTiptapEmailFn
-        });
-        await executeTick(input);
-
-        expect(preview.excludedByMissingLocale).toEqual({ total: 5, byLocale: { en: 3, pt: 2 } });
-        const { campaigns } = await saved({ scheduleId: schedule.id });
-        expect(campaigns).toMatchObject([{ localeFilter: 'es', totalRecipients: 10 }]);
-        const deliveries = await getServiceTestDb()
-            .select()
-            .from(newsletterCampaignDeliveries)
-            .where(
-                inArray(
-                    newsletterCampaignDeliveries.campaignId,
-                    campaigns.map(({ id }) => id)
-                )
-            );
-        expect(deliveries.map(({ subscriberId }) => subscriberId).sort()).toEqual(
-            subscribers
-                .filter(({ locale }) => locale === 'es')
-                .map(({ id }) => id)
-                .sort()
-        );
     });
 
     it('projects remaining editions, respecting a skipped slot and inclusive endsAt', async () => {

@@ -8,15 +8,24 @@
  * @module routes/newsletter/admin/_singletons
  */
 
+import { renderNewsletterEmail, renderTiptapEmailContent } from '@repo/notifications';
 import { ServiceErrorCode } from '@repo/schemas';
-import { DrizzleDynamicSource, NewsletterCampaignService, ServiceError } from '@repo/service-core';
+import {
+    DrizzleDynamicSource,
+    NewsletterCampaignService,
+    NewsletterScheduleAdminService,
+    ServiceError
+} from '@repo/service-core';
 import type { INewsletterDeliveryService } from '@repo/service-core/services/newsletter/newsletter-campaign.service';
 import { getNewsletterDeliveryService } from '../../../services/newsletter/delivery-factory';
 import { env } from '../../../utils/env';
 import { apiLogger } from '../../../utils/logger';
-import { getDefaultNewsletterService } from '../protected/_singletons';
+import { getDefaultNewsletterService, getDefaultUserService } from '../protected/_singletons';
 
 let cachedCampaignService: NewsletterCampaignService | null = null;
+let cachedScheduleService: NewsletterScheduleAdminService | null = null;
+let sharedDelivery: INewsletterDeliveryService | undefined;
+let sharedPort: DrizzleDynamicSource | undefined;
 
 /**
  * Stub delivery service used as the fallback when delivery prerequisites are missing.
@@ -101,8 +110,21 @@ export function getDeliveryUnavailableMessage(input: {
 export async function getDefaultCampaignService(): Promise<NewsletterCampaignService> {
     if (cachedCampaignService) return cachedCampaignService;
 
-    const subscriberService = getDefaultNewsletterService();
+    cachedCampaignService = new NewsletterCampaignService(
+        { logger: apiLogger },
+        {
+            batchSize: env.HOSPEDA_NEWSLETTER_BATCH_SIZE,
+            softCapDays: env.HOSPEDA_NEWSLETTER_SOFTCAP_DAYS,
+            subscriberService: getDefaultNewsletterService(),
+            deliveryService: getSharedDelivery(),
+            dynamicSourcePort: getSharedPort()
+        }
+    );
+    return cachedCampaignService;
+}
 
+function getSharedDelivery(): INewsletterDeliveryService {
+    if (sharedDelivery) return sharedDelivery;
     let deliveryService: INewsletterDeliveryService = stubDeliveryService;
     try {
         // The factory now manages its own dedicated BullMQ Redis connection
@@ -124,19 +146,47 @@ export async function getDefaultCampaignService(): Promise<NewsletterCampaignSer
         );
     }
 
-    cachedCampaignService = new NewsletterCampaignService(
+    sharedDelivery = deliveryService;
+    return deliveryService;
+}
+
+function getSharedPort(): DrizzleDynamicSource {
+    sharedPort ??= new DrizzleDynamicSource({ siteUrl: env.HOSPEDA_SITE_URL });
+    return sharedPort;
+}
+
+/** Process-wide schedule service sharing campaign resolution and delivery dependencies. */
+export function getDefaultScheduleService(): NewsletterScheduleAdminService {
+    cachedScheduleService ??= new NewsletterScheduleAdminService(
         { logger: apiLogger },
         {
-            batchSize: env.HOSPEDA_NEWSLETTER_BATCH_SIZE,
             softCapDays: env.HOSPEDA_NEWSLETTER_SOFTCAP_DAYS,
-            deliveryService,
-            dynamicSourcePort: new DrizzleDynamicSource({
-                siteUrl: env.HOSPEDA_SITE_URL
-            }),
-            subscriberService
+            port: getSharedPort(),
+            deliveryService: {
+                sendTestEmailFromContent: (input) =>
+                    getSharedDelivery().sendTestEmailFromContent(input)
+            },
+            subscriberService: {
+                getEligibleForCampaign: (input) =>
+                    getDefaultNewsletterService().getEligibleForCampaign(input)
+            },
+            renderNewsletterEmailFn: renderNewsletterEmail,
+            renderTiptapEmailFn: ({ content }) =>
+                renderTiptapEmailContent({ content: content as never }),
+            getActorEmail: async ({ actor }) => {
+                const result = await getDefaultUserService().getById(actor, actor.id);
+                if (result.error) throw new ServiceError(result.error.code, result.error.message);
+                const email = result.data?.email;
+                if (!email)
+                    throw new ServiceError(
+                        ServiceErrorCode.VALIDATION_ERROR,
+                        'No test recipient address available'
+                    );
+                return email;
+            }
         }
     );
-    return cachedCampaignService;
+    return cachedScheduleService;
 }
 
 /**
@@ -147,4 +197,7 @@ export async function getDefaultCampaignService(): Promise<NewsletterCampaignSer
  */
 export function _resetCampaignRouteSingletons(): void {
     cachedCampaignService = null;
+    cachedScheduleService = null;
+    sharedDelivery = undefined;
+    sharedPort = undefined;
 }

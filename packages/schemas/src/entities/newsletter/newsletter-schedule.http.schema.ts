@@ -1,12 +1,35 @@
 import { z } from 'zod';
+import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
+import { NewsletterScheduleRunStatusEnum } from '../../enums/newsletter-schedule-run-status.enum.js';
 import {
     CreateNewsletterScheduleSchema,
     CreateNewsletterScheduleVersionSchema
 } from './newsletter-schedule.crud.schema.js';
-import { NewsletterScheduleLimitsSchema, RecurrenceSchema } from './newsletter-schedule.schema.js';
+import {
+    NewsletterScheduleBodySchema,
+    NewsletterScheduleLimitsSchema,
+    NewsletterScheduleLocaleSchema,
+    NewsletterScheduleSchema,
+    NewsletterScheduleVersionSchema,
+    RecurrenceSchema
+} from './newsletter-schedule.schema.js';
+import {
+    NewsletterScheduleRunItemSchema,
+    NewsletterScheduleRunSchema
+} from './newsletter-schedule-run.schema.js';
 
 /** Schedule path parameters. */
 export const NewsletterScheduleParamsSchema = z.object({ scheduleId: z.uuid() });
+
+/** Parent and immutable version identifiers for version detail. */
+export const NewsletterScheduleVersionParamsSchema = NewsletterScheduleParamsSchema.extend({
+    versionId: z.uuid()
+});
+
+/** Parent and run identifiers for run detail. */
+export const NewsletterScheduleRunParamsSchema = NewsletterScheduleParamsSchema.extend({
+    runId: z.uuid()
+});
 
 /** Request body to create a template and its first version. */
 export const CreateNewsletterScheduleRequestSchema = CreateNewsletterScheduleSchema;
@@ -30,4 +53,63 @@ export const NewsletterScheduleVersionInputSchema = NewsletterScheduleParamsSche
 /** Internal operation envelope for replacing recurrence. */
 export const NewsletterScheduleRecurrenceInputSchema = NewsletterScheduleParamsSchema.extend({
     data: UpdateNewsletterScheduleRecurrenceRequestSchema
+});
+
+/** Update only the display name of a schedule. */
+export const RenameNewsletterScheduleRequestSchema = NewsletterScheduleSchema.pick({
+    name: true
+}).strict();
+
+/** Pause request, reserved for optional review controls in a later release. */
+export const PauseNewsletterScheduleRequestSchema = z.object({}).strict();
+
+/** Set or clear the exclusive skip boundary. */
+export const SkipUntilNewsletterScheduleRequestSchema = z.strictObject({
+    until: z.iso.datetime({ offset: true }).nullable()
+});
+
+/** Schedule pagination for immutable history. */
+export const NewsletterScheduleHistoryQuerySchema = AdminSearchBaseSchema.pick({
+    page: true,
+    pageSize: true
+});
+
+/** Run history pagination and optional status filter. */
+export const NewsletterScheduleRunsQuerySchema = NewsletterScheduleHistoryQuerySchema.extend({
+    status: z.enum(NewsletterScheduleRunStatusEnum).optional()
+});
+
+/** A version and its localized content. */
+export const NewsletterScheduleVersionDetailSchema = z.object({
+    version: NewsletterScheduleVersionSchema,
+    bodies: z.array(NewsletterScheduleBodySchema)
+});
+
+/** A template with its current content. */
+export const NewsletterScheduleDetailSchema = NewsletterScheduleVersionDetailSchema.extend({
+    schedule: NewsletterScheduleSchema
+});
+
+/** A recorded occurrence and its delivered content references. */
+export const NewsletterScheduleRunDetailSchema = z.object({
+    run: NewsletterScheduleRunSchema,
+    itemsByBlock: z.record(z.string(), z.array(NewsletterScheduleRunItemSchema)),
+    campaignIdsByLocale: z.partialRecord(NewsletterScheduleLocaleSchema, z.uuid())
+});
+
+/** Request one simulated locale email without writing a campaign. */
+export const NewsletterScheduleTestSendRequestSchema = z.strictObject({
+    locale: NewsletterScheduleLocaleSchema,
+    toEmail: z.email().optional()
+});
+
+/** Test-send delivery acknowledgement. */
+export const NewsletterScheduleTestSendResponseSchema = z.object({
+    sent: z.literal(true),
+    sentTo: z.email()
+});
+
+/** Settings needed by the schedule form. */
+export const NewsletterScheduleConfigSchema = z.object({
+    softCapDays: z.number().int().nonnegative()
 });

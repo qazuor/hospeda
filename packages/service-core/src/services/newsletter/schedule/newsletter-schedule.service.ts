@@ -8,12 +8,17 @@ import {
     NewsletterScheduleRecurrenceInputSchema,
     NewsletterScheduleSendModeEnum,
     NewsletterScheduleVersionInputSchema,
+    RenameNewsletterScheduleRequestSchema,
     ServiceErrorCode
 } from '@repo/schemas';
 import type { z } from 'zod';
-import { BaseService } from '../../../base/base.service.js';
-import type { Actor, ServiceConfig, ServiceContext } from '../../../types/index.js';
+import type { Actor, ServiceContext } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
+import {
+    applyScheduleControl,
+    backfillPausedSlots,
+    NewsletterScheduleControls
+} from './newsletter-schedule.controls.js';
 import {
     checkCanManageSchedule,
     checkCanViewSchedule,
@@ -69,12 +74,35 @@ function scheduleTiming({
 }
 
 /** Manages recurring newsletter templates and their immutable content versions. */
-export class NewsletterScheduleService extends BaseService {
-    private readonly now: () => Date;
-
-    constructor(config: ServiceConfig = {}, options: { readonly now?: () => Date } = {}) {
-        super(config, 'newsletterSchedule');
-        this.now = options.now ?? (() => new Date());
+export class NewsletterScheduleService extends NewsletterScheduleControls {
+    /** Change the display name without creating a content version. */
+    async rename(
+        actor: Actor,
+        input: z.input<typeof NewsletterScheduleParamsSchema> &
+            z.input<typeof RenameNewsletterScheduleRequestSchema>,
+        ctx?: ServiceContext
+    ) {
+        return this.runWithLoggingAndValidation({
+            methodName: 'rename',
+            input: { ...input, actor },
+            schema: NewsletterScheduleParamsSchema.extend(
+                RenameNewsletterScheduleRequestSchema.shape
+            ),
+            authorize: checkCanWriteSchedule,
+            ctx,
+            execute: ({ scheduleId, name }, _actor, ctx) =>
+                writeSchedule({
+                    ctx,
+                    write: async (tx) => {
+                        const schedule = await readSchedule({ scheduleId, tx, lock: true });
+                        return applyScheduleControl({
+                            schedule,
+                            tx,
+                            patch: { name, updatedAt: this.now() }
+                        });
+                    }
+                })
+        });
     }
 
     /** Create a paused template and its first immutable version atomically. */
@@ -236,6 +264,8 @@ export class NewsletterScheduleService extends BaseService {
                             data.maxEditions === undefined
                                 ? schedule.maxEditions
                                 : data.maxEditions;
+                        if (schedule.state === 'paused' && schedule.pausedAt)
+                            await backfillPausedSlots({ schedule, version, now, tx });
                         const timing =
                             schedule.state === 'active'
                                 ? scheduleTiming({
@@ -246,7 +276,15 @@ export class NewsletterScheduleService extends BaseService {
                                           maxEditions !== null &&
                                           schedule.editionsSent >= maxEditions
                                   })
-                                : { nextSlotAt: null, nextActionAt: null };
+                                : schedule.activatedAt
+                                  ? (() => {
+                                        const next = nextSlotAt({
+                                            recurrence: data.recurrence,
+                                            after: now
+                                        });
+                                        return { nextSlotAt: next, nextActionAt: next };
+                                    })()
+                                  : { nextSlotAt: null, nextActionAt: null };
                         return updateSchedule({
                             scheduleId,
                             tx,
@@ -312,8 +350,10 @@ export class NewsletterScheduleService extends BaseService {
                         ) {
                             throw scheduleError({ reason: 'SCHEDULE_NOT_PAUSED' });
                         }
-                        requireAuto(await readCurrentVersion({ schedule, tx }));
+                        const version = await readCurrentVersion({ schedule, tx });
+                        requireAuto(version);
                         const now = this.now();
+                        if (resume) await backfillPausedSlots({ schedule, version, now, tx });
                         const timing = scheduleTiming({
                             recurrence: readRecurrence({ schedule }),
                             now,
@@ -322,8 +362,8 @@ export class NewsletterScheduleService extends BaseService {
                                 schedule.maxEditions !== null &&
                                 schedule.editionsSent >= schedule.maxEditions
                         });
-                        return updateSchedule({
-                            scheduleId,
+                        return applyScheduleControl({
+                            schedule,
                             tx,
                             patch: {
                                 state: 'active',

@@ -69,6 +69,7 @@ function selectRows(...rows: unknown[][]) {
                 where: () =>
                     Object.assign(Promise.resolve(batch), {
                         for: () => Promise.resolve(batch),
+                        limit: () => Promise.resolve(batch),
                         orderBy: () => Promise.resolve(batch)
                     })
             })
@@ -81,6 +82,45 @@ beforeEach(() => {
 });
 
 describe('NewsletterScheduleService', () => {
+    it.each([
+        'pause',
+        'skipNext',
+        'skipUntil',
+        'end',
+        'resume'
+    ] as const)('rejects %s on an ended schedule without modifying it', async (operation) => {
+        selectRows([{ ...schedule, state: 'ended' }]);
+
+        const result = await service[operation](actor, { scheduleId: id, until: null });
+
+        expect(result.error).toMatchObject({ code: 'ALREADY_EXISTS', reason: 'SCHEDULE_ENDED' });
+        expect(update.mock.calls).toEqual([]);
+    });
+
+    it('rejects pausing a paused schedule and a non-future skip boundary', async () => {
+        selectRows([schedule], [{ ...schedule, state: 'active' }]);
+
+        const pause = await service.pause(actor, { scheduleId: id });
+        const until = await service.skipUntil(actor, { scheduleId: id, until: now.toISOString() });
+
+        expect(pause.error?.reason).toBe('SCHEDULE_NOT_ACTIVE');
+        expect(until.error?.code).toBe('VALIDATION_ERROR');
+        expect(update.mock.calls).toEqual([]);
+    });
+
+    it('renames a live template without writing any version rows', async () => {
+        selectRows([schedule]);
+        const patch = vi.fn(() => ({
+            where: () => ({ returning: async () => [{ ...schedule, name: 'Renamed' }] })
+        }));
+        update.mockReturnValue({ set: patch });
+
+        const result = await service.rename(actor, { scheduleId: id, name: ' Renamed ' });
+
+        expect(result.data?.name).toBe('Renamed');
+        expect(patch.mock.calls).toEqual([[{ name: 'Renamed', updatedAt: now }]]);
+        expect(insert.mock.calls).toEqual([]);
+    });
     it.each([
         'create',
         'append'
@@ -309,7 +349,7 @@ describe('NewsletterScheduleService', () => {
 
     it('resumes at a future slot without resetting the original activation date', async () => {
         const activatedAt = new Date('2026-12-01T13:00:00Z');
-        selectRows([{ ...schedule, activatedAt }], [{ sendMode: 'auto' }]);
+        selectRows([{ ...schedule, activatedAt }], [{ sendMode: 'auto' }], []);
         const patch = vi.fn(() => ({ where: () => ({ returning: async () => [schedule] }) }));
         update.mockReturnValue({ set: patch });
 

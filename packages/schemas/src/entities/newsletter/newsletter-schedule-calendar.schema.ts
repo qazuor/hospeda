@@ -17,3 +17,8 @@ export const NewsletterScheduleCalendarItemSchema = z.object({
 
 /** Validated upcoming calendar slot. */
 export type NewsletterScheduleCalendarItem = z.infer<typeof NewsletterScheduleCalendarItemSchema>;
+
+/** Calendar projections returned in chronological order. */
+export const NewsletterScheduleCalendarResponseSchema = z.array(
+    NewsletterScheduleCalendarItemSchema
+);

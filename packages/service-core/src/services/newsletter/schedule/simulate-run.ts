@@ -17,6 +17,63 @@ import {
 import { resolveRun } from './schedule-run.engine.js';
 import type { ResolveRunInput } from './schedule-run.types.js';
 
+/** Resolve the same read-only edition plan for simulation and test delivery. */
+export async function planSimulation({
+    scheduleId,
+    now,
+    slotAt = now,
+    port
+}: {
+    readonly scheduleId: string;
+    readonly now: Date;
+    readonly slotAt?: Date;
+    readonly port: ResolveRunInput['port'];
+}) {
+    const schedule = await readSchedule({ scheduleId });
+    const version = await readCurrentVersion({ schedule });
+    const [bodies, history] = await Promise.all([
+        readScheduleBodies({ versionId: version.id }),
+        loadBlockHistory({
+            scheduleId,
+            maxEditions: Math.max(
+                0,
+                ...version.blocks.map(({ excludeRecentEditions }) => excludeRecentEditions)
+            ),
+            beforeSlotAt: slotAt
+        })
+    ]);
+    const plan = await resolveRun({ schedule, version, bodies, slotAt, now, history, port });
+    return { schedule, version, bodies, plan };
+}
+
+/** Build the frozen dynamic-content shape used by both preview renderers. */
+export function simulationSnapshot({
+    campaign
+}: {
+    readonly campaign: Awaited<ReturnType<typeof planSimulation>>['plan']['campaigns'][number];
+}) {
+    const { bodyJson, itemsByBlock } = campaign;
+    const byKey = new Map(itemsByBlock.map((block) => [block.blockKey, block]));
+    const blocks = bodyJson.content.flatMap((node) => {
+        const block =
+            node.type === 'dynamicBlock' ? byKey.get(String(node.attrs?.blockKey)) : undefined;
+        return block
+            ? [
+                  {
+                      blockKey: block.blockKey,
+                      hidden: block.hidden,
+                      itemIds: [...block.itemIds],
+                      cards: Object.fromEntries(block.cards)
+                  }
+              ]
+            : [];
+    });
+    return {
+        blocks,
+        resolvedBodyJson: blocks.length ? { version: 1, doc: bodyJson, blocks } : null
+    };
+}
+
 /** Resolve and render an edition against current data without claiming or changing anything. */
 export async function simulateRun({
     scheduleId,
@@ -37,29 +94,22 @@ export async function simulateRun({
     readonly softCapDays?: number;
     readonly subscriberService?: Pick<NewsletterSubscriberService, 'getEligibleForCampaign'>;
 }): Promise<NewsletterScheduleSimulationResponse> {
-    const schedule = await readSchedule({ scheduleId });
-    const version = await readCurrentVersion({ schedule });
+    const { schedule, version, bodies, plan } = await planSimulation({
+        scheduleId,
+        now,
+        slotAt,
+        port
+    });
     const contentType = NewsletterScheduleVersionSchema.shape.contentType.parse(
         version.contentType
     );
-    const [bodies, history] = await Promise.all([
-        readScheduleBodies({ versionId: version.id }),
-        loadBlockHistory({
-            scheduleId,
-            maxEditions: Math.max(
-                0,
-                ...version.blocks.map(({ excludeRecentEditions }) => excludeRecentEditions)
-            ),
-            beforeSlotAt: slotAt
-        })
-    ]);
-    const plan = await resolveRun({ schedule, version, bodies, slotAt, now, history, port });
     const byLocale: NewsletterScheduleSimulationResponse['excludedByMissingLocale']['byLocale'] =
         {};
     let hasAudience = false;
     for (const locale of NewsletterScheduleLocaleSchema.options) {
-        const enabled = version.enabledLocales.includes(locale);
-        if (enabled && !plan.campaigns.some((campaign) => campaign.locale === locale)) continue;
+        const hasBody =
+            version.enabledLocales.includes(locale) &&
+            bodies.some((body) => body.locale === locale);
         const audience = await subscriberService.getEligibleForCampaign({
             localeFilter: locale,
             contentType,
@@ -78,31 +128,18 @@ export async function simulateRun({
             );
         }
         const eligible = audience.data.eligibleIds.length;
-        if (enabled) hasAudience ||= eligible > 0;
-        else byLocale[locale] = eligible;
+        if (!hasBody) byLocale[locale] = eligible;
+        if (plan.campaigns.some((campaign) => campaign.locale === locale)) {
+            hasAudience ||= eligible > 0;
+        }
     }
     const perLocale = await Promise.all(
-        plan.campaigns.map(async ({ locale, subject, bodyJson, itemsByBlock }) => {
-            const byKey = new Map(itemsByBlock.map((block) => [block.blockKey, block]));
-            const blocks = bodyJson.content.flatMap((node) => {
-                const block =
-                    node.type === 'dynamicBlock'
-                        ? byKey.get(String(node.attrs?.blockKey))
-                        : undefined;
-                return block
-                    ? [
-                          {
-                              blockKey: block.blockKey,
-                              hidden: block.hidden,
-                              itemIds: [...block.itemIds],
-                              cards: Object.fromEntries(block.cards)
-                          }
-                      ]
-                    : [];
-            });
+        plan.campaigns.map(async (campaign) => {
+            const { locale, subject, bodyJson } = campaign;
+            const { blocks, resolvedBodyJson } = simulationSnapshot({ campaign });
             const { bodyHtml } = await renderCampaignContent({
                 bodyJson,
-                resolvedBodyJson: blocks.length ? { version: 1, doc: bodyJson, blocks } : null,
+                resolvedBodyJson,
                 locale,
                 renderNewsletterEmailFn,
                 renderTiptapEmailFn
