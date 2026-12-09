@@ -16,10 +16,9 @@ keywords:
   - "addon"
   - "add-on"
   - "destaque"
-  - "destacar"
-  - "destacado"
   - "promocionar"
   - "comprar complemento"
+  - "comprar destaque"
 destinations:
   - kind: addons
     label: "Complementos"
@@ -29,6 +28,7 @@ related:
   - change-plan
   - delete-listing
   - pause-resume
+  - featured-listing
 covers:
   - "entitlement:featured_listing"
   - "page:mi-cuenta/suscripcion"
