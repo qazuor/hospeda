@@ -2421,8 +2421,8 @@
                 "displayName": "Nome",
                 "noName": "Sem nome",
                 "lifecycleState": "Estado da conta",
-                "deleted": "Eliminada",
-                "deletedBadge": "Conta eliminada"
+                "deleted": "Excluída",
+                "deletedBadge": "Conta excluída"
             },
             "requester": {
                 "title": "Quem pediu o vínculo",
