@@ -320,7 +320,7 @@ destination/update-invalid-payload.test.ts D DB-free; 2 permissive status assert
 destination/update-max-lengths.test.ts D DB-free; 2 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: destination-public-update-not-mounted, destination-admin-update-guest, destination-admin-update-without-perm.
 destination/update-wrong-content-type.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: wrong content-type is answered 400 before auth/permission (violation V1, not encoded).
 destination/update.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: destination-public-update-not-mounted, destination-admin-update-guest, destination-admin-update-without-perm.
-destination/validation-errors.test.ts T Six exact 400s; 3 are real (get, stats, summary), 3 target unmounted routes (really 404). Table rows: destination-public-get-invalid-uuid, destination-public-list-invalid-sort-order.
+destination/validation-errors.test.ts T Six exact 400s; 3 are real (get, stats, summary), 3 target unmounted routes (really 404). Table rows: destination-public-get-invalid-uuid, destination-public-stats-invalid-uuid, destination-public-summary-invalid-uuid, destination-public-delete-not-mounted, destination-public-restore-not-mounted, destination-public-hard-delete-not-mounted.
 event-location/get-by-id.test.ts D DB-free; 2 permissive status assert(s), 1 `if 2xx` guard(s), 0 exact.
 event-location/get-by-slug.test.ts D DB-free; 3 permissive status assert(s), 1 `if 2xx` guard(s), 0 exact.
 event-organizer/get-by-id.test.ts D DB-free; 2 permissive status assert(s), 1 `if 2xx` guard(s), 0 exact.
@@ -366,7 +366,7 @@ event/sorting-variants.test.ts D DB-free; 2 permissive status assert(s), 0 `if 2
 event/upcoming-invalid-dates.test.ts D DB-free; 2 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: event-public-upcoming-invalid-from-date, event-public-upcoming-invalid-to-date.
 event/update-wrong-content-type.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: wrong content-type is answered 400 before auth/permission (violation V1, not encoded).
 event/update.test.ts D DB-free; 2 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: event-public-update-not-mounted, event-admin-update-guest, event-admin-update-without-perm.
-event/validation-errors.test.ts T Two exact 400s (list sortOrder, get uuid) plus one permissive update; table rows. Table rows: event-public-get-invalid-uuid, event-public-list-invalid-sort-order.
+event/validation-errors.test.ts T Two exact 400s (list sortOrder, get uuid) plus one permissive update; table rows. Table rows: event-public-list-invalid-sort-order, event-public-get-invalid-uuid, event-public-update-not-mounted.
 health/health.test.ts M Exact asserts on /health, /health/live, /health/ready; /health/db accepts 200|503 and must be pinned when moved.
 middleware-interactions.test.ts M Exact CORS, cache, compression, security-header and request-id behaviour; DB-free.
 middleware-rate-limit.test.ts M Exact 429 and ratelimit headers on the real app; DB-free.
@@ -401,27 +401,27 @@ post/get-news.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard
 post/get-stats.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
 post/get-summary.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
 post/hard-delete.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-public-hard-delete-not-mounted, post-admin-hard-delete-guest, post-admin-hard-delete-without-perm.
-post/headers-required.test.ts D Only asserts x-request-id; already covered by middleware-interactions (request id consistency). Table rows: post-public-get-invalid-uuid, post-public-list-missing-user-agent.
+post/headers-required.test.ts D Only asserts x-request-id; already covered by middleware-interactions (request id consistency). Table rows: none: x-request-id is asserted by the M file middleware-interactions.test.ts.
 post/idempotency-delete-restore.test.ts D Permissive on routes that are not mounted on the public tier (really 404). Table rows: post-public-delete-not-mounted, post-public-restore-not-mounted.
 post/json-malformed.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-admin-create-malformed-body-guest, post-admin-create-malformed-body-without-perm, post-public-create-not-mounted, post-public-update-not-mounted.
-post/like-unlike-sequence.test.ts D Permissive; like and unlike are not mounted on the public tier (really 404). Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
+post/like-unlike-sequence.test.ts D Permissive; like and unlike are not mounted on the public tier (really 404). Table rows: post-public-like-not-mounted, post-public-unlike-not-mounted.
 post/like.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-public-like-not-mounted.
 post/list-enhanced.test.ts D DB-free; 2 permissive status assert(s), 1 `if 2xx` guard(s), 0 exact. Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
 post/list-sorting-filters-combo.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
 post/media-validation.test.ts D DB-free; 2 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-admin-create-guest, post-admin-create-without-perm, post-public-create-not-mounted, post-public-update-not-mounted, post-admin-update-guest, post-admin-update-without-perm.
-post/middleware-interactions.test.ts D Only asserts x-request-id; duplicate of middleware-interactions.test.ts. Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
+post/middleware-interactions.test.ts D Only asserts x-request-id; duplicate of middleware-interactions.test.ts. Table rows: none: x-request-id is asserted by the M file middleware-interactions.test.ts.
 post/news-featured-dates.test.ts D DB-free; 2 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
 post/not-found-cases.test.ts D DB-free; 2 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-public-delete-not-mounted, post-public-restore-not-mounted, post-public-hard-delete-not-mounted; existence 404 case: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
 post/openapi-docs.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: /docs answers 302 in unit; covered by no contract row (not a status contract).
 post/pagination-bounds.test.ts D DB-free; 2 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-public-list-page-zero, post-public-list-page-size-too-high.
-post/real-user-scenarios.test.ts D Permissive three-step walk; no exact claim. Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
+post/real-user-scenarios.test.ts D Permissive three-step walk; no exact claim. Table rows: post-public-like-not-mounted.
 post/restore.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-public-restore-not-mounted, post-admin-restore-guest, post-admin-restore-without-perm.
 post/security-headers.test.ts D nosniff/x-frame-options already covered by middleware-stack.test.ts (security headers). Table rows: none: header presence is only checked when a 200 is reachable (needs a DB).
 post/soft-delete.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-public-delete-not-mounted, post-admin-delete-guest, post-admin-delete-without-perm.
 post/unlike.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-public-unlike-not-mounted.
 post/update-wrong-content-type.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: wrong content-type is answered 400 before auth/permission (violation V1, not encoded).
 post/update.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-public-update-not-mounted, post-admin-update-guest, post-admin-update-without-perm.
-post/validation-errors.test.ts T POST {} and PUT bad body; the claimed 400 passes only because the request has no user-agent (400 MISSING_REQUIRED_HEADER). Real public answer is 404; table rows pin it. Table rows: post-public-get-invalid-uuid, post-public-list-invalid-sort-order.
+post/validation-errors.test.ts T POST {} and PUT bad body; the claimed 400 passes only because the request has no user-agent (400 MISSING_REQUIRED_HEADER). Real public answer is 404; table rows pin it. Table rows: post-public-create-not-mounted, post-public-update-not-mounted, post-admin-create-guest, post-admin-create-without-perm.
 post/visibility-validation.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: post-public-featured-invalid-visibility.
 reviews/permission-boundaries.test.ts M DB-free; 1 exact status assert(s), 5 other asserts. Mocks the data layer.
 security/csrf.test.ts M Own Hono app over the real origin middleware; DB-free. Stays under security/** (nightly), so it does not move.
