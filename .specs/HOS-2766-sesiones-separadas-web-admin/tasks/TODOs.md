@@ -106,7 +106,7 @@
   - AC: AC-17 (prep)
   - Tests: existing rate-limit, validation, sandbox-account-guard and cache tests green
   - Blocked by: T-001 — Blocks: T-012, T-015, T-033, T-034
-- [ ] **T-012** (complexity: 3, PR1) — Write scripts/check-auth-base-path-literals.ts
+- [x] **T-012** (complexity: 3, PR1) — Write scripts/check-auth-base-path-literals.ts
   - Files: scripts/check-auth-base-path-literals.ts
   - AC: AC-17
   - Tests: scripts/\_\_tests\_\_/check-auth-base-path-literals.test.ts (next task)

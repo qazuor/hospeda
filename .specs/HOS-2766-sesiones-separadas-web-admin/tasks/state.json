@@ -349,31 +349,31 @@
             "id": "T-012",
             "title": "Write scripts/check-auth-base-path-literals.ts",
             "description": "Scan non-test apps/api/src/**/*.ts line by line, skip comment lines, fail on a string/template literal containing /api/auth or /api/admin-auth. packages/config auth-surface.ts is outside the tree. Header lists blind spots (concatenation, indirect variables, odd block comments, anything outside apps/api/src). Files: scripts/check-auth-base-path-literals.ts. AC: AC-17. Tests: scripts/__tests__/check-auth-base-path-literals.test.ts (next task).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-003", "T-009", "T-010", "T-011"],
             "blocks": ["T-013", "T-014"],
             "subtasks": [
                 {
                     "title": "Implement: Write scripts/check-auth-base-path-literals.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: scripts/__tests__/check-auth-base-path-literals.test.ts (next task)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "guard"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T23:15:35Z",
+                "completed": "2026-12-09T23:16:38Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 76,
+        "pending": 75,
         "inProgress": 0,
-        "completed": 11,
+        "completed": 12,
         "blocked": 0,
         "averageComplexity": 2.1
     }
