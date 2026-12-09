@@ -14,6 +14,8 @@
  *   (`whatsapp_assistant`) and its own env flag.
  * - Without an `openai` provider in the blob the entry is the disabled `stub`
  *   fallback instead, for an operator to route from the admin editor.
+ * - Both entries carry `dailyLimitPerUser: 30`, the per-user daily cap of
+ *   transcribed voice notes (HOS-2923 review, coordinator decision M3).
  * - Additive and idempotent: an entry already present is never overwritten.
  *   The patched blob is validated against `AiSettingsValueSchema` and the
  *   write is refused when it is still invalid for an unrelated reason.
@@ -35,13 +37,20 @@ export const meta = {
 /** Feature key HOS-2923 added, spelled as a literal so the delta stays fixed. */
 const FEATURE_KEY = 'whatsapp_transcription';
 
-/** The entry written when the blob has an OpenAI provider. */
+/**
+ * The entry written when the blob has an OpenAI provider.
+ *
+ * LEGAL: the privacy policy (`privacy.json`, section `whatsappVoiceNotes`)
+ * names OpenAI as the processor of the audio. Routing to another provider
+ * requires changing that text first.
+ */
 const OPENAI_FEATURE_CONFIG = {
     enabled: true,
     primaryProvider: 'openai',
     fallbackChain: [],
     model: 'gpt-transcribe',
-    params: {}
+    params: {},
+    dailyLimitPerUser: 30
 } as const;
 
 /** The entry written when it does not: disabled, on the `stub` provider. */
@@ -50,7 +59,8 @@ const FALLBACK_FEATURE_CONFIG = {
     primaryProvider: 'stub',
     fallbackChain: [],
     model: 'gpt-transcribe',
-    params: {}
+    params: {},
+    dailyLimitPerUser: 30
 } as const;
 
 /** Adds the WhatsApp transcription AI feature when absent. */

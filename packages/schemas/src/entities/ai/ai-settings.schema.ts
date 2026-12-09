@@ -102,7 +102,14 @@ export const AiFeatureConfigSchema = z
          * Optional inference parameters for this feature.
          * Overrides the provider's defaults; each field is individually optional.
          */
-        params: AiModelParamsSchema
+        params: AiModelParamsSchema,
+        /**
+         * Per-user cap of calls per local (Argentina) day. Honoured only by
+         * `whatsapp_transcription` (HOS-2923: voice notes transcribed per user
+         * per day, default 30 when absent); every other feature ignores it.
+         * `0` disables the feature for every user without the kill-switch.
+         */
+        dailyLimitPerUser: z.number().int().min(0).optional()
     })
     .strict();
 

@@ -222,3 +222,23 @@ describe('AiSettingsValueSchema (PUT request body — write contract)', () => {
         expect(result.success).toBe(false);
     });
 });
+
+describe('AiFeatureConfig.dailyLimitPerUser (HOS-2923)', () => {
+    const withLimit = (dailyLimitPerUser: unknown) => ({
+        ...VALID_SETTINGS_BLOB,
+        features: {
+            ...FULL_FEATURES_MAP,
+            whatsapp_transcription: { ...VALID_FEATURE_CONFIG, dailyLimitPerUser }
+        }
+    });
+
+    it('accepts a non-negative integer cap, including 0', () => {
+        expect(AiSettingsValueSchema.safeParse(withLimit(30)).success).toBe(true);
+        expect(AiSettingsValueSchema.safeParse(withLimit(0)).success).toBe(true);
+    });
+
+    it('rejects a negative or fractional cap', () => {
+        expect(AiSettingsValueSchema.safeParse(withLimit(-1)).success).toBe(false);
+        expect(AiSettingsValueSchema.safeParse(withLimit(2.5)).success).toBe(false);
+    });
+});

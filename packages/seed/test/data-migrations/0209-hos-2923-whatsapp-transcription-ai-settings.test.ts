@@ -90,7 +90,8 @@ describe('0209 HOS-2923 WhatsApp transcription AI settings migration', () => {
             primaryProvider: 'openai',
             fallbackChain: [],
             model: 'gpt-transcribe',
-            params: {}
+            params: {},
+            dailyLimitPerUser: 30
         });
         expect(next.features.chat).toEqual(CHAT);
     });
@@ -106,7 +107,11 @@ describe('0209 HOS-2923 WhatsApp transcription AI settings migration', () => {
 
         // Assert
         const next = mockSet.mock.calls[0]?.[0].value as Saved;
-        expect(next.features[KEY]).toMatchObject({ enabled: false, primaryProvider: 'stub' });
+        expect(next.features[KEY]).toMatchObject({
+            enabled: false,
+            primaryProvider: 'stub',
+            dailyLimitPerUser: 30
+        });
     });
 
     it('never overwrites an operator-edited entry (idempotent re-run)', async () => {
