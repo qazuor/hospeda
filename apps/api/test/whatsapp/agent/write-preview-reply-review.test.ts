@@ -58,6 +58,7 @@ function input(overrides: {
         },
         step1: overrides.step1 === undefined ? step1() : overrides.step1,
         listingName: null,
+        fromVoiceNote: false,
         deps: { readListingName: vi.fn(), readCatalog: vi.fn() }
     };
 }
