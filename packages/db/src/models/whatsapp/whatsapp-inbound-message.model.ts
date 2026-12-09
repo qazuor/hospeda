@@ -6,7 +6,7 @@
  * and the `whatsapp-inbound-recovery` cron race safely (R-6).
  */
 
-import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import {
     type InsertWhatsappInboundMessage,
@@ -15,6 +15,13 @@ import {
 } from '../../schemas/whatsapp/whatsapp-inbound-message.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { failWhatsappModel, logWhatsappOk } from './whatsapp-model-support.ts';
+
+/** Input of {@link WhatsappInboundMessageModel.findLatestByPhone}. */
+export interface FindLatestInboundByPhoneInput {
+    /** Canonical E.164 sender. */
+    readonly phoneE164: string;
+    readonly tx?: DrizzleClient;
+}
 
 /** Input of {@link WhatsappInboundMessageModel.insertIfNew}. */
 export interface InsertIfNewInboundInput {
@@ -232,6 +239,36 @@ export class WhatsappInboundMessageModel extends BaseModelImpl<SelectWhatsappInb
         input: FindInboundForRecoveryInput
     ): Promise<SelectWhatsappInboundMessage[]> {
         return this.findOpen({ ...input, method: 'findExhausted', exhausted: true });
+    }
+
+    /**
+     * The most recent inbound row of a number (HOS-2939 spec D-5): its
+     * `received_at` anchors the 24 h customer-service window of a notice sent
+     * later than the message that caused it. Served by the
+     * (`from_phone`, `received_at`) index.
+     *
+     * @returns The row, or null when the number never wrote (or was purged).
+     * @throws DbError if the query fails.
+     */
+    async findLatestByPhone(
+        input: FindLatestInboundByPhoneInput
+    ): Promise<SelectWhatsappInboundMessage | null> {
+        try {
+            const [row] = await this.getClient(input.tx)
+                .select()
+                .from(whatsappInboundMessages)
+                .where(eq(whatsappInboundMessages.fromPhone, input.phoneE164))
+                .orderBy(desc(whatsappInboundMessages.receivedAt))
+                .limit(1);
+            return row ?? null;
+        } catch (error) {
+            failWhatsappModel({
+                entity: this.entityName,
+                method: 'findLatestByPhone',
+                context: {},
+                error
+            });
+        }
     }
 
     /**
