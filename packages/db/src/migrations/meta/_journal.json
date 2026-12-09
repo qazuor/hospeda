@@ -1961,6 +1961,13 @@
       "when": 1796771408039,
       "tag": "0279_hos2921_quota_limit_reply_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 280,
+      "version": "7",
+      "when": 1796785527028,
+      "tag": "0280_hos2940_newsletter_signup_default",
+      "breakpoints": true
     }
   ]
 }
