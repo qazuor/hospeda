@@ -71,7 +71,7 @@
   - AC: AC-5 (prep)
   - Tests: apps/api/test/lib/auth-session-hooks.test.ts (deleted-account guard before eviction; authMethod written; cap behaviour unchanged, still blind to surface)
   - Blocked by: T-001 — Blocks: T-006, T-023
-- [ ] **T-005** (complexity: 2, PR1) — Extract user.create hooks into auth-user-hooks.ts
+- [x] **T-005** (complexity: 2, PR1) — Extract user.create hooks into auth-user-hooks.ts
   - Files: apps/api/src/lib/auth-user-hooks.ts; apps/api/src/lib/auth.ts
   - AC: G-7
   - Tests: existing user-hook tests green, unchanged expectations

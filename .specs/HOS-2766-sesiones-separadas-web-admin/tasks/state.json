@@ -132,31 +132,31 @@
             "id": "T-005",
             "title": "Extract user.create hooks into auth-user-hooks.ts",
             "description": "Move user.create.before/after (auth.ts 811-945) verbatim. Files: apps/api/src/lib/auth-user-hooks.ts; apps/api/src/lib/auth.ts. AC: G-7. Tests: existing user-hook tests green, unchanged expectations.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-001"],
             "blocks": ["T-006"],
             "subtasks": [
                 {
                     "title": "Implement: Extract user.create hooks into auth-user-hooks.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: existing user-hook tests green, unchanged expectations",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "api", "auth", "refactor"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T22:57:40Z",
+                "completed": "2026-12-09T23:00:07Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 83,
+        "pending": 82,
         "inProgress": 0,
-        "completed": 4,
+        "completed": 5,
         "blocked": 0,
         "averageComplexity": 2.1
     }
