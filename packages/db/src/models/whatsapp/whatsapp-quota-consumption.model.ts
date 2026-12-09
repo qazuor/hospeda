@@ -53,18 +53,6 @@ export interface CountMonthlyAttributedInput {
     readonly tx?: DrizzleClient;
 }
 
-/** Input of {@link WhatsappQuotaConsumptionModel.countFeatureCalls}. */
-export interface CountFeatureCallsInput {
-    readonly userId: string;
-    /** The `ai_usage.feature` to count (e.g. `whatsapp_transcription`). */
-    readonly feature: string;
-    /** Inclusive lower bound of `created_at`. */
-    readonly from: Date;
-    /** Exclusive upper bound of `created_at`. */
-    readonly to: Date;
-    readonly tx?: DrizzleClient;
-}
-
 /** Input of {@link WhatsappQuotaConsumptionModel.insertAttribution}. */
 export interface InsertAttributionInput {
     readonly userId: string;
@@ -190,45 +178,6 @@ export class WhatsappQuotaConsumptionModel extends BaseModelImpl<SelectWhatsappQ
             failWhatsappModel({
                 entity: this.entityName,
                 method: 'countMonthlyAttributed',
-                context,
-                error
-            });
-        }
-    }
-
-    /**
-     * Counts a user's `ai_usage` rows of one feature in `[from, to)`, whatever
-     * their status: every row is a provider call that was paid for. Backs the
-     * per-user daily cap of WhatsApp voice-note transcriptions (HOS-2923).
-     *
-     * @throws DbError if the query fails.
-     */
-    async countFeatureCalls(input: CountFeatureCallsInput): Promise<number> {
-        const context = { userId: input.userId, feature: input.feature };
-        try {
-            const [row] = await this.getClient(input.tx)
-                .select({ total: count(aiUsage.id) })
-                .from(aiUsage)
-                .where(
-                    and(
-                        eq(aiUsage.userId, input.userId),
-                        eq(aiUsage.feature, input.feature),
-                        gte(aiUsage.createdAt, input.from),
-                        lt(aiUsage.createdAt, input.to)
-                    )
-                );
-            const total = Number(row?.total ?? 0);
-            logWhatsappOk({
-                entity: this.entityName,
-                method: 'countFeatureCalls',
-                context,
-                result: { total }
-            });
-            return total;
-        } catch (error) {
-            failWhatsappModel({
-                entity: this.entityName,
-                method: 'countFeatureCalls',
                 context,
                 error
             });

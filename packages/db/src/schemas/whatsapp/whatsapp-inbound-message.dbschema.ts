@@ -61,6 +61,13 @@ export const whatsappInboundMessages = pgTable(
          * download URL when the row is processed. The audio itself is never stored.
          */
         mediaId: varchar('media_id', { length: 255 }),
+        /**
+         * When this `audio` row took one of its user's daily transcription
+         * slots (HOS-2923), set under the per-user quota lock right before the
+         * speech-to-text call. Counting these rows, not `ai_usage`, bounds the
+         * daily cap even under concurrent notes or a failed metering write.
+         */
+        transcriptionReservedAt: timestamp('transcription_reserved_at', { withTimezone: true }),
         status: varchar('status', { length: 16 })
             .$type<WhatsappInboundStatus>()
             .notNull()
