@@ -36,6 +36,7 @@ import {
     VerticalEnum
 } from '@repo/schemas';
 import {
+    AccommodationReviewReplyService,
     AccommodationService,
     type Actor,
     ConversationService,
@@ -255,7 +256,10 @@ function buildForbiddenSpies() {
         getThread: vi.spyOn(ConversationService.prototype, 'getThread'),
         markRead: vi.spyOn(ConversationService.prototype, 'markReadByOwner'),
         confirmUsage: vi.spyOn(HostTradeUsageService.prototype, 'confirmUsage'),
-        rejectUsage: vi.spyOn(HostTradeUsageService.prototype, 'rejectUsage')
+        rejectUsage: vi.spyOn(HostTradeUsageService.prototype, 'rejectUsage'),
+        // HOS-2926: `reply_review` must refuse before its dry run or its write.
+        prepareReviewReply: vi.spyOn(AccommodationReviewReplyService.prototype, 'prepareReply'),
+        respondToReview: vi.spyOn(AccommodationReviewReplyService.prototype, 'respond')
     };
 }
 
@@ -476,6 +480,25 @@ const ID_TOOL_CASES: readonly IdToolCase[] = [
     ),
     ...listingCases('get_listing_stats', (vertical) => ({ vertical, listingId: LISTING_ID })),
     ...listingCases('list_reviews', (vertical) => ({ vertical, listingId: LISTING_ID })),
+    ...(
+        [
+            ['preview', {}],
+            ['send with a token', { confirmationToken: 'a-token-the-caller-somehow-holds' }]
+        ] as const
+    ).map(
+        ([variant, extra]): IdToolCase => ({
+            tool: 'reply_review',
+            variant,
+            args: {
+                vertical: VerticalEnum.ACCOMMODATION,
+                listingId: LISTING_ID,
+                reviewId: 'e9999999-9999-4999-8999-999999999999',
+                text: 'Gracias por tu reseña.',
+                ...extra
+            },
+            expects: 'not-found'
+        })
+    ),
     // list_promotions refuses a vertical without promotions up front (HOS-2925 AC-11), so the
     // not-found answer is swept for the verticals that have them.
     ...listingCases('list_promotions', (vertical) => ({ vertical, listingId: LISTING_ID })).filter(

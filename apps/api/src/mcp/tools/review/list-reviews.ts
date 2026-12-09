@@ -4,9 +4,13 @@
  * AC-C28): the reviews received on the connected owner's listings, across
  * accommodations, venues and experiences.
  *
- * No portal page shows an owner the reviews they received (`mi-cuenta/resenas`
- * lists the ones they WROTE), and reviews have no owner reply, so this tool is a
- * pure read with no portal destination of its own.
+ * A pure read. Accommodation reviews can carry the owner's reply (HOS-2199):
+ * each review says whether it has one (`reply`, the owner's live reply in any
+ * moderation state, read apart from the public view) and whether the assistant
+ * can still answer it (`canReply`, HOS-2926). `unanswered` narrows the list to
+ * the reviews the owner can still answer, the same set the "Reseñas recibidas"
+ * panel counts. Replying is `reply_review`; editing or deleting a reply is the
+ * panel's (HOS-2926 D-1).
  *
  * What the owner sees (owner decision D-7): EVERY review of their own listings,
  * in every moderation state (`APPROVED`, `PENDING`, `REJECTED`), with its state
@@ -27,7 +31,7 @@
  * text is excerpted to the response budget.
  */
 
-import { ModerationStatusEnum } from '@repo/schemas';
+import { ModerationStatusEnum, PublicationStatusEnum } from '@repo/schemas';
 import { z } from 'zod';
 import { type OwnListingRow, readOwnListingRow } from '../listing/get-listing';
 import { readMyListings } from '../listing/list-my-listings';
@@ -53,7 +57,9 @@ import {
     type OwnerReviewScope,
     readOwnerListingReviews
 } from './owner-review-reader';
+import { type OwnerReviewReply, readOwnerReviewReplies } from './owner-review-replies';
 import { OWNER_REVIEWS_MAX_WINDOW } from './owner-review-window';
+import { isReplyableVertical } from './review-reply-verticals';
 import { readReviewerDisplayNames } from './reviewer-names';
 
 /** Reviews per page when the call does not say. */
@@ -116,6 +122,12 @@ export const ListReviewsInputSchema = z
             .describe(
                 'Only reviews in this moderation state: APPROVED (public), PENDING (awaiting moderation, not public) or REJECTED (rejected by moderation, not public). Omit for all three.'
             ),
+        unanswered: z
+            .boolean()
+            .optional()
+            .describe(
+                'true: only the reviews the user can still reply to (public accommodation reviews with no reply yet). Only accommodation reviews can be replied to, so venue and experience reviews are left out. Omit for every review.'
+            ),
         page: z.number().int().min(1).default(1).describe('Page number, starting at 1.'),
         pageSize: z
             .number()
@@ -145,6 +157,17 @@ export const ListReviewsInputSchema = z
                 message: 'minRating cannot be greater than maxRating'
             });
         }
+        if (
+            input.unanswered === true &&
+            input.vertical !== undefined &&
+            !isReplyableVertical({ vertical: input.vertical })
+        ) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['unanswered'],
+                message: `unanswered applies only to reviews that can be replied to; ${input.vertical} reviews cannot be replied to`
+            });
+        }
         if (input.page * input.pageSize > OWNER_REVIEWS_MAX_WINDOW) {
             ctx.addIssue({
                 code: 'custom',
@@ -162,6 +185,20 @@ export interface ReviewListingRef {
     readonly id: string;
     /** The listing's public name. */
     readonly name: string;
+}
+
+/** The owner's own live reply to a review. Not third-party text: never wrapped. */
+export interface ReviewReplySummary {
+    /** Reply id. */
+    readonly id: string;
+    /** The reply text, excerpted to the same budget as the review text. */
+    readonly text: string;
+    /** APPROVED = public; PENDING = held for review; REJECTED = hidden by moderation. */
+    readonly moderationState: OwnerReviewModerationState;
+    /** When the reply was written (ISO 8601). */
+    readonly createdAt: string;
+    /** When it was last edited (ISO 8601), `null` when never. */
+    readonly editedAt: string | null;
 }
 
 /** One review in the result. */
@@ -187,6 +224,16 @@ export interface ReviewSummary {
         /** Display name inside the envelope, `null` when the author has none. */
         readonly displayName: string | null;
     };
+    /** The owner's live reply, `null` when none (always `null` for a vertical with no reply). */
+    readonly reply: ReviewReplySummary | null;
+    /**
+     * `true` only for a public review of a replyable vertical, on a listing that
+     * is not purged, with no reply yet: the same set as the `unanswered` filter
+     * and the panel's "Sin responder" counter. Eligibility by STATE only, not by
+     * plan: `reply_review` itself refuses a plan without `respond_reviews`, with
+     * a link to the plans.
+     */
+    readonly canReply: boolean;
 }
 
 /** Result of `list_reviews`. */
@@ -220,12 +267,16 @@ function sinceToDate(since: string): Date {
 function toSummaries({
     rows,
     listings,
+    purged,
     reviewerNames,
+    replies,
     textChars
 }: {
     readonly rows: readonly OwnerReviewRow[];
     readonly listings: ReadonlyMap<string, ReviewListingRef>;
+    readonly purged: ReadonlySet<string>;
     readonly reviewerNames: ReadonlyMap<string, string>;
+    readonly replies: ReadonlyMap<string, OwnerReviewReply>;
     readonly textChars: number;
 }): ReviewSummary[] {
     return rows.map((row) => {
@@ -238,6 +289,8 @@ function toSummaries({
         const text = row.content ? excerptText({ text: row.content, maxChars: textChars }) : null;
         const reviewerName =
             row.reviewerId === null ? undefined : reviewerNames.get(row.reviewerId);
+        const replyable = isReplyableVertical({ vertical: row.vertical });
+        const reply = replyable ? replies.get(row.id) : undefined;
         return {
             id: row.id,
             listing: listings.get(`${row.vertical}:${row.listingId}`) ?? {
@@ -257,9 +310,32 @@ function toSummaries({
                     reviewerName === undefined
                         ? null
                         : wrapUntrustedText({ text: reviewerName, source: 'review_author' })
-            }
+            },
+            reply: reply === undefined ? null : toReplySummary({ reply, textChars }),
+            canReply:
+                replyable &&
+                row.moderationState === ModerationStatusEnum.APPROVED &&
+                !purged.has(`${row.vertical}:${row.listingId}`) &&
+                reply === undefined
         };
     });
+}
+
+/** Projects the owner's live reply, excerpted to `textChars`. */
+function toReplySummary({
+    reply,
+    textChars
+}: {
+    readonly reply: OwnerReviewReply;
+    readonly textChars: number;
+}): ReviewReplySummary {
+    return {
+        id: reply.id,
+        text: excerptText({ text: reply.content, maxChars: textChars }).text,
+        moderationState: reply.moderationState,
+        createdAt: reply.createdAt.toISOString(),
+        editedAt: reply.editedAt === null ? null : reply.editedAt.toISOString()
+    };
 }
 
 /**
@@ -286,6 +362,8 @@ function fitToBudget({
 interface ReviewScope {
     readonly scopes: readonly OwnerReviewScope[];
     readonly listings: ReadonlyMap<string, ReviewListingRef>;
+    /** `vertical:id` of the scope's PURGED listings: their reviews are not public, so never replyable. */
+    readonly purged: ReadonlySet<string>;
     readonly incomplete: boolean;
 }
 
@@ -300,6 +378,9 @@ function scopeOfListing({
     return {
         scopes: [{ vertical, listingIds: [row.id] }],
         listings: new Map([[`${vertical}:${row.id}`, { vertical, id: row.id, name: row.name }]]),
+        purged: new Set(
+            row.publicationStatus === PublicationStatusEnum.PURGED ? [`${vertical}:${row.id}`] : []
+        ),
         incomplete: false
     };
 }
@@ -311,7 +392,7 @@ function scopeOfListing({
 export const listReviewsTool = defineTool({
     name: 'list_reviews',
     title: 'Reseñas de mis publicaciones',
-    description: `Lists the reviews received on the connected Hospeda user's listings (accommodations, venues and experiences), newest first, paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). It returns ALL the reviews of the user's own listings, whatever their moderation state: each carries "moderationState" (APPROVED = public; PENDING = awaiting moderation, not public; REJECTED = rejected by moderation, not public), so say which are public when you report them. Per review: id, the listing (vertical, id, name), rating (0 to 5), title, text, date, moderationState and the author's display name (nothing else about the author). "text" may be an excerpt: when "textTruncated" is true it was cut. The result also carries "total", "hasMore" and "countsByState" (APPROVED, PENDING and REJECTED counts under the other filters). Filters: vertical, listingId (needs vertical), minRating, maxRating, since, moderationState; combine them freely. Paging reaches the newest ${OWNER_REVIEWS_MAX_WINDOW} reviews of a search: use since, vertical or listingId to go further back. Reviews cannot be replied to or changed from here, and there is no "already replied" information. If "incomplete" is true the user may have more listings than one call covers (a conservative signal: it can be set even when nothing is missing): tell them the result might be partial and narrow with vertical and listingId. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and listingId from list_my_listings. ${UNTRUSTED_DATA_NOTICE}`,
+    description: `Lists the reviews received on the connected Hospeda user's listings (accommodations, venues and experiences), newest first, paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). It returns ALL the reviews of the user's own listings, whatever their moderation state: each carries "moderationState" (APPROVED = public; PENDING = awaiting moderation, not public; REJECTED = rejected by moderation, not public), so say which are public when you report them. Per review: id, the listing (vertical, id, name), rating (0 to 5), title, text, date, moderationState and the author's display name (nothing else about the author). "text" may be an excerpt: when "textTruncated" is true it was cut. The result also carries "total", "hasMore" and "countsByState" (APPROVED, PENDING and REJECTED counts under the other filters). Filters: vertical, listingId (needs vertical), minRating, maxRating, since, moderationState; combine them freely. Paging reaches the newest ${OWNER_REVIEWS_MAX_WINDOW} reviews of a search: use since, vertical or listingId to go further back. Per review also: "reply" (the user's own reply, with its moderationState: APPROVED = public, PENDING = held for review, REJECTED = hidden; null when there is none) and "canReply" (true only for a public accommodation review with no reply yet; it reflects the review's state, not the user's plan, and reply_review answers with the plans link when the plan does not include replies). Pass unanswered: true to list only the reviews the user can still reply to. Reply with reply_review (only accommodation reviews, once per review); editing or deleting a reply is done in the panel. If "incomplete" is true the user may have more listings than one call covers (a conservative signal: it can be set even when nothing is missing): tell them the result might be partial and narrow with vertical and listingId. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and listingId from list_my_listings. ${UNTRUSTED_DATA_NOTICE}`,
     inputSchema: ListReviewsInputSchema,
     isWrite: false,
     emailUnverifiedOperation: 'READ_OWN',
@@ -348,6 +429,11 @@ export const listReviewsTool = defineTool({
                         { vertical: l.vertical, id: l.id, name: l.name }
                     ])
                 ),
+                purged: new Set(
+                    wanted
+                        .filter((l) => l.publicationStatus === PublicationStatusEnum.PURGED)
+                        .map((l) => `${l.vertical}:${l.id}`)
+                ),
                 incomplete: mine.data.hasMore
             };
         }
@@ -360,16 +446,24 @@ export const listReviewsTool = defineTool({
                 ...(input.since === undefined ? {} : { since: sinceToDate(input.since) }),
                 ...(input.moderationState === undefined
                     ? {}
-                    : { moderationState: input.moderationState })
+                    : { moderationState: input.moderationState }),
+                ...(input.unanswered === true ? { unanswered: true } : {})
             },
             page,
             pageSize
         });
-        const reviewerNames = await readReviewerDisplayNames({
-            reviewerIds: reviews.rows.flatMap((row) =>
-                row.reviewerId === null ? [] : [row.reviewerId]
-            )
-        });
+        const [reviewerNames, replies] = await Promise.all([
+            readReviewerDisplayNames({
+                reviewerIds: reviews.rows.flatMap((row) =>
+                    row.reviewerId === null ? [] : [row.reviewerId]
+                )
+            }),
+            readOwnerReviewReplies({
+                reviewIds: reviews.rows
+                    .filter((row) => isReplyableVertical({ vertical: row.vertical }))
+                    .map((row) => row.id)
+            })
+        ]);
 
         return {
             data: fitToBudget({
@@ -377,7 +471,9 @@ export const listReviewsTool = defineTool({
                     items: toSummaries({
                         rows: reviews.rows,
                         listings: reviewScope.listings,
+                        purged: reviewScope.purged,
                         reviewerNames,
+                        replies,
                         textChars
                     }),
                     total: reviews.total,

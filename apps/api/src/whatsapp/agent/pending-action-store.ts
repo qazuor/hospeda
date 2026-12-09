@@ -22,15 +22,30 @@ const SEND_PREFIX = 'wa_send:';
 const CANCEL_PREFIX = 'wa_cancel:';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * Write tools whose newer preview supersedes the earlier live previews of the
+ * same subject (HOS-2926): tool name to the stored-input key naming the subject.
+ * `reply_review` publishes a public reply that cannot be undone, so an old
+ * Enviar must not publish text A after the owner asked for text B. The step-1
+ * token of the tool is revoked the same way (`revokesEarlier`); this keeps the
+ * stale buttons from even reaching the tool.
+ */
+export const SUPERSEDED_BY_SUBJECT: Readonly<Record<string, string>> = {
+    reply_review: 'reviewId'
+};
+
 /** Persistence port (injectable for tests). */
 export interface PendingActionStoreDeps {
-    readonly pending: Pick<WhatsappPendingActionModel, 'create' | 'resolveOnce'>;
+    readonly pending: Pick<WhatsappPendingActionModel, 'create' | 'resolveOnce'> &
+        Partial<Pick<WhatsappPendingActionModel, 'expireLiveBySubject'>>;
 }
 
 const defaultDeps = (): PendingActionStoreDeps => ({ pending: whatsappPendingActionModel });
 
 /**
- * Stores a pending action with a 10 minute TTL.
+ * Stores a pending action with a 10 minute TTL. For a tool in
+ * {@link SUPERSEDED_BY_SUBJECT}, first expires the user's earlier live actions
+ * of the same tool on the same subject.
  *
  * @param input - Owner, tool, the validated input to run on confirmation, the
  *   preview shown to the owner and an optional confirmation token.
@@ -48,6 +63,19 @@ export async function createPendingAction(
     },
     deps: PendingActionStoreDeps = defaultDeps()
 ): Promise<{ readonly id: string }> {
+    const subjectKey = Object.hasOwn(SUPERSEDED_BY_SUBJECT, input.toolName)
+        ? SUPERSEDED_BY_SUBJECT[input.toolName]
+        : undefined;
+    const subjectValue = subjectKey === undefined ? undefined : input.input[subjectKey];
+    if (subjectKey !== undefined && typeof subjectValue === 'string' && subjectValue.length > 0) {
+        await deps.pending.expireLiveBySubject?.({
+            userId: input.userId,
+            toolName: input.toolName,
+            subjectKey,
+            subjectValue,
+            now: input.now
+        });
+    }
     const row = await deps.pending.create({
         userId: input.userId,
         toolName: input.toolName,
