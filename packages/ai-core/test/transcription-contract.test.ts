@@ -49,7 +49,7 @@ describe('StubProvider.transcribeAudio', () => {
         expect(result).toEqual({ text: '¿cuántas consultas tengo?', model: 'gpt-transcribe' });
     });
 
-    it('answers a fixed placeholder transcript when none is configured', async () => {
+    it('answers an EMPTY transcript when none is configured (never words nobody said)', async () => {
         // Act
         const result = await new StubProvider().transcribeAudio({
             audio: AUDIO,
@@ -57,7 +57,7 @@ describe('StubProvider.transcribeAudio', () => {
         });
 
         // Assert
-        expect(result.text.length).toBeGreaterThan(0);
+        expect(result.text).toBe('');
         expect(result.model).toBe('stub-transcribe');
     });
 });

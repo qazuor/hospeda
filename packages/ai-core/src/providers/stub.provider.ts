@@ -28,8 +28,12 @@ import type { TranscribeAudioRequest, TranscribeAudioResponse } from './transcri
 /** Model reported by `transcribeAudio` when the request names none. */
 const STUB_TRANSCRIPTION_MODEL = 'stub-transcribe';
 
-/** Transcript returned by `transcribeAudio` when none is configured. */
-const STUB_TRANSCRIPT = '[stub transcript]';
+/**
+ * Transcript returned by `transcribeAudio` when none is configured: EMPTY,
+ * i.e. "nothing intelligible was said". A placeholder text would reach a
+ * caller (the WhatsApp assistant) as words the user never said.
+ */
+const STUB_TRANSCRIPT = '';
 
 /**
  * Constructor options for {@link StubProvider}.
@@ -41,7 +45,7 @@ export interface StubProviderOptions {
      * `runAgent` answers with one echo text step.
      */
     readonly agentScript?: readonly StubAgentStep[];
-    /** Text `transcribeAudio` returns (HOS-2923). Omitted: a fixed placeholder. */
+    /** Text `transcribeAudio` returns (HOS-2923). Omitted: an empty transcript. */
     readonly transcript?: string;
 }
 

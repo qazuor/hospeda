@@ -12,6 +12,7 @@ import {
     checkCostCeiling,
     composeSystemPrompt,
     recordAiUsage,
+    resolveConfig,
     resolveSystemPrompt
 } from '@repo/ai-core';
 import {
@@ -48,7 +49,7 @@ import {
     loadRecentMessages
 } from './history-store';
 import { buildAgentTools } from './tool-adapter';
-import { createVoiceNoteTranscriber } from './voice-note';
+import { createVoiceNoteTranscriber, WHATSAPP_TRANSCRIPTION_FEATURE } from './voice-note';
 
 /**
  * Kinds that mean "this inbound message got its answer". `confirmation` is the
@@ -140,12 +141,36 @@ export function createDefaultConversationDeps(input: {
                 getMedia: createDefaultMediaClient,
                 getAiService: createConfiguredAiService,
                 metering,
+                dailyCap: {
+                    loadLimit: loadTranscriptionDailyLimit,
+                    countCalls: ({ userId, from, to }) =>
+                        whatsappQuotaConsumptionModel.countFeatureCalls({
+                            userId,
+                            feature: WHATSAPP_TRANSCRIPTION_FEATURE,
+                            from,
+                            to
+                        })
+                },
                 now
             }),
             saveTranscript: ({ id, text }) =>
                 whatsappInboundMessageModel.setTranscript({ id, text })
         }
     };
+}
+
+/**
+ * The `dailyLimitPerUser` of the transcription feature, read through the
+ * cached `resolveConfig()`. A settings read failure degrades to the default
+ * cap (`undefined`) instead of refusing every voice note.
+ */
+async function loadTranscriptionDailyLimit(): Promise<number | undefined> {
+    try {
+        const config = await resolveConfig();
+        return config.features[WHATSAPP_TRANSCRIPTION_FEATURE]?.dailyLimitPerUser;
+    } catch {
+        return undefined;
+    }
 }
 
 /**

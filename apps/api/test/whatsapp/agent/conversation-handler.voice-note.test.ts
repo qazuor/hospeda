@@ -72,7 +72,11 @@ describe('handleLinkedMessage: voice notes', () => {
             getAiService: async () => ({
                 transcribeAudio: (request) =>
                     executeTranscribeAudio({
-                        provider: new StubProvider({ transcript: '¿cuántas consultas tengo?' }),
+                        // A stub answering as `openai`: a `stub` transcript is refused.
+                        provider: Object.assign(
+                            new StubProvider({ transcript: '¿cuántas consultas tengo?' }),
+                            { id: 'openai' as const }
+                        ),
                         request: { ...request, model: 'gpt-transcribe' }
                     })
             }),
@@ -81,6 +85,7 @@ describe('handleLinkedMessage: voice notes', () => {
                 checkCeiling: async () => undefined,
                 loadRateOverrides: async () => undefined
             },
+            dailyCap: { loadLimit: async () => undefined, countCalls: async () => 0 },
             now: () => NOW
         });
 
@@ -171,6 +176,18 @@ describe('handleLinkedMessage: voice notes', () => {
         expect(interactionRows(h.usage)).toHaveLength(0);
     });
 
+    it('answers the "write it as text" copy past the daily cap, uncounted (review M3)', async () => {
+        // Act
+        const h = await run({ voiceNote: { kind: 'daily_limit' } });
+
+        // Assert
+        expect(h.sent).toEqual([
+            expect.objectContaining({ kind: 'reply', text: WHATSAPP_COPY.nonText })
+        ]);
+        expect(h.runAgent).not.toHaveBeenCalled();
+        expect(interactionRows(h.usage)).toHaveLength(0);
+    });
+
     it('answers internalFailure when transcription is unavailable, e.g. ceiling hit (AC-9)', async () => {
         // Act
         const h = await run({ voiceNote: { kind: 'unavailable' } });
@@ -204,6 +221,7 @@ describe('handleLinkedMessage: voice notes', () => {
                 checkCeiling: vi.fn(),
                 loadRateOverrides: async () => undefined
             },
+            dailyCap: { loadLimit: async () => undefined, countCalls: async () => 0 },
             now: () => NOW
         });
 

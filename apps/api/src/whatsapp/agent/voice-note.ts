@@ -2,14 +2,19 @@
  * Voice-note transcription of the WhatsApp assistant (HOS-2923, spec 8.3).
  *
  * Turns an inbound audio row into either the text the agent receives or the
- * reason it cannot: the 1 MB size cap (before and during the download), the
- * 2-minute duration cap (P-1, read from the OGG container), then one
- * speech-to-text call routed by `ai_settings` under `whatsapp_transcription`.
+ * reason it cannot: the per-user daily cap (`dailyLimitPerUser` of the
+ * feature, default {@link DEFAULT_DAILY_TRANSCRIPTIONS_PER_USER}), the ~1 MB
+ * size cap (on the size Meta declares, then while the download streams in,
+ * which is cancelled at the cap), the 2-minute duration cap (P-1, measured
+ * from the Opus packets, see `ogg-opus-duration`), then one speech-to-text
+ * call routed by `ai_settings` under `whatsapp_transcription`.
  *
- * The caps FAIL CLOSED: a media type other than OGG/Opus, or a clip whose
- * duration cannot be read (truncated, crafted, not one complete stream), is
- * never transcribed; a duration the provider reports past the cap still gets
- * no agent run, and the call is billed on that reported duration.
+ * The caps FAIL CLOSED: a media type other than OGG/Opus (or an unreadable
+ * one), or a clip whose duration cannot be read (truncated, crafted, not one
+ * complete stream), is never transcribed; a duration the provider reports past
+ * the cap still gets no agent run, and the call is billed on that reported
+ * duration. A transcript from the `stub` provider is never handed to the
+ * agent as if the user had said it.
  *
  * The audio only lives in memory for the length of this call (P-4): it is
  * never written to disk, the database, Cloudinary or a log. Logs carry ids,
@@ -31,11 +36,20 @@ import {
     type TranscribeAudioMeteringOptions
 } from '@repo/ai-core';
 import type { AiModelRate } from '@repo/schemas';
+import { startOfMarketDay } from '@repo/utils';
 import { apiLogger } from '../../utils/logger';
 import { readOggOpusDurationSeconds } from '../channel/ogg-opus-duration';
 import type { WhatsAppMediaClient } from '../channel/whatsapp-media-client';
 
-/** Feature the speech-to-text call is routed and metered under (a cost row, not an interaction). */
+/**
+ * Feature the speech-to-text call is routed and metered under (a cost row, not
+ * an interaction).
+ *
+ * LEGAL: the privacy policy (`privacy.json`, section `whatsappVoiceNotes`, in
+ * es/en/pt) names OpenAI as the processor of the audio. Routing this feature
+ * to another provider (in `ai_settings`, the admin editor or a data-migration)
+ * REQUIRES changing that text first; the code cannot detect it.
+ */
 export const WHATSAPP_TRANSCRIPTION_FEATURE = 'whatsapp_transcription' as const;
 
 /** Duration cap of a voice note (owner decision P-1). */
@@ -54,34 +68,39 @@ const CONTAINER_OVERHEAD_BYTES = 64 * 1024;
 /**
  * Byte-size cap of a voice note: {@link VOICE_NOTE_MAX_SECONDS} at
  * {@link CEILING_BITRATE_BPS} plus container overhead (1,025,536 bytes).
- * Independent of the granule position the sender declares, it bounds the
- * audio sent to the provider, and so its cost, whatever the container claims.
+ * It bounds the memory a download takes and the bytes sent to the provider.
+ * It does NOT bound the cost: the provider bills seconds, and low-bitrate or
+ * DTX Opus packs far more than 2 minutes into this many bytes. The duration
+ * cap, measured from the packets themselves, is what bounds the seconds.
  */
 export const VOICE_NOTE_MAX_BYTES =
     (CEILING_BITRATE_BPS / 8) * VOICE_NOTE_MAX_SECONDS + CONTAINER_OVERHEAD_BYTES;
 
 /**
- * Floor bitrate used to estimate a duration from the byte size. The granule
- * position is sender-declared, so the duration the cap and the metering use is
- * never below bytes at this rate. It is the TOP of WhatsApp's measured range
- * (4 KB/s): a genuine note is never estimated longer than it is, while a
- * crafted file that pads audio behind a short granule is.
+ * Floor bitrate used to estimate a duration from the byte size: a second floor
+ * under the container duration, so the cap and the metering never use less
+ * than bytes at this rate. It is the TOP of WhatsApp's measured range
+ * (4 KB/s): a genuine note is never estimated longer than it is.
  */
 const FLOOR_BITRATE_BPS = 32_000;
 
 /**
- * The duration the cap and the metering trust: the larger of the container's
- * granule duration and the byte-size estimate at {@link FLOOR_BITRATE_BPS}.
+ * The duration the cap and the metering trust: the larger of the container
+ * duration (itself the larger of the packet and granule durations) and the
+ * byte-size estimate at {@link FLOOR_BITRATE_BPS}.
  *
- * @param input - Granule duration in seconds and the clip size in bytes.
+ * @param input - Container duration in seconds and the clip size in bytes.
  * @returns Seconds; never below what the byte size implies.
  */
 export function conservativeVoiceNoteSeconds(input: {
-    readonly granuleSeconds: number;
+    readonly containerSeconds: number;
     readonly byteLength: number;
 }): number {
-    return Math.max(input.granuleSeconds, (input.byteLength * 8) / FLOOR_BITRATE_BPS);
+    return Math.max(input.containerSeconds, (input.byteLength * 8) / FLOOR_BITRATE_BPS);
 }
+
+/** Voice notes transcribed per user per local day when the feature sets no `dailyLimitPerUser`. */
+export const DEFAULT_DAILY_TRANSCRIPTIONS_PER_USER = 30;
 
 /** Bound of the speech-to-text call (Phase 0 p95 was under 2 s). */
 export const VOICE_NOTE_TRANSCRIBE_TIMEOUT_MS = 30_000;
@@ -96,6 +115,8 @@ const TRANSCRIPTION_LANGUAGE = 'es';
  * What became of a voice note.
  * - `ok`: the transcript, trimmed and non-empty.
  * - `too_long`: over the size or duration cap; nothing was transcribed.
+ * - `daily_limit`: the user already had today's transcriptions; nothing was
+ *   downloaded nor transcribed.
  * - `not_understood`: expired media, failed download, failed or empty transcript.
  * - `unavailable`: transcription cannot run at all (cost ceiling, kill switch,
  *   no provider or credential, channel not configured). Answered like an agent
@@ -104,6 +125,7 @@ const TRANSCRIPTION_LANGUAGE = 'es';
 export type VoiceNoteOutcome =
     | { readonly kind: 'ok'; readonly text: string }
     | { readonly kind: 'too_long' }
+    | { readonly kind: 'daily_limit' }
     | { readonly kind: 'not_understood' }
     | { readonly kind: 'unavailable' };
 
@@ -115,12 +137,25 @@ export interface VoiceNoteMeteringPorts {
     readonly onMissingRate?: RecordAiUsageInput['onMissingRate'];
 }
 
+/** Ports of the per-user daily transcription cap. */
+export interface VoiceNoteDailyCapPorts {
+    /** The feature's `dailyLimitPerUser`; `undefined` applies the default. */
+    readonly loadLimit: () => Promise<number | undefined>;
+    /** Transcription calls (`ai_usage` rows of the feature) of a user in `[from, to)`. */
+    readonly countCalls: (input: {
+        readonly userId: string;
+        readonly from: Date;
+        readonly to: Date;
+    }) => Promise<number>;
+}
+
 /** Dependencies of {@link createVoiceNoteTranscriber}. */
 export interface CreateVoiceNoteTranscriberInput {
     /** The media client; `null` when the WhatsApp channel is not configured. */
     readonly getMedia: () => WhatsAppMediaClient | null;
     readonly getAiService: () => Promise<Pick<AiService, 'transcribeAudio'>>;
     readonly metering: VoiceNoteMeteringPorts;
+    readonly dailyCap: VoiceNoteDailyCapPorts;
     readonly now: () => Date;
 }
 
@@ -142,9 +177,29 @@ function isUnavailable(error: unknown): boolean {
     );
 }
 
-/** `audio/ogg; codecs=opus` → `audio/ogg`. */
-function bareMediaType(mimeType: string): string {
-    return mimeType.split(';')[0]?.trim().toLowerCase() || 'audio/ogg';
+/** A bare `type/subtype` media type. */
+const MEDIA_TYPE_PATTERN = /^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*$/;
+
+/**
+ * `audio/ogg; codecs=opus` → `audio/ogg`. An empty or malformed value gives
+ * `''`, which no accepted type matches (fail closed).
+ */
+export function bareMediaType(mimeType: string): string {
+    const bare = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
+    return MEDIA_TYPE_PATTERN.test(bare) ? bare : '';
+}
+
+/** Whether the user already used today's transcriptions (local Argentina day). */
+async function isOverDailyCap(input: {
+    readonly dailyCap: VoiceNoteDailyCapPorts;
+    readonly userId: string;
+    readonly now: Date;
+}): Promise<boolean> {
+    const limit = (await input.dailyCap.loadLimit()) ?? DEFAULT_DAILY_TRANSCRIPTIONS_PER_USER;
+    const from = startOfMarketDay({ instant: input.now });
+    const to = startOfMarketDay({ instant: input.now, offsetDays: 1 });
+    const used = await input.dailyCap.countCalls({ userId: input.userId, from, to });
+    return used >= limit;
 }
 
 /**
@@ -156,7 +211,7 @@ function bareMediaType(mimeType: string): string {
 export function createVoiceNoteTranscriber(
     input: CreateVoiceNoteTranscriberInput
 ): TranscribeVoiceNote {
-    const { getMedia, getAiService, metering, now } = input;
+    const { getMedia, getAiService, metering, dailyCap, now } = input;
 
     return async ({ inbound, userId }) => {
         const log = (message: string, extra: Record<string, unknown> = {}) =>
@@ -168,6 +223,13 @@ export function createVoiceNoteTranscriber(
                 return { kind: 'unavailable' };
             }
             if (inbound.mediaId === null) return { kind: 'not_understood' };
+            if (await isOverDailyCap({ dailyCap, userId, now: now() })) {
+                apiLogger.info({
+                    message: 'WhatsApp voice note over the daily per-user cap',
+                    inboundId: inbound.id
+                });
+                return { kind: 'daily_limit' };
+            }
 
             const info = await media.getMediaInfo({ mediaId: inbound.mediaId });
             if (!info.ok) {
@@ -198,8 +260,8 @@ export function createVoiceNoteTranscriber(
                 log('WhatsApp voice note: download failed', { code: download.error.code });
                 return { kind: 'not_understood' };
             }
-            const granuleSeconds = readOggOpusDurationSeconds({ bytes: download.bytes });
-            if (granuleSeconds === undefined) {
+            const containerSeconds = readOggOpusDurationSeconds({ bytes: download.bytes });
+            if (containerSeconds === undefined) {
                 // Fail closed: an unmeasurable clip (truncated, crafted, not one
                 // complete OGG/Opus stream) could bypass the duration cap.
                 log('WhatsApp voice note: duration unreadable', {
@@ -207,9 +269,9 @@ export function createVoiceNoteTranscriber(
                 });
                 return { kind: 'not_understood' };
             }
-            // The granule is sender-declared: cap and meter on the conservative value.
+            // Cap and meter on the conservative value (packets, granule, bytes).
             const durationSeconds = conservativeVoiceNoteSeconds({
-                granuleSeconds,
+                containerSeconds,
                 byteLength: download.bytes.byteLength
             });
             if (durationSeconds > VOICE_NOTE_MAX_SECONDS) {
@@ -254,12 +316,18 @@ export function createVoiceNoteTranscriber(
                 });
                 return { kind: 'too_long' };
             }
+            if (result.provider === 'stub') {
+                // A stub "transcript" is not something the user said.
+                log('WhatsApp voice note: routed to the stub provider; not handed to the agent');
+                return { kind: 'not_understood' };
+            }
             const text = result.text.trim();
             apiLogger.info({
                 message: 'WhatsApp voice note transcribed',
                 inboundId: inbound.id,
                 bytes: download.bytes.byteLength,
                 seconds: result.durationSeconds,
+                audioTokens: result.usage?.audioTokens,
                 empty: text.length === 0
             });
             return text.length > 0 ? { kind: 'ok', text } : { kind: 'not_understood' };

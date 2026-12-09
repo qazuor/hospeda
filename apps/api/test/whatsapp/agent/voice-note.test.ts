@@ -6,12 +6,21 @@
 import { AiCeilingHitError, AiFeatureDisabledError } from '@repo/ai-core';
 import { describe, expect, it, vi } from 'vitest';
 import {
+    bareMediaType,
     conservativeVoiceNoteSeconds,
     createVoiceNoteTranscriber,
+    DEFAULT_DAILY_TRANSCRIPTIONS_PER_USER,
     VOICE_NOTE_MAX_BYTES
 } from '../../../src/whatsapp/agent/voice-note';
 import type { WhatsAppMediaClient } from '../../../src/whatsapp/channel/whatsapp-media-client';
-import { concat, oggClip, oggPage, opusHead, opusTags } from '../channel/ogg-fixture';
+import {
+    concat,
+    oggClip,
+    oggPacketStream,
+    oggPage,
+    opusHead,
+    opusTags
+} from '../channel/ogg-fixture';
 
 const NOW = new Date('2026-12-09T12:00:00Z');
 
@@ -47,6 +56,9 @@ interface SetupOptions {
     readonly transcribeError?: Error;
     readonly mimeType?: string;
     readonly providerSeconds?: number;
+    readonly provider?: 'openai' | 'stub';
+    readonly usedToday?: number;
+    readonly dailyLimit?: number;
 }
 
 function setup(options: SetupOptions = {}) {
@@ -72,7 +84,7 @@ function setup(options: SetupOptions = {}) {
         return {
             text: options.transcript ?? '¿cuántas consultas tengo?',
             model: 'gpt-transcribe',
-            provider: 'openai' as const,
+            provider: options.provider ?? ('openai' as const),
             durationSeconds: options.providerSeconds ?? 12
         };
     });
@@ -87,15 +99,20 @@ function setup(options: SetupOptions = {}) {
             }
         }))
     };
+    const dailyCap = {
+        loadLimit: vi.fn(async () => options.dailyLimit),
+        countCalls: vi.fn(async () => options.usedToday ?? 0)
+    };
     const transcribe = createVoiceNoteTranscriber({
         getMedia: () => media,
         getAiService: async () => ({ transcribeAudio }),
         metering,
+        dailyCap,
         now: () => NOW
     });
     const run = (mediaId: string | null = 'media-1') =>
         transcribe({ inbound: { id: 'in-1', mediaId }, userId: 'user-1' });
-    return { media, transcribeAudio, metering, run };
+    return { media, transcribeAudio, metering, dailyCap, run };
 }
 
 describe('createVoiceNoteTranscriber', () => {
@@ -211,7 +228,7 @@ describe('createVoiceNoteTranscriber', () => {
 
     it('never estimates a genuine 32 kbps note longer than it is', () => {
         // 120 s at 4 KB/s, the top of the measured WhatsApp range.
-        expect(conservativeVoiceNoteSeconds({ granuleSeconds: 120, byteLength: 480_000 })).toBe(
+        expect(conservativeVoiceNoteSeconds({ containerSeconds: 120, byteLength: 480_000 })).toBe(
             120
         );
     });
@@ -237,6 +254,91 @@ describe('createVoiceNoteTranscriber', () => {
         const request = (transcribeAudio.mock.calls[0] as unknown as [Record<string, unknown>])[0];
         expect(request.durationHintSeconds).toBeCloseTo((bytes.byteLength * 8) / 32_000, 5);
         expect(request.durationHintSeconds as number).toBeGreaterThan(10);
+    });
+
+    it('rejects 1,800 s of DTX packets behind a 100 s granule, untranscribed (review B1)', async () => {
+        // Arrange: ~46 KB, under every byte cap and byte estimate.
+        const bytes = oggPacketStream({
+            granuleSeconds: 100,
+            packet: new Uint8Array([0x1b, 0x02]),
+            packetCount: 15_000
+        });
+        const { run, transcribeAudio } = setup({ bytes });
+
+        // Act + Assert
+        expect(await run()).toEqual({ kind: 'too_long' });
+        expect(transcribeAudio).not.toHaveBeenCalled();
+    });
+
+    it('meters on the packet duration when it exceeds the granule', async () => {
+        // Arrange: 500 x 120 ms DTX packets = 60 s behind a 5 s granule.
+        const bytes = oggPacketStream({
+            granuleSeconds: 5,
+            packet: new Uint8Array([0x1b, 0x02]),
+            packetCount: 500
+        });
+        const { run, transcribeAudio } = setup({ bytes });
+
+        // Act
+        await run();
+
+        // Assert
+        const request = (transcribeAudio.mock.calls[0] as unknown as [Record<string, unknown>])[0];
+        expect(request.durationHintSeconds).toBeCloseTo(60, 1);
+    });
+
+    it('answers daily_limit at the default cap, before any download (review M3)', async () => {
+        // Arrange
+        const { run, media, transcribeAudio, dailyCap } = setup({
+            usedToday: DEFAULT_DAILY_TRANSCRIPTIONS_PER_USER
+        });
+
+        // Act
+        const outcome = await run();
+
+        // Assert: counted over the local (UTC-3) day of NOW.
+        expect(DEFAULT_DAILY_TRANSCRIPTIONS_PER_USER).toBe(30);
+        expect(outcome).toEqual({ kind: 'daily_limit' });
+        expect(dailyCap.countCalls).toHaveBeenCalledWith({
+            userId: 'user-1',
+            from: new Date('2026-12-09T03:00:00.000Z'),
+            to: new Date('2026-12-10T03:00:00.000Z')
+        });
+        expect(media.getMediaInfo).not.toHaveBeenCalled();
+        expect(transcribeAudio).not.toHaveBeenCalled();
+    });
+
+    it('honours the configured dailyLimitPerUser, including 0', async () => {
+        // Arrange
+        const under = setup({ dailyLimit: 5, usedToday: 4 });
+        const atLimit = setup({ dailyLimit: 5, usedToday: 5 });
+        const disabled = setup({ dailyLimit: 0, usedToday: 0 });
+
+        // Act + Assert
+        expect(await under.run()).toMatchObject({ kind: 'ok' });
+        expect(await atLimit.run()).toEqual({ kind: 'daily_limit' });
+        expect(await disabled.run()).toEqual({ kind: 'daily_limit' });
+    });
+
+    it('never hands a stub-provider transcript to the agent (review minor 7)', async () => {
+        // Arrange
+        const { run } = setup({ provider: 'stub', transcript: 'texto inventado' });
+
+        // Act + Assert
+        expect(await run()).toEqual({ kind: 'not_understood' });
+    });
+
+    it('fails closed on an empty or malformed MIME type, without downloading (review minor 6)', async () => {
+        // Arrange
+        const { run, media } = setup({ mimeType: '' });
+
+        // Act + Assert
+        expect(await run()).toEqual({ kind: 'not_understood' });
+        expect(media.downloadMedia).not.toHaveBeenCalled();
+        for (const value of ['', ';', ' ; codecs=opus', 'audio', 'audio/', '/ogg', 'audio/og g']) {
+            expect(bareMediaType(value), value).toBe('');
+        }
+        expect(bareMediaType('Audio/OGG; codecs=opus')).toBe('audio/ogg');
     });
 
     it('answers not_understood when the media expired (R-3)', async () => {
@@ -303,6 +405,7 @@ describe('createVoiceNoteTranscriber', () => {
                 checkCeiling: vi.fn(),
                 loadRateOverrides: vi.fn(async () => undefined)
             },
+            dailyCap: { loadLimit: vi.fn(), countCalls: vi.fn() },
             now: () => NOW
         });
 

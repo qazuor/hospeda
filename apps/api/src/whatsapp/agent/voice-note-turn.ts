@@ -6,7 +6,8 @@
  * Every refusal is a fixed reply that is NOT an interaction: no agent, no
  * `whatsapp_assistant` row, no quota (AC-4, AC-6). A transcription that cannot
  * run at all (cost ceiling, kill switch) answers like an agent run that cannot
- * start (AC-9).
+ * start (AC-9). Past the per-user daily cap the note gets the "write it as
+ * text" reply (`nonText`).
  *
  * @module whatsapp/agent/voice-note-turn
  */
@@ -43,7 +44,9 @@ export async function hearVoiceNote(turn: Turn): Promise<string | null> {
                 ? WHATSAPP_COPY.audioTooLong
                 : outcome.kind === 'unavailable'
                   ? WHATSAPP_COPY.internalFailure
-                  : WHATSAPP_COPY.audioNotUnderstood;
+                  : outcome.kind === 'daily_limit'
+                    ? WHATSAPP_COPY.nonText
+                    : WHATSAPP_COPY.audioNotUnderstood;
         await sendBestEffort({ turn, kind: 'reply', text });
         return null;
     }
