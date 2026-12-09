@@ -175,7 +175,8 @@ vi.mock('@repo/logger', () => {
         USER_ADMIN_MUTATION: 'user.admin.mutation',
         ROUTE_MUTATION: 'route.mutation',
         MCP_TOOL_CALL: 'mcp.tool.call',
-        MCP_CONNECTION_REVOKED: 'mcp.connection.revoked'
+        MCP_CONNECTION_REVOKED: 'mcp.connection.revoked',
+        WHATSAPP_LINK_REVIEW_RESOLVED: 'whatsapp.link_review.resolved'
     };
 
     return {
