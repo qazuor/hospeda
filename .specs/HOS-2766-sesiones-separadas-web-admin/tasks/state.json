@@ -70,31 +70,31 @@
             "id": "T-003",
             "title": "Point mcp-well-known AUTH_BASE_PATH at WEB_AUTH_BASE_PATH",
             "description": "Line 32 becomes export const AUTH_BASE_PATH = WEB_AUTH_BASE_PATH. Issuer must stay /api/auth. Files: apps/api/src/lib/mcp-well-known.ts. AC: AC-4 (issuer unchanged). Tests: existing MCP well-known tests green with no expectation change.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-001"],
             "blocks": ["T-012"],
             "subtasks": [
                 {
                     "title": "Implement: Point mcp-well-known AUTH_BASE_PATH at WEB_AUTH_BASE_PATH",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: existing MCP well-known tests green with no expectation change",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "api", "mcp"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T22:50:05Z",
+                "completed": "2026-12-09T22:52:29Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 85,
+        "pending": 84,
         "inProgress": 0,
-        "completed": 2,
+        "completed": 3,
         "blocked": 0,
         "averageComplexity": 2.1
     }

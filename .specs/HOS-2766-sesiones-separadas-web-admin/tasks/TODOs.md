@@ -61,7 +61,7 @@
   - AC: AC-16
   - Tests: packages/config/src/\_\_tests\_\_/auth-session-cookie.test.ts (admin x 4 deployEnv; existing cases unchanged)
   - Blocked by: T-001 — Blocks: T-006, T-015, T-047
-- [ ] **T-003** (complexity: 1, PR1) — Point mcp-well-known AUTH_BASE_PATH at WEB_AUTH_BASE_PATH
+- [x] **T-003** (complexity: 1, PR1) — Point mcp-well-known AUTH_BASE_PATH at WEB_AUTH_BASE_PATH
   - Files: apps/api/src/lib/mcp-well-known.ts
   - AC: AC-4 (issuer unchanged)
   - Tests: existing MCP well-known tests green with no expectation change
