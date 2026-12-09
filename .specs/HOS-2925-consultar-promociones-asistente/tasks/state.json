@@ -1,0 +1,258 @@
+{
+    "version": "1.0",
+    "specRef": "HOS-2925",
+    "title": "Assistant: read the active promotions of the owner listings",
+    "created": "2026-12-09T08:32:08Z",
+    "tasks": [
+        {
+            "id": "T-001",
+            "title": "Add OWNER_PROMOTION_SCOPES registry to @repo/schemas + exhaustiveness test",
+            "description": "Registry next to OwnerPromotionEntityTypeEnum (satisfies Record<enum,...>). Test: every enum value has a row, vertical in VerticalEnum. File: packages/schemas/test/enums/owner-promotion-scopes.test.ts",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-002", "T-003"],
+            "subtasks": [],
+            "tags": [],
+            "phase": "setup",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-002",
+            "title": "Pure promotion status helper with injected clock + unit tests",
+            "description": "derivePromotionStatus: active/scheduled/ended/paused/draft (spec 5.2). Tests incl. exact validUntil edge, cron-pending ended. apps/api/test/mcp/tools/promotion/promotion-status.test.ts",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-001"],
+            "blocks": ["T-003"],
+            "subtasks": [],
+            "tags": [],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-003",
+            "title": "Promotion reader: list owner rows via OwnerPromotionService, classify by registry",
+            "description": "Reads list(actor,{where:{ownerId}}), drops deleted, resolves target (entityId ?? accommodationId), ownerWide/all_listings, listing filter union. Tests AC-2,3,12,13.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-001", "T-002"],
+            "blocks": ["T-004"],
+            "subtasks": [],
+            "tags": [],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-004",
+            "title": "list_promotions tool: input schema, summary projection, budget, links",
+            "description": "defineTool, requiredPermissions OWNER_PROMOTION_VIEW_OWN, READ_OWN, status filter, countsByStatus, pagination, excerpt steps, action link via scope.manage, pausedByPlan link, NO_PROMOTIONS_FOR_VERTICAL, refusalAction. Tests AC-1..AC-11.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-003"],
+            "blocks": ["T-005", "T-008", "T-009"],
+            "subtasks": [],
+            "tags": [],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-005",
+            "title": "Register tool + MCP_TOOL_NAMES + pinned permissions + cross-user sweep + annotations guards",
+            "description": "registry.ts, mcp-activity.schema.ts, required-permissions.registry.test.ts, cross-user-not-found.sweep.test.ts",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-004"],
+            "blocks": ["T-006", "T-007", "T-010"],
+            "subtasks": [],
+            "tags": [],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-006",
+            "title": "i18n activity labels es/en/pt + admin-filters",
+            "description": "account.json and admin-filters.json in es/en/pt",
+            "status": "pending",
+            "complexity": 1,
+            "blockedBy": ["T-005"],
+            "blocks": ["T-011"],
+            "subtasks": [],
+            "tags": [],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-007",
+            "title": "Help coverage: covers tool:list_promotions or exemption",
+            "description": "packages/help content/coverage-exemptions",
+            "status": "pending",
+            "complexity": 1,
+            "blockedBy": ["T-005"],
+            "blocks": ["T-011"],
+            "subtasks": [],
+            "tags": [],
+            "phase": "docs",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-008",
+            "title": "Remove read_promotions restriction catalog entry (AC-17) and its prompt/test references",
+            "description": "restriction-catalog.ts, explain-restriction.ts description, tests",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-004"],
+            "blocks": ["T-011"],
+            "subtasks": [],
+            "tags": [],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-009",
+            "title": "Vertical-agnostic static guard (AC-19) and fictitious-vertical test (AC-18)",
+            "description": "list-promotions.vertical-agnostic.guard.test.ts; AC-18 fictitious registry row",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-004"],
+            "blocks": ["T-011"],
+            "subtasks": [],
+            "tags": [],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-010",
+            "title": "WhatsApp adapter test (AC-15)",
+            "description": "apps/api/test/whatsapp/agent/list-promotions.whatsapp.test.ts",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-005"],
+            "blocks": ["T-011"],
+            "subtasks": [],
+            "tags": [],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-011",
+            "title": "Full verification: typecheck, biome, guards, test:scripts, PR",
+            "description": "typecheck every touched package, biome, check:guards, test:scripts, open PR",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-006", "T-007", "T-008", "T-009", "T-010"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": [],
+            "phase": "cleanup",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:08Z",
+                "started": null,
+                "completed": null
+            }
+        }
+    ],
+    "summary": {
+        "total": 11,
+        "pending": 11,
+        "inProgress": 0,
+        "completed": 0,
+        "blocked": 0,
+        "averageComplexity": 2.1
+    }
+}
