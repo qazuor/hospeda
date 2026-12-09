@@ -47,6 +47,18 @@ async function hideShellTabBar({ page }: { readonly page: Page }): Promise<void>
     await page.addStyleTag({ content: '[data-account-tab-bar]{display:none !important}' });
 }
 
+/**
+ * Per-snapshot tolerance above the global `maxDiffPixelRatio: 0.001`
+ * (`playwright.visual.config.ts`). Owner-approved (HOS-2803 T-2.7) and limited
+ * to the snapshots measured flaking: on CI runs of unrelated branches only
+ * glyph edges lit up in the diff (font antialiasing), at 233 px (~0.00104) and
+ * 304-310 px (~0.0013). Do not add entries without a diff that shows the same.
+ */
+const FONT_ANTIALIAS_TOLERANCE: Readonly<Record<string, number>> = {
+    'MyContentList-locked--light-desktop.png': 0.0015,
+    'HoursEditor-week--light-mobile.png': 0.0015
+};
+
 test.describe('VISUAL-KIT: Mi Cuenta kit gallery @visual @account', () => {
     for (const { theme, viewport } of VISUAL_MATRIX) {
         test(`every kit state — ${theme} ${viewport}`, async ({ page, context }) => {
@@ -64,13 +76,26 @@ test.describe('VISUAL-KIT: Mi Cuenta kit gallery @visual @account', () => {
             expect(names.length, 'the gallery rendered no [data-visual] block').toBeGreaterThan(0);
             expect(new Set(names).size, 'data-visual names must be unique').toBe(names.length);
 
+            // A tolerance entry whose snapshot no longer exists (renamed block,
+            // typo) would silently relax nothing: fail instead.
+            const files = new Set(
+                names.map((name) => `${visualFileSegment({ name })}--${theme}-${viewport}.png`)
+            );
+            const suffix = `--${theme}-${viewport}.png`;
+            const staleTolerances = Object.keys(FONT_ANTIALIAS_TOLERANCE).filter(
+                (file) => file.endsWith(suffix) && !files.has(file)
+            );
+            expect(staleTolerances, 'tolerance entries without a snapshot').toEqual([]);
+
             for (const name of names) {
+                const file = `${visualFileSegment({ name })}--${theme}-${viewport}.png`;
+                const maxDiffPixelRatio = FONT_ANTIALIAS_TOLERANCE[file];
                 await expect
                     .soft(page.locator(`[data-visual="${name}"]`))
-                    .toHaveScreenshot([
-                        'kit',
-                        `${visualFileSegment({ name })}--${theme}-${viewport}.png`
-                    ]);
+                    .toHaveScreenshot(
+                        ['kit', file],
+                        maxDiffPixelRatio === undefined ? {} : { maxDiffPixelRatio }
+                    );
             }
         });
 

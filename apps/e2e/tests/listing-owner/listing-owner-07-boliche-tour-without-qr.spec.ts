@@ -127,6 +127,20 @@ async function createVenue(options: {
     return { id: body.data.id };
 }
 
+/**
+ * Reads the visible tour step as `title + description`, so two steps that
+ * share a title still differ.
+ */
+async function readStepSignature(page: Page): Promise<string> {
+    const popover = page.locator('.driver-popover').first();
+    if ((await page.locator('.driver-popover').count()) === 0) return '';
+    return popover.evaluate((el) => {
+        const title = el.querySelector('.driver-popover-title')?.textContent ?? '';
+        const description = el.querySelector('.driver-popover-description')?.textContent ?? '';
+        return `${title.trim()}\n${description.trim()}`;
+    });
+}
+
 /** Runs the auto-started tour to its end and returns every popover title. */
 async function runTourAndCollectTitles(page: Page): Promise<readonly string[]> {
     await page.locator('.driver-popover').waitFor({ state: 'visible', timeout: 20_000 });
@@ -142,15 +156,20 @@ async function runTourAndCollectTitles(page: Page): Promise<readonly string[]> {
 
     for (let step = 0; step < 12; step += 1) {
         await title.waitFor({ state: 'visible' });
-        titles.push((await title.innerText()).trim());
+        const current = (await title.innerText()).trim();
+        titles.push(current);
 
         if ((await doneButton.count()) > 0) {
             await doneButton.click();
             break;
         }
 
+        const signature = await readStepSignature(page);
         await nextButton.click();
-        await page.waitForTimeout(400);
+        // Wait for driver.js to render the next step instead of sleeping a
+        // fixed 400 ms (HOS-2803 T-2.7). Titles repeat across the welcome-tour
+        // pool, so the step is identified by title plus description.
+        await expect.poll(() => readStepSignature(page)).not.toBe(signature);
     }
 
     // "Finalizar" tears the tour down: the popover must be gone afterwards.
