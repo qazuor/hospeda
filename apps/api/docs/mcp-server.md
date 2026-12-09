@@ -376,7 +376,7 @@ texts stay Spanish: only the page the link opens changes.
 
 ## Tool catalog
 
-Twenty-three tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
+Twenty-six tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
 
 | Tool | Kind | Annotations | Notes |
 |---|---|---|---|
