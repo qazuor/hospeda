@@ -170,6 +170,23 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #4966
+    {
+        id: '2026-12-06-open-receipt-from-email',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Abrí tu recibo desde el mail, sin iniciar sesión',
+            en: 'Open your receipt from the email, without signing in',
+            pt: 'Abra seu recibo pelo e-mail, sem fazer login'
+        },
+        body: {
+            es: 'El botón **Ver recibo** del mail de pago ahora abre el PDF directo, sin pedirte que inicies sesión. El enlace sirve solo para ese recibo. Tus recibos siguen en **Mi suscripción**.',
+            en: 'The **View receipt** button in the payment email now opens the PDF directly, without asking you to sign in. The link works only for that receipt. Your receipts are still in **My subscription**.',
+            pt: 'O botão **Ver recibo** do e-mail de pagamento agora abre o PDF direto, sem pedir login. O link serve só para esse recibo. Seus recibos continuam em **Minha assinatura**.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4965
     {
         id: '2026-12-06-clearer-conversation-emails',
