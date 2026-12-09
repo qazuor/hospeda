@@ -13,12 +13,7 @@ import { runReconciliationSweep } from '../../../src/services/billing/reconcilia
 import * as authorizationWindows from '../../../src/services/billing/subscription/expire-authorization-windows.service';
 import { completeSuccessorCut } from '../../../src/services/billing/subscription/successor-cut-after-commit';
 import { createSuccessorCutter } from '../../../src/services/billing/subscription/successor-cutter';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
 import {
     resetSeededReconciliationInventory,
     trackSeededReconciliationRow,
@@ -61,7 +56,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:13 S31 provider half', () => {
+describe('TEST:B8b:13 S31 provider half', () => {
     it('(k) enqueues the requested notice before cancelling the live successor authorization', async () => {
         const seeded = await seedS17({ successorStatus: 'PENDING_AUTHORIZATION' });
         const db = getServiceTestDb();

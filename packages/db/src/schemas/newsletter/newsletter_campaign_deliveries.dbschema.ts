@@ -88,6 +88,9 @@ export const newsletterCampaignDeliveries = pgTable(
         newsletter_deliveries_subscriber_delivered_at_idx: index(
             'newsletter_deliveries_subscriber_delivered_at_idx'
         ).on(table.subscriberId, table.deliveredAt),
+        newsletter_deliveries_subscriber_status_created_idx: index(
+            'newsletter_deliveries_subscriber_status_created_idx'
+        ).on(table.subscriberId, table.status, table.createdAt),
 
         /** Brevo webhook lookup by message id. */
         newsletter_deliveries_provider_message_id_idx: index(

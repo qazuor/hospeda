@@ -43,14 +43,7 @@ import {
 import { SocialDraftIngestionService } from '../../../../src/services/social/social-draft-ingestion.service';
 import { SocialPostService } from '../../../../src/services/social/social-post.service';
 import type { Actor } from '../../../../src/types';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from '../helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from '../helpers';
 
 // ---------------------------------------------------------------------------
 // Actor fixture
@@ -192,365 +185,336 @@ async function queryAuditRows(
 
 describe('SPEC-254 T-038 — editorial pipeline: ingest → approve → schedule → markReady', () => {
     beforeAll(() => {
-        if (!dbAvailable) return;
         getServiceTestDb();
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
-    it.skipIf(!dbAvailable)(
-        'ingestDraft creates post with status=NEEDS_REVIEW and approvalStatus=PENDING',
-        async () => {
-            await withSocialTestTransaction(async (tx) => {
-                // Arrange
-                await seedPlatformFormat(tx);
-                const actor = buildFullActor();
-                await seedActorUser(tx, actor);
-                const payload = buildDraftPayload();
+    it('ingestDraft creates post with status=NEEDS_REVIEW and approvalStatus=PENDING', async () => {
+        await withSocialTestTransaction(async (tx) => {
+            // Arrange
+            await seedPlatformFormat(tx);
+            const actor = buildFullActor();
+            await seedActorUser(tx, actor);
+            const payload = buildDraftPayload();
 
-                const serviceConfig = {};
-                const ingestionService = new SocialDraftIngestionService(serviceConfig);
+            const serviceConfig = {};
+            const ingestionService = new SocialDraftIngestionService(serviceConfig);
 
-                // Act
-                const result = await ingestionService.ingestDraft({
-                    payload,
-                    actorId: actor.id
-                });
+            // Act
+            const result = await ingestionService.ingestDraft({
+                payload,
+                actorId: actor.id
+            });
 
-                // Assert
-                expect(result.code).toBe('SUCCESS');
-                if (result.code !== 'SUCCESS') throw new Error('expected SUCCESS');
+            // Assert
+            expect(result.code).toBe('SUCCESS');
+            if (result.code !== 'SUCCESS') throw new Error('expected SUCCESS');
 
-                expect(result.data.status).toBe('NEEDS_REVIEW');
-                expect(result.data.approvalStatus).toBe('PENDING');
-                expect(result.data.targetsCreated).toBe(1);
-                expect(result.data.draftId).toBe(payload.draftId);
+            expect(result.data.status).toBe('NEEDS_REVIEW');
+            expect(result.data.approvalStatus).toBe('PENDING');
+            expect(result.data.targetsCreated).toBe(1);
+            expect(result.data.draftId).toBe(payload.draftId);
 
-                // Verify the DB row directly
-                const dbRows = await tx.execute<{
-                    status: string;
-                    approval_status: string;
-                    paused: boolean;
-                }>(sql`
+            // Verify the DB row directly
+            const dbRows = await tx.execute<{
+                status: string;
+                approval_status: string;
+                paused: boolean;
+            }>(sql`
                     SELECT status, approval_status, paused
                     FROM social_posts
                     WHERE id = ${result.data.postId}
                 `);
-                const row = dbRows.rows?.[0];
-                expect(row?.status).toBe(SocialPostStatusEnum.NEEDS_REVIEW);
-                expect(row?.approval_status).toBe(SocialApprovalStatusEnum.PENDING);
-                expect(row?.paused).toBe(false);
+            const row = dbRows.rows?.[0];
+            expect(row?.status).toBe(SocialPostStatusEnum.NEEDS_REVIEW);
+            expect(row?.approval_status).toBe(SocialApprovalStatusEnum.PENDING);
+            expect(row?.paused).toBe(false);
+        });
+    });
+
+    it('approve transitions post to APPROVED and writes POST_APPROVED audit row', async () => {
+        await withSocialTestTransaction(async (tx) => {
+            // Arrange
+            await seedPlatformFormat(tx);
+            const actor = buildFullActor();
+            await seedActorUser(tx, actor);
+            const payload = buildDraftPayload();
+
+            const serviceConfig = {};
+            const ingestionService = new SocialDraftIngestionService(serviceConfig);
+            const auditLogService = new SocialAuditLogService(serviceConfig);
+            const postService = new SocialPostService(
+                serviceConfig,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                auditLogService
+            );
+
+            const ingestResult = await ingestionService.ingestDraft({
+                payload,
+                actorId: actor.id
             });
-        }
-    );
+            if (ingestResult.code !== 'SUCCESS') {
+                throw new Error(`ingestDraft failed: ${JSON.stringify(ingestResult)}`);
+            }
+            const postId = ingestResult.data.postId;
 
-    it.skipIf(!dbAvailable)(
-        'approve transitions post to APPROVED and writes POST_APPROVED audit row',
-        async () => {
-            await withSocialTestTransaction(async (tx) => {
-                // Arrange
-                await seedPlatformFormat(tx);
-                const actor = buildFullActor();
-                await seedActorUser(tx, actor);
-                const payload = buildDraftPayload();
+            // Act — approve requires SOCIAL_POST_APPROVE permission
+            const approveResult = await postService.approve({ actor, postId });
 
-                const serviceConfig = {};
-                const ingestionService = new SocialDraftIngestionService(serviceConfig);
-                const auditLogService = new SocialAuditLogService(serviceConfig);
-                const postService = new SocialPostService(
-                    serviceConfig,
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    auditLogService
-                );
+            // Assert
+            expect(approveResult.error).toBeUndefined();
+            expect(approveResult.data?.status).toBe(SocialPostStatusEnum.APPROVED);
+            expect(approveResult.data?.approvalStatus).toBe(SocialApprovalStatusEnum.APPROVED);
 
-                const ingestResult = await ingestionService.ingestDraft({
-                    payload,
-                    actorId: actor.id
-                });
-                if (ingestResult.code !== 'SUCCESS') {
-                    throw new Error(`ingestDraft failed: ${JSON.stringify(ingestResult)}`);
-                }
-                const postId = ingestResult.data.postId;
-
-                // Act — approve requires SOCIAL_POST_APPROVE permission
-                const approveResult = await postService.approve({ actor, postId });
-
-                // Assert
-                expect(approveResult.error).toBeUndefined();
-                expect(approveResult.data?.status).toBe(SocialPostStatusEnum.APPROVED);
-                expect(approveResult.data?.approvalStatus).toBe(SocialApprovalStatusEnum.APPROVED);
-
-                // Verify the DB row
-                const dbRows = await tx.execute<{
-                    status: string;
-                    approval_status: string;
-                }>(sql`
+            // Verify the DB row
+            const dbRows = await tx.execute<{
+                status: string;
+                approval_status: string;
+            }>(sql`
                     SELECT status, approval_status
                     FROM social_posts
                     WHERE id = ${postId}
                 `);
-                const row = dbRows.rows?.[0];
-                expect(row?.status).toBe(SocialPostStatusEnum.APPROVED);
-                expect(row?.approval_status).toBe(SocialApprovalStatusEnum.APPROVED);
+            const row = dbRows.rows?.[0];
+            expect(row?.status).toBe(SocialPostStatusEnum.APPROVED);
+            expect(row?.approval_status).toBe(SocialApprovalStatusEnum.APPROVED);
 
-                // Verify audit log
-                const auditRows = await queryAuditRows(tx, postId, SocialAuditEvent.POST_APPROVED);
-                expect(auditRows.length).toBeGreaterThanOrEqual(1);
+            // Verify audit log
+            const auditRows = await queryAuditRows(tx, postId, SocialAuditEvent.POST_APPROVED);
+            expect(auditRows.length).toBeGreaterThanOrEqual(1);
+        });
+    });
+
+    it('schedule transitions APPROVED post to SCHEDULED and writes POST_SCHEDULED audit row', async () => {
+        await withSocialTestTransaction(async (tx) => {
+            // Arrange
+            await seedPlatformFormat(tx);
+            const actor = buildFullActor();
+            await seedActorUser(tx, actor);
+            const payload = buildDraftPayload();
+
+            const serviceConfig = {};
+            const ingestionService = new SocialDraftIngestionService(serviceConfig);
+            const auditLogService = new SocialAuditLogService(serviceConfig);
+            const postService = new SocialPostService(
+                serviceConfig,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                auditLogService
+            );
+
+            // Ingest → approve
+            const ingestResult = await ingestionService.ingestDraft({
+                payload,
+                actorId: actor.id
             });
-        }
-    );
+            if (ingestResult.code !== 'SUCCESS') {
+                throw new Error(`ingestDraft failed: ${JSON.stringify(ingestResult)}`);
+            }
+            const postId = ingestResult.data.postId;
 
-    it.skipIf(!dbAvailable)(
-        'schedule transitions APPROVED post to SCHEDULED and writes POST_SCHEDULED audit row',
-        async () => {
-            await withSocialTestTransaction(async (tx) => {
-                // Arrange
-                await seedPlatformFormat(tx);
-                const actor = buildFullActor();
-                await seedActorUser(tx, actor);
-                const payload = buildDraftPayload();
+            await postService.approve({ actor, postId });
 
-                const serviceConfig = {};
-                const ingestionService = new SocialDraftIngestionService(serviceConfig);
-                const auditLogService = new SocialAuditLogService(serviceConfig);
-                const postService = new SocialPostService(
-                    serviceConfig,
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    auditLogService
-                );
+            // Act — schedule for 1 hour in the future
+            const scheduledAt = new Date(Date.now() + 60 * 60 * 1000);
+            const scheduleResult = await postService.schedule({
+                actor,
+                postId,
+                scheduledAt,
+                timezone: 'America/Argentina/Buenos_Aires'
+            });
 
-                // Ingest → approve
-                const ingestResult = await ingestionService.ingestDraft({
-                    payload,
-                    actorId: actor.id
-                });
-                if (ingestResult.code !== 'SUCCESS') {
-                    throw new Error(`ingestDraft failed: ${JSON.stringify(ingestResult)}`);
-                }
-                const postId = ingestResult.data.postId;
+            // Assert
+            expect(scheduleResult.error).toBeUndefined();
+            expect(scheduleResult.data?.status).toBe(SocialPostStatusEnum.SCHEDULED);
 
-                await postService.approve({ actor, postId });
-
-                // Act — schedule for 1 hour in the future
-                const scheduledAt = new Date(Date.now() + 60 * 60 * 1000);
-                const scheduleResult = await postService.schedule({
-                    actor,
-                    postId,
-                    scheduledAt,
-                    timezone: 'America/Argentina/Buenos_Aires'
-                });
-
-                // Assert
-                expect(scheduleResult.error).toBeUndefined();
-                expect(scheduleResult.data?.status).toBe(SocialPostStatusEnum.SCHEDULED);
-
-                // Verify the DB row
-                const dbRows = await tx.execute<{
-                    status: string;
-                    scheduled_at: string;
-                    next_run_at: string;
-                }>(sql`
+            // Verify the DB row
+            const dbRows = await tx.execute<{
+                status: string;
+                scheduled_at: string;
+                next_run_at: string;
+            }>(sql`
                     SELECT status, scheduled_at, next_run_at
                     FROM social_posts
                     WHERE id = ${postId}
                 `);
-                const row = dbRows.rows?.[0];
-                expect(row?.status).toBe(SocialPostStatusEnum.SCHEDULED);
-                expect(row?.scheduled_at).not.toBeNull();
-                expect(row?.next_run_at).not.toBeNull();
+            const row = dbRows.rows?.[0];
+            expect(row?.status).toBe(SocialPostStatusEnum.SCHEDULED);
+            expect(row?.scheduled_at).not.toBeNull();
+            expect(row?.next_run_at).not.toBeNull();
 
-                // Verify audit log
-                const auditRows = await queryAuditRows(tx, postId, SocialAuditEvent.POST_SCHEDULED);
-                expect(auditRows.length).toBeGreaterThanOrEqual(1);
+            // Verify audit log
+            const auditRows = await queryAuditRows(tx, postId, SocialAuditEvent.POST_SCHEDULED);
+            expect(auditRows.length).toBeGreaterThanOrEqual(1);
+        });
+    });
+
+    it('markReady transitions APPROVED post to READY_TO_PUBLISH and writes POST_MARKED_READY audit row', async () => {
+        await withSocialTestTransaction(async (tx) => {
+            // Arrange
+            await seedPlatformFormat(tx);
+            const actor = buildFullActor();
+            await seedActorUser(tx, actor);
+            const payload = buildDraftPayload();
+
+            const serviceConfig = {};
+            const ingestionService = new SocialDraftIngestionService(serviceConfig);
+            const auditLogService = new SocialAuditLogService(serviceConfig);
+            const postService = new SocialPostService(
+                serviceConfig,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                auditLogService
+            );
+
+            // Ingest → approve
+            const ingestResult = await ingestionService.ingestDraft({
+                payload,
+                actorId: actor.id
             });
-        }
-    );
+            if (ingestResult.code !== 'SUCCESS') {
+                throw new Error(`ingestDraft failed: ${JSON.stringify(ingestResult)}`);
+            }
+            const postId = ingestResult.data.postId;
 
-    it.skipIf(!dbAvailable)(
-        'markReady transitions APPROVED post to READY_TO_PUBLISH and writes POST_MARKED_READY audit row',
-        async () => {
-            await withSocialTestTransaction(async (tx) => {
-                // Arrange
-                await seedPlatformFormat(tx);
-                const actor = buildFullActor();
-                await seedActorUser(tx, actor);
-                const payload = buildDraftPayload();
+            await postService.approve({ actor, postId });
 
-                const serviceConfig = {};
-                const ingestionService = new SocialDraftIngestionService(serviceConfig);
-                const auditLogService = new SocialAuditLogService(serviceConfig);
-                const postService = new SocialPostService(
-                    serviceConfig,
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    auditLogService
-                );
+            // Act
+            const beforeMark = Date.now();
+            const markResult = await postService.markReady({ actor, postId });
+            const afterMark = Date.now();
 
-                // Ingest → approve
-                const ingestResult = await ingestionService.ingestDraft({
-                    payload,
-                    actorId: actor.id
-                });
-                if (ingestResult.code !== 'SUCCESS') {
-                    throw new Error(`ingestDraft failed: ${JSON.stringify(ingestResult)}`);
-                }
-                const postId = ingestResult.data.postId;
+            // Assert
+            expect(markResult.error).toBeUndefined();
+            expect(markResult.data?.status).toBe(SocialPostStatusEnum.READY_TO_PUBLISH);
 
-                await postService.approve({ actor, postId });
-
-                // Act
-                const beforeMark = Date.now();
-                const markResult = await postService.markReady({ actor, postId });
-                const afterMark = Date.now();
-
-                // Assert
-                expect(markResult.error).toBeUndefined();
-                expect(markResult.data?.status).toBe(SocialPostStatusEnum.READY_TO_PUBLISH);
-
-                // Verify the DB row — nextRunAt must be ≈ now
-                const dbRows = await tx.execute<{
-                    status: string;
-                    next_run_at: string;
-                }>(sql`
+            // Verify the DB row — nextRunAt must be ≈ now
+            const dbRows = await tx.execute<{
+                status: string;
+                next_run_at: string;
+            }>(sql`
                     SELECT status, next_run_at
                     FROM social_posts
                     WHERE id = ${postId}
                 `);
-                const row = dbRows.rows?.[0];
-                expect(row?.status).toBe(SocialPostStatusEnum.READY_TO_PUBLISH);
-                expect(row?.next_run_at).not.toBeNull();
+            const row = dbRows.rows?.[0];
+            expect(row?.status).toBe(SocialPostStatusEnum.READY_TO_PUBLISH);
+            expect(row?.next_run_at).not.toBeNull();
 
-                const nextRunAtMs = row?.next_run_at ? new Date(row.next_run_at).getTime() : 0;
-                expect(nextRunAtMs).toBeGreaterThanOrEqual(beforeMark - 1000);
-                expect(nextRunAtMs).toBeLessThanOrEqual(afterMark + 1000);
+            const nextRunAtMs = row?.next_run_at ? new Date(row.next_run_at).getTime() : 0;
+            expect(nextRunAtMs).toBeGreaterThanOrEqual(beforeMark - 1000);
+            expect(nextRunAtMs).toBeLessThanOrEqual(afterMark + 1000);
 
-                // Verify audit log
-                const auditRows = await queryAuditRows(
-                    tx,
-                    postId,
-                    SocialAuditEvent.POST_MARKED_READY
-                );
-                expect(auditRows.length).toBeGreaterThanOrEqual(1);
+            // Verify audit log
+            const auditRows = await queryAuditRows(tx, postId, SocialAuditEvent.POST_MARKED_READY);
+            expect(auditRows.length).toBeGreaterThanOrEqual(1);
+        });
+    });
+
+    it('full editorial pipeline in sequence: ingest → approve → schedule → markReady', async () => {
+        await withSocialTestTransaction(async (tx) => {
+            // Arrange
+            await seedPlatformFormat(tx);
+            const actor = buildFullActor();
+            await seedActorUser(tx, actor);
+            const payload = buildDraftPayload();
+
+            const serviceConfig = {};
+            const ingestionService = new SocialDraftIngestionService(serviceConfig);
+            const auditLogService = new SocialAuditLogService(serviceConfig);
+            const postService = new SocialPostService(
+                serviceConfig,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                auditLogService
+            );
+
+            // Step 1: Ingest
+            const ingestResult = await ingestionService.ingestDraft({
+                payload,
+                actorId: actor.id
             });
-        }
-    );
+            expect(ingestResult.code).toBe('SUCCESS');
+            if (ingestResult.code !== 'SUCCESS') throw new Error('expected SUCCESS');
 
-    it.skipIf(!dbAvailable)(
-        'full editorial pipeline in sequence: ingest → approve → schedule → markReady',
-        async () => {
-            await withSocialTestTransaction(async (tx) => {
-                // Arrange
-                await seedPlatformFormat(tx);
-                const actor = buildFullActor();
-                await seedActorUser(tx, actor);
-                const payload = buildDraftPayload();
+            const postId = ingestResult.data.postId;
+            expect(ingestResult.data.status).toBe('NEEDS_REVIEW');
+            expect(ingestResult.data.approvalStatus).toBe('PENDING');
 
-                const serviceConfig = {};
-                const ingestionService = new SocialDraftIngestionService(serviceConfig);
-                const auditLogService = new SocialAuditLogService(serviceConfig);
-                const postService = new SocialPostService(
-                    serviceConfig,
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    auditLogService
-                );
+            // Step 2: Approve
+            const approveResult = await postService.approve({ actor, postId });
+            expect(approveResult.error).toBeUndefined();
+            expect(approveResult.data?.status).toBe(SocialPostStatusEnum.APPROVED);
+            expect(approveResult.data?.approvalStatus).toBe(SocialApprovalStatusEnum.APPROVED);
 
-                // Step 1: Ingest
-                const ingestResult = await ingestionService.ingestDraft({
-                    payload,
-                    actorId: actor.id
-                });
-                expect(ingestResult.code).toBe('SUCCESS');
-                if (ingestResult.code !== 'SUCCESS') throw new Error('expected SUCCESS');
+            // Verify POST_APPROVED audit
+            const approvedAudit = await queryAuditRows(tx, postId, SocialAuditEvent.POST_APPROVED);
+            expect(approvedAudit.length).toBe(1);
 
-                const postId = ingestResult.data.postId;
-                expect(ingestResult.data.status).toBe('NEEDS_REVIEW');
-                expect(ingestResult.data.approvalStatus).toBe('PENDING');
+            // Step 3: Schedule
+            const scheduledAt = new Date(Date.now() + 2 * 60 * 60 * 1000); // +2h
+            const scheduleResult = await postService.schedule({
+                actor,
+                postId,
+                scheduledAt,
+                timezone: 'UTC'
+            });
+            expect(scheduleResult.error).toBeUndefined();
+            expect(scheduleResult.data?.status).toBe(SocialPostStatusEnum.SCHEDULED);
 
-                // Step 2: Approve
-                const approveResult = await postService.approve({ actor, postId });
-                expect(approveResult.error).toBeUndefined();
-                expect(approveResult.data?.status).toBe(SocialPostStatusEnum.APPROVED);
-                expect(approveResult.data?.approvalStatus).toBe(SocialApprovalStatusEnum.APPROVED);
+            // Verify POST_SCHEDULED audit
+            const scheduledAudit = await queryAuditRows(
+                tx,
+                postId,
+                SocialAuditEvent.POST_SCHEDULED
+            );
+            expect(scheduledAudit.length).toBe(1);
 
-                // Verify POST_APPROVED audit
-                const approvedAudit = await queryAuditRows(
-                    tx,
-                    postId,
-                    SocialAuditEvent.POST_APPROVED
-                );
-                expect(approvedAudit.length).toBe(1);
-
-                // Step 3: Schedule
-                const scheduledAt = new Date(Date.now() + 2 * 60 * 60 * 1000); // +2h
-                const scheduleResult = await postService.schedule({
-                    actor,
-                    postId,
-                    scheduledAt,
-                    timezone: 'UTC'
-                });
-                expect(scheduleResult.error).toBeUndefined();
-                expect(scheduleResult.data?.status).toBe(SocialPostStatusEnum.SCHEDULED);
-
-                // Verify POST_SCHEDULED audit
-                const scheduledAudit = await queryAuditRows(
-                    tx,
-                    postId,
-                    SocialAuditEvent.POST_SCHEDULED
-                );
-                expect(scheduledAudit.length).toBe(1);
-
-                // NOTE: markReady requires status=APPROVED, not SCHEDULED.
-                // After scheduling we reset via direct DB update so we can
-                // exercise markReady in the same test (they are normally mutually
-                // exclusive paths in production usage).
-                await tx.execute(sql`
+            // NOTE: markReady requires status=APPROVED, not SCHEDULED.
+            // After scheduling we reset via direct DB update so we can
+            // exercise markReady in the same test (they are normally mutually
+            // exclusive paths in production usage).
+            await tx.execute(sql`
                     UPDATE social_posts
                     SET status = 'APPROVED', scheduled_at = NULL, next_run_at = NULL
                     WHERE id = ${postId}
                 `);
 
-                // Step 4: Mark ready
-                const markResult = await postService.markReady({ actor, postId });
-                expect(markResult.error).toBeUndefined();
-                expect(markResult.data?.status).toBe(SocialPostStatusEnum.READY_TO_PUBLISH);
+            // Step 4: Mark ready
+            const markResult = await postService.markReady({ actor, postId });
+            expect(markResult.error).toBeUndefined();
+            expect(markResult.data?.status).toBe(SocialPostStatusEnum.READY_TO_PUBLISH);
 
-                // Verify POST_MARKED_READY audit
-                const readyAudit = await queryAuditRows(
-                    tx,
-                    postId,
-                    SocialAuditEvent.POST_MARKED_READY
-                );
-                expect(readyAudit.length).toBe(1);
+            // Verify POST_MARKED_READY audit
+            const readyAudit = await queryAuditRows(tx, postId, SocialAuditEvent.POST_MARKED_READY);
+            expect(readyAudit.length).toBe(1);
 
-                // Final DB state assertion
-                const finalRows = await tx.execute<{
-                    status: string;
-                    approval_status: string;
-                    next_run_at: string;
-                }>(sql`
+            // Final DB state assertion
+            const finalRows = await tx.execute<{
+                status: string;
+                approval_status: string;
+                next_run_at: string;
+            }>(sql`
                     SELECT status, approval_status, next_run_at
                     FROM social_posts
                     WHERE id = ${postId}
                 `);
-                const finalRow = finalRows.rows?.[0];
-                expect(finalRow?.status).toBe(SocialPostStatusEnum.READY_TO_PUBLISH);
-                expect(finalRow?.approval_status).toBe(SocialApprovalStatusEnum.APPROVED);
-                expect(finalRow?.next_run_at).not.toBeNull();
-            });
-        }
-    );
+            const finalRow = finalRows.rows?.[0];
+            expect(finalRow?.status).toBe(SocialPostStatusEnum.READY_TO_PUBLISH);
+            expect(finalRow?.approval_status).toBe(SocialApprovalStatusEnum.APPROVED);
+            expect(finalRow?.next_run_at).not.toBeNull();
+        });
+    });
 });

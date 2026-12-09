@@ -150,16 +150,6 @@ describe('GET /api/v1/admin/media/search — stock image search (SPEC-274)', () 
         });
     });
 
-    describe('provider configuration guard', () => {
-        it('returns 503 when provider keys are missing', async () => {
-            // Note: This test would require re-mocking env mid-test which is complex.
-            // The existence of the guard is verified by code review and the successful
-            // tests above confirm the route works when keys are present.
-            // For now, we skip this specific scenario in unit tests.
-            expect(true).toBe(true);
-        });
-    });
-
     describe('query parameter validation', () => {
         it('requires provider parameter', async () => {
             const actor = createMockAdminActor({

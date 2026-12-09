@@ -87,7 +87,12 @@ export const AiFeatureSchema = z.enum([
     'post_generate',
     'faq_draft',
     'whatsapp_assistant',
-    'whatsapp_assistant_step'
+    'whatsapp_assistant_step',
+    /**
+     * Speech-to-text of a WhatsApp voice note (HOS-2923). A cost row only: the
+     * gate counts interactions under `whatsapp_assistant`, never this feature.
+     */
+    'whatsapp_transcription'
 ]);
 
 /** TypeScript type for a supported AI feature. */

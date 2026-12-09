@@ -136,8 +136,13 @@ const defaultDeps = (): InboundProcessorDeps => {
     return cachedDefaultDeps;
 };
 
-/** Text and button replies are processable; everything else is `non_text`. */
-const isReadable = (row: InboundRow): boolean => row.type === 'text' || row.type === 'interactive';
+/**
+ * Text, button replies and voice notes (HOS-2923) are processable; everything
+ * else is `non_text`. A voice note goes through linking like a text, so an
+ * unlinked number gets the link notice and nothing is downloaded.
+ */
+const isReadable = (row: InboundRow): boolean =>
+    row.type === 'text' || row.type === 'interactive' || row.type === 'audio';
 
 /** Runs the dispatch of one claimed row. Throws on a retryable failure. */
 async function dispatchRow(input: {

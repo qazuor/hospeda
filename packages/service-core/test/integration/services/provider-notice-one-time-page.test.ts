@@ -4,7 +4,7 @@ import { FAKE_NOTICE_CHANNEL_HEADER } from '@repo/payments/fake';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { abandonOneTimeAddon } from '../../../src/services/billing/addon/expire-addon-authorization-windows-one-time';
 import { receiveProviderDelivery } from '../../../src/services/billing/notice/receive-provider-delivery.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { createProduct, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import {
     activationPagePayments,
@@ -17,8 +17,6 @@ import {
     pageSetup,
     retirePageMarks
 } from './support/one-time-page-fixtures';
-
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -67,7 +65,7 @@ function webhooksDeliveries(s: Setup): NoticeDelivery[] {
 }
 
 describe('HOS-2179 §5.3 path 1: the payment notice of a page purchase reaches A2', () => {
-    it.skipIf(skip)('activates only after re-reading the payment by id (AC-6)', async () => {
+    it('activates only after re-reading the payment by id (AC-6)', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -92,7 +90,7 @@ describe('HOS-2179 §5.3 path 1: the payment notice of a page purchase reaches A
         expect(await pageMarks(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('answers a repeated notice without a second payment or a mark', async () => {
+    it('answers a repeated notice without a second payment or a mark', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -108,35 +106,32 @@ describe('HOS-2179 §5.3 path 1: the payment notice of a page purchase reaches A
         expect(await pageMarks(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)(
-        'converges on one activation and one duplicate mark whatever the notice order',
-        async () => {
-            const s = await pageSetup();
-            const { instance, paymentPageId } = await boughtPage(s);
-            const first = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            const second = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            // Out of order: the newer payment's notice arrives first.
-            const notices = webhooksDeliveries(s).reverse();
-            expect(notices).toHaveLength(2);
+    it('converges on one activation and one duplicate mark whatever the notice order', async () => {
+        const s = await pageSetup();
+        const { instance, paymentPageId } = await boughtPage(s);
+        const first = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        const second = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        // Out of order: the newer payment's notice arrives first.
+        const notices = webhooksDeliveries(s).reverse();
+        expect(notices).toHaveLength(2);
 
-            const outcomes = [];
-            for (const notice of notices) outcomes.push((await deliver(s, notice)).outcome);
+        const outcomes = [];
+        for (const notice of notices) outcomes.push((await deliver(s, notice)).outcome);
 
-            expect(outcomes).toEqual(['ADDON_PAYMENT_ACTIVATED', 'ADDON_DUPLICATE_PAYMENT_MARKED']);
-            expect(
-                (await activationPagePayments(instance.id)).map((p) => p.providerFactId)
-            ).toEqual([second.chargeId]);
-            expect(
-                (await heldPagePayments(instance.id)).map((row) => row.payment.providerFactId)
-            ).toEqual([first.chargeId]);
-            expect(await pageMarks(instance.id)).toEqual([
-                { reason: 'COBRO_DUPLICADO', liftedAt: null }
-            ]);
-            expect(first.chargeId).not.toBe(second.chargeId);
-        }
-    );
+        expect(outcomes).toEqual(['ADDON_PAYMENT_ACTIVATED', 'ADDON_DUPLICATE_PAYMENT_MARKED']);
+        expect((await activationPagePayments(instance.id)).map((p) => p.providerFactId)).toEqual([
+            second.chargeId
+        ]);
+        expect(
+            (await heldPagePayments(instance.id)).map((row) => row.payment.providerFactId)
+        ).toEqual([first.chargeId]);
+        expect(await pageMarks(instance.id)).toEqual([
+            { reason: 'COBRO_DUPLICADO', liftedAt: null }
+        ]);
+        expect(first.chargeId).not.toBe(second.chargeId);
+    });
 
-    it.skipIf(skip)('keeps waiting on a rejected payment, in either order (AC-9)', async () => {
+    it('keeps waiting on a rejected payment, in either order (AC-9)', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         s.f.fake.payOnPage({ paymentPageId, outcome: 'rejected' });
@@ -155,41 +150,38 @@ describe('HOS-2179 §5.3 path 1: the payment notice of a page purchase reaches A
         expect(await pageMarks(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)(
-        'opens mark 23 for a payment notice after the purchase closed (AC-12)',
-        async () => {
-            const s = await pageSetup();
-            const { instance, paymentPageId } = await boughtPage(s);
-            s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            await abandonOneTimeAddon(
-                {
-                    instanceId: instance.id,
-                    expectedProviderOrderId: null,
-                    now: s.f.ports.clock.now()
-                },
-                { billingFacts: undefined }
-            );
-            const [late] = webhooksDeliveries(s);
-            if (!late) throw new Error('notice missing');
+    it('opens mark 23 for a payment notice after the purchase closed (AC-12)', async () => {
+        const s = await pageSetup();
+        const { instance, paymentPageId } = await boughtPage(s);
+        s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await abandonOneTimeAddon(
+            {
+                instanceId: instance.id,
+                expectedProviderOrderId: null,
+                now: s.f.ports.clock.now()
+            },
+            { billingFacts: undefined }
+        );
+        const [late] = webhooksDeliveries(s);
+        if (!late) throw new Error('notice missing');
 
-            expect(await deliver(s, late)).toEqual({
-                ack: 'OK',
-                outcome: 'ADDON_LATE_PAYMENT_MARKED'
-            });
-            expect(await deliver(s, late)).toEqual({
-                ack: 'OK',
-                outcome: 'ADDON_LATE_PAYMENT_MARKED'
-            });
-            expect((await pageInstance(instance.id)).status).toBe('ABANDONED');
-            expect(await activationPagePayments(instance.id)).toHaveLength(0);
-            expect(await heldPagePayments(instance.id)).toHaveLength(1);
-            expect(await pageMarks(instance.id)).toEqual([
-                { reason: 'ORDEN_PAGADA_SIN_INSTANCIA', liftedAt: null }
-            ]);
-        }
-    );
+        expect(await deliver(s, late)).toEqual({
+            ack: 'OK',
+            outcome: 'ADDON_LATE_PAYMENT_MARKED'
+        });
+        expect(await deliver(s, late)).toEqual({
+            ack: 'OK',
+            outcome: 'ADDON_LATE_PAYMENT_MARKED'
+        });
+        expect((await pageInstance(instance.id)).status).toBe('ABANDONED');
+        expect(await activationPagePayments(instance.id)).toHaveLength(0);
+        expect(await heldPagePayments(instance.id)).toHaveLength(1);
+        expect(await pageMarks(instance.id)).toEqual([
+            { reason: 'ORDEN_PAGADA_SIN_INSTANCIA', liftedAt: null }
+        ]);
+    });
 
-    it.skipIf(skip)('opens the amount divergence for another amount (AC-8)', async () => {
+    it('opens the amount divergence for another amount (AC-8)', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -203,7 +195,7 @@ describe('HOS-2179 §5.3 path 1: the payment notice of a page purchase reaches A
         ]);
     });
 
-    it.skipIf(skip)('answers UNKNOWN_RESOURCE for a reference no purchase carries', async () => {
+    it('answers UNKNOWN_RESOURCE for a reference no purchase carries', async () => {
         const s = await pageSetup();
         const stray = await s.f.fake.requestOneTimePayment({
             reference: crypto.randomUUID(),
@@ -220,28 +212,25 @@ describe('HOS-2179 §5.3 path 1: the payment notice of a page purchase reaches A
         expect(await deliver(s, notice)).toEqual({ ack: 'OK', outcome: 'UNKNOWN_RESOURCE' });
     });
 
-    it.skipIf(skip)(
-        'acks an error when the re-read does not answer, and recovers on redelivery',
-        async () => {
-            const s = await pageSetup();
-            const { instance, paymentPageId } = await boughtPage(s);
-            s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            const [notice] = webhooksDeliveries(s);
-            if (!notice) throw new Error('notice missing');
-            const original = s.f.fake.readCharge.bind(s.f.fake);
-            // The receiver's routing read answers; A2's own re-read by id does not.
-            vi.spyOn(s.f.fake, 'readCharge')
-                .mockImplementationOnce(original)
-                .mockRejectedValueOnce(new Error('provider down'));
+    it('acks an error when the re-read does not answer, and recovers on redelivery', async () => {
+        const s = await pageSetup();
+        const { instance, paymentPageId } = await boughtPage(s);
+        s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        const [notice] = webhooksDeliveries(s);
+        if (!notice) throw new Error('notice missing');
+        const original = s.f.fake.readCharge.bind(s.f.fake);
+        // The receiver's routing read answers; A2's own re-read by id does not.
+        vi.spyOn(s.f.fake, 'readCharge')
+            .mockImplementationOnce(original)
+            .mockRejectedValueOnce(new Error('provider down'));
 
-            expect(await deliver(s, notice)).toEqual({ ack: 'ERROR', outcome: 'FAILED' });
-            expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
+        expect(await deliver(s, notice)).toEqual({ ack: 'ERROR', outcome: 'FAILED' });
+        expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
 
-            expect((await deliver(s, notice)).outcome).toBe('ADDON_PAYMENT_ACTIVATED');
-        }
-    );
+        expect((await deliver(s, notice)).outcome).toBe('ADDON_PAYMENT_ACTIVATED');
+    });
 
-    it.skipIf(skip)('acks an error instead of dropping the notice when A2 is unwired', async () => {
+    it('acks an error instead of dropping the notice when A2 is unwired', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -254,7 +243,7 @@ describe('HOS-2179 §5.3 path 1: the payment notice of a page purchase reaches A
         expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
     });
 
-    it.skipIf(skip)('decides on A2 own re-read, not on the routing read', async () => {
+    it('decides on A2 own re-read, not on the routing read', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -274,7 +263,7 @@ describe('HOS-2179 §5.3 path 1: the payment notice of a page purchase reaches A
         expect(await pagePayments(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('leaves a page reference of a periodic product on the old path', async () => {
+    it('leaves a page reference of a periodic product on the old path', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         const periodic = await createProduct({
@@ -295,7 +284,7 @@ describe('HOS-2179 §5.3 path 1: the payment notice of a page purchase reaches A
         expect(await pageMarks(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('acks an error when A2 finds the page purchase is not one', async () => {
+    it('acks an error when A2 finds the page purchase is not one', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         // A page purchase never carries an order id: A2 answers NOT_APPLICABLE.

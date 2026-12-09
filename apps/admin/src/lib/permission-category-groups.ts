@@ -151,6 +151,7 @@ export const CATEGORY_GROUP: Record<PermissionCategoryEnum, PermissionCategoryGr
     [PermissionCategoryEnum.SPONSORSHIP]: 'Marketing & Advertising',
     [PermissionCategoryEnum.FEATURED_ACCOMMODATION]: 'Marketing & Advertising',
     [PermissionCategoryEnum.NEWSLETTER_CAMPAIGN]: 'Marketing & Advertising',
+    [PermissionCategoryEnum.NEWSLETTER_SCHEDULE]: 'Marketing & Advertising',
     [PermissionCategoryEnum.NEWSLETTER_SUBSCRIBER]: 'Marketing & Advertising',
     [PermissionCategoryEnum.DIRECT_EMAIL]: 'Marketing & Advertising',
     [PermissionCategoryEnum.SOCIAL_POST]: 'Marketing & Advertising',

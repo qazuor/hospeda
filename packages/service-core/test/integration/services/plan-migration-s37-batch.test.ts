@@ -12,7 +12,7 @@ import {
 } from '../../../src/services/billing/plan-migration/plan-migration-notice.js';
 import { applyPlanMigrationUpcomingNotice } from '../../../src/services/billing/plan-migration/plan-migration-upcoming-notice.js';
 import { runPlanMigrationS37 } from '../../../src/services/billing/plan-migration/run-plan-migration-s37.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 import {
     cleanupS37Cases,
@@ -92,125 +92,115 @@ async function upcomingMail(caseRow: S37Case) {
     return mail;
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B12:4 AC:B12:4 el job de S37 corre siete días antes de la fecha de aplicación de cada fila',
-    () => {
-        it('procesa el pagador manual y el de tarjeta y deja afuera la fila del día -8', async () => {
-            const manual = await createS37MigrationCase({
-                paymentMethod: 'MANUAL',
-                nextChargeAt: BATCH_NEXT_CHARGE
-            });
-            const card = await createS37MigrationCase({
-                paymentMethod: 'CARD',
-                nextChargeAt: BATCH_NEXT_CHARGE,
-                start: BATCH_DAY
-            });
-            const late = await createS37MigrationCase({
-                paymentMethod: 'MANUAL',
-                nextChargeAt: BATCH_DAY_MINUS_8,
-                start: BATCH_DAY
-            });
-            await sendThirdNotice(card);
+describe('TEST:B12:4 AC:B12:4 el job de S37 corre siete días antes de la fecha de aplicación de cada fila', () => {
+    it('procesa el pagador manual y el de tarjeta y deja afuera la fila del día -8', async () => {
+        const manual = await createS37MigrationCase({
+            paymentMethod: 'MANUAL',
+            nextChargeAt: BATCH_NEXT_CHARGE
+        });
+        const card = await createS37MigrationCase({
+            paymentMethod: 'CARD',
+            nextChargeAt: BATCH_NEXT_CHARGE,
+            start: BATCH_DAY
+        });
+        const late = await createS37MigrationCase({
+            paymentMethod: 'MANUAL',
+            nextChargeAt: BATCH_DAY_MINUS_8,
+            start: BATCH_DAY
+        });
+        await sendThirdNotice(card);
 
-            const result = await runBatch(card.provider, card.clock);
-            const ids = new Set([manual.scope.id, card.scope.id, late.scope.id]);
-            const ownRows = result.rows.filter((row) => ids.has(row.planMigrationSubscriptionId));
+        const result = await runBatch(card.provider, card.clock);
+        const ids = new Set([manual.scope.id, card.scope.id, late.scope.id]);
+        const ownRows = result.rows.filter((row) => ids.has(row.planMigrationSubscriptionId));
 
-            expect(
-                ownRows.filter((row) => row.planMigrationSubscriptionId === manual.scope.id)
-            ).toEqual([
-                { planMigrationSubscriptionId: manual.scope.id, outcome: 'APPLIED_MANUAL' }
-            ]);
-            expect(
-                ownRows.filter((row) => row.planMigrationSubscriptionId === card.scope.id)
-            ).toEqual([
-                {
-                    planMigrationSubscriptionId: card.scope.id,
-                    outcome: 'APPLIED_CARD',
-                    escalated: false
-                }
-            ]);
-            // The day -8 row is outside [today, today + 7]: the batch never visits it.
-            expect(ownRows.some((row) => row.planMigrationSubscriptionId === late.scope.id)).toBe(
-                false
+        expect(
+            ownRows.filter((row) => row.planMigrationSubscriptionId === manual.scope.id)
+        ).toEqual([{ planMigrationSubscriptionId: manual.scope.id, outcome: 'APPLIED_MANUAL' }]);
+        expect(ownRows.filter((row) => row.planMigrationSubscriptionId === card.scope.id)).toEqual([
+            {
+                planMigrationSubscriptionId: card.scope.id,
+                outcome: 'APPLIED_CARD',
+                escalated: false
+            }
+        ]);
+        // The day -8 row is outside [today, today + 7]: the batch never visits it.
+        expect(ownRows.some((row) => row.planMigrationSubscriptionId === late.scope.id)).toBe(
+            false
+        );
+        expect(await scopeRow(late.scope.id)).toMatchObject({
+            status: 'PENDIENTE',
+            appliedAt: null
+        });
+
+        expect(await queueFor(manual.subscriptionId)).toHaveLength(1);
+        expect(await queueFor(card.subscriptionId)).toHaveLength(1);
+        expect(await queueFor(late.subscriptionId)).toHaveLength(0);
+        expect(await scopeRow(manual.scope.id)).toMatchObject({ status: 'APLICADA' });
+        expect(await scopeRow(card.scope.id)).toMatchObject({ status: 'APLICADA' });
+
+        expect((await upcomingMail(manual)).payload).toMatchObject({
+            providerNotifies: false
+        });
+        expect((await upcomingMail(card)).payload).toMatchObject({ providerNotifies: true });
+    });
+
+    it('con limit 1 el cursor keyset visita las tres filas elegibles sin repetir ni saltear', async () => {
+        const cards: S37Case[] = [];
+        for (let index = 0; index < 3; index += 1)
+            cards.push(
+                await createS37MigrationCase({
+                    paymentMethod: 'CARD',
+                    nextChargeAt: BATCH_NEXT_CHARGE,
+                    start: BATCH_DAY
+                })
             );
-            expect(await scopeRow(late.scope.id)).toMatchObject({
-                status: 'PENDIENTE',
-                appliedAt: null
-            });
+        // Their third notice is still unsent, so each stays NOTICE_PENDING and eligible.
+        const ids = new Set(cards.map((card) => card.scope.id));
 
-            expect(await queueFor(manual.subscriptionId)).toHaveLength(1);
-            expect(await queueFor(card.subscriptionId)).toHaveLength(1);
-            expect(await queueFor(late.subscriptionId)).toHaveLength(0);
-            expect(await scopeRow(manual.scope.id)).toMatchObject({ status: 'APLICADA' });
-            expect(await scopeRow(card.scope.id)).toMatchObject({ status: 'APLICADA' });
+        const result = await runBatch(cards[0]!.provider, cards[0]!.clock, 1);
+        const ownRows = result.rows.filter((row) => ids.has(row.planMigrationSubscriptionId));
 
-            expect((await upcomingMail(manual)).payload).toMatchObject({
-                providerNotifies: false
-            });
-            expect((await upcomingMail(card)).payload).toMatchObject({ providerNotifies: true });
+        expect(ownRows).toHaveLength(3);
+        expect(new Set(ownRows.map((row) => row.planMigrationSubscriptionId)).size).toBe(3);
+        expect(ownRows.every((row) => row.outcome === 'NOTICE_PENDING')).toBe(true);
+    });
+
+    it('una fila que tira no corta el lote: las otras dos se procesan y se cuenta en failed', async () => {
+        const throwing = await createS37MigrationCase({
+            paymentMethod: 'MANUAL',
+            nextChargeAt: BATCH_TODAY_CHARGE,
+            start: BATCH_DAY
         });
-
-        it('con limit 1 el cursor keyset visita las tres filas elegibles sin repetir ni saltear', async () => {
-            const cards: S37Case[] = [];
-            for (let index = 0; index < 3; index += 1)
-                cards.push(
-                    await createS37MigrationCase({
-                        paymentMethod: 'CARD',
-                        nextChargeAt: BATCH_NEXT_CHARGE,
-                        start: BATCH_DAY
-                    })
-                );
-            // Their third notice is still unsent, so each stays NOTICE_PENDING and eligible.
-            const ids = new Set(cards.map((card) => card.scope.id));
-
-            const result = await runBatch(cards[0]!.provider, cards[0]!.clock, 1);
-            const ownRows = result.rows.filter((row) => ids.has(row.planMigrationSubscriptionId));
-
-            expect(ownRows).toHaveLength(3);
-            expect(new Set(ownRows.map((row) => row.planMigrationSubscriptionId)).size).toBe(3);
-            expect(ownRows.every((row) => row.outcome === 'NOTICE_PENDING')).toBe(true);
+        const first = await createS37MigrationCase({
+            paymentMethod: 'MANUAL',
+            nextChargeAt: BATCH_NEXT_CHARGE,
+            start: BATCH_DAY
         });
-
-        it('una fila que tira no corta el lote: las otras dos se procesan y se cuenta en failed', async () => {
-            const throwing = await createS37MigrationCase({
-                paymentMethod: 'MANUAL',
-                nextChargeAt: BATCH_TODAY_CHARGE,
-                start: BATCH_DAY
-            });
-            const first = await createS37MigrationCase({
-                paymentMethod: 'MANUAL',
-                nextChargeAt: BATCH_NEXT_CHARGE,
-                start: BATCH_DAY
-            });
-            const second = await createS37MigrationCase({
-                paymentMethod: 'MANUAL',
-                nextChargeAt: BATCH_NEXT_CHARGE,
-                start: BATCH_DAY
-            });
-            // Declared seed: nulling the anchor makes runInsideTransaction throw on this row.
-            await db
-                .update(subscriptions)
-                .set({ nextChargeAt: null })
-                .where(eq(subscriptions.id, throwing.subscriptionId));
-
-            const result = await runBatch(first.provider, first.clock);
-            const ids = new Set([throwing.scope.id, first.scope.id, second.scope.id]);
-            const ownRows = result.rows.filter((row) => ids.has(row.planMigrationSubscriptionId));
-
-            expect(
-                ownRows.filter((row) => row.planMigrationSubscriptionId === first.scope.id)
-            ).toEqual([{ planMigrationSubscriptionId: first.scope.id, outcome: 'APPLIED_MANUAL' }]);
-            expect(
-                ownRows.filter((row) => row.planMigrationSubscriptionId === second.scope.id)
-            ).toEqual([
-                { planMigrationSubscriptionId: second.scope.id, outcome: 'APPLIED_MANUAL' }
-            ]);
-            expect(
-                ownRows.find((row) => row.planMigrationSubscriptionId === throwing.scope.id)
-                    ?.outcome
-            ).toBe('FAILED');
-            expect(result.failedIds).toContain(throwing.scope.id);
+        const second = await createS37MigrationCase({
+            paymentMethod: 'MANUAL',
+            nextChargeAt: BATCH_NEXT_CHARGE,
+            start: BATCH_DAY
         });
-    }
-);
+        // Declared seed: nulling the anchor makes runInsideTransaction throw on this row.
+        await db
+            .update(subscriptions)
+            .set({ nextChargeAt: null })
+            .where(eq(subscriptions.id, throwing.subscriptionId));
+
+        const result = await runBatch(first.provider, first.clock);
+        const ids = new Set([throwing.scope.id, first.scope.id, second.scope.id]);
+        const ownRows = result.rows.filter((row) => ids.has(row.planMigrationSubscriptionId));
+
+        expect(ownRows.filter((row) => row.planMigrationSubscriptionId === first.scope.id)).toEqual(
+            [{ planMigrationSubscriptionId: first.scope.id, outcome: 'APPLIED_MANUAL' }]
+        );
+        expect(
+            ownRows.filter((row) => row.planMigrationSubscriptionId === second.scope.id)
+        ).toEqual([{ planMigrationSubscriptionId: second.scope.id, outcome: 'APPLIED_MANUAL' }]);
+        expect(
+            ownRows.find((row) => row.planMigrationSubscriptionId === throwing.scope.id)?.outcome
+        ).toBe('FAILED');
+        expect(result.failedIds).toContain(throwing.scope.id);
+    });
+});

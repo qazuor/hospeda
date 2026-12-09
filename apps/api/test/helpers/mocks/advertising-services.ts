@@ -512,6 +512,10 @@ export class SponsorshipPackageService {
  * Mock OwnerPromotionService - returns predictable happy-path data.
  */
 export class OwnerPromotionService {
+    async list(_actor: unknown, _options?: Record<string, unknown>) {
+        return { data: { items: [], total: 0 } };
+    }
+
     async adminList(_actor: unknown, _query?: Record<string, unknown>) {
         return { data: { items: [], total: 0 } };
     }

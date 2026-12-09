@@ -22,12 +22,9 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedVenue,
     withServiceTestTransaction
 } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
 
 const adminActor: Actor = {
     id: '00000000-0000-4000-a000-00000000ad01',
@@ -39,19 +36,15 @@ describe('Venue admin business-line filter (HOS-1787 7.1) — real DB', () => {
     let service: VenueService;
 
     beforeAll(() => {
-        if (!dbAvailable) return;
         getServiceTestDb();
         service = new VenueService({ logger: createLoggerMock() });
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
     it('returns only the listings that carry the requested line', async () => {
-        if (!dbAvailable) return;
-
         await withServiceTestTransaction(async (tx) => {
             const foodOnly = await seedVenue(tx);
             const foodAndNight = await seedVenue(tx);

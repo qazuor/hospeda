@@ -30,6 +30,20 @@ const NEWSLETTER_SUBSCRIBER_VIEW = 'newsletter.subscriber.view' as const;
 
 const { ROLE_PERMISSIONS } = _internals;
 
+it('grants all and only the staff schedule permissions in the baseline (HOS-2637)', () => {
+    const grants = Object.entries(ROLE_PERMISSIONS).flatMap(([role, permissions]) =>
+        permissions
+            .filter((permission) => permission.startsWith('newsletter.schedule.'))
+            .map((permission) => [role, permission].join(':'))
+    );
+
+    expect(grants.sort()).toEqual(
+        ['ADMIN', 'SUPER_ADMIN'].flatMap((role) =>
+            ['manage', 'view', 'write'].map((action) => `${role}:newsletter.schedule.${action}`)
+        )
+    );
+});
+
 describe('ROLE_PERMISSIONS — EDITOR newsletter permissions (SPEC-155 T-016)', () => {
     // Cast through unknown to satisfy the Record index signature without
     // importing the enums from @repo/schemas.

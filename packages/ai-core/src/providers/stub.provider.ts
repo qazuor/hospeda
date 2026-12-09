@@ -23,6 +23,17 @@ import { NotImplementedError } from './ai-provider.interface.js';
 import type { StubAgentStep } from './stub-agent.js';
 import { runStubAgent } from './stub-agent.js';
 import type { RunAgentRequest, RunAgentResponse } from './tool-calling.types.js';
+import type { TranscribeAudioRequest, TranscribeAudioResponse } from './transcription.types.js';
+
+/** Model reported by `transcribeAudio` when the request names none. */
+const STUB_TRANSCRIPTION_MODEL = 'stub-transcribe';
+
+/**
+ * Transcript returned by `transcribeAudio` when none is configured: EMPTY,
+ * i.e. "nothing intelligible was said". A placeholder text would reach a
+ * caller (the WhatsApp assistant) as words the user never said.
+ */
+const STUB_TRANSCRIPT = '';
 
 /**
  * Constructor options for {@link StubProvider}.
@@ -34,6 +45,8 @@ export interface StubProviderOptions {
      * `runAgent` answers with one echo text step.
      */
     readonly agentScript?: readonly StubAgentStep[];
+    /** Text `transcribeAudio` returns (HOS-2923). Omitted: an empty transcript. */
+    readonly transcript?: string;
 }
 
 /**
@@ -64,6 +77,7 @@ export interface StubProviderOptions {
  *   `0.99`, empty entities, and the original query as `rawQuery`.
  * - `moderate`: always returns `{ flagged: false, categories: {} }`.
  * - `embed`: throws `NotImplementedError` (V2 stub, see interface).
+ * - `transcribeAudio`: returns the configured `transcript` (HOS-2923).
  *
  * **Credential injection**: `StubProvider` requires no API key. It can be
  * constructed with no arguments (or optionally with an explicit override id for
@@ -96,11 +110,15 @@ export class StubProvider implements AiProvider {
     /** Script replayed by `runAgent`, if any. */
     private readonly agentScript: readonly StubAgentStep[] | undefined;
 
+    /** Transcript returned by `transcribeAudio`. */
+    private readonly transcript: string;
+
     /**
      * @param options - Optional settings; `agentScript` drives `runAgent`.
      */
     constructor(options: StubProviderOptions = {}) {
         this.agentScript = options.agentScript;
+        this.transcript = options.transcript ?? STUB_TRANSCRIPT;
     }
 
     // -------------------------------------------------------------------------
@@ -350,6 +368,23 @@ export class StubProvider implements AiProvider {
             stepUsage: StubProvider.STUB_USAGE,
             provider: this.id,
             model: StubProvider.MODEL
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // transcribeAudio (HOS-2923)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Returns the constructor's `transcript` without looking at the audio.
+     *
+     * @param input - The request; only `model` is read.
+     * @returns The configured transcript and the requested (or stub) model.
+     */
+    transcribeAudio(input: TranscribeAudioRequest): Promise<TranscribeAudioResponse> {
+        return Promise.resolve({
+            text: this.transcript,
+            model: input.model ?? STUB_TRANSCRIPTION_MODEL
         });
     }
 

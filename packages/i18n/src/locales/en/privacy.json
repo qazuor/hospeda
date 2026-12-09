@@ -68,12 +68,17 @@
             "title": "Connecting an AI assistant",
             "body": "You can connect an AI assistant (for example ChatGPT, Claude or Gemini) to your account through Hospeda's MCP server. The connection is voluntary: you sign in with your Hospeda account (OAuth) and approve the access. The assistant can only access the data of your own account and perform the actions your permissions allow: your listings, guest inquiries and your replies, your listing statistics and your plan status. Replies to guests are sent only with your explicit confirmation of the literal text. The assistant's provider (OpenAI, Anthropic or Google) processes what the assistant reads under its own privacy policy and your account with that provider: in this connection Hospeda does not use its own artificial intelligence and only hands data to those providers as the result of a query or action your assistant makes. Hospeda keeps, for 12 months, an audit record of every write made through the assistant (account, client, tool and time). The text of guest inquiries is written by third parties and is passed to the assistant as data. You can see and disconnect your connected assistants at any time from My account → AI assistants (/mi-cuenta/asistentes-ia/); once disconnected, the assistant loses access."
         },
+        "whatsappVoiceNotes": {
+            "title": "Voice notes to the WhatsApp assistant",
+            "body": "If you send a voice note to the Hospeda assistant on WhatsApp, we turn it into text so we can answer you. To do so the audio is sent to OpenAI, our transcription provider, which processes it under its API terms. Hospeda never stores the audio: it downloads it from WhatsApp, transcribes it in memory and discards it. We only keep the transcribed text, together with the rest of the messages of that conversation, for 30 days. If your audio dictates a reply to a guest, we show you the exact transcribed text before sending it so you can review it; it is only sent if you confirm it."
+        },
         "dataRetention": {
             "title": "How long we keep your data",
             "body": "We keep your account data while your account is active. Some data has its own retention period and is deleted automatically when it expires:",
             "items": {
                 "aiChat": "Questions and answers of the listing AI assistant: 12 months.",
                 "mcpAudit": "Record of the actions taken through a connected AI assistant: 12 months.",
+                "whatsappTranscripts": "WhatsApp assistant messages, including voice note transcripts: 30 days.",
                 "recordings": "Umami session recordings and heatmaps: up to 60 days.",
                 "views": "Views of and interactions with listings: 120 days.",
                 "logs": "Technical logs of application errors and warnings: 30 days.",

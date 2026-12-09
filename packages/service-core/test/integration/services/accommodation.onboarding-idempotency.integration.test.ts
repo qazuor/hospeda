@@ -20,18 +20,16 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
 import { createActor } from '../../factories/actorFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
-const dbAvailable = isServiceTestDbAvailable();
 const ownerIds: string[] = [];
 const destinationIds: string[] = [];
 
 afterAll(async () => {
-    if (dbAvailable) await closeServiceTestPool();
+    await closeServiceTestPool();
 });
 
 afterEach(async () => {
-    if (!dbAvailable) return;
     const db = getServiceTestDb();
     for (const id of ownerIds.splice(0)) {
         await db.delete(accommodations).where(eq(accommodations.ownerId, id));
@@ -100,7 +98,7 @@ async function countDrafts(ownerId: string): Promise<number> {
     return rows.length;
 }
 
-describe.skipIf(!dbAvailable)('HOS-2745 createForOnboarding idempotency (real DB)', () => {
+describe('HOS-2745 createForOnboarding idempotency (real DB)', () => {
     it('should create exactly one draft for 4 concurrent identical requests', async () => {
         // Arrange
         const { ownerId, destinationId } = await seedOwnerAndDestination();

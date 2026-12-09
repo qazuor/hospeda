@@ -1,5 +1,5 @@
 {
-  "contentHash": "a43d1d78dc46a64dac738b4c81c28dce23355cf9f20f392ab8b9db2666fb65c7",
+  "contentHash": "2fb1116eef667fb72803dcc7b1ae19b444d42190571822385917e044138a9626",
   "locales": {
     "es": [
       {
@@ -1512,7 +1512,8 @@
           "entitlement:create_promotions",
           "entitlement:vip_only_promotions",
           "limit:max_active_promotions",
-          "limit:max_free_visible_promotions"
+          "limit:max_free_visible_promotions",
+          "tool:list_promotions"
         ],
         "destinations": [
           {
@@ -1560,7 +1561,7 @@
           "change-plan",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-05",
+        "reviewedAt": "2026-12-09",
         "sections": {
           "canDo": "Crear promociones para tus alojamientos en {{link:page:promotions|Mis promociones}} y para tu comercio en {{link:section:venue:promociones|las promociones de tu comercio}}. En cada promoción elegís quién la ve: «Para todos» o «Solo VIP».",
           "expect": "- Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.\n- «Solo VIP» también depende de tu plan. Si tu plan no la incluye, la opción aparece con un candado y un enlace a los planes.\n- Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.\n- En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.\n- Los turistas suscriptos reciben una vez por semana un correo con las promociones nuevas de esa semana, de los dos tipos.\n\n### Ejemplo {#ejemplo}\n\nTenés tres promociones «Para todos» y una «Solo VIP». Un turista suscripto ve las cuatro. Un turista con el plan gratis ve algunas de las tres «Para todos», distintas en cada visita, y la «Solo VIP» borrosa.",
@@ -2004,7 +2005,8 @@
         "covers": [
           "entitlement:read_reviews",
           "entitlement:respond_reviews",
-          "tool:list_reviews"
+          "tool:list_reviews",
+          "tool:reply_review"
         ],
         "destinations": [],
         "entryFor": [
@@ -2031,12 +2033,12 @@
           "inquiries",
           "listing-stats"
         ],
-        "reviewedAt": "2026-12-04",
+        "reviewedAt": "2026-12-09",
         "sections": {
-          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha o estado.",
+          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha, estado o «sin responder», y responder las de tus alojamientos desde el chat.",
           "expect": "- Una sola respuesta por reseña, visible en la ficha pública debajo de la reseña.\n- Si editás la respuesta, vuelve a pasar por el filtro automático y se marca como «editada».\n- Cada reseña muestra su estado: publicada, pendiente de aprobación o rechazada.\n- Solo las aprobadas se ven en el sitio.",
           "howTo": {
-            "after": "### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.",
+            "after": "### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.\n\n### Responder con un asistente de IA {#asistente}\n\nPedile al asistente que responda una reseña: podés dictarle el texto o pedirle que lo redacte. Antes de publicar te muestra el texto exacto que va a quedar en la ficha, y se publica recién cuando lo confirmás (en WhatsApp, con el botón «Enviar»). Si le pedís cambios, te muestra una vista previa nueva y la anterior deja de valer: tocar «Enviar» en la vieja ya no publica nada. Pasa por el mismo filtro automático que una respuesta escrita en la pantalla. Para editar o eliminar una respuesta ya publicada, usá «Reseñas recibidas».",
             "steps": [
               "Entrá a «Reseñas recibidas» en el área anfitrión.",
               "Elegí «Sin responder» para ver solo las reseñas a las que todavía no contestaste.",
@@ -2045,7 +2047,7 @@
               "Cada reseña indica su estado: publicada, pendiente de aprobación o rechazada. Solo las aprobadas se ven en el sitio, y solo esas se pueden responder."
             ]
           },
-          "notExpect": "- Responder desde la ficha pública: se responde desde «Reseñas recibidas».\n- Responder con un asistente de IA: el asistente solo lee las reseñas.\n- Responder una reseña que todavía no está aprobada.",
+          "notExpect": "- Responder desde la ficha pública: se responde desde «Reseñas recibidas».\n- Editar o eliminar una respuesta con un asistente de IA: eso se hace desde «Reseñas recibidas».\n- Responder con un asistente de IA reseñas de locales o experiencias: por ahora solo se responden las de alojamientos.\n- Responder una reseña que todavía no está aprobada.",
           "troubleshooting": "### «Mis reseñas» no muestra las de mis huéspedes {#mis-resenas}\n\nEsa pantalla lista las reseñas que escribiste vos. Las que recibieron tus alojamientos están en «Reseñas recibidas». Para hablar con un huésped, usá {{article:inquiries|los mensajes de huéspedes}}.\n\n### Mi respuesta no aparece en la ficha {#respuesta-no-aparece}\n\nSi el filtro automático marcó tu texto, la respuesta queda en revisión y solo la ves vos. También puede haberla ocultado un administrador. En ese caso podés eliminarla y escribir una nueva."
         },
         "summary": "Cómo ver las reseñas que recibieron tus alojamientos y cómo responderlas desde tu cuenta.",
