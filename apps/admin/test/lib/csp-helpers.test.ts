@@ -102,6 +102,23 @@ describe('buildCspDirectives', () => {
             const result = buildCspDirectives({ nonce: 'test', sentryDsn: '' });
             expect(result).not.toContain('report-uri');
         });
+
+        it('omits only report-uri when the response is not sampled (includeReportUri: false)', () => {
+            // Arrange
+            const params = {
+                nonce: 'test',
+                sentryDsn: 'https://abc123@o456789.ingest.sentry.io/789',
+                cspReportUri: 'https://o999.ingest.us.sentry.io/api/111/security/?sentry_key=xyz'
+            };
+
+            // Act
+            const sampled = buildCspDirectives(params);
+            const unsampled = buildCspDirectives({ ...params, includeReportUri: false });
+
+            // Assert
+            expect(unsampled).not.toContain('report-uri');
+            expect(unsampled).toBe(sampled.replace(/; report-uri \S+$/, ''));
+        });
     });
 
     it('should include frame-ancestors none', () => {

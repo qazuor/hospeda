@@ -49,6 +49,7 @@
  * @see https://tanstack.com/start/latest/docs/framework/react/middleware
  */
 
+import { isCspReportSampled } from '@repo/utils';
 import { createMiddleware } from '@tanstack/react-start';
 import { buildCspDirectives } from './lib/csp-helpers';
 import { applySecurityHeaders } from './lib/security-headers';
@@ -101,7 +102,10 @@ export const cspMiddleware = createMiddleware({ type: 'request' }).server(async 
         sentryDsn,
         cspReportUri,
         umamiScriptUrl,
-        apiUrl
+        apiUrl,
+        // Only a sample of responses report violations: CSP reports share the
+        // org-wide Sentry error quota with real errors (see CSP_REPORT_SAMPLE_RATE).
+        includeReportUri: isCspReportSampled()
     });
 
     const result = await next({ context: { cspNonce: nonce } });

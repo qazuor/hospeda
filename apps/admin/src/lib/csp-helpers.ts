@@ -58,22 +58,28 @@ export function resolveUmamiOrigin({ scriptUrl }: { scriptUrl?: string }): strin
  * @param apiUrl - Base URL of the Hospeda API (`VITE_API_URL`). Its origin joins
  *   `connect-src`: the admin calls the API cross-origin on every screen, so
  *   without it every request emitted a violation report.
+ * @param includeReportUri - Whether this response carries `report-uri` at all.
+ *   The middleware passes `isCspReportSampled()` so only a fraction of
+ *   responses report (Sentry quota). Defaults to `true`.
  */
 export function buildCspDirectives({
     nonce,
     sentryDsn,
     cspReportUri,
     umamiScriptUrl,
-    apiUrl
+    apiUrl,
+    includeReportUri = true
 }: {
     nonce: string;
     sentryDsn: string;
     cspReportUri?: string;
     umamiScriptUrl?: string;
     apiUrl?: string;
+    includeReportUri?: boolean;
 }): string {
-    const sentryReportUri =
-        cspReportUri || (sentryDsn ? buildSentryReportUri({ dsn: sentryDsn }) : null);
+    const sentryReportUri = includeReportUri
+        ? cspReportUri || (sentryDsn ? buildSentryReportUri({ dsn: sentryDsn }) : null)
+        : null;
     const umamiOrigin = resolveUmamiOrigin({ scriptUrl: umamiScriptUrl });
     const umamiSource = umamiOrigin ? ` ${umamiOrigin}` : '';
     const apiOrigin = resolveHttpOrigin({ url: apiUrl });

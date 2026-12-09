@@ -41,6 +41,7 @@
 
 import { defineMiddleware } from 'astro:middleware';
 import { CACHE_TAG_HEADER_NAME, serializeCacheTags } from '@repo/cache-tags';
+import { isCspReportSampled } from '@repo/utils';
 import type { APIContext, MiddlewareNext } from 'astro';
 import { collectCspHashes } from '../integrations/csp-hash-collector';
 import { answerReceiptCapabilityRequest } from './lib/account/receipt-capability';
@@ -658,7 +659,13 @@ async function runMiddlewarePipeline(
         const dedicatedCspReportUri = import.meta.env.PUBLIC_SENTRY_CSP_REPORT_URI as
             | string
             | undefined;
-        const sentryReportUri = resolveSentryReportUri({ sentryDsn, dedicatedCspReportUri });
+        // Only a sample of responses carry report-uri (Sentry quota, see
+        // CSP_REPORT_SAMPLE_RATE). The policy itself is always sent.
+        const sentryReportUri = resolveSentryReportUri({
+            sentryDsn,
+            dedicatedCspReportUri,
+            sampled: isCspReportSampled()
+        });
 
         // Hash sources for this exact response. They stay empty on the
         // defensive prerendered branch (HOS-74: no page currently opts into
