@@ -1,11 +1,16 @@
 import { z } from 'zod';
 import { CampaignResolutionReportSchema } from './newsletter-resolved-content.schema.js';
-import { NewsletterScheduleLocaleSchema } from './newsletter-schedule.schema.js';
+import {
+    NewsletterScheduleLocaleSchema,
+    NewsletterScheduleVersionSchema
+} from './newsletter-schedule.schema.js';
 
 const subscriberCount = z.number().int().nonnegative();
 
 /** Dry-run content and audience impact for a single schedule slot. */
 export const NewsletterScheduleSimulationResponseSchema = z.object({
+    simulationId: z.uuid(),
+    versionNumber: NewsletterScheduleVersionSchema.shape.versionNumber,
     perLocale: z.array(
         z.object({
             locale: NewsletterScheduleLocaleSchema,

@@ -173,6 +173,19 @@ export const createActions: Record<string, CreateAction> = {
         permissions: ['NEWSLETTER_CAMPAIGN_WRITE']
     },
 
+    /** Create a recurring newsletter template. */
+    newNewsletterSchedule: {
+        id: 'newNewsletterSchedule',
+        label: {
+            es: 'Nueva plantilla recurrente',
+            en: 'New recurring template',
+            pt: 'Novo modelo recorrente'
+        },
+        route: '/newsletter/schedules/new',
+        icon: 'NewsletterIcon',
+        permissions: ['NEWSLETTER_SCHEDULE_WRITE']
+    },
+
     /**
      * Compose a new direct email. Gated by DIRECT_EMAIL_SEND (HOS-2685).
      * Real route: apps/admin/src/routes/_authed/direct-emails/new.tsx

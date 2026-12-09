@@ -135,6 +135,7 @@ describe('NewsletterScheduleService', () => {
                   })
                 : await service.createVersion(actor, {
                       scheduleId: id,
+                      expectedVersionId: id,
                       version: {
                           ...withReviewWindow,
                           sendMode: NewsletterScheduleSendModeEnum.AUTO
@@ -221,6 +222,7 @@ describe('NewsletterScheduleService', () => {
             createVersion: () =>
                 service.createVersion(caller, {
                     ...params,
+                    expectedVersionId: id,
                     version: { ...version, sendMode: NewsletterScheduleSendModeEnum.AUTO }
                 }),
             changeRecurrence: () =>
@@ -440,6 +442,7 @@ describe('NewsletterScheduleService', () => {
 
         await service.createVersion(actor, {
             scheduleId: id,
+            expectedVersionId: id,
             version: {
                 ...version,
                 sendMode: NewsletterScheduleSendModeEnum.AUTO,

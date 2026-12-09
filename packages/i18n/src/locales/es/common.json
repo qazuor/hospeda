@@ -103,6 +103,8 @@
         "SCHEDULE_NOT_ACTIVE": "Solo se puede pausar una programación activa.",
         "SCHEDULE_NOT_PAUSED": "Para activar una programación, debe ser nueva y estar pausada. Para reanudarla, debe haber estado activa antes de la pausa.",
         "SCHEDULE_RUN_IN_FLIGHT": "Hay una edición del boletín en curso. Vuelve a intentarlo cuando termine.",
+        "SCHEDULE_VERSION_CONFLICT": "Alguien guardó una versión más reciente. Tu borrador sigue aquí. Copia tus cambios antes de recargar la página.",
+        "SCHEDULE_SIMULATION_STALE": "Esta simulación ya no está disponible. Ejecuta una nueva simulación antes de enviar un correo de prueba.",
         "SIMULATION_LOCALE_NOT_GENERATED": "La simulación no generó una edición en este idioma. Revisá el contenido y el informe de simulación.",
         "ALREADY_SUBSCRIBED": "Ya tenés una suscripción activa. En Mi cuenta → Suscripción podés cambiar de plan dentro de la que tenés, o darla de baja para contratar una distinta.",
         "TRIAL_REQUIRES_CHECKOUT": "Estás en tu prueba gratis, así que todavía no hay una suscripción que cambiar. Elegí el plan que quieras y activá tu suscripción: tu prueba se cierra sola cuando se confirma el pago.",

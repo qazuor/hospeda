@@ -1,0 +1,373 @@
+import {
+    applyDynamicBlockDefaults,
+    CreateNewsletterScheduleVersionSchema,
+    NewsletterScheduleFrequencyEnum as Frequency,
+    NewsletterContentTypeEnum,
+    NewsletterDynamicEntityTypeEnum,
+    NewsletterDynamicSourceEnum,
+    NewsletterSoftCapPolicyEnum as Policy
+} from '@repo/schemas';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { TiptapDocument } from '@/components/newsletter/RichTextEditor';
+import { ContentFields } from './ContentFields';
+import { RecurrenceFields, recurrenceDraft } from './RecurrenceFields';
+import { ScheduleEditor } from './ScheduleForms';
+import { CalendarSlots, SimulationOutput } from './SchedulePreview';
+import { SoftCapWarning } from './SoftCapWarning';
+import {
+    contentDraft,
+    inspectContent,
+    synchronizeBlocks,
+    versionPayload
+} from './schedule-content';
+
+vi.mock('@/hooks/use-translations', () => ({
+    useTranslations: () => ({
+        locale: 'en',
+        t: (key: string, params?: Record<string, unknown>) =>
+            [key.split('.').at(-1), ...Object.values(params ?? {})].join(' ')
+    })
+}));
+vi.mock('@/hooks/newsletter/use-newsletter-schedules', () => ({
+    useScheduleConfig: () => ({ data: { softCapDays: 7 } })
+}));
+vi.mock('@/components/newsletter/RichTextEditor', () => ({
+    RichTextEditor: ({
+        onChange,
+        enableDynamicBlocks,
+        value,
+        ref
+    }: {
+        onChange: (doc: TiptapDocument) => void;
+        enableDynamicBlocks?: boolean;
+        value?: TiptapDocument | null;
+        ref?: Ref<{ flush: () => void }>;
+    }) => {
+        const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+        const flush = () => {
+            if (!timer.current) return;
+            clearTimeout(timer.current);
+            timer.current = undefined;
+            onChange({
+                type: 'doc',
+                content: [
+                    ...(value?.content ?? []),
+                    { type: 'paragraph', content: [{ type: 'text', text: 'Edition text' }] }
+                ]
+            });
+        };
+        useImperativeHandle(ref, () => ({ flush }));
+        useEffect(() => () => clearTimeout(timer.current), []);
+        return (
+            <button
+                type="button"
+                data-block-config={!!enableDynamicBlocks}
+                onClick={() => {
+                    clearTimeout(timer.current);
+                    timer.current = setTimeout(flush, 200);
+                }}
+            >
+                Write edition
+            </button>
+        );
+    }
+}));
+
+afterEach(cleanup);
+
+function block({ key }: Readonly<{ key: string }>) {
+    return {
+        type: 'dynamicBlock',
+        attrs: {
+            blockKey: key,
+            config: JSON.stringify(
+                applyDynamicBlockDefaults({
+                    config: {
+                        blockKey: key,
+                        source: NewsletterDynamicSourceEnum.NEWEST,
+                        entityType: NewsletterDynamicEntityTypeEnum.ACCOMMODATION,
+                        count: 2
+                    },
+                    dynamicBlockCount: 2
+                })
+            )
+        }
+    };
+}
+
+function DraftFixture() {
+    const [value, setValue] = useState({
+        ...contentDraft({}),
+        enabledLocales: ['es', 'en'] as const,
+        bodies: {
+            es: {
+                subject: 'ES',
+                publicName: 'ES',
+                bodyJson: {
+                    type: 'doc' as const,
+                    content: [block({ key: 'k-aaaa1111' })]
+                }
+            }
+        }
+    } as ReturnType<typeof contentDraft>);
+    return (
+        <>
+            <ContentFields
+                value={value}
+                onChange={setValue}
+                disabled={false}
+            />
+            <output data-testid="draft">{JSON.stringify(value.bodies)}</output>
+        </>
+    );
+}
+
+describe('schedule components', () => {
+    it('keeps the pending canonical edit when its locale is immediately disabled', () => {
+        render(<DraftFixture />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Write edition' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'es' }));
+
+        expect(
+            JSON.parse(screen.getByTestId('draft').textContent ?? '{}').es.bodyJson.content
+        ).toContainEqual({
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Edition text' }]
+        });
+    });
+
+    it('collects pending translated text before synchronizing shared blocks', () => {
+        render(<DraftFixture />);
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'en' }), { button: 0, ctrlKey: false });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Write edition' }));
+        fireEvent.click(screen.getByRole('button', { name: 'syncBlocks es' }));
+
+        expect(
+            JSON.parse(screen.getByTestId('draft').textContent ?? '{}').en.bodyJson.content
+        ).toEqual([
+            { type: 'paragraph', content: [{ type: 'text', text: 'Edition text' }] },
+            block({ key: 'k-aaaa1111' })
+        ]);
+    });
+    it('lets only the first enabled locale configure blocks, even before it has a body', () => {
+        const value = {
+            ...contentDraft({}),
+            enabledLocales: ['en', 'es'] as const,
+            bodies: {
+                es: {
+                    subject: 'ES',
+                    publicName: 'ES',
+                    bodyJson: { type: 'doc' as const, content: [block({ key: 'k-aaaa1111' })] }
+                }
+            }
+        };
+        render(
+            <ContentFields
+                value={value}
+                onChange={vi.fn()}
+                disabled={false}
+            />
+        );
+        expect(screen.getByRole('button', { name: 'Write edition' })).toHaveAttribute(
+            'data-block-config',
+            'true'
+        );
+
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'es' }), { button: 0, ctrlKey: false });
+
+        expect(screen.getByText('sharedBlock en')).toBeVisible();
+        for (const editor of screen.getAllByRole('button', { name: 'Write edition' })) {
+            expect(editor).toHaveAttribute('data-block-config', 'false');
+        }
+        expect(inspectContent({ value }).canonical).toBe('en');
+    });
+
+    it('warns below, but not on, the server’s seven-day soft-cap boundary', () => {
+        const { rerender } = render(
+            <SoftCapWarning
+                frequency={Frequency.DAILY}
+                policy={Policy.RESPECT}
+            />
+        );
+        expect(screen.getByRole('status')).toHaveTextContent('softCapWarning 7');
+
+        rerender(
+            <SoftCapWarning
+                frequency={Frequency.WEEKLY}
+                policy={Policy.RESPECT}
+            />
+        );
+        expect(screen.queryByRole('status')).toBeNull();
+        rerender(
+            <SoftCapWarning
+                frequency={Frequency.DAILY}
+                policy={Policy.IGNORE}
+            />
+        );
+        expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('makes recurrence fields read-only independently from content', () => {
+        render(
+            <RecurrenceFields
+                value={recurrenceDraft({})}
+                disabled
+                onChange={vi.fn()}
+            />
+        );
+
+        expect(screen.getByLabelText('frequencyLabel')).toBeDisabled();
+        expect(screen.getByLabelText('time')).toBeDisabled();
+    });
+
+    it('submits the last debounced body edit while allowing a missing enabled translation', async () => {
+        const save = vi.fn().mockResolvedValue(undefined);
+        render(
+            <ScheduleEditor
+                mode="create"
+                save={save}
+            />
+        );
+        fireEvent.change(screen.getByLabelText('name'), { target: { value: 'Test template' } });
+        fireEvent.change(screen.getByLabelText('contentTypeLabel'), {
+            target: { value: 'offers' }
+        });
+        fireEvent.click(screen.getByRole('checkbox', { name: 'en' }));
+        fireEvent.change(screen.getByRole('textbox', { name: 'subject' }), {
+            target: { value: 'Test subject' }
+        });
+        fireEvent.change(screen.getByRole('textbox', { name: 'publicName' }), {
+            target: { value: 'Test sender' }
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Write edition' }));
+        fireEvent.click(screen.getByRole('button', { name: 'create' }));
+
+        await waitFor(() =>
+            expect(save).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    name: 'Test template',
+                    version: expect.objectContaining({
+                        enabledLocales: ['es', 'en'],
+                        bodies: [expect.objectContaining({ locale: 'es', subject: 'Test subject' })]
+                    })
+                })
+            )
+        );
+        expect(screen.getByText('locale_without_body en')).toBeVisible();
+    });
+
+    it('preserves reordered keys, detects an extra key and synchronizes another locale', () => {
+        const first = block({ key: 'k-aaaa1111' });
+        const second = block({ key: 'k-bbbb2222' });
+        const value = {
+            ...contentDraft({}),
+            contentType: NewsletterContentTypeEnum.OFFERS,
+            enabledLocales: ['es', 'en', 'pt'] as const,
+            bodies: {
+                es: {
+                    subject: 'ES',
+                    publicName: 'ES',
+                    bodyJson: { type: 'doc' as const, content: [second, first] }
+                },
+                en: {
+                    subject: 'EN',
+                    publicName: 'EN',
+                    bodyJson: {
+                        type: 'doc' as const,
+                        content: [first, block({ key: 'extra-key' })]
+                    }
+                }
+            }
+        };
+        expect(inspectContent({ value })).toMatchObject({ mismatch: ['en'], missing: ['pt'] });
+
+        const synced = synchronizeBlocks({ value, locale: 'en' });
+        const parsed = CreateNewsletterScheduleVersionSchema.safeParse(
+            versionPayload({ value: synced })
+        );
+
+        expect(parsed.success).toBe(true);
+        expect(parsed.data?.blocks.map(({ blockKey }) => blockKey)).toEqual([
+            'k-bbbb2222',
+            'k-aaaa1111'
+        ]);
+        expect(
+            parsed.data?.bodies[1]?.bodyJson.content.map(({ attrs }) => attrs?.blockKey)
+        ).toEqual(['k-aaaa1111', 'k-bbbb2222']);
+    });
+
+    it('shows skip and end flags on their slots using Argentina time', () => {
+        render(
+            <CalendarSlots
+                slots={[
+                    {
+                        slotAt: '2026-01-01T12:00:00Z',
+                        localDate: '2026-01-01',
+                        skipped: true,
+                        afterEnd: false,
+                        draftAt: null
+                    },
+                    {
+                        slotAt: '2026-01-02T12:00:00Z',
+                        localDate: '2026-01-02',
+                        skipped: false,
+                        afterEnd: true,
+                        draftAt: null
+                    },
+                    {
+                        slotAt: '2026-01-03T12:00:00Z',
+                        localDate: '2026-01-03',
+                        skipped: false,
+                        afterEnd: true,
+                        draftAt: null
+                    }
+                ]}
+            />
+        );
+
+        expect(screen.getByText('skipped')).toBeInTheDocument();
+        expect(screen.getAllByText('afterEnd')).toHaveLength(2);
+        expect(screen.getAllByText(/9:00 AM/)).toHaveLength(3);
+    });
+
+    it('isolates rendered HTML and presents actual excluded audience and skip diagnostics', () => {
+        const html = '<p id="server-html">Server content</p>';
+        const send = vi.fn();
+        render(
+            <SimulationOutput
+                sending={false}
+                send={send}
+                result={{
+                    simulationId: '00000000-0000-4000-8000-000000000001',
+                    versionNumber: 2,
+                    perLocale: [{ locale: 'es', subject: 'Spanish', html, itemsByBlock: {} }],
+                    report: { blocks: [] },
+                    warnings: ['locale_without_body:en'],
+                    wouldSkip: { reason: 'below_min' },
+                    nextSlotHasSkipNextRun: true,
+                    excludedByMissingLocale: { total: 5, byLocale: { en: 3, pt: 2 } }
+                }}
+            />
+        );
+
+        expect(screen.getByTitle('iframe es')).toHaveAttribute('sandbox', '');
+        expect(screen.getByTitle('iframe es')).toHaveAttribute('srcdoc', html);
+        expect(document.querySelector('#server-html')).toBeNull();
+        expect(screen.getByText('excluded_other 5')).toBeVisible();
+        expect(screen.getByText('en: 3')).toBeVisible();
+        expect(screen.getByText('pt: 2')).toBeVisible();
+        expect(screen.getByText('skipNextNotice')).toBeVisible();
+        expect(screen.getByText('wouldSkip: below_min')).toBeVisible();
+        expect(screen.getByText('locale_without_body en')).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'testSend' }));
+        expect(send).toHaveBeenCalledWith({
+            locale: 'es',
+            simulationId: '00000000-0000-4000-8000-000000000001'
+        });
+    });
+});

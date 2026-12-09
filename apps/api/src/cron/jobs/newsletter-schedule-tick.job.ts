@@ -9,6 +9,7 @@ export const newsletterScheduleTickJob: CronJobDefinition = {
     name: 'newsletter-schedule-tick',
     description: 'Process due recurring newsletter schedules and reconcile stale claims.',
     schedule: '*/5 * * * *',
+    acceptsNewCycle: true,
     enabled: true,
     timeoutMs: 120_000,
     handler: async ({ logger, startedAt, runId, dryRun, signal, deadlineAt }) => {

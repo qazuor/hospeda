@@ -149,14 +149,18 @@ export const adminCreateScheduleVersionRoute = createAdminRoute({
     requiredPermissions: [PermissionEnum.NEWSLETTER_SCHEDULE_WRITE],
     requestBody: CreateNewsletterScheduleVersionRequestSchema,
     responseSchema: NewsletterScheduleDetailSchema,
-    handler: async (ctx, { id }, body) =>
-        scheduleResponse({
+    handler: async (ctx, { id }, body) => {
+        const { expectedVersionId, ...version } =
+            CreateNewsletterScheduleVersionRequestSchema.parse(body);
+        return scheduleResponse({
             ctx,
             result: await getDefaultScheduleService().createVersion(getActorFromContext(ctx), {
                 scheduleId: id as string,
-                version: body as z.input<typeof CreateNewsletterScheduleVersionRequestSchema>
+                expectedVersionId,
+                version
             })
-        })
+        });
+    }
 });
 
 /** Browse version history without loading all of the bodies. */

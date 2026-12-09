@@ -103,6 +103,8 @@
         "SCHEDULE_NOT_ACTIVE": "Somente um agendamento ativo pode ser pausado.",
         "SCHEDULE_NOT_PAUSED": "Para ativar um agendamento, ele precisa ser novo e estar pausado. Para retomá-lo, ele precisa ter estado ativo antes da pausa.",
         "SCHEDULE_RUN_IN_FLIGHT": "Há uma edição do boletim em andamento. Tente novamente quando ela terminar.",
+        "SCHEDULE_VERSION_CONFLICT": "Alguém salvou uma versão mais recente. Seu rascunho continua aqui. Copie suas alterações antes de recarregar a página.",
+        "SCHEDULE_SIMULATION_STALE": "Esta simulação não está mais disponível. Execute uma nova simulação antes de enviar um e-mail de teste.",
         "SIMULATION_LOCALE_NOT_GENERATED": "A simulação não gerou uma edição neste idioma. Confira o conteúdo e o relatório da simulação.",
         "ALREADY_SUBSCRIBED": "Você já tem uma assinatura ativa. Em Minha conta → Assinatura você pode mudar de plano dentro dela, ou cancelá-la para contratar uma diferente.",
         "TRIAL_REQUIRES_CHECKOUT": "Você está no seu período de teste gratuito, então ainda não há uma assinatura para mudar. Escolha o plano que quiser e ative a sua assinatura: o teste se encerra sozinho quando o pagamento for confirmado.",

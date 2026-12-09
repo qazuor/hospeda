@@ -197,12 +197,14 @@ export class NewsletterScheduleService extends NewsletterScheduleControls {
             schema: NewsletterScheduleVersionInputSchema,
             authorize: checkCanWriteSchedule,
             ctx,
-            execute: async ({ scheduleId, version }, actor, ctx) => {
+            execute: async ({ scheduleId, version, expectedVersionId }, actor, ctx) => {
                 return writeSchedule({
                     ctx,
                     write: async (tx) => {
                         const schedule = await readSchedule({ scheduleId, tx, lock: true });
                         const current = await readCurrentVersion({ schedule, tx });
+                        if (current.id !== expectedVersionId)
+                            throw scheduleError({ reason: 'SCHEDULE_VERSION_CONFLICT' });
                         if (current.sendMode !== version.sendMode)
                             checkCanManageSchedule({ actor });
                         requireAuto({ sendMode: version.sendMode });

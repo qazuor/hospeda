@@ -1,5 +1,8 @@
 import { eq, newsletterScheduleRuns, newsletterScheduleVersions, sql } from '@repo/db';
-import { NewsletterScheduleRunStatusEnum } from '@repo/schemas';
+import {
+    CreateNewsletterScheduleVersionSchema,
+    NewsletterScheduleRunStatusEnum
+} from '@repo/schemas';
 import { expect, it, vi } from 'vitest';
 import type { NewsletterScheduleAdminService } from '../../../src/services/newsletter/schedule/newsletter-schedule-admin.service.js';
 import type { Actor } from '../../../src/types/index.js';
@@ -16,6 +19,82 @@ export function registerScheduleHistoryCases({
     readonly actor: Actor;
     readonly makeService: () => NewsletterScheduleAdminService;
 }) {
+    it('rejects a pinned simulation after another admin saves a new version', async () => {
+        const service = makeService();
+        const { schedule, version } = await scheduleFixture({ creatorId });
+        const target = { scheduleId: schedule.id };
+        const detail = (await service.getVersion(actor, { ...target, versionId: version.id })).data;
+        const preview = (await service.simulate(actor, target)).data;
+        if (!detail || !preview) throw new Error('Missing preview fixtures');
+
+        const saved = await service.createVersion(actor, {
+            ...target,
+            expectedVersionId: version.id,
+            version: CreateNewsletterScheduleVersionSchema.parse({
+                sendMode: detail.version.sendMode,
+                contentType: detail.version.contentType,
+                softCapPolicy: detail.version.softCapPolicy,
+                enabledLocales: detail.version.enabledLocales,
+                blocks: detail.version.blocks,
+                bodies: detail.bodies.map(({ locale, publicName, bodyJson }) => ({
+                    locale,
+                    publicName,
+                    bodyJson,
+                    subject: 'New edition'
+                }))
+            })
+        });
+        expect(saved.error).toBeUndefined();
+        const result = await service.testSendSimulation(actor, {
+            ...target,
+            locale: 'es',
+            simulationId: preview.simulationId
+        });
+
+        expect(result.error?.reason).toBe('SCHEDULE_SIMULATION_STALE');
+        expect(result.data).toBeUndefined();
+    });
+
+    it('allows only one concurrent write from the same base version', async () => {
+        const service = makeService();
+        const { schedule, version } = await scheduleFixture({ creatorId });
+        const target = { scheduleId: schedule.id };
+        const detail = (await service.getVersion(actor, { ...target, versionId: version.id })).data;
+        if (!detail) throw new Error('Missing version fixture');
+        const writes = ['First draft', 'Second draft'].map((subject) => ({
+            ...target,
+            expectedVersionId: version.id,
+            version: CreateNewsletterScheduleVersionSchema.parse({
+                sendMode: detail.version.sendMode,
+                contentType: detail.version.contentType,
+                softCapPolicy: detail.version.softCapPolicy,
+                enabledLocales: detail.version.enabledLocales,
+                blocks: detail.version.blocks,
+                bodies: detail.bodies.map(({ locale, publicName, bodyJson }) => ({
+                    locale,
+                    publicName,
+                    bodyJson,
+                    subject
+                }))
+            })
+        }));
+
+        const outcomes = await Promise.all(
+            writes.map((input) => service.createVersion(actor, input))
+        );
+
+        expect(outcomes.filter(({ data }) => data)).toHaveLength(1);
+        expect(outcomes.find(({ error }) => error)?.error).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'SCHEDULE_VERSION_CONFLICT'
+        });
+        expect(
+            (await service.listVersions(actor, target)).data?.items.map(
+                ({ versionNumber }) => versionNumber
+            )
+        ).toEqual([2, 1]);
+    });
+
     it.each([
         'runs',
         'versions'
@@ -70,7 +149,7 @@ export function registerScheduleHistoryCases({
 
         expect((await reading)?.data).toMatchObject({
             total: 1,
-            items: [{ id: kind === 'runs' ? runId : version.id }]
+            items: [{ id: kind === 'runs' ? runId : version.id, versionNumber: 1 }]
         });
         expect((await readPage()).data).toMatchObject(
             kind === 'runs' ? { total: 0, items: [] } : { total: 2, items: [{ versionNumber: 2 }] }

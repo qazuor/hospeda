@@ -272,7 +272,10 @@ export function registerAdminScheduleCases({ creatorId }: { readonly creatorId: 
         const { data: preview } = await service.simulate(actor, target);
         await executeTick(tick().input);
 
-        expect(preview?.excludedByMissingLocale).toEqual({ total: 5, byLocale: { en: 3, pt: 2 } });
+        expect(preview).toMatchObject({
+            versionNumber: 1,
+            excludedByMissingLocale: { total: 5, byLocale: { en: 3, pt: 2 } }
+        });
         expect(preview?.warnings).toEqual(enabled ? ['locale_without_body:en'] : []);
         const { campaigns } = await saved(target);
         expect(campaigns).toMatchObject([{ localeFilter: 'es', totalRecipients: 10 }]);
@@ -468,19 +471,20 @@ export function registerAdminScheduleCases({ creatorId }: { readonly creatorId: 
         const target = { scheduleId: schedule.id };
         const before = await saved(target);
 
-        expect(
-            (await service.testSendSimulation(actor, { ...target, locale: 'pt' })).error?.reason
-        ).toBe('SIMULATION_LOCALE_NOT_GENERATED');
-        expect(send.mock.calls).toEqual([]);
-        await service.testSendSimulation(actor, {
-            ...target,
-            locale: 'es',
-            toEmail: 'override@example.com'
-        });
-        expect(getActorEmail.mock.calls).toEqual([]);
-        expect((await service.testSendSimulation(actor, { ...target, locale: 'es' })).data).toEqual(
-            { sent: true, sentTo: 'actor@example.com' }
+        const simulationId = (await service.simulate(actor, target)).data?.simulationId;
+        if (!simulationId) throw new Error('Missing simulation ID');
+        const sendPreview = (input: Readonly<{ locale: 'es' | 'pt'; toEmail?: string }>) =>
+            service.testSendSimulation(actor, { ...target, simulationId, ...input });
+        expect((await sendPreview({ locale: 'pt' })).error?.reason).toBe(
+            'SIMULATION_LOCALE_NOT_GENERATED'
         );
+        expect(send.mock.calls).toEqual([]);
+        await sendPreview({ locale: 'es', toEmail: 'override@example.com' });
+        expect(getActorEmail.mock.calls).toEqual([]);
+        expect((await sendPreview({ locale: 'es' })).data).toEqual({
+            sent: true,
+            sentTo: 'actor@example.com'
+        });
 
         expect(send.mock.calls).toEqual(
             ['override@example.com', 'actor@example.com'].map((toEmail) => [

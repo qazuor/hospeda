@@ -48,6 +48,10 @@ beforeEach(() => {
 });
 
 describe('newsletter-schedule-tick job', () => {
+    it('permits an explicit manual new cycle', () => {
+        expect(newsletterScheduleTickJob.acceptsNewCycle).toBe(true);
+    });
+
     it('passes the tick ID and real delivery dependency and maps counters', async () => {
         const ctx = context();
 

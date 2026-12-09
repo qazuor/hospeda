@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { NewsletterScheduleAdminModel } from '@repo/db';
 import {
     NewsletterScheduleCalendarQuerySchema,
@@ -19,7 +20,8 @@ import { checkCanViewSchedule } from './newsletter-schedule.permissions.js';
 import { readSchedule, readScheduleBodies } from './newsletter-schedule.repository.js';
 import { NewsletterScheduleService } from './newsletter-schedule.service.js';
 import { getCalendar } from './schedule-calendar.js';
-import { planSimulation, simulateRun, simulationSnapshot } from './simulate-run.js';
+import { scheduleError } from './schedule-errors.js';
+import { type planSimulation, simulateRun, simulationSnapshot } from './simulate-run.js';
 
 const versionList = NewsletterScheduleParamsSchema.extend(
     NewsletterScheduleHistoryQuerySchema.shape
@@ -32,14 +34,27 @@ const testSendInput = NewsletterScheduleParamsSchema.extend(
     NewsletterScheduleTestSendRequestSchema.shape
 );
 
-type Dependencies = Omit<Parameters<typeof simulateRun>[0], 'scheduleId' | 'now' | 'slotAt'> & {
+type Dependencies = Omit<
+    Parameters<typeof simulateRun>[0],
+    'scheduleId' | 'now' | 'slotAt' | 'onResolved'
+> & {
     readonly deliveryService: Pick<INewsletterDeliveryService, 'sendTestEmailFromContent'>;
     readonly getActorEmail: (input: { readonly actor: Actor }) => Promise<string>;
     readonly now?: () => Date;
 };
 
+type PinnedSimulation = Readonly<{
+    actorId: string;
+    expiresAt: number;
+    resolved: Omit<Awaited<ReturnType<typeof planSimulation>>, 'bodies'>;
+}>;
+const previewLifetimeMs = 10 * 60_000;
+const maxPreviews = 64;
+
 /** Expose schedule history, previews and lifecycle operations to staff. */
 export class NewsletterScheduleAdminService extends NewsletterScheduleService {
+    // The API uses a process-wide service. Cache misses fail closed and require another preview.
+    private readonly pinned = new Map<string, PinnedSimulation>();
     private readonly history = new NewsletterScheduleAdminModel();
 
     constructor(
@@ -145,7 +160,28 @@ export class NewsletterScheduleAdminService extends NewsletterScheduleService {
             input: { ...input, actor },
             schema: NewsletterScheduleParamsSchema,
             authorize: checkCanViewSchedule,
-            execute: ({ scheduleId }) => simulateRun({ ...this.deps, scheduleId, now: this.now() })
+            execute: async ({ scheduleId }) => {
+                const simulationId = randomUUID();
+                const response = await simulateRun({
+                    ...this.deps,
+                    scheduleId,
+                    now: this.now(),
+                    onResolved: ({ schedule, version, plan }) => {
+                        const now = this.now().getTime();
+                        for (const [id, entry] of this.pinned) {
+                            if (entry.expiresAt <= now || this.pinned.size >= maxPreviews) {
+                                this.pinned.delete(id);
+                            }
+                        }
+                        this.pinned.set(simulationId, {
+                            actorId: actor.id,
+                            expiresAt: now + previewLifetimeMs,
+                            resolved: { schedule, version, plan }
+                        });
+                    }
+                });
+                return { ...response, simulationId };
+            }
         });
     }
 
@@ -160,7 +196,7 @@ export class NewsletterScheduleAdminService extends NewsletterScheduleService {
         });
     }
 
-    /** Send one locale from a freshly resolved plan without persisting it. */
+    /** Send one locale from the displayed simulation without resolving it again. */
     testSendSimulation(actor: Actor, input: z.input<typeof testSendInput>) {
         return this.runWithLoggingAndValidation({
             methodName: 'testSendSimulation',
@@ -174,12 +210,19 @@ export class NewsletterScheduleAdminService extends NewsletterScheduleService {
                     );
                 }
             },
-            execute: async ({ scheduleId, locale, toEmail }, actor) => {
-                const { schedule, plan } = await planSimulation({
-                    scheduleId,
-                    now: this.now(),
-                    port: this.deps.port
-                });
+            execute: async ({ scheduleId, simulationId, locale, toEmail }, actor) => {
+                const schedule = await readSchedule({ scheduleId });
+                const pinned = this.pinned.get(simulationId);
+                if (
+                    !pinned ||
+                    pinned.actorId !== actor.id ||
+                    pinned.expiresAt <= this.now().getTime() ||
+                    pinned.resolved.schedule.id !== scheduleId ||
+                    pinned.resolved.version.id !== schedule.currentVersionId
+                ) {
+                    throw scheduleError({ reason: 'SCHEDULE_SIMULATION_STALE' });
+                }
+                const { plan } = pinned.resolved;
                 const campaign = plan.campaigns.find((item) => item.locale === locale);
                 if (!campaign)
                     throw new ServiceError(
@@ -192,7 +235,7 @@ export class NewsletterScheduleAdminService extends NewsletterScheduleService {
                 const result = await this.deps.deliveryService.sendTestEmailFromContent({
                     campaign: {
                         id: scheduleId,
-                        title: schedule.name,
+                        title: pinned.resolved.schedule.name,
                         subject: campaign.subject,
                         bodyJson: campaign.bodyJson
                     },

@@ -1,8 +1,8 @@
 import {
     NewsletterScheduleParamsSchema,
     NewsletterScheduleRunDetailSchema,
+    NewsletterScheduleRunHistorySchema,
     NewsletterScheduleRunParamsSchema,
-    NewsletterScheduleRunSchema,
     NewsletterScheduleRunsQuerySchema,
     PermissionEnum
 } from '@repo/schemas';
@@ -22,7 +22,7 @@ export const adminListScheduleRunsRoute = createAdminListRoute({
     requestParams: { id: NewsletterScheduleParamsSchema.shape.scheduleId },
     requestQuery: NewsletterScheduleRunsQuerySchema.shape,
     requiredPermissions: [PermissionEnum.NEWSLETTER_SCHEDULE_VIEW],
-    responseSchema: NewsletterScheduleRunSchema,
+    responseSchema: NewsletterScheduleRunHistorySchema,
     handler: async (ctx, { id }, _body, query) => {
         const result = await getDefaultScheduleService().listRuns(getActorFromContext(ctx), {
             ...NewsletterScheduleRunsQuerySchema.parse(query),

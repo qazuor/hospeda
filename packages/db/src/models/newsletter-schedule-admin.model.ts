@@ -177,14 +177,20 @@ export class NewsletterScheduleAdminModel {
                     status ? eq(runs.status, status) : undefined
                 );
                 const rows = await tx
-                    .select()
+                    .select({ run: runs, versionNumber: versions.versionNumber })
                     .from(runs)
+                    .innerJoin(versions, eq(runs.versionId, versions.id))
                     .where(where)
                     .orderBy(desc(runs.slotAt))
                     .limit(pageSize)
                     .offset((page - 1) * pageSize);
                 const [total] = await tx.select({ total: count() }).from(runs).where(where);
-                return { items: rows, total: total?.total ?? 0, page, pageSize };
+                return {
+                    items: rows.map(({ run, versionNumber }) => ({ ...run, versionNumber })),
+                    total: total?.total ?? 0,
+                    page,
+                    pageSize
+                };
             }
         });
     }
@@ -194,8 +200,9 @@ export class NewsletterScheduleAdminModel {
         return getDb().transaction(
             async (tx) => {
                 const [row] = await tx
-                    .select({ run: runs })
+                    .select({ run: runs, versionNumber: versions.versionNumber })
                     .from(runs)
+                    .innerJoin(versions, eq(runs.versionId, versions.id))
                     .innerJoin(schedules, eq(runs.scheduleId, schedules.id))
                     .where(
                         and(
@@ -214,7 +221,11 @@ export class NewsletterScheduleAdminModel {
                     .select({ id: campaigns.id, locale: campaigns.localeFilter })
                     .from(campaigns)
                     .where(eq(campaigns.runId, runId));
-                return { run: row.run, runItems, runCampaigns };
+                return {
+                    run: { ...row.run, versionNumber: row.versionNumber },
+                    runItems,
+                    runCampaigns
+                };
             },
             { isolationLevel: 'repeatable read', accessMode: 'read only' }
         );

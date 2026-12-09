@@ -17,7 +17,7 @@ import {
 import { resolveRun } from './schedule-run.engine.js';
 import type { ResolveRunInput } from './schedule-run.types.js';
 
-/** Resolve the same read-only edition plan for simulation and test delivery. */
+/** Resolve a read-only edition plan for simulation. */
 export async function planSimulation({
     scheduleId,
     now,
@@ -82,6 +82,7 @@ export async function simulateRun({
     port,
     renderNewsletterEmailFn,
     renderTiptapEmailFn,
+    onResolved,
     softCapDays = 7,
     subscriberService = new NewsletterSubscriberService({}, { hmacSecret: '__missing__' })
 }: {
@@ -91,15 +92,17 @@ export async function simulateRun({
     readonly port: ResolveRunInput['port'];
     readonly renderNewsletterEmailFn: RenderNewsletterEmailFn;
     readonly renderTiptapEmailFn: (input: { readonly content: unknown }) => string;
+    readonly onResolved?: (resolved: Awaited<ReturnType<typeof planSimulation>>) => void;
     readonly softCapDays?: number;
     readonly subscriberService?: Pick<NewsletterSubscriberService, 'getEligibleForCampaign'>;
-}): Promise<NewsletterScheduleSimulationResponse> {
-    const { schedule, version, bodies, plan } = await planSimulation({
+}): Promise<Omit<NewsletterScheduleSimulationResponse, 'simulationId'>> {
+    const resolved = await planSimulation({
         scheduleId,
         now,
         slotAt,
         port
     });
+    const { schedule, version, bodies, plan } = resolved;
     const contentType = NewsletterScheduleVersionSchema.shape.contentType.parse(
         version.contentType
     );
@@ -154,7 +157,9 @@ export async function simulateRun({
             };
         })
     );
+    onResolved?.(resolved);
     return {
+        versionNumber: version.versionNumber,
         perLocale,
         report: {
             blocks: plan.report.blocks.map((block) => ({

@@ -272,6 +272,38 @@ const ADMIN_PERMISSIONS: readonly PermissionEnum[] = [
 // ---------------------------------------------------------------------------
 
 describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
+    it.each([
+        RoleEnum.ADMIN,
+        RoleEnum.SUPER_ADMIN
+    ])('%s can see and create recurring templates', (role) => {
+        const userPermissions =
+            role === RoleEnum.ADMIN ? ADMIN_PERMISSIONS : SUPER_ADMIN_PERMISSIONS;
+        const group = validatedConfig.sidebars.marketingSidebar.items.find(
+            (item) => item.id === 'newsletter'
+        );
+        const schedules =
+            group?.type === 'group'
+                ? group.items.find((item) => item.id === 'plantillas-recurrentes')
+                : undefined;
+        const action = validatedConfig.createActions.newNewsletterSchedule;
+
+        expect(schedules?.type === 'link' && schedules.route).toBe('/newsletter/schedules');
+        expect(
+            hasSidebarAccessibleItem({
+                items:
+                    group?.type === 'group' && schedules ? [{ ...group, items: [schedules] }] : [],
+                userPermissions
+            })
+        ).toBe(true);
+        expect(isPermissionGateGranted({ gate: action.permissions, userPermissions })).toBe(true);
+        expect(
+            hasSidebarAccessibleItem({
+                items:
+                    group?.type === 'group' && schedules ? [{ ...group, items: [schedules] }] : [],
+                userPermissions: [PermissionEnum.NEWSLETTER_SCHEDULE_VIEW]
+            })
+        ).toBe(true);
+    });
     const EXPECTED_MAIN_MENU = [
         'inicio',
         'catalogo',

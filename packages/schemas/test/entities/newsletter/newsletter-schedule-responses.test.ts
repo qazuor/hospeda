@@ -4,6 +4,7 @@ import {
     NewsletterCampaignResponseSchema,
     NewsletterScheduleCalendarItemSchema,
     NewsletterScheduleCalendarQuerySchema,
+    NewsletterScheduleRunHistorySchema,
     NewsletterScheduleRunItemSchema,
     NewsletterScheduleRunSchema,
     NewsletterScheduleSimulationResponseSchema,
@@ -27,6 +28,7 @@ const report = {
 
 it('parses simulation output with a partial locale count and a shared report', () => {
     const payload = {
+        versionNumber: 2,
         perLocale: [
             {
                 locale: 'es',
@@ -37,6 +39,7 @@ it('parses simulation output with a partial locale count and a shared report', (
         ],
         report,
         warnings: ['locale_without_body'],
+        simulationId: '00000000-0000-4000-8000-000000000001',
         wouldSkip: { reason: 'below_min' },
         nextSlotHasSkipNextRun: true,
         excludedByMissingLocale: { total: 3, byLocale: { en: 3 } }
@@ -79,6 +82,13 @@ const run = {
     createdAt: now,
     updatedAt: now
 };
+
+it('carries the historical version number without widening the persisted run schema', () => {
+    const payload = { ...run, versionNumber: 4 };
+    expect(NewsletterScheduleRunHistorySchema.parse(payload)).toEqual(payload);
+    expect(NewsletterScheduleRunHistorySchema.safeParse(run).success).toBe(false);
+    expect(NewsletterScheduleRunSchema.parse(payload)).not.toHaveProperty('versionNumber');
+});
 
 it.each([
     { error: 'Generation failed' },

@@ -34,8 +34,16 @@ export const NewsletterScheduleRunParamsSchema = NewsletterScheduleParamsSchema.
 /** Request body to create a template and its first version. */
 export const CreateNewsletterScheduleRequestSchema = CreateNewsletterScheduleSchema;
 
-/** Request body to replace the current immutable version. */
-export const CreateNewsletterScheduleVersionRequestSchema = CreateNewsletterScheduleVersionSchema;
+const expectedVersion = { expectedVersionId: z.uuid() };
+
+/** Request body to replace the current immutable version from a known base. */
+export const CreateNewsletterScheduleVersionRequestSchema =
+    CreateNewsletterScheduleVersionSchema.safeExtend(expectedVersion);
+
+/** A replacement version and the ID of the version from which it was edited. */
+export type CreateNewsletterScheduleVersionRequest = z.infer<
+    typeof CreateNewsletterScheduleVersionRequestSchema
+>;
 
 /** Request body to replace recurrence and optionally change lifecycle limits. */
 export const UpdateNewsletterScheduleRecurrenceRequestSchema =
@@ -47,6 +55,7 @@ export const UpdateNewsletterScheduleRecurrenceRequestSchema =
 
 /** Internal operation envelope for appending an immutable version. */
 export const NewsletterScheduleVersionInputSchema = NewsletterScheduleParamsSchema.extend({
+    ...expectedVersion,
     version: CreateNewsletterScheduleVersionSchema
 });
 
@@ -90,15 +99,24 @@ export const NewsletterScheduleDetailSchema = NewsletterScheduleVersionDetailSch
     schedule: NewsletterScheduleSchema
 });
 
+/** A recorded occurrence with its immutable version number, without version bodies. */
+export const NewsletterScheduleRunHistorySchema = NewsletterScheduleRunSchema.extend({
+    versionNumber: NewsletterScheduleVersionSchema.shape.versionNumber
+});
+
+/** Lightweight run history entry. */
+export type NewsletterScheduleRunHistory = z.infer<typeof NewsletterScheduleRunHistorySchema>;
+
 /** A recorded occurrence and its delivered content references. */
 export const NewsletterScheduleRunDetailSchema = z.object({
-    run: NewsletterScheduleRunSchema,
+    run: NewsletterScheduleRunHistorySchema,
     itemsByBlock: z.record(z.string(), z.array(NewsletterScheduleRunItemSchema)),
     campaignIdsByLocale: z.partialRecord(NewsletterScheduleLocaleSchema, z.uuid())
 });
 
 /** Request one simulated locale email without writing a campaign. */
 export const NewsletterScheduleTestSendRequestSchema = z.strictObject({
+    simulationId: z.uuid(),
     locale: NewsletterScheduleLocaleSchema,
     toEmail: z.email().optional()
 });

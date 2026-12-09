@@ -260,8 +260,8 @@ describe('admin newsletter schedules', () => {
             path: `/${id}/versions`,
             method: 'POST',
             permission: write,
-            body: version,
-            args: { version }
+            body: { ...version, expectedVersionId: id },
+            args: { version, expectedVersionId: id }
         },
         {
             operation: 'activate',
@@ -366,8 +366,30 @@ describe('admin newsletter schedules', () => {
         expect(mocks[operation].mock.calls).toEqual([[user, { scheduleId: id }]]);
     });
 
+    it('requires the editor base version and exposes a typed stale-write conflict', async () => {
+        const params = { path: `/${id}/versions`, method: 'POST', permission: write };
+        expect((await request({ ...params, body: version }).response).status).toBe(400);
+        expect(mocks.createVersion).not.toHaveBeenCalled();
+
+        mocks.createVersion.mockResolvedValue({
+            error: {
+                code: ServiceErrorCode.ALREADY_EXISTS,
+                reason: 'SCHEDULE_VERSION_CONFLICT',
+                message: 'Stale draft'
+            }
+        });
+        const response = await request({ ...params, body: { ...version, expectedVersionId: id } })
+            .response;
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({
+            error: { reason: 'SCHEDULE_VERSION_CONFLICT' }
+        });
+    });
+
     it('passes view-only simulation, calendar defaults and send-only test delivery to the service', async () => {
         const simulation = {
+            simulationId: id,
+            versionNumber: 1,
             perLocale: [],
             report: { blocks: [] },
             warnings: [],
@@ -387,7 +409,7 @@ describe('admin newsletter schedules', () => {
             method: 'POST',
             path: `/${id}/simulate/test-send`,
             permission: send,
-            body: { locale: 'es' }
+            body: { locale: 'es', simulationId: id }
         });
         const results = await Promise.all([preview.response, calendar.response, delivery.response]);
 
@@ -396,7 +418,7 @@ describe('admin newsletter schedules', () => {
         expect(mocks.simulate.mock.calls).toEqual([[preview.user, { scheduleId: id }]]);
         expect(mocks.calendar.mock.calls).toEqual([[calendar.user, { scheduleId: id, count: 10 }]]);
         expect(mocks.testSendSimulation.mock.calls).toEqual([
-            [delivery.user, { scheduleId: id, locale: 'es' }]
+            [delivery.user, { scheduleId: id, locale: 'es', simulationId: id }]
         ]);
     });
 
