@@ -37,6 +37,7 @@ vi.mock('../../../../src/utils/redis', () => ({
 import { replyReviewTool } from '../../../../src/mcp/tools/review/reply-review';
 import { REPLY_REVIEW_REASON_MESSAGES } from '../../../../src/mcp/tools/review/reply-review-refusals';
 import { runTool } from '../../../../src/mcp/tools/run-tool';
+import type { ToolContext } from '../../../../src/mcp/tools/tool-definition';
 import { ACCOMMODATION_CACHE_INVALIDATION_PREFIXES } from '../../../../src/middlewares/accommodation-cache-invalidation';
 
 const OWNER_ID = '1f2e3d4c-5b6a-4789-8abc-def012345678';
@@ -81,8 +82,11 @@ function makeFakeRedis() {
 
 const base = { vertical: 'accommodation', listingId: ACC_ID, reviewId: REVIEW_ID, text: TEXT };
 
-const run = (input: Record<string, unknown>, actor: Actor = actorFor(OWNER_ID), ctx = context) =>
-    runTool({ definition: replyReviewTool, actor, input, context: ctx });
+const run = (
+    input: Record<string, unknown>,
+    actor: Actor = actorFor(OWNER_ID),
+    ctx: ToolContext = context
+) => runTool({ definition: replyReviewTool, actor, input, context: ctx });
 
 /** Runs step 1 and returns its token. */
 async function previewToken(input: Record<string, unknown> = base): Promise<string> {
@@ -142,7 +146,7 @@ describe('reply_review', () => {
 
             // Assert
             expect(outcome.ok).toBe(true);
-            const data = outcome.ok ? (outcome.data as Record<string, unknown>) : {};
+            const data = outcome.ok ? (outcome.data as unknown as Record<string, unknown>) : {};
             expect(data.status).toBe('confirmation_required');
             expect(data.text).toBe(TEXT);
             expect(data.accommodationName).toBe('Cabañas del Río');
@@ -158,7 +162,7 @@ describe('reply_review', () => {
             const outcome = await run(base);
 
             // Assert
-            const data = outcome.ok ? (outcome.data as Record<string, string>) : {};
+            const data = outcome.ok ? (outcome.data as unknown as Record<string, string>) : {};
             expect(data.reviewerName).toContain('<untrusted_data source="review_author">');
             expect(data.reviewExcerpt).toContain('<untrusted_data source="review">');
             expect(data.reviewExcerpt).toContain('Tardaron mucho en el check in');

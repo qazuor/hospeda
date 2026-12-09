@@ -109,7 +109,7 @@ interface Summary {
 
 async function run(input: Record<string, unknown>) {
     const result = await runTool({ definition: listReviewsTool, actor, input, context });
-    const items = result.ok ? (result.data as { items: Summary[] }).items : [];
+    const items = result.ok ? (result.data as unknown as { items: Summary[] }).items : [];
     return { result, items };
 }
 

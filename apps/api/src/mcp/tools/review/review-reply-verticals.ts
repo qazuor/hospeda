@@ -41,10 +41,6 @@ export type ReplyableVertical = {
  * @param input.vertical - The reviewed listing's vertical
  * @returns `true` only for a vertical with an owner reply
  */
-export function isReplyableVertical({
-    vertical
-}: {
-    readonly vertical: VerticalEnum;
-}): vertical is ReplyableVertical {
+export function isReplyableVertical({ vertical }: { readonly vertical: VerticalEnum }): boolean {
     return REVIEW_REPLY_SUPPORT[vertical].supported;
 }
