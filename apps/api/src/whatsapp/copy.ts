@@ -22,9 +22,29 @@ export const WHATSAPP_COPY = {
     /** The code was unknown, expired or already used. */
     linkInvalidCode:
         'Ese código no es válido o ya venció. Generá uno nuevo desde tu panel de Hospeda y mandámelo de nuevo.',
-    /** The account or the number already has an active link. */
-    linkConflict:
-        'No pude vincular este número: tu cuenta o este número ya están vinculados. Si querés cambiarlo, desvinculá primero desde tu panel de Hospeda.',
+    /**
+     * HOS-2939: the NUMBER is linked to another account. Never names the
+     * account; goes with the "Pedir revisión" button.
+     */
+    linkPhoneConflict:
+        'Este número ya está vinculado a otra cuenta de Hospeda, así que no pude vincularlo. Si creés que es un error (por ejemplo, es un número que usabas antes), podés pedir que lo revise alguien del equipo. No te voy a poder decir a qué cuenta está vinculado.',
+    /** HOS-2939: the ACCOUNT of the code already has another number linked. */
+    linkUserConflict:
+        'Tu cuenta ya tiene un número vinculado. Si querés cambiarlo, desvinculá primero desde tu panel de Hospeda.',
+    /** Title of the link review button (Meta limit: 20 characters). */
+    linkReviewButtonTitle: 'Pedir revisión',
+    /**
+     * HOS-2939: the one answer to a review tap, whether the request was created,
+     * already open or over the cap (no oracle, spec 6.5).
+     */
+    linkReviewAck:
+        'Listo, avisé al equipo. Te escribimos por acá cuando lo revisen; puede tardar un poco.',
+    /** HOS-2939: a review tap from a number that is no longer linked. */
+    linkReviewNumberFree:
+        'Este número ya está libre: mandame un código nuevo desde tu panel de Hospeda y lo vinculamos.',
+    /** HOS-2939: an admin freed the number. */
+    linkReviewApproved:
+        'Ya liberamos este número. Mandame un código nuevo desde tu panel de Hospeda (el botón "Vincular") y lo vinculamos.',
     /** Sent once per window when a sender tried too many codes. */
     linkTooManyAttempts:
         'Probaste demasiados códigos. Esperá una hora y generá uno nuevo desde tu panel de Hospeda.',
@@ -60,6 +80,20 @@ export const WHATSAPP_COPY = {
     contentBlocked:
         'No se envió: el mensaje tiene contenido que Hospeda no permite (por ejemplo palabras o links bloqueados). Escribilo de nuevo sin eso y pedímelo otra vez.'
 } as const;
+
+/** Payload of the link review button (HOS-2939 spec 6.2). Carries no data. */
+export const LINK_REVIEW_BUTTON_ID = 'wa_link_review:request';
+
+/**
+ * HOS-2939: an admin turned the link review request down. Never explains why
+ * (the reason is internal, AC-22); points at the contact page.
+ *
+ * @param input - `contactUrl`: absolute URL of the contact page.
+ * @returns The notice text.
+ */
+export function buildLinkReviewRejectedNotice(input: { readonly contactUrl: string }): string {
+    return `Revisamos tu pedido y por ahora no pudimos liberar este número. Si querés, escribinos desde Hospeda: ${input.contactUrl}`;
+}
 
 /**
  * Reply to a number with no active link (spec 6.4 step 5): explains how to link

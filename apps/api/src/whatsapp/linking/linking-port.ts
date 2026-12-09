@@ -12,6 +12,19 @@
  *   `unlinked_notice` with the panel URL to every message, behind the shared
  *   fixed-reply brake (one per 10 min per number, HOS-2921).
  *
+ * HOS-2939 (number already linked to another account):
+ *
+ * - a conflict answers per side: the NUMBER conflict comes with the
+ *   "Pedir revisión" button (text alone if the buttons cannot be sent), the
+ *   ACCOUNT conflict with its own text. Neither names the other account;
+ * - a linked number that sends a VALID code of ANOTHER account (read without
+ *   consuming it) is a number conflict, not a conversation message; any other
+ *   message of a linked number still goes to the conversation;
+ * - the button tap (`wa_link_review:request`, data-free) opens a review request
+ *   for the sender; every other button is untouched;
+ * - an admin's outcome the bot could not deliver (24 h window closed) is sent
+ *   once with the number's next message (`requester_notified_at`, D-5).
+ *
  * Failure model: a reply that fails to send is logged and never retried. The
  * code is already spent, the attempt already counted and the window slot
  * already taken, so a retry would answer the wrong thing or burn another
@@ -22,18 +35,39 @@
  * @module whatsapp/linking/linking-port
  */
 
-import { type WhatsappLinkModel, whatsappLinkModel } from '@repo/db';
+import {
+    type WhatsappLinkCodeModel,
+    type WhatsappLinkModel,
+    type WhatsappLinkReviewRequestModel,
+    whatsappLinkCodeModel,
+    whatsappLinkModel,
+    whatsappLinkReviewRequestModel
+} from '@repo/db';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
+import { sendWhatsAppMessage } from '../channel/outbound-sender';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/phone';
-import { buildUnlinkedNotice, WHATSAPP_COPY } from '../copy';
+import {
+    buildLinkReviewRejectedNotice,
+    buildUnlinkedNotice,
+    LINK_REVIEW_BUTTON_ID,
+    WHATSAPP_COPY
+} from '../copy';
 import { createFixedReplyBrake } from '../gate/fixed-reply-brake';
 import type {
     InboundProcessorDeps,
     InboundRow,
-    LinkingPort
+    LinkingPort,
+    SendReplyResult
 } from '../processing/inbound-processor';
-import { bindFromInbound, LINK_CODE_ATTEMPT_WINDOW_MS, parseLinkCode } from './link-service';
+import { requestLinkReview } from './link-review';
+import { createLinkReviewContext, type LinkReviewContextPort } from './link-review-context';
+import {
+    bindFromInbound,
+    hashLinkCode,
+    LINK_CODE_ATTEMPT_WINDOW_MS,
+    parseLinkCode
+} from './link-service';
 import {
     createReplyWindow,
     type ReleasableReplyWindowPort,
@@ -43,14 +77,44 @@ import {
 /** Path of the assistant panel page, appended to the site URL. */
 export const PANEL_PATH = '/es/mi-cuenta/asistentes-ia/';
 
+/** Path of the contact page, appended to the site URL (HOS-2939 rejected notice). */
+export const CONTACT_PATH = '/es/contacto/';
+
+/** Sends a buttons message to the sender (HOS-2939 phone conflict). */
+export type SendLinkButtons = (input: {
+    readonly toE164: string;
+    readonly inboundId: string;
+    readonly body: string;
+    readonly buttons: readonly { readonly id: string; readonly title: string }[];
+}) => Promise<SendReplyResult>;
+
 /** Everything the linking port depends on. */
 export interface LinkingPortDeps {
     /** The processor's reply sender. */
     readonly sendReply: InboundProcessorDeps['sendReply'];
     readonly bind: typeof bindFromInbound;
     readonly links: Pick<WhatsappLinkModel, 'findActiveByPhone'>;
+    /** Read-only code lookup (HOS-2939 D-6): never consumes the code. */
+    readonly codes: Pick<WhatsappLinkCodeModel, 'findPendingByHash'>;
+    /** Resolved requests whose outcome the bot still owes the number (D-5). */
+    readonly reviews: Pick<
+        WhatsappLinkReviewRequestModel,
+        'findUnnotifiedResolvedByPhone' | 'markRequesterNotified'
+    >;
+    /** Remembers the code behind a number conflict for the review tap (D-6). */
+    readonly reviewContext: LinkReviewContextPort;
+    /** Opens a review request for a tap (HOS-2939 spec 6.2). */
+    readonly requestReview: (input: {
+        readonly phoneE164: string;
+        readonly inboundId: string;
+        readonly now: Date;
+    }) => ReturnType<typeof requestLinkReview>;
+    /** Sends the buttons message of a number conflict. */
+    readonly sendButtons: SendLinkButtons;
     /** Absolute URL of the assistant panel page. */
     readonly panelUrl: () => string;
+    /** Absolute URL of the contact page. */
+    readonly contactUrl: () => string;
     readonly now: () => Date;
     /** Shared fixed-reply brake of the unlinked notice (10 min per number, HOS-2921). */
     readonly fixedReplyBrake?: ReleasableReplyWindowPort;
@@ -58,7 +122,21 @@ export interface LinkingPortDeps {
     readonly capWindow?: ReplyWindowPort;
 }
 
-const defaultPanelUrl = (): string => `${env.HOSPEDA_SITE_URL.replace(/\/+$/, '')}${PANEL_PATH}`;
+const siteUrl = (): string => env.HOSPEDA_SITE_URL.replace(/\/+$/, '');
+const defaultPanelUrl = (): string => `${siteUrl()}${PANEL_PATH}`;
+const defaultContactUrl = (): string => `${siteUrl()}${CONTACT_PATH}`;
+
+/** The real buttons sender: a `reply` message with the 24 h window check. */
+const defaultSendButtons: SendLinkButtons = async (input) => {
+    const result = await sendWhatsAppMessage({
+        userId: null,
+        toE164: input.toE164,
+        kind: 'reply',
+        inboundId: input.inboundId,
+        content: { type: 'buttons', body: input.body, buttons: input.buttons }
+    });
+    return result.ok ? { ok: true } : { ok: false, code: result.error.code };
+};
 
 /**
  * Builds the linking port the inbound processor composes in.
@@ -73,7 +151,13 @@ export function createLinkingPort(
     const { sendReply } = input;
     const bind = input.bind ?? bindFromInbound;
     const links = input.links ?? whatsappLinkModel;
+    const codes = input.codes ?? whatsappLinkCodeModel;
+    const reviews = input.reviews ?? whatsappLinkReviewRequestModel;
+    const reviewContext = input.reviewContext ?? createLinkReviewContext();
+    const requestReview = input.requestReview ?? ((args) => requestLinkReview(args));
+    const sendButtons = input.sendButtons ?? defaultSendButtons;
     const panelUrl = input.panelUrl ?? defaultPanelUrl;
+    const contactUrl = input.contactUrl ?? defaultContactUrl;
     const clock = input.now ?? (() => new Date());
     const fixedReplyBrake = input.fixedReplyBrake ?? createFixedReplyBrake();
     const capWindow =
@@ -85,7 +169,13 @@ export function createLinkingPort(
         readonly row: InboundRow;
         readonly toE164: string;
         readonly userId: string | null;
-        readonly kind: 'link_confirmed' | 'unlinked_notice' | 'reply';
+        readonly kind:
+            | 'link_confirmed'
+            | 'unlinked_notice'
+            | 'reply'
+            | 'link_review_ack'
+            | 'link_review_resolved'
+            | 'link_review_rejected';
         readonly text: string;
     }): Promise<boolean> => {
         const sent = await sendReply({
@@ -111,6 +201,112 @@ export function createLinkingPort(
         await sendReplyLogged(args);
     };
 
+    /**
+     * Number conflict (HOS-2939 6.1/6.2): remembers the code for the review tap,
+     * then sends the text with the "Pedir revisión" button; the text alone when
+     * the buttons cannot leave (it already says the option exists).
+     */
+    const replyPhoneConflict = async (args: {
+        readonly row: InboundRow;
+        readonly phoneE164: string;
+    }): Promise<void> => {
+        const { code } = parseLinkCode({ text: args.row.body ?? '' });
+        if (code !== null) {
+            await reviewContext.remember({
+                phoneE164: args.phoneE164,
+                codeHash: hashLinkCode(code)
+            });
+        }
+        const sent = await sendButtons({
+            toE164: args.phoneE164,
+            inboundId: args.row.id,
+            body: WHATSAPP_COPY.linkPhoneConflict,
+            buttons: [{ id: LINK_REVIEW_BUTTON_ID, title: WHATSAPP_COPY.linkReviewButtonTitle }]
+        });
+        if (sent.ok) return;
+        apiLogger.warn({
+            message: 'WhatsApp link review buttons not sent; falling back to text',
+            inboundId: args.row.id,
+            code: sent.code
+        });
+        await reply({
+            row: args.row,
+            toE164: args.phoneE164,
+            userId: null,
+            kind: 'reply',
+            text: WHATSAPP_COPY.linkPhoneConflict
+        });
+    };
+
+    /** "Pedir revisión" tap (HOS-2939 6.2): one answer for every outcome but a free number. */
+    const handleReviewTap = async (args: {
+        readonly row: InboundRow;
+        readonly phoneE164: string;
+        readonly now: Date;
+    }): Promise<void> => {
+        const result = await requestReview({
+            phoneE164: args.phoneE164,
+            inboundId: args.row.id,
+            now: args.now
+        });
+        await reply({
+            row: args.row,
+            toE164: args.phoneE164,
+            userId: null,
+            kind: 'link_review_ack',
+            text:
+                result.outcome === 'number_free'
+                    ? WHATSAPP_COPY.linkReviewNumberFree
+                    : WHATSAPP_COPY.linkReviewAck
+        });
+    };
+
+    /**
+     * Delivers, once, an admin's outcome the bot still owes the number (D-5).
+     * A number that is linked again only hears a rejection: if it was freed and
+     * is linked now, the news is moot and is just marked delivered.
+     *
+     * @returns `true` when a notice left.
+     */
+    const deliverPendingNotice = async (args: {
+        readonly row: InboundRow;
+        readonly phoneE164: string;
+        readonly now: Date;
+        readonly linked: boolean;
+    }): Promise<boolean> => {
+        const pending = await reviews.findUnnotifiedResolvedByPhone({ phoneE164: args.phoneE164 });
+        if (!pending) return false;
+        const approved = pending.status === 'REVOKED';
+        if (approved && args.linked) {
+            await reviews.markRequesterNotified({ id: pending.id, now: args.now });
+            return false;
+        }
+        const sent = await sendReplyLogged({
+            row: args.row,
+            toE164: args.phoneE164,
+            userId: null,
+            kind: approved ? 'link_review_resolved' : 'link_review_rejected',
+            text: approved
+                ? WHATSAPP_COPY.linkReviewApproved
+                : buildLinkReviewRejectedNotice({ contactUrl: contactUrl() })
+        });
+        if (sent) await reviews.markRequesterNotified({ id: pending.id, now: args.now });
+        return sent;
+    };
+
+    /** Whether a code message from a LINKED number is a valid code of another account. */
+    const isForeignValidCode = async (args: {
+        readonly code: string;
+        readonly linkedUserId: string;
+        readonly now: Date;
+    }): Promise<boolean> => {
+        const owner = await codes.findPendingByHash({
+            codeHash: hashLinkCode(args.code),
+            now: args.now
+        });
+        return owner !== null && owner !== args.linkedUserId;
+    };
+
     const handleCode = async (args: {
         readonly row: InboundRow;
         readonly phoneE164: string;
@@ -128,11 +324,12 @@ export function createLinkingPort(
                     text: WHATSAPP_COPY.linkConfirmed
                 });
             case 'conflict':
+                if (result.conflictsOn === 'phone') return replyPhoneConflict({ row, phoneE164 });
                 return reply({
                     ...base,
                     userId: null,
                     kind: 'reply',
-                    text: WHATSAPP_COPY.linkConflict
+                    text: WHATSAPP_COPY.linkUserConflict
                 });
             case 'too_many_attempts': {
                 const slot = await capWindow.claim({ subject: phoneE164, now });
@@ -191,15 +388,35 @@ export function createLinkingPort(
                 return { handled: true };
             }
 
-            if (await links.findActiveByPhone({ phoneE164 })) return { handled: false };
-
             const now = clock();
-            const looksLikeCode =
-                inbound.type === 'text' &&
-                inbound.body !== null &&
-                parseLinkCode({ text: inbound.body }).code !== null;
-            if (looksLikeCode) await handleCode({ row: inbound, phoneE164, now });
-            else await handleUnlinked({ row: inbound, phoneE164, now });
+            if (inbound.type === 'interactive' && inbound.buttonPayload === LINK_REVIEW_BUTTON_ID) {
+                await handleReviewTap({ row: inbound, phoneE164, now });
+                return { handled: true };
+            }
+
+            const code =
+                inbound.type === 'text' && inbound.body !== null
+                    ? parseLinkCode({ text: inbound.body }).code
+                    : null;
+            const active = await links.findActiveByPhone({ phoneE164 });
+            if (active) {
+                await deliverPendingNotice({ row: inbound, phoneE164, now, linked: true });
+                if (
+                    code !== null &&
+                    (await isForeignValidCode({ code, linkedUserId: active.userId, now }))
+                ) {
+                    await handleCode({ row: inbound, phoneE164, now });
+                    return { handled: true };
+                }
+                return { handled: false };
+            }
+
+            if (code !== null) await handleCode({ row: inbound, phoneE164, now });
+            else if (
+                !(await deliverPendingNotice({ row: inbound, phoneE164, now, linked: false }))
+            ) {
+                await handleUnlinked({ row: inbound, phoneE164, now });
+            }
             return { handled: true };
         }
     };

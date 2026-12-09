@@ -34,6 +34,22 @@ const row = (overrides: Partial<InboundRow> = {}): InboundRow =>
 
 type BindResult = Awaited<ReturnType<LinkingPortDeps['bind']>>;
 
+/** HOS-2939 ports, inert: no pending code, no owed notice, no review taps. */
+const inertReviewDeps = () => ({
+    codes: { findPendingByHash: vi.fn(async () => null) },
+    reviews: {
+        findUnnotifiedResolvedByPhone: vi.fn(async () => null),
+        markRequesterNotified: vi.fn(async () => true)
+    },
+    reviewContext: {
+        remember: vi.fn(async () => {}),
+        recall: vi.fn(async () => ({ codeHash: null }))
+    },
+    requestReview: vi.fn(async () => ({ outcome: 'created' as const, requestId: 'r-1' })),
+    sendButtons: vi.fn(async () => ({ ok: true as const })),
+    contactUrl: () => 'https://hospeda.test/es/contacto/'
+});
+
 const setup = (input?: {
     readonly active?: boolean;
     readonly bind?: BindResult;
@@ -52,6 +68,7 @@ const setup = (input?: {
         input?.active ? ({ userId: 'u-1', phoneE164: PHONE } as never) : null
     );
     const port = createLinkingPort({
+        ...inertReviewDeps(),
         sendReply,
         bind,
         links: { findActiveByPhone },
@@ -130,7 +147,7 @@ describe('createLinkingPort', () => {
             );
         });
 
-        it('should answer a link conflict with the conflict copy', async () => {
+        it('should answer an account conflict with the account copy (HOS-2939 AC-2)', async () => {
             // Arrange
             const { port, sendReply } = setup({
                 bind: { status: 'conflict', conflictsOn: 'user' }
@@ -141,7 +158,7 @@ describe('createLinkingPort', () => {
 
             // Assert
             expect(sendReply).toHaveBeenCalledWith(
-                expect.objectContaining({ kind: 'reply', text: WHATSAPP_COPY.linkConflict })
+                expect.objectContaining({ kind: 'reply', text: WHATSAPP_COPY.linkUserConflict })
             );
         });
 
@@ -272,6 +289,7 @@ describe('createLinkingPort', () => {
                 return { ok: true };
             });
             const port = createLinkingPort({
+                ...inertReviewDeps(),
                 sendReply,
                 bind: vi.fn(),
                 links: { findActiveByPhone: vi.fn(async () => null) },
@@ -296,6 +314,7 @@ describe('createLinkingPort', () => {
             };
             const sendReply = vi.fn<LinkingPortDeps['sendReply']>(async () => sendResult);
             const port = createLinkingPort({
+                ...inertReviewDeps(),
                 sendReply,
                 bind: vi.fn(),
                 links: { findActiveByPhone: vi.fn(async () => null) },
