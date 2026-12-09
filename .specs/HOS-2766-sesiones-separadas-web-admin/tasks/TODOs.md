@@ -76,7 +76,7 @@
   - AC: G-7
   - Tests: existing user-hook tests green, unchanged expectations
   - Blocked by: T-001 — Blocks: T-006
-- [ ] **T-006** (complexity: 3, PR1) — Create buildBaseAuthOptions in auth-base-options.ts
+- [x] **T-006** (complexity: 3, PR1) — Create buildBaseAuthOptions in auth-base-options.ts
   - Files: apps/api/src/lib/auth-base-options.ts
   - AC: G-7
   - Tests: apps/api/test/lib/auth-base-options.test.ts (web values equal the current literal; no return-type annotation)
