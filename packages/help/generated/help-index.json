@@ -1,7 +1,85 @@
 {
-  "contentHash": "28a89bbf645636f1f8929054ea5154fa7392c1c547e32da373c9f465beea5532",
+  "contentHash": "2fb1116eef667fb72803dcc7b1ae19b444d42190571822385917e044138a9626",
   "locales": {
     "es": [
+      {
+        "audiences": [
+          "host"
+        ],
+        "covers": [
+          "entitlement:ai_text_improve",
+          "entitlement:can_use_rich_description",
+          "entitlement:has_verification_badge",
+          "file:apps/web/src/components/host/editor/BasicInfoSection.client.tsx",
+          "file:apps/web/src/lib/listing-slug-refresh.ts",
+          "limit:max_ai_text_improve_per_month"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Información básica",
+            "section": "basicInfo",
+            "vertical": "accommodation"
+          },
+          {
+            "kind": "ownerListings",
+            "label": "Mis alojamientos",
+            "vertical": "accommodation"
+          }
+        ],
+        "entryFor": [
+          "section:accommodation.datos"
+        ],
+        "folder": "host",
+        "id": "accommodation-basic-info",
+        "keywords": [
+          "cambiar el nombre de mi alojamiento",
+          "cambio el nombre de mi alojamiento",
+          "cambiar nombre alojamiento",
+          "nombre de mi alojamiento",
+          "cambiar la descripcion de mi alojamiento",
+          "cambio la descripcion de mi alojamiento",
+          "editar descripcion",
+          "descripcion corta",
+          "tipo de alojamiento",
+          "informacion basica",
+          "mejorar con ia",
+          "mejorar texto",
+          "direccion web",
+          "verificado"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "listing-basic-info",
+          "publish-requirements",
+          "photos"
+        ],
+        "reviewedAt": "2026-12-09",
+        "sections": {
+          "canDo": "Cambiar el nombre, el tipo y las descripciones de tu alojamiento en {{link:section:accommodation:datos|Información básica}}, y pedirle a «Mejorar con IA» una versión mejorada de tus textos.",
+          "expect": "- Si un campo no cumple lo que pide el formulario, te lo marca antes de guardar. Para publicar, el alojamiento tiene que cumplir {{article:publish-requirements|los requisitos de publicación}}.\n- Con el alojamiento publicado, la dirección web se mantiene aunque cambies el nombre o el tipo, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.\n- Mientras es borrador, la dirección web sigue al nombre.\n- La descripción con formato (negritas, listas, títulos) depende de tu plan. Sin ella, la descripción se escribe como texto simple.\n- «Mejorar con IA» depende de tu plan y tiene un cupo mensual. Nada cambia hasta que tocás «Aceptar» y después «Guardar cambios».",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Entrá a {{link:list:accommodation|Mis alojamientos}} y tocá «Editar» en la tarjeta del alojamiento.",
+              "Abrí «Información básica».",
+              "Cambiá el «Nombre», el «Tipo», la «Descripción corta» o la «Descripción».",
+              "Si querés ayuda con un texto, tocá «Mejorar con IA» debajo del campo. Leé la sugerencia y tocá «Aceptar» para usarla o «Descartar» para dejar tu texto.",
+              "Si el alojamiento ya está publicado y cambiaste el nombre o el tipo, decidí si tildás «Cambiar igual la dirección web para que siga estos cambios».",
+              "Tocá «Guardar cambios»."
+            ]
+          },
+          "notExpect": "- Marcar tu alojamiento como verificado: la insignia «Verificado» la pone el equipo de Hospeda, y se muestra solo si tu plan la incluye.\n- Que un asistente de IA cambie el nombre o el tipo: eso se hace en este editor.\n- Que «Mejorar con IA» guarde solo: siempre elegís si usás la sugerencia.",
+          "troubleshooting": "### No veo «Mejorar con IA» {#sin-mejorar-con-ia}\n\nTu plan no lo incluye. Mirá {{article:change-plan|cómo cambiar tu plan}}. Si el botón está pero no responde, escribí algo en el campo primero: con el campo vacío no se puede mejorar.\n\n### Dice que alcancé el límite mensual {#limite-mensual}\n\nUsaste el cupo de mejoras del mes. Se renueva al empezar el mes siguiente, o podés cambiar de plan.\n\n### Cambié el nombre y la dirección web sigue igual {#direccion-web}\n\nEs lo esperado en un alojamiento publicado. Para que cambie, editá de nuevo y tildá «Cambiar igual la dirección web para que siga estos cambios» antes de guardar."
+        },
+        "summary": "Cómo cambiar el nombre, el tipo y las descripciones de tu alojamiento, qué pasa con la dirección web al renombrarlo y cómo funciona «Mejorar con IA».",
+        "title": "Nombre, tipo y descripción de tu alojamiento",
+        "translation": null,
+        "verticals": [
+          "accommodation"
+        ]
+      },
       {
         "audiences": [
           "experience",
@@ -30,19 +108,23 @@
           "addon",
           "add-on",
           "destaque",
-          "destacar",
-          "destacado",
           "promocionar",
-          "comprar complemento"
+          "comprar complemento",
+          "comprar destaque",
+          "comprar destacado",
+          "cancelar destaque",
+          "cancelar destacado",
+          "dar de baja destaque"
         ],
         "locale": "es",
         "public": false,
         "related": [
           "change-plan",
           "delete-listing",
-          "pause-resume"
+          "pause-resume",
+          "featured-listing"
         ],
-        "reviewedAt": "2026-12-07",
+        "reviewedAt": "2026-12-09",
         "sections": {
           "canDo": "Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{link:addons|Complementos}}, la pestaña que está junto a «Plan» y «Recibos» en {{link:subscription|Suscripción}}.",
           "expect": "- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
@@ -123,7 +205,7 @@
           "amenities",
           "help-center"
         ],
-        "reviewedAt": "2026-12-07",
+        "reviewedAt": "2026-12-09",
         "sections": {
           "canDo": "Conectar un asistente de IA a tu cuenta y desconectarlo cuando quieras, desde {{link:aiAssistants|Asistentes de IA}}.\n\nCon un asistente conectado podés, por ejemplo, {{article:reviews|leer tus reseñas}} o {{article:inquiries|responder consultas}}.\n\nTambién podés vincular tu WhatsApp para usar el asistente de Hospeda desde el chat, en la sección «Asistente por WhatsApp» de la misma pantalla. Consulta tus publicaciones, reseñas y consultas, y hace cambios en tus publicaciones después de que los confirmás.",
           "expect": "- Antes de aprobar el acceso, la pantalla te muestra qué puede hacer el asistente.\n- Al desconectarlo pierde el acceso de inmediato, y podés volver a conectarlo.\n- El asistente viene incluido en tu plan, sin costo extra y sin límite de uso. Si tu cuenta tiene solo el plan gratuito, el asistente te avisa y te muestra los planes, y en Mi cuenta → Asistentes de IA vas a ver el mismo aviso.\n- Antes de hacer cualquier cambio, el asistente por WhatsApp te muestra una vista previa con los botones «Enviar» y «Cancelar». No pasa nada hasta que tocás «Enviar»; con «Cancelar» no se hace el cambio, y si tardás demasiado la acción vence y tenés que pedirla de nuevo.\n- El asistente por WhatsApp está en los planes que lo incluyen y tiene un límite mensual de interacciones, que fija tu plan. Una interacción es una respuesta completa del asistente: tocar «Enviar» o «Cancelar» no cuenta. En «Asistentes de IA» ves cuántas usaste, te avisamos cuando te acercás al tope y, si llegás, el asistente te lo dice una vez y retoma el mes siguiente. Si tu plan no lo incluye, la sección te lo avisa.\n- Durante la prueba gratis el asistente por WhatsApp tiene su propio límite de interacciones para toda la prueba: no se renueva al empezar el mes y, si la prueba se extiende, lo que ya usaste sigue contando. Si llegás al tope, el asistente te lo dice una vez y te muestra los planes. Si además tenés un plan pago en otra vertical, primero se usa lo de la prueba y después lo del plan; en «Asistentes de IA» ves cuántas te quedan de cada uno.",
@@ -135,7 +217,7 @@
               "En Claude, ChatGPT, Gemini u otro asistente compatible con MCP, agregá un conector personalizado y pegá esa dirección.",
               "Iniciá sesión en Hospeda y aprobá el acceso. La pantalla te muestra qué puede hacer el asistente.",
               "Para desconectar uno, buscalo en «Asistentes conectados», tocá «Desconectar» y confirmá: pierde el acceso de inmediato y podés volver a conectarlo cuando quieras.",
-              "Si cambiás la contraseña, el sitio te pregunta si querés desconectar también los asistentes conectados.",
+              "Cambiar o recuperar la contraseña no desconecta los asistentes: si querés que dejen de tener acceso, desconectalos acá.",
               "Si ves el aviso de que la conexión de nuevos asistentes está pausada, por ahora no se pueden conectar más, pero sí desconectar los que ya tenés.",
               "Para vincular tu WhatsApp, en «Asistente por WhatsApp» tocá «Vincular WhatsApp». Te mostramos un código con el formato `HOS-XXXX-XXXX` que vale 15 minutos y sirve una sola vez.",
               "Tocá «Abrir WhatsApp con el código»: se abre una conversación con el número de Hospeda y el código ya escrito. Mandalo desde el número que querés vincular. La pantalla dice «Esperando tu mensaje...» y avisa cuando quedó vinculado.",
@@ -143,7 +225,7 @@
             ]
           },
           "notExpect": "- Usarlo con una cuenta que no administra ningún negocio en Hospeda: los asistentes de IA son solo para cuentas con alojamientos, comercios, experiencias, publicaciones, ficha de aliado o ficha de proveedor.\n- Conectar asistentes nuevos mientras la conexión está pausada; los que ya tenés se pueden desconectar igual.\n- Que el asistente haga cambios sin pedirte confirmación en las acciones que la piden.\n- Que el asistente por WhatsApp te responda desde un número que no vinculaste: un número sin vincular recibe solo un aviso para vincularlo.\n- Que siga funcionando si cambiás de número sin volver a vincular: el número nuevo necesita su propio código.",
-          "troubleshooting": "### Cambié la contraseña {#cambie-contrasena}\n\nEl sitio te pregunta si querés desconectar también los asistentes conectados.\n\n### Cambié de número de WhatsApp {#whatsapp-cambio-de-numero}\n\nDesvinculá el número actual y vinculá el nuevo con un código nuevo en {{link:aiAssistants|Asistentes de IA}}. El número nuevo no funciona hasta que lo vinculás.\n\n### El código de WhatsApp no funciona {#whatsapp-codigo}\n\nRevisá que lo mandes desde el número que querés vincular, que no hayan pasado 15 minutos y que sea el último código que generaste. Si no, generá uno nuevo en {{link:aiAssistants|Asistentes de IA}}.\n\n### El asistente no encuentra la dirección {#direccion}\n\nCopiá de nuevo la dirección del servidor MCP desde {{link:aiAssistants|Asistentes de IA}} y pegala completa."
+          "troubleshooting": "### Cambié la contraseña {#cambie-contrasena}\n\nTus asistentes siguen conectados. Si querés que dejen de tener acceso, desconectalos en «Asistentes conectados».\n\n### Cambié de número de WhatsApp {#whatsapp-cambio-de-numero}\n\nDesvinculá el número actual y vinculá el nuevo con un código nuevo en {{link:aiAssistants|Asistentes de IA}}. El número nuevo no funciona hasta que lo vinculás.\n\n### El código de WhatsApp no funciona {#whatsapp-codigo}\n\nRevisá que lo mandes desde el número que querés vincular, que no hayan pasado 15 minutos y que sea el último código que generaste. Si no, generá uno nuevo en {{link:aiAssistants|Asistentes de IA}}.\n\n### El asistente no encuentra la dirección {#direccion}\n\nCopiá de nuevo la dirección del servidor MCP desde {{link:aiAssistants|Asistentes de IA}} y pegala completa."
         },
         "summary": "Cómo conectar Claude, ChatGPT, Gemini u otro asistente compatible con MCP, cómo vincular el asistente por WhatsApp, y cómo desconectarlos.",
         "title": "Conectar o desconectar un asistente de IA",
@@ -324,7 +406,7 @@
         "keywords": [
           "proveedor",
           "soy proveedor",
-          "mi ficha",
+          "mi ficha de proveedor",
           "registrar uso",
           "confirmar uso",
           "codigo qr",
@@ -392,6 +474,9 @@
           "calendario",
           "disponibilidad",
           "bloquear",
+          "bloqueo fechas",
+          "bloquear fechas",
+          "bloquear dias",
           "fechas ocupadas",
           "ocupado",
           "sincronizar",
@@ -575,7 +660,9 @@
           "publicar comercio",
           "publicar experiencia",
           "empezar a publicar",
-          "borrador"
+          "borrador",
+          "mi ficha no aparece",
+          "no aparece en el sitio"
         ],
         "locale": "es",
         "public": true,
@@ -646,6 +733,9 @@
         "keywords": [
           "eliminar",
           "borrar",
+          "borrar ficha",
+          "borro mi ficha",
+          "borrar mi ficha",
           "dar de baja una publicacion",
           "quitar publicacion",
           "eliminar propiedad",
@@ -677,6 +767,186 @@
         },
         "summary": "Cómo se elimina una propiedad, qué se pierde y qué pasa en comercios y experiencias.",
         "title": "Eliminar una publicación",
+        "translation": null,
+        "verticals": [
+          "accommodation",
+          "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "experience",
+          "host",
+          "partner",
+          "provider",
+          "venue"
+        ],
+        "covers": [
+          "file:apps/web/src/components/account/ProfileEditForm.client.tsx",
+          "file:apps/web/src/components/account/dashboard/GeneralDashboardHeader.tsx"
+        ],
+        "destinations": [
+          {
+            "kind": "page",
+            "label": "Editar perfil",
+            "page": "accountEditProfile"
+          },
+          {
+            "kind": "page",
+            "label": "Completá tu perfil",
+            "page": "accountCompleteProfile"
+          }
+        ],
+        "entryFor": [
+          "page:mi-cuenta/editar"
+        ],
+        "folder": "common",
+        "id": "edit-profile",
+        "keywords": [
+          "editar perfil",
+          "editar mi perfil",
+          "mi perfil",
+          "cambiar mi nombre",
+          "cambio mi nombre",
+          "cambiar nombre de usuario",
+          "cambiar mi foto de perfil",
+          "cambio mi foto de perfil",
+          "foto de perfil",
+          "telefono de mi cuenta",
+          "datos personales",
+          "completar perfil",
+          "completar mi perfil",
+          "email de mi cuenta",
+          "correo de mi cuenta"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "password",
+          "help-center",
+          "ai-assistants"
+        ],
+        "reviewedAt": "2026-12-09",
+        "sections": {
+          "canDo": "Cambiar los datos de tu cuenta desde {{link:page:accountEditProfile|Editar perfil}}: tu nombre, tu foto, tu teléfono, tu ubicación, una biografía y tus redes sociales.\n\nAl registrarte, el sitio te pide primero {{link:page:accountCompleteProfile|completar tu perfil}} con unos pocos datos.",
+          "expect": "- «Nombre para mostrar», «Nombre» y «Apellido» son obligatorios. El resto de los datos es opcional.\n- Tus redes no se muestran en tu página pública de autor hasta que tildes la casilla.\n- Al registrarte, «Completá tu perfil» te pide nombre, apellido, cómo querés que te llamemos y aceptar los términos. El teléfono y la fecha de nacimiento son opcionales, y ahí también elegís el idioma.\n- La contraseña se cambia aparte: la sección «Seguridad» de esta misma página te lleva. Mirá {{article:password|cambiar o agregar tu contraseña}}.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Entrá a tu cuenta y tocá «Editar perfil», arriba en la página de inicio de tu cuenta.",
+              "En «Tu identidad» cambiá tu foto con «Cambiar foto» y tus nombres: «Nombre para mostrar», «Nombre» y «Apellido».",
+              "En «Contacto y ubicación» cargá tu teléfono, tu sitio web y tu dirección.",
+              "En «Sobre vos» y «Redes sociales» podés sumar una biografía, tu ocupación y tus redes. Tildá «Mostrar mis redes en mi página pública de autor» solo si querés que se vean.",
+              "Tocá «Guardar cambios». Si te arrepentís antes de guardar, tocá «Descartar»."
+            ]
+          },
+          "notExpect": "- Cambiar el correo con el que entrás: no aparece en esta página.\n- Cambiar el idioma: no se cambia desde esta página.\n- Que estos datos cambien tus publicaciones: el nombre y el contacto de cada ficha se editan en su propio editor.",
+          "troubleshooting": "### No puedo guardar {#no-guarda}\n\nRevisá que «Nombre para mostrar», «Nombre» y «Apellido» no estén vacíos: son obligatorios.\n\n### El sitio me manda a completar el perfil {#completar-perfil}\n\nPasa hasta que completes los datos obligatorios y aceptes los términos. Después el sitio te deja seguir.\n\n### Necesito cambiar mi correo {#correo}\n\nDesde tu cuenta no se puede. Escribinos desde {{article:help-center|el centro de ayuda}}."
+        },
+        "summary": "Cómo cambiar tu nombre, tu foto, tu teléfono y tus otros datos de la cuenta, y qué te pedimos para completar el perfil al registrarte.",
+        "title": "Editar tu perfil y completar tus datos",
+        "translation": null,
+        "verticals": []
+      },
+      {
+        "audiences": [
+          "experience",
+          "host",
+          "venue"
+        ],
+        "covers": [
+          "entitlement:featured_listing",
+          "file:apps/api/src/routes/accommodation/public/list.ts",
+          "file:packages/db/src/models/accommodation/accommodation.model.ts",
+          "file:packages/verticals/src/featured/sync-listing-featured.ts"
+        ],
+        "destinations": [
+          {
+            "kind": "addons",
+            "label": "Complementos"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para alojamientos",
+            "vertical": "accommodation"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para experiencias",
+            "vertical": "experience"
+          }
+        ],
+        "entryFor": [],
+        "folder": "common",
+        "id": "featured-listing",
+        "keywords": [
+          "destacar ficha",
+          "destacar mi local",
+          "destacar mi alojamiento",
+          "destacar mi publicacion",
+          "destacar mi comercio",
+          "destacar mi experiencia",
+          "ficha destacada",
+          "aparecer destacado",
+          "salir primero",
+          "aparecer primero",
+          "aparecer arriba",
+          "salir arriba",
+          "salgo primero",
+          "aparezco primero",
+          "aparezco arriba",
+          "primeros lugares",
+          "primeros resultados",
+          "primero en la busqueda",
+          "arriba en la busqueda",
+          "mejorar posicion",
+          "posicion busqueda",
+          "posicion resultados",
+          "posicionamiento",
+          "ranking",
+          "ranking busqueda",
+          "mas visibilidad",
+          "visibilidad",
+          "que me vean",
+          "destaque",
+          "destaques",
+          "destacado",
+          "destacar",
+          "visibility boost",
+          "aumentar visibilidad",
+          "mas visitas"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "addons",
+          "change-plan",
+          "photos"
+        ],
+        "reviewedAt": "2026-12-09",
+        "sections": {
+          "canDo": "Hacer que tu ficha aparezca destacada. En los listados públicos de alojamientos, comercios y experiencias, una ficha destacada se muestra antes que las que no lo están y lleva la insignia «Destacado» («Destacada» en las experiencias).",
+          "expect": "- Tus fichas destacadas aparecen antes que las que no lo están, en los listados de alojamientos, comercios y experiencias.\n- Llevan la insignia «Destacado» («Destacada» en las experiencias).\n- El destacado dura mientras dura el plan o el complemento que lo da. Cuando el plan o el complemento termina o se da de baja, el destacado se apaga.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Mirá si tu plan lo incluye. Entrá a {{link:plans:accommodation|los planes para alojamientos}}, {{link:plans:venue|los planes para comercios}} o {{link:plans:experience|los planes para experiencias}} y buscá «Aparecer destacado en búsquedas». Si tu plan lo incluye, todas tus fichas de ese tipo se destacan solas.",
+              "Si tu plan no lo incluye, podés comprar un complemento de visibilidad en {{link:addons|Complementos}}. Destaca una sola ficha, la que elijas, por un período. Los pasos de la compra están en {{article:addons|comprar o dar de baja un complemento}}.",
+              "Esperá un poco: el destacado puede tardar en verse en el sitio.",
+              "Mirá tu ficha en la búsqueda pública: tiene que mostrar la insignia «Destacado» («Destacada» en las experiencias)."
+            ]
+          },
+          "notExpect": "- Un lugar fijo en la lista. Entre las fichas destacadas manda el orden que elige quien busca, por ejemplo por puntuación o por precio, y si hay muchas destacadas en el mismo destino ninguna tiene el primer puesto asegurado.\n- Destacar durante la prueba gratis: la ficha no se destaca mientras dure.\n- Que completar la ficha o sumar fotos la destaque: el destacado lo da un plan que lo incluye o un complemento, no el contenido de la ficha.\n- Cambiar el orden que elige quien busca.",
+          "troubleshooting": "### Compré un complemento y no veo la insignia {#sin-insignia}\n\nPuede tardar un poco en verse. Revisá que la ficha esté publicada: una ficha sin publicar no aparece en la búsqueda. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n\n### Mi plan lo incluye y mi ficha no sale destacada {#plan-sin-destacado}\n\nVerificá que la ficha esté publicada y que el plan esté activo; la prueba gratis no destaca. Si seguís sin verla destacada, escribinos desde {{article:help-center|el centro de ayuda}}.\n\n### ¿Puedo destacar solo una ficha? {#una-ficha}\n\nCon un complemento sí: destaca la ficha que elijas. Con un plan que lo incluye se destacan todas las de ese tipo."
+        },
+        "summary": "Qué significa que tu ficha aparezca destacada, cómo conseguirlo y qué esperar: pasa antes que las no destacadas, pero no hay un lugar fijo asegurado.",
+        "title": "Destacar tu ficha en los resultados de búsqueda",
         "translation": null,
         "verticals": [
           "accommodation",
@@ -756,6 +1026,97 @@
         },
         "summary": "Qué significan un pedido de arreglo y una moderación, y qué podés hacer en cada caso.",
         "title": "Me pidieron un arreglo o moderaron mi publicación",
+        "translation": null,
+        "verticals": [
+          "accommodation",
+          "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "experience",
+          "host",
+          "venue"
+        ],
+        "covers": [
+          "activation:accommodation",
+          "activation:experience",
+          "activation:venue",
+          "entitlement:activate_trial",
+          "file:apps/web/src/components/account/TrialSummary.astro",
+          "file:apps/web/src/pages/[lang]/mi-cuenta/suscripcion/index.astro",
+          "file:packages/verticals/src/trial/trial-extension.ts",
+          "file:packages/verticals/src/trial/trial-start.ts"
+        ],
+        "destinations": [
+          {
+            "kind": "subscription",
+            "label": "Mi suscripción"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para alojamientos",
+            "vertical": "accommodation"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para experiencias",
+            "vertical": "experience"
+          }
+        ],
+        "entryFor": [],
+        "folder": "common",
+        "id": "free-trial",
+        "keywords": [
+          "prueba gratis",
+          "prueba gratuita",
+          "periodo de prueba",
+          "probar gratis",
+          "pruebo gratis",
+          "cuanto dura la prueba",
+          "termina la prueba",
+          "se vencio la prueba",
+          "vencio mi prueba",
+          "empezar la prueba",
+          "empiezo la prueba",
+          "extiendo la prueba",
+          "cuanto cuesta la prueba",
+          "extender la prueba",
+          "trial"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "publish-requirements",
+          "change-plan",
+          "pause-resume",
+          "featured-listing"
+        ],
+        "reviewedAt": "2026-12-09",
+        "sections": {
+          "canDo": "Probar Hospeda gratis antes de pagar. La prueba arranca sola cuando publicás tu primera ficha de un tipo (alojamiento, comercio o experiencia), no pide tarjeta y la da Hospeda, no Mercado Pago.",
+          "expect": "- Hay una prueba por persona y por tipo de ficha. Un correo que ya usó la prueba de un tipo no la vuelve a tener.\n- Durante la prueba tenés las funciones del plan más completo de ese tipo de ficha, con los cupos del plan más simple. La ficha no se destaca: mirá {{article:featured-listing|destacar tu ficha}}.\n- Despublicar no frena la prueba: los días siguen corriendo.\n- Te avisamos por correo a medida que se acerca el final.\n- Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados por un tiempo, no para siempre: la volvés a publicar eligiendo un plan. Mirá {{article:pause-resume|pausar y volver a publicar}} y {{article:delete-listing|eliminar una publicación}}.\n- Si pagás un plan durante la prueba, la prueba se cierra cuando se confirma el pago.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Creá tu ficha y completá lo que hace falta para publicarla. Mirá {{article:publish-requirements|qué hace falta para publicar}}.",
+              "Publicala: en ese momento arranca la prueba gratis de ese tipo de ficha.",
+              "Mirá cuánto te queda en {{link:subscription|Mi suscripción}}, en «Tu prueba gratis»: ahí ves los días en total, de dónde vienen y las fechas de inicio y fin.",
+              "Si tenés un código promocional para extender la prueba, cargalo en esa misma página, en «¿Tenés una prueba activa?», y tocá «Canjear código».",
+              "Antes de que termine, elegí un plan con «Elegí tu plan» para que tu ficha siga publicada."
+            ]
+          },
+          "notExpect": "- Una prueba de Mercado Pago ni un cobro automático al terminar: la prueba es de Hospeda y no pide tarjeta.\n- Una segunda prueba del mismo tipo de ficha.\n- Que la prueba arranque si ya pagaste un plan antes de publicar.\n- Prueba gratis para los planes de aliados.",
+          "troubleshooting": "### Dice «Se te venció la prueba gratuita» {#vencida}\n\nLa prueba de ese tipo de ficha ya terminó. Elegí un plan para volver a publicar: mirá {{article:change-plan|cómo elegir o cambiar tu plan}}.\n\n### No me deja publicar y me pide un plan {#sin-prueba}\n\nSi ya usaste la prueba de ese tipo de ficha, no hay una nueva: el sitio no publica la ficha y te pide elegir un plan. Si no es tu caso, escribinos desde {{article:help-center|el centro de ayuda}}.\n\n### El código no me deja extender la prueba {#codigo}\n\nSolo se extiende una prueba en curso, y hay un tope de días que se pueden sumar."
+        },
+        "summary": "Empieza sola al publicar tu primera ficha, no pide tarjeta y la da Hospeda. Qué incluye, dónde ves cuánto te queda y qué pasa cuando termina.",
+        "title": "Cómo funciona la prueba gratis",
         "translation": null,
         "verticals": [
           "accommodation",
@@ -902,6 +1263,248 @@
       },
       {
         "audiences": [
+          "experience",
+          "venue"
+        ],
+        "covers": [
+          "file:apps/web/src/components/listing/editor/BasicInfoSection.client.tsx"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Información básica",
+            "section": "basicInfo",
+            "vertical": "venue"
+          },
+          {
+            "kind": "ownEditorSection",
+            "label": "Información básica",
+            "section": "basicInfo",
+            "vertical": "experience"
+          },
+          {
+            "kind": "ownerListings",
+            "label": "Mi comercio",
+            "vertical": "venue"
+          }
+        ],
+        "entryFor": [
+          "section:experience.datos",
+          "section:venue.datos"
+        ],
+        "folder": "common",
+        "id": "listing-basic-info",
+        "keywords": [
+          "nombre de mi comercio",
+          "nombre de mi local",
+          "nombre de mi experiencia",
+          "cambiar nombre comercio",
+          "cambiar nombre local",
+          "cambiar nombre experiencia",
+          "descripcion de mi comercio",
+          "descripcion de mi local",
+          "descripcion de mi experiencia",
+          "cambiar el nombre de mi ficha",
+          "cambiar la descripcion de mi ficha",
+          "cambiar la descripcion de mi comercio",
+          "cambiar la descripcion de mi local",
+          "cambiar la descripcion de mi experiencia",
+          "descripcion ampliada",
+          "rubros",
+          "categoria"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "accommodation-basic-info",
+          "opening-hours",
+          "photos"
+        ],
+        "reviewedAt": "2026-12-09",
+        "sections": {
+          "canDo": "Cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio en {{link:section:venue:datos|Información básica del comercio}} o de tu experiencia en {{link:section:experience:datos|Información básica de la experiencia}}.",
+          "expect": "- Con la ficha publicada, la dirección web se mantiene aunque cambies el nombre, salvo que tildes la casilla. Cambiarla puede afectar cómo aparece hoy en Google y los enlaces que ya compartiste.\n- Mientras es borrador, la dirección web sigue al nombre.\n- La «Descripción ampliada» admite formato (negritas, listas, títulos).\n- Los «Rubros» existen solo en los comercios.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Entrá a {{link:list:venue|Mi comercio}} y tocá «Editar» en la tarjeta de tu comercio o experiencia.",
+              "Abrí «Información básica».",
+              "Cambiá el nombre, la «Ciudad / Destino», la «Categoría», el «Resumen», la «Descripción» o la «Descripción ampliada».",
+              "En un comercio, elegí también sus «Rubros».",
+              "Si la ficha ya está publicada y cambiaste el nombre, decidí si tildás «Cambiar igual la dirección web para que siga este nuevo nombre».",
+              "Tocá «Guardar cambios»."
+            ]
+          },
+          "notExpect": "- «Mejorar con IA»: existe solo en el editor de alojamientos, como explica {{article:accommodation-basic-info|la guía de alojamientos}}.\n- Que un asistente de IA cambie el nombre o la categoría: eso se hace en este editor.\n- Que cambiar la categoría de una ficha publicada cambie la dirección web: la casilla aparece solo cuando cambiás el nombre.",
+          "troubleshooting": "### Cambié el nombre y la dirección web sigue igual {#direccion-web}\n\nEs lo esperado en una ficha publicada. Para que cambie, editá de nuevo y tildá «Cambiar igual la dirección web para que siga este nuevo nombre» antes de guardar.\n\n### No veo «Rubros» {#sin-rubros}\n\nLos rubros son solo de los comercios: una experiencia no los tiene."
+        },
+        "summary": "Cómo cambiar el nombre, la categoría, el resumen y las descripciones de tu comercio o experiencia, y qué pasa con la dirección web al renombrarlo.",
+        "title": "Nombre, tipo y descripción de tu comercio o experiencia",
+        "translation": null,
+        "verticals": [
+          "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "experience",
+          "host",
+          "venue"
+        ],
+        "covers": [
+          "entitlement:view_basic_stats",
+          "file:apps/web/src/components/account/dashboard/OwnerListingDashboard.client.tsx",
+          "file:apps/web/src/components/host/AnalyticsSection.client.tsx",
+          "file:apps/web/src/components/listing/ListingViewsWidget.client.tsx",
+          "file:apps/web/src/components/listing/engagement/ListingEngagementPanel.client.tsx",
+          "tool:get_listing_stats"
+        ],
+        "destinations": [
+          {
+            "kind": "ownerListings",
+            "label": "Mi comercio",
+            "vertical": "venue"
+          },
+          {
+            "kind": "page",
+            "label": "Panel del anfitrión",
+            "page": "hostDashboard"
+          },
+          {
+            "kind": "aiAssistants",
+            "label": "Asistentes de IA"
+          }
+        ],
+        "entryFor": [],
+        "folder": "common",
+        "id": "listing-stats",
+        "keywords": [
+          "estadisticas",
+          "mis estadisticas",
+          "visitas",
+          "mis visitas",
+          "ver visitas",
+          "veo las visitas",
+          "cuantas visitas",
+          "cuantas personas vieron",
+          "quien vio mi ficha",
+          "metricas",
+          "vistas de mi ficha",
+          "contactos y favoritos",
+          "trafico"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "reviews",
+          "ai-assistants",
+          "change-plan"
+        ],
+        "reviewedAt": "2026-12-09",
+        "sections": {
+          "canDo": "Ver cuántas personas visitaron tus fichas. En comercios y experiencias las visitas están en {{link:list:venue|Mi comercio}}; en alojamientos, en {{link:page:hostDashboard|Panel del anfitrión}}.\n\nTambién podés pedirle las visitas de una ficha a un asistente de IA conectado a tu cuenta.",
+          "expect": "- Ves las visitas mientras tengas un plan o una prueba gratis en curso. Sin ninguno de los dos, el bloque aparece bloqueado y te muestra qué planes las traen.\n- «Contactos y favoritos» depende de que tu plan incluya las estadísticas avanzadas.\n- Si la misma persona vuelve a tu ficha en poco tiempo, cuenta una sola vez. Las visitas de robots no se cuentan.\n- Un toque en un canal de contacto no garantiza que la persona se haya comunicado.\n- El asistente lee las visitas de una ficha por período y las compara con el período anterior. También te dice cuántas reseñas tiene.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Si tenés un comercio o una experiencia, entrá a «Mi comercio»: el bloque «Vistas» muestra las visitas de cada ficha, con personas únicas y visitas en total. Elegí el período con los botones del bloque.",
+              "También podés abrir «Tablero de locales» o «Tablero de experiencias» desde el menú de tu cuenta: la tarjeta «Visitas» muestra las visitas de los últimos días y cuántas personas fueron.",
+              "Si tenés alojamientos, entrá a «Panel del anfitrión» y bajá hasta «Estadísticas»: ahí están las vistas y tus consultas.",
+              "En «Mi comercio» y en «Mis alojamientos», el bloque «Contactos y favoritos» cuenta los toques en tus canales de contacto y cuántas personas guardaron tu ficha.",
+              "Para pedírselo a un asistente, preguntale por ejemplo «¿cuántas visitas tuvo mi ficha este mes?». Mirá {{article:ai-assistants|cómo conectar un asistente}}."
+            ]
+          },
+          "notExpect": "- Visitas de tus redes sociales u otros sitios: solo se cuentan las visitas a tu ficha en Hospeda.\n- Un historial sin fin: las visitas se guardan por un tiempo y después se borran.\n- Que el asistente lea las visitas de una ficha que no es tuya.",
+          "troubleshooting": "### El bloque de visitas aparece bloqueado {#bloqueado}\n\nNo tenés un plan ni una {{article:free-trial|prueba gratis}} en curso para ese tipo de ficha. Elegí un plan: mirá {{article:change-plan|cómo elegir o cambiar tu plan}}.\n\n### En «Contactos y favoritos» un día dice «sin medir» {#sin-medir}\n\nEse día todavía no se medía: no es lo mismo que cero.\n\n### El asistente dice que no puede leer tus estadísticas {#asistente-sin-plan}\n\nEl asistente usa las mismas reglas que el sitio: sin un plan ni una prueba gratis en curso, no puede leer las visitas."
+        },
+        "summary": "Dónde ves cuántas personas visitaron tus fichas, de qué depende y cómo pedirle las visitas a un asistente de IA.",
+        "title": "Ver las visitas y estadísticas de tus fichas",
+        "translation": null,
+        "verticals": [
+          "accommodation",
+          "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
+          "experience",
+          "venue"
+        ],
+        "covers": [
+          "file:apps/web/src/components/listing/editor/OpeningHoursSection.client.tsx",
+          "file:packages/schemas/src/common/opening-hours.schema.ts"
+        ],
+        "destinations": [
+          {
+            "kind": "ownEditorSection",
+            "label": "Horarios",
+            "section": "openingHours",
+            "vertical": "venue"
+          },
+          {
+            "kind": "ownEditorSection",
+            "label": "Horarios",
+            "section": "openingHours",
+            "vertical": "experience"
+          }
+        ],
+        "entryFor": [
+          "section:experience.horarios",
+          "section:venue.horarios"
+        ],
+        "folder": "common",
+        "id": "opening-hours",
+        "keywords": [
+          "horarios",
+          "horario",
+          "horarios de atencion",
+          "cargar horarios",
+          "cargo los horarios",
+          "cambiar horarios",
+          "cambio los horarios",
+          "horario de apertura",
+          "turno partido",
+          "abierto ahora",
+          "dias que abro",
+          "dias cerrado"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "listing-basic-info",
+          "publish-requirements",
+          "ai-assistants"
+        ],
+        "reviewedAt": "2026-12-09",
+        "sections": {
+          "canDo": "Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Horarios del comercio}} o {{link:section:experience:horarios|Horarios de la experiencia}}. Cada día puede tener uno o más turnos.",
+          "expect": "- Si la hora de cierre es anterior a la de apertura, el turno termina después de la medianoche.\n- Un comercio necesita al menos un día abierto con un turno para publicarse. En una experiencia los horarios son opcionales. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n- En los comercios, los horarios alimentan el cartel «Abierto ahora» de la ficha y de las tarjetas del listado.\n- Un asistente de IA conectado a tu cuenta también puede cargar tus horarios. Mirá {{article:ai-assistants|cómo conectar un asistente}}.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Entrá a «Mi comercio», tocá «Editar» en la tarjeta de tu comercio o experiencia y abrí «Horarios».",
+              "Los días sin horario cargado aparecen en «Cerrado». Pasá a «Abierto» los días en que atendés.",
+              "En cada día abierto, cargá la hora de apertura y la de cierre.",
+              "Si cortás al mediodía, tocá «Agregar franja» y cargá el segundo turno.",
+              "Para repetir el horario de un día en toda la semana, tocá «Copiar a todos los días».",
+              "Tocá «Guardar cambios»."
+            ]
+          },
+          "notExpect": "- Horarios especiales para una fecha o un feriado: los horarios son los mismos todas las semanas.\n- Horarios para un alojamiento: esta sección existe solo en comercios y experiencias.\n- El cartel «Abierto ahora» en las experiencias: se muestra solo en los comercios.",
+          "troubleshooting": "### Dice que la hora de cierre no puede ser igual a la de apertura {#horas-iguales}\n\nUn turno con la misma hora de apertura y de cierre no se acepta. Revisá las dos horas de ese turno.\n\n### Dice «Marcá el día como cerrado o cargá al menos un turno» {#dia-sin-turno}\n\nUn día marcado como abierto necesita al menos un turno. Cargá uno o pasalo a «Cerrado».\n\n### No puedo publicar mi comercio {#no-publica}\n\nRevisá que al menos un día esté abierto y tenga un turno cargado."
+        },
+        "summary": "Cómo cargar los horarios de tu comercio o experiencia por día, con turnos partidos y turnos que pasan la medianoche.",
+        "title": "Horarios de atención",
+        "translation": null,
+        "verticals": [
+          "experience",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
           "host",
           "venue"
         ],
@@ -909,7 +1512,8 @@
           "entitlement:create_promotions",
           "entitlement:vip_only_promotions",
           "limit:max_active_promotions",
-          "limit:max_free_visible_promotions"
+          "limit:max_free_visible_promotions",
+          "tool:list_promotions"
         ],
         "destinations": [
           {
@@ -957,7 +1561,7 @@
           "change-plan",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-05",
+        "reviewedAt": "2026-12-09",
         "sections": {
           "canDo": "Crear promociones para tus alojamientos en {{link:page:promotions|Mis promociones}} y para tu comercio en {{link:section:venue:promociones|las promociones de tu comercio}}. En cada promoción elegís quién la ve: «Para todos» o «Solo VIP».",
           "expect": "- Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.\n- «Solo VIP» también depende de tu plan. Si tu plan no la incluye, la opción aparece con un candado y un enlace a los planes.\n- Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.\n- En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.\n- Los turistas suscriptos reciben una vez por semana un correo con las promociones nuevas de esa semana, de los dos tipos.\n\n### Ejemplo {#ejemplo}\n\nTenés tres promociones «Para todos» y una «Solo VIP». Un turista suscripto ve las cuatro. Un turista con el plan gratis ve algunas de las tres «Para todos», distintas en cada visita, y la «Solo VIP» borrosa.",
@@ -980,6 +1584,83 @@
           "accommodation",
           "venue"
         ]
+      },
+      {
+        "audiences": [
+          "experience",
+          "host",
+          "partner",
+          "provider",
+          "venue"
+        ],
+        "covers": [
+          "file:apps/web/src/components/account/ProfileEditSecuritySection.tsx",
+          "file:apps/web/src/components/account/SetPassword.client.tsx",
+          "file:apps/web/src/components/auth/ChangePasswordForm.client.tsx"
+        ],
+        "destinations": [
+          {
+            "kind": "page",
+            "label": "Cambiar contraseña",
+            "page": "accountChangePassword"
+          },
+          {
+            "kind": "page",
+            "label": "Agregar contraseña",
+            "page": "accountAddPassword"
+          },
+          {
+            "kind": "page",
+            "label": "Editar perfil",
+            "page": "accountEditProfile"
+          }
+        ],
+        "entryFor": [],
+        "folder": "common",
+        "id": "password",
+        "keywords": [
+          "contrasena",
+          "cambiar contrasena",
+          "cambiar mi contrasena",
+          "cambio mi contrasena",
+          "agregar contrasena",
+          "nueva contrasena",
+          "olvide mi contrasena",
+          "recuperar contrasena",
+          "clave",
+          "cambiar mi clave",
+          "cambio mi clave",
+          "olvide mi clave",
+          "password"
+        ],
+        "locale": "es",
+        "public": false,
+        "related": [
+          "edit-profile",
+          "help-center",
+          "ai-assistants"
+        ],
+        "reviewedAt": "2026-12-09",
+        "sections": {
+          "canDo": "Cambiar la contraseña con la que entrás a Hospeda desde {{link:page:accountChangePassword|Cambiar contraseña}}.\n\nSi te registraste con Google o Facebook, podés {{link:page:accountAddPassword|agregar una contraseña}} para entrar también con tu correo.",
+          "expect": "- La contraseña nueva tiene que tener 8 caracteres o más, con una mayúscula, una minúscula, un número y un carácter especial.\n- Al cambiarla ves «Tu contraseña fue actualizada correctamente.» y seguís con la sesión abierta.\n- Si entraste con Google o Facebook, después de completar tu perfil el sitio te ofrece agregar una contraseña. Podés tocar «Saltar por ahora» y agregarla más tarde desde tu perfil.\n- Algunas cuentas de comercio se crean con una contraseña provisoria. En ese caso el sitio te pide cambiarla antes de seguir.",
+          "howTo": {
+            "after": "",
+            "steps": [
+              "Entrá a {{link:page:accountEditProfile|Editar perfil}} y bajá hasta la sección «Seguridad».",
+              "Tocá «Cambiar contraseña». Si tu cuenta no tiene contraseña, el enlace dice «Agregar contraseña».",
+              "Para cambiarla, escribí tu «Contraseña actual», después la «Nueva contraseña» y repetila en «Confirmá la nueva contraseña».",
+              "Para agregarla, escribí la «Contraseña» y repetila en «Confirmá la contraseña».",
+              "Tocá «Cambiar contraseña» o «Establecer contraseña», según el caso."
+            ]
+          },
+          "notExpect": "- Recuperar la contraseña desde tu cuenta sin haber entrado: si te la olvidaste, se hace desde la pantalla de ingreso.\n- Que cambiar la contraseña desconecte tus asistentes de IA: se desconectan aparte, como explica {{article:ai-assistants|la guía de los asistentes de IA}}.",
+          "troubleshooting": "### Me olvidé la contraseña {#olvide}\n\nEn la pantalla de ingreso tocá «¿Olvidaste tu contraseña?», escribí tu correo y tocá «Enviar enlace de recuperación». Te llega un correo con un enlace para elegir una nueva. Si tenés asistentes de IA conectados, revisá en {{link:aiAssistants|Asistentes de IA}} si querés desconectarlos.\n\n### Dice que la contraseña actual es incorrecta {#actual-incorrecta}\n\nRevisá que estés escribiendo la contraseña con la que entraste. Si no la recordás, salí de tu cuenta y usá «¿Olvidaste tu contraseña?».\n\n### No veo «Cambiar contraseña» {#no-veo}\n\nSi entraste siempre con Google o Facebook, tu cuenta no tiene contraseña: el enlace dice «Agregar contraseña»."
+        },
+        "summary": "Cómo cambiar tu contraseña desde tu cuenta, cómo agregar una si entraste con Google o Facebook, y qué hacer si te la olvidaste.",
+        "title": "Cambiar o agregar tu contraseña",
+        "translation": null,
+        "verticals": []
       },
       {
         "audiences": [
@@ -1022,6 +1703,8 @@
           "pausar",
           "pausa",
           "despublicar",
+          "despublico mi",
+          "despublicar mi",
           "sacar del sitio",
           "ocultar",
           "reanudar",
@@ -1322,7 +2005,8 @@
         "covers": [
           "entitlement:read_reviews",
           "entitlement:respond_reviews",
-          "tool:list_reviews"
+          "tool:list_reviews",
+          "tool:reply_review"
         ],
         "destinations": [],
         "entryFor": [
@@ -1346,14 +2030,15 @@
         "public": false,
         "related": [
           "ai-assistants",
-          "inquiries"
+          "inquiries",
+          "listing-stats"
         ],
-        "reviewedAt": "2026-12-04",
+        "reviewedAt": "2026-12-09",
         "sections": {
-          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha o estado.",
+          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha, estado o «sin responder», y responder las de tus alojamientos desde el chat.",
           "expect": "- Una sola respuesta por reseña, visible en la ficha pública debajo de la reseña.\n- Si editás la respuesta, vuelve a pasar por el filtro automático y se marca como «editada».\n- Cada reseña muestra su estado: publicada, pendiente de aprobación o rechazada.\n- Solo las aprobadas se ven en el sitio.",
           "howTo": {
-            "after": "### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.",
+            "after": "### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.\n\n### Responder con un asistente de IA {#asistente}\n\nPedile al asistente que responda una reseña: podés dictarle el texto o pedirle que lo redacte. Antes de publicar te muestra el texto exacto que va a quedar en la ficha, y se publica recién cuando lo confirmás (en WhatsApp, con el botón «Enviar»). Si le pedís cambios, te muestra una vista previa nueva y la anterior deja de valer: tocar «Enviar» en la vieja ya no publica nada. Pasa por el mismo filtro automático que una respuesta escrita en la pantalla. Para editar o eliminar una respuesta ya publicada, usá «Reseñas recibidas».",
             "steps": [
               "Entrá a «Reseñas recibidas» en el área anfitrión.",
               "Elegí «Sin responder» para ver solo las reseñas a las que todavía no contestaste.",
@@ -1362,7 +2047,7 @@
               "Cada reseña indica su estado: publicada, pendiente de aprobación o rechazada. Solo las aprobadas se ven en el sitio, y solo esas se pueden responder."
             ]
           },
-          "notExpect": "- Responder desde la ficha pública: se responde desde «Reseñas recibidas».\n- Responder con un asistente de IA: el asistente solo lee las reseñas.\n- Responder una reseña que todavía no está aprobada.",
+          "notExpect": "- Responder desde la ficha pública: se responde desde «Reseñas recibidas».\n- Editar o eliminar una respuesta con un asistente de IA: eso se hace desde «Reseñas recibidas».\n- Responder con un asistente de IA reseñas de locales o experiencias: por ahora solo se responden las de alojamientos.\n- Responder una reseña que todavía no está aprobada.",
           "troubleshooting": "### «Mis reseñas» no muestra las de mis huéspedes {#mis-resenas}\n\nEsa pantalla lista las reseñas que escribiste vos. Las que recibieron tus alojamientos están en «Reseñas recibidas». Para hablar con un huésped, usá {{article:inquiries|los mensajes de huéspedes}}.\n\n### Mi respuesta no aparece en la ficha {#respuesta-no-aparece}\n\nSi el filtro automático marcó tu texto, la respuesta queda en revisión y solo la ves vos. También puede haberla ocultado un administrador. En ese caso podés eliminarla y escribir una nueva."
         },
         "summary": "Cómo ver las reseñas que recibieron tus alojamientos y cómo responderlas desde tu cuenta.",

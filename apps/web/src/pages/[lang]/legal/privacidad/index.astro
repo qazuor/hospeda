@@ -48,7 +48,8 @@ const sections: readonly { readonly id: string; readonly key: string; readonly i
 	{ id: 'email-y-campanas', key: 'emailAttribution' },
 	{ id: 'datos-google', key: 'googleData' },
 	{ id: 'asistentes-ia', key: 'aiAssistants' },
-	{ id: 'conservacion', key: 'dataRetention', items: ['aiChat', 'mcpAudit', 'recordings', 'views', 'logs', 'inquiries', 'listings', 'billing'] },
+	{ id: 'audios-whatsapp', key: 'whatsappVoiceNotes' },
+	{ id: 'conservacion', key: 'dataRetention', items: ['aiChat', 'mcpAudit', 'whatsappTranscripts', 'recordings', 'views', 'logs', 'inquiries', 'listings', 'billing'] },
 	{ id: 'transferencias', key: 'internationalTransfers' },
 	{ id: 'derechos', key: 'yourRights' },
 	{ id: 'seguridad', key: 'dataSecurity' },
@@ -73,6 +74,6 @@ const articles = sections.map(({ id, key, items }) => ({
 	locale={locale}
 	title={t('privacy.title')}
 	description={t('privacy.description')}
-	lastUpdated="2026-11-28"
+	lastUpdated="2026-12-09"
 	articles={articles}
 />

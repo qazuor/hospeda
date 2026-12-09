@@ -179,7 +179,8 @@ export const FEATURE_LABELS: Record<AiFeatureId, string> = {
     post_generate: 'Generar post',
     faq_draft: 'Borrador de respuesta FAQ',
     whatsapp_assistant: 'Asistente de WhatsApp',
-    whatsapp_assistant_step: 'Asistente de WhatsApp (paso)'
+    whatsapp_assistant_step: 'Asistente de WhatsApp (paso)',
+    whatsapp_transcription: 'Asistente de WhatsApp (audios)'
 } as const;
 
 // ---------------------------------------------------------------------------

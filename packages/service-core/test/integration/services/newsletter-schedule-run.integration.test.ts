@@ -38,16 +38,11 @@ import * as runs from '../../../src/services/newsletter/schedule/schedule-run.re
 import { createSystemActor } from '../../../src/utils/system-actor.js';
 import { frozenCards } from '../../services/newsletter/dynamic/content.fixtures.js';
 import { block, ids, now, runFixture } from '../../services/newsletter/schedule/run.fixtures.js';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    seedAccommodation
-} from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, seedAccommodation } from './helpers.js';
 import { fixtureContentTypes, fixturePreferences } from './newsletter-audience.fixtures.js';
 import './newsletter-schedule-tick.cases.js';
 
-describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL', () => {
+describe('claimed schedule run on PostgreSQL', () => {
     beforeAll(async () => {
         for (const accommodationId of ids) {
             await seedAccommodation(getServiceTestDb(), { accommodationId });

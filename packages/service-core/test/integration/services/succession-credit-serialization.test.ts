@@ -12,12 +12,7 @@ import {
     scheduleSuccessorFirstCharge,
     startSuccession
 } from '../../../src/services/billing/subscription/start-succession.service.js';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    getServiceTestPool,
-    isServiceTestDbAvailable
-} from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers.js';
 import { retirePlanChanges, seedPlanChange } from './support/plan-change-fixtures.js';
 
 const createdPaymentIds: string[] = [];
@@ -30,7 +25,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-2223 succession and P1 serialize', () => {
+describe('HOS-2223 succession and P1 serialize', () => {
     it('re-decides the window in the insert transaction when a charge was credited meanwhile', async () => {
         // Arrange: no credited charge and a near first-charge date, so the first decision is
         // the full window. The schedule port runs between that decision and the insert, and

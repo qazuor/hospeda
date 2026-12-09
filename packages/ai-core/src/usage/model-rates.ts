@@ -64,6 +64,32 @@ export const MODEL_RATES: Readonly<Record<string, AiModelRate>> = {
     'claude-3-5-haiku-20241022': {
         inputMicroUsdPerMillionTokens: 800_000,
         outputMicroUsdPerMillionTokens: 4_000_000
+    },
+    // HOS-2923 speech-to-text models, billed per second of audio (tokens 0).
+    // gpt-4o-mini-transcribe, gpt-4o-transcribe and whisper-1: OpenAI list
+    // prices of USD 0.003 and 0.006 per minute. gpt-transcribe is DERIVED from
+    // Phase 0 (2026-12-09: USD 0.00059 vs 0.00040 per note for the mini, the
+    // same 20 notes), about USD 0.0045 per minute. Verify it against OpenAI's
+    // pricing page and override from ai_settings.modelRates when it differs.
+    'gpt-transcribe': {
+        inputMicroUsdPerMillionTokens: 0,
+        outputMicroUsdPerMillionTokens: 0,
+        microUsdPerAudioSecond: 75
+    },
+    'gpt-4o-mini-transcribe': {
+        inputMicroUsdPerMillionTokens: 0,
+        outputMicroUsdPerMillionTokens: 0,
+        microUsdPerAudioSecond: 50
+    },
+    'gpt-4o-transcribe': {
+        inputMicroUsdPerMillionTokens: 0,
+        outputMicroUsdPerMillionTokens: 0,
+        microUsdPerAudioSecond: 100
+    },
+    'whisper-1': {
+        inputMicroUsdPerMillionTokens: 0,
+        outputMicroUsdPerMillionTokens: 0,
+        microUsdPerAudioSecond: 100
     }
 } as const;
 

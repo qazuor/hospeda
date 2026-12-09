@@ -594,6 +594,5 @@ describe('ToolDefinition write-tool typing', () => {
             isWrite: false,
             handler: async () => ({ data: { done: true } })
         });
-        expect(true).toBe(true);
     });
 });

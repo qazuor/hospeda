@@ -11,9 +11,8 @@
  * 3. `ci-pass` not requiring both jobs (a red half would then merge). Its `Aggregate result`
  *    script is EXECUTED here with fake job results, not matched as text.
  *
- * The checks run on text, like the other `*-exit-ci-wiring` tests, because no YAML parser is
- * available to `scripts/` (`yaml` is a dependency of `packages/help` only, and adding one is
- * out of scope). Block scalars (`run: |`) are read, so a guard written that way still counts. Each rule is also proved against the real workflow with one mutation, so a
+ * The checks run on text; `scripts/check-ci-guard-wiring.ts` (HOS-2804) parses the workflow
+ * with `yaml` and covers the same ground structurally. Block scalars (`run: |`) are read, so a guard written that way still counts. Each rule is also proved against the real workflow with one mutation, so a
  * rule that stopped looking would turn red here instead of passing for the wrong reason.
  */
 import { spawnSync } from 'node:child_process';

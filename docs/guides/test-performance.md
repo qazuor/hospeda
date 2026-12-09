@@ -126,6 +126,14 @@ directory.
    `vitest.shared.config.ts`, `tsconfig*.json`, `biome.json`) can affect every
    package. `test:changed` prints a loud warning for those and does not run them;
    let CI run the full suites.
+**A missing database fails the integration suite; it never skips it (HOS-2804).**
+The `@repo/service-core` integration setup file calls `requireServiceTestDb()`, which
+throws when `HOSPEDA_TEST_DATABASE_URL` is absent, and the global setup fails when
+PostgreSQL is unreachable. Start it with `pnpm db:start` first. The old
+`isServiceTestDbAvailable()` skip is gone, and `check-no-disabled-tests` rejects any
+`skipIf(!isXAvailable())` under an `integration` directory. `vitest list` does not run
+setup files, so a list run proves the files collect, not that the database is there.
+
 2. **One file or one directory**, when you know what you touched:
 
    ```sh
@@ -195,11 +203,11 @@ new flakes visible and short-lived.
 3. **Never add `retry` to a vitest config.** A retry turns a flake green on its second
    try, so nobody sees it. `pnpm check:vitest-worker-cap` (predicate c) fails any
    `retry` key in a `vitest*.config*` file under `apps/`, `packages/`, `scripts/` or
-   `infra/`, and in the root `vitest.config.ts` and `vitest.shared.config.ts`. The
-   one exception is `packages/service-core/vitest.config.ts` (`retry: 1`). It sits on
-   an allowlist until HOS-2803 T-2.8 removes it, and that change must delete the entry
-   too: the guard fails on an entry whose file no longer sets `retry`. Retries for
-   integration and Playwright e2e are decided separately (HOS-2799 OQ-7).
+   `infra/`, and in the root `vitest.config.ts` and `vitest.shared.config.ts`. There
+   are no exceptions: HOS-2803 T-2.8 removed the last one, service-core's `retry: 1`,
+   after a `retry=0` flake-hunt found nothing it was hiding, and emptied the
+   allowlist. Retries for integration and Playwright e2e are decided separately
+   (HOS-2799 OQ-7).
 
 To fix a flake: reproduce it on flake-hunt with at least 20 attempts, find the root
 cause, fix it, and show **0 failures in 50 attempts** on flake-hunt. Post that run's
@@ -393,8 +401,9 @@ gh workflow run flake-hunt.yml -f package=hospeda-web \
 gh workflow run flake-hunt.yml -f package=hospeda-web \
   -f files=AiChatWidget -f repeat=50 -f shuffle=true
 
-# A whole package with no retry, before dropping service-core's retry: 1 (T-2.8)
-gh workflow run flake-hunt.yml -f package=@repo/service-core -f retry=0 -f repeat=10
+# A whole large package with no retry, split in halves (how T-2.8 cleared
+# service-core before dropping its retry: 1; run shard=2/2 the same way)
+gh workflow run flake-hunt.yml -f package=@repo/service-core -f retry=0 -f repeat=10 -f shard=1/2
 
 # Proving the workflow itself on one small package (AC-F2-1)
 gh workflow run flake-hunt.yml -f package=@repo/test-clock -f repeat=3

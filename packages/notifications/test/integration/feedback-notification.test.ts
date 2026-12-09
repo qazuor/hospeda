@@ -2,17 +2,15 @@
  * Feedback Notification Integration Tests
  *
  * Comprehensive integration tests covering the full flow introduced by:
- * - T-007/T-008: `attachments` field on `SendEmailInput` passed through `ResendEmailTransport`
  * - T-009: `skipDb` and `skipLogging` options on `NotificationService.send()`
  * - T-010: `FEEDBACK_REPORT` notification type with `FeedbackReportPayload`
  * - T-011: `FeedbackReportEmail` template
  *
  * Tests verify:
  * 1. FEEDBACK_REPORT template renders correctly (all fields / minimal fields / optional sections)
- * 2. Attachments pass-through in ResendEmailTransport.send()
- * 3. skipDb option prevents db.insert() calls
- * 4. skipLogging option prevents logger.info() calls
- * 5. Combined: FEEDBACK_REPORT + skipDb + skipLogging full flow
+ * 2. skipDb option prevents db.insert() calls
+ * 3. skipLogging option prevents logger.info() calls
+ * 4. Combined: FEEDBACK_REPORT + skipDb + skipLogging full flow
  *
  * @module test/integration/feedback-notification.test
  */
@@ -20,11 +18,6 @@
 import type { getDb } from '@repo/db';
 import type { ILogger } from '@repo/logger';
 import type { ReactElement } from 'react';
-
-// Minimal stand-in for the Resend SDK client type. The `resend` SDK was removed
-// (email sending uses Brevo via ResendEmailTransport → EmailClient); this local
-// shape is all these mock-based tests need to type `emails.send`.
-type Resend = { emails: { send: Mock } };
 
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import {
@@ -37,22 +30,11 @@ import {
     FeedbackReportEmail,
     type FeedbackReportEmailProps
 } from '../../src/templates/feedback/FeedbackReportEmail';
-import type { SendEmailInput } from '../../src/transports/email/email-transport.interface';
-import { ResendEmailTransport } from '../../src/transports/email/resend-transport';
 import { type FeedbackReportPayload, NotificationType } from '../../src/types/notification.types';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-/**
- * Creates a mock Resend client with a controllable emails.send method.
- */
-function createMockResend(): { client: Resend; sendMock: Mock } {
-    const sendMock = vi.fn();
-    const client = { emails: { send: sendMock } } as unknown as Resend;
-    return { client, sendMock };
-}
 
 /**
  * Returns a minimal but valid FeedbackReportEmailProps object.
@@ -237,190 +219,6 @@ describe('Feedback Notification Integration Tests', () => {
             expect(typeof element).toBe('object');
             expect(element).toHaveProperty('type');
             expect(element).toHaveProperty('props');
-        });
-    });
-
-    // -----------------------------------------------------------------------
-    // 2. Attachments pass-through in ResendEmailTransport
-    // -----------------------------------------------------------------------
-
-    // SPEC-103 section 3.B: this suite was written when the email
-    // transport wrapped the Resend SDK directly (`client.emails.send`
-    // mock). The transport was migrated to Brevo's REST API during the
-    // VPS-migration sprint — `BrevoEmailTransport` does `fetch()` to
-    // Brevo's `/smtp/email` endpoint, so the SDK-shaped mock no longer
-    // intercepts and the empty `{} as ReactElement` payload crashes
-    // react-email rendering. Skipped here; re-write to mock `fetch` and
-    // pass a real `<ContactSubmissionEmail />` element when the suite
-    // is restored.
-    describe.skipIf(true)('ResendEmailTransport - attachments pass-through', () => {
-        it('should forward a single attachment to the Resend SDK', async () => {
-            // Arrange
-            const { client, sendMock } = createMockResend();
-            const transport = new ResendEmailTransport(client, {
-                fromEmail: 'noreply@hospeda.com.ar',
-                fromName: 'Hospeda'
-            });
-            sendMock.mockResolvedValue({ data: { id: 'msg_attach_single' } });
-
-            const attachment = {
-                filename: 'screenshot.png',
-                content: Buffer.from('fake-image-data'),
-                contentType: 'image/png'
-            };
-
-            const input: SendEmailInput = {
-                to: 'admin@hospeda.com.ar',
-                subject: 'Bug report with attachment',
-                react: {} as ReactElement,
-                attachments: [attachment]
-            };
-
-            // Act
-            const result = await transport.send(input);
-
-            // Assert
-            expect(result.messageId).toBe('msg_attach_single');
-            expect(sendMock).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    attachments: [attachment]
-                })
-            );
-        });
-
-        it('should forward multiple attachments to the Resend SDK', async () => {
-            // Arrange
-            const { client, sendMock } = createMockResend();
-            const transport = new ResendEmailTransport(client, {
-                fromEmail: 'noreply@hospeda.com.ar',
-                fromName: 'Hospeda'
-            });
-            sendMock.mockResolvedValue({ data: { id: 'msg_attach_multi' } });
-
-            const attachments = [
-                {
-                    filename: 'screenshot-1.png',
-                    content: Buffer.from('data-1'),
-                    contentType: 'image/png'
-                },
-                {
-                    filename: 'report.pdf',
-                    content: Buffer.from('pdf-data'),
-                    contentType: 'application/pdf'
-                },
-                {
-                    filename: 'log.txt',
-                    content: 'plain text log content'
-                }
-            ];
-
-            const input: SendEmailInput = {
-                to: 'admin@hospeda.com.ar',
-                subject: 'Bug report with multiple attachments',
-                react: {} as ReactElement,
-                attachments
-            };
-
-            // Act
-            await transport.send(input);
-
-            // Assert
-            expect(sendMock).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    attachments
-                })
-            );
-            expect(sendMock.mock.calls[0][0].attachments).toHaveLength(3);
-        });
-
-        it('should pass undefined attachments when field is not provided', async () => {
-            // Arrange
-            const { client, sendMock } = createMockResend();
-            const transport = new ResendEmailTransport(client, {
-                fromEmail: 'noreply@hospeda.com.ar',
-                fromName: 'Hospeda'
-            });
-            sendMock.mockResolvedValue({ data: { id: 'msg_no_attach' } });
-
-            const input: SendEmailInput = {
-                to: 'user@example.com',
-                subject: 'Email without attachments',
-                react: {} as ReactElement
-            };
-
-            // Act
-            await transport.send(input);
-
-            // Assert
-            expect(sendMock).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    attachments: undefined
-                })
-            );
-        });
-
-        it('should pass an empty attachments array when explicitly set to empty', async () => {
-            // Arrange
-            const { client, sendMock } = createMockResend();
-            const transport = new ResendEmailTransport(client, {
-                fromEmail: 'noreply@hospeda.com.ar',
-                fromName: 'Hospeda'
-            });
-            sendMock.mockResolvedValue({ data: { id: 'msg_empty_attach' } });
-
-            const input: SendEmailInput = {
-                to: 'user@example.com',
-                subject: 'Email with empty attachments',
-                react: {} as ReactElement,
-                attachments: []
-            };
-
-            // Act
-            await transport.send(input);
-
-            // Assert
-            expect(sendMock).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    attachments: []
-                })
-            );
-        });
-
-        it('should forward attachments alongside other input fields', async () => {
-            // Arrange
-            const { client, sendMock } = createMockResend();
-            const transport = new ResendEmailTransport(client, {
-                fromEmail: 'noreply@hospeda.com.ar',
-                fromName: 'Hospeda'
-            });
-            sendMock.mockResolvedValue({ data: { id: 'msg_full_input' } });
-
-            const input: SendEmailInput = {
-                to: 'admin@hospeda.com.ar',
-                subject: 'Full email with all fields',
-                react: {} as ReactElement,
-                replyTo: 'noreply@hospeda.com.ar',
-                tags: [{ name: 'type', value: 'feedback_report' }],
-                attachments: [
-                    { filename: 'file.txt', content: 'content', contentType: 'text/plain' }
-                ]
-            };
-
-            // Act
-            await transport.send(input);
-
-            // Assert - all fields forwarded correctly
-            expect(sendMock).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    to: 'admin@hospeda.com.ar',
-                    subject: 'Full email with all fields',
-                    replyTo: 'noreply@hospeda.com.ar',
-                    tags: [{ name: 'type', value: 'feedback_report' }],
-                    attachments: [
-                        { filename: 'file.txt', content: 'content', contentType: 'text/plain' }
-                    ]
-                })
-            );
         });
     });
 

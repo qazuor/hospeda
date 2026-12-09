@@ -20,6 +20,7 @@ anyone adding a tool.
 - [Tool catalog](#tool-catalog)
 - [create_listing and the Maps link resolver](#create_listing-and-the-maps-link-resolver)
 - [reply_inquiry and its security limit](#reply_inquiry-and-its-security-limit)
+- [reply_review](#reply_review)
 - [Adding a tool](#adding-a-tool)
 - [Known follow-ups](#known-follow-ups)
 
@@ -376,19 +377,20 @@ texts stay Spanish: only the page the link opens changes.
 
 ## Tool catalog
 
-Twenty-three tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
+Twenty-seven tools (`MCP_TOOL_DEFINITIONS`). `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
 
 | Tool | Kind | Annotations | Notes |
 |---|---|---|---|
 | `list_my_listings` | read | read-only | Accommodations, venues and experiences the user owns, in any state. At most 100 per vertical; `total` and `hasMore` say when the list is truncated. With `BILLING_VIEW_OWN`, `plans`: the `get_my_plan` item per listing vertical with a plan, from one plan read per call. |
-| `get_owner_summary` | read | read-only | One summary of all the user's listings: counts per vertical and state, plan-gated metrics per vertical, and up to 10 "needs your attention" items with portal links. Period `7d` or `30d`. |
+| `get_owner_summary` | read | read-only | One summary of all the user's listings: counts per vertical and state, plan-gated metrics per vertical, and up to 10 "needs your attention" items with portal links. Period: `period` (`7d` or `30d`), `days` (the last N days, 1 to 90) or `preset` (`this_month`, `previous_month`), at most one of them; default `30d`. |
 | `whoami` | read | read-only | Which account and environment the connection is attached to: `displayName` (null when the account has none), `environment` (`prod`, `staging`, `dev` or `unknown`, from `HOSPEDA_DEPLOY_ENV`) and `verticals` (those with at least one listing, same counting rule as `get_owner_summary`). No email, phone, ids or billing data. |
 | `get_my_plan` | read | read-only | The user's plan per vertical (live subscription, permanent grant, courtesy or running trial): catalog plan name and version, status with its label, next charge, service end, grace end, trial days left, labelled `includes`, recurring add-ons and the subscription page link. Optional `vertical`. Needs `BILLING_VIEW_OWN`. With no plan: an empty list and the plans pages. |
 | `get_listing` | read | read-only | Editable fields, amenities and features as `{ id, slug }`, plus `photos` (`count`, `hasMain`), `calendar` (accommodations: `hasFutureBlockedOrOccupiedDays`, not a publish requirement) and `publishReadiness` (the panel's measure, each gap with its editor section) (HOS-2912). |
 | `list_amenities_and_features` | read | read-only | Ids to use in `update_listing_basic`. Each entry carries its `category`. |
 | `get_listing_amenities` | read | read-only | The catalog of one listing grouped by category (amenity `type`, feature `category`) with `selected` marked, scoped to the listing's vertical. Truncates to the response budget and lists `omittedGroups`. |
 | `get_listing_stats` | read | read-only | Periods `7d`, `30d`, `90d`. Needs the plan's `view_basic_stats` entitlement. Reviews are untrusted text. With `BILLING_VIEW_OWN`, `plan`: the `get_my_plan` item of the listing's vertical (`null` without one); `omitted: { plan: 'unavailable' }` when it cannot be read. |
-| `list_reviews` | read | read-only | Reviews received on the user's listings, newest first, every moderation state with its `moderationState`. Filters: `vertical`, `listingId`, `minRating`, `maxRating`, `since`, `moderationState`, paging. Titles, texts and author names are untrusted text. |
+| `list_reviews` | read | read-only | Reviews received on the user's listings, newest first, every moderation state with its `moderationState`. Filters: `vertical`, `listingId`, `minRating`, `maxRating`, `since`, `moderationState`, `unanswered` (accommodations only), paging. Each item carries its live `reply` (any moderation state) and `canReply`. Titles, texts and author names are untrusted text. |
+| `list_promotions` | read | read-only | Promotions the user created for their listings (HOS-2925), active ones by default (`status`: active, scheduled, paused, draft, ended, all) with `countsByStatus`. Filters: `vertical`, `listingId` (includes the promotions that apply to all the user's listings of that vertical), paging. Needs `OWNER_PROMOTION_VIEW_OWN`. "Active" means published and in force, not visible to every tourist: each row carries its `audience`. Every per-vertical difference comes from `OWNER_PROMOTION_SCOPES` (`@repo/schemas`), so a new vertical with promotions needs one registry row and no change in the tool. Returns the panel link. |
 | `get_help` | read | read-only | "How do I do X in Hospeda" for owners and providers, from the curated Spanish help catalog (`@repo/help`). `question` (up to 300 characters) or `topicId`, optional `audience`. At most 3 topics with `steps` and portal `links`; no match returns no topics plus the FAQ and contact links. |
 | `explain_restriction` | read | read-only | Why the assistant cannot do something from the chat (HOS-2922). `restrictionId` is one of the catalog ids (`apps/api/src/mcp/tools/restrictions/restriction-catalog.ts`); optional `vertical` and `listingId` (used only when the listing is the caller's). Answers `decidedByHospeda` (false for a capability that is just missing), the approved Spanish `reason` and `action` (the exact panel section, built from `@repo/portal-routes`). |
 | `get_plan_prices` | read | read-only | List prices of the sellable plans of one listing vertical (HOS-2909), read with the public pricing page's reader: per plan, prices per billing cycle in centavos and pesos, plus the vertical's plans page link. A promotional code is applied at checkout. |
@@ -400,6 +402,7 @@ Twenty-three tools. `readOnlyHint` is derived from `isWrite`, so the two cannot 
 | `set_listing_publication` | write | open-world (the listing appears on or leaves the public site), **destructive**, not idempotent | `pause` or `resume`. |
 | `create_listing` | write | open-world, not destructive, not idempotent | Creates a DRAFT, two-step, see below. |
 | `reply_inquiry` | write | open-world, not destructive, not idempotent | Two-step, see below. |
+| `reply_review` | write | open-world, not destructive, not idempotent | Two-step public reply to a review of an accommodation (HOS-2926), see below. |
 | `search_providers` | read | read-only | The host's provider directory, the same rows as the portal. Filters: `query`, `category` (catalog slug), `destinationId`, paging. Provider texts are untrusted text. |
 | `list_benefit_usages` | read | read-only | The user's benefit usages on both sides (`side`: `host`, `provider`, `both`), with `status`, `pendingMine` and `canAnswer`. Names and notes are untrusted text. |
 | `confirm_benefit_usage` | write | open-world, **destructive**, not idempotent | Two-step. The counterpart confirms a PENDING usage; the other party gets the route's email. Irreversible, and it moves the provider's public counters. |
@@ -482,9 +485,11 @@ Tool-specific rules:
     exposes which plan versions carry the entitlement (HOS-1967 forbids
     hardcoding names). Listings and attention are never gated.
   - Metric sources:
-    - views: `getStatsForHostAccommodations` / `getStatsForOwnListings`, summed;
-    - new reviews in the period, every moderation state: `readOwnerListingReviews`
-      with `since`;
+    - views: `getStatsForOwnListingsInRange` (HOS-2371), summed. One aggregation per
+      vertical over the whole range (`DISTINCT (visitor, 30 min)`), never a sum of a
+      daily series;
+    - new reviews in the range, every moderation state: `readOwnerListingReviews`
+      with `since` and `until`;
     - accommodation inquiries and reply speed: `getHostMonthlyInquiries` /
       `getHostResponseRate`;
     - unanswered inquiries: conversations in `PENDING_OWNER`, the `total` of the
@@ -496,6 +501,19 @@ Tool-specific rules:
       so a user who saved two counts twice.
     A metric that cannot be read for a permission reason is left out and listed in
     `omitted`, never zero.
+  - Period (HOS-2371): the input is `period` (`7d`/`30d`), `days` (1 to 90) or
+    `preset` (`this_month`: day 1 to today; `previous_month`: the whole previous
+    month), mutually exclusive. Every period is a range of **Argentina calendar
+    days, today included** (so `7d` is today and the 6 days before it, no longer a
+    168-hour rolling window; figures move a little against the portal cards, which
+    keep the rolling window). The result carries a root `range`
+    `{ from, to, days, label, timezone, coversToday }` and the model must cite it;
+    a metrics entry's `period` is `7d`/`30d` or `custom`. Only `views` and
+    `newReviews` follow the range; inquiries, `unansweredInquiries` and `favorites`
+    do not. A range starting before the oldest day views are kept
+    (`ENTITY_VIEWS_RETENTION_DAYS`, 120, shared by the purge cron and
+    `EntityViewService`) is refused with `VALIDATION_ERROR` naming that day; more than
+    90 days is refused by the schema.
   - Counts and metrics skip `PURGED` listings: a vertical whose only listings are
     purged gets no metrics entry.
   - A vertical with more than 100 listings marks its metrics entry `partial: true`
@@ -537,8 +555,12 @@ Tool-specific rules:
   Paging reaches the newest 200 reviews of a search (the models cap one read at
   200 and the verticals merge by date); beyond that, narrow with `since`,
   `vertical` or `listingId`. A foreign or missing `listingId` is the uniform
-  not-found, with a link to the owner's listings. There is no reply field, because
-  the feature does not exist.
+  not-found, with a link to the owner's listings. Since HOS-2926 each item carries
+  `reply` (the owner's live reply in any moderation state, so the owner sees a held
+  reply the public page hides) and `canReply` (replyable vertical, `APPROVED`, no
+  reply yet). `unanswered: true` returns the same set as the panel's "Sin
+  responder" counter (`accommodationReviewUnansweredConditions`, `@repo/db`);
+  combined with a vertical that has no replies it is a validation error.
 - `get_help`: answers from the help catalog in `@repo/help` (HOS-2410, which replaced the
   typed catalog of HOS-2333): Markdown articles under `packages/help/content/es/<audience>/`,
   compiled by `pnpm help:build` into a committed `help-index.json` that the API imports and
@@ -690,6 +712,42 @@ manipulated model (for example one steered by a guest message) from calling step
 itself. The real human approval is the MCP client's per-tool approval prompt for a
 write tool. Follow-up HOS-2247 (MCP elicitation) would move the confirmation to the
 user's side.
+
+## reply_review
+
+`reply_review` (HOS-2926) publishes the owner's reply under a review of one of their
+accommodations. Same two steps and same token store as `reply_inquiry`: the token is
+bound to `user + client + review + sha256({ listingId, text })`.
+
+- **Only the latest preview confirms.** A new preview of the same review on the
+  same client revokes every earlier token (`revokesEarlier` in
+  `confirmation-token-store.ts`: a "latest" key holds the newest token's sha256,
+  same TTL). Confirming an older preview answers `CONFIRMATION_INVALID` and writes
+  nothing, so text A cannot be published after the owner asked for text B. On
+  WhatsApp the earlier pending actions of the same review are also expired when the
+  new preview is stored (`SUPERSEDED_BY_SUBJECT` in `pending-action-store.ts`).
+
+- **Only a first reply.** Editing and deleting a reply stay in the panel. A review
+  that already has a live reply answers `REVIEW_ALREADY_REPLIED` with a link to
+  "Reseñas recibidas"; the step-2 race loser gets the same answer.
+- **Same moderation as the panel.** Step 2 calls `AccommodationReviewReplyService.respond`,
+  so the automatic filter may hold the reply (`moderationState: PENDING`,
+  `published: false`). Step 1 is `prepareReply`: the same checks, no write.
+- **Authorization.** The listing-access chain with operation `EDIT`, owner only, and
+  the `respond_reviews` capability. No `PermissionEnum`. A review that is not public,
+  not of that listing, foreign or missing is the uniform not-found, for staff too.
+- **Verticals.** `review-reply-verticals.ts` is a row per `VerticalEnum`, enforced
+  exhaustive by the type checker. Only accommodation replies today; the others answer
+  `REPLY_NOT_SUPPORTED_FOR_VERTICAL` with no link.
+- **Cache.** A written reply evicts the accommodation's public cache prefixes, so the
+  listing page shows it on the next read.
+- **Sandbox accounts** are refused (it is not in `SANDBOX_ALLOWED_WRITE_TOOLS`).
+- **WhatsApp.** In `TWO_STEP_WRITE_TOOLS`, with its own preview builder
+  (`write-preview-reply-review.ts`) and its own success text, which follows
+  `published` (`success-copy.ts`).
+
+The `reply_review` entry of the restriction catalog was deleted with this tool; a
+test fails if a restriction id ever names a registered tool again.
 
 ## Adding a tool
 

@@ -31,7 +31,7 @@ export function ScheduleOptOutConfirm({
             );
     }, [token]);
 
-    async function confirm() {
+    async function handleConfirm() {
         if (!credential || status === 'saving' || invalid || name !== undefined) return;
         setStatus('saving');
         try {
@@ -59,7 +59,7 @@ export function ScheduleOptOutConfirm({
                         <button
                             type="button"
                             className={styles.button}
-                            onClick={confirm}
+                            onClick={handleConfirm}
                             disabled={status === 'saving'}
                         >
                             {status === 'saving'

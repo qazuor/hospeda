@@ -1,5 +1,5 @@
 {
-  "id": "5bfafec5-c3b2-4a5d-9a1f-7556a1e61e70",
+  "id": "727e80f0-5557-46d8-b9e4-479be5537c32",
   "prevId": "93e1e04a-a264-4da3-b95f-1ba3bdca2563",
   "version": "7",
   "dialect": "postgresql",
@@ -4530,6 +4530,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "audio_seconds": {
+          "name": "audio_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "latency_ms": {
           "name": "latency_ms",
@@ -17251,89 +17257,6 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.newsletter_schedule_optouts": {
-      "name": "newsletter_schedule_optouts",
-      "schema": "",
-      "columns": {
-        "subscriber_id": {
-          "name": "subscriber_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "schedule_id": {
-          "name": "schedule_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "newsletter_schedule_optouts_schedule_idx": {
-          "name": "newsletter_schedule_optouts_schedule_idx",
-          "columns": [
-            {
-              "expression": "schedule_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "newsletter_schedule_optouts_subscriber_id_newsletter_subscribers_id_fk": {
-          "name": "newsletter_schedule_optouts_subscriber_id_newsletter_subscribers_id_fk",
-          "tableFrom": "newsletter_schedule_optouts",
-          "tableTo": "newsletter_subscribers",
-          "columnsFrom": [
-            "subscriber_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "newsletter_schedule_optouts_schedule_id_newsletter_schedules_id_fk": {
-          "name": "newsletter_schedule_optouts_schedule_id_newsletter_schedules_id_fk",
-          "tableFrom": "newsletter_schedule_optouts",
-          "tableTo": "newsletter_schedules",
-          "columnsFrom": [
-            "schedule_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "newsletter_schedule_optouts_subscriber_id_schedule_id_pk": {
-          "name": "newsletter_schedule_optouts_subscriber_id_schedule_id_pk",
-          "columns": [
-            "subscriber_id",
-            "schedule_id"
-          ]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -39216,6 +39139,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "media_id": {
+          "name": "media_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "varchar(16)",
@@ -39343,7 +39272,7 @@
         },
         "whatsapp_inbound_message_type_check": {
           "name": "whatsapp_inbound_message_type_check",
-          "value": "\"whatsapp_inbound_message\".\"type\" IN ('text', 'interactive', 'other')"
+          "value": "\"whatsapp_inbound_message\".\"type\" IN ('text', 'interactive', 'audio', 'other')"
         },
         "whatsapp_inbound_message_attempts_check": {
           "name": "whatsapp_inbound_message_attempts_check",

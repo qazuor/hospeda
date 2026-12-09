@@ -6,12 +6,11 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { AmbiguousRefundAnswerError } from '../../../src/services/billing/refund/ambiguous-refund-answer.error.js';
 import { confirmRefund } from '../../../src/services/billing/refund/confirm-refund.service.js';
 import { resendUnansweredRefundCalls } from '../../../src/services/billing/refund/resend-refund-call.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { refundConfirmFixture, refundConfirmRows } from './support/refund-confirm-fixtures.js';
 
 afterAll(closeServiceTestPool);
 afterEach(unregisterCaptureHook);
-const skip = !isServiceTestDbAvailable();
 
 /** Errors the logger hands to the capture hook (the API turns them into Sentry events). */
 function capturing(): unknown[] {
@@ -105,125 +104,108 @@ function citedFor(captured: unknown[], refundId: string) {
 }
 
 describe('HOS-2517 a resend never binds a provider refund id that already settles something', () => {
-    it.skipIf(skip)(
-        'a direct answer naming another refund panel reference stays unanswered and alerts',
-        async () => {
-            // Arrange
-            const citedId = `panel-${crypto.randomUUID()}`;
-            const { seeded, wrapped } = await stuck((base) =>
-                lossyProvider(base, { landed: false, answerAfterLoss: { refundId: citedId } })
-            );
-            await panelSettledRefund({
-                paymentId: seeded.payment.id,
-                amount: 1000,
-                externalRef: citedId
-            });
-            const captured = capturing();
+    it('a direct answer naming another refund panel reference stays unanswered and alerts', async () => {
+        // Arrange
+        const citedId = `panel-${crypto.randomUUID()}`;
+        const { seeded, wrapped } = await stuck((base) =>
+            lossyProvider(base, { landed: false, answerAfterLoss: { refundId: citedId } })
+        );
+        await panelSettledRefund({
+            paymentId: seeded.payment.id,
+            amount: 1000,
+            externalRef: citedId
+        });
+        const captured = capturing();
 
-            // Act
-            const result = await resendUnansweredRefundCalls(
-                { refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: wrapped }
-            );
+        // Act
+        const result = await resendUnansweredRefundCalls(
+            { refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: wrapped }
+        );
 
-            // Assert
-            const rows = await rowsFor(seeded.refundId, result.outcomes[0]?.idempotencyKey);
-            expect(result.outcomes.map(({ outcome }) => outcome)).toEqual([
-                'AWAITING_PROVIDER_ANSWER'
-            ]);
-            expect(rows.key?.completedAt).toBeNull();
-            expect(rows.call?.providerRefundId).toBeNull();
-            expect(citedFor(captured, seeded.refundId)).toEqual([
-                expect.objectContaining({
-                    reason: 'PROVIDER_REFUND_ALREADY_CITED',
-                    candidateProviderRefundIds: [citedId]
-                })
-            ]);
-        }
-    );
+        // Assert
+        const rows = await rowsFor(seeded.refundId, result.outcomes[0]?.idempotencyKey);
+        expect(result.outcomes.map(({ outcome }) => outcome)).toEqual(['AWAITING_PROVIDER_ANSWER']);
+        expect(rows.key?.completedAt).toBeNull();
+        expect(rows.call?.providerRefundId).toBeNull();
+        expect(citedFor(captured, seeded.refundId)).toEqual([
+            expect.objectContaining({
+                reason: 'PROVIDER_REFUND_ALREADY_CITED',
+                candidateProviderRefundIds: [citedId]
+            })
+        ]);
+    });
 
-    it.skipIf(skip)(
-        'a direct answer naming the provider id of another call stays unanswered and alerts',
-        async () => {
-            // Arrange
-            const other = await refundConfirmFixture(10000, 2000);
-            const sent = await confirmRefund(
-                { actor: other.actor, refundId: other.refundId },
-                { clock: other.fixture.clock, provider: other.fixture.provider }
-            );
-            expect(sent.outcome).toBe('SENT');
-            const otherCallId = (await refundConfirmRows(other.refundId)).calls.find(
-                (call) => call.providerRefundId !== null
-            )?.providerRefundId;
-            expect(otherCallId).toEqual(expect.any(String));
-            const { seeded, wrapped } = await stuck((base) =>
-                lossyProvider(base, {
-                    landed: false,
-                    answerAfterLoss: { refundId: otherCallId ?? '' }
-                })
-            );
-            const captured = capturing();
+    it('a direct answer naming the provider id of another call stays unanswered and alerts', async () => {
+        // Arrange
+        const other = await refundConfirmFixture(10000, 2000);
+        const sent = await confirmRefund(
+            { actor: other.actor, refundId: other.refundId },
+            { clock: other.fixture.clock, provider: other.fixture.provider }
+        );
+        expect(sent.outcome).toBe('SENT');
+        const otherCallId = (await refundConfirmRows(other.refundId)).calls.find(
+            (call) => call.providerRefundId !== null
+        )?.providerRefundId;
+        expect(otherCallId).toEqual(expect.any(String));
+        const { seeded, wrapped } = await stuck((base) =>
+            lossyProvider(base, {
+                landed: false,
+                answerAfterLoss: { refundId: otherCallId ?? '' }
+            })
+        );
+        const captured = capturing();
 
-            // Act
-            const result = await resendUnansweredRefundCalls(
-                { refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: wrapped }
-            );
+        // Act
+        const result = await resendUnansweredRefundCalls(
+            { refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: wrapped }
+        );
 
-            // Assert
-            const rows = await rowsFor(seeded.refundId, result.outcomes[0]?.idempotencyKey);
-            expect(result.outcomes.map(({ outcome }) => outcome)).toEqual([
-                'AWAITING_PROVIDER_ANSWER'
-            ]);
-            expect(rows.key?.completedAt).toBeNull();
-            expect(citedFor(captured, seeded.refundId)).toEqual([
-                expect.objectContaining({ reason: 'PROVIDER_REFUND_ALREADY_CITED' })
-            ]);
-        }
-    );
+        // Assert
+        const rows = await rowsFor(seeded.refundId, result.outcomes[0]?.idempotencyKey);
+        expect(result.outcomes.map(({ outcome }) => outcome)).toEqual(['AWAITING_PROVIDER_ANSWER']);
+        expect(rows.key?.completedAt).toBeNull();
+        expect(citedFor(captured, seeded.refundId)).toEqual([
+            expect.objectContaining({ reason: 'PROVIDER_REFUND_ALREADY_CITED' })
+        ]);
+    });
 
-    it.skipIf(skip)(
-        'an empty answer never reassigns the call to a refund already cited as a panel reference',
-        async () => {
-            // Arrange: the lost first call landed and a panel settlement cites it, so the read before
-            // the resend finds nothing uncited; the replay answers 200 with an empty body (RF-6).
-            const { seeded, wrapped } = await stuck((base) =>
-                lossyProvider(base, { landed: true })
-            );
-            const read = await seeded.fixture.provider.readCharge({
-                chargeId: seeded.charge.chargeId
-            });
-            const landed = read.snapshot.refunds.map(({ refundId }) => refundId);
-            expect(landed).toHaveLength(1);
-            await panelSettledRefund({
-                paymentId: seeded.payment.id,
-                amount: 4000,
-                externalRef: landed[0] ?? ''
-            });
-            const captured = capturing();
+    it('an empty answer never reassigns the call to a refund already cited as a panel reference', async () => {
+        // Arrange: the lost first call landed and a panel settlement cites it, so the read before
+        // the resend finds nothing uncited; the replay answers 200 with an empty body (RF-6).
+        const { seeded, wrapped } = await stuck((base) => lossyProvider(base, { landed: true }));
+        const read = await seeded.fixture.provider.readCharge({
+            chargeId: seeded.charge.chargeId
+        });
+        const landed = read.snapshot.refunds.map(({ refundId }) => refundId);
+        expect(landed).toHaveLength(1);
+        await panelSettledRefund({
+            paymentId: seeded.payment.id,
+            amount: 4000,
+            externalRef: landed[0] ?? ''
+        });
+        const captured = capturing();
 
-            // Act
-            const result = await resendUnansweredRefundCalls(
-                { refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: wrapped }
-            );
+        // Act
+        const result = await resendUnansweredRefundCalls(
+            { refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: wrapped }
+        );
 
-            // Assert
-            const rows = await rowsFor(seeded.refundId, result.outcomes[0]?.idempotencyKey);
-            expect(result.outcomes.map(({ outcome }) => outcome)).toEqual([
-                'AWAITING_PROVIDER_ANSWER'
-            ]);
-            expect(rows.call?.providerRefundId).toBeNull();
-            expect(citedFor(captured, seeded.refundId)).toEqual([
-                expect.objectContaining({
-                    reason: 'NO_UNNAMED_PAYMENT_REFUND',
-                    candidateProviderRefundIds: []
-                })
-            ]);
-        }
-    );
+        // Assert
+        const rows = await rowsFor(seeded.refundId, result.outcomes[0]?.idempotencyKey);
+        expect(result.outcomes.map(({ outcome }) => outcome)).toEqual(['AWAITING_PROVIDER_ANSWER']);
+        expect(rows.call?.providerRefundId).toBeNull();
+        expect(citedFor(captured, seeded.refundId)).toEqual([
+            expect.objectContaining({
+                reason: 'NO_UNNAMED_PAYMENT_REFUND',
+                candidateProviderRefundIds: []
+            })
+        ]);
+    });
 
-    it.skipIf(skip)('an uncited answer is still bound and the call completes', async () => {
+    it('an uncited answer is still bound and the call completes', async () => {
         // Arrange: the first call never reached the provider, so the resend posts it.
         const { seeded, wrapped } = await stuck((base) => lossyProvider(base, { landed: false }));
 

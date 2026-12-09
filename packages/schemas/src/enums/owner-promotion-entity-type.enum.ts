@@ -1,3 +1,5 @@
+import { VerticalEnum } from './vertical.enum.js';
+
 /**
  * Owner promotion entity type enum (HOS-2270).
  *
@@ -21,3 +23,57 @@ export enum OwnerPromotionEntityTypeEnum {
     /** The promotion hangs from one venue. */
     VENUE = 'venue'
 }
+
+/**
+ * Where the owner manages the promotions of a vertical (HOS-2925).
+ *
+ * - `account_page`: one account-level page (`page`, a portal page key) covers every
+ *   listing of the vertical. A new vertical with an account page declares its own.
+ * - `editor_section`: the promotions section of the listing editor, identified
+ *   by `sectionId`.
+ *
+ * Plain data on purpose: this package knows nothing about portal URLs. The
+ * assistant turns it into a destination with `@repo/portal-routes`.
+ */
+export type OwnerPromotionManageTarget =
+    | {
+          readonly kind: 'account_page';
+          /** Key of the account page in the portal route catalog (`PORTAL_PAGE_LABELS`). */
+          readonly page: string;
+      }
+    | { readonly kind: 'editor_section'; readonly sectionId: string };
+
+/** What the assistant needs to know about one promotion-bearing vertical. */
+export interface OwnerPromotionScope {
+    /** The vertical whose listings the promotions hang from. */
+    readonly vertical: VerticalEnum;
+    /**
+     * `true` when the vertical admits a promotion with a null `entityId`, that is
+     * "all the owner's listings of this vertical". Only accommodation does.
+     */
+    readonly ownerWide: boolean;
+    /** Where the owner manages these promotions. */
+    readonly manage: OwnerPromotionManageTarget;
+}
+
+/**
+ * The single registry of the verticals that have owner promotions (HOS-2925).
+ *
+ * `satisfies Record<OwnerPromotionEntityTypeEnum, ...>` makes it exhaustive: a
+ * new enum value without its row stops the typecheck. Everything the
+ * `list_promotions` assistant tool varies per vertical comes from here, so a
+ * future vertical needs an enum value, model support and ONE row, and nothing
+ * in the tool.
+ */
+export const OWNER_PROMOTION_SCOPES = {
+    [OwnerPromotionEntityTypeEnum.ACCOMMODATION]: {
+        vertical: VerticalEnum.ACCOMMODATION,
+        ownerWide: true,
+        manage: { kind: 'account_page', page: 'promotions' }
+    },
+    [OwnerPromotionEntityTypeEnum.VENUE]: {
+        vertical: VerticalEnum.VENUE,
+        ownerWide: false,
+        manage: { kind: 'editor_section', sectionId: 'promotions' }
+    }
+} as const satisfies Record<OwnerPromotionEntityTypeEnum, OwnerPromotionScope>;

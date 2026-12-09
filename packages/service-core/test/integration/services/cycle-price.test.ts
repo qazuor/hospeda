@@ -11,12 +11,7 @@ import {
 } from '../../../src/services/billing/promo/provider-amount-floor.js';
 import { readAnchoredBillingOption } from '../../../src/services/billing/read-anchored-billing-option.js';
 import { activateSubscription } from '../../../src/services/billing/subscription/activate-subscription.service.js';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    getServiceTestPool,
-    isServiceTestDbAvailable
-} from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers.js';
 import {
     seedCyclePriceDeadlines,
     seedCyclePriceVersion,
@@ -65,7 +60,7 @@ async function confirm(
     });
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('cycle price action 19', () => {
+describe('cycle price action 19', () => {
     it('TEST:B2:6 E1 creates an option and records its previous null amount', async () => {
         const fixture = await seedCyclePriceVersion();
         const preview = await previewCyclePrice({

@@ -14,7 +14,12 @@
  * Models are built lazily: nothing here touches `@repo/db` at import time.
  */
 
-import { AccommodationReviewModel, ExperienceReviewModel, VenueReviewModel } from '@repo/db';
+import {
+    AccommodationReviewModel,
+    accommodationReviewUnansweredConditions,
+    ExperienceReviewModel,
+    VenueReviewModel
+} from '@repo/db';
 import { LifecycleStatusEnum, ModerationStatusEnum, VerticalEnum } from '@repo/schemas';
 import type { ListingToolVertical } from '../listing/listing-services';
 import { OWNER_REVIEWS_MAX_WINDOW } from './owner-review-window';
@@ -88,8 +93,17 @@ export interface OwnerReviewFilters {
     readonly maxRating?: number;
     /** Only reviews written at or after this instant. */
     readonly since?: Date;
+    /** Only reviews written strictly before this instant (exclusive; HOS-2371). */
+    readonly before?: Date;
     /** Only reviews in this moderation state. */
     readonly moderationState?: OwnerReviewModerationState;
+    /**
+     * Only reviews the owner can still answer (HOS-2926): accommodation reviews
+     * that are `APPROVED` and carry no LIVE reply, on a listing that is not
+     * purged. The same set the panel counts with `countUnansweredReceived`.
+     * Other verticals have no owner reply, so their scopes read nothing.
+     */
+    readonly unanswered?: boolean;
 }
 
 /** Result of {@link readOwnerListingReviews}. */
@@ -150,8 +164,65 @@ function ownerWhere({
         deletedAt: null,
         ...(filters.minRating === undefined ? {} : { averageRating_gte: filters.minRating }),
         ...(filters.maxRating === undefined ? {} : { averageRating_lte: filters.maxRating }),
-        ...(filters.since === undefined ? {} : { createdAt_gte: filters.since })
+        ...(filters.since === undefined ? {} : { createdAt_gte: filters.since }),
+        ...(filters.before === undefined ? {} : { createdAt_lt: filters.before })
     };
+}
+
+/**
+ * Reads the newest UNANSWERED accommodation reviews (HOS-2926): `APPROVED` with
+ * no live reply. Every row is `APPROVED`, so the other two counts are zero.
+ */
+async function readUnansweredAccommodation({
+    scope,
+    filters,
+    window
+}: {
+    readonly scope: OwnerReviewScope;
+    readonly filters: OwnerReviewFilters;
+    readonly window: number;
+}): Promise<VerticalRead> {
+    if (
+        filters.moderationState !== undefined &&
+        filters.moderationState !== ModerationStatusEnum.APPROVED
+    ) {
+        return { rows: [], total: 0, countsByState: { APPROVED: 0, PENDING: 0, REJECTED: 0 } };
+    }
+    const model = reviewModelFor(scope.vertical);
+    const page = await model.findAll(
+        { ...ownerWhere({ scope, filters }), moderationState: ModerationStatusEnum.APPROVED },
+        { page: 1, pageSize: window, sortBy: 'createdAt', sortOrder: 'desc', thenSortBy: 'id' },
+        [...accommodationReviewUnansweredConditions()]
+    );
+    return {
+        rows: toOwnerRows({ scope, items: page.items as readonly RawReviewRow[] }),
+        total: page.total,
+        countsByState: { APPROVED: page.total, PENDING: 0, REJECTED: 0 }
+    };
+}
+
+/** Projects the raw rows of one vertical to owner rows. */
+function toOwnerRows({
+    scope,
+    items
+}: {
+    readonly scope: OwnerReviewScope;
+    readonly items: readonly RawReviewRow[];
+}): OwnerReviewRow[] {
+    const column = LISTING_COLUMN[scope.vertical];
+    return items.map(
+        (row): OwnerReviewRow => ({
+            id: row.id,
+            vertical: scope.vertical,
+            listingId: String(row[column]),
+            reviewerId: row.userId ?? null,
+            title: row.title ?? null,
+            content: row.content ?? null,
+            averageRating: Number(row.averageRating),
+            moderationState: row.moderationState,
+            createdAt: new Date(row.createdAt)
+        })
+    );
 }
 
 /** Reads the newest rows, the total and the per-state counts of one vertical. */
@@ -178,22 +249,8 @@ async function readVertical({
         ),
         ...MODERATION_STATES.map((moderationState) => model.count({ ...where, moderationState }))
     ]);
-    const column = LISTING_COLUMN[scope.vertical];
-    const rows = (page.items as readonly RawReviewRow[]).map(
-        (row): OwnerReviewRow => ({
-            id: row.id,
-            vertical: scope.vertical,
-            listingId: String(row[column]),
-            reviewerId: row.userId ?? null,
-            title: row.title ?? null,
-            content: row.content ?? null,
-            averageRating: Number(row.averageRating),
-            moderationState: row.moderationState,
-            createdAt: new Date(row.createdAt)
-        })
-    );
     return {
-        rows,
+        rows: toOwnerRows({ scope, items: page.items as readonly RawReviewRow[] }),
         total: page.total,
         countsByState: {
             APPROVED: counts[0] ?? 0,
@@ -238,7 +295,12 @@ export async function readOwnerListingReviews({
     const reads = await Promise.all(
         scopes
             .filter((scope) => scope.listingIds.length > 0)
-            .map((scope) => readVertical({ scope, filters, window }))
+            .filter((scope) => !filters.unanswered || scope.vertical === VerticalEnum.ACCOMMODATION)
+            .map((scope) =>
+                filters.unanswered
+                    ? readUnansweredAccommodation({ scope, filters, window })
+                    : readVertical({ scope, filters, window })
+            )
     );
     const merged = reads
         .flatMap((read) => read.rows)

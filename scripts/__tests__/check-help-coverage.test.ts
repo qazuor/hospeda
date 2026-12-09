@@ -42,8 +42,20 @@ import {
  * Raised from 119 to 120 by HOS-2790, which added the `whoami` MCP tool. It
  * points at the planned `ai-assistant-tools` article, like the other owner
  * tools, so it leaves together with it.
+ *
+ * Lowered from 120 to 107 by HOS-2941, whose seven guides (edit-profile,
+ * password, listing-stats, free-trial, opening-hours, accommodation-basic-info,
+ * listing-basic-info) retire 13 entries. Five stay, each explained by one of
+ * those guides but not claimable in `entryFor`: the two owner dashboards
+ * (`tablero-locales`, `tablero-experiencias`) have no portal page key to link,
+ * so IL-1 blocks them; the three onboarding gates (`completar-perfil`,
+ * `cambiar-contrasena`, `agregar-contrasena`) render no «?» by design
+ * (`apps/web/test/pages/help-pages.test.ts`). These five already HAVE content;
+ * they are blocked only on `entryFor`. They keep `pending-content` because no
+ * more precise kind exists (`no-user-surface` and `out-of-scope` would be false:
+ * all five are owner screens), and the guard supports no other kind.
  */
-const MAX_PENDING_CONTENT = 120;
+const MAX_PENDING_CONTENT = 107;
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 

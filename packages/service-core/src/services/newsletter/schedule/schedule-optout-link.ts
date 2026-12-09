@@ -1,6 +1,17 @@
-import { trans } from '@repo/i18n';
 import { buildNewsletterScheduleOptOutPageUrl } from '@repo/utils';
 import { generateScheduleOptOutToken } from '../newsletter-token.helpers.js';
+
+/**
+ * Footer copy per locale. Kept here instead of reading `@repo/i18n` at runtime:
+ * service-core is loaded by plain Node (e2e fixtures, scripts), where importing the
+ * i18n locale JSON without an import attribute throws. Mirrors
+ * `newsletter.scheduleOptOut.footer` in the locale files.
+ */
+const SCHEDULE_OPTOUT_FOOTER = {
+    es: 'No recibir más «{name}»',
+    en: 'Stop receiving “{name}”',
+    pt: 'Parar de receber “{name}”'
+} as const;
 
 function scheduleOptOutLabel({
     locale,
@@ -10,10 +21,7 @@ function scheduleOptOutLabel({
     readonly publicName: string;
 }) {
     const lang = locale === 'en' || locale === 'pt' ? locale : 'es';
-    return (trans[lang]['newsletter.scheduleOptOut.footer'] ?? publicName).replace(
-        '{name}',
-        () => publicName
-    );
+    return SCHEDULE_OPTOUT_FOOTER[lang].replace('{name}', () => publicName);
 }
 
 /** Render the real footer label with an inert destination for test sends. */

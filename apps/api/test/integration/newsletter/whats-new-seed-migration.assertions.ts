@@ -9,7 +9,7 @@ import {
 } from '@repo/db';
 import { createSystemActor } from '@repo/service-core';
 import { expect } from 'vitest';
-import { up } from '../../../../../packages/seed/src/data-migrations/0210-hos-2940-whats-new-template';
+import { up } from '../../../../../packages/seed/src/data-migrations/0211-hos-2940-whats-new-template';
 import { buildMigrationContext } from '../../../../../packages/seed/src/data-migrations/context';
 /** Verify the upgrade path in a rollback-only transaction, before baseline fixtures are inserted. */
 export async function expectMigrationFirstSeed(): Promise<void> {

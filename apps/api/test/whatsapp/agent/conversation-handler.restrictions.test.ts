@@ -102,35 +102,4 @@ describe('handleLinkedMessage: restrictions are explained with the exact panel l
         expect(h.sent.at(-1)?.text).toContain(url());
         expect(h.sent.at(-1)?.text).toContain(`/venue/${VENUE_ID}/editar/datos/`);
     });
-
-    it.each([
-        ['venue', VENUE_ID, `/es/mi-cuenta/comercio/venue/${VENUE_ID}/editar/promociones/`],
-        ['accommodation', ACCOMMODATION_ID, '/es/mi-cuenta/promociones/']
-    ])('should say promotions are not available yet and link %s (AC-17)', async (vertical, listingId, path) => {
-        const { h, deps, outputs } = restrictionHarness([
-            {
-                toolCalls: [
-                    {
-                        name: 'explain_restriction',
-                        input: { restrictionId: 'read_promotions', vertical, listingId }
-                    }
-                ]
-            },
-            { text: `Todavía no se puede desde el chat. Mirá tus promociones: ${site()}${path}` }
-        ]);
-
-        await handleLinkedMessage({
-            link: LINK,
-            inbound: inbound({ body: '¿tengo promociones activas?' }),
-            deps
-        });
-
-        expect(outputs).toEqual([
-            expect.objectContaining({
-                decidedByHospeda: false,
-                action: expect.objectContaining({ url: `${site()}${path}` })
-            })
-        ]);
-        expect(h.sent.at(-1)?.text).toContain(`${site()}${path}`);
-    });
 });

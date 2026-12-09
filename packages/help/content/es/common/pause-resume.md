@@ -14,6 +14,8 @@ keywords:
   - "pausar"
   - "pausa"
   - "despublicar"
+  - "despublico mi"
+  - "despublicar mi"
   - "sacar del sitio"
   - "ocultar"
   - "reanudar"

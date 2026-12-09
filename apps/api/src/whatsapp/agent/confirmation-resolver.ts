@@ -41,6 +41,7 @@ import type { OutboundKind } from '../channel/outbound-sender';
 import { WHATSAPP_COPY } from '../copy';
 import { buildWhatsAppToolContext } from './channel-context';
 import { parseButtonId, resolvePendingAction } from './pending-action-store';
+import { successTextFor } from './success-copy';
 import { TWO_STEP_WRITE_TOOLS } from './write-preview';
 
 /** Reason the two-step tools answer with when the step-1 token is unusable. */
@@ -225,7 +226,7 @@ export async function resolveButtonReply(input: {
         return {
             outcome: 'sent',
             kind: 'reply',
-            text: WHATSAPP_COPY.actionSent,
+            text: successTextFor({ toolName: definition.name, data: outcome.data }),
             toolName: action.toolName
         };
     }

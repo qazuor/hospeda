@@ -6,7 +6,7 @@
  *
  * ## Why this ships INSIDE Phase A and not in a follow-up
  *
- * `entity-views-purge.job.ts` deletes at `ENTITY_VIEWS_RETENTION_DAYS = 95` and
+ * `entity-views-purge.job.ts` deletes at `ENTITY_VIEWS_RETENTION_DAYS = 120` and
  * what it deletes cannot be reconstructed. A rollup added later starts its
  * history on the day it deploys, not on the day counting began — the `batchId`
  * lesson from `partner_mention.dbschema.ts:76-78` ("it must exist from the first

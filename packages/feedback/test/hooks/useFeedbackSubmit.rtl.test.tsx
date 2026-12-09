@@ -458,8 +458,12 @@ describe('useFeedbackSubmit — AbortController cleanup on unmount', () => {
             });
         });
 
-        // Unmount while request is in-flight
+        // Capture the signal handed to fetch, then unmount while the request is in-flight
+        const signal = (vi.mocked(fetch).mock.calls[0]?.[1] as RequestInit | undefined)?.signal;
+        expect(signal).toBeDefined();
+        expect(signal?.aborted).toBe(false);
         unmount();
+        expect(signal?.aborted).toBe(true);
 
         // Simulate AbortError (DOMException with name='AbortError')
         // DOMException.name is read-only, so create one with the constructor
@@ -468,9 +472,8 @@ describe('useFeedbackSubmit — AbortController cleanup on unmount', () => {
 
         await submitPromise;
 
-        // The hook should NOT have updated state after unmount (no setState crash)
-        // This test verifies no errors are thrown and AbortError is handled silently
-        expect(true).toBe(true); // test passes if no uncaught error thrown
+        // The in-flight request stays aborted and the AbortError is handled silently
+        expect(signal?.aborted).toBe(true);
     });
 });
 

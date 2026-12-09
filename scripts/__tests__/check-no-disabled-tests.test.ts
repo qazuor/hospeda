@@ -80,6 +80,40 @@ describe('findDisabledTests', () => {
     });
 });
 
+describe('db-skip rule (integration directories)', () => {
+    const find = (file: string, source: string) =>
+        findDisabledTests({ file, source }).map((v) => v.kind);
+
+    it.each([
+        ['it.skipIf', "it.skipIf(!isDbAvailable())('a', () => {});"],
+        ['describe.skipIf', "describe.skipIf(!isServiceTestDbAvailable())('a', () => {});"],
+        ['spaced', "it.skipIf( ! isDbAvailable ( ) )('a', () => {});"]
+    ])('flags %s under an integration directory', (_name, source) => {
+        expect(find('packages/db/test/integration/a.test.ts', source)).toEqual(['db-skip']);
+    });
+
+    it('leaves skipIf(!isXAvailable()) alone outside integration directories', () => {
+        expect(
+            find('packages/db/test/unit/a.test.ts', "it.skipIf(!isDbAvailable())('a', () => {});")
+        ).toEqual([]);
+    });
+
+    it('does not flag other conditional skips in integration directories', () => {
+        expect(
+            find('packages/x/test/integration/a.test.ts', "it.skipIf(isCI)('a', () => {});")
+        ).toEqual([]);
+    });
+
+    it('flags a NEW skipIf(!isXAvailable()) in an integration tree (mutation)', () => {
+        const root = makeTree({
+            'packages/x/test/integration/a.test.ts': "it.skipIf(!isDbAvailable())('a', () => {});"
+        });
+        const result = scanRepo({ rootDir: root, allowlist: {} });
+        expect(result.violations).toHaveLength(1);
+        expect(result.violations[0]).toMatchObject({ kind: 'db-skip' });
+    });
+});
+
 describe('scanRepo scope', () => {
     it('flags a NEW describe.skip in a .tsx test (mutation)', () => {
         const root = makeTree({
@@ -171,17 +205,8 @@ describe('allowlist (frozen, shrink-only, by file and by count)', () => {
         expect(scanRepo({ rootDir: root, allowlist: entry(1) }).violations).toHaveLength(1);
     });
 
-    it('holds exactly the 4 known .tsx files with counts 1, 1, 2, 3 and HOS-2804 reasons', () => {
-        expect(Object.keys(ALLOWLIST)).toHaveLength(4);
-        expect(
-            Object.values(ALLOWLIST)
-                .map((e) => e.skips)
-                .sort()
-        ).toEqual([1, 1, 2, 3]);
-        for (const [path, { reason }] of Object.entries(ALLOWLIST)) {
-            expect(path).toMatch(/\.test\.tsx$/);
-            expect(reason).toContain('HOS-2804');
-        }
+    it('is empty: every entry was resolved by HOS-2804 (F3, T-3.2)', () => {
+        expect(Object.keys(ALLOWLIST)).toHaveLength(0);
     });
 });
 

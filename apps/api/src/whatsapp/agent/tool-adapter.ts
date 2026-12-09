@@ -64,6 +64,11 @@ export interface BuildAgentToolsInput {
     readonly pendingDeps?: PendingActionStoreDeps;
     /** Where the Enviar / Cancelar confirmation of a write goes (the linked owner's number). */
     readonly reply: Omit<ConfirmationRecipient, 'userId'>;
+    /**
+     * The turn's text is a voice-note transcript (HOS-2923): write previews say
+     * so, because a transcription error would otherwise reach a guest unseen.
+     */
+    readonly fromVoiceNote?: boolean;
     /** Outbound sender override (defaults to `sendWhatsAppMessage`). */
     readonly send?: Parameters<typeof sendConfirmation>[0]['send'];
     /** Preview ports override (defaults to `get_listing`). */
@@ -171,7 +176,8 @@ function buildWriteTool(
                 actor: input.actor,
                 input: stored,
                 context: input.context,
-                deps: input.previewDeps
+                deps: input.previewDeps,
+                fromVoiceNote: input.fromVoiceNote === true
             });
             if (!preview.ok) {
                 return { output: toErrorData(preview.failure) };

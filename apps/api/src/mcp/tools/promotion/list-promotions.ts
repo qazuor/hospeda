@@ -1,0 +1,499 @@
+/**
+ * @file list-promotions.ts
+ * @description Tool `list_promotions` (HOS-2925): the promotions of the
+ * connected owner's listings, read-only, for MCP and the WhatsApp agent (which
+ * reuses the registry).
+ *
+ * The tool has no per-vertical logic (spec §5.0, G-7). Every difference between
+ * verticals comes from `OWNER_PROMOTION_SCOPES`: which verticals have promotions,
+ * whether a null target means "all the owner's listings", and where the owner
+ * manages them. A new vertical with promotions is covered by adding one registry
+ * row. A static guard (`list-promotions.vertical-agnostic.guard.test.ts`) keeps
+ * this folder free of vertical names.
+ *
+ * "Active" means published and in force, NOT "every tourist sees it": a free
+ * tourist sees a selection of the open-audience promotions and the VIP-only ones
+ * are locked for them. The owner's own read is unfiltered (HOS-2589), and so is
+ * this one; the tool reports `audience` and leaves visibility to the description.
+ */
+
+import {
+    buildPortalUrl,
+    describePortalDestination,
+    type PortalDestination,
+    type PortalEditorTarget
+} from '@repo/portal-routes';
+import {
+    OwnerPromotionDiscountTypeEnum,
+    type OwnerPromotionScope,
+    PermissionEnum,
+    ServiceErrorCode,
+    TouristAudienceEnum
+} from '@repo/schemas';
+import { z } from 'zod';
+import { getClock } from '../../../utils/clock';
+import { env } from '../../../utils/env';
+import { readOwnListingRow } from '../listing/get-listing';
+import { readMyListings } from '../listing/list-my-listings';
+import { listingRefusalLink, readListingRef } from '../listing/listing-refusal-actions';
+import {
+    LISTING_TOOL_VERTICALS,
+    type ListingToolVertical,
+    ListingToolVerticalSchema
+} from '../listing/listing-services';
+import {
+    excerptText,
+    MCP_LIST_MAX_PAGE_SIZE,
+    MCP_RESULT_MAX_CHARS,
+    MCP_TEXT_EXCERPT_CHARS,
+    measureResultChars
+} from '../response-budget';
+import { defineTool, type ToolAction, type ToolHandlerResult } from '../tool-definition';
+import {
+    type PromotionEntry,
+    type PromotionTarget,
+    readOwnerPromotions,
+    readPromotionScopes
+} from './promotion-reader';
+import {
+    derivePromotionStatus,
+    PROMOTION_STATUSES,
+    type PromotionStatus
+} from './promotion-status';
+
+/** Promotions per page when the call does not say. */
+export const LIST_PROMOTIONS_DEFAULT_PAGE_SIZE = 10;
+
+/** Reason of the refusal for a vertical that has no promotions. */
+export const NO_PROMOTIONS_FOR_VERTICAL_REASON = 'NO_PROMOTIONS_FOR_VERTICAL';
+
+/** Description excerpt lengths tried in order until the page fits the response budget. */
+export const LIST_PROMOTIONS_TEXT_EXCERPT_STEPS: readonly number[] = [
+    MCP_TEXT_EXCERPT_CHARS,
+    Math.floor(MCP_TEXT_EXCERPT_CHARS / 2),
+    Math.floor(MCP_TEXT_EXCERPT_CHARS / 4),
+    Math.floor(MCP_TEXT_EXCERPT_CHARS / 10)
+];
+
+/** The `status` filter values: every state, plus `all`. */
+export const LIST_PROMOTIONS_STATUS_FILTERS = [...PROMOTION_STATUSES, 'all'] as const;
+
+/**
+ * Input schema of `list_promotions`. One flat object; the rule between fields
+ * lives in the `superRefine`.
+ */
+export const ListPromotionsInputSchema = z
+    .object({
+        vertical: ListingToolVerticalSchema.optional().describe(
+            'Only promotions of listings of this vertical. Omit for every vertical that has promotions. Required when listingId is given. A vertical without promotions is refused.'
+        ),
+        listingId: z
+            .uuid()
+            .optional()
+            .describe(
+                "Only promotions that apply to this listing, including the ones that apply to all the user's listings of its vertical (its id from list_my_listings; needs vertical). A listing that does not exist or is not the connected user's is reported as not found."
+            ),
+        status: z
+            .enum(LIST_PROMOTIONS_STATUS_FILTERS)
+            .default('active')
+            .describe(
+                'Only promotions in this state: active (default), scheduled (starts later), paused, draft, ended or all.'
+            ),
+        page: z.number().int().min(1).default(1).describe('Page number, starting at 1.'),
+        pageSize: z
+            .number()
+            .int()
+            .min(1)
+            .max(MCP_LIST_MAX_PAGE_SIZE)
+            .default(LIST_PROMOTIONS_DEFAULT_PAGE_SIZE)
+            .describe(`Promotions per page, up to ${MCP_LIST_MAX_PAGE_SIZE}.`)
+    })
+    .strict()
+    .superRefine((input, ctx) => {
+        if (input.listingId !== undefined && input.vertical === undefined) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['vertical'],
+                message: 'vertical is required when listingId is given'
+            });
+        }
+    });
+
+/** What a promotion gives. The type comes from the row; the money is in cents. */
+export type PromotionBenefit =
+    | { readonly type: 'percentage'; readonly value: number }
+    | { readonly type: 'fixed'; readonly value: number }
+    | { readonly type: 'free_night' }
+    | { readonly type: 'special_offer'; readonly text: string };
+
+/** What a promotion applies to, in the result. */
+export type PromotionAppliesTo =
+    | { readonly kind: 'listing'; readonly id: string; readonly name?: string }
+    | { readonly kind: 'all_listings'; readonly vertical: ListingToolVertical };
+
+/** One promotion in the result. */
+export interface PromotionSummary {
+    /** Promotion id. */
+    readonly id: string;
+    /** The vertical of the listings it applies to. */
+    readonly vertical: ListingToolVertical;
+    /** One listing, or all the owner's listings of that vertical. */
+    readonly appliesTo: PromotionAppliesTo;
+    /** The title the owner wrote. */
+    readonly title: string;
+    /** The description (an excerpt, see `textTruncated`), `null` when none. */
+    readonly description: string | null;
+    /** `true` when `description` or a special offer text was cut to fit the budget. */
+    readonly textTruncated: boolean;
+    /** What it gives. */
+    readonly benefit: PromotionBenefit;
+    /** Minimum nights, `null` when the row has none. */
+    readonly minNights: number | null;
+    /** Start (ISO 8601). */
+    readonly validFrom: string;
+    /** End (ISO 8601), `null` for no end. */
+    readonly validUntil: string | null;
+    /** Weekly window in which it is in force, `null` when it holds all period. */
+    readonly window: {
+        readonly weekdays: readonly number[];
+        readonly startTime: string;
+        readonly endTime: string;
+    } | null;
+    /** `all` = open audience, `vip` = only VIP tourists. */
+    readonly audience: 'all' | 'vip';
+    /** Derived state. */
+    readonly status: PromotionStatus;
+    /** `true` when it was paused because the plan stopped including "Solo VIP". */
+    readonly pausedByPlan: boolean;
+    /** Redemptions used and the cap (`null` for no cap); `null` when the row has no cap. */
+    readonly redemptions: { readonly used: number; readonly max: number | null } | null;
+}
+
+/** Result of `list_promotions`. */
+export interface ListPromotionsResult {
+    /** The requested page. */
+    readonly items: readonly PromotionSummary[];
+    /** Promotions that match the filters, all pages. */
+    readonly total: number;
+    /** The page returned. */
+    readonly page: number;
+    /** The page size used. */
+    readonly pageSize: number;
+    /** `true` when more promotions follow this page. */
+    readonly hasMore: boolean;
+    /** Promotions per state under the vertical and listing filters (the status filter does not narrow it). */
+    readonly countsByStatus: Readonly<Record<PromotionStatus, number>>;
+    /** Present and `true` when the result may be partial: tell the user. */
+    readonly incomplete?: true;
+    /** Where the owner manages their promotions. */
+    readonly action: ToolAction;
+}
+
+/** The portal destination to manage promotions, taken from the scope's `manage` data. */
+function manageDestination(args: {
+    readonly scope: OwnerPromotionScope;
+    readonly listingId: string | undefined;
+}): PortalDestination {
+    const { scope, listingId } = args;
+    const vertical = scope.vertical as ListingToolVertical;
+    const isListingVertical = (LISTING_TOOL_VERTICALS as readonly string[]).includes(vertical);
+    if (scope.manage.kind === 'editor_section' && isListingVertical) {
+        return listingId === undefined
+            ? { kind: 'ownerListings', vertical }
+            : {
+                  kind: 'listingEditor',
+                  vertical,
+                  id: listingId,
+                  section: scope.manage.sectionId as PortalEditorTarget
+              };
+    }
+    return accountPageDestination({ scope });
+}
+
+/**
+ * The account page a scope declares. The page key comes from the registry, so a
+ * future vertical with its own account page links there, not to promotions.
+ */
+function accountPageDestination(args: { readonly scope: OwnerPromotionScope }): PortalDestination {
+    const { manage } = args.scope;
+    const page = manage.kind === 'account_page' ? manage.page : 'promotions';
+    return { kind: 'page', page } as PortalDestination;
+}
+
+/** `{ name }` when the listing name is known, nothing otherwise. */
+function nameOf(name: string | undefined): { readonly name?: string } {
+    return name === undefined || name === '' ? {} : { name };
+}
+
+/** `true` only for a paused promotion the plan paused: the stamp means nothing on other states. */
+function isPausedByPlan(args: {
+    readonly status: PromotionStatus;
+    readonly vipPausedAt: Date | null | undefined;
+}): boolean {
+    return args.status === 'paused' && args.vipPausedAt != null;
+}
+
+/** Builds an action from a destination. */
+function toAction(args: {
+    readonly destination: PortalDestination;
+    readonly locale: Parameters<typeof buildPortalUrl>[0]['locale'];
+}): ToolAction {
+    return {
+        url: buildPortalUrl({
+            destination: args.destination,
+            locale: args.locale,
+            siteUrl: env.HOSPEDA_SITE_URL
+        }),
+        label: describePortalDestination({ destination: args.destination })
+    };
+}
+
+/** Maps the row's benefit. The type is the row's own; no vertical is consulted. */
+function toBenefit(args: { readonly entry: PromotionEntry; readonly textChars: number }): {
+    readonly benefit: PromotionBenefit;
+    readonly truncated: boolean;
+} {
+    const { row } = args.entry;
+    switch (row.discountType) {
+        case OwnerPromotionDiscountTypeEnum.PERCENTAGE:
+            return { benefit: { type: 'percentage', value: row.discountValue }, truncated: false };
+        case OwnerPromotionDiscountTypeEnum.FIXED:
+            return { benefit: { type: 'fixed', value: row.discountValue }, truncated: false };
+        case OwnerPromotionDiscountTypeEnum.FREE_NIGHT:
+            return { benefit: { type: 'free_night' }, truncated: false };
+        default: {
+            const text = excerptText({ text: row.description ?? '', maxChars: args.textChars });
+            return {
+                benefit: { type: 'special_offer', text: text.text },
+                truncated: text.truncated
+            };
+        }
+    }
+}
+
+/** Projects the page entries to summaries, excerpting text to `textChars`. */
+function toSummaries(args: {
+    readonly entries: readonly {
+        readonly entry: PromotionEntry;
+        readonly status: PromotionStatus;
+    }[];
+    readonly names: ReadonlyMap<string, string>;
+    readonly textChars: number;
+}): PromotionSummary[] {
+    return args.entries.map(({ entry, status }) => {
+        const { row, scope, target } = entry;
+        const vertical = scope.vertical as ListingToolVertical;
+        const { benefit, truncated: benefitCut } = toBenefit({ entry, textChars: args.textChars });
+        // A free-text offer already carries the description as its text.
+        const description =
+            benefit.type === 'special_offer' || !row.description
+                ? null
+                : excerptText({ text: row.description, maxChars: args.textChars });
+        const hasWindow = Array.isArray(row.windowWeekdays) && row.windowWeekdays.length > 0;
+        return {
+            id: row.id,
+            vertical,
+            appliesTo:
+                target.kind === 'listing'
+                    ? {
+                          kind: 'listing',
+                          id: target.id,
+                          // Omitted when the listing is not in the owner's list (archived, or past its cap).
+                          ...nameOf(args.names.get(`${vertical}:${target.id}`))
+                      }
+                    : { kind: 'all_listings', vertical },
+            title: row.title,
+            description: description === null ? null : description.text,
+            textTruncated: benefitCut || (description?.truncated ?? false),
+            benefit,
+            minNights: row.minNights ?? null,
+            validFrom: row.validFrom.toISOString(),
+            validUntil: row.validUntil ? row.validUntil.toISOString() : null,
+            window: hasWindow
+                ? {
+                      weekdays: row.windowWeekdays ?? [],
+                      startTime: row.windowStart ?? '',
+                      endTime: row.windowEnd ?? ''
+                  }
+                : null,
+            audience: row.touristAudience === TouristAudienceEnum.VIP ? 'vip' : 'all',
+            status,
+            pausedByPlan: isPausedByPlan({ status, vipPausedAt: row.vipPausedAt }),
+            redemptions:
+                row.maxRedemptions == null
+                    ? row.currentRedemptions > 0
+                        ? { used: row.currentRedemptions, max: null }
+                        : null
+                    : { used: row.currentRedemptions, max: row.maxRedemptions }
+        };
+    });
+}
+
+/** Builds the page with the longest excerpt that keeps the result inside the response budget. */
+function fitToBudget(args: {
+    readonly build: (input: { readonly textChars: number }) => ListPromotionsResult;
+}): ListPromotionsResult {
+    const steps = LIST_PROMOTIONS_TEXT_EXCERPT_STEPS;
+    for (const textChars of steps.slice(0, -1)) {
+        const result = args.build({ textChars });
+        if (measureResultChars({ value: result }) <= MCP_RESULT_MAX_CHARS) {
+            return result;
+        }
+    }
+    return args.build({ textChars: steps[steps.length - 1] ?? 0 });
+}
+
+/** `true` when a promotion applies to the listing: its own target, or the owner-wide one of its vertical. */
+function appliesToListing(args: {
+    readonly target: PromotionTarget;
+    readonly scopeVertical: string;
+    readonly vertical: string;
+    readonly listingId: string;
+}): boolean {
+    const { target, scopeVertical, vertical, listingId } = args;
+    return target.kind === 'listing' ? target.id === listingId : scopeVertical === vertical;
+}
+
+/**
+ * `list_promotions`: read-only, available to an unverified email exactly as the
+ * other owner reads are (`READ_OWN`), visible to whoever may view their own
+ * promotions.
+ */
+export const listPromotionsTool = defineTool({
+    name: 'list_promotions',
+    title: 'Mis promociones',
+    description: `Lists the promotions the connected Hospeda user created for their listings, paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). By default only the active ones; use "status" (active, scheduled, paused, draft, ended, all) to see the others, and "countsByStatus" to say how many there are in each state. "Active" means published and in force: it does NOT mean every tourist sees it. A free tourist sees only a selection of the "audience: all" promotions and the "audience: vip" ones (only for VIP tourists) are locked for them, so never promise visibility. Per promotion: id, vertical, "appliesTo" (one listing, with its name, or all the user's listings of that vertical), title, description, "benefit" (percentage 1 to 100; fixed in cents, format it yourself; free_night; or a special_offer text), minNights (null when none), validFrom, validUntil (null = no end), "window" (a promotion may be in force only in a weekly window: weekdays 0=Sunday to 6=Saturday with a start and end time; null = all period), audience, status, "pausedByPlan" (true when it was paused because the user's plan stopped including the "Solo VIP" option: say so and give the link) and redemptions. "description" may be an excerpt: when "textTruncated" is true it was cut. Filters: vertical (${describeScopeVerticals()}), listingId (needs vertical; includes the promotions that apply to all listings of its vertical). A vertical without promotions is refused. If "incomplete" is true the result may be partial: tell the user. This tool cannot create, edit, pause or delete a promotion: the "action" link opens the panel where the user does it. Take vertical and listingId from list_my_listings. Always answer in Spanish and give the link.`,
+    inputSchema: ListPromotionsInputSchema,
+    isWrite: false,
+    emailUnverifiedOperation: 'READ_OWN',
+    requiredPermissions: [PermissionEnum.OWNER_PROMOTION_VIEW_OWN],
+    refusalAction: ({ error, input }) => {
+        const ref = readListingRef({ input, idKey: 'listingId' });
+        return ref === undefined ? undefined : listingRefusalLink({ error, ref });
+    },
+    handler: async ({
+        actor,
+        input,
+        context
+    }): Promise<ToolHandlerResult<ListPromotionsResult>> => {
+        if (!actor.permissions.includes(PermissionEnum.OWNER_PROMOTION_VIEW_OWN)) {
+            return {
+                error: {
+                    code: ServiceErrorCode.FORBIDDEN,
+                    message: 'Permission denied: promotion view permission required'
+                }
+            };
+        }
+        const { vertical, listingId, status, page, pageSize } = input;
+        const scopes = readPromotionScopes();
+        const verticalScopes = Object.values(scopes).filter(
+            (scope) => vertical === undefined || scope.vertical === vertical
+        );
+        if (verticalScopes.length === 0) {
+            return {
+                error: {
+                    code: ServiceErrorCode.VALIDATION_ERROR,
+                    message: `No promotions for vertical ${vertical}`,
+                    reason: NO_PROMOTIONS_FOR_VERTICAL_REASON,
+                    details: {
+                        field: 'vertical',
+                        message: `La vertical «${vertical}» no tiene promociones.`
+                    },
+                    kind: 'denied'
+                }
+            };
+        }
+        if (listingId !== undefined && vertical !== undefined) {
+            const admitted = await readOwnListingRow({ actor, vertical, id: listingId });
+            if (admitted.error) {
+                return admitted.error;
+            }
+        }
+
+        const read = await readOwnerPromotions({ actor });
+        if (read.error) {
+            return { error: read.error };
+        }
+        const now = getClock().clock.now();
+        const inScope = read.data.entries
+            .filter(
+                ({ scope, target }) =>
+                    (vertical === undefined || scope.vertical === vertical) &&
+                    (listingId === undefined ||
+                        vertical === undefined ||
+                        appliesToListing({
+                            target,
+                            scopeVertical: scope.vertical,
+                            vertical,
+                            listingId
+                        }))
+            )
+            .map((entry) => ({
+                entry,
+                status: derivePromotionStatus({
+                    lifecycleState: entry.row.lifecycleState,
+                    validFrom: entry.row.validFrom,
+                    validUntil: entry.row.validUntil,
+                    now
+                })
+            }));
+
+        const countsByStatus = Object.fromEntries(
+            PROMOTION_STATUSES.map((s) => [s, inScope.filter((e) => e.status === s).length])
+        ) as Record<PromotionStatus, number>;
+        const matching = inScope.filter((e) => status === 'all' || e.status === status);
+        const pageItems = matching.slice((page - 1) * pageSize, page * pageSize);
+
+        let incomplete = read.data.truncated;
+        const names = new Map<string, string>();
+        if (pageItems.some(({ entry }) => entry.target.kind === 'listing')) {
+            const mine = await readMyListings({ actor });
+            if (mine.error) {
+                return { error: mine.error };
+            }
+            for (const listing of mine.data.listings) {
+                names.set(`${listing.vertical}:${listing.id}`, listing.name);
+            }
+            incomplete = incomplete || mine.data.hasMore;
+        }
+
+        const pausedByPlan = pageItems.some(({ entry, status: itemStatus }) =>
+            isPausedByPlan({ status: itemStatus, vipPausedAt: entry.row.vipPausedAt })
+        );
+        const first = pageItems[0]?.entry ?? matching[0]?.entry;
+        const firstListingId =
+            listingId ?? (first?.target.kind === 'listing' ? first.target.id : undefined);
+        const manageScope = first?.scope ?? verticalScopes[0];
+        const destination: PortalDestination = pausedByPlan
+            ? { kind: 'subscription' }
+            : manageScope === undefined || (first === undefined && vertical === undefined)
+              ? // Nothing to open: no listing and no vertical. The account page lists them all.
+                manageScope === undefined
+                  ? { kind: 'page', page: 'promotions' }
+                  : accountPageDestination({ scope: manageScope })
+              : manageDestination({ scope: manageScope, listingId: firstListingId });
+        const action = toAction({ destination, locale: context.locale });
+
+        return {
+            data: fitToBudget({
+                build: ({ textChars }) => ({
+                    items: toSummaries({ entries: pageItems, names, textChars }),
+                    total: matching.length,
+                    page,
+                    pageSize,
+                    hasMore: page * pageSize < matching.length,
+                    countsByStatus,
+                    ...(incomplete ? { incomplete: true as const } : {}),
+                    action
+                })
+            })
+        };
+    }
+});
+
+/** The verticals that have promotions, for the model-facing description. */
+function describeScopeVerticals(): string {
+    return [...new Set(Object.values(readPromotionScopes()).map((scope) => scope.vertical))].join(
+        ' or '
+    );
+}

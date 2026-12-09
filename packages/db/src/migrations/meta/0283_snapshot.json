@@ -1,6 +1,6 @@
 {
-  "id": "632a1083-b543-4d72-b11c-96198b78ec00",
-  "prevId": "5bfafec5-c3b2-4a5d-9a1f-7556a1e61e70",
+  "id": "cb2e46b1-6a23-4a87-8259-035340762689",
+  "prevId": "727e80f0-5557-46d8-b9e4-479be5537c32",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4530,6 +4530,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "audio_seconds": {
+          "name": "audio_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "latency_ms": {
           "name": "latency_ms",
@@ -16997,13 +17003,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "segment_key": {
-          "name": "segment_key",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
         "total_recipients": {
           "name": "total_recipients",
           "type": "integer",
@@ -17016,13 +17015,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
-        },
-        "soft_cap_ignored": {
-          "name": "soft_cap_ignored",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "sent_at": {
           "name": "sent_at",
@@ -17123,33 +17115,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "newsletter_campaigns_run_locale_segment_uniq": {
-          "name": "newsletter_campaigns_run_locale_segment_uniq",
-          "columns": [
-            {
-              "expression": "run_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "locale_filter",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "segment_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -17292,89 +17257,6 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.newsletter_schedule_optouts": {
-      "name": "newsletter_schedule_optouts",
-      "schema": "",
-      "columns": {
-        "subscriber_id": {
-          "name": "subscriber_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "schedule_id": {
-          "name": "schedule_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "newsletter_schedule_optouts_schedule_idx": {
-          "name": "newsletter_schedule_optouts_schedule_idx",
-          "columns": [
-            {
-              "expression": "schedule_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "newsletter_schedule_optouts_subscriber_id_newsletter_subscribers_id_fk": {
-          "name": "newsletter_schedule_optouts_subscriber_id_newsletter_subscribers_id_fk",
-          "tableFrom": "newsletter_schedule_optouts",
-          "tableTo": "newsletter_subscribers",
-          "columnsFrom": [
-            "subscriber_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "newsletter_schedule_optouts_schedule_id_newsletter_schedules_id_fk": {
-          "name": "newsletter_schedule_optouts_schedule_id_newsletter_schedules_id_fk",
-          "tableFrom": "newsletter_schedule_optouts",
-          "tableTo": "newsletter_schedules",
-          "columnsFrom": [
-            "schedule_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "newsletter_schedule_optouts_subscriber_id_schedule_id_pk": {
-          "name": "newsletter_schedule_optouts_subscriber_id_schedule_id_pk",
-          "columns": [
-            "subscriber_id",
-            "schedule_id"
-          ]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -17792,12 +17674,6 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
-        },
-        "segment_by": {
-          "name": "segment_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "enabled_locales": {
           "name": "enabled_locales",
@@ -39263,6 +39139,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "media_id": {
+          "name": "media_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transcription_reserved_at": {
+          "name": "transcription_reserved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "varchar(16)",
@@ -39390,7 +39278,7 @@
         },
         "whatsapp_inbound_message_type_check": {
           "name": "whatsapp_inbound_message_type_check",
-          "value": "\"whatsapp_inbound_message\".\"type\" IN ('text', 'interactive', 'other')"
+          "value": "\"whatsapp_inbound_message\".\"type\" IN ('text', 'interactive', 'audio', 'other')"
         },
         "whatsapp_inbound_message_attempts_check": {
           "name": "whatsapp_inbound_message_attempts_check",

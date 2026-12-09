@@ -1,4 +1,3 @@
-import { moderateText } from '@repo/content-moderation';
 import type { ReceivedReviewRow } from '@repo/db';
 import {
     AccommodationModel,
@@ -6,60 +5,29 @@ import {
     AccommodationReviewReplyModel
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import type { AccommodationReviewReply } from '@repo/schemas';
-import {
-    AccommodationReviewReplyContentSchema,
-    LifecycleStatusEnum,
-    ModerationStatusEnum,
-    OwnerReceivedReviewsQuerySchema,
-    ServiceErrorCode
-} from '@repo/schemas';
+import type { AccommodationReview, AccommodationReviewReply } from '@repo/schemas';
+import { LifecycleStatusEnum, ModerationStatusEnum, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service';
 import { getRevalidationService } from '../../revalidation/revalidation-init.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
-import { getThresholdForContext } from '../contentModeration/get-threshold-for-context';
-import { resolveInitialModerationState } from '../moderation/review-moderation.helpers';
 import { checkCanModerateAccommodationReview } from './accommodationReview.permissions';
+import {
+    isUniqueViolation,
+    moderateReplyInputSchema,
+    type PreparedReviewReply,
+    REVIEW_NOT_FOUND_MESSAGE,
+    receivedInputSchema,
+    resolveReplyModerationState,
+    reviewIdInputSchema,
+    toPreparedReview,
+    writeReplyInputSchema
+} from './accommodationReviewReply.shared';
+
+export type { PreparedReviewReply } from './accommodationReviewReply.shared';
 
 const logger = createLogger('accommodation-review-reply');
-
-/** The one message every refusal on the host path carries, so none can be told apart. */
-const REVIEW_NOT_FOUND_MESSAGE = 'Review not found';
-
-/** PostgreSQL SQLSTATE of a unique violation. */
-const UNIQUE_VIOLATION = '23505';
-
-const uuidSchema = z.string().uuid({ message: 'zodError.common.id.invalidUuid' });
-
-const writeReplyInputSchema = z.object({
-    accommodationId: uuidSchema,
-    reviewId: uuidSchema,
-    content: AccommodationReviewReplyContentSchema
-});
-const reviewIdInputSchema = z.object({ accommodationId: uuidSchema, reviewId: uuidSchema });
-const moderateReplyInputSchema = z.object({
-    id: uuidSchema,
-    decision: z.enum([ModerationStatusEnum.APPROVED, ModerationStatusEnum.REJECTED]),
-    reason: z.string().max(1000).optional()
-});
-const receivedInputSchema = OwnerReceivedReviewsQuerySchema;
-
-/** Whether a thrown value is a PostgreSQL unique violation, however deep its `cause`. */
-function isUniqueViolation(error: unknown): boolean {
-    let current: unknown = error;
-    for (let depth = 0; depth < 4 && current; depth++) {
-        if (
-            typeof current === 'object' &&
-            (current as { code?: unknown }).code === UNIQUE_VIOLATION
-        ) {
-            return true;
-        }
-        current = (current as { cause?: unknown }).cause;
-    }
-    return false;
-}
 
 /**
  * Service for a host's reply to a review of their accommodation (HOS-2199).
@@ -125,17 +93,8 @@ export class AccommodationReviewReplyService extends BaseService {
                     actor,
                     ctx
                 });
-                const existing = await this.model.findOne(
-                    { reviewId: validated.reviewId, deletedAt: null },
-                    ctx?.tx
-                );
-                if (existing) {
-                    throw new ServiceError(
-                        ServiceErrorCode.ALREADY_EXISTS,
-                        'This review already has a reply'
-                    );
-                }
-                const filtered = await this.resolveState(validated.content);
+                await this.assertNoLiveReply({ reviewId: validated.reviewId, ctx });
+                const filtered = await resolveReplyModerationState(validated.content);
                 // An admin decision must survive delete-and-repost: a review whose
                 // deleted reply an admin moderated gets its new reply held for a human.
                 const moderationState = (await this.model.hasAdminModeratedDeletedReply(
@@ -175,6 +134,45 @@ export class AccommodationReviewReplyService extends BaseService {
     }
 
     /**
+     * Side-effect-free dry run of {@link respond} (HOS-2926): what the assistant's
+     * `reply_review` preview needs before a confirmation token is issued. It runs
+     * the same answerability check as `respond` (same uniform NOT_FOUND for a
+     * missing, hidden or foreign review) and refuses with ALREADY_EXISTS when the
+     * review already has a live reply, so the owner is never asked to confirm a
+     * write that would fail. Nothing is written and the content filter is not run.
+     *
+     * @param input.accommodationId - The accommodation the review is on.
+     * @param input.reviewId - The review that would be answered.
+     * @param input.actor - The accommodation owner.
+     * @returns The accommodation name and the review data the preview frames.
+     */
+    public async prepareReply(
+        input: {
+            readonly accommodationId: string;
+            readonly reviewId: string;
+            readonly actor: Actor;
+        },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<PreparedReviewReply>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'prepareReply',
+            input,
+            schema: reviewIdInputSchema,
+            ctx,
+            execute: async (validated, actor) => {
+                const { review, accommodationName } = await this.requireAnswerableReview({
+                    accommodationId: validated.accommodationId,
+                    reviewId: validated.reviewId,
+                    actor,
+                    ctx
+                });
+                await this.assertNoLiveReply({ reviewId: validated.reviewId, ctx });
+                return { accommodationName, review: toPreparedReview(review) };
+            }
+        });
+    }
+
+    /**
      * Rewrites the actor's live reply. The new text passes the content filter
      * again and the reply is marked as edited.
      *
@@ -209,7 +207,7 @@ export class AccommodationReviewReplyService extends BaseService {
                     ctx
                 });
                 const live = await this.requireLiveReply({ reviewId: validated.reviewId, ctx });
-                const filtered = await this.resolveState(validated.content);
+                const filtered = await resolveReplyModerationState(validated.content);
                 const adminRejected = live.moderationState === ModerationStatusEnum.REJECTED;
                 // Mirrors respond(): a review whose deleted reply an admin moderated keeps
                 // every later reply held for a human, so an edit cannot relax that hold.
@@ -412,21 +410,6 @@ export class AccommodationReviewReplyService extends BaseService {
         });
     }
 
-    /** The state a reply written now is born in: APPROVED unless the filter flags it. */
-    private async resolveState(content: string): Promise<ModerationStatusEnum> {
-        const [moderationResult, thresholds] = await Promise.all([
-            moderateText({ text: content, context: 'review' }),
-            getThresholdForContext({ context: 'review' })
-        ]);
-        return resolveInitialModerationState({
-            entityType: 'accommodationReply',
-            verificationLevel: 'none',
-            moderationScore: moderationResult.score,
-            pendingThreshold: thresholds.pending,
-            degraded: moderationResult.degraded
-        });
-    }
-
     /**
      * Loads the review the actor may answer, or throws NOT_FOUND. A review is
      * answerable when it is publicly visible (APPROVED, ACTIVE, not deleted) and
@@ -437,7 +420,11 @@ export class AccommodationReviewReplyService extends BaseService {
         readonly reviewId: string;
         readonly actor: Actor;
         readonly ctx?: ServiceContext;
-    }): Promise<{ readonly accommodationId: string }> {
+    }): Promise<{
+        readonly accommodationId: string;
+        readonly accommodationName: string;
+        readonly review: AccommodationReview;
+    }> {
         const notFound = () =>
             new ServiceError(ServiceErrorCode.NOT_FOUND, REVIEW_NOT_FOUND_MESSAGE);
         const review = await this.reviewModel.findById(args.reviewId, args.ctx?.tx);
@@ -457,7 +444,28 @@ export class AccommodationReviewReplyService extends BaseService {
         if (!accommodation || accommodation.deletedAt || accommodation.ownerId !== args.actor.id) {
             throw notFound();
         }
-        return { accommodationId: review.accommodationId };
+        return {
+            accommodationId: review.accommodationId,
+            accommodationName: accommodation.name,
+            review
+        };
+    }
+
+    /** Throws ALREADY_EXISTS when the review already carries a live reply. */
+    private async assertNoLiveReply(args: {
+        readonly reviewId: string;
+        readonly ctx?: ServiceContext;
+    }): Promise<void> {
+        const existing = await this.model.findOne(
+            { reviewId: args.reviewId, deletedAt: null },
+            args.ctx?.tx
+        );
+        if (existing) {
+            throw new ServiceError(
+                ServiceErrorCode.ALREADY_EXISTS,
+                'This review already has a reply'
+            );
+        }
     }
 
     private async requireLiveReply(args: {
