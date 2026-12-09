@@ -27,7 +27,9 @@ const ACCOUNTS: Record<string, LinkReviewNoticeAccount> = {
 };
 
 const setup = (sendImpl?: () => Promise<unknown>) => {
-    const send = vi.fn(sendImpl ?? (async () => ({ ok: true })));
+    const send = vi.fn(
+        async (_payload: unknown): Promise<unknown> => (sendImpl ? sendImpl() : { ok: true })
+    );
     const deps = {
         findAccount: vi.fn(async ({ userId }: { userId: string }) => ACCOUNTS[userId] ?? null),
         send,

@@ -51,7 +51,9 @@ const setup = (
     const findLatestByPhone = vi.fn(async () =>
         input.latestInbound === false ? null : ({ id: 'in-last' } as never)
     );
-    const sendNotice = vi.fn(async () => ({ ok: input.sendOk ?? true }));
+    const sendNotice = vi.fn(async (_args: Parameters<ResolveLinkReviewDeps['sendNotice']>[0]) => ({
+        ok: input.sendOk ?? true
+    }));
     const notifyEmails = vi.fn(async () => ({ sent: 0 }));
     const audit = vi.fn();
     const runInTransaction = vi.fn(async (fn: (tx: never) => Promise<unknown>) => fn(TX)) as never;
