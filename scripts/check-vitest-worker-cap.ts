@@ -77,15 +77,9 @@ const ROOT_RETRY_CONFIGS = ['vitest.config.ts', 'vitest.shared.config.ts'] as co
  * Configs allowed to keep a `retry` for now, each with the task that removes it.
  * Never add an entry: a new `retry` hides flakes (HOS-2799 phase 2, "Flake rule").
  */
-const RETRY_ALLOWLIST: ReadonlyMap<string, string> = new Map([
-    // HOS-2803 T-2.8 removes this `retry: 1` after flake-hunt has inventoried and
-    // fixed what it hides. Delete this entry in that same change: the guard then
-    // rejects any `retry` in every config.
-    [
-        'packages/service-core/vitest.config.ts',
-        'HOS-2803 T-2.8 removes it after the flake-hunt inventory'
-    ]
-]);
+// Empty since HOS-2803 T-2.8 removed service-core's `retry: 1`, after a
+// retry=0 flake-hunt (10 attempts, 10,781 tests) found nothing it was hiding.
+const RETRY_ALLOWLIST: ReadonlyMap<string, string> = new Map();
 
 /** One predicate failure. */
 export interface WorkerCapViolation {
