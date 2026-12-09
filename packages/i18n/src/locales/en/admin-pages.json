@@ -2218,6 +2218,91 @@
         },
         "genericError": "The action could not be completed."
     },
+    "whatsappLinkReviews": {
+        "title": "WhatsApp links",
+        "description": "Requests from people who want to link a WhatsApp number that another account already holds. Revoking frees the number and notifies the previous account; rejecting leaves everything as it is.",
+        "filters": {
+            "status": "Status",
+            "PENDING": "Pending",
+            "REVOKED": "Revoked",
+            "REJECTED": "Rejected",
+            "SUPERSEDED": "Superseded"
+        },
+        "status": {
+            "PENDING": "Pending",
+            "REVOKED": "Revoked",
+            "REJECTED": "Rejected",
+            "SUPERSEDED": "Superseded"
+        },
+        "columns": {
+            "phone": "Number",
+            "status": "Status",
+            "requestedAt": "Requested on",
+            "actions": "Actions"
+        },
+        "viewDetail": "View detail",
+        "noticePending": "WhatsApp notice pending",
+        "empty": "There are no requests with this status.",
+        "loading": "Loading...",
+        "loadError": "The requests could not be loaded.",
+        "detailError": "The request detail could not be loaded.",
+        "previous": "Previous",
+        "next": "Next",
+        "revoked": "Link revoked.",
+        "rejected": "Request rejected.",
+        "genericError": "The action could not be completed.",
+        "conflict": {
+            "notPending": "This request was already resolved or superseded because the owner unlinked the number. The list was refreshed."
+        },
+        "revokeDialog": {
+            "title": "Revoke the link",
+            "description": "The account that holds the number today loses the WhatsApp assistant and gets an informative email, with no data about the requester. The reason is kept in the internal record.",
+            "reasonLabel": "Reason (between 10 and 500 characters)",
+            "cancel": "Cancel",
+            "confirm": "Revoke link"
+        },
+        "rejectDialog": {
+            "title": "Reject the request",
+            "description": "The current link stays. The requester is told it did not go through but does NOT see the reason: it is kept only in the internal record.",
+            "reasonLabel": "Rejection reason (between 10 and 500 characters)",
+            "cancel": "Cancel",
+            "confirm": "Reject"
+        },
+        "detail": {
+            "title": "Request detail",
+            "close": "Close",
+            "phone": "Number",
+            "status": "Status",
+            "requestedAt": "Requested on",
+            "notice": "Notice to the requester",
+            "holder": {
+                "title": "Account that holds the number today",
+                "linkedAt": "Linked on {date}",
+                "accountUnknown": "The account could not be identified.",
+                "none": "The number no longer has an active link."
+            },
+            "account": {
+                "email": "Email",
+                "displayName": "Name",
+                "noName": "No name",
+                "lifecycleState": "Account state",
+                "deleted": "Deleted",
+                "deletedBadge": "Deleted account"
+            },
+            "requester": {
+                "title": "Who asked for the link",
+                "unknown": "Unknown: the code expired."
+            },
+            "resolution": {
+                "title": "Resolution",
+                "resolvedAt": "Resolved on",
+                "reason": "Reason"
+            },
+            "revoke": "Revoke link",
+            "reject": "Reject",
+            "supersededNotice": "The owner already unlinked the number, so there is nothing left to do."
+        }
+    },
     "partnerTypes": {
         "title": "Partner types",
         "subtitle": "Catalog of the types a partner can be assigned.",
