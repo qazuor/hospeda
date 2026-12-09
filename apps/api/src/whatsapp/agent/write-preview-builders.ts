@@ -46,6 +46,7 @@ import {
     sanitizeDisplayText,
     summarizeList
 } from './display-text';
+import { describePriceRange, FIELD_LABELS, HIDDEN_FIELDS } from './write-preview-basic-fields';
 import { describeMapsLocation } from './write-preview-location';
 import { describeOpeningHours } from './write-preview-opening-hours';
 import type {
@@ -61,31 +62,6 @@ import {
 
 /** Members of a collection listed in a preview before "+N más". */
 const LIST_MEMBERS_SHOWN = 20;
-
-/** Spanish labels of the fields a listing edit may carry. */
-const FIELD_LABELS: Readonly<Record<string, string>> = {
-    name: 'Nombre',
-    summary: 'Resumen',
-    description: 'Descripción',
-    phone: 'Teléfono',
-    website: 'Sitio web',
-    openingHours: 'Horarios',
-    contactInfo: 'Contacto',
-    priceRange: 'Nivel de precio',
-    amenityIds: 'Comodidades',
-    featureIds: 'Características'
-};
-
-/** Spanish labels of the venue price tiers, as the panel shows them (`venue.card.priceRange`). */
-const PRICE_RANGE_LABELS: Readonly<Record<string, string>> = {
-    BUDGET: 'Económico',
-    MID: 'Moderado',
-    HIGH: 'Elevado',
-    PREMIUM: 'Premium'
-};
-
-/** Fields that identify the target, not a value to show as a change. */
-const HIDDEN_FIELDS: ReadonlySet<string> = new Set(['vertical', 'id', 'confirmationToken']);
 
 /**
  * Write tools the WhatsApp channel refuses to preview, because their target
@@ -441,7 +417,7 @@ async function describeBasicField(input: {
     if (label.length === 0) return null;
     const kind = key === 'amenityIds' ? 'amenity' : key === 'featureIds' ? 'feature' : null;
     if (kind !== null && Array.isArray(value)) {
-        const { vertical } = builder.args;
+        const vertical = builder.args.vertical;
         if (!isListingVertical(vertical)) return null;
         const catalog = await builder.deps.readCatalog({ actor: builder.actor, vertical, kind });
         if (catalog.error) return null;
@@ -456,10 +432,7 @@ async function describeBasicField(input: {
         ];
     }
     if (key === 'openingHours') return describeOpeningHours({ label, value });
-    if (key === 'priceRange') {
-        const tier = typeof value === 'string' && Object.hasOwn(PRICE_RANGE_LABELS, value);
-        return tier ? [{ label, inline: PRICE_RANGE_LABELS[value as string] ?? '' }] : null;
-    }
+    if (key === 'priceRange') return describePriceRange({ value });
     return collectPreviewValues({ label, value });
 }
 
