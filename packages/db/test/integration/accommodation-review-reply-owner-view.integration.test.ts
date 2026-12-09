@@ -6,9 +6,11 @@
  *   never a soft-deleted one.
  * - `accommodationReviewUnansweredConditions`, AND-ed with the APPROVED +
  *   ACTIVE + not-deleted filters, selects exactly the set the owner panel
- *   counts with `countReceivedByOwner({ unanswered: true })`.
+ *   counts with `countReceivedByOwner({ unanswered: true })`, including the
+ *   rule that hides the reviews of a PURGED listing.
  */
-import { LifecycleStatusEnum, ModerationStatusEnum } from '@repo/schemas';
+import { LifecycleStatusEnum, ModerationStatusEnum, PublicationStatusEnum } from '@repo/schemas';
+import { eq } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AccommodationModel } from '../../src/models/accommodation/accommodation.model.ts';
 import { AccommodationReviewModel } from '../../src/models/accommodation/accommodationReview.model.ts';
@@ -16,6 +18,7 @@ import {
     AccommodationReviewReplyModel,
     accommodationReviewUnansweredConditions
 } from '../../src/models/accommodation/accommodationReviewReply.model.ts';
+import { accommodations } from '../../src/schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationReviews } from '../../src/schemas/accommodation/accommodation_review.dbschema.ts';
 import { accommodationReviewReplies } from '../../src/schemas/accommodation/accommodation_review_reply.dbschema.ts';
 import { destinations } from '../../src/schemas/destination/destination.dbschema.ts';
@@ -40,23 +43,34 @@ async function seed(tx: DrizzleClient) {
     const destination = testData.destination();
     await tx.insert(users).values([owner, ...reviewers]);
     await tx.insert(destinations).values(destination);
-    const own = await new AccommodationModel().create(
-        {
-            ownerId: owner.id,
-            destinationId: destination.id,
-            summary: 'summary',
-            description: 'description',
-            name: `Owner view ${crypto.randomUUID()}`,
-            slug: `owner-view-${crypto.randomUUID()}`,
-            type: 'CABIN'
-        } as never,
-        tx
-    );
-    const addReview = async (userId: string, extra: Record<string, unknown> = {}) => {
+    const createListing = () =>
+        new AccommodationModel().create(
+            {
+                ownerId: owner.id,
+                destinationId: destination.id,
+                summary: 'summary',
+                description: 'description',
+                name: `Owner view ${crypto.randomUUID()}`,
+                slug: `owner-view-${crypto.randomUUID()}`,
+                type: 'CABIN'
+            } as never,
+            tx
+        );
+    const own = await createListing();
+    const purged = await createListing();
+    await tx
+        .update(accommodations)
+        .set({ publicationStatus: PublicationStatusEnum.PURGED } as never)
+        .where(eq(accommodations.id, purged.id));
+    const addReview = async (
+        userId: string,
+        extra: Record<string, unknown> = {},
+        accommodationId: string = own.id
+    ) => {
         const [row] = await tx
             .insert(accommodationReviews)
             .values({
-                accommodationId: own.id,
+                accommodationId,
                 userId,
                 rating: RATING,
                 lifecycleState: LifecycleStatusEnum.ACTIVE,
@@ -67,7 +81,7 @@ async function seed(tx: DrizzleClient) {
         if (!row) throw new Error('review insert failed');
         return row.id;
     };
-    return { owner, reviewers, own, addReview };
+    return { owner, reviewers, own, purged, addReview };
 }
 
 describe('AccommodationReviewReplyModel.findOwnerViewByReviewIds (HOS-2926)', () => {
@@ -141,6 +155,8 @@ describe('accommodationReviewUnansweredConditions (HOS-2926)', () => {
             await f.addReview(reviewers[3]?.id ?? '', {
                 moderationState: ModerationStatusEnum.PENDING
             });
+            // Public and unanswered, but its listing is PURGED: neither side may count it.
+            const onPurged = await f.addReview(reviewers[4]?.id ?? '', {}, f.purged.id);
             await tx.insert(accommodationReviewReplies).values([
                 { reviewId: answered, authorUserId: f.owner.id, content: 'Gracias' },
                 {
@@ -151,7 +167,7 @@ describe('accommodationReviewUnansweredConditions (HOS-2926)', () => {
                 }
             ]);
             const where = {
-                accommodationId: [f.own.id],
+                accommodationId: [f.own.id, f.purged.id],
                 lifecycleState: LifecycleStatusEnum.ACTIVE,
                 moderationState: ModerationStatusEnum.APPROVED,
                 deletedAt: null
@@ -173,7 +189,9 @@ describe('accommodationReviewUnansweredConditions (HOS-2926)', () => {
             expect(page.items.map((row) => row.id).sort()).toEqual(
                 [unanswered, replyDeleted].sort()
             );
+            expect(page.items.map((row) => row.id)).not.toContain(onPurged);
             expect(page.total).toBe(panelCount);
+            expect(panelCount).toBe(2);
         });
     });
 });
