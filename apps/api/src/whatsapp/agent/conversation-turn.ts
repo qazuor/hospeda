@@ -47,6 +47,7 @@ export interface ConversationHandlerDeps {
     /** The access gate (T-046). */
     readonly evaluateGate: (input: {
         readonly userId: string;
+        readonly phone: string;
         readonly now: Date;
     }) => Promise<WhatsAppGateResult>;
     /** Resolves an Enviar / Cancelar tap without the model (T-036). */

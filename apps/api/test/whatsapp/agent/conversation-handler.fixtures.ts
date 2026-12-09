@@ -108,6 +108,8 @@ export function makeHarness(options: HarnessOptions = {}) {
     const usage: RecordAiUsageInput[] = [];
     const attributions: Parameters<ConversationHandlerDeps['attributeInteraction']>[0][] = [];
     const sent: Array<{ kind: string; text: string; toE164: string; userId: string | null }> = [];
+    /** Every send input as received, with `inboundId` and `quotaKey` (HOS-2921). */
+    const sentFull: Array<Record<string, unknown>> = [];
     const requests: AiServiceRunAgentRequest[] = [];
     const appended: Array<Parameters<ConversationHandlerDeps['history']['appendTurn']>[0]> = [];
     const notes: Array<{ conversationId: string; text: string }> = [];
@@ -151,8 +153,16 @@ export function makeHarness(options: HarnessOptions = {}) {
     const getAiService = vi.fn(async () => ({ runAgent }));
 
     const send = vi.fn(
-        async (input: { kind: string; text: string; toE164: string; userId: string | null }) => {
+        async (input: {
+            kind: string;
+            text: string;
+            toE164: string;
+            userId: string | null;
+            inboundId?: string;
+            quotaKey?: string;
+        }) => {
             calls.push(`send:${input.kind}`);
+            sentFull.push({ ...input });
             sent.push({
                 kind: input.kind,
                 text: input.text,
@@ -241,6 +251,7 @@ export function makeHarness(options: HarnessOptions = {}) {
         calls,
         usage,
         sent,
+        sentFull,
         requests,
         appended,
         notes,
