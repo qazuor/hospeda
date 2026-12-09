@@ -23,7 +23,8 @@
  *
  * PROVED: the PNG that `renderQrPng` returns, with the mark painted on it,
  * decodes to the encoded URL, at every level the gate allows, at that level's
- * own largest disc, on TWO independent sets of URLs: the ten of the sweep corpus
+ * own largest disc (here at one representative size; the full size sweep runs in
+ * `qr-center-logo.sweep.ts` via `pnpm test:qr-sweep`), on TWO independent sets of URLs: the ten of the sweep corpus
  * that set the ceilings (50 renders per level; necessarily a weak check, since
  * the ratios were derived from them) and eight HOLD-OUT URLs the sweep never saw,
  * including maximum-length slugs on both hosts (40 renders per level). The
@@ -55,27 +56,27 @@ import {
     QrCodeErrorCorrectionLevelEnum,
     qrCodeCenterLogoFits
 } from '@repo/schemas';
-import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
-import {
-    HOLDOUT_URLS,
-    SWEEP_SIZES,
-    SWEEP_URLS
-} from '../../scripts/qr-center-logo-sweep-corpus.js';
+import { HOLDOUT_URLS, SWEEP_URLS } from '../../scripts/qr-center-logo-sweep-corpus.js';
 import { centerLogoCoverage, paintCenterLogoOnPng } from '../../src/utils/qr-center-logo.js';
 import { renderQrMatrix, renderQrPng } from '../../src/utils/qr-render.js';
+import {
+    decode,
+    expectDecodesWithMark,
+    LEVELS_THE_GATE_ALLOWS,
+    MARGIN
+} from './qr-center-logo.decode-support.js';
 
 const DATA = 'https://hospeda.com.ar/q/k7Qm2XbT';
-const MARGIN = 4;
 const SIZES = [256, 512, 1024] as const;
 
 /**
- * Each sweep case renders and decodes every URL at every sweep size. That runs
- * in a few seconds alone, but blew the 30 s default whenever the CI shard ran the
- * whole suite in parallel (a staging→main promotion touches every package).
+ * The unit suite checks ONE size per level. The full size sweep (`SWEEP_SIZES`)
+ * took ~100 s here and hit 120 s timeouts, so it moved to
+ * `qr-center-logo.sweep.ts`, run by `pnpm test:qr-sweep` (HOS-2803, T-2.2).
  */
-const SWEEP_CASE_TIMEOUT_MS = 120_000;
+const REPRESENTATIVE_SIZE = 512;
 
 const ALL_LEVELS = [
     QrCodeErrorCorrectionLevelEnum.L,
@@ -83,24 +84,6 @@ const ALL_LEVELS = [
     QrCodeErrorCorrectionLevelEnum.Q,
     QrCodeErrorCorrectionLevelEnum.H
 ] as const;
-
-/**
- * The gate's verdict, restated here so this file can be read on its own: since
- * the disc (HOS-2672) every level but L carries the mark. Pinned as a literal AND
- * checked against the real gate below, so neither can drift without the other.
- */
-const LEVELS_THE_GATE_ALLOWS = [
-    QrCodeErrorCorrectionLevelEnum.M,
-    QrCodeErrorCorrectionLevelEnum.Q,
-    QrCodeErrorCorrectionLevelEnum.H
-] as const;
-
-/** Feeds a PNG buffer to a real QR decoder. */
-function decode(buffer: Buffer): string | null {
-    const png = PNG.sync.read(buffer);
-    const result = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
-    return result?.data ?? null;
-}
 
 describe('a code carrying the mark still scans', () => {
     it('decodes without the mark, which is the control for everything below', async () => {
@@ -126,45 +109,27 @@ describe('a code carrying the mark still scans', () => {
     });
 
     /**
-     * EVERY allowed level, at ITS OWN largest disc, over a set of URLs and every
-     * sweep size. The corpus set proves the shipped ratios decode on the symbols
-     * that set them; the hold-out set (below) is the one that can actually fail
-     * for a reason the sweep did not anticipate.
+     * EVERY allowed level, at ITS OWN largest disc, over a set of URLs at ONE
+     * representative size. The corpus set proves the shipped ratios decode on the
+     * symbols that set them; the hold-out set (below) is the one that can actually
+     * fail for a reason the sweep did not anticipate. The remaining sizes live in
+     * the dedicated sweep job (`qr-center-logo.sweep.ts`).
      */
     describe.each([
         { label: 'the sweep corpus', urls: SWEEP_URLS },
         { label: 'HOLD-OUT urls the sweep never saw', urls: HOLDOUT_URLS }
     ])('over $label', ({ urls }) => {
-        it.each(LEVELS_THE_GATE_ALLOWS)(
-            'decodes with the mark at %s at its own largest disc',
-            async (errorCorrectionLevel) => {
-                let checked = 0;
-                for (const url of urls) {
-                    for (const size of SWEEP_SIZES) {
-                        const buffer = await renderQrPng({
-                            data: url,
-                            options: {
-                                errorCorrectionLevel,
-                                centerLogo: QrCodeCenterLogoEnum.HOSPEDA,
-                                margin: MARGIN,
-                                size
-                            }
-                        });
-
-                        expect(
-                            decode(buffer),
-                            `A ${errorCorrectionLevel} code for ${url} at ${size}px (disc ratio ` +
-                                `${QR_CODE_CENTER_LOGO_DIAMETER_RATIO[errorCorrectionLevel]}) stopped ` +
-                                'decoding with the mark on. The gate approves this configuration, so ' +
-                                'this is a code the panel will happily let somebody print.'
-                        ).toBe(url);
-                        checked += 1;
-                    }
-                }
-                expect(checked).toBe(urls.length * SWEEP_SIZES.length);
-            },
-            SWEEP_CASE_TIMEOUT_MS
-        );
+        it.each(
+            LEVELS_THE_GATE_ALLOWS
+        )('decodes with the mark at %s at its own largest disc', async (errorCorrectionLevel) => {
+            const checked = await expectDecodesWithMark({
+                errorCorrectionLevel,
+                urls,
+                sizes: [REPRESENTATIVE_SIZE],
+                expect
+            });
+            expect(checked).toBe(urls.length);
+        });
     });
 
     it('keeps the hold-out set disjoint from the sweep corpus, and rich in large symbols', () => {

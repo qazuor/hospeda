@@ -1,5 +1,5 @@
 {
-  "id": "9942a907-2fe7-4e9b-aa10-f0d34a799794",
+  "id": "18031ff4-358d-4474-8261-7d2d775bc5ed",
   "prevId": "f15e78c3-c320-4056-bc44-2807ac2d0c3a",
   "version": "7",
   "dialect": "postgresql",
@@ -28395,19 +28395,6 @@
           "notNull": true,
           "default": false
         },
-        "newsletter_signup_consent": {
-          "name": "newsletter_signup_consent",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "newsletter_profile_refused": {
-          "name": "newsletter_profile_refused",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "image": {
           "name": "image",
           "type": "text",
@@ -38669,7 +38656,7 @@
       "checkConstraints": {
         "whatsapp_outbound_message_kind_check": {
           "name": "whatsapp_outbound_message_kind_check",
-          "value": "\"whatsapp_outbound_message\".\"kind\" IN ('reply', 'confirmation', 'link_confirmed', 'unlinked_notice', 'not_in_plan', 'quota_warning_80', 'quota_cut_off', 'expired_action', 'non_text', 'apology')"
+          "value": "\"whatsapp_outbound_message\".\"kind\" IN ('reply', 'confirmation', 'link_confirmed', 'unlinked_notice', 'not_in_plan', 'quota_warning_80', 'quota_cut_off', 'quota_limit_reply', 'expired_action', 'non_text', 'apology')"
         },
         "whatsapp_outbound_message_status_check": {
           "name": "whatsapp_outbound_message_status_check",
@@ -39445,8 +39432,7 @@
       "values": [
         "web_footer",
         "account_preferences",
-        "migration",
-        "signup_default"
+        "migration"
       ]
     },
     "public.newsletter_subscriber_status_enum": {

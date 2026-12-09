@@ -526,6 +526,7 @@ describe('update_listing_basic (venue, experience)', () => {
                 'description',
                 'openingHours',
                 'contactInfo',
+                'priceRange',
                 'phone',
                 'website',
                 'amenityIds',

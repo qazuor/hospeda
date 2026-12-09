@@ -139,7 +139,7 @@ describe('listing refusal links', () => {
             ['accommodation', 'maxGuests', 'capacidad-precio'],
             ['venue', 'name', 'datos'],
             ['venue', 'summary', 'datos'],
-            ['venue', 'priceRange', 'precio'],
+            ['experience', 'priceRange', 'precio'],
             ['venue', 'location', 'ubicacion'],
             ['venue', 'phone', 'contacto'],
             ['venue', 'photos', 'fotos'],
