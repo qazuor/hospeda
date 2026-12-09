@@ -6,11 +6,13 @@
  */
 
 export {
+    ADMIN_AUTH_COOKIE_PREFIX,
     DEFAULT_AUTH_COOKIE_PREFIX,
     type GetAuthSessionCookieNamesInput,
     getAuthSessionCookieNames,
     type ResolveAuthCookiePrefixInput,
     resolveAuthCookiePrefix,
+    STAGING_ADMIN_AUTH_COOKIE_PREFIX,
     STAGING_AUTH_COOKIE_PREFIX
 } from './auth-session-cookie.js';
 export {

@@ -39,31 +39,31 @@
             "id": "T-002",
             "title": "Extend auth-session-cookie with optional surface and admin prefixes",
             "description": "Add ADMIN_AUTH_COOKIE_PREFIX=hospeda-admin, STAGING_ADMIN_AUTH_COOKIE_PREFIX=hospeda-staging-admin; resolveAuthCookiePrefix and getAuthSessionCookieNames gain optional surface (default web). Every current caller must return the same value. Files: packages/config/src/auth-session-cookie.ts. AC: AC-16. Tests: packages/config/src/__tests__/auth-session-cookie.test.ts (admin x 4 deployEnv; existing cases unchanged).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-001"],
             "blocks": ["T-006", "T-015", "T-047"],
             "subtasks": [
                 {
                     "title": "Implement: Extend auth-session-cookie with optional surface and admin prefixes",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/config/src/__tests__/auth-session-cookie.test.ts (admin x 4 deployEnv; existing cases unchanged)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "config"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T22:49:22Z",
+                "completed": "2026-12-09T22:49:58Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 86,
+        "pending": 85,
         "inProgress": 0,
-        "completed": 1,
+        "completed": 2,
         "blocked": 0,
         "averageComplexity": 2.1
     }

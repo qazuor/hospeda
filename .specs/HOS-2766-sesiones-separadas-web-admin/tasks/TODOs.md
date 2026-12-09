@@ -56,7 +56,7 @@
 
 #### PR1
 
-- [ ] **T-002** (complexity: 2, PR1) — Extend auth-session-cookie with optional surface and admin prefixes
+- [x] **T-002** (complexity: 2, PR1) — Extend auth-session-cookie with optional surface and admin prefixes
   - Files: packages/config/src/auth-session-cookie.ts
   - AC: AC-16
   - Tests: packages/config/src/\_\_tests\_\_/auth-session-cookie.test.ts (admin x 4 deployEnv; existing cases unchanged)
