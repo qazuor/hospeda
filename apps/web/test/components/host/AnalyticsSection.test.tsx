@@ -10,9 +10,9 @@
  * (market + favorites) widgets.
  */
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock recharts BEFORE any imports — it's heavy and causes OOM in CI
 vi.mock('recharts', () => ({
@@ -349,15 +349,22 @@ describe('HOS-2119 AnalyticsSection traffic block', () => {
     it('passes the toggled window to the island WITHOUT remounting it', async () => {
         render(<AnalyticsSection locale="es" />);
         const stub = await screen.findByTestId('traffic-stub');
+        // `findBy*` resolves on the commit; the island's mount effect is passive
+        // and flushes later. Flush it deterministically (HOS-2411).
+        await act(async () => undefined);
         expect(stub).toHaveAttribute('data-window', '30d');
         expect(mockIslandMounted).toHaveBeenCalledTimes(1);
 
+        // `fireEvent` is act-wrapped: the window state commits before it returns.
         fireEvent.click(screen.getByRole('button', { name: '7d' }));
+        expect(screen.getByTestId('traffic-stub')).toHaveAttribute('data-window', '7d');
 
-        await waitFor(() =>
-            expect(screen.getByTestId('traffic-stub')).toHaveAttribute('data-window', '7d')
-        );
+        // Let the window-change re-fetch settle and re-render the section, so the
+        // no-remount assertions cover the state update it triggers.
+        await act(async () => undefined);
+        expect(mockGetViews).toHaveBeenLastCalledWith({ window: '7d' });
         expect(screen.getByTestId('traffic-stub')).toBe(stub);
+        expect(stub).toHaveAttribute('data-window', '7d');
         expect(mockIslandMounted).toHaveBeenCalledTimes(1);
         expect(mockIslandUnmounted).not.toHaveBeenCalled();
     });
