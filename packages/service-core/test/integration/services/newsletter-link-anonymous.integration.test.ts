@@ -48,6 +48,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { retrySignupNewsletter } from '../../../src/services/newsletter/newsletter-signup-reconciliation';
 import { NewsletterSubscriberService } from '../../../src/services/newsletter/newsletter-subscriber.service';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
+import { fixturePreferences } from './newsletter-audience.fixtures';
 
 const HMAC_SECRET = 'newsletter-link-anon-integration-secret-0123456789';
 
@@ -118,11 +119,12 @@ async function seedAnonymousSubscriber(
 ): Promise<string> {
     const db = getServiceTestDb();
     const rows = await db.execute<{ id: string }>(sql`
-        INSERT INTO newsletter_subscribers (email, status, channel)
+        INSERT INTO newsletter_subscribers (email, status, channel, preferences)
         VALUES (
             ${email},
             ${status}::newsletter_subscriber_status_enum,
-            ${channel}::newsletter_channel_enum
+            ${channel}::newsletter_channel_enum,
+            ${JSON.stringify(fixturePreferences())}::jsonb
         )
         RETURNING id
     `);

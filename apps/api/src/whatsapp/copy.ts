@@ -7,8 +7,14 @@
 
 /** Fixed texts the bot sends without calling the model. */
 export const WHATSAPP_COPY = {
-    /** Reply to an image, audio, sticker or any other non-text message. */
+    /** Reply to an image, sticker or any other message that is neither text nor a voice note. */
     nonText: 'Por ahora solo puedo leer texto. Escribime tu consulta y te ayudo.',
+    /** Frame line of a reply preview whose text came from a voice note (HOS-2923 spec 8.7). */
+    voiceNoteTranscribedNotice: 'Lo transcribí de tu audio: revisalo antes de enviarlo.',
+    /** A voice note over the size or 2-minute cap (HOS-2923 P-1); not counted. */
+    audioTooLong: 'Tu audio es muy largo para mí. Mandame uno de hasta 2 minutos o escribime.',
+    /** A voice note that could not be transcribed or came out empty (HOS-2923); not counted. */
+    audioNotUnderstood: 'No te entendí bien el audio. ¿Me lo escribís o lo mandás de nuevo?',
     /** Reply when something failed on our side while handling a message. */
     internalFailure: 'Uy, tuve un problema de mi lado. Probá de nuevo en un ratito.',
     /** The injection guard blocked the message: nothing reached the model. */
@@ -40,6 +46,14 @@ export const WHATSAPP_COPY = {
     /** Closing question of a preview whose new values go in their own messages. */
     confirmExactValuesQuestion:
         '¿Lo confirmás? Si tocás Enviar, se guarda exactamente lo que está en los mensajes de arriba, sin cambios.',
+    /** Closing question of a review reply preview (HOS-2926): the reply is PUBLISHED, not sent. */
+    confirmReviewReplyQuestion:
+        '¿Lo confirmás? Si tocás Enviar, se publica exactamente el texto de arriba, sin cambios. Si el filtro automático lo retiene, queda en revisión.',
+    /** Enviar was tapped and the review reply is live on the listing page (HOS-2926). */
+    reviewReplyPublished: 'Listo, tu respuesta ya está publicada en la reseña.',
+    /** Enviar was tapped and the review reply was held by the content filter (HOS-2926). */
+    reviewReplyHeld:
+        'Guardé tu respuesta, pero quedó en revisión antes de mostrarse en la página. Mientras tanto, sólo la ves vos en el panel.',
     /** The write was refused before any preview: its target cannot be shown in WhatsApp. */
     previewRefused:
         'Esto no lo puedo confirmar desde WhatsApp porque no puedo mostrarte con claridad sobre qué se aplica. No se hizo nada: hacelo desde tu panel de Hospeda.',
@@ -111,7 +125,8 @@ export function buildExactValuesPreviewParts(input: {
  * first name; the owner's text follows verbatim in its own message.
  *
  * @param input - Sanitized `listingName` (`null` when the listing no longer exists), `guestFirstName`
- *   (`''` when unknown), `receivedAt` and the owner's literal `text`.
+ *   (`''` when unknown), `receivedAt` and the owner's literal `text`. `fromVoiceNote`
+ *   adds the transcription warning (HOS-2923 AC-8).
  * @returns The messages to send before the buttons, in order.
  */
 export function buildReplyInquiryPreview(input: {
@@ -119,6 +134,7 @@ export function buildReplyInquiryPreview(input: {
     readonly guestFirstName: string;
     readonly receivedAt: string;
     readonly text: string;
+    readonly fromVoiceNote?: boolean;
 }): readonly string[] {
     const where = input.listingName ? ` de "${input.listingName}"` : '';
     const guest = input.guestFirstName
@@ -128,6 +144,7 @@ export function buildReplyInquiryPreview(input: {
         frameLines: [
             `Respuesta a una consulta${where}.`,
             `Consulta del ${input.receivedAt}, ${guest}.`,
+            ...(input.fromVoiceNote ? [WHATSAPP_COPY.voiceNoteTranscribedNotice] : []),
             'El mensaje que sigue es el texto exacto que va a recibir:'
         ],
         exactText: input.text,

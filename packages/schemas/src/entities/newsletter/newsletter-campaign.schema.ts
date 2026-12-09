@@ -106,6 +106,11 @@ export const NewsletterCampaignSchema = z.object({
      */
     contentType: z.nativeEnum(NewsletterContentTypeEnum).nullable(),
 
+    /** Recurring template provenance; absent in legacy projections and null for manual campaigns. */
+    scheduleId: z.uuid().nullable().optional(),
+    /** Recurring run provenance; only set on campaigns generated from a run. */
+    runId: z.uuid().nullable().optional(),
+
     /**
      * Number of subscribers enqueued for delivery.
      * Set at dispatch time (status → SENDING). NULL while in DRAFT.

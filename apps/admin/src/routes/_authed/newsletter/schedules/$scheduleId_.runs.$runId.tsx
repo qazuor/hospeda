@@ -1,0 +1,125 @@
+import { PermissionEnum } from '@repo/schemas';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
+import { ResolutionReport } from '@/components/newsletter/dynamic-block/ResolutionReport';
+import { Badge } from '@/components/ui/badge';
+import { useScheduleRun } from '@/hooks/newsletter/use-newsletter-schedules';
+import { useTranslations } from '@/hooks/use-translations';
+import { RunReason, RunStatus, ScheduleWarnings } from './-components/ScheduleDiagnostics';
+import { scheduleLocales } from './-components/schedule-content';
+import { scheduleErrorMessage, scheduleKey, slotLabel } from './-components/schedule-ui';
+
+/** Read-only detail for a recorded run. */
+export const Route = createFileRoute('/_authed/newsletter/schedules/$scheduleId_/runs/$runId')({
+    component: RunRoute
+});
+
+function RunRoute() {
+    const params = Route.useParams();
+    return (
+        <RoutePermissionGuard permissions={[PermissionEnum.NEWSLETTER_SCHEDULE_VIEW]}>
+            <RunPage {...params} />
+        </RoutePermissionGuard>
+    );
+}
+
+function RunPage({ scheduleId, runId }: Readonly<{ scheduleId: string; runId: string }>) {
+    const { t, locale } = useTranslations();
+    const result = useScheduleRun({ scheduleId, runId });
+    const data = result.data;
+    return (
+        <main className="max-w-5xl space-y-4 p-6">
+            <Link
+                className="text-primary underline"
+                to="/newsletter/schedules/$scheduleId"
+                params={{ scheduleId }}
+            >
+                {t(`${scheduleKey}.backToSchedule`)}
+            </Link>
+            <h1 className="font-bold text-2xl">{t(`${scheduleKey}.runDetail`)}</h1>
+            {result.isPending && <p role="status">{t('admin-common.states.loading')}</p>}
+            {result.isError && (
+                <p role="alert">{scheduleErrorMessage({ error: result.error, t })}</p>
+            )}
+            {data && (
+                <>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span>{slotLabel({ instant: data.run.slotAt, locale })}</span>
+                        <span>
+                            {t(`${scheduleKey}.version`, { number: data.run.versionNumber })}
+                        </span>
+                        <RunStatus status={data.run.status} />
+                        {data.run.isLate && (
+                            <Badge variant="outline">{t(`${scheduleKey}.late`)}</Badge>
+                        )}
+                        {data.run.statusReason && (
+                            <span>
+                                <RunReason reason={data.run.statusReason} />
+                            </span>
+                        )}
+                    </div>
+                    <ScheduleWarnings warnings={data.run.warnings} />
+                    {data.run.report.error && (
+                        <p className="text-destructive text-sm">{t(`${scheduleKey}.runError`)}</p>
+                    )}
+                    {data.run.report.blocks && (
+                        <ResolutionReport
+                            report={{ ...data.run.report, blocks: data.run.report.blocks }}
+                        />
+                    )}
+                    <section className="space-y-2">
+                        <h2 className="font-semibold">{t(`${scheduleKey}.items`)}</h2>
+                        {Object.entries(data.itemsByBlock).length === 0 && (
+                            <p>{t(`${scheduleKey}.noItems`)}</p>
+                        )}
+                        {Object.entries(data.itemsByBlock).map(([blockKey, items]) => (
+                            <div
+                                key={blockKey}
+                                className="rounded-md border p-3 text-sm"
+                            >
+                                <h3 className="break-all font-medium">{blockKey}</h3>
+                                <ol className="list-decimal space-y-1 pl-5">
+                                    {items.map((item) => (
+                                        <li
+                                            key={item.id}
+                                            className="break-all"
+                                        >
+                                            {item.entityId}{' '}
+                                            {item.isRepeat && (
+                                                <Badge variant="secondary">
+                                                    {t(`${scheduleKey}.repeat`)}
+                                                </Badge>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ol>
+                            </div>
+                        ))}
+                    </section>
+                    <section className="space-y-2">
+                        <h2 className="font-semibold">{t(`${scheduleKey}.campaigns`)}</h2>
+                        {Object.values(data.campaignIdsByLocale).length === 0 && (
+                            <p>{t(`${scheduleKey}.noCampaigns`)}</p>
+                        )}
+                        <ul>
+                            {scheduleLocales.map((language) => {
+                                const campaignId = data.campaignIdsByLocale[language];
+                                return campaignId ? (
+                                    <li key={language}>
+                                        <Link
+                                            className="text-primary underline"
+                                            to="/newsletter/campaigns/$campaignId"
+                                            params={{ campaignId }}
+                                        >
+                                            {t(`${scheduleKey}.locale.${language}`)}
+                                        </Link>
+                                    </li>
+                                ) : null;
+                            })}
+                        </ul>
+                    </section>
+                </>
+            )}
+        </main>
+    );
+}

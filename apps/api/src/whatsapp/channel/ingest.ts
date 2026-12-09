@@ -91,22 +91,28 @@ function toReceivedAt(timestamp: string): Date {
 
 /** Maps a parsed message to the row fields that depend on its type. */
 function toRowFields(message: WhatsAppInboundMessage): {
-    readonly type: 'text' | 'interactive' | 'other';
+    readonly type: 'text' | 'interactive' | 'audio' | 'other';
     readonly body: string | null;
     readonly buttonPayload: string | null;
+    readonly mediaId: string | null;
 } {
     if (message.type === 'text') {
-        return { type: 'text', body: message.text.body, buttonPayload: null };
+        return { type: 'text', body: message.text.body, buttonPayload: null, mediaId: null };
+    }
+    if (message.type === 'audio') {
+        // HOS-2923: the body stays null until the transcript is written.
+        return { type: 'audio', body: null, buttonPayload: null, mediaId: message.audio.id };
     }
     if (message.type === 'interactive') {
         const reply = message.interactive.button_reply;
         return {
             type: 'interactive',
             body: reply?.title ?? null,
-            buttonPayload: reply?.id ?? null
+            buttonPayload: reply?.id ?? null,
+            mediaId: null
         };
     }
-    return { type: 'other', body: null, buttonPayload: null };
+    return { type: 'other', body: null, buttonPayload: null, mediaId: null };
 }
 
 /**

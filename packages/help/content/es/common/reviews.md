@@ -26,18 +26,20 @@ public: false
 related:
   - ai-assistants
   - inquiries
+  - listing-stats
 covers:
   - "tool:list_reviews"
+  - "tool:reply_review"
   - "entitlement:read_reviews"
   - "entitlement:respond_reviews"
 entryFor:
   - "page:mi-cuenta/resenas-recibidas"
-reviewedAt: "2026-12-04"
+reviewedAt: "2026-12-09"
 ---
 
 ## Qué podés hacer
 
-Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha o estado.
+Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha, estado o «sin responder», y responder las de tus alojamientos desde el chat.
 
 ## Cómo se hace
 
@@ -53,6 +55,10 @@ Cada reseña admite una sola respuesta. Se publica sin que nadie la revise antes
 
 Responder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.
 
+### Responder con un asistente de IA {#asistente}
+
+Pedile al asistente que responda una reseña: podés dictarle el texto o pedirle que lo redacte. Antes de publicar te muestra el texto exacto que va a quedar en la ficha, y se publica recién cuando lo confirmás (en WhatsApp, con el botón «Enviar»). Si le pedís cambios, te muestra una vista previa nueva y la anterior deja de valer: tocar «Enviar» en la vieja ya no publica nada. Pasa por el mismo filtro automático que una respuesta escrita en la pantalla. Para editar o eliminar una respuesta ya publicada, usá «Reseñas recibidas».
+
 ## Qué esperar
 
 - Una sola respuesta por reseña, visible en la ficha pública debajo de la reseña.
@@ -63,7 +69,8 @@ Responder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pant
 ## Qué NO esperar
 
 - Responder desde la ficha pública: se responde desde «Reseñas recibidas».
-- Responder con un asistente de IA: el asistente solo lee las reseñas.
+- Editar o eliminar una respuesta con un asistente de IA: eso se hace desde «Reseñas recibidas».
+- Responder con un asistente de IA reseñas de locales o experiencias: por ahora solo se responden las de alojamientos.
 - Responder una reseña que todavía no está aprobada.
 
 ## Problemas comunes

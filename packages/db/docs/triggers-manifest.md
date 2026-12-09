@@ -31,6 +31,7 @@ most of the time you do not need to invoke it manually.
 | 0005 | `0005_set_updated_at_trigger.sql` | Generic `set_updated_at` trigger on all tables with `updated_at` |
 | 0006 | `0006_delete_entity_bookmarks_trigger.sql` | Cascade-delete user_bookmarks on 5 entity tables |
 | 0014 | `0014_extend_delete_entity_bookmarks_trigger.sql` | Extend `delete_entity_bookmarks` to also fire on soft-delete (AFTER UPDATE) |
+| 064 | `064-hos2637-newsletter-schedules.constraints.sql` | Schedule recurrence and locale checks, campaign run provenance and single-locale audience check, and partial run/locale unique index |
 
 Files named `*_down.sql` (e.g. `0005_awesome_wild_child_down.sql`) are rollback scripts and are
 skipped by the orchestrator. They are applied only through ad-hoc rollback procedures.
@@ -152,6 +153,13 @@ All tables in `public` schema with an `updated_at` column — currently 43 table
 The old-billing CHECK constraints that used to be documented here
 (`billing_addon_purchases`, `billing_subscription_events`) went away with those
 tables (HOS-1416) and their extras file (HOS-1419).
+
+HOS-2637 extra `064` enforces recurrence field ranges and presence, positive
+edition limits, the catch-up window range, supported locales (with at least one
+enabled locale and no duplicates per version), and schedule and content-type
+provenance for campaigns linked to a run. It also owns
+`newsletter_campaigns_run_locale_uniq` on `(run_id, locale_filter)` where
+`run_id IS NOT NULL`. Update that index in this same extra if its key changes.
 
 ---
 

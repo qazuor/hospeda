@@ -198,7 +198,8 @@ async function seedAiSettingsWithFallback(actorId: string): Promise<void> {
             post_generate: featureConfig,
             faq_draft: featureConfig,
             whatsapp_assistant: featureConfig,
-            whatsapp_assistant_step: featureConfig
+            whatsapp_assistant_step: featureConfig,
+            whatsapp_transcription: featureConfig
         }
     };
 

@@ -29,6 +29,25 @@ export {
     useTestSendCampaign,
     useUpdateCampaign
 } from './use-newsletter-campaigns';
+
+export {
+    newsletterScheduleQueryKeys,
+    useChangeScheduleRecurrence,
+    useCreateSchedule,
+    useCreateScheduleVersion,
+    useDuplicateSchedule,
+    useNewsletterSchedule,
+    useNewsletterSchedules,
+    useRenameSchedule,
+    useScheduleCalendar,
+    useScheduleConfig,
+    useScheduleControl,
+    useScheduleRun,
+    useScheduleRuns,
+    useScheduleSimulationTestSend,
+    useScheduleVersions,
+    useSimulateSchedule
+} from './use-newsletter-schedules';
 export {
     type NewsletterSubscriberListFilters,
     newsletterSubscriberQueryKeys,

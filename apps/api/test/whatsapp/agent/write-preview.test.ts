@@ -142,6 +142,39 @@ describe('buildWritePreview', () => {
         expect(step2).not.toHaveBeenCalled();
     });
 
+    it('should add the transcription warning to a reply dictated by voice note (HOS-2923 AC-8)', async () => {
+        const { definition } = makeReplyInquiry();
+        const text = 'Hola Lucía, sí hay lugar el finde.';
+
+        const result = await buildWritePreview({
+            definition,
+            actor,
+            input: { inquiryId: INQUIRY, text },
+            context,
+            fromVoiceNote: true
+        });
+
+        expect(result.ok).toBe(true);
+        if (!result.ok) return;
+        expect(result.previewParts[0]).toContain(
+            'Lo transcribí de tu audio: revisalo antes de enviarlo.'
+        );
+        expect(result.previewParts[1]).toBe(text);
+    });
+
+    it('should not add the transcription warning to a typed reply', async () => {
+        const { definition } = makeReplyInquiry();
+
+        const result = await buildWritePreview({
+            definition,
+            actor,
+            input: { inquiryId: INQUIRY, text: 'Hola' },
+            context
+        });
+
+        expect(result.ok && result.previewText).not.toContain('Lo transcribí de tu audio');
+    });
+
     it('should not show the third-party guest name envelope in the preview', async () => {
         const { definition } = makeReplyInquiry();
 

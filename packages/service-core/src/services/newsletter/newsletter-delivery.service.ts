@@ -37,7 +37,12 @@ import {
     newsletterCampaigns,
     newsletterSubscribers
 } from '@repo/db';
-import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
+import type { NewsletterContentTypeEnum, NewsletterEnqueueBatchesInput } from '@repo/schemas';
+import {
+    NewsletterEnqueueBatchesInputSchema,
+    PermissionEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { buildNewsletterUnsubscribeApiUrl, buildNewsletterUnsubscribePageUrl } from '@repo/utils';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
@@ -316,12 +321,6 @@ export interface NewsletterDeliveryServiceOptions {
 // Input Zod schemas
 // ---------------------------------------------------------------------------
 
-const EnqueueBatchesInputSchema = z.object({
-    campaignId: z.string().uuid(),
-    deliveryIds: z.array(z.string().uuid()).min(1),
-    batchSize: z.number().int().min(1).max(1000).default(100)
-});
-
 const ProcessBatchInputSchema = z.object({
     campaignId: z.string().uuid(),
     deliveryIds: z.array(z.string().uuid()).min(1)
@@ -486,15 +485,13 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
      * // result.data?.jobsEnqueued === 2
      * ```
      */
-    public async enqueueBatches(input: {
-        campaignId: string;
-        deliveryIds: string[];
-        batchSize: number;
-    }): Promise<ServiceOutput<{ jobsEnqueued: number }>> {
+    public async enqueueBatches(
+        input: Readonly<NewsletterEnqueueBatchesInput>
+    ): Promise<ServiceOutput<{ jobsEnqueued: number }>> {
         return this.runWithLoggingAndValidation({
             methodName: 'enqueueBatches',
             input: { actor: SYSTEM_ACTOR, ...input },
-            schema: EnqueueBatchesInputSchema,
+            schema: NewsletterEnqueueBatchesInputSchema,
             execute: async (validated) => {
                 if (!this.queue) {
                     throw new ServiceError(
@@ -505,7 +502,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                     );
                 }
 
-                const { campaignId, deliveryIds, batchSize } = validated;
+                const { campaignId, deliveryIds, batchSize, stableJobIds } = validated;
 
                 // Split delivery IDs into chunks of batchSize
                 const chunks: string[][] = [];
@@ -516,7 +513,11 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 const jobs = chunks.map((chunk, idx) => ({
                     name: `campaign-${campaignId}-batch-${idx}`,
                     data: { campaignId, deliveryIds: chunk },
-                    opts: { attempts: 3, backoff: { type: 'exponential', delay: 30_000 } }
+                    opts: {
+                        ...(stableJobIds ? { jobId: `campaign-${campaignId}-batch-${idx}` } : {}),
+                        attempts: 3,
+                        backoff: { type: 'exponential', delay: 30_000 }
+                    }
                 }));
 
                 await this.queue.addBulk(jobs);
@@ -626,7 +627,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 }
 
                 // ----------------------------------------------------------------
-                // Step 3: Load subscribers; skip inactive ones.
+                // Step 3: Load subscribers; skip inactive recipients and content opt-outs.
                 // ----------------------------------------------------------------
                 const subscriberIds = pendingDeliveries.map((d) => d.subscriberId);
                 const subscriberRows = await db
@@ -643,12 +644,44 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                     subscriberRows.filter((s) => s.status === 'active').map((s) => [s.id, s])
                 );
 
-                const eligibleDeliveries = pendingDeliveries.filter((d) =>
-                    activeSubscriberMap.has(d.subscriberId)
-                );
+                const contentType = campaign.contentType as NewsletterContentTypeEnum | null;
+                const optedOutIds = contentType
+                    ? pendingDeliveries
+                          .filter(
+                              ({ subscriberId }) =>
+                                  activeSubscriberMap.get(subscriberId)?.preferences?.[
+                                      contentType
+                                  ] === false
+                          )
+                          .map(({ id }) => id)
+                    : [];
                 const inactiveDeliveries = pendingDeliveries.filter(
                     (d) => !activeSubscriberMap.has(d.subscriberId)
                 );
+                const optedOut = new Set(optedOutIds);
+                const eligibleDeliveries = pendingDeliveries.filter(
+                    (d) => activeSubscriberMap.has(d.subscriberId) && !optedOut.has(d.id)
+                );
+                if (optedOutIds.length > 0) {
+                    await db
+                        .update(newsletterCampaignDeliveries)
+                        .set({
+                            status: 'skipped',
+                            errorMessage: 'CONTENT_PREFERENCE_DISABLED',
+                            updatedAt: new Date()
+                        })
+                        .where(
+                            and(
+                                eq(newsletterCampaignDeliveries.status, 'pending'),
+                                inArray(newsletterCampaignDeliveries.id, optedOutIds)
+                            )
+                        );
+                }
+                const skippedBeforeRender =
+                    preSkippedCount +
+                    optedOutIds.length +
+                    inactiveDeliveries.length +
+                    (validated.deliveryIds.length - deliveryRows.length);
 
                 if (eligibleDeliveries.length === 0) {
                     // Bulk-skip all inactive-subscriber deliveries
@@ -659,10 +692,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                     );
                     return {
                         delivered: 0,
-                        skipped:
-                            preSkippedCount +
-                            inactiveDeliveries.length +
-                            (validated.deliveryIds.length - deliveryRows.length),
+                        skipped: skippedBeforeRender,
                         failed: 0
                     };
                 }
@@ -674,10 +704,13 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                     string,
                     Awaited<ReturnType<typeof renderCampaignContent>>
                 >();
+                const fixedLocale =
+                    campaign.localeFilter === 'all' ? undefined : campaign.localeFilter;
+                const localeFor = ({ subscriberId }: { readonly subscriberId: string }) =>
+                    fixedLocale ?? activeSubscriberMap.get(subscriberId)?.locale ?? 'es';
                 try {
                     for (const delivery of eligibleDeliveries) {
-                        const locale =
-                            activeSubscriberMap.get(delivery.subscriberId)?.locale ?? 'es';
+                        const locale = localeFor(delivery);
                         if (renderedByLocale.has(locale)) continue;
                         renderedByLocale.set(
                             locale,
@@ -721,11 +754,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                     return {
                         delivered: 0,
                         failed: eligibleDeliveries.length,
-                        skipped:
-                            preSkippedCount +
-                            inactiveDeliveries.length +
-                            validated.deliveryIds.length -
-                            deliveryRows.length
+                        skipped: skippedBeforeRender
                     };
                 }
                 const bodyHtml = renderedByLocale.values().next().value?.bodyHtml ?? '';
@@ -746,7 +775,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                         const subscriber = activeSubscriberMap.get(delivery.subscriberId);
                         const email = subscriber?.email ?? '';
                         const subscriberId = delivery.subscriberId;
-                        const locale = subscriber?.locale ?? 'es';
+                        const locale = localeFor(delivery);
 
                         const unsubscribeToken = this.hmacSecret
                             ? generateUnsubscribeToken({
@@ -886,11 +915,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                     );
                 }
 
-                const totalSkipped =
-                    preSkippedCount +
-                    allowlistSkippedIds.length +
-                    inactiveDeliveries.length +
-                    (validated.deliveryIds.length - deliveryRows.length);
+                const totalSkipped = skippedBeforeRender + allowlistSkippedIds.length;
 
                 return {
                     delivered: deliveredIds.length,

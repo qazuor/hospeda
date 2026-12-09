@@ -17,7 +17,8 @@
  *   and never carries a link. The entries marked "proposed" in the spec (S-3,
  *   S-4, S-9) are reviewed in the PR.
  * - **Entries expire.** When the capability they stand for ships, the entry is
- *   deleted (`reply_review`, `read_promotions`).
+ *   deleted (`reply_review` went away with the `reply_review` tool, HOS-2926;
+ *   `read_promotions` went with `list_promotions`, HOS-2925).
  */
 
 import type { EDITOR_SECTION_SLUGS } from '@repo/portal-routes';
@@ -29,13 +30,11 @@ export const RESTRICTION_IDS = [
     'change_photos',
     'payments_and_plan',
     'edit_calendar',
-    'reply_review',
     'edit_promotion',
     'change_location',
     'delete_listing',
     'edit_translations',
     'account_security',
-    'read_promotions',
     'edit_listing_price'
 ] as const;
 
@@ -181,12 +180,6 @@ export const RESTRICTION_CATALOG = {
             }
         }
     },
-    reply_review: {
-        id: 'reply_review',
-        kind: 'not_yet_available',
-        reason: 'Todavía no puedo responder reseñas desde el chat; por ahora las respondés desde el panel.',
-        destination: { scope: 'all', target: { kind: 'page', page: 'receivedReviews' } }
-    },
     edit_promotion: {
         id: 'edit_promotion',
         kind: 'off_chat_for_now',
@@ -229,18 +222,6 @@ export const RESTRICTION_CATALOG = {
         kind: 'always_off_chat',
         reason: 'Por la seguridad de tu cuenta, el email y la contraseña solo se cambian desde la web, con tu sesión iniciada.',
         destination: { scope: 'all', target: { kind: 'page', page: 'accountChangePassword' } }
-    },
-    read_promotions: {
-        id: 'read_promotions',
-        kind: 'not_yet_available',
-        reason: 'Todavía no puedo ver tus promociones desde el chat; las ves en el panel.',
-        destination: {
-            scope: 'perVertical',
-            byVertical: {
-                accommodation: { kind: 'page', page: 'promotions' },
-                venue: { kind: 'editorSection', section: 'promotions' }
-            }
-        }
     },
     edit_listing_price: {
         id: 'edit_listing_price',

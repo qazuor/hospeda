@@ -282,6 +282,73 @@ afterEach(() => {
 // ===========================================================================
 
 describe('frozen dynamic delivery (HOS-2636)', () => {
+    it('skips a pending offer after the subscriber opts out before pickup', async () => {
+        const subscriber = makeSubscriberRow(SUBSCRIBER_ID_1, { preferences: { offers: false } });
+        queryBuilderResponses = [
+            [makeCampaignRow({ runId: randomUUID(), contentType: 'offers', localeFilter: 'es' })],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [subscriber],
+            [{ id: DELIVERY_ID_1 }]
+        ];
+        const sendBatchFn = vi.fn(async () => makeBatchResult([subscriber.email]));
+        const svc = makeService({ sendBatchFn });
+
+        const result = await svc.processBatch({
+            campaignId: CAMPAIGN_ID,
+            deliveryIds: [DELIVERY_ID_1]
+        });
+
+        expect(result.data).toEqual({ delivered: 0, skipped: 1, failed: 0 });
+        expect(sendBatchFn).not.toHaveBeenCalled();
+        const update = vi.mocked(getDb().update).mock.results[0]?.value;
+        expect(update.set).toHaveBeenCalledWith(
+            expect.objectContaining({
+                status: 'skipped',
+                errorMessage: 'CONTENT_PREFERENCE_DISABLED'
+            })
+        );
+    });
+
+    it('uses the frozen campaign language when a reserved subscriber changes locale', async () => {
+        const subscriber = makeSubscriberRow(SUBSCRIBER_ID_1, { locale: 'pt' });
+        queryBuilderResponses = [
+            [
+                makeCampaignRow({
+                    runId: randomUUID(),
+                    localeFilter: 'es',
+                    resolvedBodyJson: frozenContent()
+                })
+            ],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [subscriber],
+            [{ id: DELIVERY_ID_1 }]
+        ];
+        const renderNewsletterEmailFn = vi.fn<RenderNewsletterEmailFn>(async ({ locale }) => ({
+            bodyHtml: `<p>${locale}</p>`,
+            segments: [],
+            unresolvedBlockKeys: []
+        }));
+        const renderCampaignEmailFn = vi.fn(({ bodyHtml }: { bodyHtml: string }) => bodyHtml);
+        const svc = makeService({
+            renderNewsletterEmailFn,
+            renderCampaignEmailFn,
+            sendBatchFn: async () => makeBatchResult([subscriber.email])
+        });
+
+        const result = await svc.processBatch({
+            campaignId: CAMPAIGN_ID,
+            deliveryIds: [DELIVERY_ID_1]
+        });
+
+        expect(result.data).toEqual({ delivered: 1, skipped: 0, failed: 0 });
+        expect(renderNewsletterEmailFn).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ locale: 'es' })
+        );
+        expect(renderCampaignEmailFn).toHaveBeenCalledWith(
+            expect.objectContaining({ bodyHtml: '<p>es</p>' })
+        );
+    });
+
     function queueBatch(campaign: ReturnType<typeof makeCampaignRow>, locale = 'en') {
         queryBuilderResponses.push(
             [campaign],

@@ -341,6 +341,27 @@ describe('createLinkingPort', () => {
             );
         });
 
+        it('should send the notice for a voice note from an unlinked number (HOS-2923 AC-2)', async () => {
+            // Arrange
+            const { port, sendReply, bind } = setup();
+
+            // Act
+            const result = await port.tryHandle({
+                inbound: row({
+                    type: 'audio',
+                    body: null,
+                    mediaId: 'media-1'
+                } as Partial<InboundRow>)
+            });
+
+            // Assert
+            expect(result).toEqual({ handled: true });
+            expect(bind).not.toHaveBeenCalled();
+            expect(sendReply).toHaveBeenCalledWith(
+                expect.objectContaining({ kind: 'unlinked_notice' })
+            );
+        });
+
         it('should not retry a failed notice', async () => {
             // Arrange
             const { port } = setup({ sendResult: { ok: false, code: 'window_closed' } });

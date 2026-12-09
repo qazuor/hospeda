@@ -65,6 +65,7 @@ import {
     NewsletterAccountConsentSchema,
     NewsletterChannelEnum,
     NewsletterContentTypeEnum,
+    NewsletterEligibleAudienceInputSchema,
     NewsletterSourceEnum,
     NewsletterSubscriberStatusEnum,
     ServiceErrorCode
@@ -79,6 +80,7 @@ import {
     type NewsletterAccountConsentResult,
     writeInitialNewsletterConsent
 } from './newsletter-account-consent.js';
+import { buildSoftCapCondition } from './newsletter-soft-cap.js';
 import { checkCanViewSubscribers, requireSelf } from './newsletter-subscriber.permissions.js';
 import {
     generateUnsubscribeToken,
@@ -235,23 +237,6 @@ const UpdatePreferencesInputSchema = z.object({
         .refine((value) => Object.keys(value).length > 0, {
             message: 'At least one preference key must be provided'
         })
-});
-
-const GetEligibleInputSchema = z.object({
-    localeFilter: z.enum(['all', 'es', 'en', 'pt']),
-    /**
-     * Rolling soft-cap window in days. OMIT it to skip the soft-cap exclusion entirely
-     * ("ignore soft cap"); there is no sentinel value for "no window" (HOS-2613).
-     */
-    softCapWindowDays: z.number().int().min(1).optional(),
-    /**
-     * Optional content-type filter. When provided, only subscribers whose
-     * `preferences[contentType]` is `true` are eligible — implemented as a
-     * COALESCE-defaulted JSONB lookup so missing keys (defensive case) are
-     * treated as opted-in. When omitted, no preference filter is applied
-     * (legacy callers and broadcasts that don't tag a content type).
-     */
-    contentType: z.nativeEnum(NewsletterContentTypeEnum).optional()
 });
 
 const LinkAnonymousSubscribersInputSchema = z.object({
@@ -1790,6 +1775,9 @@ export class NewsletterSubscriberService extends BaseService {
         input: {
             localeFilter: 'all' | 'es' | 'en' | 'pt';
             softCapWindowDays?: number;
+            excludeScheduleId?: string;
+            excludeRunId?: string;
+            deliveredReferenceAt?: Date;
             contentType?: NewsletterContentTypeEnum;
         },
         ctx?: ServiceContext
@@ -1801,10 +1789,10 @@ export class NewsletterSubscriberService extends BaseService {
         return this.runWithLoggingAndValidation({
             methodName: 'getEligibleForCampaign',
             input: { actor: systemActor, ...input },
-            schema: GetEligibleInputSchema,
+            schema: NewsletterEligibleAudienceInputSchema,
             ctx,
-            execute: async (validated) => {
-                const db = getDb();
+            execute: async (validated, _actor, { tx }) => {
+                const db = tx ?? getDb();
 
                 // Build locale condition
                 const localeCondition =
@@ -1819,7 +1807,15 @@ export class NewsletterSubscriberService extends BaseService {
                     ? sql`COALESCE((ns.preferences->>${validated.contentType})::boolean, TRUE) = TRUE`
                     : sql`TRUE`;
 
-                // Total candidates (active, non-deleted, locale matches, content matches)
+                const unreservedInRun = validated.excludeRunId
+                    ? sql`NOT EXISTS (
+                        SELECT 1 FROM newsletter_campaign_deliveries d
+                        JOIN newsletter_campaigns c ON c.id = d.campaign_id
+                        WHERE d.subscriber_id = ns.id AND c.run_id = ${validated.excludeRunId}::uuid
+                    )`
+                    : sql`TRUE`;
+
+                // Same-run reservations are ineligible, not soft-capped.
                 const totalResult = await db.execute(sql`
                     SELECT COUNT(*)::int AS total
                     FROM newsletter_subscribers ns
@@ -1827,6 +1823,7 @@ export class NewsletterSubscriberService extends BaseService {
                       AND ns.deleted_at IS NULL
                       AND ${localeCondition}
                       AND ${contentTypeCondition}
+                      AND ${unreservedInRun}
                 `);
                 const totalCandidates = Number(
                     (totalResult.rows[0] as { total: number }).total ?? 0
@@ -1838,15 +1835,12 @@ export class NewsletterSubscriberService extends BaseService {
 
                 // Eligible = candidates that have NOT received a delivery recently.
                 // NOT EXISTS subquery keeps this to a single SQL round-trip.
-                const softCapCondition =
-                    validated.softCapWindowDays === undefined
-                        ? sql`TRUE`
-                        : sql`NOT EXISTS (
-                          SELECT 1
-                          FROM newsletter_campaign_deliveries d
-                          WHERE d.subscriber_id = ns.id
-                            AND d.delivered_at >= NOW() - (${validated.softCapWindowDays} || ' days')::interval
-                      )`;
+                const softCapCondition = buildSoftCapCondition({
+                    windowDays: validated.softCapWindowDays,
+                    excludeScheduleId: validated.excludeScheduleId,
+                    deliveredReferenceAt: validated.deliveredReferenceAt,
+                    pendingLookbackHours: 24
+                });
                 const eligibleResult = await db.execute(sql`
                     SELECT ns.id
                     FROM newsletter_subscribers ns
@@ -1854,6 +1848,7 @@ export class NewsletterSubscriberService extends BaseService {
                       AND ns.deleted_at IS NULL
                       AND ${localeCondition}
                       AND ${contentTypeCondition}
+                      AND ${unreservedInRun}
                       AND ${softCapCondition}
                 `);
 
