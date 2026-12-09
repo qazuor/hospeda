@@ -1300,6 +1300,10 @@ are NOT behind the flag.
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | `GET` | `/api/v1/admin/whatsapp-assistant/cost-report` | `AI_SETTINGS_MANAGE` | Staff pilot cost report (spec 6.7, G-6). Query: `month` (`YYYY-MM`, Argentina calendar month, required), `metaMessagePriceMicroUsd` (optional integer, price of ONE delivered service message in micro-USD), `page` and `pageSize`. See below. |
+| `GET` | `/api/v1/admin/whatsapp-assistant/link-reviews` | `WHATSAPP_LINK_REVIEW_MANAGE` | HOS-2939 queue of «Pedir revisión» requests from the bot. Query: `status` (default `PENDING`), `page`, `pageSize` (max 100). A `PENDING` request whose number has no active link any more is shown `SUPERSEDED`. Each item says whether the WhatsApp notice to the requester is still owed. |
+| `GET` | `/api/v1/admin/whatsapp-assistant/link-reviews/{id}` | `WHATSAPP_LINK_REVIEW_MANAGE` | The request, the account holding the number and the requester account when known. `canResolve` is false unless it is resolvable. 404 `NOT_FOUND`. |
+| `POST` | `/api/v1/admin/whatsapp-assistant/link-reviews/{id}/revoke` | `WHATSAPP_LINK_REVIEW_MANAGE` | Body `{ reason }` (10–500 chars). Revokes the number's current active link and marks the request `REVOKED`, in one transaction. 400, 404, 409 `LINK_REVIEW_NOT_PENDING`. Rate limit 30/min. 200. |
+| `POST` | `/api/v1/admin/whatsapp-assistant/link-reviews/{id}/reject` | `WHATSAPP_LINK_REVIEW_MANAGE` | Body `{ reason }`. Marks the request `REJECTED`; the link stays. Same errors and limit. 200. |
 
 `AI_SETTINGS_MANAGE` is the permission that already covers the AI usage reports, so no
 permission was added. The route is a plain admin route (not `createAdminListRoute`)

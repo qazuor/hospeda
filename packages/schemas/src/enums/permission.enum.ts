@@ -905,6 +905,7 @@ export enum PermissionEnum {
     AI_SETTINGS_MANAGE = 'ai.settings.manage', // Allows managing AI provider credentials, settings, prompts, and usage reports (Plataforma → IA). SUPER_ADMIN-only (SPEC-173).
     AI_CONVERSATION_VIEW_ANY = 'aiConversation.viewAny', // Allows reading the listing AI chat conversations of any listing, anonymised and with personal data redacted (HOS-2075). SUPER_ADMIN-only.
     MCP_ACTIVITY_VIEW = 'mcpActivity.view', // Allows reading every user's assistant (MCP) tool calls in the admin log: user, tool, outcome, client and raw error code (HOS-2349, decision D-15). SUPER_ADMIN-only; ADMIN does not hold it.
+    WHATSAPP_LINK_REVIEW_MANAGE = 'whatsapp.linkReview.manage', // Allows reviewing the WhatsApp link review requests (a number linked to another account asks to be freed) and revoking the old link or rejecting the request, with a mandatory reason (HOS-2939 D-4). SUPER_ADMIN-only at first.
     FEATURE_FLAG_MANAGE = 'platform.featureFlag.manage', // Allows managing feature flags (create, edit, toggle kill-switch, view audit). SUPER_ADMIN-only (SPEC-276).
 
     // REDIRECTABLE QR CODES (HOS-981): the Plataforma → Códigos QR manager.

@@ -360,7 +360,6 @@ real provider lives in:
   hit Mercado Pago and their dated results.
 - `docs/billing/smoke-checklist.md`: the manual smoke on a live environment (real
   checkout in the sandbox, emails, cache, crons).
-- `scripts/cutover/README.md`: the rehearsal against the provider test account.
 
 ## Documentation
 

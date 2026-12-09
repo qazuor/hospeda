@@ -1,0 +1,1 @@
+ALTER TYPE "public"."permission_enum" ADD VALUE 'whatsapp.linkReview.manage' BEFORE 'platform.featureFlag.manage';

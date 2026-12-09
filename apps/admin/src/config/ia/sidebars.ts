@@ -1071,6 +1071,20 @@ const plataformaSidebar: SidebarInput = {
             permissions: ['AI_CONVERSATION_VIEW_ANY'],
             onMissing: 'hide'
         },
+        // HOS-2939: numbers already linked to another account that ask to be freed.
+        {
+            type: 'link',
+            id: 'ai-whatsapp-link-reviews',
+            label: {
+                es: 'Vínculos de WhatsApp',
+                en: 'WhatsApp links',
+                pt: 'Vínculos do WhatsApp'
+            },
+            icon: 'ChatIcon',
+            route: '/ai/whatsapp-link-reviews',
+            permissions: ['WHATSAPP_LINK_REVIEW_MANAGE'],
+            onMissing: 'hide'
+        },
         { type: 'separator', id: 'sep-audit' },
         // ── Auditoría — SUPER_ADMIN only (onMissing: 'hide') ─────────────
         {

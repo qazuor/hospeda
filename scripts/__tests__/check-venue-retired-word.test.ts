@@ -331,7 +331,7 @@ describe('G-FAC-R1 retired venue word', () => {
             readFileSync(join(ROOT, 'scripts/guards/venue-retired-word.json'), 'utf8')
         ) as { historyWordFiles: number };
         expect(historyWord.length).toBe(historyWordFiles);
-        expect(history).toContain('packages/db/test/integration/cut-migration-over-data.test.ts');
+        expect(history).toContain('packages/db/test/integration/b3-schema-over-data.test.ts');
         expect(history).toContain(
             'packages/seed/test/data-migrations/whats-new-seen-ids-rename.integration.test.ts'
         );
