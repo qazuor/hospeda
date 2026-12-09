@@ -239,7 +239,10 @@ export function createVoiceNoteTranscriber(
                 return { kind: 'unavailable' };
             }
             if (inbound.mediaId === null) return { kind: 'not_understood' };
-            const window = await dailyWindow({ dailyCap, userId, now: now() });
+            // One instant for the window AND the reservation: a download that
+            // crosses midnight must not count in one day and stamp the next.
+            const capInstant = now();
+            const window = await dailyWindow({ dailyCap, userId, now: capInstant });
             const overDailyCap = () => {
                 apiLogger.info({
                     message: 'WhatsApp voice note over the daily per-user cap',
@@ -304,7 +307,7 @@ export function createVoiceNoteTranscriber(
 
             // The slot is taken atomically right before the paid call and kept
             // whatever follows (provider error, failed usage write).
-            if (!(await dailyCap.reserve({ ...window, inboundId: inbound.id, now: now() }))) {
+            if (!(await dailyCap.reserve({ ...window, inboundId: inbound.id, now: capInstant }))) {
                 return overDailyCap();
             }
             const rateOverrides = await metering.loadRateOverrides();

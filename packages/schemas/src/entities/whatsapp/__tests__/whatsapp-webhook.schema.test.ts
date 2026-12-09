@@ -269,4 +269,34 @@ describe('WhatsAppWebhookPayloadSchema', () => {
         // Assert
         expect(result.success).toBe(false);
     });
+
+    it('degrades an audio whose media id exceeds the 255-char column to other', () => {
+        // Arrange
+        const payload = {
+            object: 'whatsapp_business_account',
+            entry: [
+                wrap({
+                    messages: [
+                        {
+                            from: '5491123456789',
+                            id: 'wamid.LONG',
+                            timestamp: '1733400003',
+                            type: 'audio',
+                            audio: { id: 'x'.repeat(256), mime_type: 'audio/ogg' }
+                        }
+                    ]
+                })
+            ]
+        };
+
+        // Act
+        const result = WhatsAppWebhookPayloadSchema.safeParse(payload);
+
+        // Assert
+        expect(result.success).toBe(true);
+        expect(result.data?.entry[0]?.changes[0]?.value.messages?.[0]).toMatchObject({
+            type: 'other',
+            originalType: 'audio'
+        });
+    });
 });

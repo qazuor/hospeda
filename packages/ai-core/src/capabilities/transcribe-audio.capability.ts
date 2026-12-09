@@ -140,6 +140,8 @@ export async function executeTranscribeAudio(
                 model: requestedModel,
                 promptTokens: 0,
                 completionTokens: 0,
+                // A failed call (e.g. a timeout) may still be billed: cost it on the measured audio.
+                ...(durationHintSeconds === undefined ? {} : { audioSeconds: durationHintSeconds }),
                 latencyMs: metering.now().getTime() - startedAt.getTime(),
                 status: 'error'
             }

@@ -157,7 +157,12 @@ describe('AiService.transcribeAudio', () => {
             'upstream 500'
         );
         expect(metering.recordUsage).toHaveBeenCalledWith(
-            expect.objectContaining({ status: 'error', feature: 'whatsapp_transcription' })
+            expect.objectContaining({
+                status: 'error',
+                feature: 'whatsapp_transcription',
+                // Costed on the measured duration: a failed call may still be billed.
+                audioSeconds: 12.2
+            })
         );
     });
 

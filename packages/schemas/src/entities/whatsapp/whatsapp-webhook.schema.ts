@@ -18,6 +18,9 @@ import { z } from 'zod';
 /** Message types the assistant handles; anything else becomes `other`. */
 const HANDLED_MESSAGE_TYPES = ['text', 'interactive', 'audio'] as const;
 
+/** Longest media id the inbound row stores (`media_id varchar(255)`). */
+const MEDIA_ID_MAX_LENGTH = 255;
+
 /** Fields shared by every inbound message. */
 const WhatsAppMessageBaseShape = {
     /** Sender `wa_id` (digits, no `+`). */
@@ -57,7 +60,7 @@ export const WhatsAppAudioMessageSchema = z.looseObject({
     type: z.literal('audio'),
     audio: z.looseObject({
         /** Meta media id, resolved to a short-lived URL through the Graph API. */
-        id: z.string().min(1),
+        id: z.string().min(1).max(MEDIA_ID_MAX_LENGTH),
         mime_type: z.string().nullish(),
         voice: z.boolean().nullish()
     })
@@ -71,12 +74,12 @@ export const WhatsAppOtherMessageSchema = z.looseObject({
     originalType: z.string()
 });
 
-/** Whether a raw audio message carries a usable media id. */
+/** Whether a raw audio message carries a usable media id (non-empty, at most 255 chars). */
 function hasAudioMediaId(raw: object): boolean {
     const audio = (raw as { readonly audio?: unknown }).audio;
     if (typeof audio !== 'object' || audio === null) return false;
     const id = (audio as { readonly id?: unknown }).id;
-    return typeof id === 'string' && id.length > 0;
+    return typeof id === 'string' && id.length > 0 && id.length <= MEDIA_ID_MAX_LENGTH;
 }
 
 /**

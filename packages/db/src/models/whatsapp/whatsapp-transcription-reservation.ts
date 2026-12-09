@@ -115,6 +115,8 @@ export async function reserveTranscription(input: ReserveTranscriptionInput): Pr
                     .where(
                         and(
                             eq(whatsappInboundMessages.id, input.id),
+                            eq(whatsappInboundMessages.userId, input.userId),
+                            eq(whatsappInboundMessages.type, 'audio'),
                             isNotNull(whatsappInboundMessages.transcriptionReservedAt)
                         )
                     )
