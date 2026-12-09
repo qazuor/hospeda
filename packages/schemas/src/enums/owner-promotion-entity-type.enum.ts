@@ -27,8 +27,8 @@ export enum OwnerPromotionEntityTypeEnum {
 /**
  * Where the owner manages the promotions of a vertical (HOS-2925).
  *
- * - `account_page`: one account-level promotions page covers every listing of
- *   the vertical.
+ * - `account_page`: one account-level page (`page`, a portal page key) covers every
+ *   listing of the vertical. A new vertical with an account page declares its own.
  * - `editor_section`: the promotions section of the listing editor, identified
  *   by `sectionId`.
  *
@@ -36,7 +36,11 @@ export enum OwnerPromotionEntityTypeEnum {
  * assistant turns it into a destination with `@repo/portal-routes`.
  */
 export type OwnerPromotionManageTarget =
-    | { readonly kind: 'account_page' }
+    | {
+          readonly kind: 'account_page';
+          /** Key of the account page in the portal route catalog (`PORTAL_PAGE_LABELS`). */
+          readonly page: string;
+      }
     | { readonly kind: 'editor_section'; readonly sectionId: string };
 
 /** What the assistant needs to know about one promotion-bearing vertical. */
@@ -65,7 +69,7 @@ export const OWNER_PROMOTION_SCOPES = {
     [OwnerPromotionEntityTypeEnum.ACCOMMODATION]: {
         vertical: VerticalEnum.ACCOMMODATION,
         ownerWide: true,
-        manage: { kind: 'account_page' }
+        manage: { kind: 'account_page', page: 'promotions' }
     },
     [OwnerPromotionEntityTypeEnum.VENUE]: {
         vertical: VerticalEnum.VENUE,

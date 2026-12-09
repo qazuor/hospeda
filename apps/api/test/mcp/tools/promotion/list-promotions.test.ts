@@ -403,6 +403,36 @@ describe('list_promotions', () => {
             expect(result.action.url).toBe(`${site()}/es/mi-cuenta/suscripcion/`);
         });
 
+        it.each([
+            ['archived', { lifecycleState: LifecycleStatusEnum.ARCHIVED }],
+            ['ended by date', { validUntil: new Date(NOW.getTime() - DAY) }]
+        ])('does not flag %s promotion with a stale VIP stamp as paused by plan', async (_label, overrides) => {
+            arrangePromotions([
+                promo({
+                    touristAudience: TouristAudienceEnum.VIP,
+                    vipPausedAt: new Date(NOW.getTime() - 2 * DAY),
+                    ...overrides
+                })
+            ]);
+
+            const result = await data({ status: 'ended' });
+
+            expect(result.items[0]?.status).toBe('ended');
+            expect(result.items[0]?.pausedByPlan).toBe(false);
+            expect(result.action.url).not.toContain('suscripcion');
+        });
+
+        it('omits the listing name when the listing is not in the owner list', async () => {
+            arrangePromotions([promo({ entityId: 'a7777777-7777-4777-8777-777777777777' })]);
+
+            const result = await data({});
+
+            expect(result.items[0]?.appliesTo).toEqual({
+                kind: 'listing',
+                id: 'a7777777-7777-4777-8777-777777777777'
+            });
+        });
+
         it('paginates with a correct total and hasMore (AC-9)', async () => {
             arrangePromotions(Array.from({ length: 25 }, (_, i) => promo({ title: `P${i}` })));
 

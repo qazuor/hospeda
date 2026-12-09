@@ -207,7 +207,30 @@ function manageDestination(args: {
                   section: scope.manage.sectionId as PortalEditorTarget
               };
     }
-    return { kind: 'page', page: 'promotions' };
+    return accountPageDestination({ scope });
+}
+
+/**
+ * The account page a scope declares. The page key comes from the registry, so a
+ * future vertical with its own account page links there, not to promotions.
+ */
+function accountPageDestination(args: { readonly scope: OwnerPromotionScope }): PortalDestination {
+    const { manage } = args.scope;
+    const page = manage.kind === 'account_page' ? manage.page : 'promotions';
+    return { kind: 'page', page } as PortalDestination;
+}
+
+/** `{ name }` when the listing name is known, nothing otherwise. */
+function nameOf(name: string | undefined): { readonly name?: string } {
+    return name === undefined || name === '' ? {} : { name };
+}
+
+/** `true` only for a paused promotion the plan paused: the stamp means nothing on other states. */
+function isPausedByPlan(args: {
+    readonly status: PromotionStatus;
+    readonly vipPausedAt: Date | null | undefined;
+}): boolean {
+    return args.status === 'paused' && args.vipPausedAt != null;
 }
 
 /** Builds an action from a destination. */
@@ -275,7 +298,8 @@ function toSummaries(args: {
                     ? {
                           kind: 'listing',
                           id: target.id,
-                          name: args.names.get(`${vertical}:${target.id}`) ?? ''
+                          // Omitted when the listing is not in the owner's list (archived, or past its cap).
+                          ...nameOf(args.names.get(`${vertical}:${target.id}`))
                       }
                     : { kind: 'all_listings', vertical },
             title: row.title,
@@ -294,7 +318,7 @@ function toSummaries(args: {
                 : null,
             audience: row.touristAudience === TouristAudienceEnum.VIP ? 'vip' : 'all',
             status,
-            pausedByPlan: row.vipPausedAt != null,
+            pausedByPlan: isPausedByPlan({ status, vipPausedAt: row.vipPausedAt }),
             redemptions:
                 row.maxRedemptions == null
                     ? row.currentRedemptions > 0
@@ -433,7 +457,9 @@ export const listPromotionsTool = defineTool({
             incomplete = incomplete || mine.data.hasMore;
         }
 
-        const pausedByPlan = pageItems.some(({ entry }) => entry.row.vipPausedAt != null);
+        const pausedByPlan = pageItems.some(({ entry, status: itemStatus }) =>
+            isPausedByPlan({ status: itemStatus, vipPausedAt: entry.row.vipPausedAt })
+        );
         const first = pageItems[0]?.entry ?? matching[0]?.entry;
         const firstListingId =
             listingId ?? (first?.target.kind === 'listing' ? first.target.id : undefined);
@@ -442,7 +468,9 @@ export const listPromotionsTool = defineTool({
             ? { kind: 'subscription' }
             : manageScope === undefined || (first === undefined && vertical === undefined)
               ? // Nothing to open: no listing and no vertical. The account page lists them all.
-                { kind: 'page', page: 'promotions' }
+                manageScope === undefined
+                  ? { kind: 'page', page: 'promotions' }
+                  : accountPageDestination({ scope: manageScope })
               : manageDestination({ scope: manageScope, listingId: firstListingId });
         const action = toAction({ destination, locale: context.locale });
 
