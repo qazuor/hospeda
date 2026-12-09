@@ -376,7 +376,7 @@ texts stay Spanish: only the page the link opens changes.
 
 ## Tool catalog
 
-Twenty-three tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
+Twenty-six tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
 
 | Tool | Kind | Annotations | Notes |
 |---|---|---|---|
@@ -389,6 +389,7 @@ Twenty-three tools. `readOnlyHint` is derived from `isWrite`, so the two cannot 
 | `get_listing_amenities` | read | read-only | The catalog of one listing grouped by category (amenity `type`, feature `category`) with `selected` marked, scoped to the listing's vertical. Truncates to the response budget and lists `omittedGroups`. |
 | `get_listing_stats` | read | read-only | Periods `7d`, `30d`, `90d`. Needs the plan's `view_basic_stats` entitlement. Reviews are untrusted text. With `BILLING_VIEW_OWN`, `plan`: the `get_my_plan` item of the listing's vertical (`null` without one); `omitted: { plan: 'unavailable' }` when it cannot be read. |
 | `list_reviews` | read | read-only | Reviews received on the user's listings, newest first, every moderation state with its `moderationState`. Filters: `vertical`, `listingId`, `minRating`, `maxRating`, `since`, `moderationState`, paging. Titles, texts and author names are untrusted text. |
+| `list_promotions` | read | read-only | Promotions the user created for their listings (HOS-2925), active ones by default (`status`: active, scheduled, paused, draft, ended, all) with `countsByStatus`. Filters: `vertical`, `listingId` (includes the promotions that apply to all the user's listings of that vertical), paging. Needs `OWNER_PROMOTION_VIEW_OWN`. "Active" means published and in force, not visible to every tourist: each row carries its `audience`. Every per-vertical difference comes from `OWNER_PROMOTION_SCOPES` (`@repo/schemas`), so a new vertical with promotions needs one registry row and no change in the tool. Returns the panel link. |
 | `get_help` | read | read-only | "How do I do X in Hospeda" for owners and providers, from the curated Spanish help catalog (`@repo/help`). `question` (up to 300 characters) or `topicId`, optional `audience`. At most 3 topics with `steps` and portal `links`; no match returns no topics plus the FAQ and contact links. |
 | `explain_restriction` | read | read-only | Why the assistant cannot do something from the chat (HOS-2922). `restrictionId` is one of the catalog ids (`apps/api/src/mcp/tools/restrictions/restriction-catalog.ts`); optional `vertical` and `listingId` (used only when the listing is the caller's). Answers `decidedByHospeda` (false for a capability that is just missing), the approved Spanish `reason` and `action` (the exact panel section, built from `@repo/portal-routes`). |
 | `get_plan_prices` | read | read-only | List prices of the sellable plans of one listing vertical (HOS-2909), read with the public pricing page's reader: per plan, prices per billing cycle in centavos and pesos, plus the vertical's plans page link. A promotional code is applied at checkout. |

@@ -17,7 +17,7 @@
  *   and never carries a link. The entries marked "proposed" in the spec (S-3,
  *   S-4, S-9) are reviewed in the PR.
  * - **Entries expire.** When the capability they stand for ships, the entry is
- *   deleted (`reply_review`, `read_promotions`).
+ *   deleted (`reply_review`; `read_promotions` went with `list_promotions`, HOS-2925).
  */
 
 import type { EDITOR_SECTION_SLUGS } from '@repo/portal-routes';
@@ -35,7 +35,6 @@ export const RESTRICTION_IDS = [
     'delete_listing',
     'edit_translations',
     'account_security',
-    'read_promotions',
     'edit_listing_price'
 ] as const;
 
@@ -229,18 +228,6 @@ export const RESTRICTION_CATALOG = {
         kind: 'always_off_chat',
         reason: 'Por la seguridad de tu cuenta, el email y la contraseña solo se cambian desde la web, con tu sesión iniciada.',
         destination: { scope: 'all', target: { kind: 'page', page: 'accountChangePassword' } }
-    },
-    read_promotions: {
-        id: 'read_promotions',
-        kind: 'not_yet_available',
-        reason: 'Todavía no puedo ver tus promociones desde el chat; las ves en el panel.',
-        destination: {
-            scope: 'perVertical',
-            byVertical: {
-                accommodation: { kind: 'page', page: 'promotions' },
-                venue: { kind: 'editorSection', section: 'promotions' }
-            }
-        }
     },
     edit_listing_price: {
         id: 'edit_listing_price',

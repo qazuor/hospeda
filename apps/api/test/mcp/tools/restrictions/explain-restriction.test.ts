@@ -213,23 +213,6 @@ describe('explain_restriction', () => {
         expect(list).not.toHaveBeenCalled();
     });
 
-    it('should link the promotions section of a venue and the page of an accommodation (AC-17)', async () => {
-        const venue = await explain({
-            restrictionId: 'read_promotions',
-            vertical: 'venue',
-            listingId: VEN_ID
-        });
-        const accommodation = await explain({
-            restrictionId: 'read_promotions',
-            vertical: 'accommodation'
-        });
-
-        expect(venue.action?.url).toBe(
-            `${site()}/es/mi-cuenta/comercio/venue/${VEN_ID}/editar/promociones/`
-        );
-        expect(accommodation.action?.url).toBe(`${site()}/es/mi-cuenta/promociones/`);
-    });
-
     it('should infer the vertical from the only vertical the owner has', async () => {
         arrangeServices({ accommodations: [], venues: [row(VEN_ID, OWNER_ID, 'La Parrilla')] });
 

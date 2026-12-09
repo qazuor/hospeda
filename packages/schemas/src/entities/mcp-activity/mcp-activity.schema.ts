@@ -76,6 +76,7 @@ export const MCP_TOOL_NAMES = [
     'get_listing_creation_guide',
     'create_listing',
     'list_reviews',
+    'list_promotions',
     'get_help',
     'explain_restriction',
     'get_plan_prices',
