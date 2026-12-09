@@ -663,6 +663,8 @@ export const handleRouteError = (error: unknown, c: Context) => {
             case ServiceErrorCode.CATEGORY_IN_USE:
             // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
             case ServiceErrorCode.PARTNER_TYPE_IN_USE:
+            // WhatsApp link review already resolved or superseded (HOS-2939)
+            case ServiceErrorCode.LINK_REVIEW_NOT_PENDING:
                 statusCode = 409;
                 break;
             case ServiceErrorCode.DECLARATION_BLOCKED:
@@ -925,6 +927,8 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 [ServiceErrorCode.CATEGORY_IN_USE]: 409,
                 // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
                 [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409,
+                // WhatsApp link review already resolved or superseded (HOS-2939)
+                [ServiceErrorCode.LINK_REVIEW_NOT_PENDING]: 409,
                 // Sandbox (demo) account refused a write (HOS-2184)
                 [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
             };
