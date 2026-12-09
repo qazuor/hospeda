@@ -6,7 +6,7 @@
  *
  * Each case builds a throwaway git tree that is green (a receiver that keeps to
  * kind, id and version; a transition that takes a `ProviderRead` and hands it to
- * `assertFreshForAct`; the cutover script reading the notification table),
+ * `assertFreshForAct`),
  * applies ONE mutation from the spec and runs the guard over it. Each mutation
  * turns it red with the message of ITS predicate, and only that one. The real
  * tree is green.
@@ -18,7 +18,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-    CUTOVER_DIR,
     findNoticeBodyReads,
     findStateOutsideRead,
     MIN_SCANNED_FILES,
@@ -106,10 +105,11 @@ const GREEN: Readonly<Record<string, string>> = {
     // `.snapshot` in a file that does not import the payments package.
     'apps/web/src/lib/gallery.ts': 'export const first = (g: G) => g.snapshot.url;\n',
     // A mention in a comment is not a read.
-    [SWEEP]: `// the sweep never reads ${TABLE}\nexport const sweep = () => 1;\n`,
-    // The cutover reads the table, read only (U3.3 / HOS-1428).
-    [`${CUTOVER_DIR}notifications.ts`]: `export const rows = (db: Db) => db.execute('select id from ${TABLE}');\n`
+    [SWEEP]: `// the sweep never reads ${TABLE}\nexport const sweep = () => 1;\n`
 };
+
+/** A source that reads the notification table. */
+const TABLE_READ = `export const rows = (db: Db) => db.execute('select id from ${TABLE}');\n`;
 
 /** Runs the guard over GREEN plus `overrides`. */
 function guardOver({
@@ -135,7 +135,7 @@ function expectOnly({
 }
 
 describe('G17 over a green tree', () => {
-    it('passes: kind, id and version from the notice; state only through assertFreshForAct; the cutover reads', () => {
+    it('passes: kind, id and version from the notice; state only through assertFreshForAct', () => {
         const { exitCode, output } = guardOver();
         expect(output).toContain('OK:');
         expect(exitCode).toBe(0);
@@ -238,10 +238,15 @@ describe('TEST:B1:11 (c) — something reads the notification table', () => {
     it.each([
         ['apps/', 'apps/api/src/services/notifications.ts'],
         ['packages/', 'packages/db/src/notifications.ts'],
-        ['another scripts/ folder', 'scripts/reports/notifications.ts']
-    ])('the cutover read itself is red when it lives under %s', (_case, file) => {
-        const source = GREEN[`${CUTOVER_DIR}notifications.ts`] as string;
-        expectOnly({ result: guardOver({ overrides: { [file]: source } }), rule: 'G17(c)' });
+        ['another scripts/ folder', 'scripts/reports/notifications.ts'],
+        [
+            'the former scripts/cutover/ folder (no longer exempt)',
+            'scripts/cutover/notifications.ts'
+        ]
+    ])('a read of the notification table is red when it lives under %s', (_case, file) => {
+        const result = guardOver({ overrides: { [file]: TABLE_READ } });
+        expectOnly({ result, rule: 'G17(c)' });
+        expect(result.output).toContain(file);
     });
 });
 

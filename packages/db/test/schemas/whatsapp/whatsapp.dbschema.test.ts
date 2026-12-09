@@ -14,8 +14,15 @@ import {
     WHATSAPP_INBOUND_TYPES,
     whatsappInboundMessages
 } from '../../../src/schemas/whatsapp/whatsapp-inbound-message.dbschema.ts';
-import { whatsappLinks } from '../../../src/schemas/whatsapp/whatsapp-link.dbschema.ts';
+import {
+    WHATSAPP_LINK_REVOKED_KINDS,
+    whatsappLinks
+} from '../../../src/schemas/whatsapp/whatsapp-link.dbschema.ts';
 import { whatsappLinkCodes } from '../../../src/schemas/whatsapp/whatsapp-link-code.dbschema.ts';
+import {
+    WHATSAPP_LINK_REVIEW_STATUSES,
+    whatsappLinkReviewRequests
+} from '../../../src/schemas/whatsapp/whatsapp-link-review-request.dbschema.ts';
 import {
     WHATSAPP_OUTBOUND_KINDS,
     WHATSAPP_OUTBOUND_STATUSES,
@@ -168,7 +175,10 @@ describe('whatsapp_outbound_message schema', () => {
             'quota_limit_reply',
             'expired_action',
             'non_text',
-            'apology'
+            'apology',
+            'link_review_ack',
+            'link_review_resolved',
+            'link_review_rejected'
         ]);
         expect([...WHATSAPP_OUTBOUND_STATUSES]).toEqual([
             'queued',
@@ -221,6 +231,98 @@ describe('whatsapp_link schema', () => {
         expect(idxColumns(t, name)).toEqual([column]);
         const where = index?.config.where ? new PgDialect().sqlToQuery(index.config.where).sql : '';
         expect(where).toContain('"revoked_at" IS NULL');
+    });
+});
+
+describe('whatsapp_link revocation audit columns (HOS-2939)', () => {
+    const t = whatsappLinks;
+
+    it('adds nullable revoked_by, revoked_reason and revoked_kind', () => {
+        for (const n of ['revoked_by', 'revoked_reason', 'revoked_kind']) {
+            expect(col(t, n)?.notNull).toBe(false);
+        }
+        expect([...WHATSAPP_LINK_REVOKED_KINDS]).toEqual(['USER', 'ADMIN']);
+    });
+
+    it('closes revoked_kind with a CHECK that still allows NULL for history rows', () => {
+        const check = getTableConfig(t).checks.find(
+            (c) => c.name === 'whatsapp_link_revoked_kind_check'
+        );
+        const text = check ? new PgDialect().sqlToQuery(check.value).sql : '';
+        expect(text).toContain('IS NULL');
+        expect(text).toContain("'USER', 'ADMIN'");
+    });
+});
+
+describe('whatsapp_inbound_message from_phone index (HOS-2939)', () => {
+    it('indexes (from_phone, received_at) to find the latest inbound of a number', () => {
+        expect(
+            idxColumns(whatsappInboundMessages, 'whatsapp_inbound_message_from_phone_received_idx')
+        ).toEqual(['from_phone', 'received_at']);
+    });
+});
+
+describe('whatsapp_link_review_request schema (HOS-2939)', () => {
+    const t = whatsappLinkReviewRequests;
+
+    it('uses the singular table name and is exported from the schemas barrel', () => {
+        expect(getTableConfig(t).name).toBe('whatsapp_link_review_request');
+        expect(schemas.whatsappLinkReviewRequests).toBe(t);
+    });
+
+    it('has the spec columns with the right nullability', () => {
+        expect(col(t, 'phone_e164')?.notNull).toBe(true);
+        expect(col(t, 'status')?.notNull).toBe(true);
+        expect(col(t, 'status')?.default).toBe('PENDING');
+        expect(col(t, 'requested_at')?.notNull).toBe(true);
+        for (const n of [
+            'requested_inbound_id',
+            'requester_user_id',
+            'target_link_id',
+            'resolved_at',
+            'resolved_by',
+            'resolution_reason',
+            'requester_notified_at'
+        ]) {
+            expect(col(t, n)?.notNull).toBe(false);
+        }
+    });
+
+    it('declares the closed status vocabulary', () => {
+        expect([...WHATSAPP_LINK_REVIEW_STATUSES]).toEqual([
+            'PENDING',
+            'REVOKED',
+            'REJECTED',
+            'SUPERSEDED'
+        ]);
+    });
+
+    it('keeps one open request per number with a partial unique index', () => {
+        const name = 'whatsapp_link_review_pending_phone_unique';
+        const index = idx(t, name);
+        expect(index?.config.unique).toBe(true);
+        expect(idxColumns(t, name)).toEqual(['phone_e164']);
+        const where = index?.config.where ? new PgDialect().sqlToQuery(index.config.where).sql : '';
+        expect(where).toContain("= 'PENDING'");
+    });
+
+    it('requires a reason on a REVOKED or REJECTED row', () => {
+        const check = getTableConfig(t).checks.find(
+            (c) => c.name === 'whatsapp_link_review_resolution_check'
+        );
+        const text = check ? new PgDialect().sqlToQuery(check.value).sql : '';
+        expect(text).toContain('"resolution_reason" IS NOT NULL');
+        expect(text).toContain('"resolved_at" IS NOT NULL');
+    });
+
+    it('has no FK on requested_inbound_id (inbound rows are purged)', () => {
+        const fkColumns = getTableConfig(t).foreignKeys.flatMap((fk) =>
+            fk.reference().columns.map((c) => c.name)
+        );
+        expect(fkColumns).not.toContain('requested_inbound_id');
+        expect(fkColumns).toEqual(
+            expect.arrayContaining(['requester_user_id', 'target_link_id', 'resolved_by'])
+        );
     });
 });
 
