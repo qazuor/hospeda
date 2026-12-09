@@ -4,6 +4,11 @@
  * `reply_review` would keep telling the owner "todavía no puedo" while the
  * tool that does it sits in the registry.
  *
+ * Limit: it catches EXACT name matches only. A restriction whose id differs
+ * from the tool that retires it (for example `read_promotions` against a future
+ * `list_promotions`) passes here; that entry still has to be deleted by hand
+ * when the capability ships.
+ *
  * @module test/mcp/tools/restrictions/restriction-catalog-vs-tools
  */
 

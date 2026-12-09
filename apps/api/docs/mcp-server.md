@@ -377,7 +377,7 @@ texts stay Spanish: only the page the link opens changes.
 
 ## Tool catalog
 
-Twenty-three tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
+Twenty-six tools (`MCP_TOOL_DEFINITIONS`). `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
 
 | Tool | Kind | Annotations | Notes |
 |---|---|---|---|
@@ -702,6 +702,14 @@ user's side.
 `reply_review` (HOS-2926) publishes the owner's reply under a review of one of their
 accommodations. Same two steps and same token store as `reply_inquiry`: the token is
 bound to `user + client + review + sha256({ listingId, text })`.
+
+- **Only the latest preview confirms.** A new preview of the same review on the
+  same client revokes every earlier token (`revokesEarlier` in
+  `confirmation-token-store.ts`: a "latest" key holds the newest token's sha256,
+  same TTL). Confirming an older preview answers `CONFIRMATION_INVALID` and writes
+  nothing, so text A cannot be published after the owner asked for text B. On
+  WhatsApp the earlier pending actions of the same review are also expired when the
+  new preview is stored (`SUPERSEDED_BY_SUBJECT` in `pending-action-store.ts`).
 
 - **Only a first reply.** Editing and deleting a reply stay in the panel. A review
   that already has a live reply answers `REVIEW_ALREADY_REPLIED` with a link to
