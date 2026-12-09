@@ -11,7 +11,7 @@ import { canPause } from '../../../src/services/billing/subscription/pause-polic
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
 import { firstChargeHonouringNotice } from '../../../src/services/billing/subscription/price-increase-after-pause.js';
 import { resumeSubscription } from '../../../src/services/billing/subscription/resume-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     adjustablePauseHarness,
     pausePlanPolicy,
@@ -36,7 +36,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:4 price increase over a pause', () => {
+describe('TEST:B8b:4 price increase over a pause', () => {
     it('allows S8, then reports the higher amount at the first resumed charge after notice', async () => {
         const harness = adjustablePauseHarness();
         const principal = await seedPausePrincipal({ harness });

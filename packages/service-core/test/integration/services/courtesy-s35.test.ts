@@ -3,7 +3,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { forfeitCourtesyAndPause } from '../../../src/services/billing/subscription/forfeit-courtesy-pause.service.js';
 import { grantTemporaryCourtesy } from '../../../src/services/billing/subscription/grant-temporary-courtesy.service.js';
 import { readPauseQuota } from '../../../src/services/billing/subscription/pause-quota.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { retireComplementRows, seedCommittedComplement } from './support/complement-fixtures.js';
 import {
     courtesyNow,
@@ -40,7 +40,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B9b:8 S35 courtesy forfeit', () => {
+describe('TEST:B9b:8 S35 courtesy forfeit', () => {
     it('keeps the principal, courtesy pause and grant identical without confirmation', async () => {
         const s = await seedCourtesyPrincipal();
         expect((await grant(s)).outcome).toBe('GRANTED');

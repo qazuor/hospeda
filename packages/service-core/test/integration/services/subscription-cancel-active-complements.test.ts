@@ -2,7 +2,7 @@ import { addonInstances, domainEventModel, eq, subscriptions } from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { cancelActiveSubscription } from '../../../src/services/billing/subscription/cancel-active-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     cancelActiveNow,
     retireCancelActiveRows,
@@ -23,7 +23,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8a:3 / TEST:1568:5 S11 complements', () => {
+describe('TEST:B8a:3 / TEST:1568:5 S11 complements', () => {
     it('TEST:B8a:3 (a,h): schedules seeded vertical/listing rows, leaves instances serving, and excludes USER with another live title', async () => {
         const fake = new FakePaymentProvider({ idNamespace: crypto.randomUUID(), clock });
         const principal = await seedCancelActive({ fake, payment: 'payment' });

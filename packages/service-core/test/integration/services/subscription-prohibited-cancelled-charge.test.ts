@@ -6,7 +6,7 @@ import { resolveSubscriptionSources } from '../../../src/services/billing/covera
 import { cancelActiveSubscription } from '../../../src/services/billing/subscription/cancel-active-subscription.service.js';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
 import { noCreditedPayments } from '../../../src/services/billing/subscription/subscription-billing-ports.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { cancelActiveNow, unusedComplementPolicy } from './support/cancel-active-fixtures.js';
 import {
     chargeOn,
@@ -86,52 +86,49 @@ async function seedAndCancel(transition: 'S12' | 'S23' | 'S24') {
 afterEach(retireCancelCrossingRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B8a:13 post-cancellation charges stay marked',
-    () => {
-        it.each([
-            'S12',
-            'S23',
-            'S24'
-        ] as const)('TEST:B8a:13 (c), %s: credits a later fact to the cancellation mark without reviving the row', async (transition) => {
-            const {
-                fake,
-                seeded,
-                clock: testClock,
-                setNow,
-                cancelledAt
-            } = await seedAndCancel(transition);
-            const before = await rowState(seeded.subscriptionId);
-            const charge = await chargeOn({
-                fake,
-                authorizationId: seeded.authorizationId,
-                at: new Date(cancelledAt.getTime() + 60 * 60 * 1000),
-                setNow,
-                reference: seeded.subscriptionId
-            });
-            const recorded = await recordOn({ fake, chargeId: charge.chargeId, clock: testClock });
-            expect(recorded).toMatchObject({
-                outcome: 'CREDITED',
-                crossing: { outcome: 'MARKED' }
-            });
-            const after = await rowState(seeded.subscriptionId);
-            expect(after.status).toBe('CANCELLED');
-            expect(after.serviceEndsAt).toEqual(before.serviceEndsAt);
-            const marks = (await openMarksOf(seeded.subscriptionId)).filter(
-                (mark) => mark.reason === 'COBRO_POSTERIOR_A_LA_BAJA'
-            );
-            expect(marks).toHaveLength(1);
-            expect(await hungPaymentsOf(marks[0]!.id)).toHaveLength(1);
-            const [sourceRow] = await getServiceTestDb()
-                .select({ userId: subscriptions.userId })
-                .from(subscriptions)
-                .where(eq(subscriptions.id, seeded.subscriptionId));
-            const sources = await resolveSubscriptionSources({
-                userId: sourceRow!.userId!,
-                vertical: VerticalEnum.ACCOMMODATION,
-                ports: { clock: testClock, payments: noCreditedPayments }
-            });
-            expect(sources.sources).toHaveLength(0);
+describe('TEST:B8a:13 post-cancellation charges stay marked', () => {
+    it.each([
+        'S12',
+        'S23',
+        'S24'
+    ] as const)('TEST:B8a:13 (c), %s: credits a later fact to the cancellation mark without reviving the row', async (transition) => {
+        const {
+            fake,
+            seeded,
+            clock: testClock,
+            setNow,
+            cancelledAt
+        } = await seedAndCancel(transition);
+        const before = await rowState(seeded.subscriptionId);
+        const charge = await chargeOn({
+            fake,
+            authorizationId: seeded.authorizationId,
+            at: new Date(cancelledAt.getTime() + 60 * 60 * 1000),
+            setNow,
+            reference: seeded.subscriptionId
         });
-    }
-);
+        const recorded = await recordOn({ fake, chargeId: charge.chargeId, clock: testClock });
+        expect(recorded).toMatchObject({
+            outcome: 'CREDITED',
+            crossing: { outcome: 'MARKED' }
+        });
+        const after = await rowState(seeded.subscriptionId);
+        expect(after.status).toBe('CANCELLED');
+        expect(after.serviceEndsAt).toEqual(before.serviceEndsAt);
+        const marks = (await openMarksOf(seeded.subscriptionId)).filter(
+            (mark) => mark.reason === 'COBRO_POSTERIOR_A_LA_BAJA'
+        );
+        expect(marks).toHaveLength(1);
+        expect(await hungPaymentsOf(marks[0]!.id)).toHaveLength(1);
+        const [sourceRow] = await getServiceTestDb()
+            .select({ userId: subscriptions.userId })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, seeded.subscriptionId));
+        const sources = await resolveSubscriptionSources({
+            userId: sourceRow!.userId!,
+            vertical: VerticalEnum.ACCOMMODATION,
+            ports: { clock: testClock, payments: noCreditedPayments }
+        });
+        expect(sources.sources).toHaveLength(0);
+    });
+});

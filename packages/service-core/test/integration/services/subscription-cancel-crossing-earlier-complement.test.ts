@@ -14,7 +14,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { resolveAddonSources } from '../../../src/services/billing/coverage/addon-sources.js';
 import { cancelActiveSubscription } from '../../../src/services/billing/subscription/cancel-active-subscription.service.js';
 import { applyS12ToPrincipal } from '../../../src/services/billing/subscription/service-end-s12.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { orphanPorts } from './support/addon-orphan-fixtures.js';
 import { cancelActiveNow, retireCancelActiveRows } from './support/cancel-active-fixtures.js';
 import {
@@ -67,7 +67,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8a:10 (d) complementary orphan residue', () => {
+describe('TEST:B8a:10 (d) complementary orphan residue', () => {
     it('TEST:B8a:10 (d): extends the complement with max, then S21 closes it and hangs the residue', async () => {
         const { clock, setNow } = crossingClock(new Date('2026-10-01T00:00:00.000Z'));
         const fake = new FakePaymentProvider({ idNamespace: crypto.randomUUID(), clock });

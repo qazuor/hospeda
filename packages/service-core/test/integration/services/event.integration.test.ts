@@ -23,63 +23,55 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedEvent,
     withServiceTestTransaction
 } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
 
 describe('SPEC-080 — EventService.getById relation loading', () => {
     let service: EventService;
 
     beforeAll(() => {
-        if (!dbAvailable) return;
         getServiceTestDb();
         service = new EventService({ logger: createLoggerMock() });
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
-    it.skipIf(!dbAvailable)(
-        'returns populated `author`, `location`, and `organizer` objects',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedEvent(tx);
-                const actor = createSuperAdminActor();
-                const ctx: ServiceContext = { tx };
+    it('returns populated `author`, `location`, and `organizer` objects', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedEvent(tx);
+            const actor = createSuperAdminActor();
+            const ctx: ServiceContext = { tx };
 
-                const result = await service.getById(actor, seeded.eventId, ctx);
+            const result = await service.getById(actor, seeded.eventId, ctx);
 
-                expect(result.error).toBeUndefined();
-                expect(result.data).toBeDefined();
-                if (!result.data) throw new Error('expected populated result.data');
+            expect(result.error).toBeUndefined();
+            expect(result.data).toBeDefined();
+            if (!result.data) throw new Error('expected populated result.data');
 
-                expect(result.data.id).toBe(seeded.eventId);
-                const data = result.data as unknown as {
-                    authorId?: string;
-                    locationId?: string | null;
-                    organizerId?: string | null;
-                    author?: { id?: string } | null;
-                    location?: { id?: string } | null;
-                    organizer?: { id?: string } | null;
-                };
-                // FK columns
-                expect(data.authorId).toBe(seeded.authorId);
-                expect(data.locationId).toBe(seeded.locationId);
-                expect(data.organizerId).toBe(seeded.organizerId);
-                // Eagerly-loaded relations
-                expect(data.author?.id).toBe(seeded.authorId);
-                expect(data.location?.id).toBe(seeded.locationId);
-                expect(data.organizer?.id).toBe(seeded.organizerId);
-            });
-        }
-    );
+            expect(result.data.id).toBe(seeded.eventId);
+            const data = result.data as unknown as {
+                authorId?: string;
+                locationId?: string | null;
+                organizerId?: string | null;
+                author?: { id?: string } | null;
+                location?: { id?: string } | null;
+                organizer?: { id?: string } | null;
+            };
+            // FK columns
+            expect(data.authorId).toBe(seeded.authorId);
+            expect(data.locationId).toBe(seeded.locationId);
+            expect(data.organizerId).toBe(seeded.organizerId);
+            // Eagerly-loaded relations
+            expect(data.author?.id).toBe(seeded.authorId);
+            expect(data.location?.id).toBe(seeded.locationId);
+            expect(data.organizer?.id).toBe(seeded.organizerId);
+        });
+    });
 
-    it.skipIf(!dbAvailable)('throws NOT_FOUND when the event does not exist', async () => {
+    it('throws NOT_FOUND when the event does not exist', async () => {
         await withServiceTestTransaction(async (tx) => {
             const actor = createSuperAdminActor();
             const ctx: ServiceContext = { tx };

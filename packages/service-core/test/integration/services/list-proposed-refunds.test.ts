@@ -18,13 +18,11 @@ import {
     listProposedRefunds,
     type ProposedRefund
 } from '../../../src/services/billing/refund/list-proposed-refunds.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import { heldChargeFor, refundsOf } from './support/held-charge-refund-fixtures';
 import { retirePageMarks } from './support/one-time-page-fixtures';
 import { creditedPayment, seedAdminActor } from './support/refund-fixtures';
-
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -174,7 +172,7 @@ async function moveProposalIntoFutureBlock(refundId: string): Promise<void> {
 }
 
 describe('HOS-2400 listProposedRefunds', () => {
-    it.skipIf(skip)('lists a REQUESTED proposal with the mark that hangs its payment', async () => {
+    it('lists a REQUESTED proposal with the mark that hangs its payment', async () => {
         // Arrange
         const seeded = await proposalOnMarkedPayment();
 
@@ -201,62 +199,53 @@ describe('HOS-2400 listProposedRefunds', () => {
         });
     });
 
-    it.skipIf(skip)('lists a CONFIRMED proposal that has no provider call', async () => {
+    it('lists a CONFIRMED proposal that has no provider call', async () => {
         const seeded = await proposalOnMarkedPayment({ status: 'CONFIRMED' });
         expect((await listed(seeded.refundId))?.status).toBe('CONFIRMED');
     });
 
-    it.skipIf(skip)(
-        'leaves out a CONFIRMED proposal with an unanswered provider call',
-        async () => {
-            // Arrange
-            const seeded = await proposalOnMarkedPayment({ status: 'CONFIRMED' });
-            const key = `hos2400-${crypto.randomUUID()}`;
-            await getServiceTestDb()
-                .insert(idempotencyKeys)
-                .values({ key, operation: 'REFUND_CREATE', subjectId: seeded.refundId });
-            await getServiceTestDb()
-                .insert(refundCalls)
-                .values({ refundId: seeded.refundId, idempotencyKey: key, amount: 10000 });
+    it('leaves out a CONFIRMED proposal with an unanswered provider call', async () => {
+        // Arrange
+        const seeded = await proposalOnMarkedPayment({ status: 'CONFIRMED' });
+        const key = `hos2400-${crypto.randomUUID()}`;
+        await getServiceTestDb()
+            .insert(idempotencyKeys)
+            .values({ key, operation: 'REFUND_CREATE', subjectId: seeded.refundId });
+        await getServiceTestDb()
+            .insert(refundCalls)
+            .values({ refundId: seeded.refundId, idempotencyKey: key, amount: 10000 });
 
-            // Act + Assert
-            expect(await listed(seeded.refundId)).toBeUndefined();
-        }
-    );
+        // Act + Assert
+        expect(await listed(seeded.refundId)).toBeUndefined();
+    });
 
-    it.skipIf(skip)(
-        'leaves out a CONFIRMED proposal whose provider call was accepted',
-        async () => {
-            // Arrange
-            const seeded = await proposalOnMarkedPayment({ status: 'CONFIRMED' });
-            await addCall({
-                refundId: seeded.refundId,
-                answered: true,
-                providerRefundId: `prov-${crypto.randomUUID()}`
-            });
+    it('leaves out a CONFIRMED proposal whose provider call was accepted', async () => {
+        // Arrange
+        const seeded = await proposalOnMarkedPayment({ status: 'CONFIRMED' });
+        await addCall({
+            refundId: seeded.refundId,
+            answered: true,
+            providerRefundId: `prov-${crypto.randomUUID()}`
+        });
 
-            // Act + Assert
-            expect(await listed(seeded.refundId)).toBeUndefined();
-        }
-    );
+        // Act + Assert
+        expect(await listed(seeded.refundId)).toBeUndefined();
+    });
 
-    it.skipIf(skip)(
-        'lists a CONFIRMED proposal whose provider call was answered without an id',
-        async () => {
-            // Arrange: a rejection kept confirmed; decline accepts it, so the list must show it.
-            const seeded = await proposalOnMarkedPayment({ status: 'CONFIRMED' });
-            await addCall({ refundId: seeded.refundId, answered: true, providerRefundId: null });
+    it('lists a CONFIRMED proposal whose provider call was answered without an id', async () => {
+        // Arrange: a rejection kept confirmed; decline accepts it, so the list must show it.
+        const seeded = await proposalOnMarkedPayment({ status: 'CONFIRMED' });
+        await addCall({ refundId: seeded.refundId, answered: true, providerRefundId: null });
 
-            // Act
-            const item = await listed(seeded.refundId);
+        // Act
+        const item = await listed(seeded.refundId);
 
-            // Assert
-            expect(item?.status).toBe('CONFIRMED');
-            expect(item?.providerCallCount).toBe(1);
-        }
-    );
+        // Assert
+        expect(item?.status).toBe('CONFIRMED');
+        expect(item?.providerCallCount).toBe(1);
+    });
 
-    it.skipIf(skip)('leaves out refunds that are closed or are not mark proposals', async () => {
+    it('leaves out refunds that are closed or are not mark proposals', async () => {
         // Arrange
         const failed = await proposalOnMarkedPayment({ status: 'FAILED' });
         const revocation = await proposalOnMarkedPayment({ reason: 'REVOCATION' });
@@ -266,7 +255,7 @@ describe('HOS-2400 listProposedRefunds', () => {
         expect(await listed(revocation.refundId)).toBeUndefined();
     });
 
-    it.skipIf(skip)('lists a proposal whose payment no mark hangs with no marks', async () => {
+    it('lists a proposal whose payment no mark hangs with no marks', async () => {
         // Arrange
         const credited = await creditedPayment(5000);
         const [row] = await getServiceTestDb()
@@ -288,47 +277,41 @@ describe('HOS-2400 listProposedRefunds', () => {
         expect(item?.marks).toEqual([]);
     });
 
-    it.skipIf(skip)(
-        'flags the proposed refund of a held page charge as not declinable',
-        async () => {
-            // Arrange
-            const { held } = await heldChargeFor('COBRO_DUPLICADO');
-            const [proposal] = await refundsOf(held.payment.id);
-            if (!proposal) throw new Error('proposal missing');
-            await moveProposalIntoFutureBlock(proposal.id);
+    it('flags the proposed refund of a held page charge as not declinable', async () => {
+        // Arrange
+        const { held } = await heldChargeFor('COBRO_DUPLICADO');
+        const [proposal] = await refundsOf(held.payment.id);
+        if (!proposal) throw new Error('proposal missing');
+        await moveProposalIntoFutureBlock(proposal.id);
 
-            // Act
-            const item = await listed(proposal.id);
+        // Act
+        const item = await listed(proposal.id);
 
-            // Assert
-            expect(item?.closesHeldCharge).toBe(true);
-            expect(item?.marks.map((mark) => mark.markId)).toContain(held.markId);
-        }
-    );
+        // Assert
+        expect(item?.closesHeldCharge).toBe(true);
+        expect(item?.marks.map((mark) => mark.markId)).toContain(held.markId);
+    });
 
-    it.skipIf(skip)(
-        'does not flag a CONFIRMED proposal of a held charge: with no call it can be declined',
-        async () => {
-            // Arrange
-            const { held } = await heldChargeFor('COBRO_DUPLICADO');
-            const [proposal] = await refundsOf(held.payment.id);
-            if (!proposal) throw new Error('proposal missing');
-            await moveProposalIntoFutureBlock(proposal.id);
-            await getServiceTestDb()
-                .update(refunds)
-                .set({ status: 'CONFIRMED' })
-                .where(eq(refunds.id, proposal.id));
+    it('does not flag a CONFIRMED proposal of a held charge: with no call it can be declined', async () => {
+        // Arrange
+        const { held } = await heldChargeFor('COBRO_DUPLICADO');
+        const [proposal] = await refundsOf(held.payment.id);
+        if (!proposal) throw new Error('proposal missing');
+        await moveProposalIntoFutureBlock(proposal.id);
+        await getServiceTestDb()
+            .update(refunds)
+            .set({ status: 'CONFIRMED' })
+            .where(eq(refunds.id, proposal.id));
 
-            // Act
-            const item = await listed(proposal.id);
+        // Act
+        const item = await listed(proposal.id);
 
-            // Assert
-            expect(item?.status).toBe('CONFIRMED');
-            expect(item?.closesHeldCharge).toBe(false);
-        }
-    );
+        // Assert
+        expect(item?.status).toBe('CONFIRMED');
+        expect(item?.closesHeldCharge).toBe(false);
+    });
 
-    it.skipIf(skip)('keeps a lifted mark visible, marked as lifted', async () => {
+    it('keeps a lifted mark visible, marked as lifted', async () => {
         // Arrange
         const seeded = await proposalOnMarkedPayment();
         const admin = await seedAdminActor();
@@ -346,51 +329,48 @@ describe('HOS-2400 listProposedRefunds', () => {
         expect(item?.marks[0]).toMatchObject({ markId: seeded.markId, liftedAt });
     });
 
-    it.skipIf(skip)(
-        'paginates in the database with live CONFIRMED rows interleaved across pages',
-        async () => {
-            // Arrange: every row lands one second inside year 2099, so the block this file seeds is
-            // the tail of the list. Eligible rows (E) alternate with CONFIRMED ones whose provider
-            // call was accepted (L), which must never be listed. Other suites may insert
-            // MARK_PROPOSAL rows at any moment, so the test anchors on its own block instead of
-            // comparing pages against a whole-list snapshot (HOS-2407).
-            const eligible: string[] = [];
-            const live: string[] = [];
-            for (let index = 0; index < 5; index++) {
-                const e = await proposalOnMarkedPayment({
-                    status: index % 2 === 0 ? 'REQUESTED' : 'CONFIRMED',
+    it('paginates in the database with live CONFIRMED rows interleaved across pages', async () => {
+        // Arrange: every row lands one second inside year 2099, so the block this file seeds is
+        // the tail of the list. Eligible rows (E) alternate with CONFIRMED ones whose provider
+        // call was accepted (L), which must never be listed. Other suites may insert
+        // MARK_PROPOSAL rows at any moment, so the test anchors on its own block instead of
+        // comparing pages against a whole-list snapshot (HOS-2407).
+        const eligible: string[] = [];
+        const live: string[] = [];
+        for (let index = 0; index < 5; index++) {
+            const e = await proposalOnMarkedPayment({
+                status: index % 2 === 0 ? 'REQUESTED' : 'CONFIRMED',
+                createdAt: futureCreatedAt()
+            });
+            eligible.push(e.refundId);
+            if (index < 4) {
+                const l = await proposalOnMarkedPayment({
+                    status: 'CONFIRMED',
                     createdAt: futureCreatedAt()
                 });
-                eligible.push(e.refundId);
-                if (index < 4) {
-                    const l = await proposalOnMarkedPayment({
-                        status: 'CONFIRMED',
-                        createdAt: futureCreatedAt()
-                    });
-                    await addCall({
-                        refundId: l.refundId,
-                        answered: true,
-                        providerRefundId: `prov-${crypto.randomUUID()}`
-                    });
-                    live.push(l.refundId);
-                }
+                await addCall({
+                    refundId: l.refundId,
+                    answered: true,
+                    providerRefundId: `prov-${crypto.randomUUID()}`
+                });
+                live.push(l.refundId);
             }
-
-            // Act: read the tail of the list in pages of 2 while the total stays still. Five
-            // eligible rows cannot fit one page of 2, so the suffix assertion mechanically reads
-            // them across at least three page boundaries.
-            const tail = await readTail({ pageSize: 2, windowRows: 10 });
-            const tailIds = tail.items.map((item) => item.refundId);
-
-            // Assert: owned rows only.
-            expect(tail.total).toBeGreaterThanOrEqual(5);
-            expect(tailIds.slice(-5)).toEqual(eligible);
-            for (const id of live) expect(tailIds).not.toContain(id);
-            expect(tailIds[tailIds.length - 1]).toBe(eligible[4]);
         }
-    );
 
-    it.skipIf(skip)('refuses invalid pagination with a typed error', async () => {
+        // Act: read the tail of the list in pages of 2 while the total stays still. Five
+        // eligible rows cannot fit one page of 2, so the suffix assertion mechanically reads
+        // them across at least three page boundaries.
+        const tail = await readTail({ pageSize: 2, windowRows: 10 });
+        const tailIds = tail.items.map((item) => item.refundId);
+
+        // Assert: owned rows only.
+        expect(tail.total).toBeGreaterThanOrEqual(5);
+        expect(tailIds.slice(-5)).toEqual(eligible);
+        for (const id of live) expect(tailIds).not.toContain(id);
+        expect(tailIds[tailIds.length - 1]).toBe(eligible[4]);
+    });
+
+    it('refuses invalid pagination with a typed error', async () => {
         await expect(listProposedRefunds({ page: 0, pageSize: 50 })).rejects.toMatchObject({
             reason: 'PROPOSED_REFUNDS_INPUT_INVALID'
         });
