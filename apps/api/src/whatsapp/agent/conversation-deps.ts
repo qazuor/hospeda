@@ -15,6 +15,7 @@ import {
     resolveSystemPrompt
 } from '@repo/ai-core';
 import {
+    whatsappInboundMessageModel,
     whatsappOutboundMessageModel,
     whatsappPendingActionModel,
     whatsappQuotaConsumptionModel
@@ -25,7 +26,12 @@ import { createAiCostThresholdAlertHook } from '../../services/ai-cost-alert.ser
 import { createConfiguredAiService } from '../../services/ai-service.factory';
 import { warnMissingModelRate } from '../../utils/ai-missing-model-rate';
 import { loadModelRateOverrides } from '../../utils/ai-rate-overrides';
+import { env } from '../../utils/env';
 import type { OutboundKind } from '../channel/outbound-sender';
+import {
+    createWhatsAppMediaClient,
+    type WhatsAppMediaClient
+} from '../channel/whatsapp-media-client';
 import { evaluateWhatsAppGate } from '../gate/whatsapp-assistant-gate';
 import { attributeWhatsAppInteraction } from '../gate/whatsapp-quota-attribution';
 import type { ConversationPort, InboundProcessorDeps } from '../processing/inbound-processor';
@@ -42,6 +48,7 @@ import {
     loadRecentMessages
 } from './history-store';
 import { buildAgentTools } from './tool-adapter';
+import { createVoiceNoteTranscriber } from './voice-note';
 
 /**
  * Kinds that mean "this inbound message got its answer". `confirmation` is the
@@ -61,6 +68,17 @@ const ANSWER_KINDS: ReadonlySet<OutboundKind> = new Set([
 const DELIVERED_STATUSES: ReadonlySet<string> = new Set(['sent', 'delivered', 'read']);
 
 /**
+ * The media client of the WhatsApp channel (HOS-2923), or `null` when its env
+ * is not set (the transcriber then answers `unavailable`).
+ */
+const createDefaultMediaClient = (): WhatsAppMediaClient | null => {
+    const accessToken = env?.HOSPEDA_WHATSAPP_ACCESS_TOKEN;
+    const graphVersion = env?.HOSPEDA_WHATSAPP_GRAPH_API_VERSION;
+    if (!accessToken || !graphVersion) return null;
+    return createWhatsAppMediaClient({ accessToken, graphVersion });
+};
+
+/**
  * Builds the real {@link ConversationHandlerDeps}.
  *
  * @param input - `sendReply`: the processor's reply sender.
@@ -69,8 +87,20 @@ const DELIVERED_STATUSES: ReadonlySet<string> = new Set(['sent', 'delivered', 'r
 export function createDefaultConversationDeps(input: {
     readonly sendReply: InboundProcessorDeps['sendReply'];
 }): ConversationHandlerDeps {
+    const now = (): Date => new Date();
+    const metering: ConversationHandlerDeps['metering'] = {
+        recordUsage: recordAiUsage,
+        checkCeiling: ({ feature, now: at }) =>
+            checkCostCeiling({
+                feature,
+                now: at,
+                onThresholdAlert: createAiCostThresholdAlertHook()
+            }),
+        loadRateOverrides: loadModelRateOverrides,
+        onMissingRate: warnMissingModelRate
+    };
     return {
-        now: () => new Date(),
+        now,
         send: input.sendReply,
         buildActor: async ({ userId }) => {
             // A link outlives the account state: a banned or soft-deleted user
@@ -99,22 +129,22 @@ export function createDefaultConversationDeps(input: {
             return rows.map((row) => ({ toolName: row.toolName }));
         },
         buildTools: buildAgentTools,
-        metering: {
-            recordUsage: recordAiUsage,
-            checkCeiling: ({ feature, now }) =>
-                checkCostCeiling({
-                    feature,
-                    now,
-                    onThresholdAlert: createAiCostThresholdAlertHook()
-                }),
-            loadRateOverrides: loadModelRateOverrides,
-            onMissingRate: warnMissingModelRate
-        },
+        metering,
         attributeInteraction: (attribution) =>
             attributeWhatsAppInteraction({
                 ...attribution,
                 consumption: whatsappQuotaConsumptionModel
-            })
+            }),
+        voiceNotes: {
+            transcribe: createVoiceNoteTranscriber({
+                getMedia: createDefaultMediaClient,
+                getAiService: createConfiguredAiService,
+                metering,
+                now
+            }),
+            saveTranscript: ({ id, text }) =>
+                whatsappInboundMessageModel.setTranscript({ id, text })
+        }
     };
 }
 

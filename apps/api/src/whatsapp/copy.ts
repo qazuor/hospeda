@@ -7,8 +7,12 @@
 
 /** Fixed texts the bot sends without calling the model. */
 export const WHATSAPP_COPY = {
-    /** Reply to an image, audio, sticker or any other non-text message. */
+    /** Reply to an image, sticker or any other message that is neither text nor a voice note. */
     nonText: 'Por ahora solo puedo leer texto. Escribime tu consulta y te ayudo.',
+    /** A voice note over the size or 2-minute cap (HOS-2923 P-1); not counted. */
+    audioTooLong: 'Tu audio es muy largo para mí. Mandame uno de hasta 2 minutos o escribime.',
+    /** A voice note that could not be transcribed or came out empty (HOS-2923); not counted. */
+    audioNotUnderstood: 'No te entendí bien el audio. ¿Me lo escribís o lo mandás de nuevo?',
     /** Reply when something failed on our side while handling a message. */
     internalFailure: 'Uy, tuve un problema de mi lado. Probá de nuevo en un ratito.',
     /** The injection guard blocked the message: nothing reached the model. */

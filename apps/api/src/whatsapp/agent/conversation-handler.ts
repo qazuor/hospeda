@@ -14,6 +14,7 @@
  *    without a gate or a model call. Otherwise it goes through the gate
  *    (T-046): silent sends nothing, a deny sends its notice, and the agent is
  *    not called for either.
+ *    A voice note is transcribed only past both (HOS-2923, `voice-note-turn.ts`).
  * 4. The agent runs with the stored history and the tools the user may use.
  *    Every model step is metered (`whatsapp_assistant_step`).
  * 5. The answer is sent, the turn is stored, and ONE `ai_usage` row
@@ -72,6 +73,7 @@ import {
     type Turn,
     WHATSAPP_STEP_FEATURE
 } from './conversation-turn';
+import { hearVoiceNote } from './voice-note-turn';
 
 export {
     type ConversationHandlerDeps,
@@ -311,11 +313,15 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
     }
 }
 
-/** A text message: gate, agent, answer, history, count (spec 6.5 steps 3-6). */
+/**
+ * A text or a voice note: gate, (transcription), agent, answer, history, count
+ * (spec 6.5 steps 3-6; HOS-2923 spec 8.3 for the voice note).
+ */
 async function handleText(turn: Turn): Promise<void> {
     const { deps, inbound, userId } = turn;
-    const text = neutralizeSystemMarker({ text: inbound.body?.trim() ?? '' });
-    if (text.length === 0) {
+    const isVoiceNote = inbound.type === 'audio';
+    let text = neutralizeSystemMarker({ text: inbound.body?.trim() ?? '' });
+    if (!isVoiceNote && text.length === 0) {
         await sendBestEffort({ turn, kind: 'non_text', text: WHATSAPP_COPY.nonText });
         return;
     }
@@ -358,6 +364,14 @@ async function handleText(turn: Turn): Promise<void> {
         // not cost the user the next 10 minutes of it.
         if (!delivered) await releaseNoticeSlot({ turn, release: gate.release });
         return;
+    }
+
+    if (isVoiceNote) {
+        // Only now, past the window and the gate: an audio that will not be
+        // answered is never downloaded nor paid for (HOS-2923 AC-3).
+        const heard = await hearVoiceNote(turn);
+        if (heard === null) return;
+        text = heard;
     }
 
     const run = await runAgentTurn({ turn, text });
