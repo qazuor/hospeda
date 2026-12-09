@@ -117,7 +117,7 @@ describe('WhatsAppWebhookPayloadSchema', () => {
         });
     });
 
-    it('rejects an audio message without a media id', () => {
+    it('degrades an audio message without a media id to other instead of rejecting the batch', () => {
         // Arrange
         const payload = {
             object: 'whatsapp_business_account',
@@ -140,7 +140,11 @@ describe('WhatsAppWebhookPayloadSchema', () => {
         const result = WhatsAppWebhookPayloadSchema.safeParse(payload);
 
         // Assert
-        expect(result.success).toBe(false);
+        expect(result.success).toBe(true);
+        expect(result.data?.entry[0]?.changes[0]?.value.messages?.[0]).toMatchObject({
+            type: 'other',
+            originalType: 'audio'
+        });
     });
 
     it('keeps an unsupported message type as other, with its original type', () => {

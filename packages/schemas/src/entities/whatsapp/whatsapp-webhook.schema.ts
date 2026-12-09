@@ -71,9 +71,18 @@ export const WhatsAppOtherMessageSchema = z.looseObject({
     originalType: z.string()
 });
 
+/** Whether a raw audio message carries a usable media id. */
+function hasAudioMediaId(raw: object): boolean {
+    const audio = (raw as { readonly audio?: unknown }).audio;
+    if (typeof audio !== 'object' || audio === null) return false;
+    const id = (audio as { readonly id?: unknown }).id;
+    return typeof id === 'string' && id.length > 0;
+}
+
 /**
  * One inbound message, discriminated by `type`. Unhandled types are rewritten
- * to `other` before validation, keeping the original as `originalType`.
+ * to `other` before validation, keeping the original as `originalType`; so is
+ * an `audio` without a media id (HOS-2923).
  */
 export const WhatsAppInboundMessageSchema = z.preprocess(
     (raw) => {
@@ -81,6 +90,11 @@ export const WhatsAppInboundMessageSchema = z.preprocess(
             return raw;
         }
         const { type } = raw as { readonly type: unknown };
+        if (type === 'audio' && !hasAudioMediaId(raw)) {
+            // An audio with no media id cannot be fetched: it degrades to
+            // `other` (answered as non-text) instead of failing the whole batch.
+            return { ...raw, type: 'other', originalType: 'audio' };
+        }
         if (
             typeof type !== 'string' ||
             (HANDLED_MESSAGE_TYPES as readonly string[]).includes(type)

@@ -226,6 +226,32 @@ describe('WhatsApp webhook ingest', () => {
         expect(dispatch).toHaveBeenCalledWith({ inboundIds: ['in-1'] });
     });
 
+    it('stores an audio without a media id as other and keeps the rest of the batch', async () => {
+        const { rows, post } = setup();
+
+        const res = await post(
+            envelope([
+                {
+                    messages: [
+                        {
+                            from: '5493442123456',
+                            id: 'wamid.NOID',
+                            timestamp: '1764936000',
+                            type: 'audio',
+                            audio: { mime_type: 'audio/ogg' }
+                        },
+                        textMessage('wamid.B')
+                    ]
+                }
+            ])
+        );
+
+        expect(res.status).toBe(200);
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toMatchObject({ type: 'other', mediaId: null });
+        expect(rows[1]).toMatchObject({ type: 'text' });
+    });
+
     it('stores no media id for a text row', async () => {
         const { rows, post } = setup();
 
