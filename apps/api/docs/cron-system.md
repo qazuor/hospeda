@@ -939,6 +939,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `host-trade-usage-reminder` | notifications | `30 4 * * *` | `apps/api/src/cron/jobs/host-trade-usage-reminder.job.ts` |
 | `lead-intake-backstop` | notifications | `20 */4 * * *` | `apps/api/src/cron/jobs/lead-intake-backstop.job.ts` |
 | `newsletter-close-campaigns` | notifications | `*/5 * * * *` | `apps/api/src/cron/jobs/newsletter-close-campaigns.job.ts` |
+| `newsletter-schedule-tick` | notifications | `*/5 * * * *` | `apps/api/src/cron/jobs/newsletter-schedule-tick.job.ts` |
 | `notification-log-purge` | notifications | `0 3 * * *` | `apps/api/src/cron/jobs/notification-log-purge.job.ts` |
 | `notification-schedule` | notifications | `0 8 * * *` | `apps/api/src/cron/jobs/notification-schedule.job.ts` |
 | `page-revalidation` | search-cache | `0 * * * *` | `apps/api/src/cron/jobs/page-revalidation.job.ts` |
@@ -976,6 +977,17 @@ UPDATE subscription_scheduled_change SET attempt_count = 0 WHERE id = '<id>';
 ```
 
 ---
+
+### newsletter-schedule-tick
+
+Every five minutes, the tick processes up to 50 due recurring newsletter schedules in order.
+Overlapping API containers coordinate through PostgreSQL's unique schedule/slot claim and
+compare-and-set status updates. A tick that loses a claim defers other dispatches for that slot
+while the winner is working, so its pending deliveries count toward the soft-cap.
+
+- **Dry run:** uses the live tick's eligibility rules without writing or initializing delivery. `details.claimed` means **would attempt**: a concurrent tick can still win the claim. Dry runs see committed in-flight runs but do not reconcile stale runs or predict send outcomes.
+- **Delivery unavailable:** the live job reports failure without claiming slots when Redis or the email API key is missing.
+- **Stale runs:** after 15 minutes, the tick checks the original delivery reservations. It may submit a complete, untouched reservation set with the same job IDs used by the original sender; it never creates a new campaign or reruns `send()`. A run is recorded as sent only with delivery evidence. An ambiguous or partial dispatch without confirmation fails and raises a `stale_claim` alert; a queue outage leaves the run for a later tick and raises a reconciliation error. Scheduled handoffs use fixed batches of up to 100 to keep job IDs and payloads stable across rollouts.
 
 ### notification-schedule
 

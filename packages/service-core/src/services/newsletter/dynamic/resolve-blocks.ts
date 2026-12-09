@@ -9,7 +9,8 @@ import type {
     ResolvedBlock
 } from './resolution.types.js';
 
-function historySelection(input: {
+/** Return the recent IDs for this block in repeat-fill priority order. */
+export function historySelection(input: {
     readonly block: DynamicBlockConfig;
     readonly history: ResolveBlocksInput['history'];
 }) {

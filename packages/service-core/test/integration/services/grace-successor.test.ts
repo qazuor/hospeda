@@ -9,7 +9,7 @@ import {
     createLostFirstRejectionCheck,
     type ReconciliationComparisonInput
 } from '../../../src/services/index.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { graceFixture } from './support/grace-fixtures.js';
 import {
     retireSuccessorGraceRows,
@@ -135,184 +135,154 @@ async function expectDeclined(fixture: Fixture) {
 }
 
 describe('TEST:B7:2 — the successor of a paying predecessor enters grace (AC:B7:4)', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a — declared from ACTIVE: enters grace by S4 and does not die by S16',
-        async () => {
-            const fixture = await seed({ graceDays: 9 });
-            await expectGraceStarted(fixture, 9);
-        }
-    );
+    it('a — declared from ACTIVE: enters grace by S4 and does not die by S16', async () => {
+        const fixture = await seed({ graceDays: 9 });
+        await expectGraceStarted(fixture, 9);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a2 — declared from CANCEL_SCHEDULED: enters grace by S4',
-        async () => {
-            const fixture = await seed({ graceDays: 5, declaredFrom: 'CANCEL_SCHEDULED' });
-            await expectGraceStarted(fixture, 5);
-        }
-    );
+    it('a2 — declared from CANCEL_SCHEDULED: enters grace by S4', async () => {
+        const fixture = await seed({ graceDays: 5, declaredFrom: 'CANCEL_SCHEDULED' });
+        await expectGraceStarted(fixture, 5);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'b — the successor of a card SUSPENDED (charges on authorization) dies by S16',
-        async () => {
-            const fixture = await seed({ declaredFrom: 'SUSPENDED' });
-            expect(fixture.firstChargeAt.getTime()).toBeLessThan(
-                fixture.authorizationWindowEndsAt.getTime()
-            );
-            await expectDeclined(fixture);
-        }
-    );
+    it('b — the successor of a card SUSPENDED (charges on authorization) dies by S16', async () => {
+        const fixture = await seed({ declaredFrom: 'SUSPENDED' });
+        expect(fixture.firstChargeAt.getTime()).toBeLessThan(
+            fixture.authorizationWindowEndsAt.getTime()
+        );
+        await expectDeclined(fixture);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'c — closed succession: the predecessor is read by its sucedida_por and grace opens',
-        async () => {
-            const fixture = await seed({ succession: 'CLOSED' });
-            expect((await row(fixture.successorId)).succeedsId).toBeNull();
-            expect((await row(fixture.predecessorId)).succeededById).toBe(fixture.successorId);
-            await expectGraceStarted(fixture, 7);
-        }
-    );
+    it('c — closed succession: the predecessor is read by its sucedida_por and grace opens', async () => {
+        const fixture = await seed({ succession: 'CLOSED' });
+        expect((await row(fixture.successorId)).succeedsId).toBeNull();
+        expect((await row(fixture.predecessorId)).succeededById).toBe(fixture.successorId);
+        await expectGraceStarted(fixture, 7);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'd — a predecessor that never charged: the successor dies by S16',
-        async () => {
-            const fixture = await seed({ predecessorPaid: false });
-            expect(
-                await creditedPaymentsFromLedger.hasCreditedPayment({
-                    subscriptionId: fixture.predecessorId
-                })
-            ).toBe(false);
-            await expectDeclined(fixture);
-        }
-    );
+    it('d — a predecessor that never charged: the successor dies by S16', async () => {
+        const fixture = await seed({ predecessorPaid: false });
+        expect(
+            await creditedPaymentsFromLedger.hasCreditedPayment({
+                subscriptionId: fixture.predecessorId
+            })
+        ).toBe(false);
+        await expectDeclined(fixture);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'HOS-2224 d2 — two closed hops in credit from a paying root: grace opens by S4',
-        async () => {
-            const fixture = await seed({ succession: 'CLOSED', middleHop: true });
-            const { middleId } = fixture;
-            if (middleId === null) throw new Error('Middle hop missing');
-            // The direct predecessor never charged; only the root of the chain did.
-            expect(
-                await creditedPaymentsFromLedger.hasCreditedPayment({ subscriptionId: middleId })
-            ).toBe(false);
-            expect((await row(middleId)).succeededById).toBe(fixture.successorId);
-            expect((await row(fixture.predecessorId)).succeededById).toBe(middleId);
-            await expectGraceStarted(fixture, 7);
-        }
-    );
+    it('HOS-2224 d2 — two closed hops in credit from a paying root: grace opens by S4', async () => {
+        const fixture = await seed({ succession: 'CLOSED', middleHop: true });
+        const { middleId } = fixture;
+        if (middleId === null) throw new Error('Middle hop missing');
+        // The direct predecessor never charged; only the root of the chain did.
+        expect(
+            await creditedPaymentsFromLedger.hasCreditedPayment({ subscriptionId: middleId })
+        ).toBe(false);
+        expect((await row(middleId)).succeededById).toBe(fixture.successorId);
+        expect((await row(fixture.predecessorId)).succeededById).toBe(middleId);
+        await expectGraceStarted(fixture, 7);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'HOS-2224 d3 — two hops and no row of the chain ever charged: the successor dies by S16',
-        async () => {
-            const fixture = await seed({
-                succession: 'CLOSED',
-                middleHop: true,
-                predecessorPaid: false
-            });
-            await expectDeclined(fixture);
-        }
-    );
+    it('HOS-2224 d3 — two hops and no row of the chain ever charged: the successor dies by S16', async () => {
+        const fixture = await seed({
+            succession: 'CLOSED',
+            middleHop: true,
+            predecessorPaid: false
+        });
+        await expectDeclined(fixture);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'e — a manual predecessor sends the successor to S16; a manual successor is not S4',
-        async () => {
-            const manualPredecessor = await seed({ predecessorPaymentMethod: 'MANUAL' });
-            expect(
-                await creditedPaymentsFromLedger.hasCreditedPayment({
-                    subscriptionId: manualPredecessor.predecessorId
-                })
-            ).toBe(true);
-            await expectDeclined(manualPredecessor);
+    it('e — a manual predecessor sends the successor to S16; a manual successor is not S4', async () => {
+        const manualPredecessor = await seed({ predecessorPaymentMethod: 'MANUAL' });
+        expect(
+            await creditedPaymentsFromLedger.hasCreditedPayment({
+                subscriptionId: manualPredecessor.predecessorId
+            })
+        ).toBe(true);
+        await expectDeclined(manualPredecessor);
 
-            const manualSuccessor = await seed({ successorPaymentMethod: 'MANUAL' });
-            const { result } = await rejectFirstCharge(manualSuccessor);
-            expect(result).toEqual({
-                outcome: 'GRACE',
-                paymentId: expect.any(String),
-                grace: { outcome: 'NOT_APPLICABLE', reason: 'NOT_CARD_PRINCIPAL' },
-                terminalRejection: { outcome: 'FAILED' }
-            });
-            const successor = await row(manualSuccessor.successorId);
-            expect(successor.status).toBe('ACTIVE');
-            expect(successor.graceStartedAt).toBeNull();
-            const sent = await templates(manualSuccessor.user.id);
-            expect(sent).not.toContain('billing.grace-started');
-            expect(sent).not.toContain('billing.signup-declined');
-        }
-    );
+        const manualSuccessor = await seed({ successorPaymentMethod: 'MANUAL' });
+        const { result } = await rejectFirstCharge(manualSuccessor);
+        expect(result).toEqual({
+            outcome: 'GRACE',
+            paymentId: expect.any(String),
+            grace: { outcome: 'NOT_APPLICABLE', reason: 'NOT_CARD_PRINCIPAL' },
+            terminalRejection: { outcome: 'FAILED' }
+        });
+        const successor = await row(manualSuccessor.successorId);
+        expect(successor.status).toBe('ACTIVE');
+        expect(successor.graceStartedAt).toBeNull();
+        const sent = await templates(manualSuccessor.user.id);
+        expect(sent).not.toContain('billing.grace-started');
+        expect(sent).not.toContain('billing.signup-declined');
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'f — the lost first rejection of the successor is a declared border (DEC-MP-008 📌1)',
-        async () => {
-            // Arrange: the successor's rejection is never noticed; only the sweep reads it.
-            const fixture = await seed();
-            await fixture.provider.declineCharge({
-                authorizationId: fixture.successorAuthorizationId,
-                declineReason: 'issuer_declined'
-            });
-            const check = createLostFirstRejectionCheck({
-                provider: fixture.provider,
-                clock: fixture.clock,
-                payments: creditedPaymentsFromLedger,
-                planPolicy: fixture.planPolicy
-            });
+    it('f — the lost first rejection of the successor is a declared border (DEC-MP-008 📌1)', async () => {
+        // Arrange: the successor's rejection is never noticed; only the sweep reads it.
+        const fixture = await seed();
+        await fixture.provider.declineCharge({
+            authorizationId: fixture.successorAuthorizationId,
+            declineReason: 'issuer_declined'
+        });
+        const check = createLostFirstRejectionCheck({
+            provider: fixture.provider,
+            clock: fixture.clock,
+            payments: creditedPaymentsFromLedger,
+            planPolicy: fixture.planPolicy
+        });
 
-            // Act
-            await check(await sweepInput(fixture.successorId, fixture.provider, fixture.clock));
+        // Act
+        await check(await sweepInput(fixture.successorId, fixture.provider, fixture.clock));
 
-            // Assert
-            const successor = await row(fixture.successorId);
-            expect(successor.status).toBe('ACTIVE');
-            expect(successor.graceStartedAt).toBeNull();
-            expect(successor.graceEndsAt).toBeNull();
-            expect(await templates(fixture.user.id)).not.toContain('billing.grace-started');
+        // Assert
+        const successor = await row(fixture.successorId);
+        expect(successor.status).toBe('ACTIVE');
+        expect(successor.graceStartedAt).toBeNull();
+        expect(successor.graceEndsAt).toBeNull();
+        expect(await templates(fixture.user.id)).not.toContain('billing.grace-started');
 
-            // Control: the same pass over a row with a payment of its own still enters grace.
-            const paid = await graceFixture({ graceDays: 6 });
-            seeded.push({ subscriptionIds: [paid.started.subscriptionId], userId: paid.user.id });
-            await paid.provider.failChargeCycle({
-                authorizationId: paid.started.authorizationId,
-                declineReason: 'issuer_declined'
-            });
-            const readAt = paid.clock.now();
-            await createLostFirstRejectionCheck({
-                provider: paid.provider,
-                clock: paid.clock,
-                payments: creditedPaymentsFromLedger,
-                planPolicy: paid.planPolicy
-            })(await sweepInput(paid.started.subscriptionId, paid.provider, paid.clock));
-            const control = await row(paid.started.subscriptionId);
-            expect(control.status).toBe('GRACE_PERIOD');
-            expect(control.graceStartedAt).toEqual(readAt);
-            expect(control.graceEndsAt).toEqual(new Date(readAt.getTime() + 6 * DAY_MS));
-        }
-    );
+        // Control: the same pass over a row with a payment of its own still enters grace.
+        const paid = await graceFixture({ graceDays: 6 });
+        seeded.push({ subscriptionIds: [paid.started.subscriptionId], userId: paid.user.id });
+        await paid.provider.failChargeCycle({
+            authorizationId: paid.started.authorizationId,
+            declineReason: 'issuer_declined'
+        });
+        const readAt = paid.clock.now();
+        await createLostFirstRejectionCheck({
+            provider: paid.provider,
+            clock: paid.clock,
+            payments: creditedPaymentsFromLedger,
+            planPolicy: paid.planPolicy
+        })(await sweepInput(paid.started.subscriptionId, paid.provider, paid.clock));
+        const control = await row(paid.started.subscriptionId);
+        expect(control.status).toBe('GRACE_PERIOD');
+        expect(control.graceStartedAt).toEqual(readAt);
+        expect(control.graceEndsAt).toEqual(new Date(readAt.getTime() + 6 * DAY_MS));
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'g — PA-6, the provider retries and the charge comes in: S5 returns it to ACTIVE',
-        async () => {
-            // Arrange
-            const fixture = await seed();
-            await expectGraceStarted(fixture, 7);
-            fixture.clock.advance({ ms: DAY_MS });
+    it('g — PA-6, the provider retries and the charge comes in: S5 returns it to ACTIVE', async () => {
+        // Arrange
+        const fixture = await seed();
+        await expectGraceStarted(fixture, 7);
+        fixture.clock.advance({ ms: DAY_MS });
 
-            // Act: the retry on the same authorization is approved.
-            const retry = await fixture.provider.charge({
-                authorizationId: fixture.successorAuthorizationId,
-                amount: { amountMinor: 250000, currency: 'ARS' },
-                reference: fixture.successorId
-            });
-            const result = await recordChargeFact({ chargeId: retry.chargeId }, fixture.ports);
+        // Act: the retry on the same authorization is approved.
+        const retry = await fixture.provider.charge({
+            authorizationId: fixture.successorAuthorizationId,
+            amount: { amountMinor: 250000, currency: 'ARS' },
+            reference: fixture.successorId
+        });
+        const result = await recordChargeFact({ chargeId: retry.chargeId }, fixture.ports);
 
-            // Assert
-            expect(result).toMatchObject({
-                outcome: 'CREDITED',
-                exit: { outcome: 'REACTIVATED', subscriptionId: fixture.successorId }
-            });
-            const successor = await row(fixture.successorId);
-            expect(successor.status).toBe('ACTIVE');
-            expect(successor.graceStartedAt).toBeNull();
-            expect(successor.graceEndsAt).toBeNull();
-        }
-    );
+        // Assert
+        expect(result).toMatchObject({
+            outcome: 'CREDITED',
+            exit: { outcome: 'REACTIVATED', subscriptionId: fixture.successorId }
+        });
+        const successor = await row(fixture.successorId);
+        expect(successor.status).toBe('ACTIVE');
+        expect(successor.graceStartedAt).toBeNull();
+        expect(successor.graceEndsAt).toBeNull();
+    });
 });

@@ -50,14 +50,7 @@ import { SocialDraftIngestionService } from '../../../../src/services/social/soc
 import { SocialPostService } from '../../../../src/services/social/social-post.service';
 import { SocialPublishDispatchService } from '../../../../src/services/social/social-publish-dispatch.service';
 import type { Actor } from '../../../../src/types';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from '../helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from '../helpers';
 
 // ---------------------------------------------------------------------------
 // Actor fixture
@@ -237,17 +230,14 @@ function mockFetchSuccess(): void {
 
 describe('SPEC-254 T-050 — full social pipeline: ingest → dispatch → callbacks', () => {
     beforeAll(() => {
-        if (!dbAvailable) return;
         getServiceTestDb();
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
     beforeEach(() => {
-        if (!dbAvailable) return;
         // Stub fetch before each test so dispatchTarget does not make real HTTP calls.
         mockFetchSuccess();
     });
@@ -261,125 +251,120 @@ describe('SPEC-254 T-050 — full social pipeline: ingest → dispatch → callb
     // Scenario A — ONCE recurrence happy path
     // -------------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'Scenario A: ingest → approve → markReady → findEligibleTargets finds the target',
-        async () => {
-            await withSocialTestTransaction(async (tx) => {
-                // Arrange
-                await seedPlatformFormat(tx);
-                const actor = buildFullActor();
-                await seedActorUser(tx, actor);
-                const payload = buildDraftPayload();
+    it('Scenario A: ingest → approve → markReady → findEligibleTargets finds the target', async () => {
+        await withSocialTestTransaction(async (tx) => {
+            // Arrange
+            await seedPlatformFormat(tx);
+            const actor = buildFullActor();
+            await seedActorUser(tx, actor);
+            const payload = buildDraftPayload();
 
-                const serviceConfig = {};
-                const ingestionService = new SocialDraftIngestionService(serviceConfig);
-                const auditLogService = new SocialAuditLogService(serviceConfig);
-                const postService = new SocialPostService(
-                    serviceConfig,
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    auditLogService
-                );
-                const dispatchService = new SocialPublishDispatchService(serviceConfig);
+            const serviceConfig = {};
+            const ingestionService = new SocialDraftIngestionService(serviceConfig);
+            const auditLogService = new SocialAuditLogService(serviceConfig);
+            const postService = new SocialPostService(
+                serviceConfig,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                auditLogService
+            );
+            const dispatchService = new SocialPublishDispatchService(serviceConfig);
 
-                // Step 1: ingest
-                const ingestResult = await ingestionService.ingestDraft({
-                    payload,
-                    actorId: actor.id
-                });
-                expect(ingestResult.code).toBe('SUCCESS');
-                if (ingestResult.code !== 'SUCCESS') throw new Error('expected SUCCESS');
-                const postId = ingestResult.data.postId;
-
-                // Seed a media row (required by findEligibleTargets condition 6)
-                await seedPostMedia(tx, postId);
-
-                // Step 2: approve
-                const approveResult = await postService.approve({ actor, postId });
-                expect(approveResult.error).toBeUndefined();
-
-                // Step 3: markReady → status = READY_TO_PUBLISH
-                const markResult = await postService.markReady({ actor, postId });
-                expect(markResult.error).toBeUndefined();
-                expect(markResult.data?.status).toBe(SocialPostStatusEnum.READY_TO_PUBLISH);
-
-                // Step 4: findEligibleTargets
-                const { targets } = await dispatchService.findEligibleTargets();
-
-                // Assert — the target for our post must be in the eligible list
-                const ourTarget = targets.find((b) => (b.post.id as string | undefined) === postId);
-                expect(ourTarget).toBeDefined();
+            // Step 1: ingest
+            const ingestResult = await ingestionService.ingestDraft({
+                payload,
+                actorId: actor.id
             });
-        }
-    );
+            expect(ingestResult.code).toBe('SUCCESS');
+            if (ingestResult.code !== 'SUCCESS') throw new Error('expected SUCCESS');
+            const postId = ingestResult.data.postId;
 
-    it.skipIf(!dbAvailable)(
-        'Scenario A: dispatchTarget resolves synchronously to PUBLISHED and publish_log=SUCCESS',
-        async () => {
-            await withSocialTestTransaction(async (tx) => {
-                // Arrange
-                await seedPlatformFormat(tx);
-                const actor = buildFullActor();
-                await seedActorUser(tx, actor);
-                const payload = buildDraftPayload();
+            // Seed a media row (required by findEligibleTargets condition 6)
+            await seedPostMedia(tx, postId);
 
-                const serviceConfig = {};
-                const ingestionService = new SocialDraftIngestionService(serviceConfig);
-                const auditLogService = new SocialAuditLogService(serviceConfig);
-                const postService = new SocialPostService(
-                    serviceConfig,
-                    undefined,
-                    undefined,
-                    undefined,
-                    undefined,
-                    auditLogService
-                );
-                const dispatchService = new SocialPublishDispatchService(serviceConfig);
+            // Step 2: approve
+            const approveResult = await postService.approve({ actor, postId });
+            expect(approveResult.error).toBeUndefined();
 
-                // Pipeline: ingest → seed media → approve → markReady
-                const ingestResult = await ingestionService.ingestDraft({
-                    payload,
-                    actorId: actor.id
-                });
-                if (ingestResult.code !== 'SUCCESS') throw new Error('expected SUCCESS');
-                const postId = ingestResult.data.postId;
+            // Step 3: markReady → status = READY_TO_PUBLISH
+            const markResult = await postService.markReady({ actor, postId });
+            expect(markResult.error).toBeUndefined();
+            expect(markResult.data?.status).toBe(SocialPostStatusEnum.READY_TO_PUBLISH);
 
-                await seedPostMedia(tx, postId);
-                await postService.approve({ actor, postId });
-                await postService.markReady({ actor, postId });
+            // Step 4: findEligibleTargets
+            const { targets } = await dispatchService.findEligibleTargets();
 
-                const { targets } = await dispatchService.findEligibleTargets();
-                const bundle = targets.find((b) => (b.post.id as string) === postId);
-                expect(bundle).toBeDefined();
-                if (!bundle) throw new Error('target bundle not found');
+            // Assert — the target for our post must be in the eligible list
+            const ourTarget = targets.find((b) => (b.post.id as string | undefined) === postId);
+            expect(ourTarget).toBeDefined();
+        });
+    });
 
-                const targetId = bundle.target.id as string;
+    it('Scenario A: dispatchTarget resolves synchronously to PUBLISHED and publish_log=SUCCESS', async () => {
+        await withSocialTestTransaction(async (tx) => {
+            // Arrange
+            await seedPlatformFormat(tx);
+            const actor = buildFullActor();
+            await seedActorUser(tx, actor);
+            const payload = buildDraftPayload();
 
-                // Act — dispatch with webhook URL override (bypasses settings lookup).
-                // mockFetchSuccess (in beforeEach) returns { status: 'SUCCESS', ... },
-                // so dispatchTarget resolves synchronously to 'published'.
-                const dispatchResult = await dispatchService.dispatchTarget({
-                    target: bundle.target,
-                    post: bundle.post,
-                    makeApiKey: 'test-api-key',
-                    webhookUrl: 'https://hook.make.com/test-webhook'
-                });
+            const serviceConfig = {};
+            const ingestionService = new SocialDraftIngestionService(serviceConfig);
+            const auditLogService = new SocialAuditLogService(serviceConfig);
+            const postService = new SocialPostService(
+                serviceConfig,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                auditLogService
+            );
+            const dispatchService = new SocialPublishDispatchService(serviceConfig);
 
-                // Assert outcome — synchronous publish
-                expect(dispatchResult.outcome).toBe('published');
+            // Pipeline: ingest → seed media → approve → markReady
+            const ingestResult = await ingestionService.ingestDraft({
+                payload,
+                actorId: actor.id
+            });
+            if (ingestResult.code !== 'SUCCESS') throw new Error('expected SUCCESS');
+            const postId = ingestResult.data.postId;
 
-                // Verify target status = PUBLISHED in DB
-                const targetRows = await tx.execute<{ status: string }>(sql`
+            await seedPostMedia(tx, postId);
+            await postService.approve({ actor, postId });
+            await postService.markReady({ actor, postId });
+
+            const { targets } = await dispatchService.findEligibleTargets();
+            const bundle = targets.find((b) => (b.post.id as string) === postId);
+            expect(bundle).toBeDefined();
+            if (!bundle) throw new Error('target bundle not found');
+
+            const targetId = bundle.target.id as string;
+
+            // Act — dispatch with webhook URL override (bypasses settings lookup).
+            // mockFetchSuccess (in beforeEach) returns { status: 'SUCCESS', ... },
+            // so dispatchTarget resolves synchronously to 'published'.
+            const dispatchResult = await dispatchService.dispatchTarget({
+                target: bundle.target,
+                post: bundle.post,
+                makeApiKey: 'test-api-key',
+                webhookUrl: 'https://hook.make.com/test-webhook'
+            });
+
+            // Assert outcome — synchronous publish
+            expect(dispatchResult.outcome).toBe('published');
+
+            // Verify target status = PUBLISHED in DB
+            const targetRows = await tx.execute<{ status: string }>(sql`
                     SELECT status
                     FROM social_post_targets
                     WHERE id = ${targetId}
                 `);
-                expect(targetRows.rows?.[0]?.status).toBe(SocialPostStatusEnum.PUBLISHED);
+            expect(targetRows.rows?.[0]?.status).toBe(SocialPostStatusEnum.PUBLISHED);
 
-                // Verify publish_log has a SUCCESS row
-                const logRows = await tx.execute<{ status: string }>(sql`
+            // Verify publish_log has a SUCCESS row
+            const logRows = await tx.execute<{ status: string }>(sql`
                     SELECT status
                     FROM social_publish_logs
                     WHERE social_post_id = ${postId}
@@ -387,8 +372,7 @@ describe('SPEC-254 T-050 — full social pipeline: ingest → dispatch → callb
                     ORDER BY created_at DESC
                     LIMIT 1
                 `);
-                expect(logRows.rows?.[0]?.status).toBe(SocialPublishResultStatusEnum.SUCCESS);
-            });
-        }
-    );
+            expect(logRows.rows?.[0]?.status).toBe(SocialPublishResultStatusEnum.SUCCESS);
+        });
+    });
 });

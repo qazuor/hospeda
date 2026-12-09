@@ -467,11 +467,11 @@ matrix via turbo, including this package and `@repo/db` (SPEC-061).
   a mismatch (e.g., EventService currently loads only `{ organizer, location }`
   even though it conceptually has `author` and `tags`) is by design.
 
-### Skip Behavior
+### Missing database fails loud
 
-When `HOSPEDA_TEST_DATABASE_URL` is not set, every test is skipped via
-`it.skipIf(!isServiceTestDbAvailable())`. The exit code stays 0 so local
-dev workflows are not broken when Docker is down.
+When `HOSPEDA_TEST_DATABASE_URL` is not set in a worker, `requireServiceTestDb()`
+(called from the integration setup file) throws, so the suite fails instead of
+passing with every test skipped (HOS-2804). Start PostgreSQL with `pnpm db:start`.
 
 ### Schema Discoveries Worth Knowing
 

@@ -3,53 +3,34 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
 
 /**
- * Vitest configuration for E2E tests
+ * Vitest configuration for the nightly security tests.
  *
- * Run with: `pnpm test:e2e` (local) or `pnpm test:e2e:ci` (with JSON report + budget check).
+ * Collects `test/integration/security/**` only, which `e2e-nightly.yml` runs
+ * directly: `vitest run --config vitest.config.e2e.ts test/integration/security`.
+ * The rest of `test/integration/**` runs in the `test-integration` job of
+ * `ci.yml` through `vitest.config.integration.ts`. The `test/e2e/**` test files
+ * were retired by HOS-2804 (T-3.1); `test/e2e/setup/**` and `test/e2e/helpers/**`
+ * stay because both configs load them.
  *
- * Environment variables are loaded by src/utils/env.ts which automatically loads
- * .env.test when NODE_ENV=test. The test-database setup file (loaded second by
- * `setupFiles` order — order is load-bearing) opens the singleton Postgres pool
+ * Environment variables are loaded by src/utils/env.ts, which loads the test
+ * env file when NODE_ENV=test. The test-database setup file (loaded second by
+ * `setupFiles` order, which is load-bearing) opens the singleton Postgres pool
  * and verifies schema presence via `assertSchemaReady`.
  *
- * ## Isolation contract (SPEC-143 T-143-56)
+ * ## Isolation contract
  *
  * The suite runs with `fileParallelism: false` (Vitest 4 replacement for the
- * removed `singleFork: true`) and test files execute SEQUENTIALLY in a single
- * forked worker. This is intentional and currently mandatory because 48
- * of the 50 e2e test files perform `testDb.clean()` (TRUNCATE * CASCADE on the
- * public schema) between tests. Running two files concurrently against the same
- * database would mean one file's clean() wipes another file's in-flight data.
- *
- * The only way to safely parallelize this suite without first migrating every
- * file off `clean()` to `withRollback()` (a 26-file refactor) is schema-per-fork
- * — each parallel worker gets its own Postgres schema, its own Drizzle push,
- * and its own apply-postgres-extras run. That is a future SPEC follow-up; see
- * `apps/api/test/e2e/README.md` "Path to parallelism".
- *
- * Until then, do NOT set fileParallelism to true. The T-143-65 fix
- * (resetDb + assertSchemaReady) made cross-FILE setup/teardown safe, but
- * cross-fork concurrent writes against a shared DB are still broken by the
- * clean() pattern.
+ * removed `singleFork: true`), so test files execute SEQUENTIALLY in a single
+ * forked worker. Files call `testDb.clean()` (TRUNCATE * CASCADE on the public
+ * schema) between tests, so two files running at once against the same database
+ * would wipe each other's in-flight data. Do NOT set fileParallelism to true.
  *
  * ## Timeouts
  *
- * `testTimeout: 30000` absorbs CI jitter; the slowest realistic billing flow
- * (subscription activation + entitlement load) sits around 4-8 seconds.
- * `hookTimeout: 30000` covers the longest beforeAll seeding chains.
- * `slowTestThreshold: 5000` flags any single test that takes >5s so we can
- * see drift early. Surfaces in the verbose reporter as a yellow marker.
- *
- * ## CI report
- *
- * When `VITEST_E2E_JSON_OUTPUT` is set, vitest also emits a JSON report at that
- * path. `scripts/check-e2e-budget.mjs` parses it and fails the run if the total
- * wallclock exceeds `E2E_BUDGET_SECONDS` (default 1800 = 30 min) or any single
- * file exceeds `E2E_FILE_BUDGET_SECONDS` (default 300 = 5 min). The reporter
- * union (`verbose` + `json`) is wired by `pnpm test:e2e:ci` in package.json so
- * local runs stay simple.
+ * `testTimeout: 30000` absorbs CI jitter. `hookTimeout: 30000` covers the longest
+ * beforeAll seeding chains. `slowTestThreshold: 5000` flags any single test that
+ * takes >5s so we can see drift early.
  */
-const jsonOutputPath = process.env.VITEST_E2E_JSON_OUTPUT;
 
 export default defineConfig({
     plugins: [tsconfigPaths()],
@@ -63,7 +44,7 @@ export default defineConfig({
             './test/e2e/setup/env-setup.ts', // Load env vars FIRST
             './test/e2e/setup/test-database.ts'
         ],
-        include: ['test/e2e/**/*.test.ts', 'test/integration/**/*.test.ts'],
+        include: ['test/integration/security/**/*.test.ts'],
         // E2E tests can be slower, increase timeout
         testTimeout: 30000,
         hookTimeout: 30000,
@@ -71,9 +52,7 @@ export default defineConfig({
         // Drift past this almost always means an unintended network call or
         // a stuck DB query — investigate, do not just bump the threshold.
         slowTestThreshold: 5000,
-        // Reporters: verbose for humans; json appended when CI exports the path.
-        reporters: jsonOutputPath ? ['verbose', 'json'] : ['verbose'],
-        ...(jsonOutputPath ? { outputFile: jsonOutputPath } : {}),
+        reporters: ['verbose'],
         // Run tests sequentially to avoid database conflicts.
         // See the "Isolation contract" section in the file header.
         // Vitest 4 (HOS-28): `fileParallelism: false` (forces maxWorkers 1)

@@ -5,11 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createBillingCoverage } from '../../../src/services/billing/coverage/billing-coverage';
 import { resolveSubscriptionSources } from '../../../src/services/billing/coverage/subscription-sources';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 import {
     coverageNow,
     frozenClock,
@@ -72,323 +68,320 @@ function expectedSource(input: {
     };
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B4:1 the real SUBSCRIPTION source (AC:B4:1)',
-    () => {
-        it('an ACTIVE row emits one source with its eight fields, charged false without payments', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const seeded = await seedOne(tx, { status: 'ACTIVE' });
+describe('TEST:B4:1 the real SUBSCRIPTION source (AC:B4:1)', () => {
+    it('an ACTIVE row emits one source with its eight fields, charged false without payments', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const seeded = await seedOne(tx, { status: 'ACTIVE' });
 
-                // Act
-                const { sources } = await resolveSubscriptionSources({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-
-                // Assert
-                expect(sources).toEqual([
-                    expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: false })
-                ]);
+            // Act
+            const { sources } = await resolveSubscriptionSources({
+                userId: seeded.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
             });
+
+            // Assert
+            expect(sources).toEqual([
+                expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: false })
+            ]);
         });
+    });
 
-        it('charged is true with a SUCCEEDED provider payment, not with a FAILED one', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const seeded = await seedOne(tx, { status: 'ACTIVE' });
-                await seedCoveragePayment(tx, {
-                    subscriptionId: seeded.subscriptionId,
-                    status: 'FAILED'
-                });
-                const before = await resolveSubscriptionSources({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-                await seedCoveragePayment(tx, {
-                    subscriptionId: seeded.subscriptionId,
-                    status: 'SUCCEEDED'
-                });
-
-                // Act
-                const after = await resolveSubscriptionSources({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-
-                // Assert
-                expect(before.sources).toEqual([
-                    expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: false })
-                ]);
-                expect(after.sources).toEqual([
-                    expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: true })
-                ]);
+    it('charged is true with a SUCCEEDED provider payment, not with a FAILED one', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const seeded = await seedOne(tx, { status: 'ACTIVE' });
+            await seedCoveragePayment(tx, {
+                subscriptionId: seeded.subscriptionId,
+                status: 'FAILED'
             });
-        });
-
-        it('charged is true with a REGISTERED manual payment', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const seeded = await seedOne(tx, { status: 'ACTIVE' });
-                await seedCoverageManualPayment(tx, {
-                    subscriptionId: seeded.subscriptionId,
-                    registeredBy: seeded.userId
-                });
-
-                // Act
-                const { sources } = await resolveSubscriptionSources({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-
-                // Assert
-                expect(sources).toEqual([
-                    expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: true })
-                ]);
+            const before = await resolveSubscriptionSources({
+                userId: seeded.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
             });
-        });
-
-        it('GRACE_PERIOD emits like ACTIVE', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const seeded = await seedOne(tx, { status: 'GRACE_PERIOD' });
-
-                // Act
-                const { sources } = await resolveSubscriptionSources({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-
-                // Assert
-                expect(sources).toEqual([
-                    expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: false })
-                ]);
+            await seedCoveragePayment(tx, {
+                subscriptionId: seeded.subscriptionId,
+                status: 'SUCCEEDED'
             });
-        });
 
-        it('CANCEL_SCHEDULED carries its end of service and stops once the clock passes it', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const serviceEndsAt = new Date('2026-10-20T00:00:00.000Z');
-                const seeded = await seedOne(tx, { status: 'CANCEL_SCHEDULED', serviceEndsAt });
-
-                // Act
-                const before = await resolveSubscriptionSources({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-                const atEnd = await resolveSubscriptionSources({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports: { ...ports, clock: frozenClock(serviceEndsAt) },
-                    tx
-                });
-
-                // Assert
-                expect(before.sources).toEqual([
-                    expectedSource({ ...seeded, until: serviceEndsAt, charged: false })
-                ]);
-                expect(atEnd.sources).toEqual([]);
+            // Act
+            const after = await resolveSubscriptionSources({
+                userId: seeded.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
             });
+
+            // Assert
+            expect(before.sources).toEqual([
+                expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: false })
+            ]);
+            expect(after.sources).toEqual([
+                expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: true })
+            ]);
         });
+    });
 
-        it.each([
-            'PENDING_AUTHORIZATION',
-            'PAUSED',
-            'SUSPENDED',
-            'CANCELLED',
-            'CHARGE_DECLINED',
-            'ABANDONED'
-        ])('%s emits no source', async (status) => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const seeded = await seedOne(tx, { status });
-
-                // Act
-                const { sources } = await resolveSubscriptionSources({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-
-                // Assert
-                expect(sources).toEqual([]);
+    it('charged is true with a REGISTERED manual payment', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const seeded = await seedOne(tx, { status: 'ACTIVE' });
+            await seedCoverageManualPayment(tx, {
+                subscriptionId: seeded.subscriptionId,
+                registeredBy: seeded.userId
             });
-        });
 
-        it('a COMPLEMENTO row emits no SUBSCRIPTION source', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const { userId } = await seedCoverageUser(tx);
-                const plan = await seedCoveragePlanVersion(tx, 'accommodation');
-                await seedCoverageSubscription(tx, {
-                    userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ...plan,
-                    status: 'ACTIVE',
-                    class: 'COMPLEMENTO'
-                });
-
-                // Act
-                const { sources } = await resolveSubscriptionSources({
-                    userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-
-                // Assert
-                expect(sources).toEqual([]);
+            // Act
+            const { sources } = await resolveSubscriptionSources({
+                userId: seeded.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
             });
+
+            // Assert
+            expect(sources).toEqual([
+                expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: true })
+            ]);
         });
+    });
 
-        it('a predecessor whose successor is ACTIVE does not emit; only the successor does', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const predecessor = await seedOne(tx, { status: 'ACTIVE' });
-                const successorPlan = await seedCoveragePlanVersion(tx, 'accommodation');
-                const successor = await seedCoverageSubscription(tx, {
-                    userId: predecessor.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ...successorPlan,
-                    status: 'ACTIVE',
-                    succeedsId: predecessor.subscriptionId,
-                    createdAt: new Date('2026-10-05T10:00:00.000Z')
-                });
+    it('GRACE_PERIOD emits like ACTIVE', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const seeded = await seedOne(tx, { status: 'GRACE_PERIOD' });
 
-                // Act
-                const { sources } = await resolveSubscriptionSources({
-                    userId: predecessor.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-
-                // Assert
-                expect(sources).toEqual([
-                    expectedSource({
-                        planVersionId: successorPlan.planVersionId,
-                        createdAt: successor.createdAt,
-                        until: 'NO_KNOWN_DATE',
-                        charged: false
-                    })
-                ]);
+            // Act
+            const { sources } = await resolveSubscriptionSources({
+                userId: seeded.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
             });
+
+            // Assert
+            expect(sources).toEqual([
+                expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: false })
+            ]);
         });
+    });
 
-        it('a predecessor whose successor still waits for authorization keeps emitting', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const predecessor = await seedOne(tx, { status: 'ACTIVE' });
-                const successorPlan = await seedCoveragePlanVersion(tx, 'accommodation');
-                await seedCoverageSubscription(tx, {
-                    userId: predecessor.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ...successorPlan,
-                    status: 'PENDING_AUTHORIZATION',
-                    succeedsId: predecessor.subscriptionId
-                });
+    it('CANCEL_SCHEDULED carries its end of service and stops once the clock passes it', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const serviceEndsAt = new Date('2026-10-20T00:00:00.000Z');
+            const seeded = await seedOne(tx, { status: 'CANCEL_SCHEDULED', serviceEndsAt });
 
-                // Act
-                const { sources } = await resolveSubscriptionSources({
-                    userId: predecessor.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-
-                // Assert
-                expect(sources).toEqual([
-                    expectedSource({ ...predecessor, until: 'NO_KNOWN_DATE', charged: false })
-                ]);
+            // Act
+            const before = await resolveSubscriptionSources({
+                userId: seeded.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
             });
-        });
-
-        it('another vertical of the same user does not leak in', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const seeded = await seedOne(tx, {
-                    status: 'ACTIVE',
-                    vertical: VerticalEnum.VENUE
-                });
-
-                // Act
-                const accommodation = await resolveSubscriptionSources({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.ACCOMMODATION,
-                    ports,
-                    tx
-                });
-                const venue = await resolveSubscriptionSources({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.VENUE,
-                    ports,
-                    tx
-                });
-
-                // Assert
-                expect(accommodation.sources).toEqual([]);
-                expect(venue.sources).toEqual([
-                    expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: false })
-                ]);
+            const atEnd = await resolveSubscriptionSources({
+                userId: seeded.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports: { ...ports, clock: frozenClock(serviceEndsAt) },
+                tx
             });
-        });
 
-        it('coverage() over the real source is covered, and no emitted source carries a floor', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const seeded = await seedOne(tx, { status: 'ACTIVE' });
-                const base: CoverageSource = {
-                    type: 'BASE',
-                    reference: { kind: 'PLAN_VERSION', planVersionId: 'floor-version' },
-                    scope: 'VERTICAL',
-                    target: null,
-                    since: coverageNow,
-                    until: 'NEVER_EXPIRES',
-                    charged: null,
-                    floor: null
-                };
-                const coverage = createBillingCoverage({
-                    ports: {
-                        ...ports,
-                        addonPolicy: async () => {
-                            throw new Error('no addon instance is seeded');
-                        },
-                        listing: failingListingQuery,
-                        trialAndBase: async () => ({ covered: false, sources: [base] })
+            // Assert
+            expect(before.sources).toEqual([
+                expectedSource({ ...seeded, until: serviceEndsAt, charged: false })
+            ]);
+            expect(atEnd.sources).toEqual([]);
+        });
+    });
+
+    it.each([
+        'PENDING_AUTHORIZATION',
+        'PAUSED',
+        'SUSPENDED',
+        'CANCELLED',
+        'CHARGE_DECLINED',
+        'ABANDONED'
+    ])('%s emits no source', async (status) => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const seeded = await seedOne(tx, { status });
+
+            // Act
+            const { sources } = await resolveSubscriptionSources({
+                userId: seeded.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
+            });
+
+            // Assert
+            expect(sources).toEqual([]);
+        });
+    });
+
+    it('a COMPLEMENTO row emits no SUBSCRIPTION source', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const { userId } = await seedCoverageUser(tx);
+            const plan = await seedCoveragePlanVersion(tx, 'accommodation');
+            await seedCoverageSubscription(tx, {
+                userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ...plan,
+                status: 'ACTIVE',
+                class: 'COMPLEMENTO'
+            });
+
+            // Act
+            const { sources } = await resolveSubscriptionSources({
+                userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
+            });
+
+            // Assert
+            expect(sources).toEqual([]);
+        });
+    });
+
+    it('a predecessor whose successor is ACTIVE does not emit; only the successor does', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const predecessor = await seedOne(tx, { status: 'ACTIVE' });
+            const successorPlan = await seedCoveragePlanVersion(tx, 'accommodation');
+            const successor = await seedCoverageSubscription(tx, {
+                userId: predecessor.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ...successorPlan,
+                status: 'ACTIVE',
+                succeedsId: predecessor.subscriptionId,
+                createdAt: new Date('2026-10-05T10:00:00.000Z')
+            });
+
+            // Act
+            const { sources } = await resolveSubscriptionSources({
+                userId: predecessor.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
+            });
+
+            // Assert
+            expect(sources).toEqual([
+                expectedSource({
+                    planVersionId: successorPlan.planVersionId,
+                    createdAt: successor.createdAt,
+                    until: 'NO_KNOWN_DATE',
+                    charged: false
+                })
+            ]);
+        });
+    });
+
+    it('a predecessor whose successor still waits for authorization keeps emitting', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const predecessor = await seedOne(tx, { status: 'ACTIVE' });
+            const successorPlan = await seedCoveragePlanVersion(tx, 'accommodation');
+            await seedCoverageSubscription(tx, {
+                userId: predecessor.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ...successorPlan,
+                status: 'PENDING_AUTHORIZATION',
+                succeedsId: predecessor.subscriptionId
+            });
+
+            // Act
+            const { sources } = await resolveSubscriptionSources({
+                userId: predecessor.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
+            });
+
+            // Assert
+            expect(sources).toEqual([
+                expectedSource({ ...predecessor, until: 'NO_KNOWN_DATE', charged: false })
+            ]);
+        });
+    });
+
+    it('another vertical of the same user does not leak in', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const seeded = await seedOne(tx, {
+                status: 'ACTIVE',
+                vertical: VerticalEnum.VENUE
+            });
+
+            // Act
+            const accommodation = await resolveSubscriptionSources({
+                userId: seeded.userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ports,
+                tx
+            });
+            const venue = await resolveSubscriptionSources({
+                userId: seeded.userId,
+                vertical: VerticalEnum.VENUE,
+                ports,
+                tx
+            });
+
+            // Assert
+            expect(accommodation.sources).toEqual([]);
+            expect(venue.sources).toEqual([
+                expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: false })
+            ]);
+        });
+    });
+
+    it('coverage() over the real source is covered, and no emitted source carries a floor', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const seeded = await seedOne(tx, { status: 'ACTIVE' });
+            const base: CoverageSource = {
+                type: 'BASE',
+                reference: { kind: 'PLAN_VERSION', planVersionId: 'floor-version' },
+                scope: 'VERTICAL',
+                target: null,
+                since: coverageNow,
+                until: 'NEVER_EXPIRES',
+                charged: null,
+                floor: null
+            };
+            const coverage = createBillingCoverage({
+                ports: {
+                    ...ports,
+                    addonPolicy: async () => {
+                        throw new Error('no addon instance is seeded');
                     },
-                    tx
-                });
-
-                // Act
-                const response = await coverage.coverage({
-                    userId: seeded.userId,
-                    vertical: VerticalEnum.ACCOMMODATION
-                });
-
-                // Assert
-                expect(response).toEqual({
-                    covered: true,
-                    sources: [
-                        base,
-                        expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: false })
-                    ]
-                });
-                expect(response.sources.filter((source) => source.floor !== null)).toEqual([]);
+                    listing: failingListingQuery,
+                    trialAndBase: async () => ({ covered: false, sources: [base] })
+                },
+                tx
             });
+
+            // Act
+            const response = await coverage.coverage({
+                userId: seeded.userId,
+                vertical: VerticalEnum.ACCOMMODATION
+            });
+
+            // Assert
+            expect(response).toEqual({
+                covered: true,
+                sources: [
+                    base,
+                    expectedSource({ ...seeded, until: 'NO_KNOWN_DATE', charged: false })
+                ]
+            });
+            expect(response.sources.filter((source) => source.floor !== null)).toEqual([]);
         });
-    }
-);
+    });
+});

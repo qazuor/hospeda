@@ -17,7 +17,7 @@ import {
 } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
 import { noCreditedPayments } from '../../../src/services/billing/subscription/subscription-billing-ports.js';
 import { suspendForArrears } from '../../../src/services/billing/subscription/suspend-for-arrears.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     orphanPorts as makeOrphanPorts,
     seedVerticalAddon
@@ -70,7 +70,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8a:9 S24 from GRACE_PERIOD', () => {
+describe('TEST:B8a:9 S24 from GRACE_PERIOD', () => {
     it('TEST:B8a:9 (a,b,f): cancels directly, removes its source and records coverage loss', async () => {
         const fake = new FakePaymentProvider({ idNamespace: crypto.randomUUID(), clock });
         const graceStartedAt = new Date('2026-10-10T12:00:00.000Z');

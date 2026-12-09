@@ -37,6 +37,12 @@ const renderedCategories = (
 ): string[] => grouped.flatMap(([, categories]) => [...categories]);
 
 describe('every permission category reaches the screen (HOS-1124)', () => {
+    it('places recurring newsletter schedules in Marketing & Advertising', () => {
+        const category = PermissionCategoryEnum.NEWSLETTER_SCHEDULE;
+        const grouped = groupPermissionCategories([category]);
+
+        expect(grouped).toEqual([['Marketing & Advertising', [category]]]);
+    });
     it('renders all of them, dropping none', () => {
         const rendered = renderedCategories(groupPermissionCategories(ALL_CATEGORIES));
         const missing = ALL_CATEGORIES.filter((category) => !rendered.includes(category));

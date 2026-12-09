@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs';
 import { Client } from 'pg';
 import { afterAll, beforeAll, expect } from 'vitest';
 
+import { requireServiceTestDb } from './helpers.js';
 import { planSerialLocks } from './sweep-serial-groups.js';
+
+// Fail loud, never skip silently, when the integration DB variable is absent (HOS-2804).
+requireServiceTestDb();
 
 const LOCK_WAIT_MS = 15 * 60_000;
 
