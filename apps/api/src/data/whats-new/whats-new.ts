@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4978
+    {
+        id: '2026-12-07-provider-contact-attempts-total',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Mirá cuántos anfitriones te contactaron desde el directorio',
+            en: 'See how many hosts contacted you from the directory',
+            pt: 'Veja quantos anfitriões entraram em contato com você pelo diretório'
+        },
+        body: {
+            es: 'Si ofrecés servicios en el directorio de proveedores, tu panel de proveedor tiene una pestaña nueva, **Estadísticas**, con cuántas veces otros anfitriones tocaron tu botón de contacto. Solo lo ves vos, y cada anfitrión cuenta una vez por intervalo.',
+            en: 'If you offer services in the provider directory, your provider panel has a new tab, **Statistics**, showing how many times other hosts tapped your contact button. Only you can see it, and each host counts once per interval.',
+            pt: 'Se você oferece serviços no diretório de fornecedores, seu painel de fornecedor tem uma nova aba, **Estatísticas**, com quantas vezes outros anfitriões tocaram no seu botão de contato. Só você vê, e cada anfitrião conta uma vez por intervalo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4975
     {
         id: '2026-12-07-whatsapp-for-every-signed-in-traveller',
