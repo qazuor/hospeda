@@ -139,6 +139,9 @@ describe('admin route modules mount', () => {
             const mod = await (load as () => Promise<RouteModule>)();
             const Page = mod.Route?.options?.component;
             expect(Page, `no component in ${modulePath}`).toBeTypeOf('function');
+            if (Page === undefined) {
+                throw new Error(`no component in ${modulePath}`);
+            }
 
             const screen = renderWithProviders(<Page />);
 
