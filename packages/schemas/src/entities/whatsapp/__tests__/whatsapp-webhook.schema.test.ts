@@ -82,6 +82,67 @@ describe('WhatsAppWebhookPayloadSchema', () => {
         });
     });
 
+    it('parses a voice note as an audio message with its media id (HOS-2923)', () => {
+        // Arrange
+        const payload = {
+            object: 'whatsapp_business_account',
+            entry: [
+                wrap({
+                    messages: [
+                        {
+                            from: '5491123456789',
+                            id: 'wamid.AUDIO',
+                            timestamp: '1733400003',
+                            type: 'audio',
+                            audio: {
+                                id: 'media-audio-1',
+                                mime_type: 'audio/ogg; codecs=opus',
+                                sha256: 'x',
+                                voice: true
+                            }
+                        }
+                    ]
+                })
+            ]
+        };
+
+        // Act
+        const message =
+            WhatsAppWebhookPayloadSchema.parse(payload).entry[0]?.changes[0]?.value.messages?.[0];
+
+        // Assert
+        expect(message).toMatchObject({
+            type: 'audio',
+            audio: { id: 'media-audio-1', mime_type: 'audio/ogg; codecs=opus', voice: true }
+        });
+    });
+
+    it('rejects an audio message without a media id', () => {
+        // Arrange
+        const payload = {
+            object: 'whatsapp_business_account',
+            entry: [
+                wrap({
+                    messages: [
+                        {
+                            from: '5491123456789',
+                            id: 'wamid.AUDIO',
+                            timestamp: '1733400003',
+                            type: 'audio',
+                            audio: { mime_type: 'audio/ogg' }
+                        }
+                    ]
+                })
+            ]
+        };
+
+        // Act
+        const result = WhatsAppWebhookPayloadSchema.safeParse(payload);
+
+        // Assert
+        expect(result.success).toBe(false);
+    });
+
     it('keeps an unsupported message type as other, with its original type', () => {
         // Arrange
         const payload = {

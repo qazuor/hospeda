@@ -176,7 +176,13 @@ export const AiModelRateSchema = z
          * Cost of 1,000,000 output (completion) tokens in integer µUSD.
          * Example: 600_000 = $0.60 per 1M tokens.
          */
-        outputMicroUsdPerMillionTokens: z.number().int().min(0)
+        outputMicroUsdPerMillionTokens: z.number().int().min(0),
+        /**
+         * Cost of one second of transcribed audio in integer µUSD (HOS-2923).
+         * Set only for speech-to-text models, which are billed by audio
+         * duration; the token fields are then 0. Example: 75 = $0.0045/min.
+         */
+        microUsdPerAudioSecond: z.number().int().min(0).optional()
     })
     .strict();
 

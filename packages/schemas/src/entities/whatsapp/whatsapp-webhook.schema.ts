@@ -4,10 +4,11 @@ import { z } from 'zod';
  * Meta WhatsApp Cloud API webhook payload (HOS-2185 spec §6.3, NG-4).
  *
  * Only the parts the assistant reads are typed: inbound text messages,
- * interactive button replies, delivery statuses and contacts. Every object is
+ * interactive button replies, audio messages (HOS-2923), delivery statuses and
+ * contacts. Every object is
  * loose so fields Meta adds later are kept, and optional fields accept `null`
  * because Meta sends `null` for absent values. Message types the assistant
- * does not handle (image, audio, location, …) are kept as `type: 'other'` with
+ * does not handle (image, video, location, …) are kept as `type: 'other'` with
  * their `originalType`, so the processor can answer "text only" instead of
  * the whole batch failing validation.
  *
@@ -15,7 +16,7 @@ import { z } from 'zod';
  */
 
 /** Message types the assistant handles; anything else becomes `other`. */
-const HANDLED_MESSAGE_TYPES = ['text', 'interactive'] as const;
+const HANDLED_MESSAGE_TYPES = ['text', 'interactive', 'audio'] as const;
 
 /** Fields shared by every inbound message. */
 const WhatsAppMessageBaseShape = {
@@ -43,6 +44,22 @@ export const WhatsAppInteractiveMessageSchema = z.looseObject({
     interactive: z.looseObject({
         type: z.string(),
         button_reply: z.looseObject({ id: z.string(), title: z.string() }).nullish()
+    })
+});
+
+/**
+ * An inbound audio message (HOS-2923). A voice note recorded in WhatsApp has
+ * `voice: true` and `mime_type: 'audio/ogg; codecs=opus'`. The payload carries
+ * no duration and no URL: the media is fetched later by its `id`.
+ */
+export const WhatsAppAudioMessageSchema = z.looseObject({
+    ...WhatsAppMessageBaseShape,
+    type: z.literal('audio'),
+    audio: z.looseObject({
+        /** Meta media id, resolved to a short-lived URL through the Graph API. */
+        id: z.string().min(1),
+        mime_type: z.string().nullish(),
+        voice: z.boolean().nullish()
     })
 });
 
@@ -75,6 +92,7 @@ export const WhatsAppInboundMessageSchema = z.preprocess(
     z.discriminatedUnion('type', [
         WhatsAppTextMessageSchema,
         WhatsAppInteractiveMessageSchema,
+        WhatsAppAudioMessageSchema,
         WhatsAppOtherMessageSchema
     ])
 );
