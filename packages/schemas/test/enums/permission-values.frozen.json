@@ -703,5 +703,6 @@
     "venue.editOwn",
     "venue.moderateReview",
     "venue.moderationChange",
-    "venue.viewAll"
+    "venue.viewAll",
+    "whatsapp.linkReview.manage"
 ]
