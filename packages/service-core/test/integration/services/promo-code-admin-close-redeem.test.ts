@@ -8,7 +8,7 @@ import {
     redeemTrialExtensionCode
 } from '../../../src/services';
 import type { Actor } from '../../../src/types/index.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import {
     createReconciliationFake,
     reconciliationClock,
@@ -64,100 +64,94 @@ async function setup(fake?: ReturnType<typeof createReconciliationFake>['fake'])
 }
 
 describe('TEST:B9b:9 (support) AC:B9b:9 HOS-1591 closing a code rejects the next redemption and keeps the redeemed ones', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        '(g) closes after a real discount redemption without changing it or mutating the next subscriber',
-        async () => {
-            const promo = await seedPromoCode({
-                discountKind: 'FIXED',
-                value: 1_000,
-                durationKind: 'N_CHARGES'
-            });
-            const { fake } = createReconciliationFake(clock);
-            const first = await setup(fake);
-            const second = await setup(fake);
-            await redeemDiscountCode(
+    it('(g) closes after a real discount redemption without changing it or mutating the next subscriber', async () => {
+        const promo = await seedPromoCode({
+            discountKind: 'FIXED',
+            value: 1_000,
+            durationKind: 'N_CHARGES'
+        });
+        const { fake } = createReconciliationFake(clock);
+        const first = await setup(fake);
+        const second = await setup(fake);
+        await redeemDiscountCode(
+            {
+                userId: first.seeded.subscription.userId!,
+                code: promo.code,
+                vertical: VerticalEnum.ACCOMMODATION
+            },
+            { provider: first.provider, clock }
+        );
+        const [before] = await getDb()
+            .select()
+            .from(promoRedemptions)
+            .where(eq(promoRedemptions.promoCodeId, promo.id));
+        expect(before).toBeDefined();
+        await closePromoCode({ actor: first.actor, promoCodeId: promo.id }, { clock });
+        const [after] = await getDb()
+            .select()
+            .from(promoRedemptions)
+            .where(eq(promoRedemptions.id, before!.id));
+        expect(after?.remainingCharges).toBe(before?.remainingCharges);
+        expect(await readLivePromos({ subscriptionId: first.seeded.subscription.id })).toEqual([
+            expect.objectContaining({
+                redemptionId: before!.id,
+                remainingCharges: before!.remainingCharges
+            })
+        ]);
+        const mutate = vi.spyOn(fake, 'changeAmount');
+        const amountBefore = (
+            await fake.readAuthorization({ authorizationId: second.seeded.providerId! })
+        ).snapshot.amount.amountMinor;
+        await expect(
+            redeemDiscountCode(
                 {
-                    userId: first.seeded.subscription.userId!,
+                    userId: second.seeded.subscription.userId!,
                     code: promo.code,
                     vertical: VerticalEnum.ACCOMMODATION
                 },
-                { provider: first.provider, clock }
-            );
-            const [before] = await getDb()
+                { provider: second.provider, clock }
+            )
+        ).rejects.toMatchObject({ reason: 'PROMO_CODE_NOT_AVAILABLE' });
+        expect(mutate).not.toHaveBeenCalled();
+        expect(
+            (await fake.readAuthorization({ authorizationId: second.seeded.providerId! })).snapshot
+                .amount.amountMinor
+        ).toBe(amountBefore);
+        expect(
+            await getDb()
                 .select()
                 .from(promoRedemptions)
-                .where(eq(promoRedemptions.promoCodeId, promo.id));
-            expect(before).toBeDefined();
-            await closePromoCode({ actor: first.actor, promoCodeId: promo.id }, { clock });
-            const [after] = await getDb()
+                .where(eq(promoRedemptions.promoCodeId, promo.id))
+        ).toHaveLength(1);
+        expect(
+            await getDb()
                 .select()
                 .from(promoRedemptions)
-                .where(eq(promoRedemptions.id, before!.id));
-            expect(after?.remainingCharges).toBe(before?.remainingCharges);
-            expect(await readLivePromos({ subscriptionId: first.seeded.subscription.id })).toEqual([
-                expect.objectContaining({
-                    redemptionId: before!.id,
-                    remainingCharges: before!.remainingCharges
-                })
-            ]);
-            const mutate = vi.spyOn(fake, 'changeAmount');
-            const amountBefore = (
-                await fake.readAuthorization({ authorizationId: second.seeded.providerId! })
-            ).snapshot.amount.amountMinor;
-            await expect(
-                redeemDiscountCode(
-                    {
-                        userId: second.seeded.subscription.userId!,
-                        code: promo.code,
-                        vertical: VerticalEnum.ACCOMMODATION
-                    },
-                    { provider: second.provider, clock }
-                )
-            ).rejects.toMatchObject({ reason: 'PROMO_CODE_NOT_AVAILABLE' });
-            expect(mutate).not.toHaveBeenCalled();
-            expect(
-                (await fake.readAuthorization({ authorizationId: second.seeded.providerId! }))
-                    .snapshot.amount.amountMinor
-            ).toBe(amountBefore);
-            expect(
-                await getDb()
-                    .select()
-                    .from(promoRedemptions)
-                    .where(eq(promoRedemptions.promoCodeId, promo.id))
-            ).toHaveLength(1);
-            expect(
-                await getDb()
-                    .select()
-                    .from(promoRedemptions)
-                    .where(
-                        and(
-                            eq(promoRedemptions.promoCodeId, promo.id),
-                            eq(promoRedemptions.userId, second.seeded.subscription.userId!)
-                        )
+                .where(
+                    and(
+                        eq(promoRedemptions.promoCodeId, promo.id),
+                        eq(promoRedemptions.userId, second.seeded.subscription.userId!)
                     )
-            ).toHaveLength(0);
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        '(h) rejects a closed trial extension before calling extendTrial',
-        async () => {
-            const promo = await seedPromoCode({ effectKind: 'TRIAL_EXTENSION', extensionDays: 10 });
-            const first = await setup();
-            const second = await setup();
-            await closePromoCode({ actor: first.actor, promoCodeId: promo.id }, { clock });
-            const extendTrial = vi.fn(async () => ({ outcome: 'ACCEPTED' as const }));
-            await expect(
-                redeemTrialExtensionCode(
-                    {
-                        userId: second.seeded.subscription.userId!,
-                        code: promo.code,
-                        vertical: VerticalEnum.ACCOMMODATION
-                    },
-                    { extendTrial, clock }
                 )
-            ).rejects.toMatchObject({ reason: 'PROMO_CODE_NOT_AVAILABLE' });
-            expect(extendTrial).not.toHaveBeenCalled();
-        }
-    );
+        ).toHaveLength(0);
+    });
+
+    it('(h) rejects a closed trial extension before calling extendTrial', async () => {
+        const promo = await seedPromoCode({ effectKind: 'TRIAL_EXTENSION', extensionDays: 10 });
+        const first = await setup();
+        const second = await setup();
+        await closePromoCode({ actor: first.actor, promoCodeId: promo.id }, { clock });
+        const extendTrial = vi.fn(async () => ({ outcome: 'ACCEPTED' as const }));
+        await expect(
+            redeemTrialExtensionCode(
+                {
+                    userId: second.seeded.subscription.userId!,
+                    code: promo.code,
+                    vertical: VerticalEnum.ACCOMMODATION
+                },
+                { extendTrial, clock }
+            )
+        ).rejects.toMatchObject({ reason: 'PROMO_CODE_NOT_AVAILABLE' });
+        expect(extendTrial).not.toHaveBeenCalled();
+    });
 });

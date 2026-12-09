@@ -18,12 +18,7 @@ import {
     createPendingFirstChargeDeclineCheck,
     runReconciliationSweep
 } from '../../../src/services/index.js';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    getServiceTestPool,
-    isServiceTestDbAvailable
-} from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers.js';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { noTouristVip } from './support/tourist-vip.js';
 
@@ -157,73 +152,61 @@ async function onlyOwn<T>(subscriptionId: string, callback: () => Promise<T>) {
 }
 
 describe('TEST:1731:8 pending first charge reconciliation', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a — closes a cancelled pending row from its pending fact',
-        async () => {
-            const own = await setup();
-            const result = await createPendingFirstChargeDeclineCheck(ports(own))(
-                await directInput(own)
-            );
-            expect(result).toBeUndefined();
-            const [row] = await getServiceTestDb()
-                .select()
-                .from(subscriptions)
-                .where(eq(subscriptions.id, own.started.subscriptionId));
-            const [fact] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.providerFactId, own.chargeId));
-            expect(row?.status).toBe('CHARGE_DECLINED');
-            // AC:1734:1 — P8 fails the fact before reconciliation closes the cancelled signup.
-            expect(fact?.status).toBe('FAILED');
-            expect(await ownMails(own.userId)).toHaveLength(1);
-        }
-    );
+    it('a — closes a cancelled pending row from its pending fact', async () => {
+        const own = await setup();
+        const result = await createPendingFirstChargeDeclineCheck(ports(own))(
+            await directInput(own)
+        );
+        expect(result).toBeUndefined();
+        const [row] = await getServiceTestDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, own.started.subscriptionId));
+        const [fact] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.providerFactId, own.chargeId));
+        expect(row?.status).toBe('CHARGE_DECLINED');
+        // AC:1734:1 — P8 fails the fact before reconciliation closes the cancelled signup.
+        expect(fact?.status).toBe('FAILED');
+        expect(await ownMails(own.userId)).toHaveLength(1);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'b — leaves a live authorization untouched',
-        async () => {
-            const own = await setup({ cancel: false });
-            const cancel = vi.spyOn(own.provider, 'cancel');
-            const readCharge = vi.spyOn(own.provider, 'readCharge');
-            await createPendingFirstChargeDeclineCheck(ports(own))(await directInput(own));
-            expect(cancel).not.toHaveBeenCalled();
-            expect(readCharge).not.toHaveBeenCalled();
-            const [row] = await getServiceTestDb()
-                .select()
-                .from(subscriptions)
-                .where(eq(subscriptions.id, own.started.subscriptionId));
-            expect(row?.status).toBe('PENDING_AUTHORIZATION');
-            expect(await ownMails(own.userId)).toHaveLength(0);
-        }
-    );
+    it('b — leaves a live authorization untouched', async () => {
+        const own = await setup({ cancel: false });
+        const cancel = vi.spyOn(own.provider, 'cancel');
+        const readCharge = vi.spyOn(own.provider, 'readCharge');
+        await createPendingFirstChargeDeclineCheck(ports(own))(await directInput(own));
+        expect(cancel).not.toHaveBeenCalled();
+        expect(readCharge).not.toHaveBeenCalled();
+        const [row] = await getServiceTestDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, own.started.subscriptionId));
+        expect(row?.status).toBe('PENDING_AUTHORIZATION');
+        expect(await ownMails(own.userId)).toHaveLength(0);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'c — leaves a cancelled row without a payment fact for S3',
-        async () => {
-            const own = await setup({ payment: false });
-            await createPendingFirstChargeDeclineCheck(ports(own))(await directInput(own));
-            const [row] = await getServiceTestDb()
-                .select()
-                .from(subscriptions)
-                .where(eq(subscriptions.id, own.started.subscriptionId));
-            expect(row?.status).toBe('PENDING_AUTHORIZATION');
-            expect(await ownMails(own.userId)).toHaveLength(0);
-        }
-    );
+    it('c — leaves a cancelled row without a payment fact for S3', async () => {
+        const own = await setup({ payment: false });
+        await createPendingFirstChargeDeclineCheck(ports(own))(await directInput(own));
+        const [row] = await getServiceTestDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, own.started.subscriptionId));
+        expect(row?.status).toBe('PENDING_AUTHORIZATION');
+        expect(await ownMails(own.userId)).toHaveLength(0);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'd — repeated checks do not enqueue another notice',
-        async () => {
-            const own = await setup();
-            const check = createPendingFirstChargeDeclineCheck(ports(own));
-            await check(await directInput(own));
-            await check(await directInput(own));
-            expect(await ownMails(own.userId)).toHaveLength(1);
-        }
-    );
+    it('d — repeated checks do not enqueue another notice', async () => {
+        const own = await setup();
+        const check = createPendingFirstChargeDeclineCheck(ports(own));
+        await check(await directInput(own));
+        await check(await directInput(own));
+        expect(await ownMails(own.userId)).toHaveLength(1);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())('e — does not close an ACTIVE row', async () => {
+    it('e — does not close an ACTIVE row', async () => {
         const own = await setup();
         await getServiceTestDb()
             .update(subscriptions)
@@ -238,26 +221,23 @@ describe('TEST:1731:8 pending first charge reconciliation', () => {
         expect(await ownMails(own.userId)).toHaveLength(0);
     });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'f — the full sweep closes the row without a failed row',
-        async () => {
-            const own = await setup();
-            const summary = await onlyOwn(own.started.subscriptionId, () =>
-                runReconciliationSweep(
-                    { mode: 'single' },
-                    {
-                        provider: own.provider,
-                        clock,
-                        rowChecks: [createPendingFirstChargeDeclineCheck(ports(own))]
-                    }
-                )
-            );
-            expect(summary.rowsFailed).toBe(0);
-            const [row] = await getServiceTestDb()
-                .select()
-                .from(subscriptions)
-                .where(eq(subscriptions.id, own.started.subscriptionId));
-            expect(row?.status).toBe('CHARGE_DECLINED');
-        }
-    );
+    it('f — the full sweep closes the row without a failed row', async () => {
+        const own = await setup();
+        const summary = await onlyOwn(own.started.subscriptionId, () =>
+            runReconciliationSweep(
+                { mode: 'single' },
+                {
+                    provider: own.provider,
+                    clock,
+                    rowChecks: [createPendingFirstChargeDeclineCheck(ports(own))]
+                }
+            )
+        );
+        expect(summary.rowsFailed).toBe(0);
+        const [row] = await getServiceTestDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, own.started.subscriptionId));
+        expect(row?.status).toBe('CHARGE_DECLINED');
+    });
 });

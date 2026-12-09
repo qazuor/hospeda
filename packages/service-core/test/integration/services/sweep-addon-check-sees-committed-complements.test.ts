@@ -1,7 +1,7 @@
 import { eq, reconciliationMarks } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { runAddonWithoutShutdownCheck } from '../../../src/services/billing/reconciliation/sweep/addon-without-shutdown-check.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     providerHarness,
     retireComplementRows,
@@ -10,7 +10,7 @@ import {
 
 afterEach(retireComplementRows);
 afterAll(closeServiceTestPool);
-describe.skipIf(!isServiceTestDbAvailable())('committed complement sweep mechanism', () => {
+describe('committed complement sweep mechanism', () => {
     it('opens ADDON_SIN_APAGAR for committed complements with suspended principals', async () => {
         const harness = providerHarness();
         const seeded = await seedCommittedComplement({

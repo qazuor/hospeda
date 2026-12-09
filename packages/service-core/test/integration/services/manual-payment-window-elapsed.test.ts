@@ -21,12 +21,7 @@ import { cancelDirectSubscription } from '../../../src/services/billing/subscrip
 import { expireManualGraces } from '../../../src/services/billing/subscription/expire-manual-grace.service';
 import { registerManualPayment } from '../../../src/services/billing/subscription/register-manual-payment.service';
 import type { BeforeCancelNotice } from '../../../src/services/billing/subscription/start-subscription.service';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    getServiceTestPool,
-    isServiceTestDbAvailable
-} from './helpers';
+import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
 
 const now = new Date('2026-10-20T12:00:00.000Z');
@@ -174,7 +169,7 @@ async function cancelS24(fixture: Awaited<ReturnType<typeof seed>>) {
     );
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B5:8 MP3', () => {
+describe('TEST:B5:8 MP3', () => {
     it('expires due grace, preserves its anchor, and sends one arrears notice', async () => {
         const fixture = await seed();
         const p = ports();

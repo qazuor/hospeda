@@ -21,7 +21,7 @@ import {
     LATE_PAYMENT_REFUNDED_TEMPLATE
 } from '../../../src/services/billing/refund/late-payment-refund-notice';
 import { settleExternalRefund } from '../../../src/services/billing/refund/settle-external-refund.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { purchaseNow, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import {
     boughtPage,
@@ -32,8 +32,6 @@ import {
     retirePageMarks
 } from './support/one-time-page-fixtures';
 import { seedAdminActor } from './support/refund-fixtures';
-
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -173,62 +171,56 @@ async function lateHeldPayment() {
 }
 
 describe('HOS-2179 D3 the buyer is mailed when a late payment is refunded', () => {
-    it.skipIf(skip)(
-        'writes exactly one outbox row to the account email when the mark 23 refund executes',
-        async () => {
-            // Arrange
-            const { s, instance, held } = await lateHeldPayment();
-            expect(await lateRefundMails(instance)).toHaveLength(0);
+    it('writes exactly one outbox row to the account email when the mark 23 refund executes', async () => {
+        // Arrange
+        const { s, instance, held } = await lateHeldPayment();
+        expect(await lateRefundMails(instance)).toHaveLength(0);
 
-            // Act
-            const { refundId, refund } = await refundFromMark(s, held.payment.id, 10000);
+        // Act
+        const { refundId, refund } = await refundFromMark(s, held.payment.id, 10000);
 
-            // Assert
-            expect(refund?.status).toBe('EXECUTED');
-            const mails = await lateRefundMails(instance);
-            expect(mails).toHaveLength(1);
-            expect(mails[0]).toMatchObject({
-                recipientEmail: await ownerEmail(instance),
-                status: 'pending'
-            });
-            expect(mails[0]?.payload).toMatchObject({
-                refundId,
-                paymentId: held.payment.id,
-                addonInstanceId: instance.id,
-                locale: 'es',
-                amountMinor: 10000,
-                currency: held.payment.currency
-            });
-            expect(mails[0]?.dedupKey).toContain(refundId);
-        }
-    );
+        // Assert
+        expect(refund?.status).toBe('EXECUTED');
+        const mails = await lateRefundMails(instance);
+        expect(mails).toHaveLength(1);
+        expect(mails[0]).toMatchObject({
+            recipientEmail: await ownerEmail(instance),
+            status: 'pending'
+        });
+        expect(mails[0]?.payload).toMatchObject({
+            refundId,
+            paymentId: held.payment.id,
+            addonInstanceId: instance.id,
+            locale: 'es',
+            amountMinor: 10000,
+            currency: held.payment.currency
+        });
+        expect(mails[0]?.dedupKey).toContain(refundId);
+    });
 
-    it.skipIf(skip)(
-        'writes no second row on a repeated notice, a re-read, or a second enqueue',
-        async () => {
-            // Arrange
-            const { s, instance, held } = await lateHeldPayment();
-            const { refundId, deliveries } = await refundFromMark(s, held.payment.id, 10000);
-            expect(deliveries.length).toBeGreaterThan(0);
+    it('writes no second row on a repeated notice, a re-read, or a second enqueue', async () => {
+        // Arrange
+        const { s, instance, held } = await lateHeldPayment();
+        const { refundId, deliveries } = await refundFromMark(s, held.payment.id, 10000);
+        expect(deliveries.length).toBeGreaterThan(0);
 
-            // Act
-            await deliver(s, deliveries);
-            const reread = await executeRefundFromProviderRead(
-                { refundId },
-                { provider: s.f.fake, clock: s.f.ports.clock }
-            );
-            const again = await getServiceTestDb().transaction((tx) =>
-                enqueueLatePaymentRefundNotice({ tx, refundId, paymentId: held.payment.id })
-            );
+        // Act
+        await deliver(s, deliveries);
+        const reread = await executeRefundFromProviderRead(
+            { refundId },
+            { provider: s.f.fake, clock: s.f.ports.clock }
+        );
+        const again = await getServiceTestDb().transaction((tx) =>
+            enqueueLatePaymentRefundNotice({ tx, refundId, paymentId: held.payment.id })
+        );
 
-            // Assert
-            expect(reread.outcome).toBe('NOT_CONFIRMED');
-            expect(again).toEqual({ outcome: 'ALREADY_ENQUEUED' });
-            expect(await lateRefundMails(instance)).toHaveLength(1);
-        }
-    );
+        // Assert
+        expect(reread.outcome).toBe('NOT_CONFIRMED');
+        expect(again).toEqual({ outcome: 'ALREADY_ENQUEUED' });
+        expect(await lateRefundMails(instance)).toHaveLength(1);
+    });
 
-    it.skipIf(skip)('mails once when admin action 14 settles the late payment', async () => {
+    it('mails once when admin action 14 settles the late payment', async () => {
         // Arrange
         const { s, instance, held } = await lateHeldPayment();
         const admin = await seedAdminActor([PermissionEnum.BILLING_SETTLE_EXTERNAL]);
@@ -255,7 +247,7 @@ describe('HOS-2179 D3 the buyer is mailed when a late payment is refunded', () =
         });
     });
 
-    it.skipIf(skip)('mails nothing when the refund fails at the provider', async () => {
+    it('mails nothing when the refund fails at the provider', async () => {
         // Arrange
         const { s, instance, held } = await lateHeldPayment();
         const rejecting = withRefund(s.f.fake, async () => {
@@ -278,7 +270,7 @@ describe('HOS-2179 D3 the buyer is mailed when a late payment is refunded', () =
 });
 
 describe('HOS-2179 D3 other page-charge marks never send the late payment mail', () => {
-    it.skipIf(skip)('DIVERGENCIA_DE_MONTO: the refund executes and mails nothing', async () => {
+    it('DIVERGENCIA_DE_MONTO: the refund executes and mails nothing', async () => {
         // Arrange
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
@@ -301,7 +293,7 @@ describe('HOS-2179 D3 other page-charge marks never send the late payment mail',
         expect(await lateRefundMails(instance)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('COBRO_DUPLICADO: the refund executes and mails nothing', async () => {
+    it('COBRO_DUPLICADO: the refund executes and mails nothing', async () => {
         // Arrange
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);

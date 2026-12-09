@@ -2,7 +2,7 @@ import { eq, subscriptionPauses, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { endDuePauses } from '../../../src/services/billing/subscription/end-due-pauses.service.js';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     adjustablePauseHarness,
     pausePlanPolicy,
@@ -79,7 +79,7 @@ const end = async (input: Awaited<ReturnType<typeof setup>>) => {
 afterEach(retirePauseRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('AC:B8b:28 and TEST:B8b:27 M12/RP10 defense', () => {
+describe('AC:B8b:28 and TEST:B8b:27 M12/RP10 defense', () => {
     it('keeps M12 paused until S10 and writes RP10 calendar without a new charge', async () => {
         const input = await setup();
         input.harness.clock.set({ at: input.firstCharge });

@@ -1,7 +1,7 @@
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, describe, expect, it } from 'vitest';
 import { completeSuccessorCut } from '../../../src/services/billing/subscription/successor-cut-after-commit';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool } from './helpers';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice';
 
 const clock = { now: () => new Date('2026-11-13T12:00:00.000Z') };
@@ -10,7 +10,7 @@ const beforeCancelNotice = outboxBeforeCancelNotice();
 
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:13 S31 after-commit notices', () => {
+describe('TEST:B8b:13 S31 after-commit notices', () => {
     it('emits REMOVED only for active cuts and absorbs notice delivery failures', async () => {
         const events: unknown[] = [];
         await expect(

@@ -20,18 +20,14 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedAccommodation,
     withServiceTestTransaction
 } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
 
 describe('SPEC-080 — AccommodationService.getById relation loading', () => {
     let service: AccommodationService;
 
     beforeAll(() => {
-        if (!dbAvailable) return;
         // Pre-warm the cached test DB and wire it as @repo/db's runtime
         // client (see helpers.getServiceTestDb).
         getServiceTestDb();
@@ -39,37 +35,33 @@ describe('SPEC-080 — AccommodationService.getById relation loading', () => {
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
-    it.skipIf(!dbAvailable)(
-        'returns populated `destination` and `owner` objects (not FK strings)',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedAccommodation(tx);
-                const actor = createSuperAdminActor();
-                const ctx: ServiceContext = { tx };
+    it('returns populated `destination` and `owner` objects (not FK strings)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedAccommodation(tx);
+            const actor = createSuperAdminActor();
+            const ctx: ServiceContext = { tx };
 
-                const result = await service.getById(actor, seeded.accommodationId, ctx);
+            const result = await service.getById(actor, seeded.accommodationId, ctx);
 
-                expect(result.error).toBeUndefined();
-                expect(result.data).toBeDefined();
-                if (!result.data) throw new Error('expected populated result.data');
+            expect(result.error).toBeUndefined();
+            expect(result.data).toBeDefined();
+            if (!result.data) throw new Error('expected populated result.data');
 
-                // FK columns still match what we seeded.
-                expect(result.data.id).toBe(seeded.accommodationId);
-                expect(result.data.ownerId).toBe(seeded.userId);
-                expect(result.data.destinationId).toBe(seeded.destinationId);
+            // FK columns still match what we seeded.
+            expect(result.data.id).toBe(seeded.accommodationId);
+            expect(result.data.ownerId).toBe(seeded.userId);
+            expect(result.data.destinationId).toBe(seeded.destinationId);
 
-                // Relations are nested objects with at least an id.
-                const data = result.data as unknown as {
-                    destination?: { id?: string } | null;
-                    owner?: { id?: string } | null;
-                };
-                expect(data.destination?.id).toBe(seeded.destinationId);
-                expect(data.owner?.id).toBe(seeded.userId);
-            });
-        }
-    );
+            // Relations are nested objects with at least an id.
+            const data = result.data as unknown as {
+                destination?: { id?: string } | null;
+                owner?: { id?: string } | null;
+            };
+            expect(data.destination?.id).toBe(seeded.destinationId);
+            expect(data.owner?.id).toBe(seeded.userId);
+        });
+    });
 });

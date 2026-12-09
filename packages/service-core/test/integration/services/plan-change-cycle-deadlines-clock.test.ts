@@ -1,17 +1,13 @@
 import { eq, sql, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { readCycleDeadlines } from '../../../src/services/billing/subscription/plan-change-cycle-deadlines.js';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers.js';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers.js';
 import { retirePlanChanges, seedPlanChange } from './support/plan-change-fixtures.js';
 
 afterEach(retirePlanChanges);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:HOS-2174 plan change cycle deadlines', () => {
+describe('TEST:HOS-2174 plan change cycle deadlines', () => {
     it('stamps the renewal clock with the injected instant, not the system time', async () => {
         const seeded = await seedPlanChange({
             nextChargeAt: new Date('2026-10-12T15:00:00.000Z')

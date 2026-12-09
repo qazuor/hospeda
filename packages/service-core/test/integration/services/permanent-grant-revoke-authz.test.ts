@@ -3,7 +3,7 @@ import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { revokePermanentGrant } from '../../../src/services/billing/grant/permanent-grant-revoke.js';
 import type { Actor } from '../../../src/types/index.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { grantSignerActor } from './support/permanent-grant-fixtures.js';
 import {
     createRevokeScenario,
@@ -62,37 +62,34 @@ async function expectForbidden(input: {
     expect(cancel).not.toHaveBeenCalled();
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B9a:9 — revoking authorizes ACC_2 inside the service (AC:B9a:9)',
-    () => {
-        it('a — neighbouring permissions receive 403 for existing and missing IDs', async () => {
-            const s = await createRevokeScenario({});
-            const actor: Actor = {
-                id: s.otherId,
-                roles: [RoleEnum.ADMIN],
-                permissions: [PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]
-            };
-            await expectForbidden({ actor, scenario: s });
-            await expectForbidden({ actor, id: crypto.randomUUID(), scenario: s });
-        });
-        it('b — the system actor is forbidden', async () => {
-            const s = await createRevokeScenario({});
-            const actor: Actor = {
-                id: s.otherId,
-                roles: [RoleEnum.SYSTEM],
-                permissions: [PermissionEnum.BILLING_GRANT_COMPLIMENTARY],
-                _isSystemActor: true
-            };
-            await expectForbidden({ actor, scenario: s });
-        });
-        it('c — a beneficiary with ACC_2 cannot revoke themself', async () => {
-            const s = await createRevokeScenario({});
-            await expectForbidden({ actor: grantSignerActor(s.userId), scenario: s });
-        });
-        it('d — permission precedes even an empty reason', async () => {
-            const s = await createRevokeScenario({});
-            const actor: Actor = { id: s.otherId, roles: [RoleEnum.ADMIN], permissions: [] };
-            await expectForbidden({ actor, reason: '', scenario: s });
-        });
-    }
-);
+describe('TEST:B9a:9 — revoking authorizes ACC_2 inside the service (AC:B9a:9)', () => {
+    it('a — neighbouring permissions receive 403 for existing and missing IDs', async () => {
+        const s = await createRevokeScenario({});
+        const actor: Actor = {
+            id: s.otherId,
+            roles: [RoleEnum.ADMIN],
+            permissions: [PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]
+        };
+        await expectForbidden({ actor, scenario: s });
+        await expectForbidden({ actor, id: crypto.randomUUID(), scenario: s });
+    });
+    it('b — the system actor is forbidden', async () => {
+        const s = await createRevokeScenario({});
+        const actor: Actor = {
+            id: s.otherId,
+            roles: [RoleEnum.SYSTEM],
+            permissions: [PermissionEnum.BILLING_GRANT_COMPLIMENTARY],
+            _isSystemActor: true
+        };
+        await expectForbidden({ actor, scenario: s });
+    });
+    it('c — a beneficiary with ACC_2 cannot revoke themself', async () => {
+        const s = await createRevokeScenario({});
+        await expectForbidden({ actor: grantSignerActor(s.userId), scenario: s });
+    });
+    it('d — permission precedes even an empty reason', async () => {
+        const s = await createRevokeScenario({});
+        const actor: Actor = { id: s.otherId, roles: [RoleEnum.ADMIN], permissions: [] };
+        await expectForbidden({ actor, reason: '', scenario: s });
+    });
+});

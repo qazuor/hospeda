@@ -7,12 +7,7 @@ import { applyScheduledChangeInTx } from '../../../src/services/billing/subscrip
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
 import { requestPlanChange } from '../../../src/services/billing/subscription/request-plan-change.service.js';
 import { removeQueuedDowngrade } from '../../../src/services/billing/subscription/request-plan-change-support.js';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    getServiceTestPool,
-    isServiceTestDbAvailable
-} from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers.js';
 import {
     adjustablePauseHarness,
     pausePlanPolicy,
@@ -61,7 +56,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:16 scheduled change collisions', () => {
+describe('TEST:B8b:16 scheduled change collisions', () => {
     it('TEST:B8b:16 rejects foreign and non-published keep ids before provider or queue writes', async () => {
         const seeded = await seedPlanChange({ rankRelation: 'HIGHER' });
         const target = await seedPlanChangeTargetWithLimit({
