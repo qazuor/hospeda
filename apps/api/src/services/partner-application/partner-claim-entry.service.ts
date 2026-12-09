@@ -1,7 +1,7 @@
 import type { DrizzleClient } from '@repo/db';
 import { eq, getDb, partnerApplicationModel, users } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
-import { ServiceError } from '@repo/service-core';
+import { extractPostgresErrorCause, ServiceError } from '@repo/service-core';
 import { getAuth } from '../../lib/auth';
 import {
     captureSignupNewsletter,
@@ -39,6 +39,7 @@ async function verifyEntryClaimLink(input: {
     readonly tx: DrizzleClient;
     readonly partnerId: string;
     readonly secret: string;
+    readonly lock?: boolean;
 }): Promise<{ readonly claimEmail: string }> {
     try {
         const { claimEmail } = await verifyPartnerClaimLink(input);
@@ -79,10 +80,14 @@ export async function signUpAndClaimPartner(input: {
 }): Promise<{ readonly claimed: true; readonly partnerId: string; readonly email: string }> {
     const { email } = await getDb().transaction(async (rawTx) => {
         const tx = rawTx as DrizzleClient;
+        // Read the pre-commit claim state rather than waiting on a competing claim.
+        // The account check can then report a conflict while the winning signup is
+        // committing ownership. claimPartnerByLink revalidates under the row lock.
         const { claimEmail } = await verifyEntryClaimLink({
             tx,
             partnerId: input.partnerId,
-            secret: input.secret
+            secret: input.secret,
+            lock: false
         });
         const account = await partnerApplicationModel.findAccountIdByEmail({
             tx,
@@ -120,7 +125,13 @@ export async function signUpAndClaimPartner(input: {
         });
         newUserId = created.user.id;
     } catch (error) {
-        if (isAccountAlreadyExists(error)) throw accountExistsError();
+        const postgresError = extractPostgresErrorCause(error);
+        if (
+            isAccountAlreadyExists(error) ||
+            (postgresError?.code === '23505' && postgresError.constraint === 'users_email_unique')
+        ) {
+            throw accountExistsError();
+        }
         throw error;
     }
 
