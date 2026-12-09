@@ -1,0 +1,201 @@
+/**
+ * Voice-note transcription of the WhatsApp assistant (HOS-2923, spec 8.3).
+ *
+ * Turns an inbound audio row into either the text the agent receives or the
+ * reason it cannot: the 1 MB size cap (before and during the download), the
+ * 2-minute duration cap (P-1, read from the OGG container), then one
+ * speech-to-text call routed by `ai_settings` under `whatsapp_transcription`.
+ *
+ * The audio only lives in memory for the length of this call (P-4): it is
+ * never written to disk, the database, Cloudinary or a log. Logs carry ids,
+ * sizes and durations only, never the transcript.
+ *
+ * Bounded in time so it fits the inbound row's lease together with the agent
+ * turn: two media calls of at most 10 s each plus a transcription of at most
+ * {@link VOICE_NOTE_TRANSCRIBE_TIMEOUT_MS}, ahead of the 90 s agent turn.
+ *
+ * @module whatsapp/agent/voice-note
+ */
+
+import {
+    AiEngineError,
+    AiFeatureNotConfiguredError,
+    type AiService,
+    NotImplementedError,
+    type RecordAiUsageInput,
+    type TranscribeAudioMeteringOptions
+} from '@repo/ai-core';
+import type { AiModelRate } from '@repo/schemas';
+import { apiLogger } from '../../utils/logger';
+import { readOggOpusDurationSeconds } from '../channel/ogg-opus-duration';
+import type { WhatsAppMediaClient } from '../channel/whatsapp-media-client';
+
+/** Feature the speech-to-text call is routed and metered under (a cost row, not an interaction). */
+export const WHATSAPP_TRANSCRIPTION_FEATURE = 'whatsapp_transcription' as const;
+
+/** Size cap of a voice note: about 4 minutes of WhatsApp Opus, so 2 minutes fit with room. */
+export const VOICE_NOTE_MAX_BYTES = 1_048_576;
+
+/** Duration cap of a voice note (owner decision P-1). */
+export const VOICE_NOTE_MAX_SECONDS = 120;
+
+/** Bound of the speech-to-text call (Phase 0 p95 was under 2 s). */
+export const VOICE_NOTE_TRANSCRIBE_TIMEOUT_MS = 30_000;
+
+/** Language of the voice notes (Argentine Spanish; Phase 0 measured with `es`). */
+const TRANSCRIPTION_LANGUAGE = 'es';
+
+/**
+ * What became of a voice note.
+ * - `ok`: the transcript, trimmed and non-empty.
+ * - `too_long`: over the size or duration cap; nothing was transcribed.
+ * - `not_understood`: expired media, failed download, failed or empty transcript.
+ * - `unavailable`: transcription cannot run at all (cost ceiling, kill switch,
+ *   no provider or credential, channel not configured). Answered like an agent
+ *   run that cannot start (AC-9).
+ */
+export type VoiceNoteOutcome =
+    | { readonly kind: 'ok'; readonly text: string }
+    | { readonly kind: 'too_long' }
+    | { readonly kind: 'not_understood' }
+    | { readonly kind: 'unavailable' };
+
+/** Metering ports, the same the agent turn uses. */
+export interface VoiceNoteMeteringPorts {
+    readonly recordUsage: (input: RecordAiUsageInput) => Promise<unknown>;
+    readonly checkCeiling: TranscribeAudioMeteringOptions['checkCeiling'];
+    readonly loadRateOverrides: () => Promise<Readonly<Record<string, AiModelRate>> | undefined>;
+    readonly onMissingRate?: RecordAiUsageInput['onMissingRate'];
+}
+
+/** Dependencies of {@link createVoiceNoteTranscriber}. */
+export interface CreateVoiceNoteTranscriberInput {
+    /** The media client; `null` when the WhatsApp channel is not configured. */
+    readonly getMedia: () => WhatsAppMediaClient | null;
+    readonly getAiService: () => Promise<Pick<AiService, 'transcribeAudio'>>;
+    readonly metering: VoiceNoteMeteringPorts;
+    readonly now: () => Date;
+}
+
+/** Input of the transcriber: the inbound audio row and its owner. */
+export interface TranscribeVoiceNoteInput {
+    readonly inbound: { readonly id: string; readonly mediaId: string | null };
+    readonly userId: string;
+}
+
+/** Transcribes one voice note. */
+export type TranscribeVoiceNote = (input: TranscribeVoiceNoteInput) => Promise<VoiceNoteOutcome>;
+
+/** A failure that means transcription cannot run, as opposed to this audio failing. */
+function isUnavailable(error: unknown): boolean {
+    return (
+        error instanceof AiEngineError ||
+        error instanceof AiFeatureNotConfiguredError ||
+        error instanceof NotImplementedError
+    );
+}
+
+/** `audio/ogg; codecs=opus` → `audio/ogg`. */
+function bareMediaType(mimeType: string): string {
+    return mimeType.split(';')[0]?.trim().toLowerCase() || 'audio/ogg';
+}
+
+/**
+ * Builds the voice-note transcriber the conversation handler calls.
+ *
+ * @param input - {@link CreateVoiceNoteTranscriberInput}
+ * @returns A {@link TranscribeVoiceNote}. It never throws.
+ */
+export function createVoiceNoteTranscriber(
+    input: CreateVoiceNoteTranscriberInput
+): TranscribeVoiceNote {
+    const { getMedia, getAiService, metering, now } = input;
+
+    return async ({ inbound, userId }) => {
+        const log = (message: string, extra: Record<string, unknown> = {}) =>
+            apiLogger.warn({ message, inboundId: inbound.id, ...extra });
+        try {
+            const media = getMedia();
+            if (media === null) {
+                log('WhatsApp voice note: channel not configured');
+                return { kind: 'unavailable' };
+            }
+            if (inbound.mediaId === null) return { kind: 'not_understood' };
+
+            const info = await media.getMediaInfo({ mediaId: inbound.mediaId });
+            if (!info.ok) {
+                log('WhatsApp voice note: media not resolvable', { code: info.error.code });
+                return { kind: 'not_understood' };
+            }
+            if (info.fileSize !== undefined && info.fileSize > VOICE_NOTE_MAX_BYTES) {
+                apiLogger.info({
+                    message: 'WhatsApp voice note over the size cap',
+                    inboundId: inbound.id,
+                    bytes: info.fileSize
+                });
+                return { kind: 'too_long' };
+            }
+
+            const download = await media.downloadMedia({
+                url: info.url,
+                maxBytes: VOICE_NOTE_MAX_BYTES
+            });
+            if (!download.ok) {
+                if (download.error.code === 'too_large') return { kind: 'too_long' };
+                log('WhatsApp voice note: download failed', { code: download.error.code });
+                return { kind: 'not_understood' };
+            }
+            const durationSeconds = readOggOpusDurationSeconds({ bytes: download.bytes });
+            if (durationSeconds !== undefined && durationSeconds > VOICE_NOTE_MAX_SECONDS) {
+                apiLogger.info({
+                    message: 'WhatsApp voice note over the duration cap',
+                    inboundId: inbound.id,
+                    seconds: Math.round(durationSeconds)
+                });
+                return { kind: 'too_long' };
+            }
+
+            const rateOverrides = await metering.loadRateOverrides();
+            const aiService = await getAiService();
+            const result = await aiService.transcribeAudio({
+                feature: WHATSAPP_TRANSCRIPTION_FEATURE,
+                userId,
+                audio: download.bytes,
+                mediaType: bareMediaType(info.mimeType),
+                language: TRANSCRIPTION_LANGUAGE,
+                abortSignal: AbortSignal.timeout(VOICE_NOTE_TRANSCRIBE_TIMEOUT_MS),
+                ...(durationSeconds === undefined ? {} : { durationHintSeconds: durationSeconds }),
+                metering: {
+                    now,
+                    recordUsage: metering.recordUsage,
+                    checkCeiling: metering.checkCeiling,
+                    ...(rateOverrides ? { rateOverrides } : {}),
+                    ...(metering.onMissingRate ? { onMissingRate: metering.onMissingRate } : {}),
+                    onRecordError: ({ error }) =>
+                        log('WhatsApp voice note usage not recorded', {
+                            error: error instanceof Error ? error.message : String(error)
+                        })
+                }
+            });
+            const text = result.text.trim();
+            apiLogger.info({
+                message: 'WhatsApp voice note transcribed',
+                inboundId: inbound.id,
+                bytes: download.bytes.byteLength,
+                seconds: result.durationSeconds,
+                empty: text.length === 0
+            });
+            return text.length > 0 ? { kind: 'ok', text } : { kind: 'not_understood' };
+        } catch (error) {
+            const unavailable = isUnavailable(error);
+            apiLogger.error({
+                message: unavailable
+                    ? 'WhatsApp voice note: transcription unavailable'
+                    : 'WhatsApp voice note: transcription failed',
+                inboundId: inbound.id,
+                error: error instanceof Error ? error.name : 'unknown'
+            });
+            return unavailable ? { kind: 'unavailable' } : { kind: 'not_understood' };
+        }
+    };
+}
