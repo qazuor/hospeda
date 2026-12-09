@@ -6,6 +6,7 @@
  *   - Admin:     /api/v1/admin/*     (admin role + permissions)
  */
 
+import { WEB_AUTH_BASE_PATH } from '@repo/config';
 import { ApiInfoSchema } from '@repo/schemas';
 import { mountAccommodationCacheInvalidation } from '../middlewares/accommodation-cache-invalidation';
 import { mustChangePasswordGate } from '../middlewares/must-change-password';
@@ -59,7 +60,7 @@ import {
 import { adminAuditLogRoutes, adminSecurityLogRoutes } from './audit-logs';
 // ─── Non-entity route imports ─────────────────────────────────────────────────
 import { adminAuthRoutes, authRoutes, protectedAuthRoutes } from './auth';
-import { betterAuthHandler } from './auth/handler';
+import { createBetterAuthRouter } from './auth/handler';
 import { publicAuthorRoutes } from './author/public/index.js';
 import { protectedAddonPurchaseRoutes } from './billing-addon/index.js';
 import { adminBillingAddonProductRoutes } from './billing-addon-product/admin/index.js';
@@ -353,7 +354,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
     app.route('/api/v1/admin/metrics', metricsRoutes);
 
     // ─── Auth routes ──────────────────────────────────────────────────────────
-    app.route('/api/auth', betterAuthHandler);
+    app.route(WEB_AUTH_BASE_PATH, createBetterAuthRouter({ surface: 'web' }));
     app.route('/api/v1/public/auth', authRoutes);
 
     try {

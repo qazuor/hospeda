@@ -96,7 +96,7 @@
   - AC: G-7
   - Tests: existing sandbox-account-guard tests green
   - Blocked by: T-001 — Blocks: T-012
-- [ ] **T-010** (complexity: 3, PR1) — Turn routes/auth/handler.ts into createBetterAuthRouter({ surface }) and mount web
+- [x] **T-010** (complexity: 3, PR1) — Turn routes/auth/handler.ts into createBetterAuthRouter({ surface }) and mount web
   - Files: apps/api/src/routes/auth/handler.ts; apps/api/src/routes/index.ts
   - AC: G-7, AC-4
   - Tests: existing handler/lockout tests green, unchanged expectations
