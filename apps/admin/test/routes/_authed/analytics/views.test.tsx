@@ -21,7 +21,7 @@
 
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithProviders } from '../helpers/render-with-providers';
+import { renderWithProviders } from '../../../helpers/render-with-providers';
 
 // ---------------------------------------------------------------------------
 // Recharts mock — ResponsiveContainer must render children in jsdom
