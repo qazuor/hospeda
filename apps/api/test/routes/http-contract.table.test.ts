@@ -649,6 +649,22 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         expectedStatus: 404,
         expectedCode: 'NOT_FOUND'
     },
+    {
+        id: 'destination-public-stats-invalid-uuid',
+        method: 'GET',
+        path: '/api/v1/public/destinations/not-a-uuid/stats',
+        actor: 'guest',
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR'
+    },
+    {
+        id: 'destination-public-summary-invalid-uuid',
+        method: 'GET',
+        path: '/api/v1/public/destinations/not-a-uuid/summary',
+        actor: 'guest',
+        expectedStatus: 400,
+        expectedCode: 'VALIDATION_ERROR'
+    },
     // ---- destination: admin tier
     {
         id: 'destination-admin-list-guest',
