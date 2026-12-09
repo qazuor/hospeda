@@ -60,6 +60,7 @@ import type {
     LinkingPort,
     SendReplyResult
 } from '../processing/inbound-processor';
+import { createLinkAttempts, type LinkAttemptsPort } from './link-attempts';
 import { requestLinkReview } from './link-review';
 import { createLinkReviewContext, type LinkReviewContextPort } from './link-review-context';
 import {
@@ -73,6 +74,13 @@ import {
     type ReleasableReplyWindowPort,
     type ReplyWindowPort
 } from './reply-window';
+
+/**
+ * A deferred outcome notice older than this is stale (HOS-2939 D-5): it is
+ * marked delivered without being sent, so a number that writes months later
+ * does not get news about a request it forgot.
+ */
+export const LINK_REVIEW_NOTICE_MAX_AGE_MS = 30 * 24 * 60 * 60_000;
 
 /** Path of the assistant panel page, appended to the site URL. */
 export const PANEL_PATH = '/es/mi-cuenta/asistentes-ia/';
@@ -96,6 +104,12 @@ export interface LinkingPortDeps {
     readonly links: Pick<WhatsappLinkModel, 'findActiveByPhone'>;
     /** Read-only code lookup (HOS-2939 D-6): never consumes the code. */
     readonly codes: Pick<WhatsappLinkCodeModel, 'findPendingByHash'>;
+    /**
+     * The per-sender attempt counter `bindFromInbound` uses (spec 6.5). A
+     * linked number's code lookup reserves from the SAME budget, so it is no
+     * unlimited validity oracle.
+     */
+    readonly attempts: LinkAttemptsPort;
     /** Resolved requests whose outcome the bot still owes the number (D-5). */
     readonly reviews: Pick<
         WhatsappLinkReviewRequestModel,
@@ -158,6 +172,7 @@ export function createLinkingPort(
     const bind = input.bind ?? bindFromInbound;
     const links = input.links ?? whatsappLinkModel;
     const codes = input.codes ?? whatsappLinkCodeModel;
+    const attempts = input.attempts ?? createLinkAttempts();
     const reviews = input.reviews ?? whatsappLinkReviewRequestModel;
     const reviewContext = input.reviewContext ?? createLinkReviewContext();
     const requestReview = input.requestReview ?? ((args) => requestLinkReview(args));
@@ -265,6 +280,18 @@ export function createLinkingPort(
             inboundId: args.row.id,
             now: args.now
         });
+        // A free number is told to send a new code every time: that answer is
+        // actionable and reveals nothing, so it is not braked.
+        if (result.outcome === 'number_free') {
+            await reply({
+                row: args.row,
+                toE164: args.phoneE164,
+                userId: null,
+                kind: 'link_review_ack',
+                text: WHATSAPP_COPY.linkReviewNumberFree
+            });
+            return;
+        }
         const slot = await reviewTapWindow.claim({ subject: args.phoneE164, now: args.now });
         if (!slot.first) return;
         let delivered = false;
@@ -274,10 +301,7 @@ export function createLinkingPort(
                 toE164: args.phoneE164,
                 userId: null,
                 kind: 'link_review_ack',
-                text:
-                    result.outcome === 'number_free'
-                        ? WHATSAPP_COPY.linkReviewNumberFree
-                        : WHATSAPP_COPY.linkReviewAck
+                text: WHATSAPP_COPY.linkReviewAck
             });
         } finally {
             // An answer that never left must not cost the number the window.
@@ -288,7 +312,12 @@ export function createLinkingPort(
     /**
      * Delivers, once, an admin's outcome the bot still owes the number (D-5).
      * A number that is linked again only hears a rejection: if it was freed and
-     * is linked now, the news is moot and is just marked delivered.
+     * is linked now, the news is moot and is just marked delivered. A notice
+     * older than {@link LINK_REVIEW_NOTICE_MAX_AGE_MS} is stale and is also
+     * marked delivered without being sent.
+     *
+     * The caller answers the inbound with this notice ALONE (it never also goes
+     * to the conversation), so one inbound never gets two replies.
      *
      * @returns `true` when a notice left.
      */
@@ -301,7 +330,10 @@ export function createLinkingPort(
         const pending = await reviews.findUnnotifiedResolvedByPhone({ phoneE164: args.phoneE164 });
         if (!pending) return false;
         const approved = pending.status === 'REVOKED';
-        if (approved && args.linked) {
+        const stale =
+            pending.resolvedAt instanceof Date &&
+            args.now.getTime() - pending.resolvedAt.getTime() > LINK_REVIEW_NOTICE_MAX_AGE_MS;
+        if (stale || (approved && args.linked)) {
             await reviews.markRequesterNotified({ id: pending.id, now: args.now });
             return false;
         }
@@ -318,12 +350,20 @@ export function createLinkingPort(
         return sent;
     };
 
-    /** Whether a code message from a LINKED number is a valid code of another account. */
+    /**
+     * Whether a code message from a LINKED number is a valid code of another
+     * account. Reserves one attempt from the sender's budget BEFORE the lookup
+     * (spec 6.5); with the budget spent it answers `false` without querying,
+     * so the message just goes on to the conversation.
+     */
     const isForeignValidCode = async (args: {
         readonly code: string;
+        readonly phoneE164: string;
         readonly linkedUserId: string;
         readonly now: Date;
     }): Promise<boolean> => {
+        const { allowed } = await attempts.reserve({ phoneE164: args.phoneE164, now: args.now });
+        if (!allowed) return false;
         const owner = await codes.findPendingByHash({
             codeHash: hashLinkCode(args.code),
             now: args.now
@@ -424,12 +464,24 @@ export function createLinkingPort(
                     : null;
             const active = await links.findActiveByPhone({ phoneE164 });
             if (active) {
-                await deliverPendingNotice({ row: inbound, phoneE164, now, linked: true });
                 if (
                     code !== null &&
-                    (await isForeignValidCode({ code, linkedUserId: active.userId, now }))
+                    (await isForeignValidCode({
+                        code,
+                        phoneE164,
+                        linkedUserId: active.userId,
+                        now
+                    }))
                 ) {
-                    await handleCode({ row: inbound, phoneE164, now });
+                    // The number is linked, so binding could only answer a
+                    // number conflict. Answer it directly: `bind` would reserve
+                    // a second attempt for the same message.
+                    await replyPhoneConflict({ row: inbound, phoneE164 });
+                    return { handled: true };
+                }
+                // An owed notice answers this inbound alone; the next message
+                // goes to the conversation (never two replies to one inbound).
+                if (await deliverPendingNotice({ row: inbound, phoneE164, now, linked: true })) {
                     return { handled: true };
                 }
                 return { handled: false };

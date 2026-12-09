@@ -37,6 +37,7 @@ type BindResult = Awaited<ReturnType<LinkingPortDeps['bind']>>;
 /** HOS-2939 ports, inert: no pending code, no owed notice, no review taps. */
 const inertReviewDeps = () => ({
     codes: { findPendingByHash: vi.fn(async () => null) },
+    attempts: { reserve: vi.fn(async () => ({ allowed: true })) },
     reviews: {
         findUnnotifiedResolvedByPhone: vi.fn(async () => null),
         markRequesterNotified: vi.fn(async () => true)

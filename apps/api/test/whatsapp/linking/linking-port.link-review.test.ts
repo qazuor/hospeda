@@ -17,6 +17,7 @@ import {
 import { hashLinkCode } from '../../../src/whatsapp/linking/link-service';
 import {
     createLinkingPort,
+    LINK_REVIEW_NOTICE_MAX_AGE_MS,
     type LinkingPortDeps
 } from '../../../src/whatsapp/linking/linking-port';
 import { resetReplyWindowMemory } from '../../../src/whatsapp/linking/reply-window';
@@ -41,7 +42,7 @@ const row = (overrides: Partial<InboundRow> = {}): InboundRow =>
     }) as InboundRow;
 
 type BindResult = Awaited<ReturnType<LinkingPortDeps['bind']>>;
-type Owed = { id: string; status: 'REVOKED' | 'REJECTED' } | null;
+type Owed = { id: string; status: 'REVOKED' | 'REJECTED'; resolvedAt?: Date } | null;
 
 const setup = (
     input: {
@@ -73,7 +74,14 @@ const setup = (
     }));
     const markRequesterNotified = vi.fn(async () => true);
     const findPendingByHash = vi.fn(async () => input.codeOwner ?? null);
+    // Same semantics as the real counter: 5 attempts per window.
+    let attemptsUsed = 0;
+    const reserve = vi.fn(async () => {
+        attemptsUsed += 1;
+        return { allowed: attemptsUsed <= 5 };
+    });
     const port = createLinkingPort({
+        attempts: { reserve },
         sendReply,
         sendButtons,
         bind,
@@ -103,7 +111,8 @@ const setup = (
         remember,
         requestReview,
         markRequesterNotified,
-        findPendingByHash
+        findPendingByHash,
+        reserve
     };
 };
 
@@ -136,7 +145,10 @@ describe('linking port: number already linked (HOS-2939)', () => {
             codeHash: hashLinkCode(CODE),
             now: NOW
         });
-        expect(ctx.bind).toHaveBeenCalledTimes(1);
+        // Answered directly: binding a linked number could only say "conflict",
+        // and it would reserve a second attempt for the same message.
+        expect(ctx.bind).not.toHaveBeenCalled();
+        expect(ctx.reserve).toHaveBeenCalledTimes(1);
         expect(ctx.sendButtons).toHaveBeenCalledWith({
             toE164: PHONE,
             inboundId: 'in-1',
@@ -174,6 +186,31 @@ describe('linking port: number already linked (HOS-2939)', () => {
         });
         expect(invalid.bind).not.toHaveBeenCalled();
         expect(own.bind).not.toHaveBeenCalled();
+    });
+
+    it('spec 6.5: a linked number shares the attempt budget; the 6th code is not even looked up', async () => {
+        // Arrange
+        const ctx = setup({ active: true, codeOwner: null });
+
+        // Act
+        const results = [];
+        for (let i = 0; i < 6; i += 1) {
+            results.push(await ctx.port.tryHandle({ inbound: row({ id: `in-${i}`, body: CODE }) }));
+        }
+
+        // Assert
+        expect(ctx.reserve).toHaveBeenCalledTimes(6);
+        expect(ctx.findPendingByHash).toHaveBeenCalledTimes(5);
+        expect(results.every((r) => r.handled === false)).toBe(true);
+    });
+
+    it('spec 6.5: past the budget even a VALID foreign code goes to the conversation, unanswered by the link flow', async () => {
+        const ctx = setup({ active: true, codeOwner: 'u-requester' });
+        for (let i = 0; i < 5; i += 1) await ctx.reserve();
+        const result = await ctx.port.tryHandle({ inbound: row({ body: CODE }) });
+        expect(result).toEqual({ handled: false });
+        expect(ctx.findPendingByHash).not.toHaveBeenCalled();
+        expect(ctx.sendButtons).not.toHaveBeenCalled();
     });
 
     it('AC-2: an account conflict gets the account text and no button', async () => {
@@ -267,6 +304,14 @@ describe('linking port: number already linked (HOS-2939)', () => {
             expect(ctx.sendReply).toHaveBeenCalledTimes(2);
         });
 
+        it('a free number is told to send a new code on EVERY tap: that answer is not braked', async () => {
+            const ctx = setup({ active: false, reviewOutcome: 'number_free' });
+            for (let i = 0; i < 3; i += 1) {
+                await ctx.port.tryHandle({ inbound: tap({ id: `in-${i}` }) });
+            }
+            expect(ctx.sendReply).toHaveBeenCalledTimes(3);
+        });
+
         it('AC-7: a number that is free by now is told to send a new code', async () => {
             const ctx = setup({ active: false, reviewOutcome: 'number_free' });
             await ctx.port.tryHandle({ inbound: tap() });
@@ -310,10 +355,12 @@ describe('linking port: number already linked (HOS-2939)', () => {
             expect(ctx.markRequesterNotified).toHaveBeenCalledWith({ id: 'r-1', now: NOW });
         });
 
-        it('delivers a REJECTED outcome to the still-linked number without the reason, then lets the conversation run', async () => {
+        it('delivers a REJECTED outcome to the still-linked number without the reason, as the ONLY reply to that inbound', async () => {
             const ctx = setup({ active: true, owed: { id: 'r-2', status: 'REJECTED' } });
             const result = await ctx.port.tryHandle({ inbound: row() });
-            expect(result).toEqual({ handled: false });
+            // handled: the conversation does not also answer this inbound.
+            expect(result).toEqual({ handled: true });
+            expect(ctx.sendReply).toHaveBeenCalledTimes(1);
             expect(ctx.sendReply).toHaveBeenCalledWith(
                 expect.objectContaining({
                     kind: 'link_review_rejected',
@@ -321,6 +368,41 @@ describe('linking port: number already linked (HOS-2939)', () => {
                 })
             );
             expect(ctx.markRequesterNotified).toHaveBeenCalledWith({ id: 'r-2', now: NOW });
+        });
+
+        it('a linked number whose owed notice could not be sent still reaches the conversation', async () => {
+            const ctx = setup({
+                active: true,
+                owed: { id: 'r-2', status: 'REJECTED' },
+                sendOk: false
+            });
+            expect(await ctx.port.tryHandle({ inbound: row() })).toEqual({ handled: false });
+            expect(ctx.markRequesterNotified).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            [false, 'REVOKED'],
+            [true, 'REJECTED']
+        ] as const)('marks a notice older than 30 days delivered without sending it (linked: %s)', async (active, status) => {
+            const resolvedAt = new Date(NOW.getTime() - LINK_REVIEW_NOTICE_MAX_AGE_MS - 1);
+            const ctx = setup({ active, owed: { id: 'r-9', status, resolvedAt } });
+            await ctx.port.tryHandle({ inbound: row() });
+            expect(ctx.markRequesterNotified).toHaveBeenCalledWith({ id: 'r-9', now: NOW });
+            expect(ctx.sendReply.mock.calls.map(([a]) => a.kind)).not.toContain(
+                status === 'REVOKED' ? 'link_review_resolved' : 'link_review_rejected'
+            );
+        });
+
+        it('still delivers a notice exactly 30 days old', async () => {
+            const resolvedAt = new Date(NOW.getTime() - LINK_REVIEW_NOTICE_MAX_AGE_MS);
+            const ctx = setup({
+                active: false,
+                owed: { id: 'r-8', status: 'REVOKED', resolvedAt }
+            });
+            await ctx.port.tryHandle({ inbound: row() });
+            expect(ctx.sendReply).toHaveBeenCalledWith(
+                expect.objectContaining({ kind: 'link_review_resolved' })
+            );
         });
 
         it('keeps the notice owed when it could not be sent', async () => {
