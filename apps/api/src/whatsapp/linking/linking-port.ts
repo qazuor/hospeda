@@ -53,7 +53,7 @@ import {
     LINK_REVIEW_BUTTON_ID,
     WHATSAPP_COPY
 } from '../copy';
-import { createFixedReplyBrake } from '../gate/fixed-reply-brake';
+import { createFixedReplyBrake, WHATSAPP_FIXED_REPLY_INTERVAL_MS } from '../gate/fixed-reply-brake';
 import type {
     InboundProcessorDeps,
     InboundRow,
@@ -118,6 +118,12 @@ export interface LinkingPortDeps {
     readonly now: () => Date;
     /** Shared fixed-reply brake of the unlinked notice (10 min per number, HOS-2921). */
     readonly fixedReplyBrake?: ReleasableReplyWindowPort;
+    /**
+     * Gate of the review-tap acknowledgement (HOS-2939): one answer per number
+     * per 10 min, so repeated taps cannot farm outbound messages. The request
+     * logic still runs on every tap; only the reply is dropped.
+     */
+    readonly reviewTapWindow?: ReleasableReplyWindowPort;
     /** Gate of the "too many attempts" reply (same window as the cap). */
     readonly capWindow?: ReplyWindowPort;
 }
@@ -160,6 +166,12 @@ export function createLinkingPort(
     const contactUrl = input.contactUrl ?? defaultContactUrl;
     const clock = input.now ?? (() => new Date());
     const fixedReplyBrake = input.fixedReplyBrake ?? createFixedReplyBrake();
+    const reviewTapWindow =
+        input.reviewTapWindow ??
+        createReplyWindow({
+            prefix: 'wa:linkreviewtap',
+            windowMs: WHATSAPP_FIXED_REPLY_INTERVAL_MS
+        });
     const capWindow =
         input.capWindow ??
         createReplyWindow({ prefix: 'wa:linkcap', windowMs: LINK_CODE_ATTEMPT_WINDOW_MS });
@@ -238,7 +250,11 @@ export function createLinkingPort(
         });
     };
 
-    /** "Pedir revisión" tap (HOS-2939 6.2): one answer for every outcome but a free number. */
+    /**
+     * "Pedir revisión" tap (HOS-2939 6.2): one answer for every outcome but a
+     * free number, at most once per number per window (repeated taps still run
+     * the request rules, they just get no extra reply).
+     */
     const handleReviewTap = async (args: {
         readonly row: InboundRow;
         readonly phoneE164: string;
@@ -249,16 +265,24 @@ export function createLinkingPort(
             inboundId: args.row.id,
             now: args.now
         });
-        await reply({
-            row: args.row,
-            toE164: args.phoneE164,
-            userId: null,
-            kind: 'link_review_ack',
-            text:
-                result.outcome === 'number_free'
-                    ? WHATSAPP_COPY.linkReviewNumberFree
-                    : WHATSAPP_COPY.linkReviewAck
-        });
+        const slot = await reviewTapWindow.claim({ subject: args.phoneE164, now: args.now });
+        if (!slot.first) return;
+        let delivered = false;
+        try {
+            delivered = await sendReplyLogged({
+                row: args.row,
+                toE164: args.phoneE164,
+                userId: null,
+                kind: 'link_review_ack',
+                text:
+                    result.outcome === 'number_free'
+                        ? WHATSAPP_COPY.linkReviewNumberFree
+                        : WHATSAPP_COPY.linkReviewAck
+            });
+        } finally {
+            // An answer that never left must not cost the number the window.
+            if (!delivered) await reviewTapWindow.release({ subject: args.phoneE164 });
+        }
     };
 
     /**

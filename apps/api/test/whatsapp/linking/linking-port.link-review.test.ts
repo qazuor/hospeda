@@ -246,6 +246,27 @@ describe('linking port: number already linked (HOS-2939)', () => {
             expect(ctx.sendReply.mock.calls[0]?.[0].text).toBe(WHATSAPP_COPY.linkReviewAck);
         });
 
+        it('answers N rapid taps exactly once inside the window, yet runs the request rules each time', async () => {
+            // Arrange
+            const ctx = setup({ active: true, reviewOutcome: 'already_pending' });
+
+            // Act
+            for (let i = 0; i < 5; i += 1) {
+                await ctx.port.tryHandle({ inbound: tap({ id: `in-${i}` }) });
+            }
+
+            // Assert
+            expect(ctx.requestReview).toHaveBeenCalledTimes(5);
+            expect(ctx.sendReply).toHaveBeenCalledTimes(1);
+        });
+
+        it('hands the tap slot back when the answer could not be sent', async () => {
+            const ctx = setup({ active: true, sendOk: false });
+            await ctx.port.tryHandle({ inbound: tap({ id: 'in-1' }) });
+            await ctx.port.tryHandle({ inbound: tap({ id: 'in-2' }) });
+            expect(ctx.sendReply).toHaveBeenCalledTimes(2);
+        });
+
         it('AC-7: a number that is free by now is told to send a new code', async () => {
             const ctx = setup({ active: false, reviewOutcome: 'number_free' });
             await ctx.port.tryHandle({ inbound: tap() });
