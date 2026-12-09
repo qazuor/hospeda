@@ -1,8 +1,8 @@
 /**
  * Schemas for the profile completion flow (SPEC-113).
  *
- * These schemas are used exclusively by the three POST endpoints
- * under /api/v1/protected/profile/*.  They live here (in @repo/schemas)
+ * These schemas are used by endpoints under /api/v1/protected/profile/*.
+ * They live here (in @repo/schemas)
  * as the single source of truth so that both the API route layer and
  * the web front-end can import them without duplication.
  */
@@ -216,6 +216,20 @@ export const CompleteProfileResponseSchema = z.object({
 
 /** Inferred TypeScript type for {@link CompleteProfileResponseSchema}. */
 export type CompleteProfileResponse = z.infer<typeof CompleteProfileResponseSchema>;
+
+/** Flags returned by GET /api/v1/protected/profile/status. */
+export const ProfileStatusResponseSchema = z.object({
+    profileCompleted: z.boolean(),
+    setPasswordPrompted: z.boolean(),
+    hasOAuthAccount: z.boolean(),
+    hasCredentialAccount: z.boolean(),
+    canChooseNewsletter: z
+        .boolean()
+        .describe('Whether the account has no recorded newsletter choice')
+});
+
+/** Inferred type for the protected profile status payload. */
+export type ProfileStatusResponse = z.infer<typeof ProfileStatusResponseSchema>;
 
 // ---------------------------------------------------------------------------
 // POST /api/v1/protected/profile/set-password

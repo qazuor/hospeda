@@ -58,7 +58,10 @@ const compose = (input: { readonly linked: boolean; readonly enabled: boolean })
             links: { findActiveByPhone } as never,
             panelUrl: () => 'https://hospeda.test/es/mi-cuenta/asistentes-ia/',
             now: () => new Date('2026-12-05T12:00:00Z'),
-            noticeWindow: { claim: async () => ({ first: true }) },
+            fixedReplyBrake: {
+                claim: async () => ({ first: true }),
+                release: async () => undefined
+            },
             capWindow: { claim: async () => ({ first: true }) }
         }),
         conversation: createConversationPort({

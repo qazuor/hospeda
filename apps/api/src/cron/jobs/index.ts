@@ -51,6 +51,7 @@ export { manualInstallmentOpenJob } from './manual-installment-open.job.js';
 export { mcpAuditRetentionJob } from './mcp-audit-retention.job.js';
 export { mediaOrphanCleanupJob } from './media-orphan-cleanup.job.js';
 export { newsletterCloseCampaignsJob } from './newsletter-close-campaigns.job.js';
+export { newsletterSignupReconciliationJob } from './newsletter-signup-reconciliation.job.js';
 export { notificationLogPurgeJob } from './notification-log-purge.job.js';
 export { notificationScheduleJob } from './notification-schedule.job.js';
 export { pageRevalidationJob } from './page-revalidation.job.js';

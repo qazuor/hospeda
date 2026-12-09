@@ -639,6 +639,8 @@
                 "create_listing": "Create a draft listing",
                 "list_reviews": "View your listings’ reviews",
                 "get_help": "View Hospeda’s help",
+                "explain_restriction": "See why something is not done by chat",
+                "get_plan_prices": "See plan prices",
                 "list_inquiries": "View your inquiries",
                 "get_inquiry": "View an inquiry",
                 "reply_inquiry": "Reply to an inquiry",

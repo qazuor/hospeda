@@ -155,11 +155,13 @@
 {"anchor":"section:venue.servicios","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"listing-amenities"},
 {"anchor":"section:venue.traducciones","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"listing-translations"},
 {"anchor":"section:venue.ubicacion","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"venue-location"},
+{"anchor":"tool:explain_restriction","kind":"no-user-surface","reason":"HOS-2922: a tool only the assistant calls to explain a restriction; the owner has no screen for it. Documented in apps/api/docs/mcp-server.md."},
 {"anchor":"tool:get_help","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"ai-assistant-tools"},
 {"anchor":"tool:get_listing","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"ai-assistant-tools"},
 {"anchor":"tool:get_listing_stats","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"listing-stats"},
 {"anchor":"tool:get_my_plan","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"subscription-status"},
 {"anchor":"tool:get_owner_summary","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"ai-assistant-tools"},
+{"anchor":"tool:get_plan_prices","kind":"no-user-surface","reason":"HOS-2909: a tool only the assistant calls; the public plans page is the owner-facing surface of the same data. Documented in apps/api/docs/mcp-server.md."},
 {"anchor":"tool:list_my_listings","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"ai-assistant-tools"},
 {"anchor":"tool:update_listing_basic","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"amenities"},
 {"anchor":"tool:whoami","kind":"pending-content","reason":"HOS-2790: read-only identity tool; documented in apps/api/docs/mcp-server.md, article pending with the HOS-2410 Phase 5 tool articles.","plannedArticle":"ai-assistant-tools"}

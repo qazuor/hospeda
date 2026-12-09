@@ -30,6 +30,7 @@ import { buildOAuthErrorCallbackUrl, resolvePostAuthRedirectUrl } from '@/lib/po
 import { ActiveSessionNotice } from './ActiveSessionNotice.client';
 import { AuthOAuthButtons, type AuthOAuthProvider } from './AuthOAuthButtons.client';
 import styles from './AuthTabs.module.css';
+import { NewsletterSignupCheckbox } from './NewsletterSignupCheckbox';
 import { SignIn } from './SignIn.client';
 import { SignUp } from './SignUp.client';
 
@@ -179,6 +180,7 @@ export function AuthTabs({
     const { t } = createTranslations(locale);
 
     const [activeTab, setActiveTab] = useState<AuthTab>(initialTab);
+    const [newsletterOptIn, setNewsletterOptIn] = useState(true);
     const [email, setEmail] = useState('');
     const [oauthLoading, setOauthLoading] = useState<AuthOAuthProvider | null>(null);
     const [oauthError, setOauthError] = useState<string | null>(null);
@@ -329,7 +331,12 @@ export function AuthTabs({
             // or that page trusts it and paints them as anonymous. Clearing
             // on a cancelled OAuth costs one extra `/auth/me` fetch, nothing more.
             clearCachedAuthMe();
-            await authClientSignIn.social({ provider, callbackURL, errorCallbackURL });
+            await authClientSignIn.social({
+                provider,
+                callbackURL,
+                errorCallbackURL,
+                additionalData: { newsletterOptIn, newsletterLocale: locale }
+            });
         } catch (err) {
             // Surface the actual Better Auth error to console so the
             // operator can distinguish INVALID_CALLBACKURL vs
@@ -424,6 +431,10 @@ export function AuthTabs({
                     />
                 ) : (
                     <SignUp
+                        newsletterChoice={{
+                            checked: newsletterOptIn,
+                            onChange: setNewsletterOptIn
+                        }}
                         locale={locale}
                         redirectTo={signUpConfig.redirectTo}
                         verificationCallbackUrl={signUpConfig.verificationCallbackUrl}
@@ -432,6 +443,13 @@ export function AuthTabs({
                     />
                 )}
             </div>
+            {activeTab === 'signin' && (
+                <NewsletterSignupCheckbox
+                    locale={locale}
+                    checked={newsletterOptIn}
+                    onChange={setNewsletterOptIn}
+                />
+            )}
             <AuthOAuthButtons
                 locale={locale}
                 loadingProvider={oauthLoading}

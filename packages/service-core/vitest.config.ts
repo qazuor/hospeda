@@ -10,7 +10,6 @@ export default defineConfig({
         pool: 'forks',
         maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
             .workers,
-        retry: 1,
         include: ['test/**/*.test.ts'],
         // SPEC-080 real-DB integration tests live under
         // `test/integration/services/**` and run via `pnpm test:integration`

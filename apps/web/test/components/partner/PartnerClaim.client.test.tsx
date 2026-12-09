@@ -32,7 +32,10 @@ it('keeps the PartnerClaim flow suite within the 500-line limit', () => {
 describe('PartnerClaim', () => {
     useClaimFixture();
 
-    it('looks up the token and offers a fixed-email signup that signs in after claiming', async () => {
+    it.each([
+        true,
+        false
+    ])('signs up with newsletter opt-in %s, then signs in', async (newsletterOptIn) => {
         setFragment(`partner=${PARTNER_ID}&secret=${SECRET}`);
         renderClaim();
 
@@ -41,6 +44,11 @@ describe('PartnerClaim', () => {
         ).toBeInTheDocument();
         expect(screen.getByDisplayValue('claim@example.test')).toHaveAttribute('readonly');
         expect(document.querySelector('input[type="email"]:not([readonly])')).toBeNull();
+        const newsletter = screen.getByRole('checkbox', {
+            name: /Quiero recibir novedades por email/
+        });
+        expect(newsletter).toBeChecked();
+        if (!newsletterOptIn) await userEvent.click(newsletter);
         await userEvent.type(screen.getByLabelText(/Contraseña/), 'StrongPass123!');
         await userEvent.type(screen.getByLabelText(/Confirmar contraseña/), 'StrongPass123!');
         await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta y reclamar' }));
@@ -49,7 +57,9 @@ describe('PartnerClaim', () => {
         expect(mocks.signUp).toHaveBeenCalledWith({
             partnerId: PARTNER_ID,
             secret: SECRET,
-            password: 'StrongPass123!'
+            password: 'StrongPass123!',
+            newsletterOptIn,
+            newsletterLocale: 'es'
         });
         expect(mocks.signUp.mock.calls[0]?.[0]).not.toHaveProperty('email');
         expect(mocks.signInEmail).toHaveBeenCalledWith({

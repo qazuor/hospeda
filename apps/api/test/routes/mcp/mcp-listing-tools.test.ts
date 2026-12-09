@@ -355,7 +355,12 @@ describe('/mcp listing tools (end to end)', () => {
             address: null,
             destination: null,
             amenityNames: { names: [expect.any(String)], total: 1 },
-            featureNames: { names: [], total: 0 }
+            featureNames: { names: [], total: 0 },
+            photos: { count: 0, hasMain: false },
+            publishReadiness: {
+                complete: false,
+                missing: expect.arrayContaining([{ item: 'media.featuredImage', section: 'media' }])
+            }
         });
     });
 

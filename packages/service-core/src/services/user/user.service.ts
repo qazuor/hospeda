@@ -1194,9 +1194,8 @@ export class UserService extends BaseCrudService<
      * Theme is stored in `settings.themeWeb` (HOS-313) — both are optional and
      * shallow-merged into existing settings so omitting one never clobbers the
      * other or any other settings key.
-     * `newsletterOptIn` is intentionally NOT persisted here — the route layer
-     * delegates newsletter subscription to `NewsletterSubscriberService` before
-     * calling this method.
+     * An explicit newsletter refusal is persisted in the profile update itself,
+     * so it survives a subsequent failure writing the subscriber audit row.
      *
      * @param actor - The actor performing the action.
      * @param input - Validated form fields plus the target userId.
@@ -1225,6 +1224,7 @@ export class UserService extends BaseCrudService<
                     phone,
                     locale,
                     theme,
+                    newsletterOptIn,
                     bio,
                     website,
                     occupation,
@@ -1302,6 +1302,7 @@ export class UserService extends BaseCrudService<
                     lastName: lastName.trim(),
                     displayName: resolvedDisplayName,
                     profileCompleted: true,
+                    ...(newsletterOptIn === false && { newsletterProfileRefused: true }),
                     ...(Object.keys(contactInfo).length > 0 && { contactInfo }),
                     ...(Object.keys(settings).length > 0 && { settings }),
                     ...(Object.keys(profile).length > 0 && { profile }),

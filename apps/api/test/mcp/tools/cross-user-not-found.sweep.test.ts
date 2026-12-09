@@ -410,8 +410,12 @@ interface IdToolCase {
     readonly variant: string;
     /** Raw `tools/call` arguments naming the foreign resource. */
     readonly args: Readonly<Record<string, unknown>>;
-    /** `not-found`: an error result. `empty-page`: a filter that matches nothing. */
-    readonly expects: 'not-found' | 'empty-page';
+    /**
+     * `not-found`: an error result. `empty-page`: a filter that matches nothing.
+     * `uniform-fallback`: a normal answer that is the same for a foreign and a
+     * missing id and never carries the id (`explain_restriction`, HOS-2922 AC-7).
+     */
+    readonly expects: 'not-found' | 'empty-page' | 'uniform-fallback';
     /** Extra assertions on what the tool asked of its collaborators. */
     readonly verify?: (input: { readonly spies: Spies; readonly actor: Actor }) => void;
 }
@@ -458,6 +462,14 @@ const ID_TOOL_CASES: readonly IdToolCase[] = [
     ),
     ...listingCases('get_listing_stats', (vertical) => ({ vertical, listingId: LISTING_ID })),
     ...listingCases('list_reviews', (vertical) => ({ vertical, listingId: LISTING_ID })),
+    ...VERTICALS.map(
+        (vertical): IdToolCase => ({
+            tool: 'explain_restriction',
+            variant: vertical,
+            args: { restrictionId: 'rename_listing', vertical, listingId: LISTING_ID },
+            expects: 'uniform-fallback'
+        })
+    ),
     {
         tool: 'get_inquiry',
         variant: 'inquiry',
@@ -560,6 +572,8 @@ const NO_RESOURCE_INPUT_TOOLS: Readonly<Record<string, string>> = {
     list_amenities_and_features: 'reads the public catalog; the vertical is its only input',
     get_help:
         "answers from the static help catalog; its topicId names a catalog entry, and the editor links it builds come only from the caller's own listings",
+    get_plan_prices:
+        'reads the public plan catalog, the same data as the pricing page; the vertical is its only input (HOS-2909)',
     get_listing_creation_guide:
         "reads the public catalog and the caller's own drafts; the vertical is its only input",
     create_listing:
@@ -751,7 +765,10 @@ describe('cross-user not found, tool by tool', () => {
 
                             // Assert: indistinguishable from "does not exist"
                             expect(result).toEqual(baseline);
-                            if (toolCase.expects === 'empty-page') {
+                            if (toolCase.expects === 'uniform-fallback') {
+                                expect(result.isError).not.toBe(true);
+                                expect(JSON.stringify(result.content)).not.toContain(LISTING_ID);
+                            } else if (toolCase.expects === 'empty-page') {
                                 expect(result.isError).not.toBe(true);
                                 const [block] = result.content as { text: string }[];
                                 expect(JSON.parse(block?.text ?? 'null').inquiries).toEqual([]);

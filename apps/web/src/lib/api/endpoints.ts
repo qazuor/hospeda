@@ -1875,6 +1875,8 @@ export const partnerClaimsPublicApi = {
         readonly partnerId: string;
         readonly secret: string;
         readonly password: string;
+        readonly newsletterOptIn?: boolean;
+        readonly newsletterLocale?: 'es' | 'en' | 'pt';
     }): Promise<ApiResult<{ claimed: true; partnerId: string; email: string }>> {
         return apiClient.post({ path: `${BASE}/partner-claims/signup`, body });
     }

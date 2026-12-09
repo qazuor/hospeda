@@ -15,19 +15,22 @@
 import {
     CompleteProfileBodySchema,
     CompleteProfileResponseSchema,
-    NewsletterChannelEnum,
+    NEWSLETTER_CONSENT_VERSION,
+    type NewsletterAccountConsent,
     NewsletterSourceEnum,
     ServiceErrorCode
 } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
+import { captureNewsletterRequestAudit } from '../../../lib/auth-newsletter';
+import { resolveClientIp } from '../../../middlewares/rate-limit';
 import { getActorFromContext } from '../../../utils/actor';
+import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import type { z } from '../../../utils/zod';
+import { getNewsletterConsentWriter } from '../../newsletter/protected/_singletons';
 import { getDefaultNewsletterService, getDefaultUserService } from './_singletons';
-
-/** Stable consent-version identifier for profile-completion newsletter opt-ins. */
-const CONSENT_VERSION = 'spec-113-v1';
+import { canChooseProfileNewsletter } from './newsletter-choice';
 
 /**
  * Minimal slice of UserService used by the complete-profile handler.
@@ -71,22 +74,13 @@ export interface CompleteProfileUserService {
  * Minimal slice of NewsletterSubscriberService used by the handler.
  */
 export interface CompleteProfileNewsletterService {
-    subscribe: (
+    recordRefusal: (
+        input: NewsletterAccountConsent
+    ) => Promise<{ error?: { code: ServiceErrorCode } | null }>;
+    subscribeOnProfileCompletion: (
         actor: ReturnType<typeof getActorFromContext>,
-        input: {
-            userId: string;
-            email: string;
-            channel?: NewsletterChannelEnum;
-            locale?: 'es' | 'en' | 'pt';
-            source?: NewsletterSourceEnum;
-            consentIp?: string;
-            consentUa?: string;
-            consentVersion?: string;
-        }
-    ) => Promise<{
-        data: { status: string } | null;
-        error: { code: ServiceErrorCode; message: string } | null;
-    }>;
+        input: NewsletterAccountConsent
+    ) => Promise<{ error?: { code: ServiceErrorCode } | null }>;
 }
 
 /** Dependency injection bag for the pure handler. */
@@ -120,6 +114,13 @@ export const completeProfileHandler = async (
     const userSvc =
         deps.userService ?? (getDefaultUserService() as unknown as CompleteProfileUserService);
 
+    // The page might be stale (or the client might send the field even when hidden).
+    const newsletterOptIn =
+        body.newsletterOptIn !== undefined &&
+        (await canChooseProfileNewsletter({ userId: actor.id }))
+            ? body.newsletterOptIn
+            : undefined;
+
     // 1. Persist profile fields and flip profileCompleted = true.
     const profileResult = await userSvc.completeProfile(actor, {
         userId: actor.id,
@@ -131,7 +132,7 @@ export const completeProfileHandler = async (
         phone: body.phone,
         locale: body.locale,
         theme: body.theme,
-        newsletterOptIn: body.newsletterOptIn,
+        newsletterOptIn,
         bio: body.bio,
         website: body.website,
         occupation: body.occupation,
@@ -148,37 +149,42 @@ export const completeProfileHandler = async (
     }
 
     // 2. Newsletter opt-in — delegate to NewsletterSubscriberService when requested.
-    if (body.newsletterOptIn === true) {
+    if (newsletterOptIn !== undefined) {
         try {
-            // TYPE-WORKAROUND: NewsletterSubscriberService satisfies the narrow interface.
-            const newsletterSvc =
-                deps.newsletterService ??
-                (getDefaultNewsletterService() as unknown as CompleteProfileNewsletterService);
-
             // We need the user's email from actor (resolved by Better Auth + actorMiddleware).
             // The actor object exposes `email` via the session user.
             // If email is missing we skip newsletter without failing the whole flow.
             const userEmail = (actor as Record<string, unknown>).email as string | undefined;
             if (userEmail) {
-                const consentIp =
-                    ctx.req.header('cf-connecting-ip') ??
-                    ctx.req.header('x-forwarded-for')?.split(',')[0]?.trim() ??
-                    undefined;
-                const consentUa = ctx.req.header('user-agent') ?? undefined;
-
-                await newsletterSvc.subscribe(actor, {
+                const input = {
                     userId: actor.id,
                     email: userEmail,
-                    channel: NewsletterChannelEnum.EMAIL,
                     locale: body.locale,
                     source: NewsletterSourceEnum.ACCOUNT_PREFERENCES,
-                    consentIp,
-                    consentUa,
-                    consentVersion: CONSENT_VERSION
-                });
+                    consent: {
+                        ...captureNewsletterRequestAudit({
+                            headers: ctx.req.raw.headers,
+                            ip: resolveClientIp({ c: ctx }).trustedIp
+                        }),
+                        version: NEWSLETTER_CONSENT_VERSION.profile
+                    }
+                };
+                const result = newsletterOptIn
+                    ? await (
+                          deps.newsletterService ?? getDefaultNewsletterService()
+                      ).subscribeOnProfileCompletion(actor, input)
+                    : await (deps.newsletterService ?? getNewsletterConsentWriter()).recordRefusal(
+                          input
+                      );
+                if (result?.error)
+                    apiLogger.warn(
+                        { userId: actor.id, code: result.error.code },
+                        'Could not persist profile newsletter consent'
+                    );
             }
         } catch {
-            // Newsletter failure is non-blocking — profile completion still succeeds.
+            // The profile write has already persisted any explicit refusal.
+            apiLogger.warn({ userId: actor.id }, 'Could not persist profile newsletter consent');
         }
     }
 

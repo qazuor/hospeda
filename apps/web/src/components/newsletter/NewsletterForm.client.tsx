@@ -35,7 +35,10 @@
  * to `window.dataLayer` when available.
  */
 
-import { NewsletterGuestSubscribeRequestSchema } from '@repo/schemas';
+import {
+    NewsletterGuestSubscribeClientResponseSchema,
+    NewsletterGuestSubscribeRequestSchema
+} from '@repo/schemas';
 import { useEffect, useId, useState } from 'react';
 import { FieldError, fieldErrorId } from '@/components/ui/FieldError';
 import { WebEvents } from '@/lib/analytics/events';
@@ -446,22 +449,15 @@ export function NewsletterForm({
                 return;
             }
 
-            const payload = (await response.json()) as SubscribeResponse;
+            const json: unknown = await response.json();
 
-            // Guest path always redirects to the dedicated confirma-tu-email
-            // page. We treat `pending_verification` and `already_pending`
-            // identically — both mean "we sent an email, go check". An
-            // `'active'` response (the email is somehow already subscribed)
-            // surfaces inline as the already-active banner.
             if (isGuest) {
-                if (payload.status === 'active') {
-                    setFormState('already-active');
-                    return;
-                }
+                const data = json && typeof json === 'object' && 'data' in json ? json.data : json;
+                NewsletterGuestSubscribeClientResponseSchema.parse(data);
                 pushDataLayerEvent('newsletter_subscribe_success', {
                     locale,
                     auth: false,
-                    status: payload.status
+                    status: 'pending_verification'
                 });
                 trackEvent(WebEvents.NewsletterSubscribed, {
                     source_page: 'footer',
@@ -484,12 +480,13 @@ export function NewsletterForm({
                 // While the navigation lands, keep the form in a stable banner
                 // state so the brief flicker before the redirect doesn't show
                 // the form again.
-                setWasAlreadyPending(payload.status === 'already_pending');
+                setWasAlreadyPending(false);
                 setFormState('pending-verification');
                 return;
             }
 
             // Authed path retains the in-place transitions.
+            const payload = json as SubscribeResponse;
             if (payload.status === 'already_pending') {
                 setWasAlreadyPending(true);
                 setStatusText(

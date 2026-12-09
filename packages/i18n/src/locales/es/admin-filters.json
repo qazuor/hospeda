@@ -201,6 +201,8 @@
                 "create_listing": "create_listing",
                 "list_reviews": "list_reviews",
                 "get_help": "get_help",
+                "explain_restriction": "explain_restriction",
+                "get_plan_prices": "get_plan_prices",
                 "list_inquiries": "list_inquiries",
                 "get_inquiry": "get_inquiry",
                 "reply_inquiry": "reply_inquiry",

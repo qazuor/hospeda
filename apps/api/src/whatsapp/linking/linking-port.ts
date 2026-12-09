@@ -8,8 +8,9 @@
  * - sender without one that sends a link code: {@link bindFromInbound} and a
  *   reply per outcome. Past the attempt cap the reply is sent once per window,
  *   so a brute-forcing sender gets no per-attempt oracle;
- * - sender without one that sends anything else (also a revoked number): one
- *   `unlinked_notice` per 24 h with the panel URL, nothing after.
+ * - sender without one that sends anything else (also a revoked number): an
+ *   `unlinked_notice` with the panel URL to every message, behind the shared
+ *   fixed-reply brake (one per 10 min per number, HOS-2921).
  *
  * Failure model: a reply that fails to send is logged and never retried. The
  * code is already spent, the attempt already counted and the window slot
@@ -26,16 +27,18 @@ import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/phone';
 import { buildUnlinkedNotice, WHATSAPP_COPY } from '../copy';
+import { createFixedReplyBrake } from '../gate/fixed-reply-brake';
 import type {
     InboundProcessorDeps,
     InboundRow,
     LinkingPort
 } from '../processing/inbound-processor';
 import { bindFromInbound, LINK_CODE_ATTEMPT_WINDOW_MS, parseLinkCode } from './link-service';
-import { createReplyWindow, type ReplyWindowPort } from './reply-window';
-
-/** One unlinked notice per number per 24 hours. */
-export const UNLINKED_NOTICE_WINDOW_MS = 24 * 60 * 60_000;
+import {
+    createReplyWindow,
+    type ReleasableReplyWindowPort,
+    type ReplyWindowPort
+} from './reply-window';
 
 /** Path of the assistant panel page, appended to the site URL. */
 export const PANEL_PATH = '/es/mi-cuenta/asistentes-ia/';
@@ -49,8 +52,8 @@ export interface LinkingPortDeps {
     /** Absolute URL of the assistant panel page. */
     readonly panelUrl: () => string;
     readonly now: () => Date;
-    /** Gate of the unlinked notice (24 h). */
-    readonly noticeWindow?: ReplyWindowPort;
+    /** Shared fixed-reply brake of the unlinked notice (10 min per number, HOS-2921). */
+    readonly fixedReplyBrake?: ReleasableReplyWindowPort;
     /** Gate of the "too many attempts" reply (same window as the cap). */
     readonly capWindow?: ReplyWindowPort;
 }
@@ -72,21 +75,19 @@ export function createLinkingPort(
     const links = input.links ?? whatsappLinkModel;
     const panelUrl = input.panelUrl ?? defaultPanelUrl;
     const clock = input.now ?? (() => new Date());
-    const noticeWindow =
-        input.noticeWindow ??
-        createReplyWindow({ prefix: 'wa:unlinked', windowMs: UNLINKED_NOTICE_WINDOW_MS });
+    const fixedReplyBrake = input.fixedReplyBrake ?? createFixedReplyBrake();
     const capWindow =
         input.capWindow ??
         createReplyWindow({ prefix: 'wa:linkcap', windowMs: LINK_CODE_ATTEMPT_WINDOW_MS });
 
     /** Sends a reply; a failure is logged, never thrown (see module doc). */
-    const reply = async (args: {
+    const sendReplyLogged = async (args: {
         readonly row: InboundRow;
         readonly toE164: string;
         readonly userId: string | null;
         readonly kind: 'link_confirmed' | 'unlinked_notice' | 'reply';
         readonly text: string;
-    }): Promise<void> => {
+    }): Promise<boolean> => {
         const sent = await sendReply({
             userId: args.userId,
             toE164: args.toE164,
@@ -102,6 +103,12 @@ export function createLinkingPort(
                 code: sent.code
             });
         }
+        return sent.ok;
+    };
+
+    /** {@link sendReplyLogged} for callers that do not need the outcome. */
+    const reply = async (args: Parameters<typeof sendReplyLogged>[0]): Promise<void> => {
+        await sendReplyLogged(args);
     };
 
     const handleCode = async (args: {
@@ -152,15 +159,22 @@ export function createLinkingPort(
         readonly phoneE164: string;
         readonly now: Date;
     }): Promise<void> => {
-        const slot = await noticeWindow.claim({ subject: args.phoneE164, now: args.now });
+        const slot = await fixedReplyBrake.claim({ subject: args.phoneE164, now: args.now });
         if (!slot.first) return;
-        await reply({
-            row: args.row,
-            toE164: args.phoneE164,
-            userId: null,
-            kind: 'unlinked_notice',
-            text: buildUnlinkedNotice({ panelUrl: panelUrl() })
-        });
+        let delivered = false;
+        try {
+            delivered = await sendReplyLogged({
+                row: args.row,
+                toE164: args.phoneE164,
+                userId: null,
+                kind: 'unlinked_notice',
+                text: buildUnlinkedNotice({ panelUrl: panelUrl() })
+            });
+        } finally {
+            // A notice that never left (refused or thrown) must not cost the
+            // number the next 10 minutes; a throw still propagates.
+            if (!delivered) await fixedReplyBrake.release({ subject: args.phoneE164 });
+        }
     };
 
     return {
