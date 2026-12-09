@@ -37,7 +37,7 @@ describe('HOS-2925 - OwnerPromotionService.list without entityType', () => {
     });
 
     it.skipIf(!dbAvailable)(
-        'returns accommodation and venue rows of the owner, and none of another owner',
+        'returns accommodation, owner-wide and venue rows of the owner, no deleted one and none of another owner',
         async () => {
             await withServiceTestTransaction(async (tx) => {
                 // Arrange: one accommodation promotion per owner, plus a venue one for owner A
@@ -55,6 +55,32 @@ describe('HOS-2925 - OwnerPromotionService.list without entityType', () => {
                     discountValue: 10,
                     validFrom: new Date(),
                     lifecycleState: 'ACTIVE'
+                } as typeof ownerPromotions.$inferInsert);
+                // An owner-wide row (null entityId) and a soft-deleted one
+                await tx.insert(ownerPromotions).values({
+                    id: crypto.randomUUID(),
+                    slug: `wide-promo-${crypto.randomUUID().slice(0, 8)}`,
+                    ownerId: a.ownerId,
+                    entityType: 'accommodation',
+                    entityId: null,
+                    title: 'Owner-wide promo',
+                    discountType: 'percentage',
+                    discountValue: 5,
+                    validFrom: new Date(),
+                    lifecycleState: 'ACTIVE'
+                } as typeof ownerPromotions.$inferInsert);
+                await tx.insert(ownerPromotions).values({
+                    id: crypto.randomUUID(),
+                    slug: `deleted-promo-${crypto.randomUUID().slice(0, 8)}`,
+                    ownerId: a.ownerId,
+                    entityType: 'venue',
+                    entityId: venueId,
+                    title: 'Deleted promo',
+                    discountType: 'percentage',
+                    discountValue: 5,
+                    validFrom: new Date(),
+                    lifecycleState: 'ACTIVE',
+                    deletedAt: new Date()
                 } as typeof ownerPromotions.$inferInsert);
                 const actor = createActor({
                     id: a.ownerId,
@@ -74,8 +100,11 @@ describe('HOS-2925 - OwnerPromotionService.list without entityType', () => {
                 const items = result.data?.items ?? [];
                 expect(items.map((item) => item.entityType).sort()).toEqual([
                     'accommodation',
+                    'accommodation',
                     'venue'
                 ]);
+                expect(items.some((item) => item.entityId === null)).toBe(true);
+                expect(items.some((item) => item.title === 'Deleted promo')).toBe(false);
                 expect(items.every((item) => item.ownerId === a.ownerId)).toBe(true);
                 expect(items.some((item) => item.ownerId === b.ownerId)).toBe(false);
             });
