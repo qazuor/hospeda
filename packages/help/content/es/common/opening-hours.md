@@ -20,7 +20,7 @@ keywords:
   - "turno partido"
   - "abierto ahora"
   - "dias que abro"
-  - "cerrado"
+  - "dias cerrado"
 destinations:
   - kind: ownEditorSection
     vertical: venue

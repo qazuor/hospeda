@@ -16,18 +16,15 @@ keywords:
   - "cambiar mi nombre"
   - "cambio mi nombre"
   - "cambiar nombre de usuario"
-  - "cambiar mi foto"
-  - "cambio mi foto"
+  - "cambiar mi foto de perfil"
+  - "cambio mi foto de perfil"
   - "foto de perfil"
-  - "cambiar mi telefono"
-  - "cambio mi telefono"
-  - "mis datos"
+  - "telefono de mi cuenta"
   - "datos personales"
   - "completar perfil"
   - "completar mi perfil"
-  - "cambiar mi email"
-  - "cambio mi email"
-  - "cambiar mi correo"
+  - "email de mi cuenta"
+  - "correo de mi cuenta"
 destinations:
   - kind: page
     page: accountEditProfile
@@ -72,7 +69,7 @@ Al registrarte, el sitio te pide primero {{link:page:accountCompleteProfile|comp
 ## Qué NO esperar
 
 - Cambiar el correo con el que entrás: no aparece en esta página.
-- Cambiar el idioma desde «Editar perfil»: se elige al completar el perfil.
+- Cambiar el idioma: no se cambia desde esta página.
 - Que estos datos cambien tus publicaciones: el nombre y el contacto de cada ficha se editan en su propio editor.
 
 ## Problemas comunes

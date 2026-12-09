@@ -7,12 +7,12 @@ audiences:
 verticals:
   - accommodation
 keywords:
-  - "cambiar el nombre"
-  - "cambio el nombre"
+  - "cambiar el nombre de mi alojamiento"
+  - "cambio el nombre de mi alojamiento"
   - "cambiar nombre alojamiento"
   - "nombre de mi alojamiento"
-  - "cambiar la descripcion"
-  - "cambio la descripcion"
+  - "cambiar la descripcion de mi alojamiento"
+  - "cambio la descripcion de mi alojamiento"
   - "editar descripcion"
   - "descripcion corta"
   - "tipo de alojamiento"

@@ -18,6 +18,8 @@ keywords:
   - "descripcion de mi comercio"
   - "descripcion de mi local"
   - "descripcion de mi experiencia"
+  - "cambiar el nombre de mi ficha"
+  - "cambiar la descripcion de mi ficha"
   - "cambiar la descripcion de mi comercio"
   - "cambiar la descripcion de mi local"
   - "cambiar la descripcion de mi experiencia"

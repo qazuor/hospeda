@@ -43,6 +43,8 @@ covers:
   - "tool:get_listing_stats"
   - "file:apps/web/src/components/listing/ListingViewsWidget.client.tsx"
   - "file:apps/web/src/components/host/AnalyticsSection.client.tsx"
+  - "file:apps/web/src/components/listing/engagement/ListingEngagementPanel.client.tsx"
+  - "file:apps/web/src/components/account/dashboard/OwnerListingDashboard.client.tsx"
 entryFor: []
 reviewedAt: "2026-12-09"
 ---
@@ -63,7 +65,7 @@ También podés pedirle las visitas de una ficha a un asistente de IA conectado 
 
 ## Qué esperar
 
-- Las visitas dependen de tu plan. Si tu plan no las incluye, el bloque aparece bloqueado y te muestra qué planes las traen.
+- Ves las visitas mientras tengas un plan o una prueba gratis en curso. Sin ninguno de los dos, el bloque aparece bloqueado y te muestra qué planes las traen.
 - «Contactos y favoritos» depende de que tu plan incluya las estadísticas avanzadas.
 - Si la misma persona vuelve a tu ficha en poco tiempo, cuenta una sola vez. Las visitas de robots no se cuentan.
 - Un toque en un canal de contacto no garantiza que la persona se haya comunicado.
@@ -79,12 +81,12 @@ También podés pedirle las visitas de una ficha a un asistente de IA conectado 
 
 ### El bloque de visitas aparece bloqueado {#bloqueado}
 
-Tu plan no incluye las visitas, o no tenés un plan ni una {{article:free-trial|prueba gratis}} vigente. Mirá {{article:change-plan|cómo cambiar tu plan}}.
+No tenés un plan ni una {{article:free-trial|prueba gratis}} en curso para ese tipo de ficha. Elegí un plan: mirá {{article:change-plan|cómo elegir o cambiar tu plan}}.
 
 ### En «Contactos y favoritos» un día dice «sin medir» {#sin-medir}
 
 Ese día todavía no se medía: no es lo mismo que cero.
 
-### El asistente dice que tu plan no incluye estadísticas {#asistente-sin-plan}
+### El asistente dice que no puede leer tus estadísticas {#asistente-sin-plan}
 
-El asistente usa las mismas reglas que el sitio: sin visitas en tu plan, no las puede leer.
+El asistente usa las mismas reglas que el sitio: sin un plan ni una prueba gratis en curso, no puede leer las visitas.

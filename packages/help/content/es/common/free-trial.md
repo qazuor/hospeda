@@ -20,6 +20,10 @@ keywords:
   - "termina la prueba"
   - "se vencio la prueba"
   - "vencio mi prueba"
+  - "empezar la prueba"
+  - "empiezo la prueba"
+  - "extiendo la prueba"
+  - "cuanto cuesta la prueba"
   - "extender la prueba"
   - "trial"
 destinations:
@@ -47,6 +51,8 @@ covers:
   - "activation:experience"
   - "file:apps/web/src/components/account/TrialSummary.astro"
   - "file:packages/verticals/src/trial/trial-start.ts"
+  - "file:packages/verticals/src/trial/trial-extension.ts"
+  - "file:apps/web/src/pages/[lang]/mi-cuenta/suscripcion/index.astro"
 entryFor: []
 reviewedAt: "2026-12-09"
 ---
@@ -69,7 +75,7 @@ Probar Hospeda gratis antes de pagar. La prueba arranca sola cuando publicás tu
 - Durante la prueba tenés las funciones del plan más completo de ese tipo de ficha, con los cupos del plan más simple. La ficha no se destaca: mirá {{article:featured-listing|destacar tu ficha}}.
 - Despublicar no frena la prueba: los días siguen corriendo.
 - Te avisamos por correo a medida que se acerca el final.
-- Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados, y la volvés a publicar eligiendo un plan.
+- Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados por un tiempo, no para siempre: la volvés a publicar eligiendo un plan. Mirá {{article:pause-resume|pausar y volver a publicar}} y {{article:delete-listing|eliminar una publicación}}.
 - Si pagás un plan durante la prueba, la prueba se cierra cuando se confirma el pago.
 
 ## Qué NO esperar
@@ -85,10 +91,10 @@ Probar Hospeda gratis antes de pagar. La prueba arranca sola cuando publicás tu
 
 La prueba de ese tipo de ficha ya terminó. Elegí un plan para volver a publicar: mirá {{article:change-plan|cómo elegir o cambiar tu plan}}.
 
-### Publiqué y no veo «Tu prueba gratis» {#sin-prueba}
+### No me deja publicar y me pide un plan {#sin-prueba}
 
-Si ya tenías un plan pago, o si ya usaste la prueba de ese tipo de ficha, no hay prueba nueva. Si no es tu caso, escribinos desde {{article:help-center|el centro de ayuda}}.
+Si ya usaste la prueba de ese tipo de ficha, no hay una nueva: el sitio no publica la ficha y te pide elegir un plan. Si no es tu caso, escribinos desde {{article:help-center|el centro de ayuda}}.
 
 ### El código no me deja extender la prueba {#codigo}
 
-Solo se extiende una prueba en curso, y hay un tope de días que se pueden sumar. Si el código no se usó, guardalo.
+Solo se extiende una prueba en curso, y hay un tope de días que se pueden sumar.

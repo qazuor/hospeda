@@ -76,7 +76,7 @@ Si te registraste con Google o Facebook, podés {{link:page:accountAddPassword|a
 
 ### Me olvidé la contraseña {#olvide}
 
-En la pantalla de ingreso tocá «¿Olvidaste tu contraseña?», escribí tu correo y tocá «Enviar enlace de recuperación». Te llega un correo con un enlace para elegir una nueva.
+En la pantalla de ingreso tocá «¿Olvidaste tu contraseña?», escribí tu correo y tocá «Enviar enlace de recuperación». Te llega un correo con un enlace para elegir una nueva. Si tenés asistentes de IA conectados, revisá en {{link:aiAssistants|Asistentes de IA}} si querés desconectarlos.
 
 ### Dice que la contraseña actual es incorrecta {#actual-incorrecta}
 
