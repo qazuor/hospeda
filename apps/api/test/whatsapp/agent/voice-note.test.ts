@@ -11,13 +11,19 @@ import {
     VOICE_NOTE_MAX_BYTES
 } from '../../../src/whatsapp/agent/voice-note';
 import type { WhatsAppMediaClient } from '../../../src/whatsapp/channel/whatsapp-media-client';
-import { concat, oggClip, oggPage, opusHead } from '../channel/ogg-fixture';
+import { concat, oggClip, oggPage, opusHead, opusTags } from '../channel/ogg-fixture';
 
 const NOW = new Date('2026-12-09T12:00:00Z');
 
-/** A valid OGG/Opus stream declaring `granuleSeconds` but carrying `payloadBytes` of audio. */
+/**
+ * A valid OGG/Opus stream declaring `granuleSeconds` but carrying `payloadBytes`
+ * of audio in 10 ms packets (one per page), so only the byte estimate exceeds it.
+ */
 function paddedClip(granuleSeconds: number, payloadBytes: number): Uint8Array {
-    const pages = [oggPage({ granule: 0n, packet: opusHead(0), bos: true })];
+    const pages = [
+        oggPage({ granule: 0n, packet: opusHead(0), bos: true }),
+        oggPage({ granule: 0n, packet: opusTags() })
+    ];
     const chunk = 60_000;
     for (let left = payloadBytes; left > 0; left -= chunk) {
         const last = left <= chunk;
