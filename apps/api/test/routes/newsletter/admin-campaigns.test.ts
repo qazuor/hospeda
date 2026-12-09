@@ -119,6 +119,7 @@ const draftCampaign: SelectNewsletterCampaign = {
     segmentKey: '',
     totalRecipients: null,
     totalSoftcapped: 0,
+    softCapIgnored: false,
     sentAt: null,
     scheduledFor: null,
     createdBy: ACTOR_ID,

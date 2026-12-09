@@ -42,6 +42,7 @@ async function assertPinnedListings(input: {
 export async function persistCampaignDispatch(input: {
     readonly campaignId: string;
     readonly expectedUpdatedAt: Date;
+    readonly ignoreSoftCap?: boolean;
     readonly assertOwnership: (runId: string | null) => void;
     readonly resolveAudience: (input: { ctx: ServiceContext; runId: string | null }) => Promise<{
         readonly eligibleIds: readonly string[];
@@ -116,6 +117,7 @@ export async function persistCampaignDispatch(input: {
                 sentAt: new Date(),
                 totalRecipients: inserted.length,
                 totalSoftcapped: softCappedCount,
+                softCapIgnored: draft.runId === null && input.ignoreSoftCap === true,
                 attributionSlug: input.attributionSlug,
                 ...(resolvedBodyJson
                     ? {

@@ -100,7 +100,7 @@
         "confirmSendLocaleAll": "Todos",
         "confirmSendAudienceError": "Não foi possível calcular o público. Você pode tentar de novo fechando e reabrindo este diálogo.",
         "ignoreSoftCapHint": "Enviar mesmo para quem recebeu um email recentemente.",
-        "ignoreSoftCapWarning": "Todos os assinantes elegíveis receberão esta campanha, ignorando o limite de frequência de 7 dias.",
+        "ignoreSoftCapWarning": "Esta campanha será enviada sem aplicar o limite de frequência de 7 dias, e seus envios não serão contabilizados nesse limite.",
         "confirmSendCancel": "Cancelar",
         "sendSuccessToast": "Campanha enviada. {{count}} emails na fila.",
         "sendUnknownError": "Erro desconhecido ao enviar a campanha.",

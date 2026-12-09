@@ -326,7 +326,9 @@ beforeEach(() => {
     txState.select.mockReset();
     txState.select.mockReturnValue({
         from: () => ({
-            where: () => ({ for: async () => [{ updatedAt: new Date('2026-05-01T00:00:00Z') }] })
+            where: () => ({
+                for: async () => [{ runId: null, updatedAt: new Date('2026-05-01T00:00:00Z') }]
+            })
         })
     });
     txState.execute.mockReset();
@@ -693,6 +695,26 @@ describe('NewsletterCampaignService.send', () => {
     }
 
     const ATTRIBUTION_SLUG = 'novedades-de-otono-aaaaaaaa';
+
+    it('records a manual bypass before handing the reserved deliveries to the queue', async () => {
+        const set = arrangeDispatch();
+        const deliveryService = makeDeliveryService();
+        const subscriberService = makeSubscriberService({
+            eligibleIds: [SUBSCRIBER_ID_1, SUBSCRIBER_ID_2],
+            softCappedCount: 0,
+            totalCandidates: 2
+        });
+        const svc = makeService({ deliveryService, subscriberService });
+
+        const result = await svc.send(makeAdminActor(), { id: CAMPAIGN_ID, ignoreSoftCap: true });
+
+        expect(result.data?.enqueued).toBe(2);
+        expect(
+            vi.mocked(subscriberService.getEligibleForCampaign).mock.calls[0]?.[0]
+        ).not.toHaveProperty('weeklyCap');
+        expect(set).toHaveBeenCalledWith(expect.objectContaining({ softCapIgnored: true }));
+        expect(set).toHaveBeenCalledBefore(vi.mocked(deliveryService.enqueueBatches));
+    });
 
     it('keeps the manual reservation successful when enqueue returns an error', async () => {
         const set = arrangeDispatch();

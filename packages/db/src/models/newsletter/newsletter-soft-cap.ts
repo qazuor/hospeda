@@ -2,8 +2,8 @@ import { type SQL, sql } from 'drizzle-orm';
 
 /**
  * Correlated eligibility predicate for a subscriber aliased as `ns`.
- * Manual sends using `ignoreSoftCap` bypass eligibility for that send only:
- * their pending reservations and deliveries still count against later sends.
+ * Counts recent deliveries and pending reservations only for campaigns that
+ * respect the cap. Manual bypasses and template versions with `ignore` are exempt.
  */
 export function buildSoftCapCondition({
     weeklyCap,
@@ -25,6 +25,7 @@ export function buildSoftCapCondition({
         LEFT JOIN newsletter_schedule_runs r ON r.id = c.run_id AND r.schedule_id = c.schedule_id
         LEFT JOIN newsletter_schedule_versions v ON v.id = r.version_id AND v.schedule_id = r.schedule_id
         WHERE d.subscriber_id = ns.id
+          AND NOT c.soft_cap_ignored
           AND v.soft_cap_policy IS DISTINCT FROM 'ignore'
           AND (d.delivered_at BETWEEN ${deliveredClock} - interval '168 hours' AND ${deliveredClock}
              OR (d.status = 'pending' AND d.created_at >= statement_timestamp() - (${pendingLookbackHours} || ' hours')::interval))

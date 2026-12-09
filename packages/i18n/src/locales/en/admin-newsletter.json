@@ -100,7 +100,7 @@
         "confirmSendLocaleAll": "All",
         "confirmSendAudienceError": "Could not calculate the audience. You can retry by closing and reopening this dialog.",
         "ignoreSoftCapHint": "Send even to people who received an email recently.",
-        "ignoreSoftCapWarning": "Every eligible subscriber will receive this campaign, ignoring the 7-day frequency limit.",
+        "ignoreSoftCapWarning": "This campaign bypasses the 7-day frequency limit, and its deliveries will not count toward that limit.",
         "confirmSendCancel": "Cancel",
         "sendSuccessToast": "Campaign sent. {{count}} emails queued.",
         "sendUnknownError": "Unknown error while sending the campaign.",

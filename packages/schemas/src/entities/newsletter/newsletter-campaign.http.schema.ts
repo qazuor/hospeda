@@ -64,7 +64,8 @@ export type NewsletterPreviewSelection = z.infer<typeof NewsletterPreviewSelecti
  *
  * Triggers dispatch of a DRAFT campaign to the full subscriber audience.
  * `ignoreSoftCap` bypasses the cap of N counted deliveries per subscriber per
- * rolling seven days for this send. `HOSPEDA_NEWSLETTER_WEEKLY_CAP` sets N.
+ * rolling seven days for this send and excludes its deliveries from future cap
+ * calculations. `HOSPEDA_NEWSLETTER_WEEKLY_CAP` sets N.
  * `previewSelection` is the untrusted per-block selection the admin previewed.
  * `.strict()` rejects unknown fields.
  *
@@ -77,7 +78,8 @@ export const SendNewsletterCampaignRequestSchema = z
     .object({
         /**
          * When `true`, bypasses the soft-cap rolling window and sends to all
-         * active subscribers regardless of recent delivery history.
+         * eligible subscribers regardless of recent delivery history. This
+         * campaign's deliveries do not count toward the cap.
          * Defaults to `false`.
          */
         ignoreSoftCap: z.boolean().optional().default(false),

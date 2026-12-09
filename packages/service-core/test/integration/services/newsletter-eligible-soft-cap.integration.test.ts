@@ -10,10 +10,14 @@
  */
 import { randomUUID } from 'node:crypto';
 import {
+    and,
     eq,
     inArray,
     newsletterCampaignDeliveries,
     newsletterCampaigns,
+    newsletterScheduleRuns,
+    newsletterSchedules,
+    newsletterScheduleVersions,
     sql,
     users
 } from '@repo/db';
@@ -21,6 +25,7 @@ import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NewsletterCampaignService } from '../../../src/services/newsletter/newsletter-campaign.service.js';
 import { NewsletterSubscriberService } from '../../../src/services/newsletter/newsletter-subscriber.service';
+import { createSystemActor } from '../../../src/utils/system-actor.js';
 import {
     closeServiceTestPool,
     getServiceTestDb,
@@ -28,6 +33,7 @@ import {
     withServiceTestTransaction
 } from './helpers';
 import { fixtureContentTypes, fixturePreferences } from './newsletter-audience.fixtures';
+import { scheduleFixture } from './newsletter-schedule-run.fixtures.js';
 
 const dbAvailable = isServiceTestDbAvailable();
 
@@ -229,6 +235,99 @@ describe.skipIf(!dbAvailable)(
                 expect(result.data?.eligibleIds).not.toContain(recentId);
                 expect(result.data?.eligibleIds).toContain(oldId);
             });
+        });
+
+        it.each([
+            true,
+            false
+        ])('counts manual sends in a respect edition only without bypass (%s)', async (ignoreSoftCap) => {
+            const db = getServiceTestDb();
+            const { schedule, version } = await scheduleFixture({
+                creatorId,
+                softCapPolicy: 'respect'
+            });
+            const runId = randomUUID();
+            const manualId = randomUUID();
+            const respectId = randomUUID();
+            const campaigns = new NewsletterCampaignService(
+                {},
+                {
+                    subscriberService: svc,
+                    weeklyCap: 2,
+                    deliveryService: {
+                        enqueueBatches: vi.fn(async () => ({ data: { jobsEnqueued: 1 } })),
+                        sendTestEmail: vi.fn(),
+                        sendTestEmailFromContent: vi.fn(),
+                        bulkSkipPending: vi.fn()
+                    }
+                }
+            );
+            const admin = {
+                id: creatorId,
+                roles: [RoleEnum.ADMIN],
+                permissions: [PermissionEnum.NEWSLETTER_CAMPAIGN_SEND]
+            };
+            const engine = createSystemActor({
+                jobId: 'newsletter.schedule.tick',
+                permissions: [PermissionEnum.NEWSLETTER_CAMPAIGN_SEND]
+            });
+            try {
+                await db.insert(newsletterScheduleRuns).values({
+                    id: runId,
+                    scheduleId: schedule.id,
+                    versionId: version.id,
+                    slotAt: new Date(),
+                    status: 'generated',
+                    claimToken: randomUUID()
+                });
+                const draft = {
+                    createdBy: creatorId,
+                    title: 'Cap regression',
+                    subject: 'Cap regression',
+                    bodyJson: { type: 'doc', content: [] },
+                    localeFilter: 'es' as const,
+                    contentType
+                };
+                await db.insert(newsletterCampaigns).values([
+                    { ...draft, id: manualId },
+                    { ...draft, id: respectId, scheduleId: schedule.id, runId }
+                ]);
+                const manualSend = await campaigns.send(admin, { id: manualId, ignoreSoftCap });
+                expect(manualSend.data?.enqueued).toBe(3);
+                const pending = await campaigns.getAudienceEstimate(engine, { id: respectId });
+                await db
+                    .update(newsletterCampaignDeliveries)
+                    .set({ status: 'delivered', deliveredAt: sql`NOW() - interval '1 day'` })
+                    .where(eq(newsletterCampaignDeliveries.campaignId, manualId));
+
+                const respectSend = await campaigns.send(engine, { id: respectId });
+
+                const recentDelivery = await db
+                    .select({ id: newsletterCampaignDeliveries.id })
+                    .from(newsletterCampaignDeliveries)
+                    .where(
+                        and(
+                            eq(newsletterCampaignDeliveries.campaignId, respectId),
+                            eq(newsletterCampaignDeliveries.subscriberId, recentId)
+                        )
+                    );
+                expect(respectSend.data?.enqueued).toBe(ignoreSoftCap ? 3 : 2);
+                expect(recentDelivery).toHaveLength(ignoreSoftCap ? 1 : 0);
+                expect(pending.data?.eligible).toBe(ignoreSoftCap ? 3 : 2);
+            } finally {
+                await db
+                    .delete(newsletterCampaigns)
+                    .where(inArray(newsletterCampaigns.id, [manualId, respectId]));
+                await db.delete(newsletterScheduleRuns).where(eq(newsletterScheduleRuns.id, runId));
+                await db
+                    .update(newsletterSchedules)
+                    .set({ currentVersionId: null })
+                    .where(eq(newsletterSchedules.id, schedule.id));
+                await db
+                    .delete(newsletterScheduleVersions)
+                    .where(eq(newsletterScheduleVersions.id, version.id));
+                await db.delete(newsletterSchedules).where(eq(newsletterSchedules.id, schedule.id));
+            }
         });
 
         it('does not reserve the same subscriber in overlapping manual sends', async () => {

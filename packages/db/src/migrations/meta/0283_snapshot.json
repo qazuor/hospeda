@@ -1,5 +1,5 @@
 {
-  "id": "cd6f69e9-2fd9-4b5e-8029-9fadd8b43f80",
+  "id": "632a1083-b543-4d72-b11c-96198b78ec00",
   "prevId": "5bfafec5-c3b2-4a5d-9a1f-7556a1e61e70",
   "version": "7",
   "dialect": "postgresql",
@@ -17016,6 +17016,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "soft_cap_ignored": {
+          "name": "soft_cap_ignored",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "sent_at": {
           "name": "sent_at",

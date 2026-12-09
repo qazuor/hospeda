@@ -1,5 +1,6 @@
 import { relations } from 'drizzle-orm';
 import {
+    boolean,
     foreignKey,
     index,
     integer,
@@ -96,6 +97,9 @@ export const newsletterCampaigns = pgTable(
          * Number of subscribers excluded by the rolling seven-day delivery cap.
          */
         totalSoftcapped: integer('total_softcapped').notNull().default(0),
+
+        /** Whether manual dispatch bypassed the weekly cap. Templates use their run version's policy. */
+        softCapIgnored: boolean('soft_cap_ignored').notNull().default(false),
 
         /** When the admin triggered dispatch. NULL while in DRAFT. */
         sentAt: timestamp('sent_at', { withTimezone: true }),

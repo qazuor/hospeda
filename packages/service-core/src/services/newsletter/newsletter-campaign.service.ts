@@ -658,7 +658,7 @@ export class NewsletterCampaignService extends BaseService {
      * 4. BULK INSERT delivery rows (one per eligible subscriber) via a single
      *    `onConflictDoNothing()` round-trip.
      * 5. UPDATE campaign: `status='sending'`, `sentAt=now()`,
-     *    `totalRecipients=N`, `totalSoftcapped=softcappedCount`.
+     *    `totalRecipients=N`, `totalSoftcapped=softcappedCount`, and record any manual cap bypass.
      * 6. Steps 2–5 share a transaction and a reservation lock across campaigns.
      * 7. AFTER the transaction commits, call
      *    `NewsletterDeliveryService.enqueueBatches({ deliveryIds, batchSize })`.
@@ -669,7 +669,7 @@ export class NewsletterCampaignService extends BaseService {
      * Requires `NEWSLETTER_CAMPAIGN_SEND` permission.
      *
      * @param actor - The admin actor.
-     * @param input - `id` of the campaign; `ignoreSoftCap` bypasses rolling-window exclusion.
+     * @param input - Campaign `id`; a manual send with `ignoreSoftCap` bypasses the cap and does not count toward it.
      * @param ctx - Optional service context. NOTE: not passed into the inner
      *   `withServiceTransaction` — `send` always creates its own transaction boundary.
      * @returns `{ enqueued, softcapped }` counts.
@@ -773,6 +773,7 @@ export class NewsletterCampaignService extends BaseService {
                     await persistCampaignDispatch({
                         campaignId: validated.id,
                         expectedUpdatedAt: campaign.updatedAt,
+                        ignoreSoftCap: validated.ignoreSoftCap,
                         assertOwnership,
                         resolveAudience: ({ ctx, runId }) =>
                             this.resolveEligibleForCampaign({
