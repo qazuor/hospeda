@@ -26,6 +26,8 @@ import {
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
         locale: 'en',
+        tPlural: (key: string, count: number) =>
+            `${key.split('.').at(-1)}_${count === 1 ? 'one' : 'other'} ${count}`,
         t: (key: string, params?: Record<string, unknown>) =>
             [key.split('.').at(-1), ...Object.values(params ?? {})].join(' ')
     })
@@ -193,7 +195,7 @@ describe('schedule components', () => {
                 policy={Policy.RESPECT}
             />
         );
-        expect(screen.getByRole('status')).toHaveTextContent('softCapWarning 7');
+        expect(screen.getByRole('status')).toHaveTextContent('softCapWarning_other 7');
 
         rerender(
             <SoftCapWarning

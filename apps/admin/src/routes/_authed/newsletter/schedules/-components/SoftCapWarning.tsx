@@ -13,7 +13,7 @@ export function SoftCapWarning({
     frequency,
     policy
 }: Readonly<{ frequency: Frequency; policy: Policy }>) {
-    const { t } = useTranslations();
+    const { t, tPlural } = useTranslations();
     const config = useScheduleConfig();
     if (policy !== Policy.RESPECT) return null;
     if (config.isError) return <p role="status">{t(`${scheduleKey}.configError`)}</p>;
@@ -24,7 +24,7 @@ export function SoftCapWarning({
             role="status"
             className="rounded-md border bg-muted p-3 text-sm"
         >
-            {t(`${scheduleKey}.softCapWarning`, { days })}
+            {tPlural(`${scheduleKey}.softCapWarning`, days)}
         </p>
     );
 }

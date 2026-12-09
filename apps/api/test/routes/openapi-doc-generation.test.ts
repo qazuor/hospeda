@@ -29,7 +29,7 @@ describe('OpenAPI document generation with preserved strict/passthrough (HOS-106
         // `user-agent` is a required header (validation middleware default);
         // without it the request is rejected before reaching the doc handler.
         const res = await app.request('/docs/openapi.json', {
-            headers: { 'user-agent': 'vitest' }
+            headers: { 'user-agent': 'vitest', origin: 'http://localhost:3000' }
         });
 
         expect(res.status).toBe(200);
@@ -42,5 +42,11 @@ describe('OpenAPI document generation with preserved strict/passthrough (HOS-106
             doc.paths?.['/api/v1/admin/newsletter/campaigns/{id}/resolve-preview']
         ).toHaveProperty('post');
         expect(doc.paths?.['/api/v1/admin/newsletter/dynamic-sources']).toHaveProperty('get');
+        const schedules = '/api/v1/admin/newsletter/schedules';
+        expect(doc.paths?.[schedules]).toHaveProperty('get');
+        expect(doc.paths?.[schedules]).toHaveProperty('post');
+        expect(doc.paths?.[`${schedules}/{id}/versions`]).toHaveProperty('post');
+        expect(doc.paths?.[`${schedules}/{id}/simulate`]).toHaveProperty('post');
+        expect(doc.paths?.[`${schedules}/{id}/runs/{runId}`]).toHaveProperty('get');
     });
 });

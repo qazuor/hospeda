@@ -1,24 +1,33 @@
 import type { TiptapNode } from '@repo/utils';
 import { z } from 'zod';
 
-const nodeSchema: z.ZodType<TiptapNode> = z.lazy(() =>
-    z.object({
-        type: z.string(),
-        content: z.array(nodeSchema).optional(),
-        text: z.string().optional(),
-        attrs: z
-            .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
-            .optional(),
-        marks: z
-            .array(
-                z.object({
-                    type: z.enum(['bold', 'italic', 'link', 'code', 'underline', 'strike']),
-                    attrs: z.record(z.string(), z.string().nullable()).optional()
-                })
-            )
-            .optional()
-    })
-);
+const nodeSchema: z.ZodType<TiptapNode> = z
+    .lazy(() =>
+        z.object({
+            type: z.string(),
+            content: z.array(nodeSchema).optional(),
+            text: z.string().optional(),
+            attrs: z
+                .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
+                .optional(),
+            marks: z
+                .array(
+                    z.object({
+                        type: z.enum(['bold', 'italic', 'link', 'code', 'underline', 'strike']),
+                        attrs: z.record(z.string(), z.string().nullable()).optional()
+                    })
+                )
+                .optional()
+        })
+    )
+    // Document the node without expanding its recursive children in OpenAPI.
+    // Runtime parsing still validates every descendant against the full schema.
+    .meta({
+        type: 'object',
+        description: 'TipTap editor node; content may contain nested nodes of the same shape.',
+        required: ['type'],
+        properties: { type: { type: 'string' } }
+    });
 
 /** Newsletter editor document; dynamic configuration is validated separately by the resolver. */
 export const NewsletterDocumentSchema = z.object({
