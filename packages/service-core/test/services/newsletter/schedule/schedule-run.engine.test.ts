@@ -191,7 +191,7 @@ describe('executeRun', () => {
             maxEditions,
             endsAt
         } as SelectNewsletterSchedule;
-        expect(sentEditionPatch({ schedule, now })).toMatchObject({
+        expect(sentEditionPatch({ schedule, now, slotAt: now })).toMatchObject({
             editionsSent: 1,
             state: 'ended',
             endedReason: reason,

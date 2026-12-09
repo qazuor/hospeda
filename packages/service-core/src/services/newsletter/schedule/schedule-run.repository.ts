@@ -49,10 +49,7 @@ export async function insertTerminalRun({
     now,
     ...slot
 }: RunSlot & {
-    readonly status: Extract<
-        RunStatus,
-        'missed' | 'skipped_manual' | 'skipped_paused' | 'skipped_empty'
-    >;
+    readonly status: 'missed' | 'skipped_manual' | 'skipped_paused' | 'skipped_empty';
     readonly reason: string;
     readonly now: Date;
     readonly tx?: Tx;

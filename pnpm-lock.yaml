@@ -1988,6 +1988,9 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
     devDependencies:
+      '@repo/test-clock':
+        specifier: workspace:*
+        version: link:../test-clock
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config

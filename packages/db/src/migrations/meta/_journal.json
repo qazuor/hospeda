@@ -1961,6 +1961,13 @@
       "when": 1796775369254,
       "tag": "0279_hos2637_newsletter_schedules",
       "breakpoints": true
+    },
+    {
+      "idx": 280,
+      "version": "7",
+      "when": 1796787132868,
+      "tag": "0280_hos2637_newsletter_queue_handoff",
+      "breakpoints": true
     }
   ]
 }

@@ -103,7 +103,7 @@ export async function persistCampaignDispatch(input: {
             )
             .onConflictDoNothing()
             .returning({ id: newsletterCampaignDeliveries.id });
-        await tx
+        const [dispatched] = await tx
             .update(newsletterCampaigns)
             .set({
                 status: 'sending',
@@ -119,7 +119,14 @@ export async function persistCampaignDispatch(input: {
                     : {}),
                 updatedAt: new Date()
             })
-            .where(eq(newsletterCampaigns.id, input.campaignId));
+            .where(
+                and(
+                    eq(newsletterCampaigns.id, input.campaignId),
+                    eq(newsletterCampaigns.status, 'draft')
+                )
+            )
+            .returning({ id: newsletterCampaigns.id });
+        if (!dispatched) throw new Error('Campaign lost its dispatch transition');
         return { deliveryIds: inserted.map(({ id }) => id), softCappedCount };
     });
 }

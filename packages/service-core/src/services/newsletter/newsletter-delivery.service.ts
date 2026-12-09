@@ -37,8 +37,12 @@ import {
     newsletterCampaigns,
     newsletterSubscribers
 } from '@repo/db';
-import type { NewsletterContentTypeEnum } from '@repo/schemas';
-import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
+import type { NewsletterContentTypeEnum, NewsletterEnqueueBatchesInput } from '@repo/schemas';
+import {
+    NewsletterEnqueueBatchesInputSchema,
+    PermissionEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { buildNewsletterUnsubscribeApiUrl, buildNewsletterUnsubscribePageUrl } from '@repo/utils';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
@@ -317,12 +321,6 @@ export interface NewsletterDeliveryServiceOptions {
 // Input Zod schemas
 // ---------------------------------------------------------------------------
 
-const EnqueueBatchesInputSchema = z.object({
-    campaignId: z.string().uuid(),
-    deliveryIds: z.array(z.string().uuid()).min(1),
-    batchSize: z.number().int().min(1).max(1000).default(100)
-});
-
 const ProcessBatchInputSchema = z.object({
     campaignId: z.string().uuid(),
     deliveryIds: z.array(z.string().uuid()).min(1)
@@ -487,15 +485,13 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
      * // result.data?.jobsEnqueued === 2
      * ```
      */
-    public async enqueueBatches(input: {
-        campaignId: string;
-        deliveryIds: string[];
-        batchSize: number;
-    }): Promise<ServiceOutput<{ jobsEnqueued: number }>> {
+    public async enqueueBatches(
+        input: Readonly<NewsletterEnqueueBatchesInput>
+    ): Promise<ServiceOutput<{ jobsEnqueued: number }>> {
         return this.runWithLoggingAndValidation({
             methodName: 'enqueueBatches',
             input: { actor: SYSTEM_ACTOR, ...input },
-            schema: EnqueueBatchesInputSchema,
+            schema: NewsletterEnqueueBatchesInputSchema,
             execute: async (validated) => {
                 if (!this.queue) {
                     throw new ServiceError(
@@ -506,7 +502,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                     );
                 }
 
-                const { campaignId, deliveryIds, batchSize } = validated;
+                const { campaignId, deliveryIds, batchSize, stableJobIds } = validated;
 
                 // Split delivery IDs into chunks of batchSize
                 const chunks: string[][] = [];
@@ -517,7 +513,11 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 const jobs = chunks.map((chunk, idx) => ({
                     name: `campaign-${campaignId}-batch-${idx}`,
                     data: { campaignId, deliveryIds: chunk },
-                    opts: { attempts: 3, backoff: { type: 'exponential', delay: 30_000 } }
+                    opts: {
+                        ...(stableJobIds ? { jobId: `campaign-${campaignId}-batch-${idx}` } : {}),
+                        attempts: 3,
+                        backoff: { type: 'exponential', delay: 30_000 }
+                    }
                 }));
 
                 await this.queue.addBulk(jobs);

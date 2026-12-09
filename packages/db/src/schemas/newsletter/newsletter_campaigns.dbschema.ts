@@ -98,6 +98,9 @@ export const newsletterCampaigns = pgTable(
         /** When the admin triggered dispatch. NULL while in DRAFT. */
         sentAt: timestamp('sent_at', { withTimezone: true }),
 
+        /** Queue acknowledgement for the complete set of reserved scheduled deliveries. */
+        enqueuedAt: timestamp('enqueued_at', { withTimezone: true }),
+
         /** Reserved for V2 scheduled sends. Unused in MVP. */
         scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
 

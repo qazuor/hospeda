@@ -42,6 +42,7 @@ import {
     mcpAuditRetentionJob,
     mediaOrphanCleanupJob,
     newsletterCloseCampaignsJob,
+    newsletterScheduleTickJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
     pageRevalidationJob,
@@ -104,6 +105,7 @@ export const cronJobs: CronJobDefinition[] = [
     conversationTokenCleanupJob,
     unverifiedInquiryCleanupJob,
     newsletterCloseCampaignsJob,
+    newsletterScheduleTickJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
     // HOS-1423: the email outbox sender (unit U2).

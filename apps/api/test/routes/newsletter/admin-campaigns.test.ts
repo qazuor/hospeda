@@ -110,6 +110,7 @@ const draftCampaign: SelectNewsletterCampaign = {
     bodyJson: { type: 'doc', content: [] },
     resolvedBodyJson: null,
     resolvedAt: null,
+    enqueuedAt: null,
     status: 'draft',
     localeFilter: 'all',
     contentType: null,

@@ -14,6 +14,7 @@ export * from './newsletter-campaign.schema.js';
 export * from './newsletter-campaign-dispatch.schema.js';
 export * from './newsletter-delivery.http.schema.js';
 export * from './newsletter-delivery.schema.js';
+export * from './newsletter-delivery-queue.schema.js';
 export * from './newsletter-dynamic-block.defaults.js';
 export * from './newsletter-dynamic-block.schema.js';
 export * from './newsletter-resolved-content.schema.js';

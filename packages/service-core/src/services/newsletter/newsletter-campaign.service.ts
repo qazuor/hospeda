@@ -31,6 +31,7 @@ import type { SelectNewsletterCampaign } from '@repo/db';
 import { getDb, newsletterCampaignDeliveries, newsletterCampaigns } from '@repo/db';
 import type {
     CreateNewsletterCampaign,
+    NewsletterEnqueueBatchesInput,
     NewsletterPreviewSelection,
     UpdateNewsletterCampaign
 } from '@repo/schemas';
@@ -63,6 +64,7 @@ import {
 } from './newsletter-campaign.permissions.js';
 import type { GetEligibleForCampaignResult } from './newsletter-subscriber.service.js';
 import { NewsletterSubscriberService } from './newsletter-subscriber.service.js';
+import { enqueueScheduledDeliveries } from './schedule/enqueue-scheduled-deliveries.js';
 import { getRunAudienceContext } from './schedule/schedule-run.repository.js';
 
 function assertManualCampaign({ runId }: { readonly runId: string | null }): void {
@@ -143,11 +145,9 @@ export interface INewsletterDeliveryService {
      * @param input.batchSize - Number of deliveries per BullMQ job (default 100).
      * @returns Number of jobs enqueued.
      */
-    enqueueBatches(input: {
-        campaignId: string;
-        deliveryIds: string[];
-        batchSize: number;
-    }): Promise<ServiceOutput<{ jobsEnqueued: number }>>;
+    enqueueBatches(
+        input: Readonly<NewsletterEnqueueBatchesInput>
+    ): Promise<ServiceOutput<{ jobsEnqueued: number }>>;
 
     /**
      * Bulk-updates all pending deliveries for a campaign to `status='skipped'`.
@@ -298,6 +298,8 @@ export interface FailedDeliveriesResult {
  * Constructor options for `NewsletterCampaignService`.
  */
 export interface NewsletterCampaignServiceOptions {
+    /** Clock for dispatch-time content revalidation. */
+    now?: () => Date;
     /** Read-only dynamic source adapter, wired by the host application. */
     dynamicSourcePort?: DynamicSourcePort;
     /** Logger from the parent context. */
@@ -390,6 +392,7 @@ export class NewsletterCampaignService extends BaseService {
     protected override readonly entityName = NewsletterCampaignService.ENTITY_NAME;
 
     private readonly batchSize: number;
+    private readonly now: () => Date;
     private readonly dynamicSourcePort: DynamicSourcePort | undefined;
     private readonly softCapDays: number;
     private readonly deliveryService: INewsletterDeliveryService | undefined;
@@ -407,6 +410,7 @@ export class NewsletterCampaignService extends BaseService {
     constructor(config: ServiceConfig, options: NewsletterCampaignServiceOptions = {}) {
         super(config, NewsletterCampaignService.ENTITY_NAME);
         this.batchSize = options.batchSize ?? 100;
+        this.now = options.now ?? (() => new Date());
         this.dynamicSourcePort = options.dynamicSourcePort;
         this.softCapDays = options.softCapDays ?? 7;
         this.deliveryService = options.deliveryService;
@@ -728,7 +732,7 @@ export class NewsletterCampaignService extends BaseService {
                     );
                 }
 
-                const resolvedAt = new Date();
+                const resolvedAt = this.now();
                 const resolution = await resolveCampaignContentWithReport({
                     doc: campaign.bodyJson,
                     port: this.dynamicSourcePort,
@@ -778,22 +782,27 @@ export class NewsletterCampaignService extends BaseService {
 
                 // Step 7 — Enqueue BullMQ batches AFTER transaction commits
                 try {
-                    const queued = await deliverySvc.enqueueBatches({
-                        campaignId: validated.id,
-                        deliveryIds: insertedDeliveryIds,
-                        batchSize: this.batchSize
-                    });
-                    if (!campaign.runId) {
+                    if (campaign.runId) {
+                        await enqueueScheduledDeliveries({
+                            deliveryService: deliverySvc,
+                            campaignId: validated.id,
+                            deliveryIds: insertedDeliveryIds,
+                            now: resolvedAt ?? this.now()
+                        });
+                    } else {
+                        const queued = await deliverySvc.enqueueBatches({
+                            campaignId: validated.id,
+                            deliveryIds: insertedDeliveryIds,
+                            batchSize: this.batchSize
+                        });
                         if (queued.error)
                             this.logger.warn(
                                 `[newsletterCampaign.send] enqueueBatches failed for campaign ${validated.id}: ${queued.error.message}`
                             );
-                    } else if (queued.error || !queued.data?.jobsEnqueued) {
-                        throw new Error('Queue did not acknowledge delivery jobs');
                     }
                 } catch (error) {
                     if (!campaign.runId) throw error;
-                    // Acceptance can be ambiguous. Keep reservations and do not retry.
+                    // Keep reservations when queue acceptance cannot be confirmed.
                     throw new ServiceError(
                         ServiceErrorCode.SERVICE_UNAVAILABLE,
                         'Deliveries were reserved but queue handoff was not confirmed',

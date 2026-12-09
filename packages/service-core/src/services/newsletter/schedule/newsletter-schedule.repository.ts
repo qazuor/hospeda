@@ -66,16 +66,18 @@ export function readRecurrence({
 export async function readSchedule({
     scheduleId,
     tx,
-    lock = false
+    lock = false,
+    includeDeleted = false
 }: {
     readonly scheduleId: string;
     readonly tx?: Tx;
     readonly lock?: boolean;
+    readonly includeDeleted?: boolean;
 }): Promise<SelectNewsletterSchedule> {
     const query = (tx ?? getDb())
         .select()
         .from(newsletterSchedules)
-        .where(and(eq(newsletterSchedules.id, scheduleId), live()));
+        .where(and(eq(newsletterSchedules.id, scheduleId), includeDeleted ? undefined : live()));
     const [schedule] = await (lock ? query.for('update') : query);
     if (!schedule)
         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Newsletter schedule not found');

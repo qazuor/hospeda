@@ -60,18 +60,18 @@ export function extractSentItems({
 /** Apply edition limits to the current locked schedule, preserving an existing end reason. */
 export function sentEditionPatch({
     schedule,
-    now
+    now,
+    slotAt
 }: {
     readonly schedule: SelectNewsletterSchedule;
     readonly now: Date;
+    readonly slotAt: Date;
 }) {
     const editionsSent = schedule.editionsSent + 1;
     const reason =
         schedule.maxEditions !== null && editionsSent >= schedule.maxEditions
             ? 'max_editions'
-            : schedule.endsAt &&
-                (now >= schedule.endsAt ||
-                    (schedule.nextSlotAt && schedule.nextSlotAt > schedule.endsAt))
+            : schedule.endsAt && slotAt >= schedule.endsAt
               ? 'ends_at'
               : null;
     return reason && schedule.state !== 'ended'
@@ -92,6 +92,7 @@ export async function finalizeRun({
     runId,
     scheduleId,
     now,
+    slotAt,
     items: sentItems,
     report,
     warnings,
@@ -100,6 +101,7 @@ export async function finalizeRun({
     readonly runId: string;
     readonly scheduleId: string;
     readonly now: Date;
+    readonly slotAt: Date;
     readonly items: readonly InsertNewsletterScheduleRunItem[] | undefined;
     readonly report: ResolutionReport & {
         readonly localeReports: Partial<Record<PlannedCampaign['locale'], ResolutionReport>>;
@@ -144,7 +146,8 @@ export async function finalizeRun({
                         .set({ status: 'cancelled', updatedAt: now })
                         .where(
                             and(planned, eq(campaign.status, 'draft'), isNull(campaign.deletedAt))
-                        );
+                        )
+                        .returning({ id: campaign.id });
                     if (!items && failure.firstQueuedCampaignId) {
                         const [queued] = await tx
                             .select({ snapshot: campaign.resolvedBodyJson })
@@ -187,7 +190,7 @@ export async function finalizeRun({
             if (status === 'sent' && schedule) {
                 await tx
                     .update(newsletterSchedules)
-                    .set(sentEditionPatch({ schedule, now }))
+                    .set(sentEditionPatch({ schedule, now, slotAt }))
                     .where(
                         and(
                             eq(newsletterSchedules.id, scheduleId),
@@ -195,7 +198,7 @@ export async function finalizeRun({
                         )
                     );
             }
-            return { status };
+            return { status } as const;
         }
     });
 }

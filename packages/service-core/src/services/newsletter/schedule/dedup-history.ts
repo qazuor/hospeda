@@ -3,7 +3,7 @@ import {
     newsletterScheduleRunItems as items,
     newsletterScheduleRuns as runs
 } from '@repo/db';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, lt } from 'drizzle-orm';
 import type { ServiceContext } from '../../../types/index.js';
 import type { BlockHistoryEntry } from '../dynamic/resolution.types.js';
 
@@ -30,18 +30,22 @@ export async function getLastSentSlotAt({
 export async function loadBlockHistory({
     scheduleId,
     maxEditions,
-    tx
+    tx,
+    beforeSlotAt
 }: {
     readonly scheduleId: string;
     readonly maxEditions: number;
     readonly tx?: ServiceContext['tx'];
+    readonly beforeSlotAt?: Date;
 }): Promise<BlockHistoryEntry[]> {
     if (maxEditions <= 0) return [];
     const db = tx ?? getDb();
     const recent = db
         .select({ id: runs.id, sentAt: runs.sentAt, slotAt: runs.slotAt })
         .from(runs)
-        .where(sentRuns({ scheduleId }))
+        .where(
+            and(sentRuns({ scheduleId }), beforeSlotAt ? lt(runs.slotAt, beforeSlotAt) : undefined)
+        )
         .orderBy(desc(runs.sentAt), desc(runs.slotAt))
         .limit(maxEditions)
         .as('recent_editions');

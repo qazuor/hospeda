@@ -90,6 +90,7 @@ export interface ExecuteRunInput extends Omit<ResolveRunInput, 'history'> {
     readonly runId: string;
     readonly createCampaignService: (input: {
         readonly port: DynamicSourcePort;
+        readonly now: Date;
     }) => Pick<NewsletterCampaignService, 'send'>;
 }
 
@@ -111,14 +112,18 @@ export async function executeRun(input: ExecuteRunInput) {
             0,
             ...version.blocks.map((block) => block.excludeRecentEditions)
         );
-        history = await loadBlockHistory({ scheduleId: schedule.id, maxEditions });
+        history = await loadBlockHistory({
+            scheduleId: schedule.id,
+            maxEditions,
+            beforeSlotAt: input.slotAt
+        });
         plan = await resolveRun({ ...input, history });
         warnings = [...plan.warnings];
         const committed = await commitRun({ plan, runId, now });
-        if (committed.status !== 'generated') return { status: committed.status };
+        if (committed.status !== 'generated') return { status: committed.status } as const;
         from = 'generated';
         draftIds = committed.drafts.map(({ id }) => id);
-        const campaignService = input.createCampaignService({ port });
+        const campaignService = input.createCampaignService({ port, now });
         const actor = createSystemActor({
             jobId: 'newsletter.schedule.tick',
             permissions: [PermissionEnum.NEWSLETTER_CAMPAIGN_SEND]
@@ -136,7 +141,8 @@ export async function executeRun(input: ExecuteRunInput) {
                 history
             });
             if (result.error?.reason === 'QUEUE_HANDOFF_UNCONFIRMED') {
-                warnings.push(`queue_handoff_unconfirmed:${campaign.locale}`);
+                // Reservations already committed; stale recovery owns the next attempt.
+                return { status: 'queue_handoff_unconfirmed', locale: campaign.locale } as const;
             }
             if (result.error || !result.data) throw new Error('Schedule campaign dispatch failed');
             if (result.data.enqueued === 0) {
@@ -165,6 +171,7 @@ export async function executeRun(input: ExecuteRunInput) {
             runId,
             scheduleId: schedule.id,
             now,
+            slotAt: input.slotAt,
             items: first?.items,
             report: { ...(acknowledgedReport ?? plan.report), localeReports },
             warnings
@@ -175,6 +182,7 @@ export async function executeRun(input: ExecuteRunInput) {
                 runId,
                 scheduleId: schedule.id,
                 now,
+                slotAt: input.slotAt,
                 items: first?.items,
                 report: { ...(acknowledgedReport ?? plan.report), localeReports },
                 warnings,

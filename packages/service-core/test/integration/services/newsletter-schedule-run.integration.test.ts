@@ -45,6 +45,7 @@ import {
     isServiceTestDbAvailable,
     seedAccommodation
 } from './helpers.js';
+import './newsletter-schedule-tick.cases.js';
 
 describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL', () => {
     beforeAll(async () => {
@@ -350,7 +351,8 @@ describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL
                 scenario === 'admin competes';
             const unconfirmed =
                 scenario === 'queue throws' || scenario === 'queue rejects in delivery service';
-            expect(result.status).toBe(allEmpty ? 'skipped_empty' : success ? 'sent' : 'failed');
+            const failure = unconfirmed ? 'queue_handoff_unconfirmed' : 'failed';
+            expect(result.status).toBe(allEmpty ? 'skipped_empty' : success ? 'sent' : failure);
             if (scenario === 'queue rejects in delivery service') {
                 expect(addBulk).toHaveBeenCalledOnce();
                 expect(
@@ -364,7 +366,7 @@ describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL
             const drafts = await getDrafts();
             expect(drafts.map(({ status }) => status)).toEqual([
                 allEmpty ? 'cancelled' : 'sending',
-                success && !emptyPt ? 'sending' : 'cancelled'
+                unconfirmed ? 'draft' : success && !emptyPt ? 'sending' : 'cancelled'
             ]);
             if (localeSwitch) {
                 const rows = await db
@@ -379,8 +381,7 @@ describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL
                 .where(eq(newsletterScheduleRuns.id, runId));
             expect(run?.warnings).toContain('locale_without_body:en');
             if (unconfirmed) {
-                expect(run?.sentAt).toBeNull();
-                expect(run?.warnings).toContain('queue_handoff_unconfirmed:es');
+                expect(run).toMatchObject({ status: 'generated', sentAt: null, finishedAt: null });
                 expect(
                     await db
                         .select()
@@ -388,7 +389,7 @@ describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL
                         .where(eq(newsletterCampaignDeliveries.campaignId, drafts[0]?.id ?? ''))
                 ).toEqual([expect.objectContaining({ status: 'pending' })]);
             }
-            if (!success && !allEmpty)
+            if (!success && !allEmpty && !unconfirmed)
                 expect(run?.report).toMatchObject({ error: 'Newsletter schedule run failed' });
             if (scenario === 'source changes') {
                 expect(run?.warnings).toContain('sent_items_mismatch:pt');
