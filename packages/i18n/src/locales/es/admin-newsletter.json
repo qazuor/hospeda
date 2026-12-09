@@ -3,6 +3,7 @@
         "insert": "Insertar bloque dinámico",
         "description": "El contenido se resuelve al enviar la campaña.",
         "comingSoon": "Próximamente",
+        "templateOnly": "Solo en plantillas recurrentes",
         "invalidField": "Revisa este valor y sus límites permitidos.",
         "minItems": "Cantidad mínima",
         "ifBelowMin": "Si no alcanza el mínimo",
@@ -34,7 +35,8 @@
             "POST": "Notas",
             "EVENT": "Eventos",
             "EXPERIENCE": "Experiencias",
-            "PARTNER": "Partners"
+            "PARTNER": "Partners",
+            "WHATS_NEW": "Novedades"
         },
         "actions": {
             "send": "Enviar",
@@ -51,6 +53,7 @@
         "invalidConfig": "Este bloque tiene una configuración inválida.",
         "sources": {
             "newest": "Más recientes",
+            "published_since_last_edition": "Publicadas desde la última edición",
             "most_viewed": "Más vistos",
             "top_rated": "Mejor valorados",
             "featured": "Destacados"

@@ -98,6 +98,7 @@
         "PRICE_ALERT_NO_PRICE": "This listing has no published price, so you can't create a price alert.",
         "ALREADY_EXISTS": "That resource already exists.",
         "CAMPAIGN_OWNED_BY_SCHEDULE": "This campaign is managed by its schedule.",
+        "WHATS_NEW_TEMPLATE_ONLY": "What’s New is only available in recurring newsletter templates.",
         "SEND_MODE_NOT_AVAILABLE": "Choose automatic delivery. Other delivery modes are not available yet.",
         "SCHEDULE_ENDED": "This schedule has ended and cannot be resumed. Duplicate it to start a new schedule.",
         "SCHEDULE_NOT_ACTIVE": "Only an active schedule can be paused.",

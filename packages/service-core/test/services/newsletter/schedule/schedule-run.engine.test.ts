@@ -68,7 +68,11 @@ describe('resolveRun', () => {
         const { input, port } = runFixture();
         const { campaigns } = await resolveRun(input);
         expect(campaigns.map(({ itemsByBlock }) => itemsByBlock[0]?.itemIds)).toEqual([ids, ids]);
-        expect(port.loadCards).toHaveBeenCalledExactlyOnceWith({ ids, locales: ['es', 'pt'] });
+        expect(port.loadCards).toHaveBeenCalledExactlyOnceWith({
+            ids,
+            locales: ['es', 'pt'],
+            entityType: 'ACCOMMODATION'
+        });
     });
 
     it('does not plan campaigns below the configured minimum', async () => {

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lt, lte } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, lt, lte } from 'drizzle-orm';
 import { getDb } from '../client.ts';
 import { newsletterCampaignDeliveries as deliveries } from '../schemas/newsletter/newsletter_campaign_deliveries.dbschema.ts';
 import { newsletterCampaigns as campaigns } from '../schemas/newsletter/newsletter_campaigns.dbschema.ts';
@@ -44,6 +44,36 @@ export class NewsletterScheduleTickModel {
         return run ?? null;
     }
 
+    /** Find a locale's latest acknowledged slot, independent of the run's final status. */
+    async findLastAcknowledgedSlot({
+        scheduleId,
+        locale,
+        beforeSlotAt
+    }: {
+        readonly scheduleId: string;
+        readonly locale: 'es' | 'en' | 'pt';
+        readonly beforeSlotAt?: Date;
+    }): Promise<Date | null> {
+        const [run] = await getDb()
+            .select({ slotAt: runs.slotAt })
+            .from(runs)
+            .innerJoin(
+                campaigns,
+                and(eq(campaigns.scheduleId, runs.scheduleId), eq(campaigns.runId, runs.id))
+            )
+            .where(
+                and(
+                    eq(runs.scheduleId, scheduleId),
+                    eq(campaigns.localeFilter, locale),
+                    isNotNull(campaigns.enqueuedAt),
+                    beforeSlotAt ? lt(runs.slotAt, beforeSlotAt) : undefined
+                )
+            )
+            .orderBy(desc(runs.slotAt))
+            .limit(1);
+        return run?.slotAt ?? null;
+    }
+
     /** Find strictly expired claims together with their immutable version configuration. */
     async findStale({ before }: { readonly before: Date }) {
         return getDb()
@@ -77,6 +107,7 @@ export class NewsletterScheduleTickModel {
         return tx
             .select({
                 id: campaigns.id,
+                locale: campaigns.localeFilter,
                 status: campaigns.status,
                 resolvedBodyJson: campaigns.resolvedBodyJson,
                 enqueuedAt: campaigns.enqueuedAt,
@@ -109,8 +140,16 @@ export class NewsletterScheduleTickModel {
     }
 
     /** Record the first successful handoff without overwriting a concurrent acknowledgement. */
-    async markEnqueued({ campaignId, now }: { readonly campaignId: string; readonly now: Date }) {
-        await getDb()
+    async markEnqueued({
+        campaignId,
+        now,
+        tx
+    }: {
+        readonly campaignId: string;
+        readonly now: Date;
+        readonly tx?: DrizzleClient;
+    }) {
+        await (tx ?? getDb())
             .update(campaigns)
             .set({ enqueuedAt: now })
             .where(and(eq(campaigns.id, campaignId), isNull(campaigns.enqueuedAt)));

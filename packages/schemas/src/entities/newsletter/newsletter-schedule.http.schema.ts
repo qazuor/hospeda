@@ -134,5 +134,7 @@ export const NewsletterScheduleTestSendResponseSchema = z.object({
 
 /** Settings needed by the schedule form. */
 export const NewsletterScheduleConfigSchema = z.object({
+    weeklyCap: z.number().int().positive().optional(),
+    /** @deprecated Use weeklyCap, the delivery limit over a rolling seven-day window. */
     softCapDays: z.number().int().nonnegative()
 });

@@ -73,8 +73,7 @@ export class NewsletterSubscriberModel extends BaseModelImpl<SelectNewsletterSub
         readonly audience: {
             readonly localeFilter: 'all' | 'es' | 'en' | 'pt';
             readonly contentType?: string;
-            readonly softCapWindowDays?: number;
-            readonly excludeScheduleId?: string;
+            readonly weeklyCap?: number;
             readonly excludeOptedOutOfScheduleId?: string;
             readonly excludeRunId?: string;
             readonly deliveredReferenceAt?: Date;
@@ -105,8 +104,7 @@ export class NewsletterSubscriberModel extends BaseModelImpl<SelectNewsletterSub
             WHERE ns.status = 'active' AND ns.deleted_at IS NULL
               AND ${locale} AND ${preference} AND ${unreserved} AND ${notOptedOut}`;
         const softCap = buildSoftCapCondition({
-            windowDays: audience.softCapWindowDays,
-            excludeScheduleId: audience.excludeScheduleId,
+            weeklyCap: audience.weeklyCap,
             deliveredReferenceAt: audience.deliveredReferenceAt,
             pendingLookbackHours: 24
         });

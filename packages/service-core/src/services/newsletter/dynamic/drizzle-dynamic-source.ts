@@ -21,25 +21,31 @@ export class DrizzleDynamicSource implements DynamicSourcePort {
     private readonly entityType: NewsletterDynamicEntityTypeEnum;
     private readonly siteUrl: string;
     private readonly ctx?: ServiceContext;
+    private readonly whatsNewPort?: DynamicSourcePort;
 
     /** Construct an adapter without opening a connection or reading environment values. */
     constructor(input: {
         readonly siteUrl: string;
         readonly entityType?: NewsletterDynamicEntityTypeEnum;
         readonly ctx?: ServiceContext;
+        readonly whatsNewPort?: DynamicSourcePort;
     }) {
         this.entityType = input.entityType ?? NewsletterDynamicEntityTypeEnum.ACCOMMODATION;
         this.siteUrl = input.siteUrl;
         this.ctx = input.ctx;
+        this.whatsNewPort = input.whatsNewPort;
     }
 
     /** Fetch a stable ranked selection from the entity/source registry. */
     async fetchCandidates(input: FetchCandidatesInput): Promise<readonly string[]> {
         const block = DynamicBlockConfigSchema.parse(input.block);
+        const resolver = SOURCE_RESOLVERS[block.entityType][block.source];
+        if (resolver === 'external' && this.whatsNewPort) {
+            return this.whatsNewPort.fetchCandidates(input);
+        }
         if (block.entityType !== this.entityType)
             throw new DynamicResolutionError({ code: 'DYNAMIC_ENTITY_TYPE_MISMATCH' });
-        const resolver = SOURCE_RESOLVERS[block.entityType][block.source];
-        if (!resolver)
+        if (!resolver || resolver === 'external')
             throw new DynamicResolutionError({ code: 'SOURCE_NOT_SUPPORTED_FOR_ENTITY' });
         return resolver({ ...input, block, ctx: this.ctx });
     }
@@ -47,6 +53,9 @@ export class DrizzleDynamicSource implements DynamicSourcePort {
     /** Preserve incoming order while removing items that no longer satisfy the shared predicate. */
     async revalidate(input: Parameters<DynamicSourcePort['revalidate']>[0]) {
         const block = DynamicBlockConfigSchema.parse(input.block);
+        if (block.entityType === NewsletterDynamicEntityTypeEnum.WHATS_NEW && this.whatsNewPort) {
+            return this.whatsNewPort.revalidate(input);
+        }
         if (block.entityType !== this.entityType)
             throw new DynamicResolutionError({ code: 'DYNAMIC_ENTITY_TYPE_MISMATCH' });
         if (!input.ids.length) return { validIds: [], dropped: [] };
@@ -88,8 +97,11 @@ export class DrizzleDynamicSource implements DynamicSourcePort {
 
     /** Load the bound entity type's localized cards, without changing adapter state. */
     async loadCards(input: Parameters<DynamicSourcePort['loadCards']>[0]) {
-        const loader = CARD_LOADERS[this.entityType];
-        if (!loader) throw new DynamicResolutionError({ code: 'ENTITY_TYPE_NOT_ENABLED' });
+        const loader = CARD_LOADERS[input.entityType ?? this.entityType];
+        if (loader === 'external' && this.whatsNewPort) return this.whatsNewPort.loadCards(input);
+        if (!loader || loader === 'external') {
+            throw new DynamicResolutionError({ code: 'ENTITY_TYPE_NOT_ENABLED' });
+        }
         return loader({ ...input, siteUrl: this.siteUrl, ctx: this.ctx });
     }
 }

@@ -3,6 +3,7 @@
         "insert": "Insert dynamic block",
         "description": "Content is resolved when the campaign is sent.",
         "comingSoon": "Coming soon",
+        "templateOnly": "Recurring templates only",
         "invalidField": "Check this value and its allowed limits.",
         "minItems": "Minimum items",
         "ifBelowMin": "When below minimum",
@@ -34,7 +35,8 @@
             "POST": "Articles",
             "EVENT": "Events",
             "EXPERIENCE": "Experiences",
-            "PARTNER": "Partners"
+            "PARTNER": "Partners",
+            "WHATS_NEW": "What's New"
         },
         "actions": {
             "send": "Send",
@@ -51,6 +53,7 @@
         "invalidConfig": "This block has an invalid configuration.",
         "sources": {
             "newest": "Newest",
+            "published_since_last_edition": "Published since last edition",
             "most_viewed": "Most viewed",
             "top_rated": "Top rated",
             "featured": "Featured"

@@ -303,7 +303,7 @@ function makeService(
         {},
         {
             batchSize: 2,
-            softCapDays: 7,
+            weeklyCap: 2,
             deliveryService: opts.deliveryService,
             subscriberService: opts.subscriberService as unknown as NewsletterSubscriberService,
             notifyCampaignClosedWithFailuresFn: opts.notifyCampaignClosedWithFailuresFn,
@@ -1391,10 +1391,9 @@ describe('NewsletterCampaignService.getAudienceEstimate', () => {
         expect(result.error).toBeUndefined();
         const args = subscriberSvc.getEligibleForCampaign.mock.calls[0]?.[0];
         if (policy === 'respect') {
-            expect(args).toMatchObject({ excludeScheduleId: CAMPAIGN_ID, softCapWindowDays: 7 });
+            expect(args).toMatchObject({ weeklyCap: 2 });
         } else {
-            expect(args).not.toHaveProperty('softCapWindowDays');
-            expect(args).not.toHaveProperty('excludeScheduleId');
+            expect(args).not.toHaveProperty('weeklyCap');
         }
     });
 
@@ -1433,7 +1432,7 @@ describe('NewsletterCampaignService.getAudienceEstimate', () => {
         expect(subscriberSvc.getEligibleForCampaign).toHaveBeenCalledWith(
             {
                 localeFilter: 'en',
-                softCapWindowDays: 7,
+                weeklyCap: 2,
                 contentType: NewsletterContentTypeEnum.OFFERS
             },
             undefined
@@ -1451,7 +1450,7 @@ describe('NewsletterCampaignService.getAudienceEstimate', () => {
 
         // Assert
         const arg = subscriberSvc.getEligibleForCampaign.mock.calls[0]?.[0];
-        expect(arg).not.toHaveProperty('softCapWindowDays');
+        expect(arg).not.toHaveProperty('weeklyCap');
         expect((arg as { contentType?: unknown }).contentType).toBeUndefined();
     });
 

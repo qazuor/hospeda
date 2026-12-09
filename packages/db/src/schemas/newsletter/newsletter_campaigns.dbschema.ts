@@ -90,8 +90,7 @@ export const newsletterCampaigns = pgTable(
         totalRecipients: integer('total_recipients'),
 
         /**
-         * Number of subscribers excluded by the soft-cap window (1 newsletter
-         * per subscriber per HOSPEDA_NEWSLETTER_SOFTCAP_DAYS rolling days).
+         * Number of subscribers excluded by the rolling seven-day delivery cap.
          */
         totalSoftcapped: integer('total_softcapped').notNull().default(0),
 

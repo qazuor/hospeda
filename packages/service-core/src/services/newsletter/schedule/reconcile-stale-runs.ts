@@ -87,9 +87,10 @@ async function reconcile({
             const first = complete
                 ? dispatches.find(({ confirmed }) => confirmed)?.campaign
                 : undefined;
-            // All-delivered reservations can prove a completed edition, but only a durable
-            // acknowledgement is enough to retain history for an incomplete edition.
-            const acknowledged = campaigns.filter(({ enqueuedAt }) => enqueuedAt !== null);
+            // Complete delivery proof also acknowledges that locale when another locale failed.
+            const acknowledged = dispatches
+                .filter(({ confirmed, campaign }) => confirmed || campaign.enqueuedAt !== null)
+                .map(({ campaign }) => campaign);
             const snapshots = first
                 ? [first, ...acknowledged.filter(({ id }) => id !== first.id)]
                 : acknowledged;
@@ -154,6 +155,10 @@ async function reconcile({
                 }
             });
             if (!changed) return { status: 'lost' } as const;
+            // Persist inferred handoffs with the run transition so the next slot sees them.
+            for (const { id: campaignId, enqueuedAt } of acknowledged) {
+                if (enqueuedAt === null) await model.markEnqueued({ campaignId, now, tx });
+            }
             if (status === 'sent') {
                 if (!schedule.deletedAt) {
                     await updateSchedule({

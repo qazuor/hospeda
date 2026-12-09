@@ -42,7 +42,15 @@ export async function planSimulation({
             beforeSlotAt: slotAt
         })
     ]);
-    const plan = await resolveRun({ schedule, version, bodies, slotAt, now, history, port });
+    const plan = await resolveRun({
+        schedule,
+        version,
+        bodies,
+        slotAt,
+        now,
+        history,
+        port
+    });
     return { schedule, version, bodies, plan };
 }
 
@@ -83,7 +91,7 @@ export async function simulateRun({
     renderNewsletterEmailFn,
     renderTiptapEmailFn,
     onResolved,
-    softCapDays = 7,
+    weeklyCap = 2,
     subscriberService = new NewsletterSubscriberService({}, { hmacSecret: '__missing__' })
 }: {
     readonly scheduleId: string;
@@ -93,7 +101,7 @@ export async function simulateRun({
     readonly renderNewsletterEmailFn: RenderNewsletterEmailFn;
     readonly renderTiptapEmailFn: (input: { readonly content: unknown }) => string;
     readonly onResolved?: (resolved: Awaited<ReturnType<typeof planSimulation>>) => void;
-    readonly softCapDays?: number;
+    readonly weeklyCap?: number;
     readonly subscriberService?: Pick<NewsletterSubscriberService, 'getEligibleForCampaign'>;
 }): Promise<Omit<NewsletterScheduleSimulationResponse, 'simulationId'>> {
     const resolved = await planSimulation({
@@ -119,9 +127,8 @@ export async function simulateRun({
             contentType,
             ...(version.softCapPolicy === 'respect'
                 ? {
-                      softCapWindowDays: softCapDays,
-                      excludeScheduleId: scheduleId,
-                      deliveredReferenceAt: slotAt
+                      weeklyCap,
+                      deliveredReferenceAt: now
                   }
                 : {})
         });

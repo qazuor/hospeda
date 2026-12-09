@@ -1,10 +1,7 @@
 /**
  * `getEligibleForCampaign` soft-cap behaviour against a REAL PostgreSQL database (HOS-2613).
  *
- * "Ignore soft cap" used to reach this query as `softCapWindowDays: 99999`, a sentinel
- * that did not skip the exclusion but widened it to ~270 years, so every subscriber who had
- * EVER received a campaign dropped out of the audience. The fix drops the exclusion when
- * the window is omitted.
+ * Omitting the cap bypasses audience exclusion.
  *
  * Isolation: the service resolves its own client through `getDb()`, so rows written inside
  * a rolled-back test transaction would be invisible to it. Fixtures are seeded through the
@@ -138,16 +135,16 @@ describe.skipIf(!dbAvailable)(
             await closeServiceTestPool();
         });
 
-        it('excludes a subscriber mailed yesterday when a 7-day window applies', async () => {
+        it('allows one counted delivery in the rolling seven days at cap two', async () => {
             const result = await svc.getEligibleForCampaign({
                 localeFilter: 'es',
                 contentType,
-                softCapWindowDays: 7
+                weeklyCap: 2
             });
 
             expect(result.error).toBeUndefined();
             const ids = result.data?.eligibleIds ?? [];
-            expect(ids).not.toContain(recentId);
+            expect(ids).toContain(recentId);
             expect(ids).toContain(oldId);
             expect(ids).toContain(neverId);
         });
@@ -163,18 +160,8 @@ describe.skipIf(!dbAvailable)(
             expect(result.data?.softCappedCount).toBe(0);
         });
 
-        it('includes the exact delivered boundary and excludes only the same schedule', async () => {
+        it('counts two deliveries at cap two but excludes a delivery seven days plus one second old', async () => {
             await withServiceTestTransaction(async (tx) => {
-                const [schedule] = (
-                    await tx.execute<{ id: string }>(sql`
-                    INSERT INTO newsletter_schedules (name, frequency, time_of_day_minutes, created_by)
-                    VALUES ('soft-cap schedule', 'daily', 0, ${creatorId}) RETURNING id
-                `)
-                ).rows;
-                if (!schedule) throw new Error('Missing schedule fixture');
-                await tx.execute(sql`
-                    UPDATE newsletter_campaigns SET schedule_id = ${schedule.id} WHERE id = ${campaignId};
-                `);
                 const [clock] = (
                     await tx.execute<{ slot: string }>(
                         sql`SELECT (date_trunc('second', NOW()) - interval '3 minutes')::text AS slot`
@@ -202,7 +189,8 @@ describe.skipIf(!dbAvailable)(
                         ).rows;
                         await tx.execute(sql`
                         INSERT INTO newsletter_campaign_deliveries (campaign_id, subscriber_id, channel, status, delivered_at)
-                        VALUES (${manual?.id}, ${subscriber.id}, 'email', 'delivered', ${clock.slot}::timestamptz - ${age})
+                        VALUES (${manual?.id}, ${subscriber.id}, 'email', 'delivered', ${clock.slot}::timestamptz - ${age}),
+                               (${campaignId}, ${subscriber.id}, 'email', 'delivered', ${clock.slot}::timestamptz - interval '1 day')
                     `);
                         return subscriber.id;
                     })
@@ -212,8 +200,7 @@ describe.skipIf(!dbAvailable)(
                     {
                         localeFilter: 'es',
                         contentType,
-                        softCapWindowDays: 7,
-                        excludeScheduleId: schedule.id,
+                        weeklyCap: 2,
                         deliveredReferenceAt: new Date(clock.slot)
                     },
                     { tx }
@@ -235,7 +222,7 @@ describe.skipIf(!dbAvailable)(
                 `);
 
                 const result = await svc.getEligibleForCampaign(
-                    { localeFilter: 'es', contentType, softCapWindowDays: 7 },
+                    { localeFilter: 'es', contentType, weeklyCap: 1 },
                     { tx }
                 );
 
@@ -268,6 +255,7 @@ describe.skipIf(!dbAvailable)(
                 {},
                 {
                     subscriberService: svc,
+                    weeklyCap: 1,
                     deliveryService: {
                         enqueueBatches: vi.fn(async () => ({ data: { jobsEnqueued: 1 } })),
                         sendTestEmail: vi.fn(),

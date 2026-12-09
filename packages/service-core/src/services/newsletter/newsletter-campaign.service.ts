@@ -48,7 +48,10 @@ import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { createSystemActor, isSystemActor } from '../../utils/system-actor.js';
-import { resolveCampaignContentWithReport } from './dynamic/campaign-content.js';
+import {
+    assertManualCampaignContent,
+    resolveCampaignContentWithReport
+} from './dynamic/campaign-content.js';
 import type { DynamicSourcePort } from './dynamic/dynamic-source.port.js';
 import { persistCampaignDispatch } from './dynamic/persist-campaign-dispatch.js';
 import type { BlockHistoryEntry, ResolutionReport } from './dynamic/resolution.types.js';
@@ -310,10 +313,12 @@ export interface NewsletterCampaignServiceOptions {
      */
     batchSize?: number;
     /**
-     * Soft-cap rolling window in days (default 7).
-     * Maps to `HOSPEDA_NEWSLETTER_SOFTCAP_DAYS` env var in the host app.
+     * Maximum counted deliveries per subscriber (default 2). Combines deliveries
+     * in the last 168 hours with pending reservations from the last 24 hours.
+     * Ignoring the cap omits it from the eligibility query.
+     * Maps to `HOSPEDA_NEWSLETTER_WEEKLY_CAP` in the host app.
      */
-    softCapDays?: number;
+    weeklyCap?: number;
     /**
      * Delivery service implementation (injected at construction).
      *
@@ -374,7 +379,7 @@ export type NotifyCampaignClosedWithFailuresFn = (event: {
  *   { logger },
  *   {
  *     batchSize: 100,
- *     softCapDays: 7,
+ *     weeklyCap: 2,
  *     deliveryService: myDeliveryService,
  *     subscriberService: mySubscriberService,
  *   }
@@ -394,7 +399,7 @@ export class NewsletterCampaignService extends BaseService {
     private readonly batchSize: number;
     private readonly now: () => Date;
     private readonly dynamicSourcePort: DynamicSourcePort | undefined;
-    private readonly softCapDays: number;
+    private readonly weeklyCap: number;
     private readonly deliveryService: INewsletterDeliveryService | undefined;
     private readonly subscriberService: NewsletterSubscriberService;
     private readonly notifyCampaignClosedWithFailuresFn:
@@ -405,14 +410,14 @@ export class NewsletterCampaignService extends BaseService {
      * Creates a new NewsletterCampaignService.
      *
      * @param config - Base service configuration (logger).
-     * @param options - Feature-specific options (batchSize, softCapDays, DI services).
+     * @param options - Feature-specific options (batchSize, weeklyCap, DI services).
      */
     constructor(config: ServiceConfig, options: NewsletterCampaignServiceOptions = {}) {
         super(config, NewsletterCampaignService.ENTITY_NAME);
         this.batchSize = options.batchSize ?? 100;
         this.now = options.now ?? (() => new Date());
         this.dynamicSourcePort = options.dynamicSourcePort;
-        this.softCapDays = options.softCapDays ?? 7;
+        this.weeklyCap = options.weeklyCap ?? 2;
         this.deliveryService = options.deliveryService;
         this.subscriberService =
             options.subscriberService ??
@@ -478,6 +483,7 @@ export class NewsletterCampaignService extends BaseService {
             ctx,
             execute: async (validated) => {
                 checkCanWriteCampaign(actor);
+                assertManualCampaignContent({ doc: validated.bodyJson });
 
                 const db = getDb();
                 const client = ctx?.tx ?? db;
@@ -553,6 +559,7 @@ export class NewsletterCampaignService extends BaseService {
                 const client = ctx?.tx ?? db;
 
                 await requireManualDraft({ client, id: validated.id });
+                assertManualCampaignContent({ doc: validated.data.bodyJson });
 
                 const [updated] = await client
                     .update(newsletterCampaigns)
@@ -738,6 +745,7 @@ export class NewsletterCampaignService extends BaseService {
                     port: this.dynamicSourcePort,
                     now: resolvedAt,
                     previewSelection: validated.previewSelection,
+                    allowWhatsNew: engineDispatch && Boolean(campaign.runId),
                     history: validated.history
                 }).then(
                     (resolved) => ({ resolved }),
@@ -827,11 +835,11 @@ export class NewsletterCampaignService extends BaseService {
     /**
      * Resolves the eligible audience for a campaign using the exact same
      * filter the dispatch uses (locale filter, optional content-type
-     * segmentation, rolling soft-cap window). Single source of truth shared by
+     * segmentation, rolling delivery cap). Single source of truth shared by
      * `send()` and `getAudienceEstimate()`.
      *
      * @param input.campaign - Audience filters and, for generated drafts, schedule/run linkage.
-     * @param input.ignoreSoftCap - When true the soft-cap window is bypassed.
+     * @param input.ignoreSoftCap - When true the delivery cap is bypassed.
      * @returns Eligible ids, soft-capped count and total candidates.
      * @throws {ServiceError} `ELIGIBLE_FETCH_FAILED` when the subscriber query fails.
      */
@@ -855,17 +863,7 @@ export class NewsletterCampaignService extends BaseService {
                 ...(campaign.scheduleId
                     ? { excludeOptedOutOfScheduleId: campaign.scheduleId }
                     : {}),
-                // Omitting the window skips the soft-cap exclusion; a sentinel window would
-                // still exclude everyone mailed within it (HOS-2613).
-                ...(ignoreSoftCap
-                    ? {}
-                    : {
-                          softCapWindowDays: this.softCapDays,
-                          ...(campaign.scheduleId
-                              ? { excludeScheduleId: campaign.scheduleId }
-                              : {}),
-                          ...(run ? { deliveredReferenceAt: run.slotAt } : {})
-                      }),
+                ...(ignoreSoftCap ? {} : { weeklyCap: this.weeklyCap }),
                 // NULL contentType collapses to undefined → no preferences
                 // filter applied; non-NULL gates the audience by
                 // `preferences[contentType] = true` (with a defensive

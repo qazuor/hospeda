@@ -13,7 +13,8 @@ import type {
 
 /** Immutable inputs for generation and dry reads of the same edition. */
 export interface ResolveRunInput {
-    readonly schedule: Pick<SelectNewsletterSchedule, 'id' | 'name' | 'createdBy'>;
+    readonly schedule: Pick<SelectNewsletterSchedule, 'id' | 'name' | 'createdBy'> &
+        Partial<Pick<SelectNewsletterSchedule, 'activatedAt'>>;
     readonly version: Pick<
         SelectNewsletterScheduleVersion,
         'id' | 'contentType' | 'sendMode' | 'softCapPolicy' | 'enabledLocales' | 'blocks'

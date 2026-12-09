@@ -1,5 +1,9 @@
 import { accommodations, newsletterCampaignDeliveries, newsletterCampaigns } from '@repo/db';
-import { DynamicBlockConfigSchema, ServiceErrorCode } from '@repo/schemas';
+import {
+    DynamicBlockConfigSchema,
+    NewsletterDynamicEntityTypeEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { ServiceContext } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
@@ -14,6 +18,8 @@ async function assertPinnedListings(input: {
     for (const node of input.content.doc.content) {
         if (node.type !== 'dynamicBlock') continue;
         const block = DynamicBlockConfigSchema.parse(JSON.parse(String(node.attrs?.config)));
+        // The static catalog is revalidated by its port before this transaction.
+        if (block.entityType !== NewsletterDynamicEntityTypeEnum.ACCOMMODATION) continue;
         const selection = input.content.blocks.find(({ blockKey }) => blockKey === block.blockKey);
         if (!selection || selection.hidden || !selection.itemIds.length) continue;
         const ids = [...new Set(selection.itemIds)];

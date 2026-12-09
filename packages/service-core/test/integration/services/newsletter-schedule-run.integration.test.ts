@@ -26,7 +26,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NewsletterCampaignService } from '../../../src/services/newsletter/newsletter-campaign.service.js';
 import { NewsletterDeliveryService } from '../../../src/services/newsletter/newsletter-delivery.service.js';
 import {
-    getLastSentSlotAt,
+    getLastAcknowledgedSlotAt,
     loadBlockHistory
 } from '../../../src/services/newsletter/schedule/dedup-history.js';
 import { NewsletterScheduleService } from '../../../src/services/newsletter/schedule/newsletter-schedule.service.js';
@@ -439,8 +439,8 @@ describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL
             expect(items.map(({ entityId }) => entityId)).toEqual(
                 unconfirmed || allEmpty ? [] : expectedIds
             );
+            const later = new Date(now.getTime() + 86_400_000);
             if (success) {
-                const later = new Date(now.getTime() + 86_400_000);
                 await db.insert(newsletterScheduleRuns).values({
                     ...slot,
                     claimToken: randomUUID(),
@@ -450,11 +450,21 @@ describe.skipIf(!isServiceTestDbAvailable())('claimed schedule run on PostgreSQL
                 });
             }
             const history = await loadBlockHistory({ scheduleId, maxEditions: 1 });
-            const lastSentSlot = await getLastSentSlotAt({ scheduleId });
-            expect({ history, lastSentSlot }).toEqual({
+            const watermark = await getLastAcknowledgedSlotAt({ scheduleId, locale: 'es' });
+            expect({ history, watermark }).toEqual({
                 history: success ? [expect.objectContaining({ itemIds: expectedIds })] : [],
-                lastSentSlot: success ? now : null
+                // A run-level timestamp alone is not a locale's queue acknowledgement.
+                watermark: success || scenario === 'snapshot read fails' ? now : null
             });
+            if (success) {
+                expect(
+                    await getLastAcknowledgedSlotAt({
+                        scheduleId,
+                        locale: 'es',
+                        beforeSlotAt: now
+                    })
+                ).toBeNull();
+            }
             const [ended] = await db
                 .select()
                 .from(newsletterSchedules)

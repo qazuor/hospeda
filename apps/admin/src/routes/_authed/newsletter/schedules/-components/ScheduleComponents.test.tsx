@@ -32,9 +32,23 @@ vi.mock('@/hooks/use-translations', () => ({
             [key.split('.').at(-1), ...Object.values(params ?? {})].join(' ')
     })
 }));
-vi.mock('@/hooks/newsletter/use-newsletter-schedules', () => ({
-    useScheduleConfig: () => ({ data: { softCapDays: 7 } })
+const { useScheduleConfig } = vi.hoisted(() => ({
+    useScheduleConfig: vi.fn<() => { data: { weeklyCap?: number; softCapDays: number } }>(() => ({
+        data: { weeklyCap: 2, softCapDays: 7 }
+    }))
 }));
+vi.mock('@/hooks/newsletter/use-newsletter-schedules', () => ({ useScheduleConfig }));
+it('reports unavailable weekly cap when an older API only returns the day window', () => {
+    useScheduleConfig.mockReturnValueOnce({ data: { softCapDays: 7 } });
+    render(
+        <SoftCapWarning
+            frequency={Frequency.DAILY}
+            policy={Policy.RESPECT}
+        />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('configError');
+});
+
 vi.mock('@/components/newsletter/RichTextEditor', () => ({
     RichTextEditor: ({
         onChange,
@@ -195,7 +209,7 @@ describe('schedule components', () => {
                 policy={Policy.RESPECT}
             />
         );
-        expect(screen.getByRole('status')).toHaveTextContent('softCapWarning_other 7');
+        expect(screen.getByRole('status')).toHaveTextContent('softCapWarning_other 2');
 
         rerender(
             <SoftCapWarning

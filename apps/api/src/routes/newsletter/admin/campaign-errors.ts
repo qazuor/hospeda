@@ -52,6 +52,21 @@ export function handleCampaignError(input: {
                 400
             );
         }
+        if (error.reason === 'WHATS_NEW_TEMPLATE_ONLY') {
+            const code = error.reason;
+            return createErrorResponse(
+                {
+                    code,
+                    reason: code,
+                    message: translateApiError({
+                        error: { code },
+                        locale: resolveReturnUrlLocale(ctx)
+                    })
+                },
+                ctx,
+                400
+            );
+        }
         if (
             'code' in error &&
             error.code === ServiceErrorCode.ALREADY_EXISTS &&

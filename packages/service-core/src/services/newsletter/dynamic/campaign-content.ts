@@ -27,6 +27,45 @@ export function hasDynamicBlocks({ doc }: { readonly doc: unknown }): boolean {
     );
 }
 
+function hasWhatsNew(doc: unknown): boolean {
+    if (!doc || typeof doc !== 'object') return false;
+    if ('type' in doc && doc.type === 'dynamicBlock' && 'attrs' in doc) {
+        const { attrs } = doc;
+        if (
+            attrs &&
+            typeof attrs === 'object' &&
+            'config' in attrs &&
+            typeof attrs.config === 'string'
+        ) {
+            try {
+                const config: unknown = JSON.parse(attrs.config);
+                if (
+                    config &&
+                    typeof config === 'object' &&
+                    'entityType' in config &&
+                    config.entityType === 'WHATS_NEW'
+                )
+                    return true;
+            } catch {
+                // Malformed configs retain the usual dynamic-content validation path.
+            }
+        }
+    }
+    return 'content' in doc && Array.isArray(doc.content) && doc.content.some(hasWhatsNew);
+}
+
+/** Reject template-only blocks before a manual campaign can be persisted or resolved. */
+export function assertManualCampaignContent({ doc }: { readonly doc: unknown }): void {
+    if (hasWhatsNew(doc)) {
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'What’s New is only available in recurring newsletter templates',
+            undefined,
+            'WHATS_NEW_TEMPLATE_ONLY'
+        );
+    }
+}
+
 /** Resolve a manual campaign without writes; callers own the persistence transaction. */
 export async function resolveCampaignContent(input: {
     readonly doc: unknown;
@@ -44,10 +83,12 @@ export async function resolveCampaignContentWithReport(input: {
     readonly now: Date;
     readonly previewSelection?: NewsletterPreviewSelection;
     readonly history?: readonly BlockHistoryEntry[];
+    readonly allowWhatsNew?: boolean;
 }): Promise<{
     readonly content: ResolvedNewsletterContent | null;
     readonly report: ResolutionReport;
 }> {
+    if (!input.allowWhatsNew) assertManualCampaignContent(input);
     if (!hasDynamicBlocks({ doc: input.doc })) return { content: null, report: { blocks: [] } };
     try {
         return await resolveDynamicContent(input);

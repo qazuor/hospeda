@@ -75,6 +75,25 @@ function request(overrides: Partial<ResolveBlocksInput> = {}): ResolveBlocksInpu
 }
 
 describe('resolveBlocks', () => {
+    it('keeps every new catalog entry despite listing count limits and old block history', async () => {
+        const config = block({
+            entityType: NewsletterDynamicEntityTypeEnum.WHATS_NEW,
+            source: NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION,
+            count: 1,
+            excludeRecentEditions: 1
+        });
+        const input = request({
+            blocks: [config],
+            port: fake({ ids: ['fresh-a', 'fresh-b'] }),
+            history: [{ blockKey: config.blockKey, sentAt: now, itemIds: ['fresh-a'] }]
+        });
+
+        const result = await resolveBlocks(input);
+
+        expect(result.blocks[0]?.itemIds).toEqual(['fresh-a', 'fresh-b']);
+        expect(result.blocks[0]?.repeats).toEqual([]);
+    });
+
     it('is deterministic and preserves ranked order', async () => {
         const input = request({ port: fake({ ids: ['c', 'a', 'b'] }) });
         expect(await resolveBlocks(input)).toEqual(await resolveBlocks(input));

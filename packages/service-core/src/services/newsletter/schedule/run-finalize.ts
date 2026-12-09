@@ -36,6 +36,8 @@ export function extractSentItems({
         const config = byKey.get(blockKey);
         if (!config) throw new Error('Dispatched snapshot does not match its version');
         if (hidden) continue;
+        // Watermark sources retain their actual items in the frozen campaign snapshot.
+        if (config.entityType === 'WHATS_NEW') continue;
         const entityType = EntityTypeEnum[config.entityType];
         const repeats = new Set(historySelection({ block: config, history }));
         for (const [position, entityId] of itemIds.entries()) {

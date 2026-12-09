@@ -25,7 +25,11 @@ const SOURCE_DEFAULTS = {
     [NewsletterDynamicSourceEnum.MOST_VIEWED]: { excludeRecentEditions: 2, fillWithRepeats: true },
     [NewsletterDynamicSourceEnum.TOP_RATED]: { excludeRecentEditions: 3, fillWithRepeats: true },
     // Featured still fails validation; these placeholders do not enable it.
-    [NewsletterDynamicSourceEnum.FEATURED]: { excludeRecentEditions: 0, fillWithRepeats: false }
+    [NewsletterDynamicSourceEnum.FEATURED]: { excludeRecentEditions: 0, fillWithRepeats: false },
+    [NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION]: {
+        excludeRecentEditions: 0,
+        fillWithRepeats: false
+    }
 } as const satisfies Record<
     NewsletterDynamicSourceEnum,
     Pick<DynamicBlockConfig, 'excludeRecentEditions' | 'fillWithRepeats'>
@@ -46,6 +50,15 @@ export function applyDynamicBlockDefaults(
     const { config, ifBelowMinManuallyChanged = false } = input;
     const dynamicBlockCount = z.number().int().min(1).parse(input.dynamicBlockCount);
     const defaults = SOURCE_DEFAULTS[config.source];
+    if (config.source === NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION) {
+        return DynamicBlockConfigSchema.parse({
+            ...config,
+            ...defaults,
+            params: config.params ?? {},
+            minItems: 1,
+            ifBelowMin: NewsletterIfBelowMinEnum.SKIP_RUN
+        });
+    }
     const params = { ...config.params };
     if (config.source === NewsletterDynamicSourceEnum.MOST_VIEWED) {
         params.windowDays ??= 30;

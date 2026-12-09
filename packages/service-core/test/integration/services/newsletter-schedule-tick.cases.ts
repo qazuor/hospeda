@@ -31,6 +31,7 @@ import {
     slotAt,
     tick
 } from './newsletter-schedule-run.fixtures.js';
+import { registerWhatsNewCases } from './newsletter-whats-new.cases.js';
 
 const creatorId = crypto.randomUUID();
 const hour = 3_600_000;
@@ -64,6 +65,7 @@ describe('recurring newsletter tick and simulation (real PostgreSQL)', () => {
     registerRecoveryHandoffCases({ creatorId, getItemIds: () => ids });
     registerCalendarCases({ creatorId });
     registerAdminScheduleCases({ creatorId });
+    registerWhatsNewCases({ creatorId });
 
     it('renders the identical localized edition, including hidden blocks and repeats, without writes', async () => {
         const fixture = await scheduleFixture({
@@ -211,6 +213,7 @@ describe('recurring newsletter tick and simulation (real PostgreSQL)', () => {
         const release = latch();
         const winning = tick({
             ids,
+            weeklyCap: 1,
             gate: async () => {
                 entered.resolve();
                 await release.promise;
