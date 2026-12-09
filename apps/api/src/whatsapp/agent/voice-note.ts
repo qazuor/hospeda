@@ -38,11 +38,50 @@ import type { WhatsAppMediaClient } from '../channel/whatsapp-media-client';
 /** Feature the speech-to-text call is routed and metered under (a cost row, not an interaction). */
 export const WHATSAPP_TRANSCRIPTION_FEATURE = 'whatsapp_transcription' as const;
 
-/** Size cap of a voice note: about 4 minutes of WhatsApp Opus, so 2 minutes fit with room. */
-export const VOICE_NOTE_MAX_BYTES = 1_048_576;
-
 /** Duration cap of a voice note (owner decision P-1). */
 export const VOICE_NOTE_MAX_SECONDS = 120;
+
+/**
+ * Ceiling bitrate (bits per second) a legitimate voice note can need. WhatsApp
+ * records mono Opus at 2 to 4 KB per second (16 to 32 kbps, spec section 6); 64 kbps
+ * is twice the top of that range.
+ */
+const CEILING_BITRATE_BPS = 64_000;
+
+/** OGG container overhead allowance on top of the audio payload. */
+const CONTAINER_OVERHEAD_BYTES = 64 * 1024;
+
+/**
+ * Byte-size cap of a voice note: {@link VOICE_NOTE_MAX_SECONDS} at
+ * {@link CEILING_BITRATE_BPS} plus container overhead (1,025,536 bytes).
+ * Independent of the granule position the sender declares, it bounds the
+ * audio sent to the provider, and so its cost, whatever the container claims.
+ */
+export const VOICE_NOTE_MAX_BYTES =
+    (CEILING_BITRATE_BPS / 8) * VOICE_NOTE_MAX_SECONDS + CONTAINER_OVERHEAD_BYTES;
+
+/**
+ * Floor bitrate used to estimate a duration from the byte size. The granule
+ * position is sender-declared, so the duration the cap and the metering use is
+ * never below bytes at this rate. It is the TOP of WhatsApp's measured range
+ * (4 KB/s): a genuine note is never estimated longer than it is, while a
+ * crafted file that pads audio behind a short granule is.
+ */
+const FLOOR_BITRATE_BPS = 32_000;
+
+/**
+ * The duration the cap and the metering trust: the larger of the container's
+ * granule duration and the byte-size estimate at {@link FLOOR_BITRATE_BPS}.
+ *
+ * @param input - Granule duration in seconds and the clip size in bytes.
+ * @returns Seconds; never below what the byte size implies.
+ */
+export function conservativeVoiceNoteSeconds(input: {
+    readonly granuleSeconds: number;
+    readonly byteLength: number;
+}): number {
+    return Math.max(input.granuleSeconds, (input.byteLength * 8) / FLOOR_BITRATE_BPS);
+}
 
 /** Bound of the speech-to-text call (Phase 0 p95 was under 2 s). */
 export const VOICE_NOTE_TRANSCRIBE_TIMEOUT_MS = 30_000;
@@ -159,8 +198,8 @@ export function createVoiceNoteTranscriber(
                 log('WhatsApp voice note: download failed', { code: download.error.code });
                 return { kind: 'not_understood' };
             }
-            const durationSeconds = readOggOpusDurationSeconds({ bytes: download.bytes });
-            if (durationSeconds === undefined) {
+            const granuleSeconds = readOggOpusDurationSeconds({ bytes: download.bytes });
+            if (granuleSeconds === undefined) {
                 // Fail closed: an unmeasurable clip (truncated, crafted, not one
                 // complete OGG/Opus stream) could bypass the duration cap.
                 log('WhatsApp voice note: duration unreadable', {
@@ -168,6 +207,11 @@ export function createVoiceNoteTranscriber(
                 });
                 return { kind: 'not_understood' };
             }
+            // The granule is sender-declared: cap and meter on the conservative value.
+            const durationSeconds = conservativeVoiceNoteSeconds({
+                granuleSeconds,
+                byteLength: download.bytes.byteLength
+            });
             if (durationSeconds > VOICE_NOTE_MAX_SECONDS) {
                 apiLogger.info({
                     message: 'WhatsApp voice note over the duration cap',

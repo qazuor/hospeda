@@ -6,6 +6,7 @@
 import { AiCeilingHitError, AiFeatureDisabledError } from '@repo/ai-core';
 import { describe, expect, it, vi } from 'vitest';
 import {
+    conservativeVoiceNoteSeconds,
     createVoiceNoteTranscriber,
     VOICE_NOTE_MAX_BYTES
 } from '../../../src/whatsapp/agent/voice-note';
@@ -13,6 +14,23 @@ import type { WhatsAppMediaClient } from '../../../src/whatsapp/channel/whatsapp
 import { concat, oggClip, oggPage, opusHead } from '../channel/ogg-fixture';
 
 const NOW = new Date('2026-12-09T12:00:00Z');
+
+/** A valid OGG/Opus stream declaring `granuleSeconds` but carrying `payloadBytes` of audio. */
+function paddedClip(granuleSeconds: number, payloadBytes: number): Uint8Array {
+    const pages = [oggPage({ granule: 0n, packet: opusHead(0), bos: true })];
+    const chunk = 60_000;
+    for (let left = payloadBytes; left > 0; left -= chunk) {
+        const last = left <= chunk;
+        pages.push(
+            oggPage({
+                granule: last ? BigInt(granuleSeconds * 48_000) : 0n,
+                packet: new Uint8Array(Math.min(left, chunk)),
+                eos: last
+            })
+        );
+    }
+    return concat(...pages);
+}
 
 interface SetupOptions {
     readonly fileSize?: number;
@@ -179,6 +197,40 @@ describe('createVoiceNoteTranscriber', () => {
 
         // Act + Assert
         expect(await run()).toEqual({ kind: 'too_long' });
+    });
+
+    it('caps the byte size at 120 s of 64 kbps plus container overhead', () => {
+        expect(VOICE_NOTE_MAX_BYTES).toBe(1_025_536);
+    });
+
+    it('never estimates a genuine 32 kbps note longer than it is', () => {
+        // 120 s at 4 KB/s, the top of the measured WhatsApp range.
+        expect(conservativeVoiceNoteSeconds({ granuleSeconds: 120, byteLength: 480_000 })).toBe(
+            120
+        );
+    });
+
+    it('rejects a crafted clip with a short granule but a large byte size, untranscribed', async () => {
+        // Arrange: claims 3 s, carries 600 KB (150 s at 32 kbps).
+        const { run, transcribeAudio } = setup({ bytes: paddedClip(3, 600_000) });
+
+        // Act + Assert
+        expect(await run()).toEqual({ kind: 'too_long' });
+        expect(transcribeAudio).not.toHaveBeenCalled();
+    });
+
+    it('meters on the byte estimate when it exceeds the granule duration', async () => {
+        // Arrange: claims 2 s, carries 40 KB (10 s at 32 kbps).
+        const bytes = paddedClip(2, 40_000);
+        const { run, transcribeAudio } = setup({ bytes });
+
+        // Act
+        await run();
+
+        // Assert
+        const request = (transcribeAudio.mock.calls[0] as unknown as [Record<string, unknown>])[0];
+        expect(request.durationHintSeconds).toBeCloseTo((bytes.byteLength * 8) / 32_000, 5);
+        expect(request.durationHintSeconds as number).toBeGreaterThan(10);
     });
 
     it('answers not_understood when the media expired (R-3)', async () => {
