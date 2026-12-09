@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4978
+    {
+        id: '2026-12-07-listing-contact-clicks-and-favorites',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Mirá cuántas veces tocaron tu WhatsApp, teléfono y web',
+            en: 'See how many times people tapped your WhatsApp, phone and website',
+            pt: 'Veja quantas vezes tocaram no seu WhatsApp, telefone e site'
+        },
+        body: {
+            es: 'En **Mis alojamientos**, el bloque **Contactos y favoritos** muestra cuántas veces tocaron cada medio de contacto de tu ficha y cuántas personas la guardaron en favoritos, por período. Si alguien toca varias veces seguidas, cuenta una. Disponible con las estadísticas avanzadas de tu plan.',
+            en: 'In **My accommodations**, the **Contacts and favorites** block shows how many times each contact channel of your listing was tapped and how many people saved it to their favorites, per period. Repeated taps in a row count once. Available with your plan’s advanced statistics.',
+            pt: 'Em **Minhas hospedagens**, o bloco **Contatos e favoritos** mostra quantas vezes cada meio de contato do seu anúncio foi tocado e quantas pessoas o salvaram nos favoritos, por período. Vários toques seguidos contam como um. Disponível com as estatísticas avançadas do seu plano.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4965
     {
         id: '2026-12-06-clearer-conversation-emails',
