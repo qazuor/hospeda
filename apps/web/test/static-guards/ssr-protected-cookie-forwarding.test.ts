@@ -106,11 +106,13 @@ function readImportSpecifiers(file: string): readonly string[] {
     const source = readParseableSource(file);
     if (!source.trim()) return [];
 
+    // Only top-level statements are read, so parent pointers are not needed,
+    // and skipping them makes parsing every reachable module cheaper.
     const sourceFile = ts.createSourceFile(
         file,
         source,
         ts.ScriptTarget.Latest,
-        true,
+        false,
         file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
     );
 
@@ -416,9 +418,18 @@ function collectProtectedBindings(sourceFile: ts.SourceFile): ReadonlySet<string
     return bindings;
 }
 
+/**
+ * Cheap text prefilter. Both detections need the word `protected` in the
+ * module: the wrapper import names `endpoints-protected`, and a direct fetch
+ * URL resolves (through local string constants at most) to the
+ * `/api/v1/protected` segment. A module without it cannot offend, so it is not
+ * parsed. This keeps the guard fast as the tree grows (HOS-2803 T-2.6).
+ */
+const PREFILTER_TOKEN = 'protected';
+
 function inspectFile(file: string): readonly Offense[] {
     const source = readParseableSource(file);
-    if (!source.trim()) {
+    if (!source.trim() || !source.includes(PREFILTER_TOKEN)) {
         return [];
     }
 
