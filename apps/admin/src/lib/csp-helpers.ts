@@ -8,6 +8,24 @@ import { buildSentryReportUri } from '@repo/utils';
 export { buildSentryReportUri };
 
 /**
+ * Derives a CSP source (scheme + host[:port]) from a full URL.
+ *
+ * @param params.url - Any absolute URL (env-provided).
+ * @returns The origin, or `null` when the URL is unset, malformed, or not
+ *   http/https (so a bad value can never inject an arbitrary CSP source).
+ */
+export function resolveHttpOrigin({ url }: { url?: string }): string | null {
+    if (!url) return null;
+    try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        return parsed.origin;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Derives the CSP source (scheme + host[:port]) of the self-hosted Umami
  * tracker from its script URL.
  *
@@ -16,14 +34,7 @@ export { buildSentryReportUri };
  *   http/https (so a bad value can never inject an arbitrary CSP source).
  */
 export function resolveUmamiOrigin({ scriptUrl }: { scriptUrl?: string }): string | null {
-    if (!scriptUrl) return null;
-    try {
-        const url = new URL(scriptUrl);
-        if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-        return url.origin;
-    } catch {
-        return null;
-    }
+    return resolveHttpOrigin({ url: scriptUrl });
 }
 
 /**
@@ -44,22 +55,29 @@ export function resolveUmamiOrigin({ scriptUrl }: { scriptUrl?: string }): strin
  *   stream. When omitted/empty, falls back to the report endpoint derived
  *   from `sentryDsn` (previous behavior) — CSP enforcement is unaffected
  *   either way.
+ * @param apiUrl - Base URL of the Hospeda API (`VITE_API_URL`). Its origin joins
+ *   `connect-src`: the admin calls the API cross-origin on every screen, so
+ *   without it every request emitted a violation report.
  */
 export function buildCspDirectives({
     nonce,
     sentryDsn,
     cspReportUri,
-    umamiScriptUrl
+    umamiScriptUrl,
+    apiUrl
 }: {
     nonce: string;
     sentryDsn: string;
     cspReportUri?: string;
     umamiScriptUrl?: string;
+    apiUrl?: string;
 }): string {
     const sentryReportUri =
         cspReportUri || (sentryDsn ? buildSentryReportUri({ dsn: sentryDsn }) : null);
     const umamiOrigin = resolveUmamiOrigin({ scriptUrl: umamiScriptUrl });
     const umamiSource = umamiOrigin ? ` ${umamiOrigin}` : '';
+    const apiOrigin = resolveHttpOrigin({ url: apiUrl });
+    const apiSource = apiOrigin ? ` ${apiOrigin}` : '';
 
     const directives = [
         "default-src 'self'",
@@ -78,8 +96,11 @@ export function buildCspDirectives({
         // tag also carries this request's nonce; the origin entry covers CSP2.
         `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline'${umamiSource}`,
         // 'unsafe-inline' required for Sentry Replay (rrweb uses inline style attributes).
-        "style-src 'self' 'unsafe-inline'",
-        "font-src 'self'",
+        // fonts.googleapis.com serves the Geologica/Roboto stylesheet linked from
+        // __root.tsx, and fonts.gstatic.com the font files it references. Without
+        // them each page load reported the stylesheet plus ~14 font files.
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com",
         // Cloudinary (res.cloudinary.com) is the media CDN for Hospeda uploads (T-041 enabled
         // admin media rendering via getMediaUrl). blob: is required for AvatarUpload previews
         // using URL.createObjectURL. The explicit res.cloudinary.com entry enforces principle
@@ -90,7 +111,10 @@ export function buildCspDirectives({
         // blanket gets removed.
         "img-src 'self' data: blob: https: https://res.cloudinary.com https://*.tile.openstreetmap.org https://*.openstreetmap.org",
         // The Umami tracker posts to `<origin>/api/...` (same origin as the script), so connect-src needs the origin.
-        `connect-src 'self' https://*.sentry.io${umamiSource}`,
+        // The API origin (VITE_API_URL) is cross-origin from the admin. res.cloudinary.com
+        // is fetched directly by the media upload/preview flows. Nominatim is the
+        // geocoder behind CoordinatesField (nominatim-geocoding.ts).
+        `connect-src 'self' https://*.sentry.io https://res.cloudinary.com https://nominatim.openstreetmap.org${apiSource}${umamiSource}`,
         "worker-src 'self' blob:",
         'child-src blob:',
         "object-src 'none'",

@@ -204,7 +204,9 @@ describe('buildCspDirectives - Umami (HOS-2119)', () => {
         const empty = buildCspDirectives({ nonce: 'n', sentryDsn: '', umamiScriptUrl: '' });
 
         // Assert
-        expect(directive(unset, 'connect-src')).toBe("connect-src 'self' https://*.sentry.io");
+        expect(directive(unset, 'connect-src')).toBe(
+            "connect-src 'self' https://*.sentry.io https://res.cloudinary.com https://nominatim.openstreetmap.org"
+        );
         expect(empty).toBe(unset);
     });
 
@@ -242,5 +244,64 @@ describe('buildCspDirectives - Umami (HOS-2119)', () => {
             const added = tokens(csp, name).filter((t) => !tokens(base, name).includes(t));
             expect(added).toEqual([origin]);
         }
+    });
+});
+
+/**
+ * Regression: the Report-Only policy lacked sources the admin uses on every
+ * screen, so each page load emitted ~20 violation reports and exhausted the
+ * Sentry error quota (hospeda-csp issues Q, R, T, W, M).
+ */
+describe('buildCspDirectives - sources the admin actually loads', () => {
+    const tokens = (csp: string, name: string): readonly string[] =>
+        (csp.split('; ').find((d) => d.split(' ')[0] === name) ?? '').split(' ');
+
+    it('allows the Google Fonts stylesheet and font files linked from __root', () => {
+        // Act
+        const csp = buildCspDirectives({ nonce: 'n', sentryDsn: '' });
+
+        // Assert
+        expect(tokens(csp, 'style-src')).toContain('https://fonts.googleapis.com');
+        expect(tokens(csp, 'font-src')).toContain('https://fonts.gstatic.com');
+    });
+
+    it('allows Cloudinary and the Nominatim geocoder in connect-src', () => {
+        // Act
+        const csp = buildCspDirectives({ nonce: 'n', sentryDsn: '' });
+
+        // Assert
+        expect(tokens(csp, 'connect-src')).toContain('https://res.cloudinary.com');
+        expect(tokens(csp, 'connect-src')).toContain('https://nominatim.openstreetmap.org');
+    });
+
+    it('adds exactly the API origin (no path) to connect-src', () => {
+        // Arrange
+        const base = buildCspDirectives({ nonce: 'n', sentryDsn: '' });
+
+        // Act
+        const csp = buildCspDirectives({
+            nonce: 'n',
+            sentryDsn: '',
+            apiUrl: 'https://staging-api.hospeda.com.ar/api/v1'
+        });
+
+        // Assert
+        const added = tokens(csp, 'connect-src').filter(
+            (t) => !tokens(base, 'connect-src').includes(t)
+        );
+        expect(added).toEqual(['https://staging-api.hospeda.com.ar']);
+    });
+
+    it('ignores an unset, malformed or non-http(s) API URL', () => {
+        // Arrange
+        const base = buildCspDirectives({ nonce: 'n', sentryDsn: '' });
+
+        // Act
+        const results = ['', 'not a url', 'javascript:alert(1)'].map((apiUrl) =>
+            buildCspDirectives({ nonce: 'n', sentryDsn: '', apiUrl })
+        );
+
+        // Assert
+        for (const csp of results) expect(csp).toBe(base);
     });
 });

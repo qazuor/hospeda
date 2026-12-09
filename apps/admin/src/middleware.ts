@@ -94,7 +94,15 @@ export const cspMiddleware = createMiddleware({ type: 'request' }).server(async 
     // HOS-2119: the Umami origin (derived from the tracker script URL) joins
     // script-src and connect-src. Unset => no origin is added.
     const umamiScriptUrl = import.meta.env.VITE_UMAMI_SCRIPT_URL ?? '';
-    const cspValue = buildCspDirectives({ nonce, sentryDsn, cspReportUri, umamiScriptUrl });
+    // The API is cross-origin from the admin, so its origin joins connect-src.
+    const apiUrl = import.meta.env.VITE_API_URL ?? '';
+    const cspValue = buildCspDirectives({
+        nonce,
+        sentryDsn,
+        cspReportUri,
+        umamiScriptUrl,
+        apiUrl
+    });
 
     const result = await next({ context: { cspNonce: nonce } });
 
