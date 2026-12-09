@@ -6,6 +6,11 @@
  * 2-minute duration cap (P-1, read from the OGG container), then one
  * speech-to-text call routed by `ai_settings` under `whatsapp_transcription`.
  *
+ * The caps FAIL CLOSED: a media type other than OGG/Opus, or a clip whose
+ * duration cannot be read (truncated, crafted, not one complete stream), is
+ * never transcribed; a duration the provider reports past the cap still gets
+ * no agent run, and the call is billed on that reported duration.
+ *
  * The audio only lives in memory for the length of this call (P-4): it is
  * never written to disk, the database, Cloudinary or a log. Logs carry ids,
  * sizes and durations only, never the transcript.
@@ -41,6 +46,9 @@ export const VOICE_NOTE_MAX_SECONDS = 120;
 
 /** Bound of the speech-to-text call (Phase 0 p95 was under 2 s). */
 export const VOICE_NOTE_TRANSCRIBE_TIMEOUT_MS = 30_000;
+
+/** Media types a voice note may have: WhatsApp records OGG/Opus; nothing else is measurable. */
+const ACCEPTED_MEDIA_TYPES: ReadonlySet<string> = new Set(['audio/ogg', 'audio/opus']);
 
 /** Language of the voice notes (Argentine Spanish; Phase 0 measured with `es`). */
 const TRANSCRIPTION_LANGUAGE = 'es';
@@ -127,6 +135,12 @@ export function createVoiceNoteTranscriber(
                 log('WhatsApp voice note: media not resolvable', { code: info.error.code });
                 return { kind: 'not_understood' };
             }
+            const mediaType = bareMediaType(info.mimeType);
+            if (!ACCEPTED_MEDIA_TYPES.has(mediaType)) {
+                // Fail closed: the duration cap can only be enforced on OGG/Opus.
+                log('WhatsApp voice note: unsupported media type', { mediaType });
+                return { kind: 'not_understood' };
+            }
             if (info.fileSize !== undefined && info.fileSize > VOICE_NOTE_MAX_BYTES) {
                 apiLogger.info({
                     message: 'WhatsApp voice note over the size cap',
@@ -146,7 +160,15 @@ export function createVoiceNoteTranscriber(
                 return { kind: 'not_understood' };
             }
             const durationSeconds = readOggOpusDurationSeconds({ bytes: download.bytes });
-            if (durationSeconds !== undefined && durationSeconds > VOICE_NOTE_MAX_SECONDS) {
+            if (durationSeconds === undefined) {
+                // Fail closed: an unmeasurable clip (truncated, crafted, not one
+                // complete OGG/Opus stream) could bypass the duration cap.
+                log('WhatsApp voice note: duration unreadable', {
+                    bytes: download.bytes.byteLength
+                });
+                return { kind: 'not_understood' };
+            }
+            if (durationSeconds > VOICE_NOTE_MAX_SECONDS) {
                 apiLogger.info({
                     message: 'WhatsApp voice note over the duration cap',
                     inboundId: inbound.id,
@@ -161,10 +183,10 @@ export function createVoiceNoteTranscriber(
                 feature: WHATSAPP_TRANSCRIPTION_FEATURE,
                 userId,
                 audio: download.bytes,
-                mediaType: bareMediaType(info.mimeType),
+                mediaType,
                 language: TRANSCRIPTION_LANGUAGE,
                 abortSignal: AbortSignal.timeout(VOICE_NOTE_TRANSCRIBE_TIMEOUT_MS),
-                ...(durationSeconds === undefined ? {} : { durationHintSeconds: durationSeconds }),
+                durationHintSeconds: durationSeconds,
                 metering: {
                     now,
                     recordUsage: metering.recordUsage,
@@ -177,6 +199,17 @@ export function createVoiceNoteTranscriber(
                         })
                 }
             });
+            // The call is already metered on the provider's duration when it reports
+            // one; a provider that measured past the cap still gets no agent run.
+            if (
+                result.durationSeconds !== undefined &&
+                result.durationSeconds > VOICE_NOTE_MAX_SECONDS
+            ) {
+                log('WhatsApp voice note: provider duration over the cap', {
+                    seconds: Math.round(result.durationSeconds)
+                });
+                return { kind: 'too_long' };
+            }
             const text = result.text.trim();
             apiLogger.info({
                 message: 'WhatsApp voice note transcribed',

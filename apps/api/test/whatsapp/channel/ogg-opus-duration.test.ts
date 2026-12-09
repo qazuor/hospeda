@@ -1,90 +1,112 @@
 /**
- * OGG/Opus duration reader (HOS-2923): duration from the last page's granule
- * position minus the OpusHead pre-skip, at 48 kHz. Buffers are synthetic.
+ * OGG/Opus duration reader (HOS-2923): duration from the final page's granule
+ * position minus the OpusHead pre-skip, at 48 kHz, and fail-closed on anything
+ * that is not one complete, well-formed stream. Buffers are synthetic.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readOggOpusDurationSeconds } from '../../../src/whatsapp/channel/ogg-opus-duration';
+import { concat, oggClip, oggPage, opusHead } from './ogg-fixture';
 
-/** Builds one OGG page around a single packet. */
-function oggPage(input: { readonly granule: bigint; readonly packet: Uint8Array }): Uint8Array {
-    const segments: number[] = [];
-    let remaining = input.packet.length;
-    while (remaining >= 255) {
-        segments.push(255);
-        remaining -= 255;
-    }
-    segments.push(remaining);
-    const header = new Uint8Array(27 + segments.length);
-    header.set([0x4f, 0x67, 0x67, 0x53], 0); // "OggS"
-    header[4] = 0; // version
-    header[5] = 0; // header type
-    new DataView(header.buffer).setBigUint64(6, input.granule, true);
-    header[26] = segments.length;
-    header.set(segments, 27);
-    const page = new Uint8Array(header.length + input.packet.length);
-    page.set(header, 0);
-    page.set(input.packet, header.length);
-    return page;
-}
-
-/** An OpusHead identification packet with the given pre-skip. */
-function opusHead(preSkip: number): Uint8Array {
-    const packet = new Uint8Array(19);
-    packet.set(new TextEncoder().encode('OpusHead'), 0);
-    packet[8] = 1;
-    packet[9] = 1;
-    new DataView(packet.buffer).setUint16(10, preSkip, true);
-    new DataView(packet.buffer).setUint32(12, 48_000, true);
-    return packet;
-}
-
-function concat(...parts: Uint8Array[]): Uint8Array {
-    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-    let offset = 0;
-    for (const part of parts) {
-        out.set(part, offset);
-        offset += part.length;
-    }
-    return out;
-}
-
-const AUDIO_PACKET = new Uint8Array(300).fill(7);
+const AUDIO = new Uint8Array(300).fill(7);
+const head = (preSkip = 312) => oggPage({ granule: 0n, packet: opusHead(preSkip), bos: true });
 
 describe('readOggOpusDurationSeconds', () => {
-    it('computes (last granule - pre-skip) / 48000', () => {
-        // Arrange: 12.5 s of audio after a 312-sample pre-skip.
-        const bytes = concat(
-            oggPage({ granule: 0n, packet: opusHead(312) }),
-            oggPage({ granule: 0n, packet: new TextEncoder().encode('OpusTags') }),
-            oggPage({ granule: 300_000n, packet: AUDIO_PACKET }),
-            oggPage({ granule: 600_312n, packet: AUDIO_PACKET })
+    it('reads a real libopus file (CRC, flags and pre-skip as an encoder writes them)', () => {
+        // Arrange: 2.5 s sine encoded by ffmpeg/libopus; ffprobe reports 2.5065 s.
+        const bytes = new Uint8Array(
+            readFileSync(new URL('./fixtures/voice-note-2.5s.ogg', import.meta.url))
         );
 
         // Act + Assert
-        expect(readOggOpusDurationSeconds({ bytes })).toBeCloseTo(12.5, 5);
+        expect(readOggOpusDurationSeconds({ bytes })).toBeCloseTo(2.5, 1);
     });
 
-    it('skips a trailing page whose granule is -1 (no packet ends on it)', () => {
+    it('refuses the same real file once its last byte is cut (no complete final page)', () => {
+        const bytes = new Uint8Array(
+            readFileSync(new URL('./fixtures/voice-note-2.5s.ogg', import.meta.url))
+        );
+        expect(readOggOpusDurationSeconds({ bytes: bytes.slice(0, -1) })).toBeUndefined();
+    });
+
+    it('computes (final granule - pre-skip) / 48000', () => {
+        expect(readOggOpusDurationSeconds({ bytes: oggClip(12.5) })).toBeCloseTo(12.5, 5);
+    });
+
+    it('measures a note above the 120 s cap', () => {
+        expect(readOggOpusDurationSeconds({ bytes: oggClip(121) })).toBe(121);
+    });
+
+    it('returns undefined without an end-of-stream page (truncated download)', () => {
+        // Arrange
+        const bytes = concat(head(), oggPage({ granule: 600_312n, packet: AUDIO }));
+
+        // Act + Assert
+        expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
+    });
+
+    it('returns undefined when a page CRC does not match (crafted granule)', () => {
+        // Arrange
+        const bytes = concat(
+            head(),
+            oggPage({ granule: 48_000n, packet: AUDIO, eos: true, badCrc: true })
+        );
+
+        // Act + Assert
+        expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
+    });
+
+    it('ignores an OggS lookalike inside a payload and refuses trailing garbage', () => {
+        // Arrange: a fake short page appended after the real end-of-stream.
+        const bytes = concat(oggClip(300), oggPage({ granule: 48_000n, packet: AUDIO, eos: true }));
+
+        // Act + Assert
+        expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
+    });
+
+    it('returns undefined when a page belongs to another stream (multiplexed)', () => {
+        // Arrange
+        const bytes = concat(
+            head(),
+            oggPage({ granule: 48_000n, packet: AUDIO, eos: true, serial: 99 })
+        );
+
+        // Act + Assert
+        expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
+    });
+
+    it('returns undefined when the final page carries no granule position', () => {
+        // Arrange
+        const bytes = concat(
+            head(),
+            oggPage({ granule: 0xffff_ffff_ffff_ffffn, packet: AUDIO, eos: true })
+        );
+
+        // Act + Assert
+        expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
+    });
+
+    it('returns undefined when the first page is not flagged beginning-of-stream', () => {
         // Arrange
         const bytes = concat(
             oggPage({ granule: 0n, packet: opusHead(0) }),
-            oggPage({ granule: 96_000n, packet: AUDIO_PACKET }),
-            oggPage({ granule: 0xffff_ffff_ffff_ffffn, packet: AUDIO_PACKET })
+            oggPage({ granule: 48_000n, packet: AUDIO, eos: true })
         );
 
         // Act + Assert
-        expect(readOggOpusDurationSeconds({ bytes })).toBe(2);
+        expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
     });
 
-    it('measures a two-minute-plus note above the 120 s cap', () => {
+    it('returns undefined for an OGG stream that is not Opus (e.g. Vorbis)', () => {
         // Arrange
+        const vorbisHead = concat(new Uint8Array([1]), new TextEncoder().encode('vorbis'));
         const bytes = concat(
-            oggPage({ granule: 0n, packet: opusHead(312) }),
-            oggPage({ granule: BigInt(48_000 * 121 + 312), packet: AUDIO_PACKET })
+            oggPage({ granule: 0n, packet: vorbisHead, bos: true }),
+            oggPage({ granule: 44_100n, packet: AUDIO, eos: true })
         );
 
         // Act + Assert
-        expect(readOggOpusDurationSeconds({ bytes })).toBe(121);
+        expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
     });
 
     it('returns undefined for a non-OGG buffer', () => {
@@ -93,24 +115,8 @@ describe('readOggOpusDurationSeconds', () => {
         ).toBeUndefined();
     });
 
-    it('returns undefined for an OGG stream that is not Opus (e.g. Vorbis)', () => {
-        // Arrange
-        const vorbisHead = concat(new Uint8Array([1]), new TextEncoder().encode('vorbis'));
-        const bytes = concat(
-            oggPage({ granule: 0n, packet: vorbisHead }),
-            oggPage({ granule: 44_100n, packet: AUDIO_PACKET })
-        );
-
-        // Act + Assert
-        expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
-    });
-
-    it('returns undefined for a truncated buffer', () => {
-        // Arrange
-        const bytes = oggPage({ granule: 0n, packet: opusHead(0) }).slice(0, 20);
-
-        // Act + Assert
-        expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
+    it('returns undefined for a buffer cut inside a page', () => {
+        expect(readOggOpusDurationSeconds({ bytes: oggClip(5).slice(0, 40) })).toBeUndefined();
     });
 
     it('returns undefined for an empty buffer', () => {

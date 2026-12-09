@@ -10,31 +10,9 @@ import {
     VOICE_NOTE_MAX_BYTES
 } from '../../../src/whatsapp/agent/voice-note';
 import type { WhatsAppMediaClient } from '../../../src/whatsapp/channel/whatsapp-media-client';
+import { concat, oggClip, oggPage, opusHead } from '../channel/ogg-fixture';
 
 const NOW = new Date('2026-12-09T12:00:00Z');
-
-/** A minimal OGG/Opus clip lasting `seconds` (one OpusHead page + one audio page). */
-function oggClip(seconds: number): Uint8Array {
-    const page = (granule: bigint, packet: Uint8Array) => {
-        const header = new Uint8Array(28);
-        header.set([0x4f, 0x67, 0x67, 0x53], 0);
-        new DataView(header.buffer).setBigUint64(6, granule, true);
-        header[26] = 1;
-        header[27] = packet.length;
-        const out = new Uint8Array(28 + packet.length);
-        out.set(header, 0);
-        out.set(packet, 28);
-        return out;
-    };
-    const head = new Uint8Array(19);
-    head.set(new TextEncoder().encode('OpusHead'), 0);
-    const a = page(0n, head);
-    const b = page(BigInt(seconds * 48_000), new Uint8Array(50));
-    const out = new Uint8Array(a.length + b.length);
-    out.set(a, 0);
-    out.set(b, a.length);
-    return out;
-}
 
 interface SetupOptions {
     readonly fileSize?: number;
@@ -43,6 +21,8 @@ interface SetupOptions {
     readonly bytes?: Uint8Array;
     readonly transcript?: string;
     readonly transcribeError?: Error;
+    readonly mimeType?: string;
+    readonly providerSeconds?: number;
 }
 
 function setup(options: SetupOptions = {}) {
@@ -53,7 +33,7 @@ function setup(options: SetupOptions = {}) {
                 : ({
                       ok: true,
                       url: 'https://lookaside.fbsbx.com/x',
-                      mimeType: 'audio/ogg; codecs=opus',
+                      mimeType: options.mimeType ?? 'audio/ogg; codecs=opus',
                       fileSize: options.fileSize ?? 20_000
                   } as const)
         ),
@@ -69,7 +49,7 @@ function setup(options: SetupOptions = {}) {
             text: options.transcript ?? '¿cuántas consultas tengo?',
             model: 'gpt-transcribe',
             provider: 'openai' as const,
-            durationSeconds: 12
+            durationSeconds: options.providerSeconds ?? 12
         };
     });
     const metering = {
@@ -162,6 +142,43 @@ describe('createVoiceNoteTranscriber', () => {
         // Act + Assert
         expect(await run()).toEqual({ kind: 'too_long' });
         expect(transcribeAudio).not.toHaveBeenCalled();
+    });
+
+    it('refuses a media type other than OGG/Opus without downloading (fail closed)', async () => {
+        // Arrange
+        const { run, media, transcribeAudio } = setup({ mimeType: 'audio/mpeg' });
+
+        // Act + Assert
+        expect(await run()).toEqual({ kind: 'not_understood' });
+        expect(media.downloadMedia).not.toHaveBeenCalled();
+        expect(transcribeAudio).not.toHaveBeenCalled();
+    });
+
+    it('refuses a clip whose duration cannot be read: no end-of-stream page (fail closed)', async () => {
+        // Arrange: a crafted 10-hour clip cut before its final page.
+        const bytes = concat(
+            oggPage({ granule: 0n, packet: opusHead(0), bos: true }),
+            oggPage({ granule: BigInt(48_000 * 36_000), packet: new Uint8Array(50) })
+        );
+        const { run, transcribeAudio } = setup({ bytes });
+
+        // Act + Assert
+        expect(await run()).toEqual({ kind: 'not_understood' });
+        expect(transcribeAudio).not.toHaveBeenCalled();
+    });
+
+    it('refuses a non-OGG body served under an OGG media type (fail closed)', async () => {
+        const { run, transcribeAudio } = setup({ bytes: new TextEncoder().encode('ID3 mp3') });
+        expect(await run()).toEqual({ kind: 'not_understood' });
+        expect(transcribeAudio).not.toHaveBeenCalled();
+    });
+
+    it('answers too_long when the provider reports a duration over the cap', async () => {
+        // Arrange: the container says 12 s, the provider measured 130 s.
+        const { run } = setup({ providerSeconds: 130 });
+
+        // Act + Assert
+        expect(await run()).toEqual({ kind: 'too_long' });
     });
 
     it('answers not_understood when the media expired (R-3)', async () => {
