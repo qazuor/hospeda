@@ -85,9 +85,9 @@ vi.mock('@repo/service-core', async (importOriginal) => {
 
 import { exchangeRates } from '@repo/db';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { exchangeRateFetchJob } from '../../../../src/cron/jobs/exchange-rate-fetch.job.js';
-import type { CronJobContext } from '../../../../src/cron/types.js';
-import { testDb } from '../../setup/test-database.js';
+import { exchangeRateFetchJob } from '../../../src/cron/jobs/exchange-rate-fetch.job.js';
+import type { CronJobContext } from '../../../src/cron/types.js';
+import { testDb } from '../../e2e/setup/test-database.js';
 
 /**
  * Build a minimal CronJobContext for direct handler invocation. Mirrors
