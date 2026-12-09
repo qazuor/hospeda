@@ -1,0 +1,390 @@
+{
+    "version": "1.0",
+    "specRef": "HOS-2939",
+    "title": "WhatsApp assistant: number already linked to another account, say it clearly and let an admin review it",
+    "created": "2026-12-09T09:07:00Z",
+    "tasks": [
+        {
+            "id": "T-001",
+            "title": "Add the link review table, revoked_* columns and outbound kinds to the DB schema",
+            "description": "packages/db: new whatsapp-link-review-request.dbschema.ts (spec 6.3: status CHECK PENDING/REVOKED/REJECTED/SUPERSEDED, partial unique on phone where PENDING, reason CHECK when resolved, FKs SET NULL); whatsapp_link gains revoked_by/revoked_reason/revoked_kind (CHECK USER/ADMIN); WHATSAPP_OUTBOUND_KINDS + link_review_ack, link_review_resolved, link_review_rejected; inbound index on (from_phone, received_at) for the 24 h anchor. pnpm db:generate -> migration 0281. Tests: schema shape tests; AC-23 validated on a throwaway DB.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": ["T-002", "T-003"],
+            "subtasks": [],
+            "tags": ["database", "schema", "migration"],
+            "phase": "setup",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:07:38Z",
+                "completed": "2026-12-09T09:10:28Z"
+            }
+        },
+        {
+            "id": "T-002",
+            "title": "Extend the link, link-code and inbound models",
+            "description": "WhatsappLinkModel.revokeById({linkId,revokedBy,reason,now,tx}) (null when already revoked); revoke() accepts revokedBy and writes revoked_kind USER; WhatsappLinkCodeModel.findPendingByHash (read-only, D-6); WhatsappInboundMessageModel.findLatestByPhone. Unit tests with the db mock pattern of the package.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-001"],
+            "blocks": ["T-007", "T-009", "T-010"],
+            "subtasks": [],
+            "tags": ["database", "model"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:10:28Z",
+                "completed": "2026-12-09T09:17:41Z"
+            }
+        },
+        {
+            "id": "T-003",
+            "title": "Add WhatsappLinkReviewRequestModel",
+            "description": "Model for the new table: createPending (unique violation -> null), findPendingByPhone, countRequestedSince, findLastRejectedSince, findByIdForUpdate, resolve, markSupersededForPhone, findUnnotifiedResolvedByPhone, markRequesterNotified, list (page/pageSize/status) and findDetail (joins current active link + owner account for the admin). Unit tests.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-001"],
+            "blocks": ["T-007", "T-009", "T-010"],
+            "subtasks": [],
+            "tags": ["database", "model"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:17:41Z",
+                "completed": "2026-12-09T09:17:41Z"
+            }
+        },
+        {
+            "id": "T-004",
+            "title": "Add the Zod schemas of the link review admin API",
+            "description": "packages/schemas: whatsapp-link-review.schema.ts: status enum, list query (page,pageSize,status default PENDING), list item, detail (old account name/email/status, link age, whatsapp notice pending), resolve body {reason 10..500 trimmed}. Tests in packages/schemas/test.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-013", "T-015"],
+            "subtasks": [],
+            "tags": ["schemas"],
+            "phase": "setup",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:25:37Z",
+                "completed": "2026-12-09T09:25:37Z"
+            }
+        },
+        {
+            "id": "T-005",
+            "title": "Add the whatsapp.linkReview.manage permission (SUPER_ADMIN only)",
+            "description": "PermissionEnum.WHATSAPP_LINK_REVIEW_MANAGE; permission_enum migration (ALTER TYPE ADD VALUE); system-fallback guard + other frozen guards; seed baseline rolePermissions.seed.ts SUPER_ADMIN + data-migration (pnpm db:seed:make) with test (seed dual-write). Tests: enum test, data-migration test.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": ["T-013"],
+            "subtasks": [],
+            "tags": ["permissions", "seed"],
+            "phase": "setup",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:25:37Z",
+                "completed": "2026-12-09T09:25:37Z"
+            }
+        },
+        {
+            "id": "T-006",
+            "title": "Split the conflict copy and add the review texts",
+            "description": "copy.ts: linkPhoneConflict, linkUserConflict, linkReviewButtonTitle (<=20), linkReviewAck, linkReviewNumberFree, linkReviewApproved, linkReviewRejected (no reason). Tests: no interpolation, button length.",
+            "status": "completed",
+            "complexity": 1,
+            "blockedBy": [],
+            "blocks": ["T-007", "T-009"],
+            "subtasks": [],
+            "tags": ["api", "copy"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:28:55Z",
+                "completed": "2026-12-09T09:33:37Z"
+            }
+        },
+        {
+            "id": "T-007",
+            "title": "Implement requestLinkReview and the conflict context store",
+            "description": "apps/api/src/whatsapp/linking/link-review.ts: requestLinkReview (revalidate active link, one pending, 3 per 30 days, 7-day cooldown after REJECTED, uniform reply); conflict-context store (Redis, hashed key, TTL = code TTL) remembering the code hash at phone conflict so the tap can read the requester with findPendingByHash (D-6). Tests AC-5..AC-9.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-002", "T-003", "T-006"],
+            "blocks": ["T-008"],
+            "subtasks": [],
+            "tags": ["api", "service"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:33:37Z",
+                "completed": "2026-12-09T09:33:37Z"
+            }
+        },
+        {
+            "id": "T-008",
+            "title": "Wire the linking port: per-conflict copy, review button, tap branch and deferred notice",
+            "description": "linking-port.ts: code from a linked phone whose owner differs -> bind -> phone conflict with button (fallback to text); user conflict text; wa_link_review:request tap -> requestLinkReview; other buttons unchanged; resolved-but-unnotified request delivered once on next inbound (D-5). Tests AC-1..AC-4, AC-10, AC-11, HOS-2185 tests updated.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-007"],
+            "blocks": ["T-016"],
+            "subtasks": [],
+            "tags": ["api", "whatsapp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:33:37Z",
+                "completed": "2026-12-09T09:33:37Z"
+            }
+        },
+        {
+            "id": "T-009",
+            "title": "Implement resolveLinkReview (revoke / reject) with notices",
+            "description": "Transaction: lock request FOR UPDATE, 409 when not PENDING, revoke the CURRENT active link (ADMIN kind), mark REVOKED/REJECTED; SUPERSEDED when the link is already gone. After commit: WhatsApp notice anchored on latest inbound (window), requester_notified_at on success; requester email (D-5) and old-account email (D-2); audit log. Tests AC-13..AC-15, AC-17, AC-19, AC-20, AC-22.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-002", "T-003", "T-006"],
+            "blocks": ["T-013", "T-016"],
+            "subtasks": [],
+            "tags": ["api", "service"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:46:35Z",
+                "completed": "2026-12-09T09:46:35Z"
+            }
+        },
+        {
+            "id": "T-010",
+            "title": "Record user unlinks and supersede open requests",
+            "description": "unlinkPhone writes revoked_kind USER + revoked_by and marks the PENDING request of that phone SUPERSEDED. Tests.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-002", "T-003"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:47:33Z",
+                "completed": "2026-12-09T09:47:33Z"
+            }
+        },
+        {
+            "id": "T-011",
+            "title": "Add the two WhatsApp link review notification types and templates",
+            "description": "@repo/notifications: WHATSAPP_LINK_REVOKED_BY_REVIEW (old account, no requester data) and WHATSAPP_LINK_REVIEW_RESOLVED (requester, approved/rejected, no reason); payloads, templates, categories, subjects, catalog entries. Template tests + catalog completeness.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": ["T-012"],
+            "subtasks": [],
+            "tags": ["notifications", "email"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:42:20Z",
+                "completed": "2026-12-09T09:42:20Z"
+            }
+        },
+        {
+            "id": "T-012",
+            "title": "Add the api email senders for the link review",
+            "description": "apps/api/src/lib/whatsapp-link-review-notifications.ts: fire-and-forget senders that never throw. Tests.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-011"],
+            "blocks": ["T-013"],
+            "subtasks": [],
+            "tags": ["api", "notifications"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:43:31Z",
+                "completed": "2026-12-09T09:43:31Z"
+            }
+        },
+        {
+            "id": "T-013",
+            "title": "Add the admin link review routes and audit event",
+            "description": "GET list, GET detail, POST revoke, POST reject under /api/v1/admin/whatsapp-assistant/link-reviews, gated by WHATSAPP_LINK_REVIEW_MANAGE, rate limited, 409 LINK_REVIEW_NOT_PENDING, 404 NOT_FOUND; AuditEventType for the resolution with ids only. Tests AC-12, AC-14..AC-16, AC-18.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-004", "T-005", "T-009", "T-012"],
+            "blocks": ["T-015", "T-017"],
+            "subtasks": [],
+            "tags": ["api", "routes"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:54:38Z",
+                "completed": "2026-12-09T09:54:38Z"
+            }
+        },
+        {
+            "id": "T-014",
+            "title": "Add the admin i18n texts",
+            "description": "packages/i18n admin namespace texts es/en/pt for the screen.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-015"],
+            "subtasks": [],
+            "tags": ["i18n"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T10:06:47Z",
+                "completed": "2026-12-09T10:06:47Z"
+            }
+        },
+        {
+            "id": "T-015",
+            "title": "Build the admin link review screen",
+            "description": "apps/admin route under _authed/ai: list (TanStack Table/Query) + detail with old account and Revoke/Reject dialogs requiring a reason (TanStack Form + Zod); SUPERSEDED hides actions; shows WhatsApp notice pending; menu entry gated by the permission. Component tests.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-004", "T-013", "T-014"],
+            "blocks": ["T-017"],
+            "subtasks": [],
+            "tags": ["admin", "ui"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T10:06:51Z",
+                "completed": "2026-12-09T10:06:51Z"
+            }
+        },
+        {
+            "id": "T-016",
+            "title": "Integration test against a real database",
+            "description": "apps/api/test/integration/whatsapp: AC-23 (second PENDING fails) and the full cycle request -> revoke -> relink (AC-21).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-008", "T-009"],
+            "blocks": ["T-017"],
+            "subtasks": [],
+            "tags": ["testing", "integration"],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T09:57:52Z",
+                "completed": "2026-12-09T09:57:52Z"
+            }
+        },
+        {
+            "id": "T-017",
+            "title": "Docs, guards and PR",
+            "description": "Docs of the route/permission; pnpm check:guards and pnpm test:scripts; PR to staging.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-013", "T-015", "T-016"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["docs"],
+            "phase": "docs",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:07:00Z",
+                "started": "2026-12-09T10:14:44Z",
+                "completed": "2026-12-09T10:14:44Z"
+            }
+        }
+    ],
+    "summary": {
+        "total": 17,
+        "pending": 0,
+        "inProgress": 0,
+        "completed": 17,
+        "blocked": 0,
+        "averageComplexity": 2.5
+    }
+}

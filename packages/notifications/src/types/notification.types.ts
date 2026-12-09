@@ -305,7 +305,28 @@ export enum NotificationType {
      *
      * TRANSACTIONAL: see `NOTIFICATION_CATEGORY_MAP`.
      */
-    AI_CHAT_QUOTA_THRESHOLD = 'ai_chat_quota_threshold'
+    AI_CHAT_QUOTA_THRESHOLD = 'ai_chat_quota_threshold',
+
+    /**
+     * HOS-2939 D-2 — an admin revoked the account's WhatsApp assistant link after
+     * reviewing a request from the number. Informative, sent after the fact; it
+     * carries NO data of who asked.
+     *
+     * TRANSACTIONAL: it reports a change made to the account's own access.
+     */
+    WHATSAPP_LINK_REVOKED_BY_REVIEW = 'whatsapp_link_revoked_by_review',
+
+    /**
+     * HOS-2939 D-5 — the requester's account (when known, D-6) learns that the
+     * number it asked for was freed. TRANSACTIONAL: it answers its own request.
+     */
+    WHATSAPP_LINK_REVIEW_APPROVED = 'whatsapp_link_review_approved',
+
+    /**
+     * HOS-2939 D-5 — the requester's account learns that the request did not
+     * prosper. Never carries the admin's reason. TRANSACTIONAL.
+     */
+    WHATSAPP_LINK_REVIEW_REJECTED = 'whatsapp_link_review_rejected'
 }
 
 /**
@@ -1305,6 +1326,34 @@ export interface AdminLeadReceivedPayload extends BaseNotificationPayload {
     readonly submittedAtLabel: string;
 }
 
+/**
+ * Payload of WHATSAPP_LINK_REVOKED_BY_REVIEW (HOS-2939 D-2): the account whose
+ * WhatsApp assistant link an admin revoked. It names nothing about the request
+ * or the requester; only where to look and where to write.
+ */
+export interface WhatsappLinkRevokedByReviewPayload extends BaseNotificationPayload {
+    readonly type: NotificationType.WHATSAPP_LINK_REVOKED_BY_REVIEW;
+    /** Absolute link to the assistant panel page (to link again). */
+    readonly panelUrl: string;
+    /** Absolute link to the contact page. */
+    readonly contactUrl: string;
+}
+
+/**
+ * Payload of WHATSAPP_LINK_REVIEW_APPROVED and WHATSAPP_LINK_REVIEW_REJECTED
+ * (HOS-2939 D-5): the requester's account. Never carries the admin's reason
+ * nor anything about the account that held the number.
+ */
+export interface WhatsappLinkReviewResolvedPayload extends BaseNotificationPayload {
+    readonly type:
+        | NotificationType.WHATSAPP_LINK_REVIEW_APPROVED
+        | NotificationType.WHATSAPP_LINK_REVIEW_REJECTED;
+    /** Absolute link to the assistant panel page. */
+    readonly panelUrl: string;
+    /** Absolute link to the contact page. */
+    readonly contactUrl: string;
+}
+
 export type NotificationPayload =
     | AdminLeadReceivedPayload
     | PurchaseConfirmationPayload
@@ -1338,4 +1387,6 @@ export type NotificationPayload =
     | ListingLocationExceptionDecisionPayload
     | VipPromotionsWeeklyDigestPayload
     | VipPromotionsPausedPayload
-    | AiChatQuotaThresholdPayload;
+    | AiChatQuotaThresholdPayload
+    | WhatsappLinkRevokedByReviewPayload
+    | WhatsappLinkReviewResolvedPayload;

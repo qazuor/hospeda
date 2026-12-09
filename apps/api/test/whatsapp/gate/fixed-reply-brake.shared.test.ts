@@ -44,6 +44,15 @@ const makePort = (sendReply: LinkingPortDeps['sendReply'], now: () => Date) =>
         sendReply,
         bind: vi.fn(),
         links: { findActiveByPhone: vi.fn(async () => null) },
+        // HOS-2939 deps, stubbed so the port does not resolve the real models from
+        // the global @repo/db mock. No resolved link review is owed to this number.
+        codes: {} as never,
+        attempts: {} as never,
+        reviews: {
+            findUnnotifiedResolvedByPhone: vi.fn(async () => null),
+            markRequesterNotified: vi.fn()
+        } as never,
+        reviewContext: {} as never,
         panelUrl: () => 'https://hospeda.test/es/mi-cuenta/asistentes-ia/',
         now
     });
