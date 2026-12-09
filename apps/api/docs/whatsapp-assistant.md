@@ -19,6 +19,7 @@ button.
 - [Pipeline](#pipeline)
 - [Design decisions](#design-decisions)
 - [Linking a phone](#linking-a-phone)
+- [Number linked to another account](#number-linked-to-another-account)
 - [Confirmation flow](#confirmation-flow)
 - [Environment variables](#environment-variables)
 - [Pilot allowlist](#pilot-allowlist)
@@ -145,6 +146,57 @@ phone they want to link. The webhook binds the sender number to that user.
   area plus number is always 10 digits.
 - Unlinking (`DELETE .../link`) sets `revoked_at` and keeps the row as history. A link
   is the user's consent record: the retention cron never deletes it.
+  Since HOS-2939 the unlink also records the user in `revoked_by` (`revoked_kind =
+  'USER'`) and closes any open review request for that number as `SUPERSEDED`.
+
+## Number linked to another account
+
+HOS-2939. A link conflict gets one of two answers, and neither names the other account:
+
+- **The number is linked to another account** (`conflictsOn: 'phone'`). The bot
+  answers `linkPhoneConflict` with one reply button, «Pedir revisión»
+  (`wa_link_review:request`). This also happens when an ALREADY linked number sends a
+  valid code of a DIFFERENT account. The code is read with `findPendingByHash`, which
+  does not consume it. Any other message from a linked number still goes to the
+  conversation.
+- **The account already has a number** (`conflictsOn: 'user'`). The bot answers the
+  text `linkUserConflict` with no button. The fix is to unlink from the panel.
+
+The tap opens a request (`whatsapp_link_review_request`, keyed by the NUMBER, the
+sender of the tap). The server revalidates everything and the visible answer is the
+same in every case, so it is no oracle:
+
+- one open request per number (partial unique index on `PENDING`);
+- at most 3 requests per number in 30 days;
+- no new request for 7 days after a rejection;
+- if the number is no longer linked, the bot says to send a new code instead.
+
+The request stores the requester's account when the conflicting code was still valid
+(D-6). The conflict step remembers the code hash per number in Redis (or memory) for
+the code's TTL, and the tap reads it back. The tap acknowledgement goes out at most
+once per number every 10 minutes. Extra taps still run the rules but get no reply,
+so taps cannot be used to farm outbound messages.
+
+An admin with `whatsapp.linkReview.manage` (SUPER_ADMIN only at first) resolves it in
+the panel (AI → WhatsApp link reviews), always with a reason of 10 to 500 characters:
+
+- **Revoke.** In one transaction under a row lock, the number's CURRENT active link is
+  revoked (`revoked_by`, `revoked_reason`, `revoked_kind = 'ADMIN'`) and the request
+  becomes `REVOKED`. If the owner already unlinked, the request becomes `SUPERSEDED`
+  and the call answers 409 `LINK_REVIEW_NOT_PENDING`.
+- **Reject.** The link stays and the request becomes `REJECTED`.
+
+After the commit:
+
+- the number is told on WhatsApp if its 24 h window is open
+  (`requester_notified_at` is set);
+- otherwise the notice stays owed and the bot delivers it once, on the number's next
+  message;
+- the requester's account gets an email when known;
+- on revoke, the old account gets an informative email with no requester data;
+- an audit entry `whatsapp.link_review.resolved` records the ids, never the number.
+
+The admin's reason is internal. Neither the bot nor the emails ever show it.
 
 ## Confirmation flow
 
