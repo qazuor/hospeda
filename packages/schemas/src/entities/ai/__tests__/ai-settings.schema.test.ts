@@ -49,7 +49,8 @@ const FULL_FEATURES_MAP = {
     post_generate: { ...VALID_FEATURE_CONFIG, enabled: false },
     faq_draft: { ...VALID_FEATURE_CONFIG, enabled: false },
     whatsapp_assistant: { ...VALID_FEATURE_CONFIG, enabled: false },
-    whatsapp_assistant_step: { ...VALID_FEATURE_CONFIG, enabled: false }
+    whatsapp_assistant_step: { ...VALID_FEATURE_CONFIG, enabled: false },
+    whatsapp_transcription: { ...VALID_FEATURE_CONFIG, enabled: false }
 } as const;
 
 /** A valid full settings value blob. */

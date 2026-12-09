@@ -68,6 +68,10 @@ describe('AiFeatureSchema', () => {
         expect(AiFeatureSchema.safeParse('whatsapp_assistant_step').success).toBe(true);
     });
 
+    it('should accept the WhatsApp voice-note transcription feature (HOS-2923)', () => {
+        expect(AiFeatureSchema.safeParse('whatsapp_transcription').success).toBe(true);
+    });
+
     it('should keep existing values in order and append the WhatsApp features last', () => {
         expect(AiFeatureSchema.options).toEqual([
             'text_improve',
@@ -81,7 +85,8 @@ describe('AiFeatureSchema', () => {
             'post_generate',
             'faq_draft',
             'whatsapp_assistant',
-            'whatsapp_assistant_step'
+            'whatsapp_assistant_step',
+            'whatsapp_transcription'
         ]);
     });
 });
