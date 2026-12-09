@@ -8,7 +8,9 @@
  *
  * - every `PermissionEnum` member resolves to a real `PermissionCategoryEnum`;
  * - the category map holds exactly the enum's values, with no stray keys;
- * - enum values are unique, so two members cannot share one permission string.
+ * - enum values are unique, so two members cannot share one permission string;
+ * - every value matches `permission-values.frozen.json`, so a rename of a string
+ *   stored in live `role_permission` rows cannot pass unnoticed.
  *
  * The camelCase/dotted naming rule lives in `permission-naming-convention.guard.test.ts`
  * and the `SYSTEM` fallback freeze in `test/utils/permission-system-fallback.guard.test.ts`.
@@ -16,6 +18,7 @@
 import { describe, expect, it } from 'vitest';
 import { PermissionCategoryEnum, PermissionEnum } from '../../src/enums/permission.enum.js';
 import { PERMISSION_TO_CATEGORY } from '../../src/utils/permission-grouping.js';
+import FROZEN_VALUES from './permission-values.frozen.json' with { type: 'json' };
 
 const MEMBER_VALUES = Object.values(PermissionEnum) as readonly PermissionEnum[];
 const CATEGORY_VALUES: ReadonlySet<string> = new Set(Object.values(PermissionCategoryEnum));
@@ -44,5 +47,25 @@ describe('permission catalog completeness', () => {
         );
 
         expect(duplicates).toEqual([]);
+    });
+
+    // The per-ticket files this replaces did one useful thing: a renamed value
+    // failed them. A value is the string stored in live `role_permission` rows,
+    // and every other test resolves permissions by enum MEMBER, so a rename
+    // would pass everything and orphan production grants. This frozen list is
+    // that detector for the whole catalog. Adding a permission: append its value
+    // to `permission-values.frozen.json` (kept sorted). Renaming or removing one
+    // needs a data migration for `role_permission` first (packages/seed/CLAUDE.md).
+    it('keeps every permission string identical to the frozen list', () => {
+        const actual = [...new Set<string>(MEMBER_VALUES)].sort();
+        const frozen = [...FROZEN_VALUES].sort();
+
+        const added = actual.filter((value) => !frozen.includes(value));
+        const removed = frozen.filter((value) => !actual.includes(value));
+
+        expect(
+            { added, removed },
+            'PermissionEnum values drifted from permission-values.frozen.json'
+        ).toEqual({ added: [], removed: [] });
     });
 });
