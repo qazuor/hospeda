@@ -208,34 +208,27 @@ export function arrangeWorld(world: World): readonly Spy[] {
             .spyOn(ExperienceService.prototype, 'countOwn')
             .mockImplementation((async (actor: Actor) =>
                 ok({ count: own(world, actor, VerticalEnum.EXPERIENCE).length })) as never),
-        vi.spyOn(entityViewService, 'getStatsForHostAccommodations').mockImplementation((async ({
-            actor
+        vi.spyOn(entityViewService, 'getStatsForOwnListingsInRange').mockImplementation((async ({
+            actor,
+            entityType
         }: {
             actor: Actor;
-        }) =>
-            ok(
-                own(world, actor, VerticalEnum.ACCOMMODATION).map((l) => ({
+            entityType: string;
+        }) => {
+            const vertical =
+                entityType === 'ACCOMMODATION'
+                    ? VerticalEnum.ACCOMMODATION
+                    : entityType === 'VENUE'
+                      ? VerticalEnum.VENUE
+                      : VerticalEnum.EXPERIENCE;
+            return ok(
+                own(world, actor, vertical).map((l) => ({
                     entityId: l.id,
                     unique: 1,
-                    total: 10
+                    total: vertical === VerticalEnum.ACCOMMODATION ? 10 : 5
                 }))
-            )) as never),
-        vi
-            .spyOn(entityViewService, 'getStatsForOwnListings')
-            .mockImplementation((async ({
-                actor,
-                entityType
-            }: {
-                actor: Actor;
-                entityType: string;
-            }) =>
-                ok(
-                    own(
-                        world,
-                        actor,
-                        entityType === 'VENUE' ? VerticalEnum.VENUE : VerticalEnum.EXPERIENCE
-                    ).map((l) => ({ entityId: l.id, unique: 1, total: 5 }))
-                )) as never),
+            );
+        }) as never),
         vi
             .spyOn(ConversationService.prototype, 'getHostMonthlyInquiries')
             .mockImplementation((async () =>

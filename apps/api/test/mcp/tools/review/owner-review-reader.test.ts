@@ -313,6 +313,27 @@ describe('readOwnerListingReviews', () => {
         expect(page.countsByState.APPROVED).toBe(1);
     });
 
+    it('bounds the read from above with until, inclusive (HOS-2371 AC-9)', async () => {
+        // Arrange: the range ends at the last millisecond of a local day.
+        const until = new Date('2026-11-19T02:59:59.999Z');
+        tables.accommodation = [
+            review('accommodationId', ACC, { createdAt: new Date('2026-11-19T02:50:00.000Z') }),
+            review('accommodationId', ACC, { createdAt: until }),
+            review('accommodationId', ACC, { createdAt: new Date('2026-11-19T03:10:00.000Z') })
+        ];
+
+        // Act
+        const page = await ownerRead({ filters: { until } });
+
+        // Assert
+        expect(page.total).toBe(2);
+        expect(page.rows.map((r) => r.createdAt.toISOString())).toEqual([
+            '2026-11-19T02:59:59.999Z',
+            '2026-11-19T02:50:00.000Z'
+        ]);
+        expect(page.countsByState.APPROVED).toBe(2);
+    });
+
     it('rejects a page window beyond what one model read can hold', async () => {
         // Act / Assert
         await expect(

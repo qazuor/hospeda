@@ -88,6 +88,8 @@ export interface OwnerReviewFilters {
     readonly maxRating?: number;
     /** Only reviews written at or after this instant. */
     readonly since?: Date;
+    /** Only reviews written at or before this instant (inclusive; HOS-2371). */
+    readonly until?: Date;
     /** Only reviews in this moderation state. */
     readonly moderationState?: OwnerReviewModerationState;
 }
@@ -150,7 +152,8 @@ function ownerWhere({
         deletedAt: null,
         ...(filters.minRating === undefined ? {} : { averageRating_gte: filters.minRating }),
         ...(filters.maxRating === undefined ? {} : { averageRating_lte: filters.maxRating }),
-        ...(filters.since === undefined ? {} : { createdAt_gte: filters.since })
+        ...(filters.since === undefined ? {} : { createdAt_gte: filters.since }),
+        ...(filters.until === undefined ? {} : { createdAt_lte: filters.until })
     };
 }
 

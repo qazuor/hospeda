@@ -7,12 +7,11 @@
  * without `view_basic_stats` the vertical's entry is ONLY the omission note
  * (owner decision D-9); listing counts and attention are never gated. With it:
  *
- * - views: `EntityViewService.getStatsForHostAccommodations` /
- *   `getStatsForOwnListings`, the owner-wide reads behind the portal's views
- *   cards (`routes/views/protected/accommodations-me.ts`,
- *   `routes/{venue,experience}/protected/viewStats.ts`), summed;
- * - new reviews in the period: `readOwnerListingReviews`, the owner review
- *   reader of `list_reviews` (§6.5), filtered by `since`;
+ * - views: `EntityViewService.getStatsForOwnListingsInRange` (HOS-2371), the
+ *   owner-wide read over Argentina calendar days, summed. One aggregation per
+ *   vertical whatever the range;
+ * - new reviews in the range: `readOwnerListingReviews`, the owner review
+ *   reader of `list_reviews` (§6.5), filtered by `since` and `until`;
  * - accommodation inquiries: `ConversationService.getHostMonthlyInquiries` and
  *   `getHostResponseRate`, as `get_listing_stats` reads them;
  * - unanswered inquiries: conversations in `PENDING_OWNER`, the `total` of the
@@ -45,14 +44,9 @@ import {
 } from '../listing/stats-entitlement';
 import { readOwnerListingReviews } from '../review/owner-review-reader';
 import type { ToolErrorPayload } from '../tool-definition';
+import type { ResolvedOwnerSummaryRange } from './owner-summary-range';
 import { countAccommodationFavorites } from './owner-summary-readers';
-import {
-    type OmittedMetrics,
-    OWNER_SUMMARY_PERIOD_DAYS,
-    type OwnerSummaryPeriod,
-    type SummaryInquiries,
-    type VerticalMetrics
-} from './owner-summary-types';
+import type { OmittedMetrics, SummaryInquiries, VerticalMetrics } from './owner-summary-types';
 
 /**
  * The note shown instead of the metrics. HOS-1967 forbids hardcoding plan
@@ -89,24 +83,26 @@ function omittedMetrics(
     };
 }
 
-/** Sums the views of the owner-wide stats read; `undefined` when not permitted. */
+/** The entity type the views of each vertical are keyed by. */
+const VIEW_ENTITY_TYPE = {
+    [VerticalEnum.ACCOMMODATION]: EntityTypeEnum.ACCOMMODATION,
+    [VerticalEnum.VENUE]: EntityTypeEnum.VENUE,
+    [VerticalEnum.EXPERIENCE]: EntityTypeEnum.EXPERIENCE
+} as const;
+
+/** Sums the views of the owner-wide range read; `undefined` when not permitted. */
 async function readViews(args: {
     readonly actor: Actor;
     readonly vertical: ListingToolVertical;
-    readonly period: OwnerSummaryPeriod;
+    readonly range: ResolvedOwnerSummaryRange['range'];
 }): Promise<ServiceResult<number | undefined>> {
-    const { actor, vertical, period } = args;
-    const result =
-        vertical === VerticalEnum.ACCOMMODATION
-            ? await entityViewService.getStatsForHostAccommodations({ actor, window: period })
-            : await entityViewService.getStatsForOwnListings({
-                  actor,
-                  entityType:
-                      vertical === VerticalEnum.VENUE
-                          ? EntityTypeEnum.VENUE
-                          : EntityTypeEnum.EXPERIENCE,
-                  window: period
-              });
+    const { actor, vertical, range } = args;
+    const result = await entityViewService.getStatsForOwnListingsInRange({
+        actor,
+        entityType: VIEW_ENTITY_TYPE[vertical],
+        from: range.from,
+        to: range.to
+    });
     if (result.error) {
         return result.error.code === ServiceErrorCode.FORBIDDEN
             ? { data: undefined }
@@ -186,7 +182,7 @@ export async function readUnansweredInquiries(args: {
  * Reads the metrics of one vertical, or its omission note.
  *
  * @param args - The actor, the vertical, the owner's listing ids in it, the
- *   period, the instant "now", (accommodation) the unanswered count already read,
+ *   range, (accommodation) the unanswered count already read,
  *   and whether the listing read of the vertical was partial (M-3: the per-listing
  *   metrics then cover only the listings read)
  * @returns The metrics entry, or the error to report
@@ -195,24 +191,23 @@ export async function readVerticalMetrics(args: {
     readonly actor: Actor;
     readonly vertical: ListingToolVertical;
     readonly listingIds: readonly string[];
-    readonly period: OwnerSummaryPeriod;
-    readonly now: Date;
+    readonly resolved: ResolvedOwnerSummaryRange;
     readonly unansweredInquiries?: number;
     readonly partial?: boolean;
     /** Locale prefix of the links (the user's web language). Defaults to `es`. */
     readonly locale?: PortalLocale;
 }): Promise<VerticalMetricsResult> {
-    const { actor, vertical, listingIds, period, now, unansweredInquiries, partial, locale } = args;
+    const { actor, vertical, listingIds, resolved, unansweredInquiries, partial, locale } = args;
     if (!(await hasBasicStatsEntitlement({ userId: actor.id, vertical }))) {
         return { metrics: omittedMetrics(vertical, locale) };
     }
     const isAccommodation = vertical === VerticalEnum.ACCOMMODATION;
-    const since = new Date(now.getTime() - OWNER_SUMMARY_PERIOD_DAYS[period] * 86_400_000);
+    const { range, since, until } = resolved;
     const [views, reviews, inquiries, includeFavorites] = await Promise.all([
-        readViews({ actor, vertical, period }),
+        readViews({ actor, vertical, range }),
         readOwnerListingReviews({
             scopes: [{ vertical, listingIds }],
-            filters: { since },
+            filters: { since, until },
             page: 1,
             pageSize: 1
         }),
@@ -237,7 +232,7 @@ export async function readVerticalMetrics(args: {
     if (isAccommodation && inquiries?.data === undefined) omitted.inquiries = 'not_permitted';
     return {
         metrics: {
-            period,
+            period: range.label === '7d' || range.label === '30d' ? range.label : 'custom',
             ...(views.data === undefined ? {} : { views: views.data }),
             newReviews: { total: reviews.total, byModerationState: reviews.countsByState },
             ...(inquiries?.data === undefined ? {} : { inquiries: inquiries.data }),

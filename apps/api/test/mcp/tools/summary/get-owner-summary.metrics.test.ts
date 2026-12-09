@@ -114,7 +114,9 @@ describe('get_owner_summary — metrics', () => {
         expect(result.metrics.venue).toMatchObject({ period: '30d', views: 5 });
         expect(result.listings.accommodation.total).toBe(1);
         expect(result.attention.map((item) => item.kind)).toEqual(['unanswered_inquiries']);
-        expect(entityViewService.getStatsForHostAccommodations).not.toHaveBeenCalled();
+        expect(entityViewService.getStatsForOwnListingsInRange).not.toHaveBeenCalledWith(
+            expect.objectContaining({ entityType: 'ACCOMMODATION' })
+        );
     });
 
     it('never reads (and so never zeroes) a metric of a gated vertical', async () => {
@@ -165,7 +167,8 @@ describe('get_owner_summary — metrics', () => {
             favorites: 7
         });
         expect(mocks.ownerReviews.mock.calls[0]?.[0].filters).toEqual({
-            since: new Date(NOW.getTime() - 7 * 86_400_000)
+            since: new Date('2026-11-12T03:00:00.000Z'),
+            until: new Date('2026-11-19T02:59:59.999Z')
         });
     });
 
@@ -208,7 +211,7 @@ describe('get_owner_summary — metrics', () => {
 
         // Assert
         expect(outcome.ok).toBe(false);
-        expect(entityViewService.getStatsForOwnListings).not.toHaveBeenCalled();
+        expect(entityViewService.getStatsForOwnListingsInRange).not.toHaveBeenCalled();
         expect(mocks.ownerReviews).not.toHaveBeenCalled();
     });
 
