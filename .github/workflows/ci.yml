@@ -1110,8 +1110,7 @@ jobs:
   # HOS-1775: the API suite is the critical path (204 files took 39.5 min
   # alone on 2026-10-26, while db/service-core/seed/verticals finished
   # together in ~16 min) and HOS-1891 added ~128 more files to it. So the
-  # job is a matrix: one leg runs every other package plus the cutover DB
-  # tests, and the API suite is split by `vitest --shard` across the rest.
+  # job is a matrix: one leg runs every other package, and the API suite is split by `vitest --shard` across the rest.
   # Each leg gets its own Postgres service, so the shards never share a DB.
   # CI Pass reads `needs.test-integration.result`, which is `success` only
   # when every leg succeeds.
@@ -1119,7 +1118,7 @@ jobs:
   # 2026-11-29: the `packages` leg ran 28.6 min against its 30 min ceiling and
   # was cut on #4874/#4876 and several staging pushes with every suite green.
   # Measured split of that leg: db + seed + verticals + the rest 10.4 min,
-  # @repo/service-core 15.9 min, cutover DB tests 0.9 min. service-core now has
+  # @repo/service-core 15.9 min, cutover DB tests 0.9 min (since retired). service-core now has
   # its own two legs (`vitest --shard`, like the API), which leaves the
   # `packages` leg at about 13 min. Each leg has its own Postgres service and
   # its own ephemeral test databases, so shards never share a DB.
@@ -1314,19 +1313,6 @@ jobs:
       - name: Warn when a build task missed the turbo cache (${{ matrix.suite }})
         if: always()
         run: bash scripts/ci/warn-turbo-build-miss.sh "$RUNNER_TEMP/turbo.log"
-      # U3 (HOS-1426): the cutover script's database tests build the OLD schema from
-      # the pre-cutover `main` commit (PRE_CUTOVER_MAIN_SHA in
-      # scripts/__tests__/cutover-db/scratch-db.ts; main moved past V6 on 2026-10-30,
-      # #3914), so that exact commit must exist in this shallow checkout. They
-      # create and drop their own scratch databases on the same service.
-      - name: Fetch the pre-cutover main commit for the old-schema chain (cutover tests)
-        if: matrix.suite == 'packages'
-        run: git fetch --depth=1 origin c52c57b58749267adf1f2de519574f14571b4125
-      - name: Cutover script database tests (U3)
-        if: matrix.suite == 'packages'
-        run: pnpm test:cutover-db --reporter=default --reporter=github-actions --reporter=json --outputFile.json=../.vitest-report/cutover-db.json
-        env:
-          HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # HOS-2801 (T-0.1): per-file duration data. Artifact names cannot hold the
       # `/` of the matrix suite label, so the job index names the leg.
       - name: Summarize vitest durations (${{ matrix.suite }})
