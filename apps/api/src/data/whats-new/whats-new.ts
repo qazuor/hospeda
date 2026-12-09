@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4976
+    {
+        id: '2026-12-08-upload-your-own-mp4-video',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Subí tu propio video MP4 a tu alojamiento',
+            en: 'Upload your own MP4 video to your listing',
+            pt: 'Envie seu próprio vídeo MP4 para a sua hospedagem'
+        },
+        body: {
+            es: 'En **Fotos**, la sección **Video propio (MP4)** acepta un video de hasta 60 segundos y 50 MB desde el plan Profesional. Se publica cuando lo aprueba el equipo de Hospeda, y en tu ficha se carga recién cuando el turista le da play.',
+            en: 'In **Photos**, the **Own video (MP4)** section accepts a video of up to 60 seconds and 50 MB from the Professional plan. It is published once the Hospeda team approves it, and on your listing it only loads when the tourist presses play.',
+            pt: 'Em **Fotos**, a seção **Vídeo próprio (MP4)** aceita um vídeo de até 60 segundos e 50 MB a partir do plano Profissional. Ele é publicado quando a equipe da Hospeda o aprova, e na sua ficha só é carregado quando o turista aperta o play.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4978
     {
         id: '2026-12-07-provider-contact-attempts-total',
