@@ -194,31 +194,31 @@
             "id": "T-007",
             "title": "Recompose auth.ts (web) on top of the shared builder, under 500 lines",
             "description": "buildAuth/getAuth/resetAuth/AuthInstance remain, composing buildBaseAuthOptions({surface:web}) plus plugins, socialProviders, emailVerification, MCP disabledPaths. AuthInstance stays ReturnType<typeof buildAuth>. File must end under 500 lines. Files: apps/api/src/lib/auth.ts. AC: G-7, AC-4. Tests: pnpm typecheck api+admin+mobile (R-5 gate); existing auth tests unchanged and green.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-006"],
             "blocks": ["T-008", "T-015"],
             "subtasks": [
                 {
                     "title": "Implement: Recompose auth.ts (web) on top of the shared builder, under 500 lines",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm typecheck api+admin+mobile (R-5 gate); existing auth tests unchanged and green",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "api", "auth", "refactor"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T23:03:11Z",
+                "completed": "2026-12-09T23:09:05Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 81,
+        "pending": 80,
         "inProgress": 0,
-        "completed": 6,
+        "completed": 7,
         "blocked": 0,
         "averageComplexity": 2.1
     }

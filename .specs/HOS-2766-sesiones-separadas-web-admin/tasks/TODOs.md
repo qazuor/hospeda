@@ -81,7 +81,7 @@
   - AC: G-7
   - Tests: apps/api/test/lib/auth-base-options.test.ts (web values equal the current literal; no return-type annotation)
   - Blocked by: T-002, T-004, T-005 — Blocks: T-007, T-023
-- [ ] **T-007** (complexity: 3, PR1) — Recompose auth.ts (web) on top of the shared builder, under 500 lines
+- [x] **T-007** (complexity: 3, PR1) — Recompose auth.ts (web) on top of the shared builder, under 500 lines
   - Files: apps/api/src/lib/auth.ts
   - AC: G-7, AC-4
   - Tests: pnpm typecheck api+admin+mobile (R-5 gate); existing auth tests unchanged and green

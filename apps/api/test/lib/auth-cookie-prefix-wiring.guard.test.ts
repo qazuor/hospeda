@@ -6,9 +6,10 @@
  * environments from overwriting each other's session in the browser, and it
  * comes from one line in the `betterAuth({ advanced })` config. Instantiating
  * Better Auth under test needs a live DB, so the wiring is asserted over the
- * source: the `advanced` block must set `cookiePrefix` from the shared
- * `@repo/config` resolver, fed by `HOSPEDA_DEPLOY_ENV` — the same input the web
- * app uses to recognize the cookie.
+ * source: the shared `advanced` block (`auth-base-options.ts`, HOS-2766) must
+ * set `cookiePrefix` from its input, and `auth.ts` must feed that input from
+ * the shared `@repo/config` resolver, keyed on `HOSPEDA_DEPLOY_ENV` — the same
+ * input the web app uses to recognize the cookie.
  *
  * @module test/lib/auth-cookie-prefix-wiring.guard.test
  */
@@ -18,6 +19,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const AUTH_SOURCE = readFileSync(join(__dirname, '../../src/lib/auth.ts'), 'utf8');
+const BASE_OPTIONS_SOURCE = readFileSync(
+    join(__dirname, '../../src/lib/auth-base-options.ts'),
+    'utf8'
+);
 
 /**
  * Slice the `advanced: { ... }` block of the Better Auth config, from its
@@ -31,22 +36,26 @@ function sliceAdvancedBlock(source: string): string {
 }
 
 describe('Better Auth cookie prefix wiring (HOS-955)', () => {
-    const advanced = sliceAdvancedBlock(AUTH_SOURCE);
+    const advanced = sliceAdvancedBlock(BASE_OPTIONS_SOURCE);
 
     it('finds the advanced block (the slicer is not vacuous)', () => {
         expect(advanced).toContain('crossSubDomainCookies');
         expect(advanced).not.toContain('databaseHooks');
     });
 
-    it('sets cookiePrefix from the shared resolver, keyed on HOSPEDA_DEPLOY_ENV', () => {
-        expect(advanced).toMatch(
-            /^\s*cookiePrefix: resolveAuthCookiePrefix\(\{ deployEnv: env\.HOSPEDA_DEPLOY_ENV \}\),$/m
+    it('sets the advanced cookiePrefix from the builder input', () => {
+        expect(advanced).toMatch(/^\s*cookiePrefix: input\.cookiePrefix,$/m);
+    });
+
+    it('feeds that input from the shared resolver, keyed on HOSPEDA_DEPLOY_ENV', () => {
+        expect(AUTH_SOURCE).toMatch(
+            /cookiePrefix: resolveAuthCookiePrefix\(\{\s*deployEnv: env\.HOSPEDA_DEPLOY_ENV,\s*surface: 'web'\s*\}\),/
         );
     });
 
     it('imports the resolver from @repo/config, the source the web app also reads', () => {
         expect(AUTH_SOURCE).toMatch(
-            /^import \{ resolveAuthCookiePrefix \} from '@repo\/config';$/m
+            /^import \{ resolveAuthCookiePrefix, WEB_AUTH_BASE_PATH \} from '@repo\/config';$/m
         );
     });
 });

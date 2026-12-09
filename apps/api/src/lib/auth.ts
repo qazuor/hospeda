@@ -12,20 +12,12 @@
  */
 
 import { expo } from '@better-auth/expo';
-import { resolveAuthCookiePrefix } from '@repo/config';
-import { accounts, eq, getDb, sessions, users, verifications } from '@repo/db';
-import {
-    createEmailClient,
-    RESET_PASSWORD_EMAIL_SUBJECT,
-    ResetPasswordTemplate,
-    VERIFY_EMAIL_SUBJECT,
-    VerifyEmailTemplate
-} from '@repo/email';
+import { resolveAuthCookiePrefix, WEB_AUTH_BASE_PATH } from '@repo/config';
+import { eq, getDb, users } from '@repo/db';
+import { createEmailClient, VERIFY_EMAIL_SUBJECT, VerifyEmailTemplate } from '@repo/email';
 import { createLogger } from '@repo/logger';
 import { RoleEnum } from '@repo/schemas';
-import { compare, hash } from 'bcryptjs';
 import { betterAuth } from 'better-auth';
-import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { admin } from 'better-auth/plugins';
 import { claimPartnerOnEmailVerification } from '../services/partner-application/partner-claim.service';
 import {
@@ -36,32 +28,15 @@ import {
 import { sendAppEmail } from '../utils/email-sender';
 import { env } from '../utils/env';
 import { adminPluginRoles } from './auth-admin-access';
-import { resolveCookieDomain } from './auth-cookie-domain';
+import { buildBaseAuthOptions } from './auth-base-options';
 import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { syncSignupNewsletter } from './auth-newsletter';
-import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-review';
 import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
-import { createSessionCreateBefore, sessionCreateAfter } from './auth-session-hooks';
-import { parseTrustedOriginsFromConfig } from './auth-trusted-origins';
-import { userCreateAfter, userCreateBefore } from './auth-user-hooks';
-import { AUTH_BASE_PATH } from './mcp-well-known';
 import { readSandboxAccountFlag } from './sandbox-account';
 import { resolveVerificationUrl } from './verification-callback';
 
 const logger = createLogger('auth');
-
-/** Bcrypt salt rounds for password hashing */
-const BCRYPT_SALT_ROUNDS = 12;
-
-/** Session expiry: 7 days in seconds */
-const SESSION_EXPIRES_IN = 60 * 60 * 24 * 7;
-
-/** Session refresh threshold: 1 day in seconds */
-const SESSION_UPDATE_AGE = 60 * 60 * 24;
-
-/** Cookie cache duration: 5 minutes in seconds */
-const COOKIE_CACHE_MAX_AGE = 5 * 60;
 
 /**
  * Concrete type of the configured Better Auth instance.
@@ -124,8 +99,6 @@ function buildAuth() {
         );
     }
 
-    const baseURL = env.HOSPEDA_API_URL;
-
     // HOS-955: the session cookie NAME is per deployment, keyed on
     // HOSPEDA_DEPLOY_ENV. Unset on a deployed instance means the default name,
     // which on staging silently brings back the cross-environment clobbering.
@@ -147,177 +120,18 @@ function buildAuth() {
     });
 
     return betterAuth({
-        secret,
-        baseURL,
-        basePath: AUTH_BASE_PATH,
-        ...(mcpOAuth.enabled ? { disabledPaths: [...mcpOAuth.disabledPaths] } : {}),
-
-        database: drizzleAdapter(getDb(), {
-            provider: 'pg',
-            schema: {
-                user: users,
-                session: sessions,
-                account: accounts,
-                verification: verifications,
-                // HOS-2184: the jwt() + oauthProvider() tables, only when those
-                // plugins are registered (flag off → the four core tables only).
-                ...(mcpOAuth.enabled ? getMcpOAuthAdapterSchema() : {})
-            }
+        ...buildBaseAuthOptions({
+            surface: 'web',
+            secret,
+            basePath: WEB_AUTH_BASE_PATH,
+            cookiePrefix: resolveAuthCookiePrefix({
+                deployEnv: env.HOSPEDA_DEPLOY_ENV,
+                surface: 'web'
+            }),
+            accountLifecycle: true,
+            extraAdapterSchema: mcpOAuth.enabled ? getMcpOAuthAdapterSchema() : {}
         }),
-
-        user: {
-            fields: {
-                name: 'displayName'
-            },
-            /**
-             * HOS-296 — there is deliberately NO `role` field here any more.
-             *
-             * `additionalFields` is a COLUMN MAPPING: it declares extra columns
-             * of `users` for Better Auth to expose on the session user object.
-             * `users.role` was dropped, so there is nothing left to map, and a
-             * related table (`user_role`) cannot be flattened through this
-             * mechanism at all.
-             *
-             * The role set reaches consumers the same way billing entitlements
-             * already do — resolved per request in `actorMiddleware` and served
-             * by `GET /api/v1/public/auth/me` (OQ-4, actor-only). Do NOT try to
-             * put it back here, and do NOT reach for Better Auth's
-             * `customSession` plugin: that was evaluated and rejected in §7.1
-             * (it interacts badly with the already-enabled `session.cookieCache`
-             * below, which would serve stale roles after a grant).
-             */
-            additionalFields: {
-                newsletterSignupConsent: {
-                    type: 'json',
-                    required: false,
-                    input: false,
-                    returned: false
-                },
-                slug: {
-                    type: 'string',
-                    required: false
-                },
-                settings: {
-                    type: 'string',
-                    required: false
-                },
-                visibility: {
-                    type: 'string',
-                    required: false
-                },
-                lifecycleState: {
-                    type: 'string',
-                    required: false
-                },
-                /**
-                 * SPEC-239 T-041: Force-password-change flag.
-                 * Set to true when a venue or experience owner account is provisioned so the
-                 * owner must choose a personal password on first login. Cleared by
-                 * the change-password endpoint once the new password is accepted.
-                 * Exposed here as an additionalField so the session user object
-                 * carries the flag; the mustChangePasswordGate middleware reads it
-                 * from `c.get('user')` without an extra DB round-trip per request.
-                 */
-                mustChangePassword: {
-                    type: 'boolean',
-                    required: false
-                }
-            }
-        },
-
-        session: {
-            additionalFields: {
-                authMethod: { type: 'string', required: false, input: false }
-            },
-            cookieCache: {
-                enabled: true,
-                maxAge: COOKIE_CACHE_MAX_AGE
-            },
-            expiresIn: SESSION_EXPIRES_IN,
-            updateAge: SESSION_UPDATE_AGE
-        },
-
-        emailAndPassword: {
-            enabled: true,
-            // Require users to verify their email address before they can sign in.
-            // Better Auth blocks sign-in attempts for unverified accounts and
-            // returns an EMAIL_NOT_VERIFIED error so the frontend can guide them
-            // back to the verification flow.
-            requireEmailVerification: true,
-            password: {
-                hash: async (password: string) => hash(password, BCRYPT_SALT_ROUNDS),
-                verify: async ({
-                    hash: storedHash,
-                    password
-                }: {
-                    hash: string;
-                    password: string;
-                }) => compare(password, storedHash)
-            },
-            // HOS-2184: fires only for the forgot-password reset (never for a
-            // change-password while signed in). When the user has AI assistants
-            // connected it records the reset so the web can OFFER, on the next
-            // login, to disconnect them. Never throws and never disconnects.
-            onPasswordReset: async ({ user }) => {
-                await recordPasswordResetForAiConnections({ userId: user.id });
-            },
-            sendResetPassword: async ({ user, token }) => {
-                // Fire-and-forget to prevent timing attacks (BA recommendation)
-                void (async () => {
-                    try {
-                        const apiKey = env.HOSPEDA_EMAIL_API_KEY;
-                        if (!apiKey) {
-                            logger.warn(
-                                { userId: user.id },
-                                'HOSPEDA_EMAIL_API_KEY not set - skipping password reset email'
-                            );
-                            return;
-                        }
-                        const client = createEmailClient({ apiKey });
-                        // The reset-password page is a SPA that consumes the token via
-                        // ?token= and calls the BA reset endpoint from the React island.
-                        // BA itself does not perform a redirect for reset, so we link
-                        // straight to the web page.
-                        const siteOrigin = env.HOSPEDA_SITE_URL.replace(/\/$/, '');
-                        const resetUrl = `${siteOrigin}/es/auth/reset-password?token=${encodeURIComponent(token)}`;
-                        const result = await sendAppEmail({
-                            client,
-                            to: user.email,
-                            subject: RESET_PASSWORD_EMAIL_SUBJECT,
-                            react: ResetPasswordTemplate({
-                                name: user.name,
-                                resetUrl
-                            }),
-                            attribution: buildTransactionalAttribution({
-                                templateKey: AUTH_EMAIL_KEYS.resetPassword
-                            }),
-                            layout: buildAppEmailLayout({
-                                templateKey: AUTH_EMAIL_KEYS.resetPassword
-                            })
-                        });
-                        if (result.success) {
-                            logger.info(
-                                { userId: user.id },
-                                'Password reset email dispatched to provider'
-                            );
-                        } else {
-                            logger.warn(
-                                { userId: user.id, error: result.error },
-                                'Failed to send password reset email'
-                            );
-                        }
-                    } catch (error) {
-                        logger.warn(
-                            {
-                                userId: user.id,
-                                error: error instanceof Error ? error.message : String(error)
-                            },
-                            'Failed to send password reset email'
-                        );
-                    }
-                })();
-            }
-        },
+        ...(mcpOAuth.enabled ? { disabledPaths: [...mcpOAuth.disabledPaths] } : {}),
 
         emailVerification: {
             afterEmailVerification: async (user) => {
@@ -467,23 +281,6 @@ function buildAuth() {
                 })())
         },
 
-        /**
-         * Account linking: if a user already exists with a given email and
-         * the same email comes back through a different OAuth provider, link
-         * the new provider to the existing user instead of rejecting with
-         * `account_not_linked`. Both Google and Facebook verify the email
-         * on their side before returning it, so trusting them here is safe.
-         * Without this, the second provider attempt dead-ends with an error
-         * and the user has to manually figure out which provider they used
-         * the first time.
-         */
-        account: {
-            accountLinking: {
-                enabled: true,
-                trustedProviders: ['google', 'facebook']
-            }
-        },
-
         plugins: [
             /**
              * Better Auth's admin plugin — kept, but NO LONGER the source of
@@ -587,95 +384,7 @@ function buildAuth() {
              * HOSPEDA_MCP_ENABLED is on. See `./auth-mcp-oauth.ts`.
              */
             ...mcpOAuth.plugins
-        ],
-
-        advanced: {
-            database: {
-                generateId: () => crypto.randomUUID()
-            },
-            /** Explicitly enable CSRF protection (origin header + Fetch Metadata checks) */
-            disableCSRFCheck: false,
-            /** Explicitly enable origin validation for redirects */
-            disableOriginCheck: false,
-            useSecureCookies: env.NODE_ENV === 'production',
-            /**
-             * Per-deployment cookie NAME (HOS-955). Staging and production both
-             * scope the cookie to the apex below, so without distinct names a
-             * sign-in on one environment overwrote the other's session. Staging
-             * (`HOSPEDA_DEPLOY_ENV=preview`) gets its own prefix; production and
-             * dev keep Better Auth's default. The web app reads the same name via
-             * `getAuthSessionCookieNames` — both sides resolve it from @repo/config.
-             */
-            cookiePrefix: resolveAuthCookiePrefix({ deployEnv: env.HOSPEDA_DEPLOY_ENV }),
-            /**
-             * SSO across subdomains (web, admin, api). In production the cookie is
-             * scoped to the apex `hospeda.com.ar` so a session minted on
-             * `hospeda.com.ar` is also valid on `admin.hospeda.com.ar` and
-             * `api.hospeda.com.ar`. In dev `domain` defaults to undefined
-             * (per-host cookies) unless HOSPEDA_DEV_COOKIE_DOMAIN is set —
-             * the `*.hospeda.local` recipe in docs/guides/auth-local-dev.md
-             * (SPEC-182 T-018). Production deliberately ignores the dev var;
-             * see resolveCookieDomain.
-             */
-            crossSubDomainCookies: {
-                enabled: true,
-                domain: resolveCookieDomain({
-                    nodeEnv: env.NODE_ENV,
-                    devCookieDomain: env.HOSPEDA_DEV_COOKIE_DOMAIN
-                })
-            }
-        },
-
-        databaseHooks: {
-            session: {
-                create: {
-                    before: createSessionCreateBefore({ surface: 'web' }),
-                    after: sessionCreateAfter
-                }
-            },
-            user: {
-                create: {
-                    before: userCreateBefore,
-                    after: userCreateAfter
-                }
-            }
-        },
-
-        /**
-         * Trusted origins: web + admin from env (via parseTrustedOrigins()) plus
-         * the Expo deep-link scheme for the mobile app (SPEC-243 T-003).
-         *
-         * `hospeda://` is the URI scheme registered in `apps/mobile/app.json`
-         * (`expo.scheme = "hospeda"`). Better Auth must trust it so OAuth callbacks
-         * and magic-link redirects can deep-link back into the native app without
-         * being rejected by the origin check. The `expo()` plugin above also
-         * auto-adds `exp://` in development (Expo Go).
-         *
-         * NOTE: Better Auth matches non-http(s) origins by PREFIX (`startsWith`), so
-         * `hospeda://` trusts any `hospeda://...` deep link. http(s) origins (web/admin)
-         * are matched by EXACT origin, so this entry cannot widen their trust.
-         */
-        trustedOrigins: [...parseTrustedOrigins(), 'hospeda://']
-    });
-}
-
-/**
- * Module-level adapter that wires the runtime `env` + `logger` to the
- * pure {@link parseTrustedOriginsFromConfig} parser. The actual auth
- * config call site uses this; tests target the pure function from
- * `./auth-trusted-origins` directly.
- *
- * @see SPEC-103 T-055
- */
-function parseTrustedOrigins(): string[] {
-    return parseTrustedOriginsFromConfig({
-        siteUrl: env.HOSPEDA_SITE_URL,
-        adminUrl: env.HOSPEDA_ADMIN_URL,
-        extraOrigins: env.HOSPEDA_EXTRA_TRUSTED_ORIGINS,
-        nodeEnv: env.NODE_ENV,
-        onWarn: ({ value, reason }) => {
-            logger.warn({ value, reason }, 'Ignoring HOSPEDA_EXTRA_TRUSTED_ORIGINS entry');
-        }
+        ]
     });
 }
 
