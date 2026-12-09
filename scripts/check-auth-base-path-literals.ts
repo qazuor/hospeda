@@ -33,6 +33,10 @@
  * - A multi-line template literal: only the line that opens it is inspected
  *   for quotes, so a path on a continuation line is missed.
  * - Regular expression literals such as `/\/api\/auth/`.
+ * - A regular expression literal earlier on the same line that contains `//` or
+ *   a quote character: the scanner reads the `//` as a trailing comment, or
+ *   the quote as the start of a string, and a real literal later on that line
+ *   is hidden.
  * - Everything outside `apps/api/src`: the admin app, the web app, e2e,
  *   docs and the `scripts/` directory.
  *
