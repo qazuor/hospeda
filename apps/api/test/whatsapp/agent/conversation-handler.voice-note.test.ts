@@ -85,7 +85,11 @@ describe('handleLinkedMessage: voice notes', () => {
                 checkCeiling: async () => undefined,
                 loadRateOverrides: async () => undefined
             },
-            dailyCap: { loadLimit: async () => undefined, countCalls: async () => 0 },
+            dailyCap: {
+                loadLimit: async () => undefined,
+                countReserved: async () => 0,
+                reserve: async () => true
+            },
             now: () => NOW
         });
 
@@ -221,7 +225,11 @@ describe('handleLinkedMessage: voice notes', () => {
                 checkCeiling: vi.fn(),
                 loadRateOverrides: async () => undefined
             },
-            dailyCap: { loadLimit: async () => undefined, countCalls: async () => 0 },
+            dailyCap: {
+                loadLimit: async () => undefined,
+                countReserved: async () => 0,
+                reserve: async () => true
+            },
             now: () => NOW
         });
 

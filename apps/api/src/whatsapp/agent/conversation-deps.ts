@@ -16,6 +16,8 @@ import {
     resolveSystemPrompt
 } from '@repo/ai-core';
 import {
+    countTranscriptionReservations,
+    reserveTranscription,
     whatsappInboundMessageModel,
     whatsappOutboundMessageModel,
     whatsappPendingActionModel,
@@ -143,13 +145,10 @@ export function createDefaultConversationDeps(input: {
                 metering,
                 dailyCap: {
                     loadLimit: loadTranscriptionDailyLimit,
-                    countCalls: ({ userId, from, to }) =>
-                        whatsappQuotaConsumptionModel.countFeatureCalls({
-                            userId,
-                            feature: WHATSAPP_TRANSCRIPTION_FEATURE,
-                            from,
-                            to
-                        })
+                    countReserved: ({ userId, from, to }) =>
+                        countTranscriptionReservations({ userId, from, to }),
+                    reserve: ({ inboundId, userId, limit, from, to, now: at }) =>
+                        reserveTranscription({ id: inboundId, userId, limit, from, to, now: at })
                 },
                 now
             }),

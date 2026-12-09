@@ -59,6 +59,8 @@ interface SetupOptions {
     readonly provider?: 'openai' | 'stub';
     readonly usedToday?: number;
     readonly dailyLimit?: number;
+    /** What the atomic reservation answers (default: a slot is granted). */
+    readonly reserveGranted?: boolean;
 }
 
 function setup(options: SetupOptions = {}) {
@@ -101,7 +103,11 @@ function setup(options: SetupOptions = {}) {
     };
     const dailyCap = {
         loadLimit: vi.fn(async () => options.dailyLimit),
-        countCalls: vi.fn(async () => options.usedToday ?? 0)
+        countReserved: vi.fn(async () => options.usedToday ?? 0),
+        reserve: vi.fn(
+            async ({ limit }: { limit: number }) =>
+                options.reserveGranted ?? (options.usedToday ?? 0) < limit
+        )
     };
     const transcribe = createVoiceNoteTranscriber({
         getMedia: () => media,
@@ -299,12 +305,14 @@ describe('createVoiceNoteTranscriber', () => {
         // Assert: counted over the local (UTC-3) day of NOW.
         expect(DEFAULT_DAILY_TRANSCRIPTIONS_PER_USER).toBe(30);
         expect(outcome).toEqual({ kind: 'daily_limit' });
-        expect(dailyCap.countCalls).toHaveBeenCalledWith({
+        expect(dailyCap.countReserved).toHaveBeenCalledWith({
             userId: 'user-1',
+            limit: 30,
             from: new Date('2026-12-09T03:00:00.000Z'),
             to: new Date('2026-12-10T03:00:00.000Z')
         });
         expect(media.getMediaInfo).not.toHaveBeenCalled();
+        expect(dailyCap.reserve).not.toHaveBeenCalled();
         expect(transcribeAudio).not.toHaveBeenCalled();
     });
 
@@ -318,6 +326,48 @@ describe('createVoiceNoteTranscriber', () => {
         expect(await under.run()).toMatchObject({ kind: 'ok' });
         expect(await atLimit.run()).toEqual({ kind: 'daily_limit' });
         expect(await disabled.run()).toEqual({ kind: 'daily_limit' });
+    });
+
+    it('takes the slot atomically right before the provider call', async () => {
+        // Arrange
+        const { run, dailyCap, transcribeAudio } = setup();
+
+        // Act
+        await run();
+
+        // Assert
+        expect(dailyCap.reserve).toHaveBeenCalledWith({
+            userId: 'user-1',
+            limit: 30,
+            from: new Date('2026-12-09T03:00:00.000Z'),
+            to: new Date('2026-12-10T03:00:00.000Z'),
+            inboundId: 'in-1',
+            now: NOW
+        });
+        expect(dailyCap.reserve.mock.invocationCallOrder[0]).toBeLessThan(
+            transcribeAudio.mock.invocationCallOrder[0] ?? 0
+        );
+    });
+
+    it('answers daily_limit when a concurrent note took the last slot (reservation refused)', async () => {
+        // Arrange: the early count still saw a free slot; the locked check did not.
+        const { run, transcribeAudio } = setup({ usedToday: 29, reserveGranted: false });
+
+        // Act + Assert
+        expect(await run()).toEqual({ kind: 'daily_limit' });
+        expect(transcribeAudio).not.toHaveBeenCalled();
+    });
+
+    it('keeps the slot when the provider fails (the ports have no release path)', async () => {
+        // Arrange
+        const { run, dailyCap } = setup({ transcribeError: new Error('provider down') });
+
+        // Act
+        await run();
+
+        // Assert: the reservation was taken once and nothing undoes it.
+        expect(dailyCap.reserve).toHaveBeenCalledOnce();
+        expect(Object.keys(dailyCap)).not.toContain('release');
     });
 
     it('never hands a stub-provider transcript to the agent (review minor 7)', async () => {
@@ -405,7 +455,7 @@ describe('createVoiceNoteTranscriber', () => {
                 checkCeiling: vi.fn(),
                 loadRateOverrides: vi.fn(async () => undefined)
             },
-            dailyCap: { loadLimit: vi.fn(), countCalls: vi.fn() },
+            dailyCap: { loadLimit: vi.fn(), countReserved: vi.fn(), reserve: vi.fn() },
             now: () => NOW
         });
 

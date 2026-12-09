@@ -137,16 +137,30 @@ export interface VoiceNoteMeteringPorts {
     readonly onMissingRate?: RecordAiUsageInput['onMissingRate'];
 }
 
-/** Ports of the per-user daily transcription cap. */
+/** A user's daily window and limit, as the cap ports receive them. */
+export interface VoiceNoteDailyWindow {
+    readonly userId: string;
+    readonly limit: number;
+    /** Local (Argentina) midnight of today. */
+    readonly from: Date;
+    /** Local midnight of tomorrow. */
+    readonly to: Date;
+}
+
+/**
+ * Ports of the per-user daily transcription cap. The count is a cheap early
+ * refusal before any download; `reserve` is the authoritative, atomic check
+ * (per-user lock) that takes the slot right before the provider call.
+ */
 export interface VoiceNoteDailyCapPorts {
     /** The feature's `dailyLimitPerUser`; `undefined` applies the default. */
     readonly loadLimit: () => Promise<number | undefined>;
-    /** Transcription calls (`ai_usage` rows of the feature) of a user in `[from, to)`. */
-    readonly countCalls: (input: {
-        readonly userId: string;
-        readonly from: Date;
-        readonly to: Date;
-    }) => Promise<number>;
+    /** Slots the user took in `[from, to)`. */
+    readonly countReserved: (input: VoiceNoteDailyWindow) => Promise<number>;
+    /** Takes a slot for the inbound row; `false` when none is left. Kept on failure. */
+    readonly reserve: (
+        input: VoiceNoteDailyWindow & { readonly inboundId: string; readonly now: Date }
+    ) => Promise<boolean>;
 }
 
 /** Dependencies of {@link createVoiceNoteTranscriber}. */
@@ -189,17 +203,19 @@ export function bareMediaType(mimeType: string): string {
     return MEDIA_TYPE_PATTERN.test(bare) ? bare : '';
 }
 
-/** Whether the user already used today's transcriptions (local Argentina day). */
-async function isOverDailyCap(input: {
+/** The user's daily window (local Argentina day) and limit. */
+async function dailyWindow(input: {
     readonly dailyCap: VoiceNoteDailyCapPorts;
     readonly userId: string;
     readonly now: Date;
-}): Promise<boolean> {
+}): Promise<VoiceNoteDailyWindow> {
     const limit = (await input.dailyCap.loadLimit()) ?? DEFAULT_DAILY_TRANSCRIPTIONS_PER_USER;
-    const from = startOfMarketDay({ instant: input.now });
-    const to = startOfMarketDay({ instant: input.now, offsetDays: 1 });
-    const used = await input.dailyCap.countCalls({ userId: input.userId, from, to });
-    return used >= limit;
+    return {
+        userId: input.userId,
+        limit,
+        from: startOfMarketDay({ instant: input.now }),
+        to: startOfMarketDay({ instant: input.now, offsetDays: 1 })
+    };
 }
 
 /**
@@ -223,13 +239,16 @@ export function createVoiceNoteTranscriber(
                 return { kind: 'unavailable' };
             }
             if (inbound.mediaId === null) return { kind: 'not_understood' };
-            if (await isOverDailyCap({ dailyCap, userId, now: now() })) {
+            const window = await dailyWindow({ dailyCap, userId, now: now() });
+            const overDailyCap = () => {
                 apiLogger.info({
                     message: 'WhatsApp voice note over the daily per-user cap',
                     inboundId: inbound.id
                 });
-                return { kind: 'daily_limit' };
-            }
+                return { kind: 'daily_limit' } as const;
+            };
+            // Early refusal, before any download; `reserve` below is the real check.
+            if ((await dailyCap.countReserved(window)) >= window.limit) return overDailyCap();
 
             const info = await media.getMediaInfo({ mediaId: inbound.mediaId });
             if (!info.ok) {
@@ -283,6 +302,11 @@ export function createVoiceNoteTranscriber(
                 return { kind: 'too_long' };
             }
 
+            // The slot is taken atomically right before the paid call and kept
+            // whatever follows (provider error, failed usage write).
+            if (!(await dailyCap.reserve({ ...window, inboundId: inbound.id, now: now() }))) {
+                return overDailyCap();
+            }
             const rateOverrides = await metering.loadRateOverrides();
             const aiService = await getAiService();
             const result = await aiService.transcribeAudio({
