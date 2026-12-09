@@ -80,6 +80,53 @@ describe('calculateCostMicroUsd with audio seconds', () => {
         expect(result).toEqual({ costMicroUsd: 0, rated: false });
     });
 
+    it('floors the seconds cost with the provider token cost when the rate prices tokens', () => {
+        // Arrange: a rate pricing audio tokens at 6 USD per million.
+        const rateOverrides = {
+            'gpt-transcribe': {
+                inputMicroUsdPerMillionTokens: 6_000_000,
+                outputMicroUsdPerMillionTokens: 10_000_000,
+                microUsdPerAudioSecond: 75
+            }
+        };
+
+        // Act: the caller measured 2 s, the provider billed 1,000 input tokens.
+        const floored = calculateCostMicroUsd({
+            provider: 'openai',
+            model: 'gpt-transcribe',
+            promptTokens: 1_000,
+            completionTokens: 100,
+            audioSeconds: 2,
+            rateOverrides
+        });
+        const bySeconds = calculateCostMicroUsd({
+            provider: 'openai',
+            model: 'gpt-transcribe',
+            promptTokens: 10,
+            completionTokens: 1,
+            audioSeconds: 60,
+            rateOverrides
+        });
+
+        // Assert: max(150, 6000 + 1000) and max(4500, 70), never the sum.
+        expect(floored).toEqual({ costMicroUsd: 7_000, rated: true });
+        expect(bySeconds).toEqual({ costMicroUsd: 4_500, rated: true });
+    });
+
+    it('ignores tokens when the transcription rate prices them at 0 (in-code default)', () => {
+        // Act
+        const result = calculateCostMicroUsd({
+            provider: 'openai',
+            model: 'gpt-transcribe',
+            promptTokens: 5_000,
+            completionTokens: 500,
+            audioSeconds: 10
+        });
+
+        // Assert
+        expect(result).toEqual({ costMicroUsd: 750, rated: true });
+    });
+
     it('keeps token pricing unchanged when no audio seconds are given', () => {
         // Act
         const result = calculateCostMicroUsd({

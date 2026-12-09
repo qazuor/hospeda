@@ -20,7 +20,10 @@ import {
     NotImplementedError,
     providerSupportsTranscription
 } from '../providers/ai-provider.interface.js';
-import type { TranscribeAudioRequest } from '../providers/transcription.types.js';
+import type {
+    TranscribeAudioRequest,
+    TranscriptionTokenUsage
+} from '../providers/transcription.types.js';
 import type { MissingModelRateHook } from '../usage/model-rate-resolver.js';
 import type { RecordAiUsageInput } from '../usage/usage-recorder.js';
 
@@ -74,6 +77,8 @@ export interface TranscribeAudioCapabilityOutput {
     readonly provider: AiProviderId;
     /** Seconds of audio, as reported by the provider or else the caller's hint. */
     readonly durationSeconds?: number;
+    /** Tokens the provider reported (audio tokens included), when it reports them. */
+    readonly usage?: TranscriptionTokenUsage;
 }
 
 /** Input of {@link executeTranscribeAudio}. */
@@ -160,6 +165,7 @@ export async function executeTranscribeAudio(
         text: response.text,
         model: response.model,
         provider: providerId,
-        ...(durationSeconds === undefined ? {} : { durationSeconds })
+        ...(durationSeconds === undefined ? {} : { durationSeconds }),
+        ...(response.usage === undefined ? {} : { usage: response.usage })
     };
 }

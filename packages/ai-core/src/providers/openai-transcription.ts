@@ -57,7 +57,10 @@ const TranscriptionResponseSchema = z.looseObject({
             z.looseObject({
                 type: z.literal('tokens'),
                 input_tokens: z.number().int().nonnegative(),
-                output_tokens: z.number().int().nonnegative()
+                output_tokens: z.number().int().nonnegative(),
+                input_token_details: z
+                    .looseObject({ audio_tokens: z.number().int().nonnegative().nullish() })
+                    .nullish()
             }),
             z.looseObject({
                 type: z.literal('duration'),
@@ -145,7 +148,10 @@ export async function transcribeWithOpenAiCompatible(
             ? {
                   usage: {
                       promptTokens: usage.input_tokens,
-                      completionTokens: usage.output_tokens
+                      completionTokens: usage.output_tokens,
+                      ...(typeof usage.input_token_details?.audio_tokens === 'number'
+                          ? { audioTokens: usage.input_token_details.audio_tokens }
+                          : {})
                   }
               }
             : {})

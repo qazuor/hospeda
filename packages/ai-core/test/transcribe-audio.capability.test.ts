@@ -139,6 +139,7 @@ describe('AiService.transcribeAudio', () => {
 
         // Assert
         expect(result.durationSeconds).toBe(9);
+        expect(result.usage).toEqual({ promptTokens: 80, completionTokens: 5 });
         expect(metering.recordUsage).toHaveBeenCalledWith(
             expect.objectContaining({ audioSeconds: 9, promptTokens: 80, completionTokens: 5 })
         );

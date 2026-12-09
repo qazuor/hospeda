@@ -118,6 +118,31 @@ describe('OpenAiAdapter.transcribeAudio', () => {
         });
     });
 
+    it('reads the audio-token share when the provider breaks it out (gpt-transcribe)', async () => {
+        // Arrange: gpt-transcribe reports tokens, never a duration.
+        fakeFetch({
+            body: {
+                text: 'hola',
+                usage: {
+                    type: 'tokens',
+                    input_tokens: 130,
+                    input_token_details: { text_tokens: 10, audio_tokens: 120 },
+                    output_tokens: 6
+                }
+            }
+        });
+
+        // Act
+        const result = await new OpenAiAdapter({ apiKey: 'k' }).transcribeAudio({
+            audio: AUDIO,
+            mediaType: 'audio/ogg'
+        });
+
+        // Assert
+        expect(result.durationSeconds).toBeUndefined();
+        expect(result.usage).toEqual({ promptTokens: 130, completionTokens: 6, audioTokens: 120 });
+    });
+
     it('reads the duration from a duration-type usage block (whisper style)', async () => {
         // Arrange
         fakeFetch({ body: { text: 'hola', usage: { type: 'duration', seconds: 9 } } });

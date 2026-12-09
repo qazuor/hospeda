@@ -29,10 +29,16 @@ export interface TranscribeAudioRequest {
     readonly abortSignal?: AbortSignal;
 }
 
-/** Token usage a speech-to-text provider may report (informational only). */
+/**
+ * Token usage a speech-to-text provider may report. Provider-measured, so it
+ * is recorded and, when the model rate prices tokens, floors the cost.
+ */
 export interface TranscriptionTokenUsage {
+    /** All input tokens, audio tokens included. */
     readonly promptTokens: number;
     readonly completionTokens: number;
+    /** The audio share of `promptTokens`, when the provider breaks it out. */
+    readonly audioTokens?: number;
 }
 
 /** Output of `AiProvider.transcribeAudio`. */
