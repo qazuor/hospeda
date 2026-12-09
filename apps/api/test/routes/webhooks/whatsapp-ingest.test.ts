@@ -35,6 +35,7 @@ interface InRow {
     type: string;
     body: string | null;
     buttonPayload: string | null;
+    mediaId: string | null;
     receivedAt: Date;
 }
 
@@ -69,6 +70,7 @@ const setup = () => {
                     type: args.type,
                     body: args.body ?? null,
                     buttonPayload: args.buttonPayload ?? null,
+                    mediaId: args.mediaId ?? null,
                     receivedAt: args.receivedAt
                 };
                 rows.push(row);
@@ -190,6 +192,72 @@ describe('WhatsApp webhook ingest', () => {
 
         expect(rows[0]).toMatchObject({ type: 'interactive', buttonPayload: 'confirm:1' });
         expect(rows[1]).toMatchObject({ type: 'other', body: null, buttonPayload: null });
+    });
+
+    it('stores a voice note as an audio row with its media id and no body (HOS-2923 AC-1)', async () => {
+        const { rows, dispatch, post } = setup();
+
+        await post(
+            envelope([
+                {
+                    messages: [
+                        {
+                            from: '5493442123456',
+                            id: 'wamid.AUD',
+                            timestamp: '1764936000',
+                            type: 'audio',
+                            audio: {
+                                id: 'media-77',
+                                mime_type: 'audio/ogg; codecs=opus',
+                                voice: true
+                            }
+                        }
+                    ]
+                }
+            ])
+        );
+
+        expect(rows[0]).toMatchObject({
+            type: 'audio',
+            body: null,
+            buttonPayload: null,
+            mediaId: 'media-77'
+        });
+        expect(dispatch).toHaveBeenCalledWith({ inboundIds: ['in-1'] });
+    });
+
+    it('stores an audio without a media id as other and keeps the rest of the batch', async () => {
+        const { rows, post } = setup();
+
+        const res = await post(
+            envelope([
+                {
+                    messages: [
+                        {
+                            from: '5493442123456',
+                            id: 'wamid.NOID',
+                            timestamp: '1764936000',
+                            type: 'audio',
+                            audio: { mime_type: 'audio/ogg' }
+                        },
+                        textMessage('wamid.B')
+                    ]
+                }
+            ])
+        );
+
+        expect(res.status).toBe(200);
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toMatchObject({ type: 'other', mediaId: null });
+        expect(rows[1]).toMatchObject({ type: 'text' });
+    });
+
+    it('stores no media id for a text row', async () => {
+        const { rows, post } = setup();
+
+        await post(envelope([{ messages: [textMessage('wamid.A')] }]));
+
+        expect(rows[0]?.mediaId).toBeNull();
     });
 
     it('applies a delivered status to the outbound row and dispatches nothing', async () => {

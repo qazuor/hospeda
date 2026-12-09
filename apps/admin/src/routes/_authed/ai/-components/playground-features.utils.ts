@@ -36,7 +36,8 @@ export const PLAYGROUND_UNSUPPORTED_REASON: Readonly<Partial<Record<AiFeatureId,
     post_generate: 'usá generar post',
     faq_draft: 'requiere una pregunta de una ficha',
     whatsapp_assistant: 'solo por WhatsApp',
-    whatsapp_assistant_step: 'solo por WhatsApp'
+    whatsapp_assistant_step: 'solo por WhatsApp',
+    whatsapp_transcription: 'solo por WhatsApp'
 };
 
 /**

@@ -163,6 +163,17 @@ describe('processInbound', () => {
         expect(deps.conversation.handle).toHaveBeenCalledTimes(1);
     });
 
+    it('routes a voice note to linking and the conversation, not to the non_text copy (HOS-2923 AC-2)', async () => {
+        const { deps, calls } = setup({
+            claimed: row({ type: 'audio', body: null, mediaId: 'media-1' } as Partial<InboundRow>)
+        });
+
+        await processInbound({ inboundId: 'in-1', deps });
+
+        expect(deps.sendReply).not.toHaveBeenCalled();
+        expect(calls).toEqual(['markAsRead', 'linking', 'conversation']);
+    });
+
     it('keeps going when marking as read fails', async () => {
         const { deps } = setup({ markReadError: new Error('graph 500') });
 

@@ -193,7 +193,8 @@ const buildReplyInquiry: PreviewBuilder = async (input) => {
             listingName: frameName(parsed.data.accommodationName ?? null),
             guestFirstName: firstNameOf({ text: parsed.data.guestName }),
             receivedAt,
-            text
+            text,
+            fromVoiceNote: input.fromVoiceNote
         })
     };
 };

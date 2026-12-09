@@ -109,6 +109,12 @@ const minimalSettingsValue = {
             model: 'gpt-4o-mini',
             primaryProvider: 'openai' as const,
             fallbackChain: []
+        },
+        whatsapp_transcription: {
+            ...validFeatureConfig,
+            model: 'gpt-transcribe',
+            primaryProvider: 'openai' as const,
+            fallbackChain: []
         }
     }
 };
@@ -282,6 +288,25 @@ describe('AiCostCeilingsSchema', () => {
 // ---------------------------------------------------------------------------
 
 describe('AiModelRateSchema', () => {
+    it('accepts an integer audio rate per second for a transcription model (HOS-2923)', () => {
+        const result = AiModelRateSchema.safeParse({
+            inputMicroUsdPerMillionTokens: 0,
+            outputMicroUsdPerMillionTokens: 0,
+            microUsdPerAudioSecond: 75
+        });
+        expect(result.success).toBe(true);
+    });
+
+    it('rejects a fractional or negative audio rate per second', () => {
+        const base = { inputMicroUsdPerMillionTokens: 0, outputMicroUsdPerMillionTokens: 0 };
+        expect(AiModelRateSchema.safeParse({ ...base, microUsdPerAudioSecond: 7.5 }).success).toBe(
+            false
+        );
+        expect(AiModelRateSchema.safeParse({ ...base, microUsdPerAudioSecond: -1 }).success).toBe(
+            false
+        );
+    });
+
     it('accepts a valid rate with both fields as non-negative integers', () => {
         const result = AiModelRateSchema.safeParse({
             inputMicroUsdPerMillionTokens: 150_000,
