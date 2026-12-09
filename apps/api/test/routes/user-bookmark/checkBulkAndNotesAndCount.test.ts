@@ -554,9 +554,6 @@ describe('GET /api/v1/public/user-bookmarks/count — publicCount', () => {
     // =========================================================================
 
     describe('TC16: No auth required', () => {
-        // (Per-test skip removed; the entire parent `describe` is now
-        // `describe.skipIf(true)` because TC16-TC21 share the same root
-        // cause — see comment block above the parent describe.)
         it('returns 200 without any authentication headers', async () => {
             // Arrange
             mockBookmarkService.countBookmarksForEntity.mockResolvedValue({

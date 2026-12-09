@@ -7,7 +7,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import type { SinkFact } from '../../../src/services/billing/facts/billing-fact-sink.js';
 import { cancelPausedSubscription } from '../../../src/services/billing/subscription/cancel-paused-subscription.service.js';
 import { previewSubscriptionCancellation } from '../../../src/services/billing/subscription/cancellation-preview.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { unusedComplementPolicy } from './support/cancel-active-fixtures.js';
 import {
     pausedNow,
@@ -38,7 +38,7 @@ const ports = (provider: FakePaymentProvider) => ({
 afterEach(retirePausedCancellationRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:25 S22 committed analytics facts', () => {
+describe('TEST:B8b:25 S22 committed analytics facts', () => {
     it('emits only after the awaited S22 transaction expression has completed', () => {
         const source = readFileSync(
             new URL(

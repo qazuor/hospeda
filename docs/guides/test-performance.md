@@ -126,6 +126,14 @@ directory.
    `vitest.shared.config.ts`, `tsconfig*.json`, `biome.json`) can affect every
    package. `test:changed` prints a loud warning for those and does not run them;
    let CI run the full suites.
+**A missing database fails the integration suite; it never skips it (HOS-2804).**
+The `@repo/service-core` integration setup file calls `requireServiceTestDb()`, which
+throws when `HOSPEDA_TEST_DATABASE_URL` is absent, and the global setup fails when
+PostgreSQL is unreachable. Start it with `pnpm db:start` first. The old
+`isServiceTestDbAvailable()` skip is gone, and `check-no-disabled-tests` rejects any
+`skipIf(!isXAvailable())` under an `integration` directory. `vitest list` does not run
+setup files, so a list run proves the files collect, not that the database is there.
+
 2. **One file or one directory**, when you know what you touched:
 
    ```sh

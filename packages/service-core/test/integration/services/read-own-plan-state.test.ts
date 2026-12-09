@@ -10,7 +10,7 @@ import {
     readOwnPlanState,
     readOwnSubscriptions
 } from '../../../src/services/billing/subscription/read-own-plan-state.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { providerHarness } from './support/complement-fixtures.js';
 import { retirePauseRows, seedPausePrincipal } from './support/pause-fixtures.js';
 
@@ -19,7 +19,7 @@ const DAY_MS = 86_400_000;
 afterEach(retirePauseRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('readOwnSubscriptions (HOS-2328)', () => {
+describe('readOwnSubscriptions (HOS-2328)', () => {
     it('reads only the owner live PRINCIPAL rows, oldest first, with the anchored version', async () => {
         // Arrange: a live origin, its live successor, and a cancelled principal
         const harness = providerHarness();

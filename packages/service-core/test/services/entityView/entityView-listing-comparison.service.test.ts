@@ -16,6 +16,7 @@ import { AccommodationModel, EntityViewModel, ExperienceModel, VenueModel } from
 import { EntityTypeEnum, RoleEnum } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+    ENTITY_VIEWS_RETENTION_DAYS,
     EntityViewService,
     type GetDailySeriesComparisonForOwnListingInput
 } from '../../../src/services/entityView/entityView.service.js';
@@ -248,5 +249,12 @@ describe('EntityViewService.getDailySeriesComparisonForOwnListing (HOS-2184)', (
 
         // Assert
         expect(result.error?.code).toBe('INTERNAL_ERROR');
+    });
+});
+
+describe('ENTITY_VIEWS_RETENTION_DAYS (HOS-2371 D-4)', () => {
+    it('is the 120 days the purge cron deletes at, not the stale 95', () => {
+        // Arrange / Act / Assert
+        expect(ENTITY_VIEWS_RETENTION_DAYS).toBe(120);
     });
 });

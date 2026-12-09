@@ -11,7 +11,7 @@ import type { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { creditPayment } from '../../../src/services/billing/payment/credit-payment.service.js';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     complementNow,
     retireComplementRows,
@@ -44,7 +44,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:1623:2 AC:B13a:17 S7 notice', () => {
+describe('TEST:1623:2 AC:B13a:17 S7 notice', () => {
     it.each([
         { recurringAddonsCut: true, complementStatus: 'ACTIVE' },
         { recurringAddonsCut: false, complementStatus: 'CANCELLED' }

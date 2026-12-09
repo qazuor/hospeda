@@ -15,9 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { eq, sql, users } from '@repo/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { NewsletterSubscriberService } from '../../../src/services/newsletter/newsletter-subscriber.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
 const HMAC_SECRET = 'newsletter-eligible-soft-cap-secret-0123456789';
 
@@ -58,79 +56,72 @@ async function seedDelivery(subscriberId: string, daysAgo: number): Promise<void
     `);
 }
 
-describe.skipIf(!dbAvailable)(
-    'NewsletterSubscriberService.getEligibleForCampaign soft cap (real DB)',
-    () => {
-        const svc = new NewsletterSubscriberService({}, { hmacSecret: HMAC_SECRET });
+describe('NewsletterSubscriberService.getEligibleForCampaign soft cap (real DB)', () => {
+    const svc = new NewsletterSubscriberService({}, { hmacSecret: HMAC_SECRET });
 
-        beforeAll(async () => {
-            const db = getServiceTestDb();
-            const created = await db
-                .insert(users)
-                .values({
-                    email: `creator-${randomUUID()}@soft-cap-test.local`,
-                    displayName: 'Soft cap fixture',
-                    emailVerified: true,
-                    lifecycleState: 'ACTIVE'
-                } as typeof users.$inferInsert)
-                .returning({ id: users.id });
-            creatorId = created[0]?.id ?? '';
-            if (!creatorId) throw new Error('beforeAll: user insert returned no id');
-            const rows = await db.execute<{ id: string }>(sql`
+    beforeAll(async () => {
+        const db = getServiceTestDb();
+        const created = await db
+            .insert(users)
+            .values({
+                email: `creator-${randomUUID()}@soft-cap-test.local`,
+                displayName: 'Soft cap fixture',
+                emailVerified: true,
+                lifecycleState: 'ACTIVE'
+            } as typeof users.$inferInsert)
+            .returning({ id: users.id });
+        creatorId = created[0]?.id ?? '';
+        if (!creatorId) throw new Error('beforeAll: user insert returned no id');
+        const rows = await db.execute<{ id: string }>(sql`
             INSERT INTO newsletter_campaigns (title, subject, body_json, created_by)
             VALUES ('soft cap fixture', 'soft cap fixture', '{}'::jsonb, ${creatorId}::uuid)
             RETURNING id
         `);
-            campaignId = rows.rows?.[0]?.id ?? '';
-            if (!campaignId) throw new Error('beforeAll: campaign insert returned no id');
+        campaignId = rows.rows?.[0]?.id ?? '';
+        if (!campaignId) throw new Error('beforeAll: campaign insert returned no id');
 
-            recentId = await seedSubscriber('recent');
-            oldId = await seedSubscriber('old');
-            neverId = await seedSubscriber('never');
-            await seedDelivery(recentId, 1);
-            await seedDelivery(oldId, 400);
+        recentId = await seedSubscriber('recent');
+        oldId = await seedSubscriber('old');
+        neverId = await seedSubscriber('never');
+        await seedDelivery(recentId, 1);
+        await seedDelivery(oldId, 400);
+    });
+
+    afterAll(async () => {
+        const db = getServiceTestDb();
+        // Deliveries and subscribers cascade from the campaign / subscriber rows.
+        if (campaignId) {
+            await db.execute(sql`DELETE FROM newsletter_campaigns WHERE id = ${campaignId}::uuid`);
+        }
+        for (const id of [recentId, oldId, neverId]) {
+            if (id)
+                await db.execute(sql`DELETE FROM newsletter_subscribers WHERE id = ${id}::uuid`);
+        }
+        if (creatorId) await db.delete(users).where(eq(users.id, creatorId));
+        await closeServiceTestPool();
+    });
+
+    it('excludes a subscriber mailed yesterday when a 7-day window applies', async () => {
+        const result = await svc.getEligibleForCampaign({
+            localeFilter: 'es',
+            softCapWindowDays: 7
         });
 
-        afterAll(async () => {
-            const db = getServiceTestDb();
-            // Deliveries and subscribers cascade from the campaign / subscriber rows.
-            if (campaignId) {
-                await db.execute(
-                    sql`DELETE FROM newsletter_campaigns WHERE id = ${campaignId}::uuid`
-                );
-            }
-            for (const id of [recentId, oldId, neverId]) {
-                if (id)
-                    await db.execute(
-                        sql`DELETE FROM newsletter_subscribers WHERE id = ${id}::uuid`
-                    );
-            }
-            if (creatorId) await db.delete(users).where(eq(users.id, creatorId));
-            await closeServiceTestPool();
-        });
+        expect(result.error).toBeUndefined();
+        const ids = result.data?.eligibleIds ?? [];
+        expect(ids).not.toContain(recentId);
+        expect(ids).toContain(oldId);
+        expect(ids).toContain(neverId);
+    });
 
-        it('excludes a subscriber mailed yesterday when a 7-day window applies', async () => {
-            const result = await svc.getEligibleForCampaign({
-                localeFilter: 'es',
-                softCapWindowDays: 7
-            });
+    it('keeps a subscriber mailed yesterday eligible when no window is given (ignore soft cap)', async () => {
+        const result = await svc.getEligibleForCampaign({ localeFilter: 'es' });
 
-            expect(result.error).toBeUndefined();
-            const ids = result.data?.eligibleIds ?? [];
-            expect(ids).not.toContain(recentId);
-            expect(ids).toContain(oldId);
-            expect(ids).toContain(neverId);
-        });
-
-        it('keeps a subscriber mailed yesterday eligible when no window is given (ignore soft cap)', async () => {
-            const result = await svc.getEligibleForCampaign({ localeFilter: 'es' });
-
-            expect(result.error).toBeUndefined();
-            const ids = result.data?.eligibleIds ?? [];
-            expect(ids).toContain(recentId);
-            expect(ids).toContain(oldId);
-            expect(ids).toContain(neverId);
-            expect(result.data?.softCappedCount).toBe(0);
-        });
-    }
-);
+        expect(result.error).toBeUndefined();
+        const ids = result.data?.eligibleIds ?? [];
+        expect(ids).toContain(recentId);
+        expect(ids).toContain(oldId);
+        expect(ids).toContain(neverId);
+        expect(result.data?.softCappedCount).toBe(0);
+    });
+});

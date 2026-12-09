@@ -60,7 +60,6 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedExperience,
     withServiceTestTransaction
 } from './helpers';
@@ -68,8 +67,6 @@ import {
 // ---------------------------------------------------------------------------
 // DB availability guard — skips the whole suite when Docker is down.
 // ---------------------------------------------------------------------------
-
-const dbAvailable = isServiceTestDbAvailable();
 
 // ---------------------------------------------------------------------------
 // Actor factories
@@ -135,7 +132,6 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
     let seededAdminId: string;
 
     beforeAll(async () => {
-        if (!dbAvailable) return;
         const db = getServiceTestDb();
         const loggerConfig = { logger: createLoggerMock() };
         experienceService = new ExperienceService(loggerConfig);
@@ -163,7 +159,6 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         if (seededAdminId) {
             const db = getServiceTestDb();
             const { users, eq } = await import('@repo/db');
@@ -176,7 +171,7 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
     // T-1: Admin creates experience listing (born DRAFT)
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)('T-1: admin creates an experience listing (born DRAFT)', async () => {
+    it('T-1: admin creates an experience listing (born DRAFT)', async () => {
         await withServiceTestTransaction(async (tx) => {
             // Arrange: seed owner + destination
             const { ownerId, destinationId } = await seedExperience(tx);
@@ -230,73 +225,67 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
     //      server-managed field; admin ownership assignment uses the model).
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-3: admin assigns owner to existing experience listing via model',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { ownerId: originalOwnerId, experienceId } = await seedExperience(tx, {
-                    publicationStatus: PublicationStatusEnum.DRAFT
-                });
-
-                const { users, experienceModel } = await import('@repo/db');
-                const newOwnerId = crypto.randomUUID();
-                await tx.insert(users).values({
-                    id: newOwnerId,
-                    email: `new-exp-owner-${newOwnerId.slice(0, 8)}@example.com`,
-                    displayName: 'New Listing Owner',
-                    emailVerified: true,
-                    lifecycleState: 'ACTIVE'
-                } as typeof users.$inferInsert);
-
-                await experienceModel.update({ id: experienceId }, { ownerId: newOwnerId }, tx);
-
-                const ctx: ServiceContext = { tx };
-                const result = await experienceService.getById(adminActor, experienceId, ctx);
-
-                expect(result.error).toBeUndefined();
-                expect(result.data).toBeDefined();
-                if (!result.data) throw new Error('expected result.data');
-                expect(result.data.ownerId).toBe(newOwnerId);
-                expect(result.data.ownerId).not.toBe(originalOwnerId);
+    it('T-3: admin assigns owner to existing experience listing via model', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId: originalOwnerId, experienceId } = await seedExperience(tx, {
+                publicationStatus: PublicationStatusEnum.DRAFT
             });
-        }
-    );
+
+            const { users, experienceModel } = await import('@repo/db');
+            const newOwnerId = crypto.randomUUID();
+            await tx.insert(users).values({
+                id: newOwnerId,
+                email: `new-exp-owner-${newOwnerId.slice(0, 8)}@example.com`,
+                displayName: 'New Listing Owner',
+                emailVerified: true,
+                lifecycleState: 'ACTIVE'
+            } as typeof users.$inferInsert);
+
+            await experienceModel.update({ id: experienceId }, { ownerId: newOwnerId }, tx);
+
+            const ctx: ServiceContext = { tx };
+            const result = await experienceService.getById(adminActor, experienceId, ctx);
+
+            expect(result.error).toBeUndefined();
+            expect(result.data).toBeDefined();
+            if (!result.data) throw new Error('expected result.data');
+            expect(result.data.ownerId).toBe(newOwnerId);
+            expect(result.data.ownerId).not.toBe(originalOwnerId);
+        });
+    });
 
     // -----------------------------------------------------------------------
     // T-6: Owner operational update (durationMinutes / policies.cancellation) — accepted
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-6: owner can update operational fields (durationMinutes / policies.cancellation)',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { ownerId, experienceId } = await seedExperience(tx, {
-                    publicationStatus: PublicationStatusEnum.PUBLISHED
-                });
-                const ownerActor = createListingOwnerActor(ownerId);
-                const ctx: ServiceContext = { tx };
-
-                const result = await experienceService.updateOwn(
-                    experienceId,
-                    {
-                        durationMinutes: 90,
-                        policies: { cancellation: 'Free cancellation up to 24h before.' }
-                    },
-                    ownerActor,
-                    ctx
-                );
-
-                expect(result.error).toBeUndefined();
-                expect(result.data).toBeDefined();
-                if (!result.data) throw new Error('expected result.data');
-                expect(result.data.durationMinutes).toBe(90);
-                expect(result.data.policies).toMatchObject({
-                    cancellation: 'Free cancellation up to 24h before.'
-                });
-                expect(result.data.ownerId).toBe(ownerId);
+    it('T-6: owner can update operational fields (durationMinutes / policies.cancellation)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, experienceId } = await seedExperience(tx, {
+                publicationStatus: PublicationStatusEnum.PUBLISHED
             });
-        }
-    );
+            const ownerActor = createListingOwnerActor(ownerId);
+            const ctx: ServiceContext = { tx };
+
+            const result = await experienceService.updateOwn(
+                experienceId,
+                {
+                    durationMinutes: 90,
+                    policies: { cancellation: 'Free cancellation up to 24h before.' }
+                },
+                ownerActor,
+                ctx
+            );
+
+            expect(result.error).toBeUndefined();
+            expect(result.data).toBeDefined();
+            if (!result.data) throw new Error('expected result.data');
+            expect(result.data.durationMinutes).toBe(90);
+            expect(result.data.policies).toMatchObject({
+                cancellation: 'Free cancellation up to 24h before.'
+            });
+            expect(result.data.ownerId).toBe(ownerId);
+        });
+    });
 
     // -----------------------------------------------------------------------
     // T-7: Owner update schema only allows operational fields — identity
@@ -305,116 +294,105 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
     //      Zod parse boundary inside updateOwn().
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-7: owner update only touches operational fields; identity fields remain unchanged',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { ownerId, experienceId } = await seedExperience(tx, {
-                    publicationStatus: PublicationStatusEnum.PUBLISHED
-                });
-                const ownerActor = createListingOwnerActor(ownerId);
-                const ctx: ServiceContext = { tx };
-
-                const before = await experienceService.getById(adminActor, experienceId, ctx);
-                const originalName = before.data?.name;
-                const originalType = before.data?.type;
-                expect(originalName).toBeTruthy();
-
-                const result = await experienceService.updateOwn(
-                    experienceId,
-                    { durationMinutes: 45 },
-                    ownerActor,
-                    ctx
-                );
-
-                expect(result.error).toBeUndefined();
-                expect(result.data).toBeDefined();
-                if (!result.data) throw new Error('expected result.data');
-
-                expect(result.data.durationMinutes).toBe(45);
-
-                // Identity fields remain unchanged (ExperienceOwnerUpdateInputSchema
-                // intentionally excludes them — they are absent, not overwritten)
-                expect(result.data.name).toBe(originalName);
-                expect(result.data.type).toBe(originalType);
-                expect(result.data.ownerId).toBe(ownerId);
+    it('T-7: owner update only touches operational fields; identity fields remain unchanged', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, experienceId } = await seedExperience(tx, {
+                publicationStatus: PublicationStatusEnum.PUBLISHED
             });
-        }
-    );
+            const ownerActor = createListingOwnerActor(ownerId);
+            const ctx: ServiceContext = { tx };
+
+            const before = await experienceService.getById(adminActor, experienceId, ctx);
+            const originalName = before.data?.name;
+            const originalType = before.data?.type;
+            expect(originalName).toBeTruthy();
+
+            const result = await experienceService.updateOwn(
+                experienceId,
+                { durationMinutes: 45 },
+                ownerActor,
+                ctx
+            );
+
+            expect(result.error).toBeUndefined();
+            expect(result.data).toBeDefined();
+            if (!result.data) throw new Error('expected result.data');
+
+            expect(result.data.durationMinutes).toBe(45);
+
+            // Identity fields remain unchanged (ExperienceOwnerUpdateInputSchema
+            // intentionally excludes them — they are absent, not overwritten)
+            expect(result.data.name).toBe(originalName);
+            expect(result.data.type).toBe(originalType);
+            expect(result.data.ownerId).toBe(ownerId);
+        });
+    });
 
     // -----------------------------------------------------------------------
     // T-8: Review submit (PENDING) → admin moderate (APPROVED) → rating recompute
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-8: review lifecycle — PENDING → APPROVED → listing rating recomputed',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { experienceId } = await seedExperience(tx, {
-                    publicationStatus: PublicationStatusEnum.PUBLISHED
-                });
-                const touristUserId = await seedTouristUser(tx);
-                const touristActor = createTouristActor(touristUserId);
-                const ctx: ServiceContext = { tx };
-
-                // Act-1: tourist submits review. `rating` is supplied explicitly —
-                // see the module docblock for why a rating-less submission is out
-                // of scope here (experience_reviews.rating is still NOT NULL).
-                const createResult = await reviewService.create(
-                    touristActor,
-                    {
-                        experienceId,
-                        overallRating: 4.5,
-                        rating: { food: 5, service: 4, ambiance: 4, value: 4 },
-                        title: 'Excellent tour!',
-                        content: 'Great guide, well organized, would recommend.'
-                    },
-                    ctx
-                );
-
-                expect(createResult.error).toBeUndefined();
-                expect(createResult.data).toBeDefined();
-                if (!createResult.data) throw new Error('expected review data');
-                const reviewId = (createResult.data as Record<string, unknown>).id as string;
-                expect(reviewId).toBeTruthy();
-                const pendingState = (createResult.data as Record<string, unknown>).moderationState;
-                expect(pendingState).toBe(ModerationStatusEnum.PENDING);
-
-                // Act-2: admin moderates → APPROVED
-                const moderateResult = await reviewService.moderateReview(
-                    { id: reviewId, decision: ModerationStatusEnum.APPROVED },
-                    adminActor,
-                    ctx
-                );
-
-                expect(moderateResult.error).toBeUndefined();
-                expect(moderateResult.data).toBeDefined();
-                if (!moderateResult.data) throw new Error('expected moderated review data');
-                const approvedState = (moderateResult.data as Record<string, unknown>)
-                    .moderationState;
-                expect(approvedState).toBe(ModerationStatusEnum.APPROVED);
-
-                // Assert-3: listing rating recomputed (>0, reviewsCount=1)
-                const experienceAfter = await experienceService.getById(
-                    adminActor,
-                    experienceId,
-                    ctx
-                );
-                expect(experienceAfter.error).toBeUndefined();
-                expect(experienceAfter.data).toBeDefined();
-                if (!experienceAfter.data) throw new Error('expected experience data');
-
-                const rc = experienceAfter.data.reviewsCount;
-                const ar = experienceAfter.data.averageRating;
-
-                expect(rc, 'reviewsCount should be 1 after first approved review').toBe(1);
-                expect(
-                    Number(ar),
-                    'averageRating should be > 0 after first approved review'
-                ).toBeGreaterThan(0);
+    it('T-8: review lifecycle — PENDING → APPROVED → listing rating recomputed', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { experienceId } = await seedExperience(tx, {
+                publicationStatus: PublicationStatusEnum.PUBLISHED
             });
-        }
-    );
+            const touristUserId = await seedTouristUser(tx);
+            const touristActor = createTouristActor(touristUserId);
+            const ctx: ServiceContext = { tx };
+
+            // Act-1: tourist submits review. `rating` is supplied explicitly —
+            // see the module docblock for why a rating-less submission is out
+            // of scope here (experience_reviews.rating is still NOT NULL).
+            const createResult = await reviewService.create(
+                touristActor,
+                {
+                    experienceId,
+                    overallRating: 4.5,
+                    rating: { food: 5, service: 4, ambiance: 4, value: 4 },
+                    title: 'Excellent tour!',
+                    content: 'Great guide, well organized, would recommend.'
+                },
+                ctx
+            );
+
+            expect(createResult.error).toBeUndefined();
+            expect(createResult.data).toBeDefined();
+            if (!createResult.data) throw new Error('expected review data');
+            const reviewId = (createResult.data as Record<string, unknown>).id as string;
+            expect(reviewId).toBeTruthy();
+            const pendingState = (createResult.data as Record<string, unknown>).moderationState;
+            expect(pendingState).toBe(ModerationStatusEnum.PENDING);
+
+            // Act-2: admin moderates → APPROVED
+            const moderateResult = await reviewService.moderateReview(
+                { id: reviewId, decision: ModerationStatusEnum.APPROVED },
+                adminActor,
+                ctx
+            );
+
+            expect(moderateResult.error).toBeUndefined();
+            expect(moderateResult.data).toBeDefined();
+            if (!moderateResult.data) throw new Error('expected moderated review data');
+            const approvedState = (moderateResult.data as Record<string, unknown>).moderationState;
+            expect(approvedState).toBe(ModerationStatusEnum.APPROVED);
+
+            // Assert-3: listing rating recomputed (>0, reviewsCount=1)
+            const experienceAfter = await experienceService.getById(adminActor, experienceId, ctx);
+            expect(experienceAfter.error).toBeUndefined();
+            expect(experienceAfter.data).toBeDefined();
+            if (!experienceAfter.data) throw new Error('expected experience data');
+
+            const rc = experienceAfter.data.reviewsCount;
+            const ar = experienceAfter.data.averageRating;
+
+            expect(rc, 'reviewsCount should be 1 after first approved review').toBe(1);
+            expect(
+                Number(ar),
+                'averageRating should be > 0 after first approved review'
+            ).toBeGreaterThan(0);
+        });
+    });
 
     // -----------------------------------------------------------------------
     // T-8c: getPendingCount + listByExperience — the experience vertical's
@@ -426,72 +404,65 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
     // that does not exist here.
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-8c: getPendingCount / listByExperience reflect moderation state and enforce permission',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { experienceId } = await seedExperience(tx, {
-                    publicationStatus: PublicationStatusEnum.PUBLISHED
-                });
-                const touristUserId = await seedTouristUser(tx);
-                const touristActor = createTouristActor(touristUserId);
-                const ctx: ServiceContext = { tx };
-
-                const createResult = await reviewService.create(
-                    touristActor,
-                    {
-                        experienceId,
-                        overallRating: 5,
-                        rating: { food: 5, service: 5, ambiance: 5, value: 5 },
-                        title: 'Great'
-                    },
-                    ctx
-                );
-                expect(createResult.error).toBeUndefined();
-                const reviewId = (createResult.data as Record<string, unknown>).id as string;
-
-                // Act/Assert: PENDING review counted by the moderator, not yet
-                // visible on the public per-listing read.
-                const pendingCount = await reviewService.getPendingCount(adminActor, ctx);
-                expect(pendingCount.error).toBeUndefined();
-                expect(pendingCount.data?.count).toBeGreaterThanOrEqual(1);
-
-                const beforeApproval = await reviewService.listByExperience(
-                    experienceId,
-                    touristActor,
-                    ctx
-                );
-                expect(beforeApproval.error).toBeUndefined();
-                expect(
-                    (beforeApproval.data?.reviews ?? []).map(
-                        (r) => (r as Record<string, unknown>).id
-                    )
-                ).not.toContain(reviewId);
-
-                // Act: approve, then confirm the public per-listing read includes it.
-                const moderateResult = await reviewService.moderateReview(
-                    { id: reviewId, decision: ModerationStatusEnum.APPROVED },
-                    adminActor,
-                    ctx
-                );
-                expect(moderateResult.error).toBeUndefined();
-
-                const afterApproval = await reviewService.listByExperience(
-                    experienceId,
-                    touristActor,
-                    ctx
-                );
-                expect(afterApproval.error).toBeUndefined();
-                expect(
-                    (afterApproval.data?.reviews ?? []).map(
-                        (r) => (r as Record<string, unknown>).id
-                    )
-                ).toContain(reviewId);
-
-                // Act/Assert: a non-moderator actor is forbidden from the pending count.
-                const forbidden = await reviewService.getPendingCount(touristActor, ctx);
-                expect(forbidden.error?.code).toBe('FORBIDDEN');
+    it('T-8c: getPendingCount / listByExperience reflect moderation state and enforce permission', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { experienceId } = await seedExperience(tx, {
+                publicationStatus: PublicationStatusEnum.PUBLISHED
             });
-        }
-    );
+            const touristUserId = await seedTouristUser(tx);
+            const touristActor = createTouristActor(touristUserId);
+            const ctx: ServiceContext = { tx };
+
+            const createResult = await reviewService.create(
+                touristActor,
+                {
+                    experienceId,
+                    overallRating: 5,
+                    rating: { food: 5, service: 5, ambiance: 5, value: 5 },
+                    title: 'Great'
+                },
+                ctx
+            );
+            expect(createResult.error).toBeUndefined();
+            const reviewId = (createResult.data as Record<string, unknown>).id as string;
+
+            // Act/Assert: PENDING review counted by the moderator, not yet
+            // visible on the public per-listing read.
+            const pendingCount = await reviewService.getPendingCount(adminActor, ctx);
+            expect(pendingCount.error).toBeUndefined();
+            expect(pendingCount.data?.count).toBeGreaterThanOrEqual(1);
+
+            const beforeApproval = await reviewService.listByExperience(
+                experienceId,
+                touristActor,
+                ctx
+            );
+            expect(beforeApproval.error).toBeUndefined();
+            expect(
+                (beforeApproval.data?.reviews ?? []).map((r) => (r as Record<string, unknown>).id)
+            ).not.toContain(reviewId);
+
+            // Act: approve, then confirm the public per-listing read includes it.
+            const moderateResult = await reviewService.moderateReview(
+                { id: reviewId, decision: ModerationStatusEnum.APPROVED },
+                adminActor,
+                ctx
+            );
+            expect(moderateResult.error).toBeUndefined();
+
+            const afterApproval = await reviewService.listByExperience(
+                experienceId,
+                touristActor,
+                ctx
+            );
+            expect(afterApproval.error).toBeUndefined();
+            expect(
+                (afterApproval.data?.reviews ?? []).map((r) => (r as Record<string, unknown>).id)
+            ).toContain(reviewId);
+
+            // Act/Assert: a non-moderator actor is forbidden from the pending count.
+            const forbidden = await reviewService.getPendingCount(touristActor, ctx);
+            expect(forbidden.error?.code).toBe('FORBIDDEN');
+        });
+    });
 });
