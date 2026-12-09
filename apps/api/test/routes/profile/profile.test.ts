@@ -9,6 +9,15 @@
 
 import { ServiceErrorCode } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
+
+const canChooseProfileNewsletter = vi.hoisted(() => vi.fn().mockResolvedValue(true));
+vi.mock('@repo/db', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    NewsletterSubscriberModel: class {
+        readonly canChooseProfileNewsletter = canChooseProfileNewsletter;
+    }
+}));
+
 import {
     type CompleteProfileBody,
     type CompleteProfileDeps,
@@ -25,6 +34,9 @@ import {
     type SkipSetPasswordUserService,
     skipSetPasswordHandler
 } from '../../../src/routes/profile/protected/skip-set-password';
+import * as apiEnv from '../../../src/utils/env';
+import { getRateLimitConfig } from '../../../src/utils/env';
+import { apiLogger } from '../../../src/utils/logger';
 
 // ---------------------------------------------------------------------------
 // Shared test infrastructure
@@ -41,10 +53,13 @@ const buildActor = (email = 'user@example.com') => ({
 });
 
 /** Build a minimal Hono context stub. */
-const buildCtx = (opts: { headers?: Record<string, string>; email?: string } = {}) => {
+const buildCtx = (
+    opts: { headers?: Record<string, string>; email?: string; peer?: string } = {}
+) => {
     const actor = buildActor(opts.email);
     const headers = opts.headers ?? {};
     return {
+        env: { incoming: { socket: { remoteAddress: opts.peer } } },
         get: (key: string) => (key === 'actor' ? actor : undefined),
         req: {
             header: (name: string) => headers[name.toLowerCase()],
@@ -78,6 +93,29 @@ describe('completeProfileHandler', () => {
         acceptedTerms: true
     };
 
+    it.each([
+        true,
+        false
+    ])('ignores a stale newsletter choice (%s) when consent is already recorded', async (newsletterOptIn) => {
+        canChooseProfileNewsletter.mockResolvedValueOnce(false);
+        const userService = makeUserSvc();
+        const newsletterService = { recordRefusal: vi.fn(), subscribeOnProfileCompletion: vi.fn() };
+
+        await completeProfileHandler(
+            buildCtx(),
+            { ...body, newsletterOptIn },
+            { userService, newsletterService }
+        );
+
+        expect(canChooseProfileNewsletter).toHaveBeenCalledWith({ userId: ACTOR_ID });
+        expect(userService.completeProfile).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ newsletterOptIn: undefined })
+        );
+        expect(newsletterService.recordRefusal).not.toHaveBeenCalled();
+        expect(newsletterService.subscribeOnProfileCompletion).not.toHaveBeenCalled();
+    });
+
     it('returns profileCompleted = true and requiresSetPassword = false for credential user', async () => {
         const deps: CompleteProfileDeps = { userService: makeUserSvc() };
         const ctx = buildCtx();
@@ -95,41 +133,152 @@ describe('completeProfileHandler', () => {
         expect(result.requiresSetPassword).toBe(true);
     });
 
-    it('calls newsletter subscribe when newsletterOptIn = true and email is present', async () => {
+    it.each([
+        'signup refusal',
+        'one-click unsubscribe'
+    ])('preserves %s during profile completion', async (history) => {
+        let status = 'unsubscribed';
         const newsletterSvc = {
-            subscribe: vi
+            subscribe: vi.fn(async () => {
+                status = 'active';
+                return { data: { status }, error: null };
+            }),
+            subscribeOnProfileCompletion: vi
                 .fn()
-                .mockResolvedValue({ data: { status: 'pending_verification' }, error: null })
+                .mockResolvedValue({ data: { status: 'skipped_existing' } }),
+            recordRefusal: vi.fn()
         };
         const deps: CompleteProfileDeps = {
             userService: makeUserSvc(),
-            newsletterService: newsletterSvc as unknown as CompleteProfileDeps['newsletterService']
+            newsletterService: newsletterSvc
         };
         const ctx = buildCtx({ email: 'me@example.com' });
         await completeProfileHandler(ctx, { ...body, newsletterOptIn: true }, deps);
-        expect(newsletterSvc.subscribe).toHaveBeenCalledOnce();
-        expect(newsletterSvc.subscribe).toHaveBeenCalledWith(
+        expect(status, history).toBe('unsubscribed');
+        expect(newsletterSvc.subscribe).not.toHaveBeenCalled();
+        expect(newsletterSvc.subscribeOnProfileCompletion).toHaveBeenCalledExactlyOnceWith(
             expect.objectContaining({ id: ACTOR_ID }),
             expect.objectContaining({ userId: ACTOR_ID, email: 'me@example.com' })
         );
     });
 
-    it('does NOT call newsletter subscribe when newsletterOptIn is absent', async () => {
-        const newsletterSvc = { subscribe: vi.fn() };
+    it('records an explicit refusal without subscribing', async () => {
+        const newsletterSvc = {
+            subscribe: vi.fn(),
+            recordRefusal: vi.fn(),
+            subscribeOnProfileCompletion: vi.fn()
+        };
+        const ctx = buildCtx({ email: 'me@example.com' });
+
+        await completeProfileHandler(
+            ctx,
+            { ...body, newsletterOptIn: false, locale: 'pt' },
+            {
+                userService: makeUserSvc(),
+                newsletterService: newsletterSvc
+            }
+        );
+
+        expect(newsletterSvc.recordRefusal).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: ACTOR_ID,
+                email: 'me@example.com',
+                locale: 'pt',
+                source: 'account_preferences',
+                consent: expect.objectContaining({ version: 'spec-113-v1' })
+            })
+        );
+        expect(newsletterSvc.subscribe).not.toHaveBeenCalled();
+        expect(newsletterSvc.subscribeOnProfileCompletion).not.toHaveBeenCalled();
+    });
+
+    it('keeps the saved profile refusal authoritative and logs a failed subscriber write safely', async () => {
+        const userService = makeUserSvc();
+        const recordRefusal = vi.fn().mockResolvedValue({
+            data: null,
+            error: { code: ServiceErrorCode.INTERNAL_ERROR, message: 'private@example.test' }
+        });
+        const warn = vi.spyOn(apiLogger, 'warn').mockImplementation(() => {});
+        try {
+            await expect(
+                completeProfileHandler(
+                    buildCtx(),
+                    { ...body, newsletterOptIn: false },
+                    {
+                        userService,
+                        newsletterService: { recordRefusal, subscribeOnProfileCompletion: vi.fn() }
+                    }
+                )
+            ).resolves.toMatchObject({ profileCompleted: true });
+            expect(userService.completeProfile).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({ newsletterOptIn: false })
+            );
+            expect(userService.completeProfile).toHaveBeenCalledBefore(recordRefusal);
+            expect(warn).toHaveBeenCalledWith(
+                { userId: ACTOR_ID, code: ServiceErrorCode.INTERNAL_ERROR },
+                'Could not persist profile newsletter consent'
+            );
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
+    it.each([
+        ['10.0.0.5', '203.0.113.5'],
+        ['192.0.2.5', undefined],
+        [undefined, undefined]
+    ] as const)('captures consent IP only behind a trusted proxy (%s)', async (peer, ip) => {
+        const config = vi.spyOn(apiEnv, 'getRateLimitConfig');
+        config.mockReturnValue({ ...getRateLimitConfig(), trustProxy: true });
+        const recordRefusal = vi.fn().mockResolvedValue({ data: { status: 'created' } });
+        try {
+            await completeProfileHandler(
+                buildCtx({
+                    peer,
+                    headers: { 'cf-connecting-ip': '203.0.113.5', 'user-agent': 'test-agent' }
+                }),
+                { ...body, newsletterOptIn: false },
+                {
+                    userService: makeUserSvc(),
+                    newsletterService: { recordRefusal, subscribeOnProfileCompletion: vi.fn() }
+                }
+            );
+            expect(recordRefusal).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    consent: expect.objectContaining({ ip, ua: 'test-agent' })
+                })
+            );
+        } finally {
+            config.mockRestore();
+        }
+    });
+
+    it('does not write newsletter state when newsletterOptIn is absent', async () => {
+        const newsletterSvc = {
+            subscribe: vi.fn(),
+            recordRefusal: vi.fn(),
+            subscribeOnProfileCompletion: vi.fn()
+        };
         const deps: CompleteProfileDeps = {
             userService: makeUserSvc(),
-            newsletterService: newsletterSvc as unknown as CompleteProfileDeps['newsletterService']
+            newsletterService: newsletterSvc
         };
         const ctx = buildCtx({ email: 'me@example.com' });
         await completeProfileHandler(ctx, body, deps);
         expect(newsletterSvc.subscribe).not.toHaveBeenCalled();
+        expect(newsletterSvc.subscribeOnProfileCompletion).not.toHaveBeenCalled();
+        expect(newsletterSvc.recordRefusal).not.toHaveBeenCalled();
     });
 
     it('does NOT fail when newsletter throws (newsletter failure is non-blocking)', async () => {
-        const newsletterSvc = { subscribe: vi.fn().mockRejectedValue(new Error('SMTP down')) };
+        const newsletterSvc = {
+            recordRefusal: vi.fn(),
+            subscribeOnProfileCompletion: vi.fn().mockRejectedValue(new Error('DB down'))
+        };
         const deps: CompleteProfileDeps = {
             userService: makeUserSvc(),
-            newsletterService: newsletterSvc as unknown as CompleteProfileDeps['newsletterService']
+            newsletterService: newsletterSvc
         };
         const ctx = buildCtx({ email: 'me@example.com' });
         // Should resolve without throwing even if newsletter fails

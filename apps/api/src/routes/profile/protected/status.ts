@@ -13,50 +13,31 @@
  */
 
 import { accounts, eq, getDb, users as usersTable } from '@repo/db';
-import { ServiceErrorCode } from '@repo/schemas';
+import { ProfileStatusResponseSchema, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
-import { z } from '../../../utils/zod';
-
-/** Response schema for the profile status endpoint. */
-const ProfileStatusResponseSchema = z.object({
-    /** Whether the user has submitted the profile completion form. */
-    profileCompleted: z.boolean(),
-    /**
-     * Whether the user has already been prompted to set a password
-     * (either submitted or skipped the set-password screen).
-     */
-    setPasswordPrompted: z.boolean(),
-    /** True when the user has at least one OAuth account (google / facebook). */
-    hasOAuthAccount: z.boolean(),
-    /** True when the user has a credential (email/password) account row. */
-    hasCredentialAccount: z.boolean()
-});
-
-/** TypeScript type for the profile status response. */
-export type ProfileStatusResponse = z.infer<typeof ProfileStatusResponseSchema>;
+import { canChooseProfileNewsletter } from './newsletter-choice';
 
 /**
  * GET /api/v1/protected/profile/status
  *
  * Returns profile completion flags and account-type info for the authenticated
- * user.  Runs two DB queries in parallel for efficiency.
+ * user, with initial newsletter eligibility.
  */
 export const profileStatusRoute = createProtectedRoute({
     method: 'get',
     path: '/status',
     summary: 'Get profile completion status for the authenticated user',
     description:
-        'Returns profileCompleted, setPasswordPrompted, hasOAuthAccount, and hasCredentialAccount flags. Used by the web middleware to decide whether to redirect to the completion or set-password screens.',
+        'Returns profile completion and account-type flags, including whether onboarding should offer a newsletter choice.',
     tags: ['Profile'],
     responseSchema: ProfileStatusResponseSchema,
     handler: async (ctx) => {
         const actor = getActorFromContext(ctx);
         const db = getDb();
 
-        // Run user-row lookup and accounts lookup in parallel.
-        const [userRows, userAccounts] = await Promise.all([
+        const [userRows, userAccounts, canChooseNewsletter] = await Promise.all([
             db
                 .select({
                     profileCompleted: usersTable.profileCompleted,
@@ -68,7 +49,8 @@ export const profileStatusRoute = createProtectedRoute({
             db
                 .select({ providerId: accounts.providerId })
                 .from(accounts)
-                .where(eq(accounts.userId, actor.id))
+                .where(eq(accounts.userId, actor.id)),
+            canChooseProfileNewsletter({ userId: actor.id })
         ]);
 
         const userRow = userRows[0];
@@ -85,7 +67,8 @@ export const profileStatusRoute = createProtectedRoute({
             profileCompleted: userRow.profileCompleted ?? false,
             setPasswordPrompted: userRow.setPasswordPrompted ?? false,
             hasOAuthAccount,
-            hasCredentialAccount
+            hasCredentialAccount,
+            canChooseNewsletter
         };
     }
 });

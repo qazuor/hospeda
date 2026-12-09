@@ -3,6 +3,7 @@
  * Uses Redis when available for multi-instance support, falls back to in-memory Map.
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import type { Context, Next } from 'hono';
 import { env, getRateLimitConfig as getBaseRateLimitConfig } from '../utils/env';
@@ -447,32 +448,41 @@ const readHeaderIp = (c: Context): string | undefined => {
  * @param params - Object containing the Hono context.
  * @returns The rate-limit identifier string.
  */
-export const getClientIp = ({ c }: { c: Context }): string => {
+export const getClientIp = ({ c }: { c: Context }): string => resolveClientIp({ c }).key;
+
+/** Resolve the rate-limit key and separately expose only vetted client addresses for auditing. */
+export function resolveClientIp({ c }: { readonly c: Context }): {
+    readonly key: string;
+    readonly trustedIp?: string;
+} {
     const baseRateLimitConfig = getBaseRateLimitConfig();
     const trustProxy = baseRateLimitConfig.trustProxy;
     const trustedProxies: readonly string[] = baseRateLimitConfig.trustedProxies ?? [];
     const socketIp = getSocketIp(c);
 
     if (!trustProxy) {
-        return socketIp ?? readHeaderIp(c) ?? 'unknown';
+        return {
+            key: socketIp ?? readHeaderIp(c) ?? 'unknown',
+            trustedIp: socketIp && isIP(socketIp) ? socketIp : undefined
+        };
     }
 
     if (!socketIp) {
-        return readHeaderIp(c) ?? 'unknown';
+        return { key: readHeaderIp(c) ?? 'unknown' };
     }
 
     if (isLoopbackIp(socketIp)) {
-        return `internal:${socketIp}`;
+        return { key: `internal:${socketIp}` };
     }
 
     if (isTrustedSource(socketIp, trustedProxies)) {
         const headerIp = readHeaderIp(c);
-        if (headerIp) return headerIp;
-        return `proxy:${socketIp}`;
+        if (headerIp) return { key: headerIp, trustedIp: isIP(headerIp) ? headerIp : undefined };
+        return { key: `proxy:${socketIp}` };
     }
 
-    return `untrusted:${socketIp}`;
-};
+    return { key: `untrusted:${socketIp}` };
+}
 
 // ─── Per-Route Rate Limit Middleware ──────────────────────────────────────────
 

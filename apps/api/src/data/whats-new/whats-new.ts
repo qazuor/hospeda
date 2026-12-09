@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4975
+    {
+        id: '2026-12-07-whatsapp-for-every-signed-in-traveller',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['USER'],
+        title: {
+            es: 'WhatsApp del anfitrión para cualquier cuenta',
+            en: "The host's WhatsApp for every account",
+            pt: 'WhatsApp do anfitrião para qualquer conta'
+        },
+        body: {
+            es: 'Con la sesión iniciada ya podés escribirle por WhatsApp al dueño de alojamientos, locales de comer y salir y experiencias. No hace falta el plan VIP.',
+            en: 'When you are signed in you can now message the owner of accommodations, places to eat and go out, and experiences on WhatsApp. No VIP plan needed.',
+            pt: 'Com a sessão iniciada, agora você pode mandar mensagem pelo WhatsApp ao dono de hospedagens, lugares para comer e sair e experiências. Não precisa do plano VIP.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5001
     {
         id: '2026-12-07-admin-subscription-refunds-screen',

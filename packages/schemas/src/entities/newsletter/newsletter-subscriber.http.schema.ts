@@ -103,6 +103,22 @@ export const NewsletterGuestSubscribeRequestSchema = z.object({
 /** TypeScript type inferred from {@link NewsletterGuestSubscribeRequestSchema}. */
 export type NewsletterGuestSubscribeRequest = z.infer<typeof NewsletterGuestSubscribeRequestSchema>;
 
+/** Neutral acknowledgement for the public footer, independent of subscription state. */
+export const NewsletterGuestSubscribeResponseSchema = z.object({
+    status: z.literal('pending_verification')
+});
+
+/** Payload of a successful public guest subscription request. */
+export type NewsletterGuestSubscribeResponse = z.infer<
+    typeof NewsletterGuestSubscribeResponseSchema
+>;
+
+/** Client-only decoder for mixed API deployments; all known successes are equivalent. */
+export const NewsletterGuestSubscribeClientResponseSchema =
+    NewsletterGuestSubscribeResponseSchema.extend({
+        status: z.enum(['pending_verification', 'already_pending', 'active'])
+    });
+
 // ============================================================================
 // NewsletterSubscriberStatsResponseSchema
 // ============================================================================

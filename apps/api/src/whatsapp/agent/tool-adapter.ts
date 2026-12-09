@@ -80,6 +80,12 @@ export interface AgentToolError {
     readonly code: string;
     /** Spanish, user-facing message. */
     readonly message: string;
+    /** Absolute portal URL where the user can resolve the refusal (HOS-2922 §6.4). */
+    readonly actionUrl?: string;
+    /** Spanish label of {@link AgentToolError.actionUrl}. */
+    readonly actionLabel?: string;
+    /** Id of the help topic that explains the refusal (fetch it with `get_help`). */
+    readonly helpTopicId?: string;
 }
 
 /** What a write tool answers the model with: nothing ran yet. */
@@ -97,8 +103,21 @@ export interface AwaitingConfirmation {
 const AWAITING_INSTRUCTIONS =
     'Todavía NO se hizo nada. Se le pidió al usuario que confirme con los botones. No llames a la herramienta de nuevo ni afirmes que ya se hizo; avisale que está esperando su confirmación.';
 
+/**
+ * A tool failure as data for the model. The portal link and help topic a
+ * refusal carries (HOS-2326) are passed along, never dropped: the model has no
+ * other way to give the owner a link (HOS-2922 §6.4).
+ */
 function toErrorData(failure: ToolFailure): AgentToolError {
-    return { status: 'error', code: failure.code, message: failure.message };
+    return {
+        status: 'error',
+        code: failure.code,
+        message: failure.message,
+        ...(failure.action === undefined
+            ? {}
+            : { actionUrl: failure.action.url, actionLabel: failure.action.label }),
+        ...(failure.helpTopicId === undefined ? {} : { helpTopicId: failure.helpTopicId })
+    };
 }
 
 /** Never put the model-supplied token into a stored action. */

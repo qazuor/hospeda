@@ -43,6 +43,7 @@ import {
     mediaOrphanCleanupJob,
     newsletterCloseCampaignsJob,
     newsletterScheduleTickJob,
+    newsletterSignupReconciliationJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
     pageRevalidationJob,
@@ -106,6 +107,7 @@ export const cronJobs: CronJobDefinition[] = [
     unverifiedInquiryCleanupJob,
     newsletterCloseCampaignsJob,
     newsletterScheduleTickJob,
+    newsletterSignupReconciliationJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
     // HOS-1423: the email outbox sender (unit U2).

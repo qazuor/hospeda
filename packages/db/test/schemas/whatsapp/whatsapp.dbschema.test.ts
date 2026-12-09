@@ -165,6 +165,7 @@ describe('whatsapp_outbound_message schema', () => {
             'not_in_plan',
             'quota_warning_80',
             'quota_cut_off',
+            'quota_limit_reply',
             'expired_action',
             'non_text',
             'apology'

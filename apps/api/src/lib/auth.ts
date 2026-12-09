@@ -55,6 +55,7 @@ import { resolveCookieDomain } from './auth-cookie-domain';
 import { isUserSoftDeleted } from './auth-deleted-user-guard';
 import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
+import { isPartnerSignup, readSignupNewsletter, syncSignupNewsletter } from './auth-newsletter';
 import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-review';
 import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
 import { captureSignupCompleted, resolveSignInVisitor } from './auth-signup-analytics';
@@ -247,6 +248,12 @@ function buildAuth() {
              * below, which would serve stale roles after a grant).
              */
             additionalFields: {
+                newsletterSignupConsent: {
+                    type: 'json',
+                    required: false,
+                    input: false,
+                    returned: false
+                },
                 slug: {
                     type: 'string',
                     required: false
@@ -374,6 +381,9 @@ function buildAuth() {
         },
 
         emailVerification: {
+            afterEmailVerification: async (user) => {
+                await syncSignupNewsletter({ user });
+            },
             sendVerificationEmail: async ({ user, url }) => {
                 // Fire-and-forget to prevent timing attacks (BA recommendation)
                 void (async () => {
@@ -798,7 +808,7 @@ function buildAuth() {
             },
             user: {
                 create: {
-                    before: async (user) => {
+                    before: async (user, context) => {
                         // Generate a unique slug from the user's display name or email
                         const baseName = (user.name || user.email?.split('@')[0] || 'user')
                             .toLowerCase()
@@ -827,6 +837,10 @@ function buildAuth() {
                             data: {
                                 ...user,
                                 role: undefined,
+                                newsletterSignupConsent: await readSignupNewsletter({
+                                    context,
+                                    email: user.email
+                                }),
                                 slug,
                                 settings: DEFAULT_USER_SETTINGS,
                                 visibility: 'PUBLIC',
@@ -924,63 +938,8 @@ function buildAuth() {
                             );
                         }
 
-                        // Anonymous newsletter linking (non-blocking).
-                        // Attaches every anonymous `newsletter_subscribers` row whose
-                        // `email` matches the new user's email — and, when the
-                        // account email is verified at signup time (typical for
-                        // OAuth providers), promotes any pending row to active
-                        // with a transactional welcome email. Mirrors the
-                        // anonymous-conversations link above; same constraint
-                        // applies: registration MUST NOT fail because of this.
-                        //
-                        // The newsletter service singleton may throw on access
-                        // when HOSPEDA_NEWSLETTER_HMAC_SECRET is unset (e.g. local
-                        // dev without a mailer config). We swallow that path so
-                        // the registration finishes cleanly — the eventually-set
-                        // secret will let the user trigger the link via a
-                        // subsequent subscribe / resend.
-                        try {
-                            const { getDefaultNewsletterService } = await import(
-                                '../routes/newsletter/protected/_singletons'
-                            );
-                            const newsletterSvc = getDefaultNewsletterService();
-                            const result = await newsletterSvc.linkAnonymousSubscribersToUser({
-                                userId: user.id,
-                                email: user.email,
-                                accountEmailVerified: user.emailVerified === true
-                            });
-                            if (result.error) {
-                                logger.warn(
-                                    {
-                                        userId: user.id,
-                                        code: result.error.code,
-                                        reason: (result.error as { reason?: string }).reason
-                                    },
-                                    'linkAnonymousSubscribersToUser returned an error result'
-                                );
-                            } else if (
-                                result.data &&
-                                (result.data.linkedCount > 0 ||
-                                    result.data.promotedToActiveCount > 0)
-                            ) {
-                                logger.info(
-                                    {
-                                        userId: user.id,
-                                        linkedCount: result.data.linkedCount,
-                                        promotedToActiveCount: result.data.promotedToActiveCount
-                                    },
-                                    'Linked anonymous newsletter subscribers to new user'
-                                );
-                            }
-                        } catch (err) {
-                            logger.error(
-                                {
-                                    err,
-                                    userId: user.id
-                                },
-                                'Failed to link anonymous newsletter subscribers on user registration'
-                            );
-                        }
+                        if (!isPartnerSignup())
+                            await syncSignupNewsletter({ user, linkGuest: true });
                     }
                 }
             }

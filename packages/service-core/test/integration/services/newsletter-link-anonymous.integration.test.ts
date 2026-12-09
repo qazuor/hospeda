@@ -45,6 +45,7 @@
 import { randomUUID } from 'node:crypto';
 import { eq, sql, users } from '@repo/db';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { retrySignupNewsletter } from '../../../src/services/newsletter/newsletter-signup-reconciliation';
 import { NewsletterSubscriberService } from '../../../src/services/newsletter/newsletter-subscriber.service';
 import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
 
@@ -275,6 +276,60 @@ describe.skipIf(!dbAvailable)(
                 expect(otherRows[0]?.user_id).toBeNull();
             } finally {
                 await cleanup([email, otherEmail], [userId]);
+            }
+        });
+
+        it.each([
+            { conflict: 'duplicate guests', newsletterOptIn: true },
+            { conflict: 'duplicate guests', newsletterOptIn: false },
+            { conflict: 'occupied slot', newsletterOptIn: true },
+            { conflict: 'occupied slot', newsletterOptIn: false }
+        ])('settles signup retry with $conflict (checked: $newsletterOptIn)', async ({
+            conflict,
+            newsletterOptIn
+        }) => {
+            const email = uniqueEmail('retry');
+            const userId = await seedUser(email);
+            const { svc, dispatcher } = makeService();
+            const db = getServiceTestDb();
+            const snapshot = {
+                email,
+                newsletterOptIn,
+                locale: 'en',
+                consent: { version: 'hos-2940-signup-v1' }
+            } as const;
+            try {
+                await db
+                    .update(users)
+                    .set({ newsletterSignupConsent: snapshot })
+                    .where(eq(users.id, userId));
+                await seedAnonymousSubscriber(email, 'pending_verification');
+                const secondId = await seedAnonymousSubscriber(email, 'active');
+                if (conflict === 'occupied slot') {
+                    await db.execute(
+                        sql`UPDATE newsletter_subscribers SET user_id = ${userId} WHERE id = ${secondId}`
+                    );
+                }
+                const before = await readSubscribers(email);
+
+                const list = async () => [
+                    { id: userId, email, emailVerified: true, newsletterSignupConsent: snapshot }
+                ];
+                await expect(retrySignupNewsletter({ service: svc, list })).resolves.toEqual({
+                    processed: 1,
+                    errors: 0
+                });
+
+                const [saved] = await db
+                    .select({ snapshot: users.newsletterSignupConsent })
+                    .from(users)
+                    .where(eq(users.id, userId));
+                expect(saved?.snapshot).toMatchObject({ newsletterOptIn, reconciled: true });
+                expect(await readSubscribers(email)).toEqual(expect.arrayContaining(before));
+                expect(await readSubscribers(email)).toHaveLength(before.length);
+                expect(dispatcher.sendWelcome).not.toHaveBeenCalled();
+            } finally {
+                await cleanup([email], [userId]);
             }
         });
     }

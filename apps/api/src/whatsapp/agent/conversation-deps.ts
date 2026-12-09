@@ -53,7 +53,8 @@ const ANSWER_KINDS: ReadonlySet<OutboundKind> = new Set([
     'confirmation',
     'expired_action',
     'not_in_plan',
-    'quota_cut_off'
+    'quota_cut_off',
+    'quota_limit_reply'
 ]);
 
 /** Delivery states in which an answer certainly left. */
@@ -77,7 +78,7 @@ export function createDefaultConversationDeps(input: {
             const user = await findActiveUserForActor({ userId });
             return user ? buildActorForUser({ user }) : null;
         },
-        evaluateGate: ({ userId, now }) => evaluateWhatsAppGate({ userId, now }),
+        evaluateGate: ({ userId, phone, now }) => evaluateWhatsAppGate({ userId, phone, now }),
         resolveButton: ({ actor, buttonId, now }) => resolveButtonReply({ actor, buttonId, now }),
         wasAnswered: async ({ inboundId }) => {
             const { items } = await whatsappOutboundMessageModel.findAll({ inboundId });

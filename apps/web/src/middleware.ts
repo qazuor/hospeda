@@ -498,10 +498,10 @@ async function runMiddlewarePipeline(
                 isProfileCompletionRequiredSessionOptionalRoute({ path }));
 
         if (guardApplies) {
-            // Fetch the completion flags in parallel with session (already done)
-            // — the status call is fast (two indexed DB lookups on the API side).
+            // Reuse the status response for both redirects and initial form data.
             const cookieHeader = context.request.headers.get('cookie');
             const profileStatus = await parseProfileStatus({ cookieHeader });
+            context.locals.canChooseProfileNewsletter = profileStatus?.canChooseNewsletter === true;
 
             // profileStatus may be null on API errors — fail-open (allow through).
             if (profileStatus) {

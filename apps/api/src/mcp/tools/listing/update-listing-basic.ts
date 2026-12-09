@@ -14,7 +14,8 @@
  *      Accommodations have no opening hours.
  *    - venue / experience: `VenueOwnerUpdateInputSchema` /
  *      `ExperienceOwnerUpdateInputSchema` → `description`, `openingHours`,
- *      `contactInfo`, `amenityIds`, `featureIds`.
+ *      `contactInfo`, `amenityIds`, `featureIds`; venues also `priceRange`
+ *      (HOS-2910).
  * 2. **Listing access.** `decideListingAccess` with the route's declaration
  *    (operation `EDIT`; venue/experience also the sections the patch writes,
  *    shared through `utils/listing-access/owner-edit-listing-access.ts`),
@@ -84,9 +85,16 @@ const SCHEDULED_BASIC_FIELDS = {
     featureIds: true
 } as const;
 
-/** Venue allowlist: a `.pick()` of the venue owner PATCH body, strict. */
-export const VenueBasicPatchSchema =
-    VenueOwnerUpdateInputSchema.pick(SCHEDULED_BASIC_FIELDS).strict();
+/**
+ * Venue allowlist: a `.pick()` of the venue owner PATCH body, strict. It also
+ * accepts `priceRange` (HOS-2910): the venue's price tier, which experiences
+ * and accommodations do not have (they price through a section the owner fills
+ * in the panel, see `explain_restriction`).
+ */
+export const VenueBasicPatchSchema = VenueOwnerUpdateInputSchema.pick({
+    ...SCHEDULED_BASIC_FIELDS,
+    priceRange: true
+}).strict();
 
 /** Experience allowlist: a `.pick()` of the experience owner PATCH body, strict. */
 export const ExperienceBasicPatchSchema =
@@ -142,6 +150,9 @@ const EDITABLE_FIELDS_SHAPE = {
     contactInfo: VenueBasicPatchSchema.shape.contactInfo.describe(
         'Venues and experiences only. Contact details (phones, email, website).'
     ),
+    priceRange: VenueBasicPatchSchema.shape.priceRange.describe(
+        'Venues only. Price tier shown on the listing: BUDGET (Económico), MID (Moderado), HIGH (Elevado) or PREMIUM (Premium).'
+    ),
     phone: AccommodationBasicPatchSchema.shape.phone.describe(
         'Accommodations only. Mobile phone shown on the listing (Argentine number); "" clears it.'
     ),
@@ -165,6 +176,7 @@ const EDITABLE_FIELDS: readonly EditableField[] = [
     'description',
     'openingHours',
     'contactInfo',
+    'priceRange',
     'phone',
     'website',
     'amenityIds',
@@ -328,7 +340,7 @@ export const updateListingBasicTool = defineTool({
     name: 'update_listing_basic',
     title: 'Editar datos básicos de una publicación',
     description:
-        'Changes the basic data of one listing the connected Hospeda user owns. Accommodations accept summary, description, phone, website, amenityIds and featureIds (they have no opening hours). Venues and experiences accept description, openingHours, contactInfo, amenityIds and featureIds. Send only the fields to change, with at least one; any other field is rejected. amenityIds and featureIds REPLACE the whole set (not a delta; [] clears it) and are for replacing it as a whole: to add or remove items of one category use update_listing_amenities, which leaves the rest alone. If you do replace the set, send the listing current ids plus the changes, taken from get_listing, and look up valid ids with list_amenities_and_features. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and id from list_my_listings, and read the current values with get_listing first. Answers with the listing as stored after the change.',
+        'Changes the basic data of one listing the connected Hospeda user owns. Accommodations accept summary, description, phone, website, amenityIds and featureIds (they have no opening hours). Venues accept description, openingHours, contactInfo, priceRange (BUDGET, MID, HIGH or PREMIUM), amenityIds and featureIds; experiences the same without priceRange (an experience or accommodation price is loaded from the panel: use explain_restriction with edit_listing_price). Send only the fields to change, with at least one; any other field is rejected. amenityIds and featureIds REPLACE the whole set (not a delta; [] clears it) and are for replacing it as a whole: to add or remove items of one category use update_listing_amenities, which leaves the rest alone. If you do replace the set, send the listing current ids plus the changes, taken from get_listing, and look up valid ids with list_amenities_and_features. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and id from list_my_listings, and read the current values with get_listing first. Answers with the listing as stored after the change.',
     inputSchema: UpdateListingBasicInputSchema,
     isWrite: true,
     hints: { destructiveHint: true, idempotentHint: true },
@@ -366,6 +378,7 @@ export const updateListingBasicTool = defineTool({
             ...(input.description === undefined ? {} : { description: input.description }),
             ...(input.openingHours === undefined ? {} : { openingHours: input.openingHours }),
             ...(input.contactInfo === undefined ? {} : { contactInfo: input.contactInfo }),
+            ...(input.priceRange === undefined ? {} : { priceRange: input.priceRange }),
             ...(input.amenityIds === undefined ? {} : { amenityIds: input.amenityIds }),
             ...(input.featureIds === undefined ? {} : { featureIds: input.featureIds })
         };

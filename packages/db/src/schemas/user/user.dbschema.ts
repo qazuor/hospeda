@@ -54,6 +54,10 @@ export const users = pgTable(
         email: text('email').notNull().unique(),
         /** Better Auth required: email verification status */
         emailVerified: boolean('email_verified').notNull().default(false),
+        /** Server-owned signup choice and audit fingerprint; null for pre-existing accounts. */
+        newsletterSignupConsent: jsonb('newsletter_signup_consent'),
+        /** Internal durable refusal, saved atomically with profile completion. */
+        newsletterProfileRefused: boolean('newsletter_profile_refused').notNull().default(false),
         /** Better Auth required: avatar/profile image URL */
         image: text('image'),
         /**

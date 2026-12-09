@@ -97,6 +97,7 @@ CREATE TABLE "newsletter_schedules" (
 --> statement-breakpoint
 ALTER TABLE "newsletter_campaigns" ADD COLUMN "schedule_id" uuid;--> statement-breakpoint
 ALTER TABLE "newsletter_campaigns" ADD COLUMN "run_id" uuid;--> statement-breakpoint
+ALTER TABLE "newsletter_campaigns" ADD COLUMN "enqueued_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "newsletter_schedule_bodies" ADD CONSTRAINT "newsletter_schedule_bodies_version_id_newsletter_schedule_versions_id_fk" FOREIGN KEY ("version_id") REFERENCES "public"."newsletter_schedule_versions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "newsletter_schedule_run_items" ADD CONSTRAINT "newsletter_schedule_run_items_run_id_newsletter_schedule_runs_id_fk" FOREIGN KEY ("run_id") REFERENCES "public"."newsletter_schedule_runs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "newsletter_schedule_runs" ADD CONSTRAINT "newsletter_schedule_runs_schedule_id_newsletter_schedules_id_fk" FOREIGN KEY ("schedule_id") REFERENCES "public"."newsletter_schedules"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint

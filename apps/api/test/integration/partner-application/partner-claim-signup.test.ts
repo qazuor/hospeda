@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { getDb, sql } from '@repo/db';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { getDb, partnerApplicationModel, sql } from '@repo/db';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
+import * as partnerClaim from '../../../src/services/partner-application/partner-link-claim.service';
 import { claimPartnerByLink } from '../../../src/services/partner-application/partner-link-claim.service';
 import { issuePartnerClaimSecret } from '../../../src/utils/partner-application/partner-claim-secret';
 import { testDb } from '../../e2e/setup/test-database';
 import { createOwner } from '../listing-publication/publication-routes.helpers';
 
 const app = initApp();
+const claimPartnerByLinkOriginal = claimPartnerByLink;
 
 describe('public Partner claim signup', () => {
     const users: string[] = [];
@@ -28,6 +30,56 @@ describe('public Partner claim signup', () => {
                 sql`DELETE FROM email_outbox WHERE lower(recipient_email) = lower(${email})`
             );
         await testDb.teardown();
+    });
+
+    it('preserves anonymous suppression history when the second claim transaction fails', async () => {
+        const creator = await createOwner();
+        users.push(creator.id);
+        const email = `claim-rollback-${randomUUID()}@example.test`;
+        const guestId = randomUUID();
+        const inserted = await getDb().execute(sql`
+            INSERT INTO partners (slug, name, type, lifecycle_state, created_by_id, updated_by_id)
+            VALUES (${`claim-rollback-${randomUUID()}`}, 'Claim rollback', 'business', 'ACTIVE', ${creator.id}::uuid, ${creator.id}::uuid)
+            RETURNING id`);
+        const partnerId = String(inserted.rows[0]?.id);
+        partners.push(partnerId);
+        const issued = await issuePartnerClaimSecret({ partnerId, email });
+        await getDb().execute(
+            sql`INSERT INTO newsletter_subscribers (id, email, status, unsubscribed_at) VALUES (${guestId}, ${email}, 'unsubscribed', now())`
+        );
+        const claim = vi
+            .spyOn(partnerClaim, 'claimPartnerByLink')
+            .mockImplementationOnce(async (input) => {
+                // Invalidate the original link after account creation but before the real claim.
+                await issuePartnerClaimSecret({ partnerId, email });
+                return claimPartnerByLinkOriginal(input);
+            });
+        try {
+            const response = await app.request('/api/v1/public/partner-claims/signup', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+                body: JSON.stringify({
+                    partnerId,
+                    secret: issued?.secret,
+                    password: 'StrongPass123!'
+                })
+            });
+            expect(claim).toHaveBeenCalledOnce();
+            expect(response.status, await response.text()).toBe(404);
+            expect(
+                (await getDb().execute(sql`SELECT id FROM users WHERE email = ${email}`)).rows
+            ).toEqual([]);
+            expect(
+                (
+                    await getDb().execute(
+                        sql`SELECT user_id, status FROM newsletter_subscribers WHERE id = ${guestId}`
+                    )
+                ).rows
+            ).toEqual([{ user_id: null, status: 'unsubscribed' }]);
+        } finally {
+            claim.mockRestore();
+            await getDb().execute(sql`DELETE FROM newsletter_subscribers WHERE id = ${guestId}`);
+        }
     });
 
     it('looks up a claim mailbox only with a valid token and signs up a verified owner without verification mail', async () => {
@@ -78,7 +130,23 @@ describe('public Partner claim signup', () => {
                 })
             )
         );
-        expect(concurrent.map((response) => response.status).sort()).toEqual([200, 409]);
+        const outcomes = await Promise.all(
+            concurrent.map(async (response) => ({
+                status: response.status,
+                body: await response.json()
+            }))
+        );
+        expect(outcomes).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ status: 200 }),
+                expect.objectContaining({
+                    status: 409,
+                    body: expect.objectContaining({
+                        error: expect.objectContaining({ reason: 'PARTNER_CLAIM_ACCOUNT_EXISTS' })
+                    })
+                })
+            ])
+        );
         const created = await getDb().execute(sql`
             SELECT u.id, u.email_verified, p.owner_user_id,
                    array_agg(ur.role::text ORDER BY ur.role::text) AS roles
@@ -164,6 +232,150 @@ describe('public Partner claim signup', () => {
             })
         });
         expect(extraEmail.status).toBe(400);
+    });
+
+    it('returns account conflict when a concurrent signup reaches preflight during the claim commit', async () => {
+        const creator = await createOwner();
+        users.push(creator.id);
+        const email = `claim-race-${randomUUID()}@example.test`;
+        const inserted = await getDb().execute(sql`
+            INSERT INTO partners (slug, name, type, lifecycle_state, created_by_id, updated_by_id)
+            VALUES (${`claim-race-${randomUUID()}`}, 'Claim race', 'business', 'ACTIVE', ${creator.id}::uuid, ${creator.id}::uuid)
+            RETURNING id`);
+        const partnerId = String(inserted.rows[0]?.id);
+        partners.push(partnerId);
+        const issued = await issuePartnerClaimSecret({ partnerId, email });
+        const signup = async () =>
+            app.request('/api/v1/public/partner-claims/signup', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+                body: JSON.stringify({
+                    partnerId,
+                    secret: issued?.secret,
+                    password: 'StrongPass123!'
+                })
+            });
+        let signalOwnerWritten!: () => void;
+        const ownerWritten = new Promise<void>((resolve) => {
+            signalOwnerWritten = resolve;
+        });
+        let releaseClaim!: () => void;
+        const claimGate = new Promise<void>((resolve) => {
+            releaseClaim = resolve;
+        });
+        const setOwner = partnerApplicationModel.setPartnerOwnerIfUnclaimed;
+        const ownerWrite = vi
+            .spyOn(partnerApplicationModel, 'setPartnerOwnerIfUnclaimed')
+            .mockImplementationOnce(async (input) => {
+                const written = await setOwner(input);
+                users.push(input.userId);
+                signalOwnerWritten();
+                await claimGate;
+                return written;
+            });
+
+        const winner = signup();
+        let loser: Promise<Response> | undefined;
+        let loserFinished = false;
+        try {
+            await Promise.race([
+                ownerWritten,
+                winner.then(({ status }) => {
+                    throw new Error(`First signup responded ${status} before writing ownership`);
+                })
+            ]);
+            expect(
+                (
+                    await getDb().execute(
+                        sql`SELECT id FROM newsletter_subscribers WHERE email = ${email}`
+                    )
+                ).rows
+            ).toHaveLength(0);
+            loser = signup().finally(() => {
+                loserFinished = true;
+            });
+            await vi.waitFor(async () => {
+                if (loserFinished) return;
+                const blocked = await getDb().execute(sql`
+                    SELECT 1 FROM pg_stat_activity
+                    WHERE datname = current_database() AND wait_event_type = 'Lock'
+                      AND query LIKE '%SELECT p.id AS partner_id%'`);
+                expect(blocked.rows).toHaveLength(1);
+            });
+        } finally {
+            releaseClaim();
+            await Promise.allSettled([winner, loser]);
+            ownerWrite.mockRestore();
+        }
+
+        expect((await winner).status).toBe(200);
+        const response = await loser;
+        expect(response?.status, await response?.clone().text()).toBe(409);
+        expect(await response?.json()).toMatchObject({
+            error: { reason: 'PARTNER_CLAIM_ACCOUNT_EXISTS' }
+        });
+        expect(
+            (
+                await getDb().execute(
+                    sql`SELECT status FROM newsletter_subscribers WHERE email = ${email}`
+                )
+            ).rows
+        ).toEqual([{ status: 'active' }]);
+        expect((await signup()).status).toBe(404);
+    });
+
+    it('returns account conflict when both signups pass the account lookup before either insert', async () => {
+        const creator = await createOwner();
+        users.push(creator.id);
+        const email = `claim-insert-${randomUUID()}@example.test`;
+        const inserted = await getDb().execute(sql`
+            INSERT INTO partners (slug, name, type, lifecycle_state, created_by_id, updated_by_id)
+            VALUES (${`claim-insert-${randomUUID()}`}, 'Claim insert race', 'business', 'ACTIVE', ${creator.id}::uuid, ${creator.id}::uuid)
+            RETURNING id`);
+        const partnerId = String(inserted.rows[0]?.id);
+        partners.push(partnerId);
+        const issued = await issuePartnerClaimSecret({ partnerId, email });
+        const signup = async () =>
+            app.request('/api/v1/public/partner-claims/signup', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+                body: JSON.stringify({
+                    partnerId,
+                    secret: issued?.secret,
+                    password: 'StrongPass123!'
+                })
+            });
+        const signups: Promise<Response>[] = [];
+        try {
+            await getDb().transaction(async (tx) => {
+                // Allow both existence reads through, but hold their writes at PostgreSQL.
+                await tx.execute(sql`LOCK TABLE users IN SHARE MODE`);
+                signups.push(signup(), signup());
+                await vi.waitFor(
+                    async () => {
+                        const blocked = await getDb().execute(sql`
+                            SELECT 1 FROM pg_stat_activity
+                            WHERE datname = current_database() AND wait_event_type = 'Lock'
+                              AND query ILIKE 'insert into "users"%'`);
+                        expect(blocked.rows).toHaveLength(2);
+                    },
+                    { timeout: 5000 }
+                );
+            });
+        } finally {
+            await Promise.allSettled(signups);
+            const accounts = await getDb().execute(
+                sql`SELECT id FROM users WHERE email = ${email}`
+            );
+            users.push(...accounts.rows.map((row) => String(row.id)));
+        }
+
+        const responses = await Promise.all(signups);
+        expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+        const conflict = responses.find(({ status }) => status === 409);
+        expect(await conflict?.json()).toMatchObject({
+            error: { reason: 'PARTNER_CLAIM_ACCOUNT_EXISTS' }
+        });
     });
 
     it('keeps the HOS-2222 mismatch response when a valid claim link has no claim email', async () => {

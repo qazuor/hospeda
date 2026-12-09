@@ -5,7 +5,7 @@
  * rate limiting, and routing are exercised by the E2E test in Phase 7.
  */
 
-import { NewsletterSourceEnum } from '@repo/schemas';
+import { NewsletterGuestSubscribeResponseSchema, NewsletterSourceEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     type GuestSubscribeBody,
@@ -20,6 +20,25 @@ const buildCtx = (headers: Record<string, string> = {}) =>
     }) as unknown as Parameters<typeof guestSubscribeHandler>[0];
 
 describe('guestSubscribeHandler', () => {
+    it('shares a response contract that excludes identifiable subscription states', () => {
+        expect(
+            NewsletterGuestSubscribeResponseSchema.parse({ status: 'pending_verification' })
+        ).toEqual({
+            status: 'pending_verification'
+        });
+        for (const status of [
+            'active',
+            'already_pending',
+            'unsubscribed',
+            'bounced',
+            'complained'
+        ]) {
+            expect(NewsletterGuestSubscribeResponseSchema.safeParse({ status }).success).toBe(
+                false
+            );
+        }
+    });
+
     it('forwards the parsed body to subscribeGuest with consent metadata from headers', async () => {
         const svc: GuestSubscribeNewsletterService = {
             subscribeGuest: vi
@@ -71,25 +90,34 @@ describe('guestSubscribeHandler', () => {
         );
     });
 
-    it('passes through the active status when the email is already subscribed', async () => {
-        const svc: GuestSubscribeNewsletterService = {
-            subscribeGuest: vi.fn().mockResolvedValue({ data: { status: 'active' }, error: null })
-        };
-
-        const result = await guestSubscribeHandler(
-            buildCtx(),
-            { email: 'already-active@example.com' } as GuestSubscribeBody,
-            { newsletterService: svc }
-        );
-
-        expect(result.status).toBe('active');
+    it('returns one acknowledgement for new, pending, linked, active and suppressed mailboxes', async () => {
+        const svc: GuestSubscribeNewsletterService = { subscribeGuest: vi.fn() };
+        const samples = [
+            ['new', 'pending_verification'],
+            ['pending', 'already_pending'],
+            ['linked', 'already_pending'],
+            ['active', 'active'],
+            ['bounced', 'already_pending'],
+            ['complained', 'already_pending']
+        ] as const;
+        for (const [mailbox, status] of samples) {
+            vi.mocked(svc.subscribeGuest).mockResolvedValueOnce({ data: { status }, error: null });
+            await expect(
+                guestSubscribeHandler(
+                    buildCtx(),
+                    { email: `${mailbox}@example.test` },
+                    { newsletterService: svc }
+                )
+            ).resolves.toEqual({ status: 'pending_verification' });
+        }
+        expect(svc.subscribeGuest).toHaveBeenCalledTimes(samples.length);
     });
 
-    it('re-throws ServiceError when the service rejects (e.g. blocked terminal state)', async () => {
+    it('re-throws genuine service failures', async () => {
         const svc: GuestSubscribeNewsletterService = {
             subscribeGuest: vi.fn().mockResolvedValue({
                 data: null,
-                error: { code: 'FORBIDDEN' as never, message: 'blocked' }
+                error: { code: 'DATABASE_ERROR' as never, message: 'unavailable' }
             })
         };
 
@@ -99,6 +127,6 @@ describe('guestSubscribeHandler', () => {
                 { email: 'bounced@example.com' } as GuestSubscribeBody,
                 { newsletterService: svc }
             )
-        ).rejects.toThrow('blocked');
+        ).rejects.toThrow('unavailable');
     });
 });

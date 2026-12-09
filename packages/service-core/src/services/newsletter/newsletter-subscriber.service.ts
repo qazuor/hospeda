@@ -52,7 +52,7 @@
  */
 
 import type { InsertNewsletterSubscriber, SelectNewsletterSubscriber } from '@repo/db';
-import { getDb, newsletterSubscribers, safeIlike } from '@repo/db';
+import { getDb, NewsletterSubscriberModel, newsletterSubscribers, safeIlike } from '@repo/db';
 import type {
     NewsletterContentPreferences,
     NewsletterSubscriberAdminSearch,
@@ -61,6 +61,8 @@ import type {
 } from '@repo/schemas';
 import {
     DEFAULT_NEWSLETTER_PREFERENCES,
+    type NewsletterAccountConsent,
+    NewsletterAccountConsentSchema,
     NewsletterChannelEnum,
     NewsletterContentTypeEnum,
     NewsletterEligibleAudienceInputSchema,
@@ -74,6 +76,10 @@ import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { createSystemActor } from '../../utils/system-actor.js';
+import {
+    type NewsletterAccountConsentResult,
+    writeInitialNewsletterConsent
+} from './newsletter-account-consent.js';
 import { buildSoftCapCondition } from './newsletter-soft-cap.js';
 import { checkCanViewSubscribers, requireSelf } from './newsletter-subscriber.permissions.js';
 import {
@@ -390,6 +396,7 @@ export class NewsletterSubscriberService extends BaseService {
     private readonly hmacSecretPrev?: string;
     private readonly verificationTtlHours: number;
     private readonly dispatcher: NewsletterNotificationDispatcher;
+    private readonly clock: { readonly now: () => Date };
 
     /**
      * Creates a new NewsletterSubscriberService.
@@ -397,12 +404,99 @@ export class NewsletterSubscriberService extends BaseService {
      * @param config - Base service configuration (logger).
      * @param options - HMAC secrets, TTL, dispatcher.
      */
-    constructor(config: ServiceConfig, options: NewsletterSubscriberServiceOptions) {
+    constructor(
+        config: ServiceConfig,
+        options: NewsletterSubscriberServiceOptions & {
+            readonly clock?: { readonly now: () => Date };
+        }
+    ) {
         super(config, NewsletterSubscriberService.ENTITY_NAME);
         this.hmacSecret = options.hmacSecret;
         this.hmacSecretPrev = options.hmacSecretPrev;
         this.verificationTtlHours = options.verificationTtlHours ?? 72;
         this.dispatcher = options.notificationDispatcher ?? NO_OP_DISPATCHER;
+        this.clock = options.clock ?? { now: () => new Date() };
+    }
+
+    /** Create an initial ACTIVE email subscription for a verified account, without sending mail. */
+    public async ensureDefaultSubscription(
+        input: NewsletterAccountConsent
+    ): Promise<ServiceOutput<NewsletterAccountConsentResult>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'ensureDefaultSubscription',
+            privateLogInput: { userId: input.userId },
+            input: {
+                ...input,
+                actor: createSystemActor({ jobId: 'newsletter.ensure-default', permissions: [] })
+            },
+            schema: NewsletterAccountConsentSchema,
+            execute: async (validated) => {
+                const { status } = await writeInitialNewsletterConsent({
+                    input: validated,
+                    optedIn: true,
+                    now: this.clock.now()
+                });
+                return { status };
+            }
+        });
+    }
+
+    /** Record an initial refusal; it is never an unsubscribe or update of an existing row. */
+    public async recordRefusal(
+        input: NewsletterAccountConsent
+    ): Promise<ServiceOutput<NewsletterAccountConsentResult>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'recordRefusal',
+            privateLogInput: { userId: input.userId },
+            input: {
+                ...input,
+                actor: createSystemActor({ jobId: 'newsletter.record-refusal', permissions: [] })
+            },
+            schema: NewsletterAccountConsentSchema,
+            execute: async (validated) => {
+                const { status } = await writeInitialNewsletterConsent({
+                    input: validated,
+                    optedIn: false,
+                    now: this.clock.now()
+                });
+                return { status };
+            }
+        });
+    }
+
+    /** Welcome the owner only after creating a first subscription during onboarding. */
+    public async subscribeOnProfileCompletion(
+        actor: Actor,
+        input: NewsletterAccountConsent
+    ): Promise<ServiceOutput<NewsletterAccountConsentResult>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'subscribeOnProfileCompletion',
+            privateLogInput: { userId: input.userId },
+            input: { ...input, actor },
+            schema: NewsletterAccountConsentSchema,
+            execute: async (validated) => {
+                requireSelf(actor, validated.userId);
+                if (actor.emailVerified !== true) return { status: 'skipped_ineligible' };
+
+                const now = this.clock.now();
+                const outcome = await writeInitialNewsletterConsent({
+                    input: validated,
+                    optedIn: true,
+                    now,
+                    explicitProfile: true
+                });
+                if (outcome.status === 'created') {
+                    await this._sendWelcome({
+                        subscriberId: outcome.id,
+                        email: validated.email,
+                        userId: validated.userId,
+                        locale: validated.locale,
+                        unsubscribeToken: this._genUnsubscribeToken(outcome.id, 'email')
+                    });
+                }
+                return { status: outcome.status };
+            }
+        });
     }
 
     // -------------------------------------------------------------------------
@@ -772,21 +866,27 @@ export class NewsletterSubscriberService extends BaseService {
                     );
                 }
 
-                const now = new Date();
-                await db.execute(sql`
-                    UPDATE newsletter_subscribers
-                    SET status = ${NewsletterSubscriberStatusEnum.ACTIVE},
-                        verified_at = ${now.toISOString()},
-                        updated_at = ${now.toISOString()}
-                    WHERE id = ${subscriberId}
-                `);
+                const activated = await new NewsletterSubscriberModel().activateVerification({
+                    id: subscriberId,
+                    userId: row.userId,
+                    channel,
+                    now: this.clock.now()
+                });
+                if (!activated) {
+                    throw new ServiceError(
+                        ServiceErrorCode.ALREADY_EXISTS,
+                        'Subscriber is no longer eligible for verification',
+                        undefined,
+                        'NEWSLETTER_SUBSCRIBER_NOT_PENDING'
+                    );
+                }
 
                 const unsubscribeToken = this._genUnsubscribeToken(subscriberId, channel);
                 await this._sendWelcome({
                     subscriberId,
-                    email: row.email,
-                    userId: row.userId,
-                    locale: row.locale,
+                    email: activated.email,
+                    userId: activated.userId,
+                    locale: activated.locale,
                     unsubscribeToken
                 });
 
@@ -1440,11 +1540,10 @@ export class NewsletterSubscriberService extends BaseService {
      * `status = 'pending_verification'`, and a verification email is dispatched
      * with an HMAC token the visitor clicks to flip the row to active.
      *
-     * State machine (lookup is by `email + channel + deleted_at IS NULL`):
-     *   - Terminal row (bounced / complained) → throw `NEWSLETTER_SUBSCRIBER_BLOCKED`.
-     *   - Active row → no-op, return `'active'` (whether the row is anonymous or
-     *     already linked to a user, the email IS subscribed already — privacy-safe).
-     *   - Linked row in pending / unsubscribed → return `'already_pending'` WITHOUT
+     * Internal state machine (lookup is by `email + channel + deleted_at IS NULL`):
+     *   - Terminal row (bounced / complained) → no-op, return `'already_pending'`.
+     *   - Anonymous active row → no-op, return `'active'`.
+     *   - Linked row in any state → return `'already_pending'` WITHOUT
      *     side-effects. We don't refresh tokens or send emails to a row that
      *     belongs to a real account, otherwise the linked user could be spammed
      *     by anyone who knows their email.
@@ -1455,9 +1554,13 @@ export class NewsletterSubscriberService extends BaseService {
      *   - No row → INSERT anonymous pending row, send verification, return
      *     `'pending_verification'`.
      *
+     * Internal statuses describe the operation, not what a caller may learn about
+     * a mailbox. The public route maps every successful result to the same
+     * uniform public acknowledgment (`'pending_verification'`). A no-op sends no mail.
+     *
      * @param input - Guest subscription details (email, locale, source, consent).
      * @param ctx - Optional service context.
-     * @returns Status discriminator.
+     * @returns Internal status discriminator.
      */
     public async subscribeGuest(
         input: {
@@ -1481,72 +1584,37 @@ export class NewsletterSubscriberService extends BaseService {
             schema: SubscribeGuestInputSchema,
             ctx,
             execute: async (validated) => {
-                const db = getDb();
-
-                const rows = await db.execute(sql`
-                    SELECT id, user_id AS "userId", status, locale,
-                           deleted_at AS "deletedAt"
-                    FROM newsletter_subscribers
-                    WHERE email = ${validated.email}
-                      AND channel = ${validated.channel}
-                      AND deleted_at IS NULL
-                    LIMIT 1
-                `);
-                const row = rows.rows[0] as
-                    | {
-                          id: string;
-                          userId: string | null;
-                          status: string;
-                          locale: string;
-                          deletedAt: string | Date | null;
-                      }
-                    | undefined;
-
-                const status = row?.status as NewsletterSubscriberStatusEnum | undefined;
+                const model = new NewsletterSubscriberModel();
                 const channelVal = validated.channel as 'email' | 'whatsapp';
-
-                if (
-                    status === NewsletterSubscriberStatusEnum.BOUNCED ||
-                    status === NewsletterSubscriberStatusEnum.COMPLAINED
-                ) {
-                    throw new ServiceError(
-                        ServiceErrorCode.FORBIDDEN,
-                        'This email address is blocked from newsletter subscriptions',
-                        undefined,
-                        'NEWSLETTER_SUBSCRIBER_BLOCKED'
-                    );
-                }
+                const row = await model.findFooterSubscription({
+                    email: validated.email,
+                    channel: channelVal
+                });
+                const status = row?.status;
 
                 if (status === NewsletterSubscriberStatusEnum.ACTIVE) {
                     return { status: 'active' };
                 }
 
-                // Privacy guard: never side-effect on a row that already belongs
-                // to a signed-up user. We don't even reveal the difference between
-                // pending / unsubscribed here — both report 'already_pending'.
-                if (row && row.userId != null) {
-                    return { status: 'already_pending' };
-                }
-
-                const now = new Date();
+                const now = this.clock.now();
 
                 if (!row) {
                     // New anonymous pending row.
-                    const inserted = await db.execute(sql`
-                        INSERT INTO newsletter_subscribers
-                            (user_id, email, channel, status, locale, source,
-                             consent_ip, consent_ua, consent_version,
-                             subscribed_at, created_at, updated_at)
-                        VALUES
-                            (NULL, ${validated.email}, ${validated.channel},
-                             ${NewsletterSubscriberStatusEnum.PENDING_VERIFICATION},
-                             ${validated.locale}, ${validated.source},
-                             ${validated.consentIp ?? null}, ${validated.consentUa ?? null},
-                             ${validated.consentVersion ?? null},
-                             ${now.toISOString()}, ${now.toISOString()}, ${now.toISOString()})
-                        RETURNING id
-                    `);
-                    const newId = (inserted.rows[0] as { id: string }).id;
+                    const { id: newId, status } = await model.insertGuestIfMissing({
+                        row: {
+                            email: validated.email,
+                            channel: channelVal,
+                            status: NewsletterSubscriberStatusEnum.PENDING_VERIFICATION,
+                            locale: validated.locale,
+                            source: validated.source,
+                            consentIp: validated.consentIp,
+                            consentUa: validated.consentUa,
+                            consentVersion: validated.consentVersion,
+                            subscribedAt: now
+                        }
+                    });
+                    if (!newId)
+                        return { status: status === 'active' ? 'active' : 'already_pending' };
                     const token = this._genVerificationToken(newId, channelVal);
                     await this._sendVerification({
                         subscriberId: newId,
@@ -1560,43 +1628,21 @@ export class NewsletterSubscriberService extends BaseService {
                     return { status: 'pending_verification' };
                 }
 
-                // Anonymous row in pending or unsubscribed.
-                if (status === NewsletterSubscriberStatusEnum.PENDING_VERIFICATION) {
-                    await db.execute(sql`
-                        UPDATE newsletter_subscribers
-                        SET subscribed_at = ${now.toISOString()},
-                            updated_at = ${now.toISOString()}
-                        WHERE id = ${row.id}
-                    `);
-                    const token = this._genVerificationToken(row.id, channelVal);
-                    await this._sendVerification({
-                        subscriberId: row.id,
-                        email: validated.email,
-                        userId: '',
-                        locale: row.locale,
-                        token
-                    });
+                if (!row.id || (status !== 'pending_verification' && status !== 'unsubscribed'))
                     return { status: 'already_pending' };
-                }
-
-                // status === UNSUBSCRIBED → reactivate to pending_verification.
-                await db.execute(sql`
-                    UPDATE newsletter_subscribers
-                    SET status = ${NewsletterSubscriberStatusEnum.PENDING_VERIFICATION},
-                        unsubscribed_at = NULL,
-                        subscribed_at = ${now.toISOString()},
-                        updated_at = ${now.toISOString()}
-                    WHERE id = ${row.id}
-                `);
-                const token = this._genVerificationToken(row.id, channelVal);
+                const updated = await model.refreshGuestSubscription({ id: row.id, status, now });
+                if (!updated) return { status: 'already_pending' };
+                const token = this._genVerificationToken(updated.id, channelVal);
                 await this._sendVerification({
-                    subscriberId: row.id,
-                    email: validated.email,
+                    subscriberId: updated.id,
+                    email: updated.email,
                     userId: '',
-                    locale: row.locale,
+                    locale: updated.locale,
                     token
                 });
-                return { status: 'pending_verification' };
+                return {
+                    status: status === 'unsubscribed' ? 'pending_verification' : 'already_pending'
+                };
             }
         });
     }
