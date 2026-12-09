@@ -57,6 +57,29 @@ El pedido original decía «hoy sólo local». El código dice **alojamiento y l
   en `packages/db/src/models/owner-promotion/ownerPromotion.model.ts`). Un
   local siempre apunta a un id (CHECK `owner_promotions_venue_requires_entity_check`).
 
+#### Las formas que hoy son de una vertical (y por qué importan)
+
+El modelo tiene tres rincones que son de una sola vertical. La tool no puede copiarlos:
+
+1. **«Todas mis fichas» sólo existe en alojamiento.** Es `entity_type = accommodation`
+   con `entity_id` nulo (`ownerWideAccommodationCondition`, `ownerPromotion.model.ts:35`).
+   El encabezado del enum lo dice: de local no hay «todos los locales»
+   (`owner-promotion-entity-type.enum.ts`, comentario del enum).
+2. **Dos puertas de lectura distintas.** Alojamiento lee por
+   `OwnerPromotionService.list` y local por `VenuePromotionService.list`
+   (`ownerPromotion.venue.ts:260`). La puerta del local agrega control de ficha y un
+   contador de cuota; la tool no necesita ni una ni lo otro (§5.3).
+3. **Tipos de beneficio por vertical.** `free_night` y `minNights` son de alojamiento;
+   `special_offer` y la ventana semanal son de local
+   (`owner-promotion-discount-type.enum.ts:5-17`; `ACCOMMODATION_PROMOTION_DISCOUNT_TYPES`
+   y `VENUE_PROMOTION_DISCOUNT_TYPES` en el mismo archivo, `:24` y `:34`). Eso es una
+   regla de **escritura**. Leer no la necesita: el tipo viaja en cada fila.
+
+Además, hoy **no existe** un mapa entre `OwnerPromotionEntityTypeEnum` y `VerticalEnum`
+(se buscó en `packages/schemas`, `packages/service-core` y `apps/api`). Los dos enums
+comparten valores (`'accommodation'`, `'venue'`) por casualidad de nombre, no por contrato.
+La spec lo crea (§5.0).
+
 ### 2.2 Cómo se lee hoy (las dos puertas del dueño)
 
 | Vertical | Puerta HTTP | Lectura en el servicio |
@@ -124,13 +147,16 @@ con tope (`MCP_LIST_MAX_PAGE_SIZE = 20`) y presupuesto de respuesta
 - G-4: Distingue activa, programada, pausada, borrador y vencida, y dice cuando
   una pausa fue por el plan.
 - G-5: No promete visibilidad: informa la audiencia (`plus` o `vip`).
-- G-6: Cada respuesta que no es lista vacía lleva un link a Promociones (alojamiento)
-  o a la sección `promotions` del editor (local).
+- G-6: Cada respuesta que no es lista vacía lleva un link a donde el dueño administra
+  esa promoción (§5.4).
+- G-7: **La tool no sabe de verticales.** Cualquier vertical que hoy o mañana tenga
+  promociones queda cubierta sin tocar la tool (§5.0). Un test lo exige (AC-18, AC-19).
 
 ## 4. Fuera de alcance
 
 - NG-1: Crear, editar, pausar, reactivar o borrar promociones por chat (HOS-2922 S-10).
-- NG-2: Promociones de experiencia (no existen) y cualquier otra vertical.
+- NG-2: Crear promociones para una vertical que hoy no las tiene (experiencia). La
+  tool la cubre sola el día que el modelo las tenga (§5.0); no se agrega nada ahora.
 - NG-3: Las ofertas que **ve el turista** (`/mi-cuenta/ofertas-exclusivas`, endpoint
   `exclusive-deals`). La tool es del dueño.
 - NG-4: Estadísticas de uso de una promoción (canjes por día, vistas).
@@ -140,6 +166,67 @@ con tope (`MCP_LIST_MAX_PAGE_SIZE = 20`) y presupuesto de respuesta
   `read_promotions` (§9).
 
 ## 5. Diseño
+
+### 5.0 Diseño sin verticales: un registro de alcances
+
+**Decisión del owner (2026-12-08).** La tool no contiene lógica por vertical. No hay
+un `if (vertical === 'venue')` ni un `switch` sobre `accommodation` o `venue` en ella.
+Todo lo que cambia entre verticales sale de **un registro único**, tipado, junto al
+enum que ya define qué verticales tienen promociones.
+
+```ts
+// packages/schemas/src/enums/owner-promotion-entity-type.enum.ts (junto al enum)
+export const OWNER_PROMOTION_SCOPES = {
+    [OwnerPromotionEntityTypeEnum.ACCOMMODATION]: {
+        vertical: VerticalEnum.ACCOMMODATION,
+        ownerWide: true,   // admite entity_id nulo = «todas las fichas del dueño»
+        manage: { kind: 'account_page' }            // PORTAL_DESTINATION.promotions
+    },
+    [OwnerPromotionEntityTypeEnum.VENUE]: {
+        vertical: VerticalEnum.VENUE,
+        ownerWide: false,  // entity_id obligatorio
+        manage: { kind: 'editor_section', sectionId: 'promotions' }
+    }
+} as const satisfies Record<OwnerPromotionEntityTypeEnum, OwnerPromotionScope>;
+```
+
+Cómo funciona y por qué:
+
+- `satisfies Record<OwnerPromotionEntityTypeEnum, …>` hace el registro **exhaustivo**:
+  un valor nuevo del enum sin su fila rompe el typecheck. Es el mismo recurso que ya
+  usa `EDITOR_SECTION_SLUGS` (`portal-routes.ts:262-266`, «a section added to the
+  catalog stops the typecheck»).
+- Las verticales que acepta la tool salen de ese registro, no de una lista a mano:
+  `Object.values(OWNER_PROMOTION_SCOPES).map(s => s.vertical)`. El campo `vertical`
+  del input es un `z.enum` armado con esa lista. `experience` no está, así que se
+  rechaza sin código especial (§5.5).
+- `ownerWide` reemplaza la trampa de §2.1. Una fila es «de todas las fichas» cuando
+  `entity_id` es nulo **y** su scope tiene `ownerWide: true`. La tool nunca pregunta
+  «¿es alojamiento?». En la salida, `appliesTo` es `{ kind: 'listing', … }` o
+  `{ kind: 'all_listings', vertical }`: «todas las fichas del dueño **en esa vertical**».
+- `manage` dice adónde manda el link (§5.4). Alojamiento no tiene sección `promotions`
+  en el editor (`EDITOR_SECTION_SLUGS.accommodation`, `portal-routes.ts:267-279`, no
+  la lista) y local sí (`:291`), por eso el dato va en el registro y no se deduce con un `if`.
+- La propiedad de la ficha pasa por `readOwnListingRow`, que ya despacha por
+  vertical (`get-listing.ts:303`), y los nombres por `readMyListings`. La tool sólo
+  les pasa la vertical que el registro le dio.
+- Los campos que sólo tienen sentido en una vertical (`minNights`, `window`,
+  `redemptions`) salen **de la fila**: son `null` cuando la fila no los tiene. La tool
+  no mira la vertical para decidir si los muestra.
+
+**Qué hace falta para sumar una vertical nueva con promociones** (ejemplo, experiencia):
+
+1. Un valor en `OwnerPromotionEntityTypeEnum` y en el enum de Postgres
+   `owner_promotion_entity_type_enum` (migración estructural).
+2. Soporte en el modelo y el servicio de escritura (target, tipos de beneficio permitidos,
+   su CHECK si lo necesita). Eso ya es trabajo de la spec de esa vertical.
+3. **Una fila** en `OWNER_PROMOTION_SCOPES`; el typecheck la exige.
+4. Nada en `list_promotions`, ni en el adaptador de WhatsApp, ni en el registro de tools.
+
+El `satisfies` cubre el punto 3. Los puntos 1 y 2 son del modelo, no de la tool. El
+nombre de la vertical también tiene que estar en `LISTING_TOOL_VERTICALS`
+(`listing-services.ts:55-59`, ya incluye experiencia) para que `readOwnListingRow` y
+`readMyListings` la sirvan; si no, un test del registro falla (AC-18).
 
 ### 5.1 La tool
 
@@ -158,7 +245,7 @@ Entrada (un objeto plano, `.strict()`, como `ListReviewsInputSchema`):
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| `vertical` | `accommodation` \| `venue` (opcional) | `experience` se rechaza con un motivo claro (§5.5). |
+| `vertical` | opcional; enum derivado de `OWNER_PROMOTION_SCOPES` (hoy `accommodation` y `venue`) | Una vertical sin promociones (hoy `experience`) se rechaza con un motivo claro (§5.5). |
 | `listingId` | uuid (opcional) | Requiere `vertical`. Pasa por `readOwnListingRow`: ajena o inexistente da el no-encontrado uniforme. |
 | `status` | `active` \| `scheduled` \| `paused` \| `draft` \| `ended` \| `all`; por defecto `active` | Ver §5.2. |
 | `page`, `pageSize` | enteros; por defecto 1 y 10; tope `MCP_LIST_MAX_PAGE_SIZE` | Mismo contrato que `list_reviews`. |
@@ -168,26 +255,28 @@ Salida:
 ```ts
 interface PromotionSummary {
     id: string;
-    vertical: 'accommodation' | 'venue';
-    /** Que ficha: una sola, o todos los alojamientos del dueño. */
+    /** Una de las verticales del registro (§5.0). */
+    vertical: PromotionVertical;
+    /** Que ficha: una sola, o todas las del dueño en esa vertical. */
     appliesTo:
         | { kind: 'listing'; id: string; name: string }
-        | { kind: 'all_accommodations' };
+        | { kind: 'all_listings' };
     title: string;
     description: string | null;          // excerpt
     benefit:
         | { type: 'percentage'; value: number }     // 1 a 100
         | { type: 'fixed'; value: number }          // centavos
-        | { type: 'free_night' }                    // sólo alojamiento
-        | { type: 'special_offer'; text: string };  // sólo local
-    minNights: number | null;           // sólo alojamiento
+        | { type: 'free_night' }
+        | { type: 'special_offer'; text: string };
+    // El tipo sale de `discountType` de la fila; la tool no mira la vertical.
+    minNights: number | null;           // null si la fila no lo tiene
     validFrom: string;                  // ISO 8601
     validUntil: string | null;
-    window: { weekdays: number[]; startTime: string; endTime: string } | null; // sólo local
+    window: { weekdays: number[]; startTime: string; endTime: string } | null; // null si la fila no tiene ventana
     audience: 'all' | 'vip';            // plus / vip
     status: 'active' | 'scheduled' | 'paused' | 'draft' | 'ended';
     pausedByPlan: boolean;              // vip_paused_at no es nulo
-    redemptions: { used: number; max: number | null } | null; // sólo alojamiento
+    redemptions: { used: number; max: number | null } | null; // null si la fila no lleva cupo
 }
 
 interface ListPromotionsResult {
@@ -220,36 +309,49 @@ modelo hoy no trata «cupo agotado» como inactiva y esta spec no lo inventa.
 
 ### 5.3 Cómo lee
 
-La tool **no** toca la base: reutiliza los servicios que ya aplican permiso y
-propiedad.
+La tool **no** toca la base ni arma SQL: reutiliza el servicio que ya aplica permiso.
 
-- Alojamiento: `OwnerPromotionService.list` con `ownerId = actor.id` **y**
-  `entityType = accommodation` (como `list.ts:74`). Con `listingId`, se queda con las
-  de esa ficha más las de «todos los alojamientos» (`appliesTo.kind =
-  'all_accommodations'`). Es la misma unión que arma `findActiveForAccommodation`
-  (`ownerPromotion.model.ts:251-270`): `accommodationTargetCondition` (`:21`, lee
-  `entity_id` y la columna vieja `accommodation_id`, mientras dure la lectura dual
-  de HOS-2270) más `ownerWideAccommodationCondition`. Como la tool parte de las
-  filas del dueño que ya devolvió el servicio, resuelve el destino en memoria con
-  `entityId ?? accommodationId` y no escribe SQL propio.
-- Local: `VenuePromotionService.list({ actor, venueId })` por cada local propio (o
-  el pedido).
-- El alcance sin `listingId` sale de `readMyListings` (las fichas de
-  `list_my_listings`) y marca `incomplete` si el dueño tiene más de las que caben.
+- **Una sola lectura para todas las verticales:**
+  `OwnerPromotionService.list(actor, { where: { ownerId: actor.id } })`, sin `entityType`.
+  `ownerId` sale de la sesión, nunca del input (igual que `list.ts:72-74`, que sí fija
+  `entityType` por política de esa puerta: «a venue's are listed by the venue»). Esa
+  restricción es de la ruta de alojamiento, no del servicio. Un test de integración
+  lo confirma (AC-13). Se descartan las borradas (`deletedAt`).
+- Cada fila se clasifica con `OWNER_PROMOTION_SCOPES[row.entityType]` (§5.0). Una fila
+  cuyo `entityType` no está en el registro no se muestra y se loguea.
+- El destino de la fila es `row.entityId ?? row.accommodationId`. La segunda columna es
+  la vieja de la lectura dual de HOS-2270 (`owner_promotion.dbschema.ts:56-63`) y se
+  borra en el release N+1: **ese `??` es el único lugar** que la nombra, para que
+  quitarla sea un cambio de una línea. Si el destino es nulo y `scope.ownerWide`,
+  es `all_listings`; si es nulo y no, la fila es inválida y se descarta con log.
+- Con `listingId`: se queda con las filas cuyo destino es esa ficha **más** las
+  `all_listings` de su vertical. Es la misma unión de `findActiveForAccommodation`
+  (`ownerPromotion.model.ts`, usa `accommodationTargetCondition` y
+  `ownerWideAccommodationCondition`), pero resuelta en memoria sobre filas ya
+  autorizadas.
+- Los nombres de las fichas salen de `readMyListings` (la fuente de `list_my_listings`),
+  por clave `vertical:id`, como en `list-reviews.ts:243-247`. Si el dueño tiene más
+  fichas de las que caben, se marca `incomplete`.
+- El estado, el filtro `status`, `countsByStatus` y la paginación se calculan en memoria
+  sobre las filas del dueño (§5.2). El tope `max_active_promotions`
+  (`promotion-access.ts:24`) sólo limita las activas; las vencidas y borradores se
+  acumulan. Por eso la lectura tiene un tope de filas y, si lo toca, marca `incomplete`.
 
-Trampa conocida a no repetir: el encabezado del schema avisa que leer por
-`accommodation_id IS NULL` confunde una promoción de local con una de «todos los
-alojamientos» (`owner_promotion.dbschema.ts:37-38`). Siempre se filtra por
-`entityType` primero. `findActiveByOwnerId` (`ownerPromotion.model.ts:192`) no filtra
-por tipo y devuelve las dos; si se usa, se reparte por `entityType` después.
+La trampa que avisa el schema (`owner_promotion.dbschema.ts:37-38`: leer por
+`accommodation_id IS NULL` confunde un local con «todas las fichas») no aplica porque
+la tool nunca filtra por esa columna: decide con `entityType` y el registro.
 
 ### 5.4 Links
 
-Se arman con `buildPortalUrl`, nunca a mano (regla G-3 de HOS-2922, §5.1 y §6.3):
+Se arman con `buildPortalUrl`, nunca a mano (regla G-3 de HOS-2922, §5.1 y §6.3). El
+destino sale de `scope.manage` del registro (§5.0), no de un `if` por vertical:
 
-- Alojamiento (o sin vertical): destino `promotions` (`/es/mi-cuenta/promociones/`).
-- Local: sección `promotions` del editor de ese local
-  (`/es/mi-cuenta/comercio/venue/<id>/editar/promociones/`).
+- `account_page`: la página Promociones (`/es/mi-cuenta/promociones/`, hoy alojamiento).
+- `editor_section`: la sección del editor de esa ficha
+  (`/es/mi-cuenta/comercio/venue/<id>/editar/promociones/`, hoy local).
+- Sin filtro de vertical y con varias verticales en el resultado, el link es el de la
+  primera vertical del resultado con promociones. Una respuesta sin promociones lleva el
+  de Promociones de cuenta.
 - Con `pausedByPlan`: el link a la suscripción o a los planes, para que el dueño
   recupere `vip_only_promotions` (destino `subscription` o `plans`).
 - Lista vacía: link a Promociones (sirve para crear la primera). Si el id no es
@@ -260,7 +362,7 @@ Se arman con `buildPortalUrl`, nunca a mano (regla G-3 de HOS-2922, §5.1 y §6.
 
 | Caso | Respuesta |
 |---|---|
-| `vertical: experience` | Validación con motivo `NO_PROMOTIONS_FOR_VERTICAL`: «Las experiencias no tienen promociones.» Sin link de sección. |
+| `vertical` que no está en el registro (hoy `experience`) | Validación con motivo `NO_PROMOTIONS_FOR_VERTICAL`: «Esa vertical no tiene promociones.» El mensaje nombra la vertical pedida, sin texto por vertical. Sin link de sección. Cuando la vertical entre al registro, deja de rechazarse sin tocar nada. |
 | `listingId` ajeno o inexistente | No encontrado uniforme (igual que `get_listing`). |
 | Sin `OWNER_PROMOTION_VIEW_OWN` | La tool no está visible; si se llama igual, igual que una desconocida. |
 
@@ -292,8 +394,8 @@ sólo las activas; «activa» significa publicada y vigente, **no** que cada tur
 vea (un turista gratis ve una selección de las «Para todos» y las «Solo VIP» le salen
 bloqueadas); `audience: vip` es «Solo VIP»; un local puede regir sólo en una ventana
 semanal; `pausedByPlan` significa que el plan dejó de incluir «Solo VIP»; no se puede
-crear ni editar por acá y el link que devuelve lleva al panel. Experiencia no tiene
-promociones.
+crear ni editar por acá y el link que devuelve lleva al panel. La lista de verticales
+con promociones se arma desde el registro; no se nombra ninguna a mano en el texto.
 
 ## 6. Historias de usuario
 
@@ -312,12 +414,13 @@ promociones.
 - AC-1: Dado un dueño con una promoción de alojamiento vigente, cuando llama a
   `list_promotions`, entonces la recibe con `status: active`, `appliesTo.kind:
   listing` y el nombre de la ficha.
-- AC-2: Dada una promoción de «todos mis alojamientos» (`entity_id` nulo), cuando
-  llama sin filtro, entonces sale con `appliesTo.kind: all_accommodations`; y cuando
-  llama con `listingId` de una de sus fichas, también sale.
+- AC-2: Dada una promoción de «todas mis fichas» de una vertical (`entity_id` nulo y
+  `ownerWide`), cuando llama sin filtro, entonces sale con `appliesTo.kind:
+  all_listings` y su `vertical`; y cuando llama con `listingId` de una ficha de esa
+  vertical, también sale. Con `listingId` de otra vertical, no.
 - AC-3: Dado un dueño con promociones de alojamiento y de local, cuando llama sin
   filtro, entonces cada una sale con su `vertical` y ninguna de local aparece como
-  «todos los alojamientos».
+  `all_listings`.
 - AC-4: Dada una promoción de local con ventana (lunes y martes de 18:00 a 22:00),
   cuando se lista, entonces `window` trae esos datos.
 - AC-5: Dado `status` omitido, cuando hay una activa, una pausada y una vencida,
@@ -336,10 +439,12 @@ promociones.
 - AC-10: Dado un `listingId` de otro dueño o inexistente, entonces la respuesta es el
   no-encontrado uniforme, sin link con ese id, y no hay diferencia observable entre
   los dos casos (el barrido `cross-user-not-found` lo cubre).
-- AC-11: Dado `vertical: experience`, entonces el motivo es `NO_PROMOTIONS_FOR_VERTICAL`.
+- AC-11: Dada una vertical fuera del registro (hoy `experience`), entonces el motivo es
+  `NO_PROMOTIONS_FOR_VERTICAL` y el mensaje nombra esa vertical.
 - AC-12: Dada una promoción borrada (`deleted_at`), entonces nunca aparece.
 - AC-13: Dado un dueño con un solo tipo de promociones, entonces no aparece ninguna
-  del otro tipo.
+  del otro tipo. Y `list` sin `entityType` devuelve las filas de local (test de
+  integración que confirma §5.3).
 
 ### Canales
 
@@ -354,12 +459,30 @@ promociones.
 - AC-17: Dado el catálogo de HOS-2922 ya mergeado, cuando se mergea esta spec,
   entonces la entrada `read_promotions` ya no existe y un test lo exige.
 
+### Sin lógica por vertical
+
+- AC-18: Dado un valor de enum **ficticio** agregado en el test al registro (por
+  ejemplo `OwnerPromotionEntityTypeEnum.EXPERIENCE` con `ownerWide: false` y una
+  fila sembrada), cuando se llama a `list_promotions` con esa vertical, entonces la
+  fila sale, con su link, sin ningún cambio en la tool. Un test del registro exige
+  además que cada `scope.vertical` esté en `LISTING_TOOL_VERTICALS`.
+- AC-19: **Guard estático** (`list-promotions.vertical-agnostic.guard.test.ts`): falla
+  si los archivos de la tool (`apps/api/src/mcp/tools/promotion/**`) contienen una
+  referencia a un miembro de `VerticalEnum` u `OwnerPromotionEntityTypeEnum`
+  (`.ACCOMMODATION`, `.VENUE`, `.EXPERIENCE`), un literal `'accommodation'`, `'venue'` o
+  `'experience'`, o un `switch`/`if` sobre `vertical` o `entityType`. La única lectura
+  permitida es la del registro (`OWNER_PROMOTION_SCOPES[...]`). Hay que revisar qué ve
+  y qué no ve (acá no ve alias ni strings armados en tiempo de ejecución) y listarlo en
+  el encabezado, como hacen los otros guards del repo.
+
 ## 8. Riesgos
 
 - R-1: **Decir «activa» y que el turista no la vea.** Es el error más probable.
   Mitigación: §2.4, la descripción de la tool y un test de texto sobre ella.
-- R-2: **Confundir local con «todos los alojamientos»** al leer por
-  `accommodation_id`. Mitigación: filtrar siempre por `entityType` y el AC-3.
+- R-2: **Confundir local con «todas las fichas»** al leer por `accommodation_id`.
+  Mitigación: la tool decide con `entityType` y el registro, nunca con esa columna; AC-3.
+- R-6: **Que una vertical nueva rompa la tool en silencio.** Mitigación: el registro
+  es exhaustivo por tipo (§5.0) y AC-18 y AC-19.
 - R-3: **Mensaje demasiado largo en WhatsApp** con muchas promociones. Mitigación:
   pageSize 10 por defecto, excerpt de descripción, presupuesto de 24 000 caracteres.
 - R-4: **Dos fuentes de «activa».** El panel y la tool podrían discrepar. Mitigación:
@@ -374,7 +497,10 @@ promociones.
   con el cron pendiente, pausada, borrador, borde exacto de `validUntil`).
 - **Tool** (`apps/api/test/mcp/tools/promotion/list-promotions.test.ts`, con los
   servicios simulados como en `review/list-reviews.test.ts`): AC-1 a AC-13.
-- **Registro:** los guards de §5.6 deben pasar con la tool nueva.
+- **Registro de alcances:** exhaustividad por typecheck, `scope.vertical` dentro de
+  `LISTING_TOOL_VERTICALS`, y el caso ficticio de AC-18.
+- **Guard** de AC-19.
+- **Registro de tools:** los guards de §5.6 deben pasar con la tool nueva.
 - **WhatsApp:** test del adaptador con `definitions` que incluye la tool y un
   proveedor simulado (AC-15), igual que `reply-inquiry.whatsapp.test.ts` para escritura.
 - **Integración** con base real: una promoción por tipo y estado, el dueño A no ve
@@ -399,29 +525,33 @@ Con un usuario de prueba con un alojamiento y un local, ambos con plan:
 
 ## 11. Notas de implementación
 
-- Un solo PR. Orden: helper de estado y tests, tool, registro y guards, etiqueta
+- Un solo PR. Orden: registro de alcances (`@repo/schemas`) y test de exhaustividad,
+  helper de estado y tests, tool, registro y guards, etiqueta
   i18n (es/en/pt), artículo de ayuda, borrado de `read_promotions` de HOS-2922.
 - Si HOS-2922 todavía no mergeó cuando esto se implemente, el borrado de la entrada
   del catálogo y su regla del prompt viajan en el PR de HOS-2922 y esta spec sólo
   agrega el AC-17.
 - Sin migraciones, sin variables de entorno, sin dependencias nuevas.
 
-## 12. Decisiones pendientes del owner
+## 12. Decisiones
+
+### 12.1 Decisiones tomadas (owner, 2026-12-08, también en un comentario de HOS-2925)
+
+- **T-1 (era D-1). Nombre y forma de la tool.** `list_promotions` con filtro `status`,
+  `active` por defecto, más `countsByStatus`. Una sola tool contesta «¿activas?»,
+  «¿pausadas?» y «¿programadas?». Descartada `list_active_promotions` (no responde
+  «¿por qué mi promo no se ve?»).
+- **T-2 (era D-4). «De todas las fichas».** Se generaliza «todos los alojamientos» a
+  «todas las fichas del dueño en esa vertical» (`appliesTo.kind: all_listings`, §5.0).
+  Se incluyen siempre, también al filtrar por `listingId` de una ficha de esa vertical.
+- **T-3. Diseño sin verticales.** La tool no tiene lógica por vertical. Las verticales
+  que soporta salen del registro `OWNER_PROMOTION_SCOPES` (§5.0), exhaustivo por
+  typecheck. Una vertical futura con promociones queda cubierta con un valor de enum,
+  su soporte en el modelo y una fila del registro. Lo exigen AC-18 y AC-19.
+
+### 12.2 Decisiones pendientes del owner
 
 Ninguna bloquea el arranque. Se confirman en la revisión de este PR.
-
-### D-1. Nombre y forma de la tool
-
-1. **`list_promotions` con filtro `status` (por defecto `active`)** (recomendada).
-   - Pros: una sola tool contesta «¿activas?», «¿pausadas?» y «¿programadas?»;
-     `countsByStatus` evita llamadas extra; mismo molde que `list_reviews`.
-   - Contras: más superficie (cinco estados) que un «activas» a secas.
-   - Impacto: ninguno sobre código existente.
-2. **`list_active_promotions`, sólo las activas.**
-   - Pros: lo mínimo del pedido; descripción corta.
-   - Contras: «¿por qué mi promo no se ve?» queda sin respuesta (pausada por plan);
-     habría que sumar otra tool después.
-   - Impacto: nuevo trabajo apenas se pida lo siguiente.
 
 ### D-2. Qué hace la tool con la audiencia «Solo VIP»
 
@@ -449,17 +579,6 @@ Ninguna bloquea el arranque. Se confirman en la revisión de este PR.
    - Pros: no depende de la matriz de roles.
    - Contras: el dueño de experiencias vería una tool que siempre contesta vacío.
    - Impacto: una excepción más para documentar en el test de permisos.
-
-### D-4. Lectura de las promociones de alojamiento «de todas las fichas»
-
-1. **Incluirlas siempre, marcadas `all_accommodations`** (recomendada).
-   - Pros: es lo que el dueño configuró y lo que rige sobre cada alojamiento.
-   - Contras: aparece repetida bajo cada ficha si el cliente las agrupa por ficha.
-   - Impacto: ninguno.
-2. **Mostrarlas sólo sin `listingId`.**
-   - Pros: sin repetición.
-   - Contras: «¿qué promos tiene mi cabaña X?» omitiría una que sí la afecta.
-   - Impacto: respuesta incompleta.
 
 ## 13. Linear
 
