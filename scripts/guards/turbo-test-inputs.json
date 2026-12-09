@@ -164,6 +164,7 @@
         "packages/feedback/test/integration/api-integration.test.ts",
         "packages/feedback/test/integration/web-integration.test.ts",
         "packages/help/test/export.test.ts",
+        "packages/help/test/featured-listing-claims.test.ts",
         "packages/i18n/test/point-of-interest-coverage.test.ts",
         "packages/i18n/test/validation-key-sync.test.ts",
         "packages/i18n/test/venue-collection-copy-i18n.test.ts",
@@ -275,8 +276,22 @@
             "test:coverage": ["$TURBO_ROOT$/apps/**"]
         },
         "@repo/help": {
-            "test": ["$TURBO_ROOT$/package.json", "$TURBO_ROOT$/pnpm-workspace.yaml"],
-            "test:coverage": ["$TURBO_ROOT$/package.json", "$TURBO_ROOT$/pnpm-workspace.yaml"]
+            "test": [
+                "$TURBO_ROOT$/package.json",
+                "$TURBO_ROOT$/pnpm-workspace.yaml",
+                "$TURBO_ROOT$/packages/i18n/src/locales/es/accommodations.json",
+                "$TURBO_ROOT$/packages/i18n/src/locales/es/experience.json",
+                "$TURBO_ROOT$/scripts/check-help-values.ts",
+                "$TURBO_ROOT$/scripts/check-help-catalog.ts"
+            ],
+            "test:coverage": [
+                "$TURBO_ROOT$/package.json",
+                "$TURBO_ROOT$/pnpm-workspace.yaml",
+                "$TURBO_ROOT$/packages/i18n/src/locales/es/accommodations.json",
+                "$TURBO_ROOT$/packages/i18n/src/locales/es/experience.json",
+                "$TURBO_ROOT$/scripts/check-help-values.ts",
+                "$TURBO_ROOT$/scripts/check-help-catalog.ts"
+            ]
         },
         "@repo/i18n": {
             "test": [
