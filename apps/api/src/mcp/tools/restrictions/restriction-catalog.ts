@@ -17,7 +17,8 @@
  *   and never carries a link. The entries marked "proposed" in the spec (S-3,
  *   S-4, S-9) are reviewed in the PR.
  * - **Entries expire.** When the capability they stand for ships, the entry is
- *   deleted (`reply_review`, `read_promotions`).
+ *   deleted (`reply_review` went away with the `reply_review` tool, HOS-2926;
+ *   `read_promotions` is next).
  */
 
 import type { EDITOR_SECTION_SLUGS } from '@repo/portal-routes';
@@ -29,7 +30,6 @@ export const RESTRICTION_IDS = [
     'change_photos',
     'payments_and_plan',
     'edit_calendar',
-    'reply_review',
     'edit_promotion',
     'change_location',
     'delete_listing',
@@ -180,12 +180,6 @@ export const RESTRICTION_CATALOG = {
                 experience: { kind: 'editorSection', section: 'openingHours' }
             }
         }
-    },
-    reply_review: {
-        id: 'reply_review',
-        kind: 'not_yet_available',
-        reason: 'Todavía no puedo responder reseñas desde el chat; por ahora las respondés desde el panel.',
-        destination: { scope: 'all', target: { kind: 'page', page: 'receivedReviews' } }
     },
     edit_promotion: {
         id: 'edit_promotion',

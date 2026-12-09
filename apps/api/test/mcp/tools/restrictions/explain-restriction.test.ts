@@ -197,11 +197,14 @@ describe('explain_restriction', () => {
     });
 
     it('should say a missing capability is not a Hospeda decision (AC-9)', async () => {
-        const result = await explain({ restrictionId: 'reply_review' });
+        const result = await explain({
+            restrictionId: 'read_promotions',
+            vertical: 'accommodation'
+        });
 
         expect(result.decidedByHospeda).toBe(false);
         expect(result.kind).toBe('not_yet_available');
-        expect(result.action?.url).toBe(`${site()}/es/mi-cuenta/resenas-recibidas/`);
+        expect(result.action?.url).toBe(`${site()}/es/mi-cuenta/promociones/`);
     });
 
     it('should not read the owner listings for an account-level page', async () => {

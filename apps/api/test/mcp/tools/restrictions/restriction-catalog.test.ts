@@ -158,7 +158,7 @@ describe('RESTRICTION_CATALOG', () => {
         const missing = ENTRIES.filter((entry) => !isDecidedByHospeda({ kind: entry.kind })).map(
             (entry) => entry.id
         );
-        expect(missing.sort()).toEqual(['read_promotions', 'reply_review']);
+        expect(missing.sort()).toEqual(['read_promotions']);
     });
 
     it('should answer the plans of the vertical when there is no subscription (AC-8)', () => {
