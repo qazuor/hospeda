@@ -308,18 +308,6 @@ describe('SPEC-063 T-058 — cross-cutting lifecycleState strip on public endpoi
     });
 
     // ------------------------------------------------------------------------
-    // OwnerPromotion coverage reference
-    // ------------------------------------------------------------------------
-    describe('OwnerPromotion public list (covered by T-022)', () => {
-        it('is covered by owner-promotion/public-endpoint.test.ts (reference)', () => {
-            // T-022 added the per-handler strip and integration coverage for the
-            // OwnerPromotion public list endpoint. This no-op assertion keeps the
-            // cross-cutting narrative complete without duplicating that suite.
-            expect(true).toBe(true);
-        });
-    });
-
-    // ------------------------------------------------------------------------
     // SPEC-063-gaps T-009: non-ACTIVE records EXCLUDED from the public result set.
     //
     // The existing strip tests above only verified that the `lifecycleState` field

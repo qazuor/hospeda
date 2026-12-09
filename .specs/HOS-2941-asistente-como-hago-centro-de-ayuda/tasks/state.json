@@ -1,0 +1,302 @@
+{
+    "version": "1.0",
+    "specRef": "HOS-2941",
+    "title": "Assistant: answer how-do-I from the help center",
+    "created": "2026-12-09T08:40:23Z",
+    "tasks": [
+        {
+            "id": "T-001",
+            "title": "[PR1] Write phrase-table test search-phrases.test.ts (red first)",
+            "description": "packages/help/test/search-phrases.test.ts: 28 phrases of spec §8 against the real index; rows 1-15 + 23-26 red before the fix.",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr1"],
+            "phase": "setup",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-002",
+            "title": "[PR1] Write featured-listing claims test (red first)",
+            "description": "packages/help/test/featured-listing-claims.test.ts: forbidden-promise patterns of §6.1 (AC-4).",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr1"],
+            "phase": "setup",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-003",
+            "title": "[PR1] Write guide featured-listing.md",
+            "description": "packages/help/content/es/common/featured-listing.md per §6.1, D-4/D-5, every claim verified in code.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-001", "T-002"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr1"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-004",
+            "title": "[PR1] Keyword fixes in 6 existing guides",
+            "description": "§6.2: benefit-usage-provider, calendar, pause-resume, delete-listing, create-listing, addons (remove destacar/destacado).",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-001"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr1"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-005",
+            "title": "[PR1] help:build + help:review featured-listing",
+            "description": "Regenerate help-index.json and help.lock.json (AC-9, AC-14).",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-003", "T-004"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr1"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-006",
+            "title": "[PR1] API get_help test for featured phrases",
+            "description": "apps/api/test/mcp/tools/help/ (AC-1, AC-11).",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-005"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr1"],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-007",
+            "title": "[PR1] Guards, scripts tests, typecheck, biome, PR",
+            "description": "pnpm check:guards, pnpm test:scripts, typecheck, biome, open PR to staging.",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-006"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr1"],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-008",
+            "title": "[PR2] Guide: edit-profile + password",
+            "description": "Priority-Alta guide, retire pending-content, lower cap.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-007"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr2"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-009",
+            "title": "[PR2] Guide: listing-stats",
+            "description": "Priority-Alta guide.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-007"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr2"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-010",
+            "title": "[PR2] Guide: free-trial",
+            "description": "Priority-Alta guide.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-007"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr2"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-011",
+            "title": "[PR2] Guide: opening-hours",
+            "description": "Priority-Alta guide.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-007"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr2"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-012",
+            "title": "[PR2] Guide: accommodation-basic-info / listing-basic-info",
+            "description": "Priority-Alta guide.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-007"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr2"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-013",
+            "title": "[PR2] CLAUDE.md addons staleness + PR2 (Closes HOS-2941)",
+            "description": "§6.5 separate commit; PR 2 carries the magic word.",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-008", "T-009", "T-010", "T-011", "T-012"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["pr2"],
+            "phase": "docs",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:40:23Z",
+                "started": null,
+                "completed": null
+            }
+        }
+    ],
+    "summary": {
+        "total": 13,
+        "pending": 13,
+        "inProgress": 0,
+        "completed": 0,
+        "blocked": 0,
+        "averageComplexity": 2.5
+    }
+}

@@ -171,17 +171,8 @@ describe('allowlist (frozen, shrink-only, by file and by count)', () => {
         expect(scanRepo({ rootDir: root, allowlist: entry(1) }).violations).toHaveLength(1);
     });
 
-    it('holds exactly the 4 known .tsx files with counts 1, 1, 2, 3 and HOS-2804 reasons', () => {
-        expect(Object.keys(ALLOWLIST)).toHaveLength(4);
-        expect(
-            Object.values(ALLOWLIST)
-                .map((e) => e.skips)
-                .sort()
-        ).toEqual([1, 1, 2, 3]);
-        for (const [path, { reason }] of Object.entries(ALLOWLIST)) {
-            expect(path).toMatch(/\.test\.tsx$/);
-            expect(reason).toContain('HOS-2804');
-        }
+    it('is empty: every entry was resolved by HOS-2804 (F3, T-3.2)', () => {
+        expect(Object.keys(ALLOWLIST)).toHaveLength(0);
     });
 });
 
