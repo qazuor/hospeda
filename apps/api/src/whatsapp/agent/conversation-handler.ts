@@ -215,8 +215,12 @@ function toStoredToolCalls(records: readonly AiToolCallRecord[]): AiMessageToolC
 }
 
 /** Runs the model for one text. Returns `null` when the run itself failed. */
-async function runAgentTurn(input: { readonly turn: Turn; readonly text: string }) {
-    const { turn, text } = input;
+async function runAgentTurn(input: {
+    readonly turn: Turn;
+    readonly text: string;
+    readonly fromVoiceNote: boolean;
+}) {
+    const { turn, text, fromVoiceNote } = input;
     const { deps, userId, toE164, inbound, actor } = turn;
 
     // Infrastructure reads before any send: an error here propagates for a retry.
@@ -239,7 +243,8 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
         actor,
         context: buildWhatsAppToolContext({ locale: 'es' }),
         now: deps.now,
-        reply: { toE164, inboundId: inbound.id }
+        reply: { toE164, inboundId: inbound.id },
+        fromVoiceNote
     });
 
     const startedAt = deps.now();
@@ -367,14 +372,13 @@ async function handleText(turn: Turn): Promise<void> {
     }
 
     if (isVoiceNote) {
-        // Only now, past the window and the gate: an audio that will not be
-        // answered is never downloaded nor paid for (HOS-2923 AC-3).
+        // Past the window and the gate only: an unanswered audio is never paid for.
         const heard = await hearVoiceNote(turn);
         if (heard === null) return;
         text = heard;
     }
 
-    const run = await runAgentTurn({ turn, text });
+    const run = await runAgentTurn({ turn, text, fromVoiceNote: isVoiceNote });
     const fail = async (): Promise<void> => {
         await sendBestEffort({ turn, kind: 'reply', text: WHATSAPP_COPY.internalFailure });
     };

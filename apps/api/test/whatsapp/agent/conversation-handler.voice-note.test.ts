@@ -104,6 +104,22 @@ describe('handleLinkedMessage: voice notes', () => {
         expect(interactionRows(h.usage)).toHaveLength(1);
     });
 
+    it('tells the write tools the turn came from a voice note (AC-8), and only then', async () => {
+        // Arrange
+        const voice = makeHarness();
+        const typed = makeHarness();
+        const voiceSpy = vi.spyOn(voice.deps, 'buildTools');
+        const typedSpy = vi.spyOn(typed.deps, 'buildTools');
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: audio(), deps: voice.deps });
+        await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: typed.deps });
+
+        // Assert
+        expect(voiceSpy.mock.calls[0]?.[0]).toMatchObject({ fromVoiceNote: true });
+        expect(typedSpy.mock.calls[0]?.[0]).toMatchObject({ fromVoiceNote: false });
+    });
+
     it('never downloads or transcribes when the gate denies (AC-3)', async () => {
         // Act
         const h = await run({
