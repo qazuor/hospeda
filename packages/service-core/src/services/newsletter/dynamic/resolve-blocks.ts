@@ -74,7 +74,7 @@ async function resolveOne(input: {
         if (isWhatsNew && droppedCount > 0)
             serviceLogger.warn(
                 { blockKey: block.blockKey, droppedCount },
-                'What’s New backlog exceeded the dispatch limit; kept newest entries'
+                'What’s New backlog exceeded the dispatch limit; overflow remains eligible for a later edition (importance ordering: HOS-2951)'
             );
     }
 

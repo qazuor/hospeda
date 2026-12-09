@@ -25,10 +25,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NewsletterCampaignService } from '../../../src/services/newsletter/newsletter-campaign.service.js';
 import { NewsletterDeliveryService } from '../../../src/services/newsletter/newsletter-delivery.service.js';
-import {
-    getLastAcknowledgedSlotAt,
-    loadBlockHistory
-} from '../../../src/services/newsletter/schedule/dedup-history.js';
+import { loadBlockHistory } from '../../../src/services/newsletter/schedule/dedup-history.js';
 import { NewsletterScheduleService } from '../../../src/services/newsletter/schedule/newsletter-schedule.service.js';
 import {
     executeRun,
@@ -445,21 +442,9 @@ describe('claimed schedule run on PostgreSQL', () => {
                 });
             }
             const history = await loadBlockHistory({ scheduleId, maxEditions: 1 });
-            const watermark = await getLastAcknowledgedSlotAt({ scheduleId, locale: 'es' });
-            expect({ history, watermark }).toEqual({
-                history: success ? [expect.objectContaining({ itemIds: expectedIds })] : [],
-                // A run-level timestamp alone is not a locale's queue acknowledgement.
-                watermark: success || scenario === 'snapshot read fails' ? now : null
-            });
-            if (success) {
-                expect(
-                    await getLastAcknowledgedSlotAt({
-                        scheduleId,
-                        locale: 'es',
-                        beforeSlotAt: now
-                    })
-                ).toBeNull();
-            }
+            expect(history).toEqual(
+                success ? [expect.objectContaining({ itemIds: expectedIds })] : []
+            );
             const [ended] = await db
                 .select()
                 .from(newsletterSchedules)

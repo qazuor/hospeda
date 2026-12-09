@@ -1,7 +1,6 @@
 import {
     getDb,
     newsletterScheduleRunItems as items,
-    NewsletterScheduleTickModel,
     newsletterScheduleRuns as runs
 } from '@repo/db';
 import { and, desc, eq, lt } from 'drizzle-orm';
@@ -10,23 +9,6 @@ import type { BlockHistoryEntry } from '../dynamic/resolution.types.js';
 
 function sentRuns({ scheduleId }: { readonly scheduleId: string }) {
     return and(eq(runs.scheduleId, scheduleId), eq(runs.status, 'sent'));
-}
-
-/** Last slot with a confirmed handoff for this locale. */
-export async function getLastAcknowledgedSlotAt({
-    scheduleId,
-    locale,
-    beforeSlotAt
-}: {
-    readonly scheduleId: string;
-    readonly locale: 'es' | 'en' | 'pt';
-    readonly beforeSlotAt?: Date;
-}): Promise<Date | null> {
-    return new NewsletterScheduleTickModel().findLastAcknowledgedSlot({
-        scheduleId,
-        locale,
-        beforeSlotAt
-    });
 }
 
 /** Load dedup history from the last N sent editions, including their empty blocks. */

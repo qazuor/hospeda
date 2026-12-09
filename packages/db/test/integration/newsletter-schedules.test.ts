@@ -14,6 +14,18 @@ import {
 import type { DrizzleClient } from '../../src/types.ts';
 import { closeTestPool, testData, withTestTransaction } from './helpers';
 
+it('links the segment uniqueness migration from the triggers manifest', () => {
+    const manifest = new URL('../../docs/triggers-manifest.md', import.meta.url);
+    const link = readFileSync(manifest, 'utf8').match(
+        /\(([^)]+_hos2940_newsletter_segments\.sql)\)/
+    )?.[1];
+
+    expect(link).toBeDefined();
+    expect(readFileSync(new URL(link ?? '', manifest), 'utf8')).toContain(
+        'newsletter_campaigns_run_locale_segment_uniq'
+    );
+});
+
 it('keeps legacy campaign uniqueness when extras run before the replacement exists', async () => {
     const extra = readFileSync(
         new URL(
@@ -129,7 +141,8 @@ describe('recurring newsletter persistence', () => {
         [{ catchUpWindowHours: 169 }, 'newsletter_schedule_versions_catch_up_check'],
         [{ enabledLocales: [] }, 'newsletter_schedule_versions_locales_check'],
         [{ enabledLocales: ['es', 'fr'] }, 'newsletter_schedule_versions_locales_check'],
-        [{ enabledLocales: ['es', 'pt', 'es'] }, 'newsletter_schedule_versions_locales_check']
+        [{ enabledLocales: ['es', 'pt', 'es'] }, 'newsletter_schedule_versions_locales_check'],
+        [{ segmentBy: 'locale' }, 'newsletter_schedule_versions_segment_by_check']
     ] as const)('rejects invalid version settings %j', async (override, constraint) => {
         await withTestTransaction(async (tx) => {
             const { version } = await createFixture({ tx });

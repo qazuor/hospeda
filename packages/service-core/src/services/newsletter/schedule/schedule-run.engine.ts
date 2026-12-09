@@ -106,7 +106,7 @@ export async function resolveRun({
         if (shared.decision === 'skip_run') continue;
         let itemsByBlock = shared.blocks;
         if (newsBlocks.length) {
-            const editionPort = await bindEditionPort({ schedule, locale, slotAt, port });
+            const editionPort = bindEditionPort({ schedule, locale, slotAt, port });
             editionPorts.set(locale, editionPort);
             const news = await resolveBlocks({
                 blocks: newsBlocks,
@@ -280,7 +280,7 @@ export async function executeRun(input: ExecuteRunInput) {
             }
         }
         // Stale recovery must retain ambiguous reservations. Otherwise finalize after
-        // all segments have been attempted; any acknowledged sibling advances its locale.
+        // all segments have been attempted; acknowledged siblings retain their snapshots.
         if (unconfirmedLocale)
             return { status: 'queue_handoff_unconfirmed', locale: unconfirmedLocale } as const;
         return await finalizeRun({
@@ -292,7 +292,15 @@ export async function executeRun(input: ExecuteRunInput) {
             report: { ...(acknowledgedReport ?? plan.report), localeReports },
             warnings,
             ...(segmentDispatchFailed
-                ? { failure: { draftIds, firstQueuedCampaignId, history, blocks: version.blocks } }
+                ? {
+                      failure: {
+                          draftIds,
+                          firstQueuedCampaignId,
+                          history,
+                          blocks: version.blocks,
+                          segmented: true
+                      }
+                  }
                 : {})
         });
     } catch {
@@ -305,7 +313,13 @@ export async function executeRun(input: ExecuteRunInput) {
                 items: sentItems ?? first?.items,
                 report: { ...(acknowledgedReport ?? plan.report), localeReports },
                 warnings,
-                failure: { draftIds, firstQueuedCampaignId, history, blocks: version.blocks }
+                failure: {
+                    draftIds,
+                    firstQueuedCampaignId,
+                    history,
+                    blocks: version.blocks,
+                    segmented: version.segmentBy === 'roles'
+                }
             });
         }
         const updated = await transitionRun({

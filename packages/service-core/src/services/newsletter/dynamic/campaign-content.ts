@@ -72,6 +72,8 @@ export async function resolveCampaignContent(input: {
     readonly port?: DynamicSourcePort;
     readonly now: Date;
     readonly previewSelection?: NewsletterPreviewSelection;
+    readonly allowWhatsNew?: boolean;
+    readonly runSnapshot?: Readonly<{ bodyJson: unknown }>;
 }): Promise<ResolvedNewsletterContent | null> {
     return (await resolveCampaignContentWithReport(input)).content;
 }
@@ -84,11 +86,37 @@ export async function resolveCampaignContentWithReport(input: {
     readonly previewSelection?: NewsletterPreviewSelection;
     readonly history?: readonly BlockHistoryEntry[];
     readonly allowWhatsNew?: boolean;
+    readonly runSnapshot?: Readonly<{ bodyJson: unknown }>;
     readonly pinSelection?: boolean;
 }): Promise<{
     readonly content: ResolvedNewsletterContent | null;
     readonly report: ResolutionReport;
 }> {
+    // Run actions use the materialized edition; only engine dispatch may resolve a live run.
+    if (input.runSnapshot) {
+        if (input.runSnapshot.bodyJson == null) {
+            throw new ServiceError(
+                ServiceErrorCode.ALREADY_EXISTS,
+                'This run campaign does not have a frozen content snapshot',
+                undefined,
+                'RUN_CAMPAIGN_NOT_FROZEN'
+            );
+        }
+        const content = ResolvedNewsletterContentSchema.parse(input.runSnapshot.bodyJson);
+        return {
+            content,
+            report: {
+                blocks: content.blocks.map(({ blockKey, itemIds, hidden }) => ({
+                    blockKey,
+                    candidates: itemIds,
+                    dropped: [],
+                    repeatsUsed: 0,
+                    belowMin: hidden,
+                    action: hidden ? 'hide_block' : 'send'
+                }))
+            }
+        };
+    }
     if (!input.allowWhatsNew) assertManualCampaignContent(input);
     if (!hasDynamicBlocks({ doc: input.doc })) return { content: null, report: { blocks: [] } };
     try {

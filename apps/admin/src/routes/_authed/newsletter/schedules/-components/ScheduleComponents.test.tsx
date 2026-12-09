@@ -5,6 +5,8 @@ import {
     NewsletterContentTypeEnum,
     NewsletterDynamicEntityTypeEnum,
     NewsletterDynamicSourceEnum,
+    NewsletterIfBelowMinEnum,
+    NewsletterScheduleSendModeEnum,
     NewsletterSoftCapPolicyEnum as Policy
 } from '@repo/schemas';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -141,6 +143,73 @@ function DraftFixture() {
 }
 
 describe('schedule components', () => {
+    it('retains the loaded role segmentation when editing a What’s New subject', () => {
+        const id = crypto.randomUUID();
+        const config = applyDynamicBlockDefaults({
+            config: {
+                blockKey: 'k-abcd1234',
+                entityType: NewsletterDynamicEntityTypeEnum.WHATS_NEW,
+                source: NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION,
+                count: 1,
+                ifBelowMin: NewsletterIfBelowMinEnum.SKIP_RUN
+            },
+            dynamicBlockCount: 1
+        });
+        const value = contentDraft({
+            version: {
+                id,
+                scheduleId: id,
+                versionNumber: 1,
+                createdBy: id,
+                createdAt: new Date(),
+                sendMode: NewsletterScheduleSendModeEnum.AUTO,
+                contentType: NewsletterContentTypeEnum.PRODUCT_NEWS,
+                segmentBy: 'roles',
+                softCapPolicy: Policy.IGNORE,
+                enabledLocales: ['es'],
+                catchUpWindowHours: 12,
+                reviewWindowHours: null,
+                blocks: [config]
+            },
+            bodies: [
+                {
+                    id,
+                    versionId: id,
+                    createdAt: new Date(),
+                    locale: 'es',
+                    subject: 'Seeded subject',
+                    publicName: 'What’s New',
+                    bodyJson: {
+                        type: 'doc',
+                        content: [
+                            {
+                                type: 'dynamicBlock',
+                                attrs: {
+                                    blockKey: config.blockKey,
+                                    config: JSON.stringify(config)
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        });
+
+        const spanish = value.bodies.es;
+        if (!spanish) throw new Error('Expected the loaded Spanish body');
+        const payload = versionPayload({
+            value: {
+                ...value,
+                bodies: { es: { ...spanish, subject: 'Edited subject' } }
+            }
+        });
+
+        expect(CreateNewsletterScheduleVersionSchema.parse(payload)).toMatchObject({
+            segmentBy: 'roles',
+            bodies: [{ subject: 'Edited subject' }]
+        });
+    });
+
     it('keeps the pending canonical edit when its locale is immediately disabled', () => {
         render(<DraftFixture />);
 

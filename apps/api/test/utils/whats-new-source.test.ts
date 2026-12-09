@@ -17,12 +17,12 @@ const entry: WhatsNewEntry = {
     roles: ['USER']
 };
 
-it('includes the slot boundary, excludes the watermark, future and on-promotion, and renders a localized safe card', async () => {
+it('includes the slot boundary, excludes pre-activation, future and on-promotion entries, and renders a localized safe card', async () => {
     const clock = createAdjustableClock({ start: new Date(entry.publishedAt) });
-    const watermark = new Date('2026-12-03T13:00:00Z');
+    const activatedAt = new Date('2026-12-03T13:00:00Z');
     const entries: WhatsNewEntry[] = [
         entry,
-        { ...entry, id: 'old', publishedAt: watermark.toISOString() },
+        { ...entry, id: 'old', publishedAt: new Date(+activatedAt - 1).toISOString() },
         { ...entry, id: 'promotion', publishedAt: 'on-promotion' },
         { ...entry, id: 'future', publishedAt: '2026-12-10T13:00:01Z' }
     ];
@@ -38,12 +38,12 @@ it('includes the slot boundary, excludes the watermark, future and on-promotion,
         excludeRecentEditions: 0,
         fillWithRepeats: false
     });
-    const editionWindow = { watermark, slotAt: clock.now() };
+    const whatsNewEdition = { activatedAt, slotAt: clock.now() };
 
     const ids = await source.fetchCandidates({
         block,
         now: clock.now(),
-        editionWindow,
+        whatsNewEdition,
         excludeIds: [],
         limit: 12
     });
@@ -52,7 +52,7 @@ it('includes the slot boundary, excludes the watermark, future and on-promotion,
         block,
         ids,
         now: clock.now(),
-        editionWindow: { ...editionWindow, watermark: clock.now() }
+        whatsNewEdition: { ...whatsNewEdition, activatedAt: new Date(+clock.now() + 1) }
     });
 
     expect(ids).toHaveLength(1);
@@ -106,7 +106,7 @@ it.each([
             fillWithRepeats: false
         }),
         now,
-        editionWindow: { watermark: new Date(+now - 1), slotAt: now },
+        whatsNewEdition: { activatedAt: now, slotAt: now },
         excludeIds: [],
         limit: 10
     };

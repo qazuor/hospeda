@@ -66,7 +66,7 @@ export async function planRoleSegments(
                 roleGroups.set(key, ids);
             }
             const port = version.blocks.some(({ entityType }) => entityType === 'WHATS_NEW')
-                ? await bindEditionPort({ ...input, locale })
+                ? bindEditionPort({ ...input, locale })
                 : input.port;
             input.editionPorts.set(locale, port);
             const segments = new Map<

@@ -13,7 +13,6 @@ import {
 } from '@repo/schemas';
 import { createAdjustableClock } from '@repo/test-clock';
 import { expect, it, vi } from 'vitest';
-import { getLastAcknowledgedSlotAt } from '../../../src/services/newsletter/schedule/dedup-history.js';
 import { NewsletterScheduleAdminService } from '../../../src/services/newsletter/schedule/newsletter-schedule-admin.service.js';
 import { executeTick } from '../../../src/services/newsletter/schedule/schedule-tick.service.js';
 import { simulateRun } from '../../../src/services/newsletter/schedule/simulate-run.js';
@@ -196,7 +195,7 @@ export function registerWhatsNewCases({ creatorId }: Readonly<{ creatorId: strin
         ]);
     });
 
-    it('keeps the watermark through empty and failed weeks, then queues the missed entry exactly once', async () => {
+    it('keeps unsent entries through empty and failed weeks, then queues the missed entry exactly once', async () => {
         const db = getServiceTestDb();
         await audience();
         const { schedule } = await scheduleFixture({
@@ -222,11 +221,11 @@ export function registerWhatsNewCases({ creatorId }: Readonly<{ creatorId: strin
                     ...input.deps,
                     port: {
                         ...port,
-                        async fetchCandidates({ editionWindow, excludeIds }) {
+                        async fetchCandidates({ whatsNewEdition, excludeIds }) {
                             if (index === 1) throw new Error('Catalog unavailable');
-                            return editionWindow &&
-                                +editionWindow.watermark < published &&
-                                published <= +editionWindow.slotAt &&
+                            return whatsNewEdition &&
+                                +whatsNewEdition.activatedAt <= published &&
+                                published <= +whatsNewEdition.slotAt &&
                                 !excludeIds.includes(id)
                                 ? [id]
                                 : [];
@@ -237,9 +236,6 @@ export function registerWhatsNewCases({ creatorId }: Readonly<{ creatorId: strin
             const stored = await saved({ scheduleId: schedule.id });
             expect(stored.runs.find((run) => +run.slotAt === +clock.now())?.status).toBe(status);
             expect(enqueueBatches).toHaveBeenCalledTimes(status === 'sent' ? 1 : 0);
-            expect(
-                await getLastAcknowledgedSlotAt({ scheduleId: schedule.id, locale: 'es' })
-            ).toEqual(index < 2 ? null : new Date(+slotAt + 2 * week));
             clock.advance({ ms: week });
         }
 
@@ -282,11 +278,11 @@ export function registerWhatsNewCases({ creatorId }: Readonly<{ creatorId: strin
                     ...input.deps,
                     port: {
                         ...input.deps.port,
-                        fetchCandidates: async ({ editionWindow, excludeIds }) =>
+                        fetchCandidates: async ({ whatsNewEdition, excludeIds }) =>
                             entries.flatMap(({ id, published }) =>
-                                editionWindow &&
-                                +editionWindow.watermark < published &&
-                                published <= +editionWindow.slotAt &&
+                                whatsNewEdition &&
+                                +whatsNewEdition.activatedAt <= published &&
+                                published <= +whatsNewEdition.slotAt &&
                                 !excludeIds.includes(id)
                                     ? [id]
                                     : []
@@ -355,13 +351,14 @@ export function registerWhatsNewCases({ creatorId }: Readonly<{ creatorId: strin
         ];
         const editionTick = () => {
             const { input, enqueueBatches } = tick({ now: clock.now() });
-            input.deps.port.fetchCandidates = async ({ editionWindow }) =>
+            input.deps.port.fetchCandidates = async ({ whatsNewEdition, excludeIds }) =>
                 entries
                     .filter(
-                        ({ published }) =>
-                            editionWindow &&
-                            +editionWindow.watermark < published &&
-                            published <= +editionWindow.slotAt
+                        ({ id, published }) =>
+                            whatsNewEdition &&
+                            +whatsNewEdition.activatedAt <= published &&
+                            published <= +whatsNewEdition.slotAt &&
+                            !excludeIds.includes(id)
                     )
                     .map(({ id }) => id);
             return { input, enqueueBatches };

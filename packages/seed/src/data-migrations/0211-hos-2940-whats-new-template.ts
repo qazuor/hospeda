@@ -9,7 +9,7 @@ export const meta = {
     requiresColumns: [{ table: 'newsletter_schedule_versions', column: 'segment_by' }]
 } as const satisfies SeedMigrationModule['meta'];
 
-/** Use the same fixture as the baseline without changing existing templates. */
+/** Use the baseline fixture, including its schema-required count placeholder, without changing existing templates. */
 export async function up({ db }: SeedMigrationCtx): Promise<SeedMigrationResult> {
     const inserted = await seedWhatsNewNewsletter({ tx: db });
     return {

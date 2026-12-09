@@ -72,6 +72,7 @@ async function assertSeed({
                 {
                     blockKey: 'whats-new',
                     entityType: 'WHATS_NEW',
+                    count: 1,
                     source: 'published_since_last_edition'
                 }
             ]

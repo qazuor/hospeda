@@ -99,6 +99,7 @@
         "ALREADY_EXISTS": "Esse recurso já existe.",
         "CAMPAIGN_OWNED_BY_SCHEDULE": "A campanha é gerenciada pelo seu agendamento.",
         "WHATS_NEW_TEMPLATE_ONLY": "As novidades só estão disponíveis em modelos de newsletters recorrentes.",
+        "RUN_CAMPAIGN_NOT_FROZEN": "A campanha não tem conteúdo salvo desta edição. Não é possível visualizá-la nem enviar um teste.",
         "SEND_MODE_NOT_AVAILABLE": "Escolha o envio automático. Os outros modos de envio ainda não estão disponíveis.",
         "SCHEDULE_ENDED": "Este agendamento foi encerrado e não pode ser retomado. Duplique-o para criar um novo.",
         "SCHEDULE_NOT_ACTIVE": "Somente um agendamento ativo pode ser pausado.",

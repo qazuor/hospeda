@@ -46,6 +46,22 @@ const versionInputSchema = NewsletterScheduleVersionSchema.pick({
     })
     .strict();
 
+function requireWhatsNewRoleSegmentation(
+    {
+        segmentBy,
+        blocks
+    }: Readonly<Pick<z.output<typeof versionInputSchema>, 'segmentBy' | 'blocks'>>,
+    ctx: z.RefinementCtx
+): void {
+    if (segmentBy !== 'roles' && blocks.some(({ entityType }) => entityType === 'WHATS_NEW')) {
+        ctx.addIssue({
+            code: 'custom',
+            path: ['segmentBy'],
+            message: 'What’s New blocks require role segmentation'
+        });
+    }
+}
+
 function validateVersionBlocks(
     {
         blocks,
@@ -138,30 +154,40 @@ function validateVersionBlocks(
     }
 }
 
-/** Full replacement payload for a new immutable version (frequency comes from the schedule). */
-export const CreateNewsletterScheduleVersionSchema =
-    versionInputSchema.superRefine(validateVersionBlocks);
+/** Full replacement payload; an omitted segmentBy inherits the current version's value. */
+export const CreateNewsletterScheduleVersionSchema = versionInputSchema.superRefine(
+    (version, ctx) => {
+        if (version.segmentBy !== undefined) requireWhatsNewRoleSegmentation(version, ctx);
+        validateVersionBlocks(version, ctx);
+    }
+);
 
 /** Validated new-version payload before applying frequency-specific defaults. */
 export type CreateNewsletterScheduleVersion = z.infer<typeof CreateNewsletterScheduleVersionSchema>;
 
-/** Applies the owning schedule's recurrence limits to a new version. */
+/** Validates effective segmentation after inheritance and applies the schedule's recurrence limits. */
 export function createNewsletterScheduleVersionSchema({
     frequency
 }: {
     readonly frequency: NewsletterScheduleFrequencyEnum;
 }) {
-    return CreateNewsletterScheduleVersionSchema.refine(
-        ({ catchUpWindowHours }) =>
-            catchUpWindowHours === undefined || catchUpWindowHours <= intervalHours[frequency],
-        {
-            path: ['catchUpWindowHours'],
-            message: 'Catch-up window must not exceed the recurrence interval'
-        }
-    ).transform((version) => ({
-        ...version,
-        catchUpWindowHours: version.catchUpWindowHours ?? catchUpDefaults[frequency]
-    }));
+    return versionInputSchema
+        .superRefine((version, ctx) => {
+            requireWhatsNewRoleSegmentation(version, ctx);
+            validateVersionBlocks(version, ctx);
+        })
+        .refine(
+            ({ catchUpWindowHours }) =>
+                catchUpWindowHours === undefined || catchUpWindowHours <= intervalHours[frequency],
+            {
+                path: ['catchUpWindowHours'],
+                message: 'Catch-up window must not exceed the recurrence interval'
+            }
+        )
+        .transform((version) => ({
+            ...version,
+            catchUpWindowHours: version.catchUpWindowHours ?? catchUpDefaults[frequency]
+        }));
 }
 
 /** Creates a paused schedule with recurrence and the initial immutable version. */
@@ -170,7 +196,10 @@ export const CreateNewsletterScheduleSchema = NewsletterScheduleLimitsSchema.par
         name: NewsletterScheduleSchema.shape.name,
         recurrence: RecurrenceSchema,
         // Creation leaves a missing mode to the service default; replacements require it.
-        version: versionInputSchema.partial({ sendMode: true }).superRefine(validateVersionBlocks)
+        version: versionInputSchema.partial({ sendMode: true }).superRefine((version, ctx) => {
+            requireWhatsNewRoleSegmentation(version, ctx);
+            validateVersionBlocks(version, ctx);
+        })
     })
     .strict()
     .transform((input, ctx) => {

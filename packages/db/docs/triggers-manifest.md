@@ -31,7 +31,7 @@ most of the time you do not need to invoke it manually.
 | 0005 | `0005_set_updated_at_trigger.sql` | Generic `set_updated_at` trigger on all tables with `updated_at` |
 | 0006 | `0006_delete_entity_bookmarks_trigger.sql` | Cascade-delete user_bookmarks on 5 entity tables |
 | 0014 | `0014_extend_delete_entity_bookmarks_trigger.sql` | Extend `delete_entity_bookmarks` to also fire on soft-delete (AFTER UPDATE) |
-| 064 | `064-hos2637-newsletter-schedules.constraints.sql` | Schedule recurrence and locale checks, campaign run provenance and single-locale audience check, and partial run/locale unique index |
+| 064 | `064-hos2637-newsletter-schedules.constraints.sql` | Schedule recurrence, locale and segmentation checks, campaign run provenance and single-locale audience check, and legacy partial run/locale index retirement |
 
 Files named `*_down.sql` (e.g. `0005_awesome_wild_child_down.sql`) are rollback scripts and are
 skipped by the orchestrator. They are applied only through ad-hoc rollback procedures.
@@ -164,7 +164,7 @@ The replacement `newsletter_campaigns_run_locale_segment_uniq` index enforces
 uniqueness on `(run_id, locale_filter, segment_key)`. Null run IDs remain distinct,
 so manual campaigns are unrestricted. It is declared in
 [`newsletter_campaigns.dbschema.ts`](../src/schemas/newsletter/newsletter_campaigns.dbschema.ts)
-and created by [migration 0283](../src/migrations/0283_hos2940_newsletter_segments.sql).
+and created by [migration 0285](../src/migrations/0285_hos2940_newsletter_segments.sql).
 Make future changes to this index in the schema and generate a migration.
 
 ---

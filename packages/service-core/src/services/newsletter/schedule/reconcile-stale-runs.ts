@@ -26,7 +26,7 @@ async function reconcile({
     readonly model: NewsletterScheduleTickModel;
     readonly allowEnqueue: boolean;
 }): Promise<RecoveryOutcome> {
-    const { run, blocks } = candidate;
+    const { run, blocks, segmentBy } = candidate;
     const from = run.status;
     if (from !== 'claimed' && from !== 'generated') return { status: 'lost' } as const;
     return writeSchedule({
@@ -159,15 +159,17 @@ async function reconcile({
             for (const { id: campaignId, enqueuedAt } of acknowledged) {
                 if (enqueuedAt === null) await model.markEnqueued({ campaignId, now, tx });
             }
-            if (status === 'sent') {
-                if (!schedule.deletedAt) {
-                    await updateSchedule({
-                        scheduleId: schedule.id,
-                        tx,
-                        patch: sentEditionPatch({ schedule, now, slotAt: run.slotAt })
-                    });
-                }
-            } else {
+            if (
+                !schedule.deletedAt &&
+                (status === 'sent' || (segmentBy === 'roles' && acknowledged.length > 0))
+            ) {
+                await updateSchedule({
+                    scheduleId: schedule.id,
+                    tx,
+                    patch: sentEditionPatch({ schedule, now, slotAt: run.slotAt })
+                });
+            }
+            if (status === 'failed') {
                 await model.cancelDrafts({ runId: run.id, now, tx });
             }
             return { status };

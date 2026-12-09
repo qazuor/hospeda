@@ -222,7 +222,7 @@ export class NewsletterScheduleService extends NewsletterScheduleControls {
                         if (!parsed.success)
                             throw new ServiceError(
                                 ServiceErrorCode.VALIDATION_ERROR,
-                                'Invalid schedule version',
+                                parsed.error.issues[0]?.message ?? 'Invalid schedule version',
                                 { issues: parsed.error.issues }
                             );
                         return writeVersion({

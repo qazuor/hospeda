@@ -10,9 +10,9 @@ export interface DynamicCard {
     readonly url: string;
 }
 
-/** Slot bounds for sources that use the template's acknowledged handoff history. */
-export interface DynamicEditionWindow {
-    readonly watermark: Date;
+/** Publication bounds for a recurring What’s New edition. */
+export interface WhatsNewEdition {
+    readonly activatedAt: Date;
     readonly slotAt: Date;
 }
 
@@ -31,7 +31,7 @@ export interface FetchCandidatesInput {
     readonly now: Date;
     readonly excludeIds: readonly string[];
     readonly limit: number;
-    readonly editionWindow?: DynamicEditionWindow;
+    readonly whatsNewEdition?: WhatsNewEdition;
     /** Explicit segment roles. Omit for an unsegmented audience. */
     readonly audienceRoles?: readonly string[];
 }
@@ -43,7 +43,7 @@ export interface DynamicSourcePort {
         readonly block: DynamicBlockConfig;
         readonly ids: readonly string[];
         readonly now: Date;
-        readonly editionWindow?: DynamicEditionWindow;
+        readonly whatsNewEdition?: WhatsNewEdition;
         readonly audienceRoles?: FetchCandidatesInput['audienceRoles'];
     }): Promise<{ readonly validIds: readonly string[]; readonly dropped: readonly DroppedItem[] }>;
     loadCards(input: {

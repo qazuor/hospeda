@@ -35,8 +35,8 @@ export function extractSentItems({
     for (const { blockKey, itemIds, hidden } of resolved) {
         const config = byKey.get(blockKey);
         if (!config) throw new Error('Dispatched snapshot does not match its version');
-        // What’s New lives in the campaign snapshot; its locale watermark already
-        // prevents repeats. Catalog IDs are not relational run-item entities.
+        // What’s New deduplicates from campaign snapshots. Catalog IDs are not
+        // relational run-item entities.
         if (hidden || config.entityType === 'WHATS_NEW') continue;
         const entityType = EntityTypeEnum[config.entityType];
         const repeats = new Set(historySelection({ block: config, history }));
@@ -159,6 +159,7 @@ export async function finalizeRun({
         readonly blocks: ResolveRunInput['version']['blocks'];
         readonly draftIds: readonly string[];
         readonly firstQueuedCampaignId?: string;
+        readonly segmented?: boolean;
     };
 }) {
     return writeSchedule({
@@ -216,6 +217,7 @@ export async function finalizeRun({
                 }
             }
             const sent = items !== undefined;
+            const acknowledged = failure?.firstQueuedCampaignId !== undefined;
             const status = failure ? 'failed' : sent ? 'sent' : 'skipped_empty';
             const { changed } = await transitionRunWithHistory({
                 id: runId,
@@ -223,7 +225,7 @@ export async function finalizeRun({
                 to: status,
                 tx,
                 now,
-                acknowledged: failure?.firstQueuedCampaignId !== undefined,
+                acknowledged,
                 items,
                 patch: {
                     statusReason: sent || failure ? null : 'no_audience',
@@ -236,7 +238,7 @@ export async function finalizeRun({
                 }
             });
             if (!changed) return { status: 'lost' as const };
-            if (status === 'sent' && schedule) {
+            if ((status === 'sent' || (failure?.segmented && acknowledged)) && schedule) {
                 await tx
                     .update(newsletterSchedules)
                     .set(sentEditionPatch({ schedule, now, slotAt }))

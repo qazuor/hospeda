@@ -1,7 +1,7 @@
 import { compileMarkdown } from '@repo/help/markdown';
 import { sanitizeEmailHtml } from '@repo/notifications';
 import type { WhatsNewEntry } from '@repo/schemas';
-import type { DynamicEditionWindow, DynamicSourcePort, LocalizedCard } from '@repo/service-core';
+import type { DynamicSourcePort, LocalizedCard, WhatsNewEdition } from '@repo/service-core';
 import { whatsNewEntries } from '../../data/whats-new/whats-new';
 import { uuidv5 } from '../../lib/analytics-event-uuid';
 import {
@@ -25,8 +25,8 @@ export function isWhatsNewEntryVisible({
 
 /**
  * Adapt the API-owned catalog to the recurring newsletter resolver.
- * Dispatch keeps only the newest 50 entries in a locale's window and logs overflow.
- * Once that locale's handoff is acknowledged, older overflow is not retried.
+ * Dispatch keeps the newest 50 unsent entries per segment. Overflow stays eligible
+ * for the next edition. HOS-2951 tracks ordering by importance.
  */
 export function createWhatsNewSource({
     entries = whatsNewEntries
@@ -36,17 +36,17 @@ export function createWhatsNewSource({
     // Selection and run history persist UUIDs, while catalog IDs are stable slugs.
     const itemId = (entry: WhatsNewEntry) => uuidv5({ namespace: ITEM_NAMESPACE, name: entry.id });
     const byId = new Map(entries.map((entry) => [itemId(entry), entry]));
-    function inWindow(window: DynamicEditionWindow | undefined, catalog: readonly WhatsNewEntry[]) {
-        if (!window) return [];
+    function publishedForEdition(edition: WhatsNewEdition | undefined) {
+        if (!edition) return [];
         return filterEntriesByPublishedAt({
-            entries: catalog,
-            now: window.slotAt.toISOString()
-        }).filter(({ publishedAt }) => Date.parse(publishedAt) > window.watermark.getTime());
+            entries,
+            now: edition.slotAt.toISOString()
+        }).filter(({ publishedAt }) => Date.parse(publishedAt) >= edition.activatedAt.getTime());
     }
     return {
-        async fetchCandidates({ editionWindow, excludeIds, limit, audienceRoles = [] }) {
+        async fetchCandidates({ whatsNewEdition, excludeIds, limit, audienceRoles = [] }) {
             const excluded = new Set(excludeIds);
-            return inWindow(editionWindow, entries)
+            return publishedForEdition(whatsNewEdition)
                 .filter((entry) => isWhatsNewEntryVisible({ entry, recipientRoles: audienceRoles }))
                 .sort(
                     (a, b) =>
@@ -57,8 +57,8 @@ export function createWhatsNewSource({
                 .filter((id) => !excluded.has(id))
                 .slice(0, limit);
         },
-        async revalidate({ ids, editionWindow, audienceRoles = [] }) {
-            const published = new Set(inWindow(editionWindow, entries).map(itemId));
+        async revalidate({ ids, whatsNewEdition, audienceRoles = [] }) {
+            const published = new Set(publishedForEdition(whatsNewEdition).map(itemId));
             const validIds: string[] = [];
             const dropped: {
                 id: string;

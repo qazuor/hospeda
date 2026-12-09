@@ -6,7 +6,8 @@ const block = {
     blockKey,
     entityType: 'WHATS_NEW',
     source: 'published_since_last_edition',
-    count: 12,
+    // Required by the shared block schema; What’s New uses the engine’s newest-50 cap.
+    count: 1,
     minItems: 1,
     ifBelowMin: 'skip_run',
     excludeRecentEditions: 0,

@@ -1,7 +1,6 @@
 import {
     eq,
     getDb,
-    NewsletterScheduleTickModel,
     newsletterCampaignDeliveries,
     newsletterCampaigns,
     newsletterScheduleBodies,
@@ -142,7 +141,7 @@ it('seeds a paused system template, idempotently, and ticks Thursday at 13:00 UT
         segmentBy: 'roles',
         softCapPolicy: 'ignore',
         contentType: 'productNews',
-        blocks: [{ entityType: 'WHATS_NEW' }]
+        blocks: [{ entityType: 'WHATS_NEW', count: 1 }]
     });
     expect(bodies.map(({ subject }) => subject).sort()).toEqual([
         'O que há de novo na Hospeda',
@@ -285,7 +284,8 @@ it('dispatches localized role segments once and honors both unsubscribe links fr
                     return {
                         send: (...args: Parameters<NewsletterCampaignService['send']>) => {
                             attempts.push(args[1].id);
-                            if (fault === 'hard-error' && attempts.length === 2) {
+                            const items = args[1].previewSelection?.[0]?.itemIds;
+                            if (fault === 'hard-error' && items?.length === 3) {
                                 return Promise.resolve({
                                     error: {
                                         code: ServiceErrorCode.INTERNAL_ERROR,
@@ -467,12 +467,22 @@ it('dispatches localized role segments once and honors both unsubscribe links fr
     expect(
         partial.attempts.map((id) => partial.campaigns.find((row) => row.id === id)?.localeFilter)
     ).toEqual(['en', 'en', 'en', 'pt']);
-    const failed = partial.campaigns.find(({ id }) => id === partial.attempts[1]);
+    const failed = partial.campaigns.find(({ status }) => status === 'cancelled');
     expect(failed?.status).toBe('cancelled');
     expect(partial.run.warnings).toContain(`segment_dispatch_failed:en:${failed?.segmentKey}`);
     expect(partial.recipients).toHaveLength(3);
     expect(new Set(partial.recipients).size).toBe(3);
     expect(queue.addBulk).toHaveBeenCalledTimes(3);
+    expect
+        .soft(
+            (
+                await db
+                    .select()
+                    .from(newsletterSchedules)
+                    .where(eq(newsletterSchedules.id, WHATS_NEW_SCHEDULE_ID))
+            )[0]?.editionsSent
+        )
+        .toBe(4);
     await expectSegmentedRunDetail({
         actor: host,
         port,
@@ -480,14 +490,11 @@ it('dispatches localized role segments once and honors both unsubscribe links fr
         runId: partial.run.id,
         campaigns: partial.campaigns
     });
-    for (const locale of ['en', 'pt'] as const) {
-        expect(
-            await new NewsletterScheduleTickModel().findLastAcknowledgedSlot({
-                scheduleId: WHATS_NEW_SCHEDULE_ID,
-                locale
-            })
-        ).toEqual(clock.now());
-    }
+    clock.advance({ ms: 7 * 86_400_000 });
+    expect((await runEdition()).run.status).toBe('sent');
+    expect([...messages.keys()]).toEqual([host.email]);
+    expect(messages.get(host.email)?.htmlContent).toContain('Host EN');
+    expect(messages.get(host.email)?.htmlContent).not.toMatch(/Tourist EN|Venue EN/);
     clock.advance({ ms: 7 * 86_400_000 });
     expect((await runEdition()).run.status).toBe('skipped_empty');
 });
