@@ -322,7 +322,7 @@
 
 #### PR1
 
-- [ ] **T-013** (complexity: 2, PR1) — Mutation tests for the base-path literals guard
+- [x] **T-013** (complexity: 2, PR1) — Mutation tests for the base-path literals guard
   - Files: scripts/\_\_tests\_\_/check-auth-base-path-literals.test.ts
   - AC: AC-17
   - Tests: added literal -> red; literal inside a comment -> green; concatenation -> green (declared blind spot)

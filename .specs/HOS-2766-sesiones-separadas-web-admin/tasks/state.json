@@ -380,31 +380,31 @@
             "id": "T-013",
             "title": "Mutation tests for the base-path literals guard",
             "description": "Test the guard against fixtures using the three mutations from spec 9.4. Files: scripts/__tests__/check-auth-base-path-literals.test.ts. AC: AC-17. Tests: added literal -> red; literal inside a comment -> green; concatenation -> green (declared blind spot).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-012"],
             "blocks": ["T-016"],
             "subtasks": [
                 {
                     "title": "Implement: Mutation tests for the base-path literals guard",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: added literal -> red; literal inside a comment -> green; concatenation -> green (declared blind spot)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "guard", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T23:16:42Z",
+                "completed": "2026-12-09T23:16:42Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 75,
+        "pending": 74,
         "inProgress": 0,
-        "completed": 12,
+        "completed": 13,
         "blocked": 0,
         "averageComplexity": 2.1
     }
