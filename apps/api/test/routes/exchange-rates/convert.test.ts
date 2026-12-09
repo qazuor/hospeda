@@ -35,12 +35,6 @@ describe('GET /api/v1/public/exchange-rates/convert', () => {
             }
         });
 
-        it('should return 404 when rate not found', async () => {
-            // Use unlikely currency pair (skip test as we may not have EUR and BRL)
-            // This test would need mock data to work reliably
-            expect(true).toBe(true);
-        });
-
         it('should handle decimal amounts', async () => {
             const res = await app.request(
                 `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=123.45`

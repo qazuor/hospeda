@@ -20,13 +20,12 @@
  *
  * ## Allowlist
  *
- * `ALLOWLIST` is FROZEN and SHRINK-ONLY, by file AND by count. It names the
- * `.tsx` files whose hard skips predate this guard and records how many skip
- * lines each holds. More than recorded fails (a new skip in an allowlisted file
- * is not tolerated); fewer fails too, asking to lower or remove the entry, so
+ * `ALLOWLIST` is FROZEN and SHRINK-ONLY, by file AND by count. It is EMPTY
+ * since HOS-2804 (F3, T-3.2) resolved the last 4 `.tsx` files. Its mechanism
+ * is kept: an entry names a file and records how many skip lines it holds.
+ * More than recorded fails (a new skip in an allowlisted file is not tolerated); fewer fails too, asking to lower or remove the entry, so
  * the list can only get shorter. Adding an entry is a reviewed edit to this file
- * and should never happen: fix or delete the test instead. All current entries
- * are resolved by HOS-2804 (F3, T-3.2).
+ * and should never happen: fix or delete the test instead.
  */
 
 import type { Dirent } from 'node:fs';
@@ -59,26 +58,9 @@ export interface AllowlistEntry {
 
 /**
  * Frozen, shrink-only list of files allowed to keep hard skips, with the exact
- * number of skip lines each holds today.
+ * number of skip lines each holds. Empty since HOS-2804 (F3, T-3.2).
  */
-export const ALLOWLIST: Readonly<Record<string, AllowlistEntry>> = {
-    'apps/admin/test/smoke/accommodations.smoke.test.tsx': {
-        skips: 1,
-        reason: 'one it.skip on the gallery page smoke; resolved by HOS-2804 (F3, T-3.2)'
-    },
-    'apps/web/test/components/shared/cards/ReviewCard.react.test.tsx': {
-        skips: 1,
-        reason: 'describe.skip of the Badge migration suite; resolved by HOS-2804 (F3, T-3.2)'
-    },
-    'packages/feedback/test/components/FeedbackFAB.test.tsx': {
-        skips: 2,
-        reason: 'two describe.skip FeedbackFAB suites; resolved by HOS-2804 (F3, T-3.2)'
-    },
-    'packages/feedback/test/e2e/fab-minimize.test.tsx': {
-        skips: 3,
-        reason: 'three describe.skip localStorage suites; resolved by HOS-2804 (F3, T-3.2)'
-    }
-};
+export const ALLOWLIST: Readonly<Record<string, AllowlistEntry>> = {};
 
 /** One offending line. */
 export interface Violation {
