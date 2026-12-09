@@ -338,6 +338,79 @@ describe('WhatsappLinkReviewRequestModel (HOS-2939)', () => {
         expect(await reviews.findUnnotifiedResolvedByPhone({ phoneE164 })).toBeNull();
     });
 
+    it('supersedeStale persists SUPERSEDED where the target link is no longer active, so the PENDING filter matches the display', async () => {
+        // Arrange: three numbers, three requests.
+        const [kept, unlinked, relinked, newOwner] = [
+            await seedUser(),
+            await seedUser(),
+            await seedUser(),
+            await seedUser()
+        ];
+        const [pKept, pUnlinked, pRelinked] = [phone(), phone(), phone()];
+        const keptLink = await links.createActive({ userId: kept.id, phoneE164: pKept });
+        const unlinkedLink = await links.createActive({
+            userId: unlinked.id,
+            phoneE164: pUnlinked
+        });
+        const oldLink = await links.createActive({ userId: relinked.id, phoneE164: pRelinked });
+        const open = (phoneE164: string, targetLinkId: string) =>
+            reviews.createPending({
+                phoneE164,
+                requestedInboundId: null,
+                requesterUserId: null,
+                targetLinkId,
+                now: NOW
+            });
+        const rKept = await open(pKept, keptLink.id);
+        const rUnlinked = await open(pUnlinked, unlinkedLink.id);
+        const rRelinked = await open(pRelinked, oldLink.id);
+        await links.revoke({ userId: unlinked.id, now: NOW });
+        await links.revoke({ userId: relinked.id, now: NOW });
+        await links.createActive({ userId: newOwner.id, phoneE164: pRelinked });
+
+        // Act
+        const superseded = await reviews.supersedeStale({ now: NOW });
+
+        // Assert
+        expect(superseded).toBeGreaterThanOrEqual(2);
+        const statusOf = async (id: string | undefined) =>
+            (
+                await getTestDb()
+                    .select({ status: whatsappLinkReviewRequests.status })
+                    .from(whatsappLinkReviewRequests)
+                    .where(eq(whatsappLinkReviewRequests.id, id ?? ''))
+            )[0]?.status;
+        expect(await statusOf(rKept?.id)).toBe('PENDING');
+        expect(await statusOf(rUnlinked?.id)).toBe('SUPERSEDED');
+        expect(await statusOf(rRelinked?.id)).toBe('SUPERSEDED');
+        const pending = await reviews.list({ status: 'PENDING', page: 1, pageSize: 100 });
+        const ids = pending.items.map((item) => item.request.id);
+        expect(ids).toContain(rKept?.id);
+        expect(ids).not.toContain(rUnlinked?.id);
+        expect(ids).not.toContain(rRelinked?.id);
+    });
+
+    it('supersedeStale with an id touches only that request', async () => {
+        const phoneA = phone();
+        const phoneB = phone();
+        const a = await reviews.createPending({
+            phoneE164: phoneA,
+            requestedInboundId: null,
+            requesterUserId: null,
+            targetLinkId: null,
+            now: NOW
+        });
+        const b = await reviews.createPending({
+            phoneE164: phoneB,
+            requestedInboundId: null,
+            requesterUserId: null,
+            targetLinkId: null,
+            now: NOW
+        });
+        expect(await reviews.supersedeStale({ now: NOW, id: a?.id })).toBe(1);
+        expect((await reviews.findPendingByPhone({ phoneE164: phoneB }))?.id).toBe(b?.id);
+    });
+
     it('lists a resolved, unnotified request until it is marked notified once', async () => {
         // Arrange
         const admin = await seedUser();

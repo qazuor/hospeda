@@ -9,7 +9,7 @@
  * Logs carry ids only, never the phone.
  */
 
-import { and, count, desc, eq, gte, inArray, isNull, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNull, notExists, type SQL, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { users } from '../../schemas/user/user.dbschema.ts';
 import { whatsappLinks } from '../../schemas/whatsapp/whatsapp-link.dbschema.ts';
@@ -359,6 +359,62 @@ export class WhatsappLinkReviewRequestModel extends BaseModelImpl<SelectWhatsapp
                 entity: this.entityName,
                 method: 'markRequesterNotified',
                 context,
+                error
+            });
+        }
+    }
+
+    /**
+     * Persists `SUPERSEDED` on every `PENDING` request whose target link is no
+     * longer active (spec 6.3: the admin listing marks it when it reads it).
+     * Covers the owner unlinking, a later relink of the same number to a
+     * different link, and a target link gone altogether. Run before the admin
+     * list and detail so the stored status, the filter and the display agree.
+     *
+     * @param input.now - Resolution time to stamp.
+     * @param input.id - Restrict the sweep to one request (detail view).
+     * @returns How many requests were superseded.
+     * @throws DbError if the update fails.
+     */
+    async supersedeStale(input: {
+        readonly now: Date;
+        readonly id?: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<number> {
+        try {
+            const db = this.getClient(input.tx);
+            const targetStillActive = db
+                .select({ one: sql`1` })
+                .from(whatsappLinks)
+                .where(
+                    and(
+                        eq(whatsappLinks.id, whatsappLinkReviewRequests.targetLinkId),
+                        isNull(whatsappLinks.revokedAt)
+                    )
+                );
+            const rows = await db
+                .update(whatsappLinkReviewRequests)
+                .set({ status: 'SUPERSEDED', resolvedAt: input.now, updatedAt: input.now })
+                .where(
+                    and(
+                        eq(whatsappLinkReviewRequests.status, 'PENDING'),
+                        input.id ? eq(whatsappLinkReviewRequests.id, input.id) : undefined,
+                        notExists(targetStillActive)
+                    )
+                )
+                .returning({ id: whatsappLinkReviewRequests.id });
+            logWhatsappOk({
+                entity: this.entityName,
+                method: 'supersedeStale',
+                context: { id: input.id ?? null },
+                result: { superseded: rows.length }
+            });
+            return rows.length;
+        } catch (error) {
+            failWhatsappModel({
+                entity: this.entityName,
+                method: 'supersedeStale',
+                context: { id: input.id ?? null },
                 error
             });
         }
