@@ -332,7 +332,7 @@
   - AC: G-7
   - Tests: affected-suite run via pnpm test:changed (never full suites)
   - Blocked by: T-002, T-007, T-010, T-011 — Blocks: T-016
-- [ ] **T-016** (complexity: 2, PR1) — PR1 gate: typecheck api+admin+mobile, lint, guards
+- [x] **T-016** (complexity: 2, PR1) — PR1 gate: typecheck api+admin+mobile, lint, guards
   - Files: n/a
   - AC: G-7, R-5
   - Tests: pnpm typecheck (api, admin, mobile), pnpm check, pnpm check:guards

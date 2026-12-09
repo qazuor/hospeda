@@ -473,7 +473,7 @@
             "id": "T-016",
             "title": "PR1 gate: typecheck api+admin+mobile, lint, guards",
             "description": "Close PR1: all gates green and no behaviour change. Title [HOS-2766] refactor(api): ... (no Closes keyword). Files: n/a. AC: G-7, R-5. Tests: pnpm typecheck (api, admin, mobile), pnpm check, pnpm check:guards.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-008", "T-013", "T-014", "T-015"],
             "blocks": [
@@ -494,24 +494,24 @@
             "subtasks": [
                 {
                     "title": "Implement: PR1 gate: typecheck api+admin+mobile, lint, guards",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm typecheck (api, admin, mobile), pnpm check, pnpm check:guards",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "gate"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T23:18:18Z",
+                "completed": "2026-12-09T23:23:38Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 72,
+        "pending": 71,
         "inProgress": 0,
-        "completed": 15,
+        "completed": 16,
         "blocked": 0,
         "averageComplexity": 2.1
     }
