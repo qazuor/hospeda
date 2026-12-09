@@ -31,7 +31,7 @@
  * text is excerpted to the response budget.
  */
 
-import { ModerationStatusEnum } from '@repo/schemas';
+import { ModerationStatusEnum, PublicationStatusEnum } from '@repo/schemas';
 import { z } from 'zod';
 import { type OwnListingRow, readOwnListingRow } from '../listing/get-listing';
 import { readMyListings } from '../listing/list-my-listings';
@@ -226,7 +226,13 @@ export interface ReviewSummary {
     };
     /** The owner's live reply, `null` when none (always `null` for a vertical with no reply). */
     readonly reply: ReviewReplySummary | null;
-    /** `true` only for a public review of a replyable vertical that has no reply yet. */
+    /**
+     * `true` only for a public review of a replyable vertical, on a listing that
+     * is not purged, with no reply yet: the same set as the `unanswered` filter
+     * and the panel's "Sin responder" counter. Eligibility by STATE only, not by
+     * plan: `reply_review` itself refuses a plan without `respond_reviews`, with
+     * a link to the plans.
+     */
     readonly canReply: boolean;
 }
 
@@ -261,12 +267,14 @@ function sinceToDate(since: string): Date {
 function toSummaries({
     rows,
     listings,
+    purged,
     reviewerNames,
     replies,
     textChars
 }: {
     readonly rows: readonly OwnerReviewRow[];
     readonly listings: ReadonlyMap<string, ReviewListingRef>;
+    readonly purged: ReadonlySet<string>;
     readonly reviewerNames: ReadonlyMap<string, string>;
     readonly replies: ReadonlyMap<string, OwnerReviewReply>;
     readonly textChars: number;
@@ -307,6 +315,7 @@ function toSummaries({
             canReply:
                 replyable &&
                 row.moderationState === ModerationStatusEnum.APPROVED &&
+                !purged.has(`${row.vertical}:${row.listingId}`) &&
                 reply === undefined
         };
     });
@@ -353,6 +362,8 @@ function fitToBudget({
 interface ReviewScope {
     readonly scopes: readonly OwnerReviewScope[];
     readonly listings: ReadonlyMap<string, ReviewListingRef>;
+    /** `vertical:id` of the scope's PURGED listings: their reviews are not public, so never replyable. */
+    readonly purged: ReadonlySet<string>;
     readonly incomplete: boolean;
 }
 
@@ -367,6 +378,9 @@ function scopeOfListing({
     return {
         scopes: [{ vertical, listingIds: [row.id] }],
         listings: new Map([[`${vertical}:${row.id}`, { vertical, id: row.id, name: row.name }]]),
+        purged: new Set(
+            row.publicationStatus === PublicationStatusEnum.PURGED ? [`${vertical}:${row.id}`] : []
+        ),
         incomplete: false
     };
 }
@@ -378,7 +392,7 @@ function scopeOfListing({
 export const listReviewsTool = defineTool({
     name: 'list_reviews',
     title: 'Reseñas de mis publicaciones',
-    description: `Lists the reviews received on the connected Hospeda user's listings (accommodations, venues and experiences), newest first, paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). It returns ALL the reviews of the user's own listings, whatever their moderation state: each carries "moderationState" (APPROVED = public; PENDING = awaiting moderation, not public; REJECTED = rejected by moderation, not public), so say which are public when you report them. Per review: id, the listing (vertical, id, name), rating (0 to 5), title, text, date, moderationState and the author's display name (nothing else about the author). "text" may be an excerpt: when "textTruncated" is true it was cut. The result also carries "total", "hasMore" and "countsByState" (APPROVED, PENDING and REJECTED counts under the other filters). Filters: vertical, listingId (needs vertical), minRating, maxRating, since, moderationState; combine them freely. Paging reaches the newest ${OWNER_REVIEWS_MAX_WINDOW} reviews of a search: use since, vertical or listingId to go further back. Per review also: "reply" (the user's own reply, with its moderationState: APPROVED = public, PENDING = held for review, REJECTED = hidden; null when there is none) and "canReply" (true only for a public accommodation review with no reply yet). Pass unanswered: true to list only the reviews the user can still reply to. Reply with reply_review (only accommodation reviews, once per review); editing or deleting a reply is done in the panel. If "incomplete" is true the user may have more listings than one call covers (a conservative signal: it can be set even when nothing is missing): tell them the result might be partial and narrow with vertical and listingId. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and listingId from list_my_listings. ${UNTRUSTED_DATA_NOTICE}`,
+    description: `Lists the reviews received on the connected Hospeda user's listings (accommodations, venues and experiences), newest first, paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). It returns ALL the reviews of the user's own listings, whatever their moderation state: each carries "moderationState" (APPROVED = public; PENDING = awaiting moderation, not public; REJECTED = rejected by moderation, not public), so say which are public when you report them. Per review: id, the listing (vertical, id, name), rating (0 to 5), title, text, date, moderationState and the author's display name (nothing else about the author). "text" may be an excerpt: when "textTruncated" is true it was cut. The result also carries "total", "hasMore" and "countsByState" (APPROVED, PENDING and REJECTED counts under the other filters). Filters: vertical, listingId (needs vertical), minRating, maxRating, since, moderationState; combine them freely. Paging reaches the newest ${OWNER_REVIEWS_MAX_WINDOW} reviews of a search: use since, vertical or listingId to go further back. Per review also: "reply" (the user's own reply, with its moderationState: APPROVED = public, PENDING = held for review, REJECTED = hidden; null when there is none) and "canReply" (true only for a public accommodation review with no reply yet; it reflects the review's state, not the user's plan, and reply_review answers with the plans link when the plan does not include replies). Pass unanswered: true to list only the reviews the user can still reply to. Reply with reply_review (only accommodation reviews, once per review); editing or deleting a reply is done in the panel. If "incomplete" is true the user may have more listings than one call covers (a conservative signal: it can be set even when nothing is missing): tell them the result might be partial and narrow with vertical and listingId. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and listingId from list_my_listings. ${UNTRUSTED_DATA_NOTICE}`,
     inputSchema: ListReviewsInputSchema,
     isWrite: false,
     emailUnverifiedOperation: 'READ_OWN',
@@ -414,6 +428,11 @@ export const listReviewsTool = defineTool({
                         `${l.vertical}:${l.id}`,
                         { vertical: l.vertical, id: l.id, name: l.name }
                     ])
+                ),
+                purged: new Set(
+                    wanted
+                        .filter((l) => l.publicationStatus === PublicationStatusEnum.PURGED)
+                        .map((l) => `${l.vertical}:${l.id}`)
                 ),
                 incomplete: mine.data.hasMore
             };
@@ -452,6 +471,7 @@ export const listReviewsTool = defineTool({
                     items: toSummaries({
                         rows: reviews.rows,
                         listings: reviewScope.listings,
+                        purged: reviewScope.purged,
                         reviewerNames,
                         replies,
                         textChars

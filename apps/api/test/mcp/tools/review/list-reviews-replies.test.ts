@@ -215,6 +215,35 @@ describe('list_reviews owner replies (HOS-2926)', () => {
         expect(ownerReplies).toHaveBeenCalledWith({ reviewIds: [REVIEW_A] });
     });
 
+    it('never marks a review of a PURGED listing as replyable, like the unanswered filter', async () => {
+        // Arrange
+        vi.spyOn(AccommodationService.prototype, 'list').mockImplementation((async () => ({
+            data: {
+                items: [
+                    {
+                        ...listing(ACC_ID, 'Cabañas'),
+                        publicationStatus: PublicationStatusEnum.PURGED
+                    }
+                ],
+                total: 1
+            }
+        })) as unknown as AnyResult);
+        ownerReviews.mockResolvedValue(page([readerRow({})]));
+
+        // Act
+        const { items } = await run({});
+
+        // Assert
+        expect(items[0]?.canReply).toBe(false);
+    });
+
+    it('says canReply is eligibility by state, not by plan', () => {
+        // Assert
+        expect(listReviewsTool.description).toContain(
+            "it reflects the review's state, not the user's plan"
+        );
+    });
+
     it('passes unanswered to the review reader (AC-28)', async () => {
         // Arrange
         ownerReviews.mockResolvedValue(page([]));
