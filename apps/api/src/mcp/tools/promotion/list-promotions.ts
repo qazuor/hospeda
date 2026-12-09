@@ -128,7 +128,7 @@ export type PromotionBenefit =
 
 /** What a promotion applies to, in the result. */
 export type PromotionAppliesTo =
-    | { readonly kind: 'listing'; readonly id: string; readonly name: string }
+    | { readonly kind: 'listing'; readonly id: string; readonly name?: string }
     | { readonly kind: 'all_listings'; readonly vertical: ListingToolVertical };
 
 /** One promotion in the result. */
