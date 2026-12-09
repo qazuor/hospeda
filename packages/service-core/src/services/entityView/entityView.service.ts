@@ -1288,8 +1288,8 @@ export class EntityViewService extends BaseService {
     /**
      * Returns view-count statistics for every listing the actor owns in one
      * vertical, over the Argentina calendar days `from`..`to` (both inclusive),
-     * as ONE aggregation (HOS-2371): a visitor crossing midnight is not counted
-     * twice, unlike a sum of a daily series.
+     * as ONE aggregation (HOS-2371), so `unique` is distinct visitors over the
+     * whole range, not a per-day sum.
      *
      * **Authorization:** accommodations need `ACCOMMODATION_VIEW_OWN` (like
      * {@link getStatsForHostAccommodations}); venues and experiences are gated
@@ -1332,7 +1332,7 @@ export class EntityViewService extends BaseService {
                 }
                 const oldest = getOldestRetainedViewDate({
                     retentionDays: ENTITY_VIEWS_RETENTION_DAYS,
-                    now: new Date()
+                    now: validated.now ?? new Date()
                 });
                 if (validated.from < oldest) {
                     throw new ServiceError(
@@ -1416,7 +1416,7 @@ export class EntityViewService extends BaseService {
      * caller can compare them (HOS-2184 `get_listing_stats`).
      *
      * One model query covers both periods (`2 * window` days, within the
-     * 95-day retention of `entity_views`); the gap-filled result is then split
+     * 120-day retention of `entity_views`); the gap-filled result is then split
      * in two. For the 90-day window the previous period would reach back 180
      * days, past the retention, so only the current window is queried and
      * `previous` is `null`. Both periods use the same local-calendar-day bucketing as

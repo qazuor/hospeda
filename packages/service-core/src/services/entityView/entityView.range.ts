@@ -33,7 +33,8 @@ export const GetStatsForOwnListingsInRangeSchema = z.object({
         message: 'zodError.entityView.listingStats.entityType.invalid'
     }),
     from: LocalDateSchema,
-    to: LocalDateSchema
+    to: LocalDateSchema,
+    now: z.date().optional()
 });
 
 /** Input of `EntityViewService.getStatsForOwnListingsInRange`. */
@@ -46,6 +47,8 @@ export interface GetStatsForOwnListingsInRangeInput {
     readonly from: string;
     /** Last local day counted (`YYYY-MM-DD`), inclusive. */
     readonly to: string;
+    /** The instant "now" the retention is measured from. Defaults to the system clock. */
+    readonly now?: Date;
 }
 
 /**

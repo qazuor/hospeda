@@ -187,6 +187,26 @@ describe('EntityViewService.getStatsForOwnListingsInRange (HOS-2371)', () => {
         expect(result.error).toBeUndefined();
     });
 
+    it('measures the retention from the `now` it is given, not the system clock', async () => {
+        // Arrange: the system clock says 2026-12-08 (oldest kept day 2026-08-11), but the
+        // caller resolved its range at 2027-03-01 (oldest kept day 2026-11-02).
+        asMock(venueModelMock.findIdsByOwnerId).mockResolvedValue([LISTING_A]);
+        asMock(modelMock.getStatsForEntitiesInRange).mockResolvedValue([]);
+
+        // Act
+        const result = await service.getStatsForOwnListingsInRange({
+            actor: venueOwner,
+            entityType: EntityTypeEnum.VENUE,
+            from: '2026-10-01',
+            to: '2026-10-31',
+            now: new Date('2027-03-01T15:00:00.000Z')
+        });
+
+        // Assert
+        expect(result.error?.code).toBe('VALIDATION_ERROR');
+        expect(result.error?.message).toContain('2026-11-02');
+    });
+
     it('rejects an inverted range and malformed dates', async () => {
         // Act
         const inverted = await service.getStatsForOwnListingsInRange({
