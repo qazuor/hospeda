@@ -154,11 +154,16 @@ describe('RESTRICTION_CATALOG', () => {
         }
     });
 
+    it('should no longer carry read_promotions: list_promotions ships it (HOS-2925 AC-17)', () => {
+        expect(RESTRICTION_IDS as readonly string[]).not.toContain('read_promotions');
+        expect(Object.keys(RESTRICTION_CATALOG)).not.toContain('read_promotions');
+    });
+
     it('should present only the missing capabilities as not decided by Hospeda (AC-9)', () => {
         const missing = ENTRIES.filter((entry) => !isDecidedByHospeda({ kind: entry.kind })).map(
             (entry) => entry.id
         );
-        expect(missing.sort()).toEqual(['read_promotions', 'reply_review']);
+        expect(missing.sort()).toEqual(['reply_review']);
     });
 
     it('should answer the plans of the vertical when there is no subscription (AC-8)', () => {
