@@ -55,7 +55,7 @@ import {
     isDevelopment,
     isProduction
 } from './lib/env';
-import { DEFAULT_LOCALE } from './lib/i18n';
+import { DEFAULT_LOCALE, isValidLocale } from './lib/i18n';
 import { initIconSprite } from './lib/icon-sprite';
 import { reportInternalBypassSelfCheck } from './lib/internal-bypass-report';
 import { resolveLegacyRedirectTarget } from './lib/legacy-redirects';
@@ -243,6 +243,21 @@ async function runMiddlewarePipeline(
 
     // Step 1: Skip static assets and API routes — no middleware processing needed.
     if (isStaticAssetRoute({ path })) {
+        // Sentry HOSPEDA-WEB-20 / WEB-25: this bypass never sets `locals.locale`,
+        // yet Astro still routes `/_profiler/`, `/api/`, `/_foo/...` (bot scans)
+        // to the `[lang]` pages with `lang="_profiler"`. Those pages read
+        // `locals.locale` unguarded and crash with a 500. A bypassed path whose
+        // matched `[lang]` param is not a supported locale is simply not a page:
+        // answer 404 here, once, instead of guarding every `[lang]` page.
+        // Real assets and endpoints match no `[lang]` param (or a real locale).
+        const matchedLang = context.params?.lang;
+        if (typeof matchedLang === 'string' && !isValidLocale(matchedLang)) {
+            return new Response(null, {
+                status: 404,
+                headers: { 'Cache-Control': NO_STORE_CONTROL }
+            });
+        }
+
         // The on-demand image endpoint (`/_image`) is a dynamic route, so the
         // @astrojs/node adapter's automatic long-cache header (physical
         // dist/client/_astro/* files only) never reaches it — every request
