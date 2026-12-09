@@ -225,31 +225,31 @@
             "id": "T-008",
             "title": "Add getAuthForSurface (web-only for now) in auth-instance.ts",
             "description": "getAuthForSurface({ surface }) returns getAuth() for web; admin branch is added in PR2. Files: apps/api/src/lib/auth-instance.ts. AC: G-1 (prep). Tests: apps/api/test/lib/auth-instance.test.ts (web returns getAuth()).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-007"],
             "blocks": ["T-010", "T-016"],
             "subtasks": [
                 {
                     "title": "Implement: Add getAuthForSurface (web-only for now) in auth-instance.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-instance.test.ts (web returns getAuth())",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR1", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-09T23:09:08Z",
+                "completed": "2026-12-09T23:09:27Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 80,
+        "pending": 79,
         "inProgress": 0,
-        "completed": 7,
+        "completed": 8,
         "blocked": 0,
         "averageComplexity": 2.1
     }

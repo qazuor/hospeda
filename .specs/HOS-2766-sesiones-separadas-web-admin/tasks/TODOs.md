@@ -86,7 +86,7 @@
   - AC: G-7, AC-4
   - Tests: pnpm typecheck api+admin+mobile (R-5 gate); existing auth tests unchanged and green
   - Blocked by: T-006 — Blocks: T-008, T-015
-- [ ] **T-008** (complexity: 1, PR1) — Add getAuthForSurface (web-only for now) in auth-instance.ts
+- [x] **T-008** (complexity: 1, PR1) — Add getAuthForSurface (web-only for now) in auth-instance.ts
   - Files: apps/api/src/lib/auth-instance.ts
   - AC: G-1 (prep)
   - Tests: apps/api/test/lib/auth-instance.test.ts (web returns getAuth())
