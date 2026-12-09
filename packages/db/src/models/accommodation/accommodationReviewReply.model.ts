@@ -1,6 +1,6 @@
 import type { AccommodationReviewReply } from '@repo/schemas';
 import { VerticalEnum } from '@repo/schemas';
-import { and, count, desc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationReviews } from '../../schemas/accommodation/accommodation_review.dbschema.ts';
@@ -52,6 +52,37 @@ const LIVE_REPLY_JOIN = and(
     eq(accommodationReviewReplies.reviewId, accommodationReviews.id),
     isNull(accommodationReviewReplies.deletedAt)
 );
+
+/** A host reply as its own author sees it: live, in ANY moderation state. */
+export interface OwnerViewReplyRow {
+    readonly id: string;
+    readonly reviewId: string;
+    readonly content: string;
+    readonly moderationState: AccommodationReviewReply['moderationState'];
+    readonly createdAt: Date;
+    readonly editedAt: Date | null;
+}
+
+/**
+ * The extra conditions that turn a read of `accommodation_reviews` into the
+ * "unanswered" set the owner panel counts (HOS-2926): the review carries no
+ * LIVE reply (a soft-deleted reply frees the slot) and its listing is not
+ * purged. Pass them as `additionalConditions` next to the `APPROVED` + `ACTIVE`
+ * + not-deleted filters; together they match `receivedByOwnerConditions({
+ * unanswered: true })`, which `countUnansweredReceived` uses.
+ *
+ * @returns The SQL conditions, to be AND-ed with the caller's own filters
+ */
+export function accommodationReviewUnansweredConditions(): readonly SQL[] {
+    return [
+        sql`NOT EXISTS (
+            SELECT 1 FROM ${accommodationReviewReplies} AS "live_reply"
+            WHERE "live_reply"."review_id" = ${accommodationReviews.id}
+            AND "live_reply"."deleted_at" IS NULL
+        )`,
+        listingReviewsShownCondition({ vertical: VerticalEnum.ACCOMMODATION })
+    ];
+}
 
 /**
  * The WHERE of the reviews an owner has received: publicly visible reviews
@@ -346,6 +377,46 @@ export class AccommodationReviewReplyModel extends BaseModelImpl<AccommodationRe
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
             throw new DbError(this.entityName, 'findPublicByReviewIds', input, err.message, err);
+        }
+    }
+
+    /**
+     * The LIVE replies of a set of reviews, in EVERY moderation state, for the
+     * reply's own author (HOS-2926, `list_reviews`). This is NOT the public
+     * view: {@link findPublicByReviewIds} returns only `APPROVED`. The caller
+     * must already know the reviews are on the actor's own accommodations.
+     *
+     * @param input.reviewIds - The reviews to look up.
+     * @param tx - Optional transaction client.
+     * @returns One row per review that has a live reply.
+     */
+    async findOwnerViewByReviewIds(
+        input: { readonly reviewIds: readonly string[] },
+        tx?: DrizzleClient
+    ): Promise<OwnerViewReplyRow[]> {
+        if (input.reviewIds.length === 0) return [];
+        const db = this.getClient(tx);
+        try {
+            const rows = await db
+                .select({
+                    id: accommodationReviewReplies.id,
+                    reviewId: accommodationReviewReplies.reviewId,
+                    content: accommodationReviewReplies.content,
+                    moderationState: accommodationReviewReplies.moderationState,
+                    createdAt: accommodationReviewReplies.createdAt,
+                    editedAt: accommodationReviewReplies.editedAt
+                })
+                .from(accommodationReviewReplies)
+                .where(
+                    and(
+                        inArray(accommodationReviewReplies.reviewId, [...input.reviewIds]),
+                        isNull(accommodationReviewReplies.deletedAt)
+                    )
+                );
+            return rows as OwnerViewReplyRow[];
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            throw new DbError(this.entityName, 'findOwnerViewByReviewIds', input, err.message, err);
         }
     }
 

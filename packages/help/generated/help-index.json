@@ -1,5 +1,5 @@
 {
-  "contentHash": "3de644ffecc57ab096cd18a2366017c052b3634af610cf9feec1e65028d0d4c9",
+  "contentHash": "161c6924e5934a9b472e3fbed394f9fab9c66520d30f2e73ccd82c26ecca7f3b",
   "locales": {
     "es": [
       {
@@ -1442,7 +1442,8 @@
         "covers": [
           "entitlement:read_reviews",
           "entitlement:respond_reviews",
-          "tool:list_reviews"
+          "tool:list_reviews",
+          "tool:reply_review"
         ],
         "destinations": [],
         "entryFor": [
@@ -1468,12 +1469,12 @@
           "ai-assistants",
           "inquiries"
         ],
-        "reviewedAt": "2026-12-04",
+        "reviewedAt": "2026-12-09",
         "sections": {
-          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha o estado.",
+          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha, estado o «sin responder», y responder las de tus alojamientos desde el chat.",
           "expect": "- Una sola respuesta por reseña, visible en la ficha pública debajo de la reseña.\n- Si editás la respuesta, vuelve a pasar por el filtro automático y se marca como «editada».\n- Cada reseña muestra su estado: publicada, pendiente de aprobación o rechazada.\n- Solo las aprobadas se ven en el sitio.",
           "howTo": {
-            "after": "### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.",
+            "after": "### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.\n\n### Responder con un asistente de IA {#asistente}\n\nPedile al asistente que responda una reseña: podés dictarle el texto o pedirle que lo redacte. Antes de publicar te muestra el texto exacto que va a quedar en la ficha, y se publica recién cuando lo confirmás (en WhatsApp, con el botón «Enviar»). Si le pedís cambios, te muestra una vista previa nueva y la anterior deja de valer: tocar «Enviar» en la vieja ya no publica nada. Pasa por el mismo filtro automático que una respuesta escrita en la pantalla. Para editar o eliminar una respuesta ya publicada, usá «Reseñas recibidas».",
             "steps": [
               "Entrá a «Reseñas recibidas» en el área anfitrión.",
               "Elegí «Sin responder» para ver solo las reseñas a las que todavía no contestaste.",
@@ -1482,7 +1483,7 @@
               "Cada reseña indica su estado: publicada, pendiente de aprobación o rechazada. Solo las aprobadas se ven en el sitio, y solo esas se pueden responder."
             ]
           },
-          "notExpect": "- Responder desde la ficha pública: se responde desde «Reseñas recibidas».\n- Responder con un asistente de IA: el asistente solo lee las reseñas.\n- Responder una reseña que todavía no está aprobada.",
+          "notExpect": "- Responder desde la ficha pública: se responde desde «Reseñas recibidas».\n- Editar o eliminar una respuesta con un asistente de IA: eso se hace desde «Reseñas recibidas».\n- Responder con un asistente de IA reseñas de locales o experiencias: por ahora solo se responden las de alojamientos.\n- Responder una reseña que todavía no está aprobada.",
           "troubleshooting": "### «Mis reseñas» no muestra las de mis huéspedes {#mis-resenas}\n\nEsa pantalla lista las reseñas que escribiste vos. Las que recibieron tus alojamientos están en «Reseñas recibidas». Para hablar con un huésped, usá {{article:inquiries|los mensajes de huéspedes}}.\n\n### Mi respuesta no aparece en la ficha {#respuesta-no-aparece}\n\nSi el filtro automático marcó tu texto, la respuesta queda en revisión y solo la ves vos. También puede haberla ocultado un administrador. En ese caso podés eliminarla y escribir una nueva."
         },
         "summary": "Cómo ver las reseñas que recibieron tus alojamientos y cómo responderlas desde tu cuenta.",

@@ -200,6 +200,7 @@
                 "get_listing_creation_guide": "get_listing_creation_guide",
                 "create_listing": "create_listing",
                 "list_reviews": "list_reviews",
+                "reply_review": "reply_review",
                 "list_promotions": "list_promotions",
                 "get_help": "get_help",
                 "explain_restriction": "explain_restriction",

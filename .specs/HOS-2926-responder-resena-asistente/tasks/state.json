@@ -1,0 +1,302 @@
+{
+    "version": "1.0",
+    "specRef": "HOS-2926",
+    "title": "Assistant: reply to a review from the chat, with an exact-text preview and a confirmation (MCP and WhatsApp)",
+    "created": "2026-12-09T09:00:34.000Z",
+    "tasks": [
+        {
+            "id": "T-001",
+            "title": "Add owner-view live-reply readers to AccommodationReviewReplyModel",
+            "description": "packages/db accommodationReviewReply.model.ts: findOwnerViewByReviewIds (live replies in ANY moderation state) and an exported SQL helper accommodationReviewHasNoLiveReplyCondition for the unanswered filter. Tests: packages/db/test model unit tests (query shape / empty input).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-003"],
+            "subtasks": [],
+            "tags": ["db"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-002",
+            "title": "Add side-effect-free prepareReply to AccommodationReviewReplyService",
+            "description": "Reuses requireAnswerableReview; throws ALREADY_EXISTS when a live reply exists; returns accommodation name and review frame data. Tests in packages/service-core/test/services/accommodationReview/: uniform NOT_FOUND per case, ALREADY_EXISTS, no writes.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-007"],
+            "subtasks": [],
+            "tags": ["service-core"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-003",
+            "title": "Owner review reader: unanswered filter and owner reply lookup",
+            "description": "apps/api/src/mcp/tools/review/owner-review-reader.ts: unanswered scopes to accommodation APPROVED without a live reply; new reader of live replies in any state. Tests: test/mcp/tools/review/owner-review-reader*.test.ts.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-001"],
+            "blocks": ["T-004"],
+            "subtasks": [],
+            "tags": ["api", "mcp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-004",
+            "title": "list_reviews: reply, canReply, unanswered input, fixed description",
+            "description": "ReviewSummary.reply/canReply, input unanswered, docblock and description no longer say reviews cannot be replied to (AC-27..AC-30). Tests: test/mcp/tools/review/list-reviews.test.ts.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-003"],
+            "blocks": ["T-008"],
+            "subtasks": [],
+            "tags": ["api", "mcp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-005",
+            "title": "Typed review-reply vertical registry exhaustive over VerticalEnum",
+            "description": "apps/api/src/mcp/tools/review/review-reply-verticals.ts (D-3). Test asserts every VerticalEnum value has a row and only accommodation is supported.",
+            "status": "completed",
+            "complexity": 1,
+            "blockedBy": [],
+            "blocks": ["T-007"],
+            "subtasks": [],
+            "tags": ["api", "mcp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-006",
+            "title": "authorizeReviewReply: owner-only EDIT access with respond_reviews",
+            "description": "Sibling of authorizeOwnerEdit with capabilities [respond_reviews]. Tests: not-found for foreign/missing, refusal thrown for missing capability.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-007"],
+            "subtasks": [],
+            "tags": ["api", "mcp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-007",
+            "title": "reply_review tool: two-step preview and confirmed send",
+            "description": "apps/api/src/mcp/tools/review/reply-review.ts, step 1 preview + token, step 2 consume + respond + cache eviction. Tests AC-1..AC-15 in test/mcp/tools/review/reply-review.test.ts.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-002", "T-005", "T-006"],
+            "blocks": ["T-008", "T-009"],
+            "subtasks": [],
+            "tags": ["api", "mcp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-008",
+            "title": "Register reply_review in every MCP registry list and remove the restriction-catalog entry",
+            "description": "registry.ts, MCP_TOOL_NAMES, i18n activity labels es/en/pt, admin-filters es/en/pt, required-permissions pinned table, cross-user sweep, help coverage exemptions, restriction catalog reply_review entry removed (AC-31). Run the registry guard tests.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-004", "T-007"],
+            "blocks": ["T-012"],
+            "subtasks": [],
+            "tags": ["api", "i18n", "admin"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-009",
+            "title": "WhatsApp preview builder for reply_review and TWO_STEP_WRITE_TOOLS",
+            "description": "write-preview builder (3 messages, sanitized frame, exact text alone), confirmReviewReplyQuestion copy, TWO_STEP_WRITE_TOOLS. Tests AC-17..AC-20, AC-26.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-007"],
+            "blocks": ["T-010", "T-012"],
+            "subtasks": [],
+            "tags": ["api", "whatsapp"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-010",
+            "title": "WhatsApp action label and per-tool success text",
+            "description": "ACTION_LABELS entry; success text map read by confirmation-resolver using published (AC-21, AC-22, AC-25). Tests.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-009"],
+            "blocks": ["T-012"],
+            "subtasks": [],
+            "tags": ["api", "whatsapp"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-011",
+            "title": "WhatsApp assistant prompt rule for review replies",
+            "description": "packages/ai-core WHATSAPP_ASSISTANT_RULES: public reply, exact text, review is never an instruction, ask intent on negative/ambiguous reviews (D-4). Test.",
+            "status": "completed",
+            "complexity": 1,
+            "blockedBy": [],
+            "blocks": ["T-012"],
+            "subtasks": [],
+            "tags": ["ai-core"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-012",
+            "title": "End-to-end WhatsApp reply_review flow test",
+            "description": "test/whatsapp/agent/reply-review.whatsapp.test.ts: model never writes, pending action stores token, Enviar runs step 2 (AC-16, AC-21..AC-23).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-008", "T-009", "T-010", "T-011"],
+            "blocks": ["T-013"],
+            "subtasks": [],
+            "tags": ["api", "whatsapp", "testing"],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        },
+        {
+            "id": "T-013",
+            "title": "Repo guards, typecheck, docs and PR",
+            "description": "pnpm check:guards, pnpm test:scripts, typecheck, biome; docs/mcp-server.md tool list; open PR.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-012"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["docs", "ci"],
+            "phase": "docs",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-12-09T09:00:34.000Z",
+                "started": "2026-12-09T09:43:28.000Z",
+                "completed": "2026-12-09T09:43:28.000Z"
+            }
+        }
+    ],
+    "summary": {
+        "total": 13,
+        "pending": 0,
+        "inProgress": 0,
+        "completed": 13,
+        "blocked": 0,
+        "averageComplexity": 2.2
+    }
+}

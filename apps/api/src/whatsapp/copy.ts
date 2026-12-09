@@ -66,6 +66,14 @@ export const WHATSAPP_COPY = {
     /** Closing question of a preview whose new values go in their own messages. */
     confirmExactValuesQuestion:
         '¿Lo confirmás? Si tocás Enviar, se guarda exactamente lo que está en los mensajes de arriba, sin cambios.',
+    /** Closing question of a review reply preview (HOS-2926): the reply is PUBLISHED, not sent. */
+    confirmReviewReplyQuestion:
+        '¿Lo confirmás? Si tocás Enviar, se publica exactamente el texto de arriba, sin cambios. Si el filtro automático lo retiene, queda en revisión.',
+    /** Enviar was tapped and the review reply is live on the listing page (HOS-2926). */
+    reviewReplyPublished: 'Listo, tu respuesta ya está publicada en la reseña.',
+    /** Enviar was tapped and the review reply was held by the content filter (HOS-2926). */
+    reviewReplyHeld:
+        'Guardé tu respuesta, pero quedó en revisión antes de mostrarse en la página. Mientras tanto, sólo la ves vos en el panel.',
     /** The write was refused before any preview: its target cannot be shown in WhatsApp. */
     previewRefused:
         'Esto no lo puedo confirmar desde WhatsApp porque no puedo mostrarte con claridad sobre qué se aplica. No se hizo nada: hacelo desde tu panel de Hospeda.',
