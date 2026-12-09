@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { NewsletterScheduleFrequencyEnum } from '../../enums/newsletter-schedule-frequency.enum.js';
+import { NewsletterScheduleSendModeEnum } from '../../enums/newsletter-schedule-send-mode.enum.js';
 import { NewsletterSoftCapPolicyEnum } from '../../enums/newsletter-soft-cap-policy.enum.js';
+import { MAX_NEWSLETTER_DYNAMIC_BLOCKS } from './newsletter-dynamic-block.schema.js';
 import {
     NewsletterScheduleBodyInputSchema,
     NewsletterScheduleLimitsSchema,
@@ -33,6 +35,7 @@ const versionInputSchema = NewsletterScheduleVersionSchema.pick({
     blocks: true
 })
     .extend({
+        blocks: NewsletterScheduleVersionSchema.shape.blocks.max(MAX_NEWSLETTER_DYNAMIC_BLOCKS),
         softCapPolicy: NewsletterScheduleVersionSchema.shape.softCapPolicy.default(
             NewsletterSoftCapPolicyEnum.RESPECT
         ),
@@ -43,9 +46,28 @@ const versionInputSchema = NewsletterScheduleVersionSchema.pick({
     .strict();
 
 function validateVersionBlocks(
-    { blocks, bodies }: Readonly<Pick<z.output<typeof versionInputSchema>, 'blocks' | 'bodies'>>,
+    {
+        blocks,
+        bodies,
+        sendMode,
+        reviewWindowHours
+    }: Readonly<
+        Omit<z.output<typeof versionInputSchema>, 'sendMode'> & {
+            sendMode?: NewsletterScheduleSendModeEnum;
+        }
+    >,
     ctx: z.RefinementCtx
 ): void {
+    if (
+        (sendMode ?? NewsletterScheduleSendModeEnum.AUTO) === NewsletterScheduleSendModeEnum.AUTO &&
+        reviewWindowHours != null
+    ) {
+        ctx.addIssue({
+            code: 'custom',
+            path: ['reviewWindowHours'],
+            message: 'Auto mode cannot have a review window'
+        });
+    }
     const expectedKeys = new Set(blocks.map(({ blockKey }) => blockKey));
     if (expectedKeys.size !== blocks.length) {
         ctx.addIssue({

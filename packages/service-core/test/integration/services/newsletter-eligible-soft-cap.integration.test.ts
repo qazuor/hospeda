@@ -12,10 +12,24 @@
  * because the query scans every active subscriber in the database.
  */
 import { randomUUID } from 'node:crypto';
-import { eq, sql, users } from '@repo/db';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    eq,
+    inArray,
+    newsletterCampaignDeliveries,
+    newsletterCampaigns,
+    sql,
+    users
+} from '@repo/db';
+import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { NewsletterCampaignService } from '../../../src/services/newsletter/newsletter-campaign.service.js';
 import { NewsletterSubscriberService } from '../../../src/services/newsletter/newsletter-subscriber.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import {
+    closeServiceTestPool,
+    getServiceTestDb,
+    isServiceTestDbAvailable,
+    withServiceTestTransaction
+} from './helpers';
 
 const dbAvailable = isServiceTestDbAvailable();
 
@@ -131,6 +145,186 @@ describe.skipIf(!dbAvailable)(
             expect(ids).toContain(oldId);
             expect(ids).toContain(neverId);
             expect(result.data?.softCappedCount).toBe(0);
+        });
+
+        it('includes the exact delivered boundary and excludes only the same schedule', async () => {
+            await withServiceTestTransaction(async (tx) => {
+                const [schedule] = (
+                    await tx.execute<{ id: string }>(sql`
+                    INSERT INTO newsletter_schedules (name, frequency, time_of_day_minutes, created_by)
+                    VALUES ('soft-cap schedule', 'daily', 0, ${creatorId}) RETURNING id
+                `)
+                ).rows;
+                if (!schedule) throw new Error('Missing schedule fixture');
+                await tx.execute(sql`
+                    UPDATE newsletter_campaigns SET schedule_id = ${schedule.id} WHERE id = ${campaignId};
+                `);
+                const [clock] = (
+                    await tx.execute<{ slot: string }>(
+                        sql`SELECT (date_trunc('second', NOW()) - interval '3 minutes')::text AS slot`
+                    )
+                ).rows;
+                if (!clock) throw new Error('Missing test clock');
+                const fixtures = [
+                    { age: sql`interval '7 days'`, label: 'exact' },
+                    { age: sql`interval '7 days 1 second'`, label: 'outside' }
+                ];
+                const [exact, outside] = await Promise.all(
+                    fixtures.map(async ({ age, label }) => {
+                        const [subscriber] = (
+                            await tx.execute<{ id: string }>(sql`
+                        INSERT INTO newsletter_subscribers (email, status, channel, locale)
+                        VALUES (${`${label}-${randomUUID()}@soft-cap-test.local`}, 'active', 'email', 'es') RETURNING id
+                    `)
+                        ).rows;
+                        if (!subscriber) throw new Error('Missing subscriber fixture');
+                        const [manual] = (
+                            await tx.execute<{ id: string }>(sql`
+                        INSERT INTO newsletter_campaigns (title, subject, body_json, created_by)
+                        VALUES ('manual', 'manual', '{}'::jsonb, ${creatorId}) RETURNING id
+                    `)
+                        ).rows;
+                        await tx.execute(sql`
+                        INSERT INTO newsletter_campaign_deliveries (campaign_id, subscriber_id, channel, status, delivered_at)
+                        VALUES (${manual?.id}, ${subscriber.id}, 'email', 'delivered', ${clock.slot}::timestamptz - ${age})
+                    `);
+                        return subscriber.id;
+                    })
+                );
+
+                const result = await svc.getEligibleForCampaign(
+                    {
+                        localeFilter: 'es',
+                        softCapWindowDays: 7,
+                        excludeScheduleId: schedule.id,
+                        deliveredReferenceAt: new Date(clock.slot)
+                    },
+                    { tx }
+                );
+
+                expect(result.data?.eligibleIds).not.toContain(exact);
+                expect(result.data?.eligibleIds).toContain(outside);
+                expect(result.data?.eligibleIds).toContain(recentId);
+            });
+        });
+
+        it('blocks fresh pending deliveries for manual sends, but not an old stuck delivery', async () => {
+            await withServiceTestTransaction(async (tx) => {
+                await tx.execute(sql`
+                    UPDATE newsletter_campaign_deliveries
+                    SET status = 'pending', delivered_at = NULL,
+                        created_at = CASE WHEN subscriber_id = ${recentId} THEN NOW() - interval '2 seconds' ELSE NOW() - interval '24 hours 1 second' END
+                    WHERE campaign_id = ${campaignId}
+                `);
+
+                const result = await svc.getEligibleForCampaign(
+                    { localeFilter: 'es', softCapWindowDays: 7 },
+                    { tx }
+                );
+
+                expect(result.data?.eligibleIds).not.toContain(recentId);
+                expect(result.data?.eligibleIds).toContain(oldId);
+            });
+        });
+
+        it('does not reserve the same subscriber in overlapping manual sends', async () => {
+            const db = getServiceTestDb();
+            const drafts = await db
+                .insert(newsletterCampaigns)
+                .values(
+                    ['First', 'Second'].map((title) => ({
+                        title,
+                        subject: title,
+                        bodyJson: { type: 'doc', content: [] },
+                        createdBy: creatorId,
+                        localeFilter: 'es'
+                    }))
+                )
+                .returning({ id: newsletterCampaigns.id });
+            const actor = {
+                id: creatorId,
+                roles: [RoleEnum.ADMIN],
+                permissions: [PermissionEnum.NEWSLETTER_CAMPAIGN_SEND]
+            };
+            const campaigns = new NewsletterCampaignService(
+                {},
+                {
+                    subscriberService: svc,
+                    deliveryService: {
+                        enqueueBatches: vi.fn(async () => ({ data: { jobsEnqueued: 1 } })),
+                        sendTestEmail: vi.fn(),
+                        sendTestEmailFromContent: vi.fn(),
+                        bulkSkipPending: vi.fn()
+                    }
+                }
+            );
+            const [first, second] = drafts;
+            if (!first || !second) throw new Error('Missing campaigns');
+            const original = svc.getEligibleForCampaign.bind(svc);
+            let signalFirstRead = () => {};
+            let releaseFirstSend = () => {};
+            const firstRead = new Promise<void>((resolve) => {
+                signalFirstRead = resolve;
+            });
+            const release = new Promise<void>((resolve) => {
+                releaseFirstSend = resolve;
+            });
+            const spy = vi
+                .spyOn(svc, 'getEligibleForCampaign')
+                .mockImplementationOnce(async (...args) => {
+                    const result = await original(...args);
+                    signalFirstRead();
+                    await release;
+                    return result;
+                });
+            try {
+                const firstSend = campaigns.send(actor, { id: first.id });
+                await Promise.race([
+                    firstRead,
+                    firstSend.then(() => {
+                        throw new Error('First send did not reach eligibility');
+                    })
+                ]);
+                const secondSend = campaigns.send(actor, { id: second.id });
+                // Observe the second send either finishing (without serialization) or waiting on PostgreSQL.
+                let finished = false;
+                void secondSend.then(() => {
+                    finished = true;
+                });
+                try {
+                    for (let i = 0; i < 100; i++) {
+                        const [waiting] = (
+                            await db.execute<{ blocked: boolean }>(sql`
+                            SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                                WHERE datname = current_database() AND wait_event = 'advisory') AS blocked
+                        `)
+                        ).rows;
+                        if (waiting?.blocked || finished) break;
+                        await new Promise((resolve) => setTimeout(resolve, 10));
+                    }
+                } finally {
+                    releaseFirstSend();
+                }
+                expect((await firstSend).error).toBeUndefined();
+                expect((await secondSend).error).toBeUndefined();
+                const deliveries = await db
+                    .select({ campaignId: newsletterCampaignDeliveries.campaignId })
+                    .from(newsletterCampaignDeliveries)
+                    .where(eq(newsletterCampaignDeliveries.subscriberId, neverId));
+                expect(deliveries).toEqual([{ campaignId: drafts[0]?.id }]);
+                expect(
+                    (await campaigns.send(actor, { id: second.id, ignoreSoftCap: true })).data
+                        ?.enqueued
+                ).toBeGreaterThan(0);
+            } finally {
+                spy.mockRestore();
+                await db.delete(newsletterCampaigns).where(
+                    inArray(
+                        newsletterCampaigns.id,
+                        drafts.map(({ id }) => id)
+                    )
+                );
+            }
         });
     }
 );

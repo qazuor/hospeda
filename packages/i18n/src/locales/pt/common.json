@@ -97,6 +97,7 @@
         "PROVIDER_REVOKED": "Este fornecedor não faz mais parte do diretório.",
         "PRICE_ALERT_NO_PRICE": "Esta ficha não tem preço publicado, então você não pode criar um alerta.",
         "ALREADY_EXISTS": "Esse recurso já existe.",
+        "CAMPAIGN_OWNED_BY_SCHEDULE": "A campanha é gerenciada pelo seu agendamento.",
         "ALREADY_SUBSCRIBED": "Você já tem uma assinatura ativa. Em Minha conta → Assinatura você pode mudar de plano dentro dela, ou cancelá-la para contratar uma diferente.",
         "TRIAL_REQUIRES_CHECKOUT": "Você está no seu período de teste gratuito, então ainda não há uma assinatura para mudar. Escolha o plano que quiser e ative a sua assinatura: o teste se encerra sozinho quando o pagamento for confirmado.",
         "INTERNAL_ERROR": "Algo deu errado do nosso lado. Tente novamente em instantes.",

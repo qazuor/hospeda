@@ -15,3 +15,4 @@ export * from './newsletter-subscriber.permissions.js';
 export * from './newsletter-subscriber.service.js';
 export * from './newsletter-token.helpers.js';
 export * from './newsletter-tracking.service.js';
+export * from './schedule/newsletter-schedule.service.js';

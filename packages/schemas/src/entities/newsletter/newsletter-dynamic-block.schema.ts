@@ -1,4 +1,8 @@
 import { z } from 'zod';
+
+/** Maximum number of blocks a scheduled edition can pass to campaign dispatch. */
+export const MAX_NEWSLETTER_DYNAMIC_BLOCKS = 20;
+
 import {
     ENABLED_DYNAMIC_ENTITY_TYPES,
     NewsletterDynamicEntityTypeEnum

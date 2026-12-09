@@ -6,6 +6,7 @@
 
 import { z } from 'zod';
 import { NewsletterCampaignSchema } from './newsletter-campaign.schema.js';
+import { MAX_NEWSLETTER_DYNAMIC_BLOCKS } from './newsletter-dynamic-block.schema.js';
 
 /** Campaign read response including optional schedule and run provenance. */
 export const NewsletterCampaignResponseSchema = NewsletterCampaignSchema;
@@ -47,7 +48,7 @@ export const NewsletterPreviewSelectionSchema = z
             })
             .strict()
     )
-    .max(20)
+    .max(MAX_NEWSLETTER_DYNAMIC_BLOCKS)
     .refine((blocks) => new Set(blocks.map((block) => block.blockKey)).size === blocks.length, {
         message: 'Duplicate blockKey in previewSelection'
     });

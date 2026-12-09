@@ -21,3 +21,13 @@ export const UpdateNewsletterScheduleRecurrenceRequestSchema =
             recurrence: RecurrenceSchema
         })
         .strict();
+
+/** Internal operation envelope for appending an immutable version. */
+export const NewsletterScheduleVersionInputSchema = NewsletterScheduleParamsSchema.extend({
+    version: CreateNewsletterScheduleVersionSchema
+});
+
+/** Internal operation envelope for replacing recurrence. */
+export const NewsletterScheduleRecurrenceInputSchema = NewsletterScheduleParamsSchema.extend({
+    data: UpdateNewsletterScheduleRecurrenceRequestSchema
+});

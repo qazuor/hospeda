@@ -2,12 +2,18 @@ import { z } from 'zod';
 import { EntityTypeEnum } from '../../enums/entity-type.enum.js';
 import { NewsletterScheduleRunStatusEnum } from '../../enums/newsletter-schedule-run-status.enum.js';
 import { CampaignResolutionReportSchema } from './newsletter-resolved-content.schema.js';
-import { NewsletterScheduleTimestampSchema } from './newsletter-schedule.schema.js';
+import {
+    NewsletterScheduleLocaleSchema,
+    NewsletterScheduleTimestampSchema
+} from './newsletter-schedule.schema.js';
 
 /** Persisted report; the writer must sanitize error messages before saving them. */
 export const NewsletterScheduleRunReportSchema = z.strictObject({
     ...CampaignResolutionReportSchema.shape,
     blocks: CampaignResolutionReportSchema.shape.blocks.optional(),
+    localeReports: z
+        .partialRecord(NewsletterScheduleLocaleSchema, CampaignResolutionReportSchema)
+        .optional(),
     error: z.string().optional()
 });
 
