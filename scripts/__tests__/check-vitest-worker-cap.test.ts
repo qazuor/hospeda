@@ -252,12 +252,11 @@ describe('run', () => {
         expect(result.output).toContain('FAIL (c) packages/gone/vitest.config.ts');
     });
 
-    it('allows only the service-core retry on the real tree, and only until T-2.8', () => {
-        expect(run({ root: repoRoot }).output).toContain('allowlist (1 entry)');
-        const strict = run({ root: repoRoot, retryAllowlist: NO_ALLOWLIST });
-        expect(strict.exitCode).toBe(1);
-        expect(strict.output).toContain('FAIL (c) packages/service-core/vitest.config.ts');
-        expect(strict.output.match(/FAIL \(c\)/g)).toHaveLength(1);
+    it('allows no retry anywhere on the real tree (HOS-2803 T-2.8)', () => {
+        const result = run({ root: repoRoot });
+        expect(result.exitCode).toBe(0);
+        expect(result.output).toContain('allowlist (0 entries)');
+        expect(result.output).not.toContain('FAIL (c)');
     });
 
     it('fails closed when it finds fewer configs than the floor', () => {
