@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { readLivePermanentGrant } from '../../../src/services/billing/grant/permanent-grant-preview.js';
 import { revokePermanentGrant } from '../../../src/services/billing/grant/permanent-grant-revoke.js';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool } from './helpers.js';
 import { grantSignerActor } from './support/permanent-grant-fixtures.js';
 import {
     createRevokeScenario,
@@ -11,7 +11,7 @@ import {
 afterAll(closeServiceTestPool);
 afterEach(retireRevokeScenarios);
 
-describe.skipIf(!isServiceTestDbAvailable())('AC:B13a:6 (support) — live grant read', () => {
+describe('AC:B13a:6 (support) — live grant read', () => {
     it('returns null without a grant and the anchors of an existing live grant', async () => {
         const s = await createRevokeScenario({ withAddon: false });
         const actor = grantSignerActor(s.adminId);

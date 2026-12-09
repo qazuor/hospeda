@@ -25,7 +25,7 @@ import {
 import type { ReconciliationComparisonInput } from '../../../src/services/billing/reconciliation/sweep/reconciliation-divergence.js';
 import type { UnresolvedPeriodCharges } from '../../../src/services/billing/reconciliation/sweep/unresolved-period-charge.port.js';
 import type { BeforeCancelNotice } from '../../../src/services/billing/subscription/start-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { liftOpenMarkAsAdmin } from './support/admin-lift-fixtures.js';
 import { graceFixture, graceWithFailedCycle } from './support/grace-fixtures.js';
 import { liftedMarkColumns } from './support/lifted-mark-columns';
@@ -215,265 +215,241 @@ async function expiryFixture({
 }
 
 describe('TEST:B7:4 — the grace clock ran out: charged, unknown and mark 21 (AC:B7:8)', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a — the approved retry whose notice was lost is settled by the sweep: P1 + S5, never S6',
-        async () => {
-            const e = await expiryFixture({ graceDays: 10, approveOnAttempt: 2 });
-            const record = await e.real.readCharge({ chargeId: e.fixture.chargeId });
-            const created = Date.parse(record.snapshot.createdAt);
-            const expires = Date.parse(record.snapshot.expiresAt ?? record.snapshot.createdAt);
-            // The approved retry (attempt 2) happens before the clock runs out.
-            expect(created + (expires - created) / 4).toBeLessThan(e.graceEndsAt.getTime());
+    it('a — the approved retry whose notice was lost is settled by the sweep: P1 + S5, never S6', async () => {
+        const e = await expiryFixture({ graceDays: 10, approveOnAttempt: 2 });
+        const record = await e.real.readCharge({ chargeId: e.fixture.chargeId });
+        const created = Date.parse(record.snapshot.createdAt);
+        const expires = Date.parse(record.snapshot.expiresAt ?? record.snapshot.createdAt);
+        // The approved retry (attempt 2) happens before the clock runs out.
+        expect(created + (expires - created) / 4).toBeLessThan(e.graceEndsAt.getTime());
 
-            e.advanceTo(e.graceEndsAt.getTime() + HOUR_MS);
-            await e.runCheck();
+        e.advanceTo(e.graceEndsAt.getTime() + HOUR_MS);
+        await e.runCheck();
 
-            const row = await subscriptionRow(e.subscriptionId);
-            expect(row.status).toBe('ACTIVE');
-            expect(row.graceStartedAt).toBeNull();
-            expect(row.graceEndsAt).toBeNull();
-            const payment = await paymentFor(e.fixture.chargeId);
-            expect(payment?.status).toBe('SUCCEEDED');
-            const covered = await getServiceTestDb()
-                .select()
-                .from(coveredPeriods)
-                .where(eq(coveredPeriods.paymentId, payment?.id ?? randomUUID()));
-            expect(covered).toHaveLength(1);
-            expect(e.cancel).not.toHaveBeenCalled();
-            expect(e.beforeCancel).not.toHaveBeenCalled();
-        }
-    );
+        const row = await subscriptionRow(e.subscriptionId);
+        expect(row.status).toBe('ACTIVE');
+        expect(row.graceStartedAt).toBeNull();
+        expect(row.graceEndsAt).toBeNull();
+        const payment = await paymentFor(e.fixture.chargeId);
+        expect(payment?.status).toBe('SUCCEEDED');
+        const covered = await getServiceTestDb()
+            .select()
+            .from(coveredPeriods)
+            .where(eq(coveredPeriods.paymentId, payment?.id ?? randomUUID()));
+        expect(covered).toHaveLength(1);
+        expect(e.cancel).not.toHaveBeenCalled();
+        expect(e.beforeCancel).not.toHaveBeenCalled();
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a2 — an older, already credited charge read as "charged" does not reactivate; the unpaid period then runs S6',
-        async () => {
-            const e = await expiryFixture();
-            e.advanceTo(e.graceEndsAt.getTime() + HOUR_MS);
-            // Hide the failed record and keep the counter consistent: the newest listed is the paid one.
-            const failedChargeId = e.fixture.chargeId;
-            e.bend.listFilter = (ids) => ids.filter((id) => id !== failedChargeId);
-            e.bend.countDelta = -1;
-            const input = await e.checkInput();
-            await expect(
-                readPeriodCharges(
-                    { authorizationRead: input.read, act: input.act },
-                    { provider: e.provider }
+    it('a2 — an older, already credited charge read as "charged" does not reactivate; the unpaid period then runs S6', async () => {
+        const e = await expiryFixture();
+        e.advanceTo(e.graceEndsAt.getTime() + HOUR_MS);
+        // Hide the failed record and keep the counter consistent: the newest listed is the paid one.
+        const failedChargeId = e.fixture.chargeId;
+        e.bend.listFilter = (ids) => ids.filter((id) => id !== failedChargeId);
+        e.bend.countDelta = -1;
+        const input = await e.checkInput();
+        await expect(
+            readPeriodCharges(
+                { authorizationRead: input.read, act: input.act },
+                { provider: e.provider }
+            )
+        ).resolves.toEqual({ verdict: 'CHARGED', chargeId: e.fixture.initialChargeId });
+
+        await e.runCheck();
+
+        const row = await subscriptionRow(e.subscriptionId);
+        expect(row.status).toBe('GRACE_PERIOD');
+        expect(row.graceEndsAt).toEqual(e.graceEndsAt);
+        expect(await openMarks(e.subscriptionId)).toEqual([]);
+        expect(e.cancel).not.toHaveBeenCalled();
+
+        e.bend.listFilter = null;
+        e.bend.countDelta = 0;
+        await e.runCheck();
+
+        const suspended = await subscriptionRow(e.subscriptionId);
+        expect(suspended.status).toBe('SUSPENDED');
+        expect(e.cancel).toHaveBeenCalledTimes(1);
+    });
+
+    it('a3 — S5 run by the sweep opens reason 7 with the job as actor', async () => {
+        const e = await expiryFixture({ graceDays: 10, approveOnAttempt: 2 });
+        await e.real.changeAmount({
+            authorizationId: e.fixture.started.authorizationId,
+            amount: { amountMinor: 300000, currency: 'ARS' }
+        });
+        e.advanceTo(e.graceEndsAt.getTime() + HOUR_MS);
+        await e.runCheck();
+
+        const row = await subscriptionRow(e.subscriptionId);
+        expect(row.status).toBe('GRACE_PERIOD');
+        const marks = await openMarks(e.subscriptionId);
+        expect(marks.map((mark) => mark.reason)).toEqual(['PAGO_TARDIO_RECHAZADO']);
+        const events = await getServiceTestDb()
+            .select()
+            .from(domainEvent)
+            .where(
+                and(
+                    eq(domainEvent.entityId, e.subscriptionId),
+                    eq(domainEvent.eventType, 'reconciliation.mark_opened')
                 )
-            ).resolves.toEqual({ verdict: 'CHARGED', chargeId: e.fixture.initialChargeId });
-
-            await e.runCheck();
-
-            const row = await subscriptionRow(e.subscriptionId);
-            expect(row.status).toBe('GRACE_PERIOD');
-            expect(row.graceEndsAt).toEqual(e.graceEndsAt);
-            expect(await openMarks(e.subscriptionId)).toEqual([]);
-            expect(e.cancel).not.toHaveBeenCalled();
-
-            e.bend.listFilter = null;
-            e.bend.countDelta = 0;
-            await e.runCheck();
-
-            const suspended = await subscriptionRow(e.subscriptionId);
-            expect(suspended.status).toBe('SUSPENDED');
-            expect(e.cancel).toHaveBeenCalledTimes(1);
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a3 — S5 run by the sweep opens reason 7 with the job as actor',
-        async () => {
-            const e = await expiryFixture({ graceDays: 10, approveOnAttempt: 2 });
-            await e.real.changeAmount({
-                authorizationId: e.fixture.started.authorizationId,
-                amount: { amountMinor: 300000, currency: 'ARS' }
-            });
-            e.advanceTo(e.graceEndsAt.getTime() + HOUR_MS);
-            await e.runCheck();
-
-            const row = await subscriptionRow(e.subscriptionId);
-            expect(row.status).toBe('GRACE_PERIOD');
-            const marks = await openMarks(e.subscriptionId);
-            expect(marks.map((mark) => mark.reason)).toEqual(['PAGO_TARDIO_RECHAZADO']);
-            const events = await getServiceTestDb()
-                .select()
-                .from(domainEvent)
-                .where(
-                    and(
-                        eq(domainEvent.entityId, e.subscriptionId),
-                        eq(domainEvent.eventType, 'reconciliation.mark_opened')
-                    )
-                );
-            expect(events.map((event) => event.actorType)).toEqual(['job']);
-            expect(e.cancel).not.toHaveBeenCalled();
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'b — the charge cannot be settled: the check throws, the row stays in grace, the next run reactivates',
-        async () => {
-            const e = await expiryFixture({ graceDays: 10, approveOnAttempt: 2 });
-            const chargeId = e.fixture.chargeId;
-            // The §4 read reads it once; the settling re-read by id is the second read in the run.
-            e.bend.charge = (input) =>
-                input.chargeId === chargeId && input.callInRun >= 2 ? 'THROW' : null;
-            e.advanceTo(e.graceEndsAt.getTime() + HOUR_MS);
-
-            await expect(e.runCheck()).rejects.toThrow('charge read failed');
-
-            const row = await subscriptionRow(e.subscriptionId);
-            expect(row.status).toBe('GRACE_PERIOD');
-            expect(row.graceEndsAt).toEqual(e.graceEndsAt);
-            expect((await paymentFor(chargeId))?.status).not.toBe('SUCCEEDED');
-            expect(e.cancel).not.toHaveBeenCalled();
-
-            e.bend.charge = null;
-            await e.runCheck();
-
-            expect((await subscriptionRow(e.subscriptionId)).status).toBe('ACTIVE');
-            expect((await paymentFor(chargeId))?.status).toBe('SUCCEEDED');
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'c — settleChargedPeriod on an ACTIVE row only credits (P1, no S5, no S6)',
-        async () => {
-            const fixture = await graceFixture();
-            seeded.push({
-                subscriptionId: fixture.started.subscriptionId,
-                userId: fixture.user.id
-            });
-            const { chargeId } = await fixture.provider.charge({
-                authorizationId: fixture.started.authorizationId,
-                amount: { amountMinor: 250000, currency: 'ARS' },
-                reference: randomUUID()
-            });
-            const beforeCancel = vi.fn<BeforeCancelNotice['beforeCancel']>(async () => 'SENT');
-
-            const result = await settleChargedPeriod(
-                { chargeId },
-                {
-                    provider: fixture.provider,
-                    clock: fixture.clock,
-                    beforeCancelNotice: { beforeCancel },
-                    payments: creditedPaymentsFromLedger,
-                    planPolicy: fixture.planPolicy,
-                    coverageNotices: fixture.coverageNotices
-                }
             );
+        expect(events.map((event) => event.actorType)).toEqual(['job']);
+        expect(e.cancel).not.toHaveBeenCalled();
+    });
 
-            expect(result).toMatchObject({ outcome: 'CREDITED' });
-            expect(result.outcome === 'CREDITED' ? result.exit : 'not credited').toBeUndefined();
-            expect((await paymentFor(chargeId))?.status).toBe('SUCCEEDED');
-            const row = await subscriptionRow(fixture.started.subscriptionId);
-            expect(row.status).toBe('ACTIVE');
-            expect(row.graceEndsAt).toBeNull();
-            expect(beforeCancel).not.toHaveBeenCalled();
-        }
-    );
+    it('b — the charge cannot be settled: the check throws, the row stays in grace, the next run reactivates', async () => {
+        const e = await expiryFixture({ graceDays: 10, approveOnAttempt: 2 });
+        const chargeId = e.fixture.chargeId;
+        // The §4 read reads it once; the settling re-read by id is the second read in the run.
+        e.bend.charge = (input) =>
+            input.chargeId === chargeId && input.callInRun >= 2 ? 'THROW' : null;
+        e.advanceTo(e.graceEndsAt.getTime() + HOUR_MS);
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'd — "still unknown": no S6; a notice after one day from the record, reason 21 at three days, then it accumulates',
-        async () => {
-            const e = await expiryFixture({ graceDays: 1 });
-            const record = await e.real.readCharge({ chargeId: e.fixture.chargeId });
-            const createdAt = Date.parse(record.snapshot.createdAt);
-            const initialChargeId = e.fixture.initialChargeId;
-            // Incomplete inventory: the list omits the paid record, the newest one is still read.
-            e.bend.listFilter = (ids) => ids.filter((id) => id !== initialChargeId);
+        await expect(e.runCheck()).rejects.toThrow('charge read failed');
 
-            e.advanceTo(createdAt + DAY_MS);
-            expect(e.graceEndsAt.getTime()).toBeLessThanOrEqual(createdAt + DAY_MS);
-            await e.runCheck();
-            expect(e.notify).not.toHaveBeenCalled();
-            expect(e.cancel).not.toHaveBeenCalled();
-            expect((await subscriptionRow(e.subscriptionId)).status).toBe('GRACE_PERIOD');
+        const row = await subscriptionRow(e.subscriptionId);
+        expect(row.status).toBe('GRACE_PERIOD');
+        expect(row.graceEndsAt).toEqual(e.graceEndsAt);
+        expect((await paymentFor(chargeId))?.status).not.toBe('SUCCEEDED');
+        expect(e.cancel).not.toHaveBeenCalled();
 
-            e.advanceTo(createdAt + DAY_MS + 1);
-            await e.runCheck();
-            expect(e.notify).toHaveBeenCalledTimes(1);
-            expect(e.notify).toHaveBeenCalledWith({
-                subscriptionId: e.subscriptionId,
-                chargeId: e.fixture.chargeId,
-                since: new Date(createdAt),
-                reason: 'INCOMPLETE_INVENTORY'
-            });
-            expect(await openMarks(e.subscriptionId)).toEqual([]);
+        e.bend.charge = null;
+        await e.runCheck();
 
-            e.advanceTo(createdAt + 2 * DAY_MS);
-            await e.runCheck();
-            expect(await openMarks(e.subscriptionId)).toEqual([]);
+        expect((await subscriptionRow(e.subscriptionId)).status).toBe('ACTIVE');
+        expect((await paymentFor(chargeId))?.status).toBe('SUCCEEDED');
+    });
 
-            e.advanceTo(createdAt + 3 * DAY_MS);
-            await e.runCheck();
-            const opened = await openMarks(e.subscriptionId);
-            expect(opened.map((mark) => mark.reason)).toEqual(['COBRO_DEL_PERIODO_SIN_RESOLVER']);
+    it('c — settleChargedPeriod on an ACTIVE row only credits (P1, no S5, no S6)', async () => {
+        const fixture = await graceFixture();
+        seeded.push({
+            subscriptionId: fixture.started.subscriptionId,
+            userId: fixture.user.id
+        });
+        const { chargeId } = await fixture.provider.charge({
+            authorizationId: fixture.started.authorizationId,
+            amount: { amountMinor: 250000, currency: 'ARS' },
+            reference: randomUUID()
+        });
+        const beforeCancel = vi.fn<BeforeCancelNotice['beforeCancel']>(async () => 'SENT');
 
-            await e.runCheck();
-            const accumulated = await openMarks(e.subscriptionId);
-            expect(accumulated.map((mark) => mark.id)).toEqual(opened.map((mark) => mark.id));
-            expect(e.cancel).not.toHaveBeenCalled();
-            expect(e.beforeCancel).not.toHaveBeenCalled();
-            expect((await subscriptionRow(e.subscriptionId)).status).toBe('GRACE_PERIOD');
-        }
-    );
+        const result = await settleChargedPeriod(
+            { chargeId },
+            {
+                provider: fixture.provider,
+                clock: fixture.clock,
+                beforeCancelNotice: { beforeCancel },
+                payments: creditedPaymentsFromLedger,
+                planPolicy: fixture.planPolicy,
+                coverageNotices: fixture.coverageNotices
+            }
+        );
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'e — a failed read: no S6, and the wait is aged from grace_started_at',
-        async () => {
-            const e = await expiryFixture({ graceDays: 1 });
-            e.bend.listFilter = 'THROW';
-            e.advanceTo(e.graceEndsAt.getTime() + 1);
-            await e.runCheck();
+        expect(result).toMatchObject({ outcome: 'CREDITED' });
+        expect(result.outcome === 'CREDITED' ? result.exit : 'not credited').toBeUndefined();
+        expect((await paymentFor(chargeId))?.status).toBe('SUCCEEDED');
+        const row = await subscriptionRow(fixture.started.subscriptionId);
+        expect(row.status).toBe('ACTIVE');
+        expect(row.graceEndsAt).toBeNull();
+        expect(beforeCancel).not.toHaveBeenCalled();
+    });
 
-            expect(e.cancel).not.toHaveBeenCalled();
-            expect((await subscriptionRow(e.subscriptionId)).status).toBe('GRACE_PERIOD');
-            expect(e.graceEndsAt.getTime() - e.graceStartedAt.getTime()).toBe(DAY_MS);
-            expect(e.notify).toHaveBeenCalledWith({
-                subscriptionId: e.subscriptionId,
-                chargeId: null,
-                since: e.graceStartedAt,
-                reason: 'READ_FAILED'
-            });
-            expect(await openMarks(e.subscriptionId)).toEqual([]);
-        }
-    );
+    it('d — "still unknown": no S6; a notice after one day from the record, reason 21 at three days, then it accumulates', async () => {
+        const e = await expiryFixture({ graceDays: 1 });
+        const record = await e.real.readCharge({ chargeId: e.fixture.chargeId });
+        const createdAt = Date.parse(record.snapshot.createdAt);
+        const initialChargeId = e.fixture.initialChargeId;
+        // Incomplete inventory: the list omits the paid record, the newest one is still read.
+        e.bend.listFilter = (ids) => ids.filter((id) => id !== initialChargeId);
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'TEST:1697:9 AC:1697:4 f — with reason 21 open, a later "did not charge" still does not run S6',
-        async () => {
-            const e = await expiryFixture();
-            await openReconciliationMark({
-                subject: { kind: 'SUBSCRIPTION', subscriptionId: e.subscriptionId },
-                reason: 'COBRO_DEL_PERIODO_SIN_RESOLVER',
-                actor: { type: 'job' },
-                correlationId: randomUUID()
-            });
-            e.advanceTo(e.graceEndsAt.getTime() + HOUR_MS);
-            const input = await e.checkInput();
-            await expect(
-                readPeriodCharges(
-                    { authorizationRead: input.read, act: input.act },
-                    { provider: e.provider }
-                )
-            ).resolves.toMatchObject({ verdict: 'NOT_CHARGED' });
+        e.advanceTo(createdAt + DAY_MS);
+        expect(e.graceEndsAt.getTime()).toBeLessThanOrEqual(createdAt + DAY_MS);
+        await e.runCheck();
+        expect(e.notify).not.toHaveBeenCalled();
+        expect(e.cancel).not.toHaveBeenCalled();
+        expect((await subscriptionRow(e.subscriptionId)).status).toBe('GRACE_PERIOD');
 
-            await e.runCheck();
+        e.advanceTo(createdAt + DAY_MS + 1);
+        await e.runCheck();
+        expect(e.notify).toHaveBeenCalledTimes(1);
+        expect(e.notify).toHaveBeenCalledWith({
+            subscriptionId: e.subscriptionId,
+            chargeId: e.fixture.chargeId,
+            since: new Date(createdAt),
+            reason: 'INCOMPLETE_INVENTORY'
+        });
+        expect(await openMarks(e.subscriptionId)).toEqual([]);
 
-            expect(e.cancel).not.toHaveBeenCalled();
-            expect(e.beforeCancel).not.toHaveBeenCalled();
-            expect((await subscriptionRow(e.subscriptionId)).status).toBe('GRACE_PERIOD');
+        e.advanceTo(createdAt + 2 * DAY_MS);
+        await e.runCheck();
+        expect(await openMarks(e.subscriptionId)).toEqual([]);
 
-            // A person lifts reason 21 through action 7 (S15), not by hand.
-            await liftOpenMarkAsAdmin({
-                subscriptionId: e.subscriptionId,
-                reason: 'COBRO_DEL_PERIODO_SIN_RESOLVER'
-            });
-            await e.runCheck();
-            expect((await subscriptionRow(e.subscriptionId)).status).toBe('SUSPENDED');
-        }
-    );
+        e.advanceTo(createdAt + 3 * DAY_MS);
+        await e.runCheck();
+        const opened = await openMarks(e.subscriptionId);
+        expect(opened.map((mark) => mark.reason)).toEqual(['COBRO_DEL_PERIODO_SIN_RESOLVER']);
 
-    it.skipIf(!isServiceTestDbAvailable())('g — a pending current record: no S6', async () => {
+        await e.runCheck();
+        const accumulated = await openMarks(e.subscriptionId);
+        expect(accumulated.map((mark) => mark.id)).toEqual(opened.map((mark) => mark.id));
+        expect(e.cancel).not.toHaveBeenCalled();
+        expect(e.beforeCancel).not.toHaveBeenCalled();
+        expect((await subscriptionRow(e.subscriptionId)).status).toBe('GRACE_PERIOD');
+    });
+
+    it('e — a failed read: no S6, and the wait is aged from grace_started_at', async () => {
+        const e = await expiryFixture({ graceDays: 1 });
+        e.bend.listFilter = 'THROW';
+        e.advanceTo(e.graceEndsAt.getTime() + 1);
+        await e.runCheck();
+
+        expect(e.cancel).not.toHaveBeenCalled();
+        expect((await subscriptionRow(e.subscriptionId)).status).toBe('GRACE_PERIOD');
+        expect(e.graceEndsAt.getTime() - e.graceStartedAt.getTime()).toBe(DAY_MS);
+        expect(e.notify).toHaveBeenCalledWith({
+            subscriptionId: e.subscriptionId,
+            chargeId: null,
+            since: e.graceStartedAt,
+            reason: 'READ_FAILED'
+        });
+        expect(await openMarks(e.subscriptionId)).toEqual([]);
+    });
+
+    it('TEST:1697:9 AC:1697:4 f — with reason 21 open, a later "did not charge" still does not run S6', async () => {
+        const e = await expiryFixture();
+        await openReconciliationMark({
+            subject: { kind: 'SUBSCRIPTION', subscriptionId: e.subscriptionId },
+            reason: 'COBRO_DEL_PERIODO_SIN_RESOLVER',
+            actor: { type: 'job' },
+            correlationId: randomUUID()
+        });
+        e.advanceTo(e.graceEndsAt.getTime() + HOUR_MS);
+        const input = await e.checkInput();
+        await expect(
+            readPeriodCharges(
+                { authorizationRead: input.read, act: input.act },
+                { provider: e.provider }
+            )
+        ).resolves.toMatchObject({ verdict: 'NOT_CHARGED' });
+
+        await e.runCheck();
+
+        expect(e.cancel).not.toHaveBeenCalled();
+        expect(e.beforeCancel).not.toHaveBeenCalled();
+        expect((await subscriptionRow(e.subscriptionId)).status).toBe('GRACE_PERIOD');
+
+        // A person lifts reason 21 through action 7 (S15), not by hand.
+        await liftOpenMarkAsAdmin({
+            subscriptionId: e.subscriptionId,
+            reason: 'COBRO_DEL_PERIODO_SIN_RESOLVER'
+        });
+        await e.runCheck();
+        expect((await subscriptionRow(e.subscriptionId)).status).toBe('SUSPENDED');
+    });
+
+    it('g — a pending current record: no S6', async () => {
         const e = await expiryFixture();
         const chargeId = e.fixture.chargeId;
         e.bend.charge = (input) => (input.chargeId === chargeId ? 'PENDING' : null);

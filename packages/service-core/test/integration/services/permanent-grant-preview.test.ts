@@ -11,7 +11,7 @@ import {
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { grantPermanentGrant } from '../../../src/services/billing/grant/permanent-grant.service.js';
 import { previewPermanentGrant } from '../../../src/services/billing/grant/permanent-grant-preview.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { grantSignerActor } from './support/permanent-grant-fixtures.js';
 import {
     createPreviewScenario,
@@ -61,7 +61,7 @@ async function expectNoDecision(subscriptionId: string) {
     ).toEqual([]);
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('AC:B13a:6 (support) — grant preview', () => {
+describe('AC:B13a:6 (support) — grant preview', () => {
     it.each([
         ['CARD', true],
         ['MANUAL', false]

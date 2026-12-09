@@ -12,11 +12,7 @@ import {
     applyS21,
     findComplementsAwaitingS21
 } from '../../../src/services/billing/subscription/complement-s21';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 import {
     orphanNow as now,
     readDecisions,
@@ -77,136 +73,133 @@ const LIVE_ORIGINS = [
     { status: 'CANCEL_SCHEDULED', serviceEndsAt }
 ] as const;
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'HOS-1545 TEST:B5:14 AC:B5:28 S21 cancels the complement of a CANCELLED instance in the same act',
-    () => {
-        it.each(
-            LIVE_ORIGINS
-        )('(a) from $status: CANCELLED, service_ends_at untouched, grace clock off, no refund, no mark, no provider decision', async (origin) => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const seeded = await seedHangingInstance(tx, origin);
-                const before = await readSubscription(tx, seeded.complementId);
+describe('HOS-1545 TEST:B5:14 AC:B5:28 S21 cancels the complement of a CANCELLED instance in the same act', () => {
+    it.each(
+        LIVE_ORIGINS
+    )('(a) from $status: CANCELLED, service_ends_at untouched, grace clock off, no refund, no mark, no provider decision', async (origin) => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const seeded = await seedHangingInstance(tx, origin);
+            const before = await readSubscription(tx, seeded.complementId);
 
-                // Act
-                const result = await applyS21({
-                    tx,
-                    complementSubscriptionId: seeded.complementId,
-                    now
-                });
+            // Act
+            const result = await applyS21({
+                tx,
+                complementSubscriptionId: seeded.complementId,
+                now
+            });
 
-                // Assert
-                expect(result).toMatchObject({ outcome: 'CANCELLED', from: origin.status });
-                expect(result).toHaveProperty('charge.kind', 'MARK_OPENED');
-                const after = await readSubscription(tx, seeded.complementId);
-                expect(after.status).toBe('CANCELLED');
-                expect(after.serviceEndsAt).toEqual(before.serviceEndsAt);
-                expect(after.graceStartedAt).toBeNull();
-                expect(after.graceEndsAt).toBeNull();
-                const trail = await readMoneyTrail(tx, seeded.complementId);
-                expect(trail.refunds).toEqual([]);
-                expect(trail.marks).toHaveLength(1);
-                // S21 has no provider port and records no decision: nothing goes to the provider.
-                expect(await readDecisions(tx, seeded.complementId)).toEqual([]);
+            // Assert
+            expect(result).toMatchObject({ outcome: 'CANCELLED', from: origin.status });
+            expect(result).toHaveProperty('charge.kind', 'MARK_OPENED');
+            const after = await readSubscription(tx, seeded.complementId);
+            expect(after.status).toBe('CANCELLED');
+            expect(after.serviceEndsAt).toEqual(before.serviceEndsAt);
+            expect(after.graceStartedAt).toBeNull();
+            expect(after.graceEndsAt).toBeNull();
+            const trail = await readMoneyTrail(tx, seeded.complementId);
+            expect(trail.refunds).toEqual([]);
+            expect(trail.marks).toHaveLength(1);
+            // S21 has no provider port and records no decision: nothing goes to the provider.
+            expect(await readDecisions(tx, seeded.complementId)).toEqual([]);
+        });
+    });
+
+    it('(b) PAUSED: the open pause gets actual_end_at = now', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedHangingInstance(tx, { status: 'PAUSED', openPause: true });
+
+            await applyS21({ tx, complementSubscriptionId: seeded.complementId, now });
+
+            expect(await readPauses(tx, seeded.complementId)).toEqual([{ actualEndAt: now }]);
+            const trail = await readMoneyTrail(tx, seeded.complementId);
+            expect(trail.marks).toHaveLength(1);
+            expect(trail.refunds).toEqual([]);
+        });
+    });
+
+    it('(c) idempotent: on a row already CANCELLED, ALREADY_CANCELLED and updated_at unchanged', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedHangingInstance(tx, { status: 'CANCELLED' });
+            const before = await readSubscription(tx, seeded.complementId);
+
+            const result = await applyS21({
+                tx,
+                complementSubscriptionId: seeded.complementId,
+                now
+            });
+
+            expect(result).toEqual({ outcome: 'ALREADY_CANCELLED' });
+            expect(await readSubscription(tx, seeded.complementId)).toEqual(before);
+        });
+    });
+
+    it('(d) the instance is still ACTIVE: NOT_APPLICABLE, nothing written', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedHangingInstance(tx, {
+                status: 'ACTIVE',
+                instanceStatus: 'ACTIVE'
+            });
+            const before = await readSubscription(tx, seeded.complementId);
+
+            const result = await applyS21({
+                tx,
+                complementSubscriptionId: seeded.complementId,
+                now
+            });
+
+            expect(result).toEqual({ outcome: 'NOT_APPLICABLE' });
+            expect(await readSubscription(tx, seeded.complementId)).toEqual(before);
+            expect(await readMoneyTrail(tx, seeded.complementId)).toMatchObject({
+                marks: [],
+                refunds: []
             });
         });
+    });
 
-        it('(b) PAUSED: the open pause gets actual_end_at = now', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedHangingInstance(tx, { status: 'PAUSED', openPause: true });
+    it('(e) an instance seeded straight in CANCELLED (as A6 or the third clause leaves it): found by the re-evaluation and closed', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedHangingInstance(tx, { status: 'SUSPENDED' });
 
-                await applyS21({ tx, complementSubscriptionId: seeded.complementId, now });
-
-                expect(await readPauses(tx, seeded.complementId)).toEqual([{ actualEndAt: now }]);
-                const trail = await readMoneyTrail(tx, seeded.complementId);
-                expect(trail.marks).toHaveLength(1);
-                expect(trail.refunds).toEqual([]);
+            const { subscriptionIds } = await findComplementsAwaitingS21({ tx, limit: 10_000 });
+            expect(subscriptionIds).toContain(seeded.complementId);
+            const result = await applyS21({
+                tx,
+                complementSubscriptionId: seeded.complementId,
+                now
             });
+
+            expect(result).toMatchObject({ outcome: 'CANCELLED', from: 'SUSPENDED' });
+            expect((await readSubscription(tx, seeded.complementId)).status).toBe('CANCELLED');
         });
+    });
 
-        it('(c) idempotent: on a row already CANCELLED, ALREADY_CANCELLED and updated_at unchanged', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedHangingInstance(tx, { status: 'CANCELLED' });
-                const before = await readSubscription(tx, seeded.complementId);
+    it('(f) the cut run: instance CANCELLED + complement ACTIVE is taken by the re-evaluation, and no longer returned after S21', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedHangingInstance(tx, { status: 'ACTIVE' });
 
-                const result = await applyS21({
-                    tx,
-                    complementSubscriptionId: seeded.complementId,
-                    now
-                });
+            const pending = await findComplementsAwaitingS21({ tx, limit: 10_000 });
+            expect(pending.subscriptionIds).toContain(seeded.complementId);
+            await applyS21({ tx, complementSubscriptionId: seeded.complementId, now });
+            const after = await findComplementsAwaitingS21({ tx, limit: 10_000 });
 
-                expect(result).toEqual({ outcome: 'ALREADY_CANCELLED' });
-                expect(await readSubscription(tx, seeded.complementId)).toEqual(before);
+            expect(after.subscriptionIds).not.toContain(seeded.complementId);
+        });
+    });
+
+    it('(g) a complement ABANDONED: NOT_APPLICABLE', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const seeded = await seedHangingInstance(tx, { status: 'ABANDONED' });
+            const before = await readSubscription(tx, seeded.complementId);
+
+            const result = await applyS21({
+                tx,
+                complementSubscriptionId: seeded.complementId,
+                now
             });
+
+            expect(result).toEqual({ outcome: 'NOT_APPLICABLE' });
+            expect(await readSubscription(tx, seeded.complementId)).toEqual(before);
         });
-
-        it('(d) the instance is still ACTIVE: NOT_APPLICABLE, nothing written', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedHangingInstance(tx, {
-                    status: 'ACTIVE',
-                    instanceStatus: 'ACTIVE'
-                });
-                const before = await readSubscription(tx, seeded.complementId);
-
-                const result = await applyS21({
-                    tx,
-                    complementSubscriptionId: seeded.complementId,
-                    now
-                });
-
-                expect(result).toEqual({ outcome: 'NOT_APPLICABLE' });
-                expect(await readSubscription(tx, seeded.complementId)).toEqual(before);
-                expect(await readMoneyTrail(tx, seeded.complementId)).toMatchObject({
-                    marks: [],
-                    refunds: []
-                });
-            });
-        });
-
-        it('(e) an instance seeded straight in CANCELLED (as A6 or the third clause leaves it): found by the re-evaluation and closed', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedHangingInstance(tx, { status: 'SUSPENDED' });
-
-                const { subscriptionIds } = await findComplementsAwaitingS21({ tx, limit: 10_000 });
-                expect(subscriptionIds).toContain(seeded.complementId);
-                const result = await applyS21({
-                    tx,
-                    complementSubscriptionId: seeded.complementId,
-                    now
-                });
-
-                expect(result).toMatchObject({ outcome: 'CANCELLED', from: 'SUSPENDED' });
-                expect((await readSubscription(tx, seeded.complementId)).status).toBe('CANCELLED');
-            });
-        });
-
-        it('(f) the cut run: instance CANCELLED + complement ACTIVE is taken by the re-evaluation, and no longer returned after S21', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedHangingInstance(tx, { status: 'ACTIVE' });
-
-                const pending = await findComplementsAwaitingS21({ tx, limit: 10_000 });
-                expect(pending.subscriptionIds).toContain(seeded.complementId);
-                await applyS21({ tx, complementSubscriptionId: seeded.complementId, now });
-                const after = await findComplementsAwaitingS21({ tx, limit: 10_000 });
-
-                expect(after.subscriptionIds).not.toContain(seeded.complementId);
-            });
-        });
-
-        it('(g) a complement ABANDONED: NOT_APPLICABLE', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const seeded = await seedHangingInstance(tx, { status: 'ABANDONED' });
-                const before = await readSubscription(tx, seeded.complementId);
-
-                const result = await applyS21({
-                    tx,
-                    complementSubscriptionId: seeded.complementId,
-                    now
-                });
-
-                expect(result).toEqual({ outcome: 'NOT_APPLICABLE' });
-                expect(await readSubscription(tx, seeded.complementId)).toEqual(before);
-            });
-        });
-    }
-);
+    });
+});

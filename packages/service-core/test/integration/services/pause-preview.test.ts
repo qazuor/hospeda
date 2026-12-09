@@ -2,7 +2,7 @@ import { courtesyGrants, eq, getDb, subscriptionPauses, subscriptions } from '@r
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { previewPause } from '../../../src/services/billing/subscription/pause-preview.js';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool } from './helpers.js';
 import {
     complementNow,
     providerHarness,
@@ -36,7 +36,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:25 read-only pause preview', () => {
+describe('TEST:B8b:25 read-only pause preview', () => {
     it('offers the same end S8 writes and names vertical and account addons', async () => {
         const harness = providerHarness();
         const principal = await seedPausePrincipal({ harness });

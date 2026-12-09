@@ -5,6 +5,10 @@
  * `it.skip`, `test.skip`, ...). Conditional skips (`it.skipIf(...)`) are fine
  * and are not matched, because `.skip(` needs the paren right after `skip`.
  *
+ * One conditional form is rejected, in integration directories only (a path with an
+ * `integration` segment): `skipIf(!isXAvailable())`. It turns a missing database into a
+ * green run with every test skipped. A suite there must throw instead (HOS-2804, T-3.6).
+ *
  * ## Why it replaces the inline grep
  *
  * The old CI step grepped `apps/*\/test` and `packages/*\/test` for
@@ -66,12 +70,23 @@ export const ALLOWLIST: Readonly<Record<string, AllowlistEntry>> = {};
 export interface Violation {
     readonly file: string;
     readonly line: number;
-    readonly kind: 'only' | 'skip';
+    readonly kind: 'only' | 'skip' | 'db-skip';
     readonly snippet: string;
 }
 
 const ONLY = /\.only\s*\(/;
 const SKIP = /\.skip\s*\(/;
+
+/**
+ * `skipIf(!isFooAvailable())`: a silent skip when the database is missing. In an
+ * integration directory the suite must fail loud instead (HOS-2804, T-3.6).
+ */
+const DB_SKIP = /\.skipIf\(\s*!\s*\w*Available\s*\(/;
+
+/** True for a repo-relative path with an `integration` directory segment. */
+function isIntegrationPath(file: string): boolean {
+    return file.split('/').slice(0, -1).includes('integration');
+}
 
 /**
  * Finds `.only(` and hard `.skip(` in one file. Comments are ignored: whole-line
@@ -89,6 +104,7 @@ export function findDisabledTests({
     readonly source: string;
 }): readonly Violation[] {
     const out: Violation[] = [];
+    const integration = isIntegrationPath(file);
     let inBlock = false;
     source.split('\n').forEach((raw, index) => {
         // Blank the comment spans but keep any code around them, so a call
@@ -119,7 +135,13 @@ export function findDisabledTests({
         }
         const text = code.trim();
         if (text.startsWith('//')) return;
-        const kind = ONLY.test(text) ? 'only' : SKIP.test(text) ? 'skip' : null;
+        const kind = ONLY.test(text)
+            ? 'only'
+            : SKIP.test(text)
+              ? 'skip'
+              : integration && DB_SKIP.test(text)
+                ? 'db-skip'
+                : null;
         if (kind) out.push({ file, line: index + 1, kind, snippet: text.slice(0, 120) });
     });
     return out;

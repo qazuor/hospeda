@@ -17,7 +17,7 @@ import {
 import { emitAddonChargeRejected } from '../../../src/services/billing/payment/addon-charge-facts';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import { retireWithdrawalFixtures, withdrawalFixture } from './support/addon-withdrawal-fixtures';
 
@@ -83,7 +83,7 @@ function chargePorts(s: Awaited<ReturnType<typeof withdrawalFixture>>, sink: Sin
 }
 type SinkSpy = ReturnType<typeof spySink>;
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: COMPLEMENTO charges', () => {
+describe('HOS-1883 add-on facts: COMPLEMENTO charges', () => {
     it('a credited COMPLEMENTO charge emits addon_charge_succeeded, first charge (AC-5)', async () => {
         // Arrange
         const s = await withdrawalFixture();
@@ -153,109 +153,106 @@ describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: COMPLEMENTO
     });
 });
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'HOS-1883 add-on facts: renewals and redeliveries',
-    () => {
-        it('a credited renewal after a credited charge has is_first_charge:false (AC-5)', async () => {
-            // Arrange: the fixture already holds one credited COMPLEMENTO charge.
-            const s = await withdrawalFixture({ withCharge: true });
-            if (!s.authorizationId) throw new Error('Preapproval missing');
-            const { subject, price } = await identityOf(s.instanceId);
-            const { chargeId } = await s.f.fake.charge({
-                authorizationId: s.authorizationId,
-                amount: { amountMinor: price, currency: 'ARS' },
-                reference: `${s.instanceId}-renewal`
-            });
-            s.f.advanceTo(new Date(s.f.ports.clock.now().getTime() + 2 * 3_600_000));
-            const spy = spySink();
-
-            // Act
-            const result = await recordChargeFact({ chargeId }, chargePorts(s, spy.sink));
-
-            // Assert
-            expect(result.outcome).toBe('CREDITED');
-            expect(spy.addonFacts()).toEqual([
-                {
-                    kind: 'ADDON_CHARGE_CREDITED',
-                    ...subject,
-                    actorKind: 'SYSTEM',
-                    occurredAt: expect.any(Date),
-                    paymentId: 'paymentId' in result ? result.paymentId : '',
-                    amountMinor: price,
-                    currency: 'ARS',
-                    isFirstCharge: false,
-                    cycle: 'monthly',
-                    promoApplied: false
-                }
-            ]);
+describe('HOS-1883 add-on facts: renewals and redeliveries', () => {
+    it('a credited renewal after a credited charge has is_first_charge:false (AC-5)', async () => {
+        // Arrange: the fixture already holds one credited COMPLEMENTO charge.
+        const s = await withdrawalFixture({ withCharge: true });
+        if (!s.authorizationId) throw new Error('Preapproval missing');
+        const { subject, price } = await identityOf(s.instanceId);
+        const { chargeId } = await s.f.fake.charge({
+            authorizationId: s.authorizationId,
+            amount: { amountMinor: price, currency: 'ARS' },
+            reference: `${s.instanceId}-renewal`
         });
+        s.f.advanceTo(new Date(s.f.ports.clock.now().getTime() + 2 * 3_600_000));
+        const spy = spySink();
 
-        it('a redelivered rejected charge emits addon_charge_declined once (AC-6, P-3)', async () => {
-            // Arrange
-            const s = await withdrawalFixture();
-            if (!s.authorizationId) throw new Error('Preapproval missing');
-            const { chargeId } = await s.f.fake.declineCharge({
-                authorizationId: s.authorizationId,
-                declineReason: 'cc_rejected_other_reason'
-            });
-            const spy = spySink();
+        // Act
+        const result = await recordChargeFact({ chargeId }, chargePorts(s, spy.sink));
 
-            // Act: the webhook, its redelivery, then a sweep pass over the same charge.
-            await recordChargeFact({ chargeId }, chargePorts(s, spy.sink));
-            await recordChargeFact({ chargeId }, chargePorts(s, spy.sink));
-            await recordChargeFact({ chargeId }, chargePorts(s, spy.sink));
+        // Assert
+        expect(result.outcome).toBe('CREDITED');
+        expect(spy.addonFacts()).toEqual([
+            {
+                kind: 'ADDON_CHARGE_CREDITED',
+                ...subject,
+                actorKind: 'SYSTEM',
+                occurredAt: expect.any(Date),
+                paymentId: 'paymentId' in result ? result.paymentId : '',
+                amountMinor: price,
+                currency: 'ARS',
+                isFirstCharge: false,
+                cycle: 'monthly',
+                promoApplied: false
+            }
+        ]);
+    });
 
-            // Assert
-            expect(spy.addonFacts().map(({ kind }) => kind)).toEqual(['ADDON_CHARGE_REJECTED']);
+    it('a redelivered rejected charge emits addon_charge_declined once (AC-6, P-3)', async () => {
+        // Arrange
+        const s = await withdrawalFixture();
+        if (!s.authorizationId) throw new Error('Preapproval missing');
+        const { chargeId } = await s.f.fake.declineCharge({
+            authorizationId: s.authorizationId,
+            declineReason: 'cc_rejected_other_reason'
         });
+        const spy = spySink();
 
-        it('a failing first-charge read never throws out of recordChargeFact (AC-6, AC-16)', async () => {
-            // Arrange
-            const s = await withdrawalFixture();
-            if (!s.authorizationId) throw new Error('Preapproval missing');
-            const { chargeId } = await s.f.fake.declineCharge({
-                authorizationId: s.authorizationId,
-                declineReason: 'cc_rejected_other_reason'
-            });
-            const read = vi
-                .spyOn(creditedPaymentsFromLedger, 'hasCreditedPayment')
-                .mockRejectedValue(new Error('ledger down'));
-            const spy = spySink();
+        // Act: the webhook, its redelivery, then a sweep pass over the same charge.
+        await recordChargeFact({ chargeId }, chargePorts(s, spy.sink));
+        await recordChargeFact({ chargeId }, chargePorts(s, spy.sink));
+        await recordChargeFact({ chargeId }, chargePorts(s, spy.sink));
 
-            // Act
-            const result = await recordChargeFact({ chargeId }, chargePorts(s, spy.sink));
+        // Assert
+        expect(spy.addonFacts().map(({ kind }) => kind)).toEqual(['ADDON_CHARGE_REJECTED']);
+    });
 
-            // Assert
-            expect(result.outcome).not.toBe('CREDITED');
-            expect(read).toHaveBeenCalled();
-            expect(spy.addonFacts()).toEqual([]);
+    it('a failing first-charge read never throws out of recordChargeFact (AC-6, AC-16)', async () => {
+        // Arrange
+        const s = await withdrawalFixture();
+        if (!s.authorizationId) throw new Error('Preapproval missing');
+        const { chargeId } = await s.f.fake.declineCharge({
+            authorizationId: s.authorizationId,
+            declineReason: 'cc_rejected_other_reason'
         });
+        const read = vi
+            .spyOn(creditedPaymentsFromLedger, 'hasCreditedPayment')
+            .mockRejectedValue(new Error('ledger down'));
+        const spy = spySink();
 
-        it('emitAddonChargeRejected swallows a failing first-charge read (AC-16)', async () => {
-            // Arrange
-            const spy = spySink();
+        // Act
+        const result = await recordChargeFact({ chargeId }, chargePorts(s, spy.sink));
 
-            // Act + Assert
-            await expect(
-                emitAddonChargeRejected({
-                    complementSubscriptionId: crypto.randomUUID(),
-                    paymentId: crypto.randomUUID(),
-                    amountMinor: 1,
-                    currency: 'ARS',
-                    occurredAt: new Date(),
-                    isFirstCharge: async () => {
-                        throw new Error('ledger down');
-                    },
-                    hasRetryWindow: true,
-                    billingFacts: spy.sink
-                })
-            ).resolves.toBeUndefined();
-            expect(spy.addonFacts()).toEqual([]);
-        });
-    }
-);
+        // Assert
+        expect(result.outcome).not.toBe('CREDITED');
+        expect(read).toHaveBeenCalled();
+        expect(spy.addonFacts()).toEqual([]);
+    });
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: ending choke point', () => {
+    it('emitAddonChargeRejected swallows a failing first-charge read (AC-16)', async () => {
+        // Arrange
+        const spy = spySink();
+
+        // Act + Assert
+        await expect(
+            emitAddonChargeRejected({
+                complementSubscriptionId: crypto.randomUUID(),
+                paymentId: crypto.randomUUID(),
+                amountMinor: 1,
+                currency: 'ARS',
+                occurredAt: new Date(),
+                isFirstCharge: async () => {
+                    throw new Error('ledger down');
+                },
+                hasRetryWindow: true,
+                billingFacts: spy.sink
+            })
+        ).resolves.toBeUndefined();
+        expect(spy.addonFacts()).toEqual([]);
+    });
+});
+
+describe('HOS-1883 add-on facts: ending choke point', () => {
     async function ended(input: {
         readonly ending: (now: Date) => AddonEnding;
         readonly end:

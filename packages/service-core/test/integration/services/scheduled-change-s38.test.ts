@@ -17,7 +17,7 @@ import {
     applyScheduledChangeInTx,
     createScheduledChangeApplier
 } from '../../../src/services/billing/subscription/apply-scheduled-change.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     retirePlanChanges,
     seedPlanChange,
@@ -72,7 +72,7 @@ async function eventFor(subscriptionId: string) {
     return matching;
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:15 S38 scheduled change application', () => {
+describe('TEST:B8b:15 S38 scheduled change application', () => {
     it('applies an ACTIVE due change, clears the queue, preserves other fields and audits both pairs', async () => {
         const seeded = await scheduled();
         const redemption = await seedPlanChangePromo({

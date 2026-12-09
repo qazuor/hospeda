@@ -7,12 +7,7 @@ import { createBillingCoverage } from '../../../src/services/billing/coverage/bi
 import { resolveGrantSources } from '../../../src/services/billing/coverage/grant-sources';
 import { anchorPermanentGrantVertical } from '../../../src/services/billing/grant/permanent-grant.service.js';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
 import {
     addonPolicyFromTx,
     coverageNow,
@@ -61,7 +56,7 @@ async function expectGrantFloor(input: Parameters<typeof resolveGrantSources>[0]
     return source.reference.planVersionId;
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B9a:10 grant scope', () => {
+describe('TEST:B9a:10 grant scope', () => {
     it('a — partial grants emit only for their anchored current verticals', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { userId } = await seedCoverageUser(tx);
