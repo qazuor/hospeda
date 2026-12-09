@@ -270,7 +270,7 @@ describe('run', () => {
         const count = Number(/OK: (\d+) vitest/.exec(result.output)?.[1]);
         expect(run({ root: repoRoot, minConfigs: count }).exitCode).toBe(0);
         expect(run({ root: repoRoot, minConfigs: count + 1 }).exitCode).toBe(1);
-        expect(count).toBe(41);
+        expect(count).toBe(42);
     });
 
     it('is green on the real repository', () => {

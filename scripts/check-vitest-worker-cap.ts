@@ -58,8 +58,11 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-/** Number of configs found when this guard was written (40 + the infra Worker). */
-const MIN_CONFIGS = 41;
+/**
+ * Number of configs the repository holds: 40 + the infra Worker, + the api QR
+ * sweep config (HOS-2803 T-2.2).
+ */
+const MIN_CONFIGS = 42;
 const CONFIG_FILE = /(?:^|\/)vitest[^/]*\.config[^/]*\.[cm]?[jt]s$/;
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]s$/;
 const SCAN_ROOTS = ['apps/', 'packages/', 'scripts/', 'infra/'] as const;
