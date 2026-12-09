@@ -170,6 +170,24 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #4973
+    {
+        id: '2026-12-07-export-your-calendar-as-ical',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Llevá tu calendario de Hospeda a Airbnb, Booking y Google',
+            en: 'Take your Hospeda calendar to Airbnb, Booking and Google',
+            pt: 'Leve seu calendário da Hospeda para o Airbnb, o Booking e o Google'
+        },
+        body: {
+            es: 'En **Calendario** → **Conectar calendarios externos** → **Exportar tu calendario**, generá un link iCal y pegalo en Airbnb, Booking o Google Calendar. Los días que bloqueás en Hospeda aparecen ahí como no disponibles. Disponible desde el plan Profesional.',
+            en: 'In **Calendar** → **Connect external calendars** → **Export your calendar**, generate an iCal link and paste it into Airbnb, Booking or Google Calendar. The days you block on Hospeda show up there as unavailable. Available from the Professional plan.',
+            pt: 'Em **Calendário** → **Conectar calendários externos** → **Exportar seu calendário**, gere um link iCal e cole no Airbnb, no Booking ou no Google Agenda. Os dias que você bloqueia na Hospeda aparecem lá como indisponíveis. Disponível a partir do plano Profissional.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4978
     {
         id: '2026-12-07-provider-contact-attempts-total',
