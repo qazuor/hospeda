@@ -125,6 +125,8 @@ import {
 const SESSION_READ_ENDPOINTS: readonly string[] = [
     // Better Auth's own session lookup — the admin and the web both poll it.
     '/api/auth/get-session',
+    // The admin panel's own Better Auth instance (HOS-2766).
+    '/api/admin-auth/get-session',
     // The actor/roles/permissions snapshot every authenticated surface reads.
     '/api/v1/public/auth/me',
     // The lightweight "am I signed in?" probe.
@@ -137,6 +139,9 @@ const SESSION_READ_ENDPOINTS: readonly string[] = [
  */
 const AUTH_ATTEMPT_ENDPOINTS: readonly { readonly path: string; readonly method: string }[] = [
     { path: '/api/auth/sign-in/email', method: 'POST' },
+    // HOS-2766: the admin instance's credential attempts share the same tier.
+    { path: '/api/admin-auth/sign-in/email', method: 'POST' },
+    { path: '/api/admin-auth/sign-out', method: 'POST' },
     { path: '/api/auth/sign-up/email', method: 'POST' },
     { path: '/api/auth/forget-password', method: 'POST' },
     { path: '/api/auth/reset-password', method: 'POST' },

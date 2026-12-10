@@ -59,7 +59,7 @@
  *   refuses the same writes again inside Better Auth.
  */
 
-import { WEB_AUTH_BASE_PATH } from '@repo/config';
+import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
 import { ServiceErrorCode } from '@repo/schemas';
 import type { MiddlewareHandler } from 'hono';
 import { isSandboxActor } from '../lib/sandbox-account';
@@ -100,6 +100,16 @@ export const SANDBOX_WRITE_ALLOWLIST: readonly SandboxWriteAllowlistEntry[] = [
         method: 'POST',
         path: `${WEB_AUTH_BASE_PATH}/sign-out`,
         why: "Better Auth's sign-out. Deletes the account's own session only."
+    },
+    {
+        method: 'POST',
+        path: `${ADMIN_AUTH_BASE_PATH}/sign-in/email`,
+        why: 'Signing in to the admin panel instance (HOS-2766). Creates an admin session row only.'
+    },
+    {
+        method: 'POST',
+        path: `${ADMIN_AUTH_BASE_PATH}/sign-out`,
+        why: "The admin panel instance's sign-out (HOS-2766). Deletes the account's own admin session only."
     },
     {
         method: 'POST',

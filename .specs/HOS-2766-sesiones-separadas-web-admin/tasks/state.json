@@ -1015,32 +1015,33 @@
             "id": "T-033",
             "title": "Add admin entries to rate-limit.ts and sandbox-account-guard",
             "description": "SESSION_READ_PATHS add admin get-session; tier auth via AUTH_BASE_PATHS.some(startsWith); sandbox allowlist adds POST admin sign-in/email and sign-out. Files: apps/api/src/middlewares/rate-limit.ts; apps/api/src/middlewares/sandbox-account-guard.ts. AC: AC-11, AC-13. Tests: apps/api/test/middlewares/sandbox-account-guard.routes.test.ts (frozen list updated); rate-limit tests for AUTH_BASE_PATHS and admin get-session.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-011", "T-027"],
             "blocks": ["T-042", "T-046"],
             "subtasks": [
                 {
                     "title": "Implement: Add admin entries to rate-limit.ts and sandbox-account-guard",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/middlewares/sandbox-account-guard.routes.test.ts (frozen list updated); rate-limit tests for AUTH_BASE_PATHS and admin get-session",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T06:36:13Z",
+                "completed": "2026-12-10T06:36:13Z"
+            },
+            "summary": "SESSION_READ_PATHS adds admin get-session; new exported AUTH_BASE_PATHS drives the auth-tier prefix match; sandbox allowlist adds POST admin sign-in/email and sign-out. Tests: rate-limit-session-read guard (admin read + attempts), sandbox routes frozen list + admin BA mutations refused."
         },
         {
             "id": "T-034",
@@ -2744,9 +2745,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 56,
+        "pending": 55,
         "inProgress": 1,
-        "completed": 30,
+        "completed": 31,
         "blocked": 0,
         "averageComplexity": 2.1
     }

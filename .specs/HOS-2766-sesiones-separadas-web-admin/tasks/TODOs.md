@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 30/87 tasks (34%)
+## Progress: 31/87 tasks (35%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -282,7 +282,7 @@
   - AC: AC-3, AC-13
   - Tests: apps/api/test/routes/auth/handler.test.ts (admin lockout works; sign-up route absent; web router unchanged)
   - Blocked by: T-010, T-027 — Blocks: T-042, T-046, T-048, T-054, T-058, T-060
-- [ ] **T-033** (complexity: 2, PR2) — Add admin entries to rate-limit.ts and sandbox-account-guard
+- [x] **T-033** (complexity: 2, PR2) — Add admin entries to rate-limit.ts and sandbox-account-guard
   - Files: apps/api/src/middlewares/rate-limit.ts; apps/api/src/middlewares/sandbox-account-guard.ts
   - AC: AC-11, AC-13
   - Tests: apps/api/test/middlewares/sandbox-account-guard.routes.test.ts (frozen list updated); rate-limit tests for AUTH_BASE_PATHS and admin get-session

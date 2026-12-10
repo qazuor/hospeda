@@ -5,7 +5,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { getConnInfo } from '@hono/node-server/conninfo';
-import { WEB_AUTH_BASE_PATH } from '@repo/config';
+import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
 import type { Context, Next } from 'hono';
 import { env, getRateLimitConfig as getBaseRateLimitConfig } from '../utils/env';
 import { apiLogger } from '../utils/logger';
@@ -609,13 +609,21 @@ export type RateLimitEndpointType =
  * be added here deliberately rather than inherit the looser tier by accident.
  */
 const SESSION_READ_PATHS: ReadonlySet<string> = new Set([
-    // Better Auth's own session lookup (the admin and the web both poll it).
+    // Better Auth's own session lookup, one per instance (HOS-2766): the web
+    // polls its own, the admin panel polls the admin one.
     `${WEB_AUTH_BASE_PATH}/get-session`,
+    `${ADMIN_AUTH_BASE_PATH}/get-session`,
     // The actor/roles/permissions snapshot every authenticated surface reads.
     '/api/v1/public/auth/me',
     // The lightweight "am I signed in?" probe.
     '/api/v1/public/auth/status'
 ]);
+
+/**
+ * Mount paths of every Better Auth instance (HOS-2766): web and admin. Each
+ * one's credential endpoints spend the `auth` tier.
+ */
+export const AUTH_BASE_PATHS: readonly string[] = [WEB_AUTH_BASE_PATH, ADMIN_AUTH_BASE_PATH];
 
 /**
  * Strips a single trailing slash so `/api/v1/public/auth/me/` classifies like
@@ -756,7 +764,7 @@ export const getEndpointType = (path: string, method: string): RateLimitEndpoint
         return 'auth-session-read';
     }
     if (
-        path.startsWith(`${WEB_AUTH_BASE_PATH}/`) ||
+        AUTH_BASE_PATHS.some((basePath) => path.startsWith(`${basePath}/`)) ||
         path.startsWith('/api/v1/auth/') ||
         path.startsWith('/api/v1/public/auth/') ||
         path.startsWith('/api/v1/protected/auth/')
