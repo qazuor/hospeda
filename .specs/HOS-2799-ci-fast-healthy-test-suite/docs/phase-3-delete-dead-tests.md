@@ -313,10 +313,14 @@ OQ-9 are decided).
 
 | Metric | Before | After |
 |---|---|---|
-| `test:scripts` step duration | 98 s | |
-| api unit files (count) | | |
-| admin files (count) | 592 | |
-| packages leg median | | |
+| `test:scripts` step duration | 98 s | 99 s (median of 5) |
+| api unit files (count) | 1342 (parent of #5044) | 1372 on staging 2026-12-10; includes the 17 files F4 moved in from integration (#5085) and unrelated staging growth |
+| admin files (count) | 592 (603 at the parent of #5044) | 591 (#5044 removed 12 net) |
+| packages leg median | | 96 s (median of the 3 uncached runs) |
+| unit: slowest shard / sum of shards | | 1565 s / 5826 s (median of the 3 uncached runs) |
+| integration: api slowest shard / service-core slowest shard | | 1488 s / 597 s (median of the 3 uncached runs) |
+
+After = the 5 green `ci.yml` push runs on `staging` created after 2026-12-09T21:15Z: 48482809094, 48471928871, 48457782659, 48439160019, 48422448179. Two of them (48439160019, 48422448179) hit the turbo cache (unit max shard 73-78 s, api integration 96-98 s), so every leg except `test:scripts` uses the 3 uncached runs. F3 removes dead and change-detector tests; it was not expected to move `test:scripts`, and it did not.
 
 ## Deletion ledger
 
