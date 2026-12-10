@@ -134,10 +134,10 @@ describe('GET /:id/occupancy (admin)', () => {
         });
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         const app = buildApp(guestActor, adminGetOccupancyRoute);
         const res = await app.request(`/${ACCOMMODATION_ID}/occupancy`);
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
         expect(mockGetAdminOccupancyForAccommodation).not.toHaveBeenCalled();
     });
 

@@ -14,9 +14,7 @@
  * @module test/routes/accommodation-protected-get-media
  */
 
-import { ModerationStatusEnum, PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
-import type { Actor } from '@repo/service-core';
-import { Hono } from 'hono';
+import { ModerationStatusEnum, ServiceErrorCode } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -34,19 +32,6 @@ vi.mock('@repo/service-core', async () => {
     };
 });
 
-// Actor: HOST owner with UPDATE_OWN permission (passes service _canUpdate gate).
-const mockActor: Actor = {
-    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    roles: [RoleEnum.HOST],
-    permissions: [PermissionEnum.ACCOMMODATION_UPDATE_OWN]
-};
-vi.mock('../../src/utils/actor.js', async () => {
-    const actual = await vi.importActual<typeof import('../../src/utils/actor.js')>(
-        '../../src/utils/actor.js'
-    );
-    return { ...actual, getActorFromContext: () => mockActor };
-});
-
 vi.mock('../../src/utils/logger.js', () => ({
     apiLogger: {
         debug: vi.fn(),
@@ -60,8 +45,14 @@ vi.mock('../../src/utils/logger.js', () => ({
 // Import app AFTER mocks
 // ---------------------------------------------------------------------------
 import { initApp } from '../../src/app.js';
-import { protectedGetMediaRoute } from '../../src/routes/accommodation/protected/getMedia.js';
-import type { AppBindings, AppOpenAPI } from '../../src/types.js';
+import type { AppOpenAPI } from '../../src/types.js';
+import { actorHeaders, UA_HEADERS } from './accommodation/accommodation-route-fixtures';
+
+/** The HOST owner of the accommodation. */
+const AUTH_HEADERS = actorHeaders({
+    role: 'HOST',
+    permissions: ['accommodation.update.own']
+});
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -98,60 +89,43 @@ const MEDIA_LIST = [buildMediaRow(MEDIA_ID_1, 0), buildMediaRow(MEDIA_ID_2, 1)];
 // ---------------------------------------------------------------------------
 describe('GET /api/v1/protected/accommodations/:id/media — getMedia (SPEC-204)', () => {
     let app: AppOpenAPI;
-    let routeApp: Hono<AppBindings>;
 
     beforeEach(() => {
         vi.clearAllMocks();
         app = initApp();
-        routeApp = new Hono<AppBindings>();
-        routeApp.use('*', (context, next) => {
-            context.set('actor', mockActor);
-            return next();
-        });
-        routeApp.route('/api/v1/protected/accommodations', protectedGetMediaRoute);
         mockGetAccommodationMediaForReader.mockResolvedValue(MEDIA_LIST);
     });
 
-    // ── Authentication ─────────────────────────────────────────────────────────
+    const get = (headers: Record<string, string> = AUTH_HEADERS) =>
+        app.request(BASE_URL, { method: 'GET', headers });
 
     describe('Authentication', () => {
-        it('should return 401/403 when no Authorization header is provided', async () => {
-            const res = await app.request(BASE_URL, { method: 'GET' });
-            expect([400, 401, 403]).toContain(res.status);
+        it('should return 401 for a guest (no actor)', async () => {
+            const res = await get(UA_HEADERS);
+
+            expect(res.status).toBe(401);
+            expect(mockGetAccommodationMediaForReader).not.toHaveBeenCalled();
         });
     });
 
-    // ── Happy path ────────────────────────────────────────────────────────────
-
     describe('Happy path', () => {
         it('should return 200 with the media list', async () => {
-            const res = await routeApp.request(BASE_URL, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest' }
-            });
+            const res = await get();
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data).toBeDefined();
-                expect(Array.isArray(body.data.media)).toBe(true);
-                expect(body.data.media).toHaveLength(2);
-                expect(body.data.media[0].id).toBe(MEDIA_ID_1);
-                expect(body.data.media[0].sortOrder).toBe(0);
-                expect(body.data.media[1].id).toBe(MEDIA_ID_2);
-                expect(body.data.media[1].sortOrder).toBe(1);
-            } else {
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.media).toHaveLength(2);
+            expect(body.data.media[0].id).toBe(MEDIA_ID_1);
+            expect(body.data.media[0].sortOrder).toBe(0);
+            expect(body.data.media[1].id).toBe(MEDIA_ID_2);
+            expect(body.data.media[1].sortOrder).toBe(1);
         });
 
         it('should call the reader with accommodationId from URL param', async () => {
-            const response = await routeApp.request(BASE_URL, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest' }
-            });
-            expect(response.status, await response.clone().text()).toBe(200);
+            const res = await get();
 
+            expect(res.status).toBe(200);
             expect(mockGetAccommodationMediaForReader).toHaveBeenCalledWith(
                 expect.objectContaining({ accommodationId: ACCOMMODATION_ID })
             );
@@ -160,47 +134,26 @@ describe('GET /api/v1/protected/accommodations/:id/media — getMedia (SPEC-204)
         it('should return empty media array when accommodation has no photos', async () => {
             mockGetAccommodationMediaForReader.mockResolvedValue([]);
 
-            const res = await routeApp.request(BASE_URL, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest' }
-            });
+            const res = await get();
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.data.media).toHaveLength(0);
-            } else {
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.media).toHaveLength(0);
         });
     });
 
-    // ── Error handling ─────────────────────────────────────────────────────────
-
     describe('Error handling', () => {
-        it('should return 4xx when accommodation is not found', async () => {
+        it('should return 404 NOT_FOUND when accommodation is not found', async () => {
             const { ServiceError } = await import('@repo/service-core');
             mockGetAccommodationMediaForReader.mockRejectedValue(
                 new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found')
             );
 
-            const res = await routeApp.request(BASE_URL, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest' }
-            });
+            const res = await get();
 
-            expect(res.status).not.toBe(200);
-        });
-    });
-
-    // ── Route registration sanity ─────────────────────────────────────────────
-
-    describe('Route registration', () => {
-        it('should be registered (GET to the path does not return 404)', async () => {
-            const res = await routeApp.request(BASE_URL, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest' }
-            });
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe('NOT_FOUND');
         });
     });
 });

@@ -19,8 +19,23 @@
  */
 
 import { DestinationSummaryPublicSchema } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockGetSummary } = vi.hoisted(() => ({ mockGetSummary: vi.fn() }));
+
+// A DestinationService stand-in that answers the summary read so the response schema is reached.
+// `ServiceError` alignment: the suite-wide service-core mock loads a different class than the one
+// the error mapper checks with `instanceof` (same alignment as `routes/ai/chat-route.test.ts`).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    DestinationService: class {
+        getSummary = mockGetSummary;
+    }
+}));
+
 import { initApp } from '../../src/app.js';
+import { clearCache } from '../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../src/types.js';
 
 // ---------------------------------------------------------------------------
@@ -200,90 +215,63 @@ describe('DestinationSummaryPublicSchema — unit tests (no DB, always run) (SPE
 });
 
 // ---------------------------------------------------------------------------
-// Route-level regression tests (may be skipped if DB unavailable)
+// Route-level regression tests
 // ---------------------------------------------------------------------------
 
 describe('GET /api/v1/public/destinations/:id/summary — schema enforcement (SPEC-210)', () => {
     let app: AppOpenAPI;
-    const destinationId = '323e4567-e89b-12d3-a456-426614174001';
+    const destinationId = '323e4567-e89b-42d3-a456-426614174001';
     const base = `/api/v1/public/destinations/${destinationId}/summary`;
+    const headers = { 'user-agent': 'vitest', accept: 'application/json' };
 
-    beforeAll(async () => {
+    beforeEach(() => {
+        clearCache();
+        mockGetSummary.mockReset();
+        mockGetSummary.mockResolvedValue({ data: { summary: RAW_SUMMARY_WITH_FULL_FIELDS } });
         app = initApp();
     });
 
-    it('should be registered and reachable (not return 404)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            // 422/400 means route matched but validation failed — still registered
-            expect([200, 400, 422, 401, 403, 500]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('answers 200 without authentication', async () => {
+        const res = await app.request(base, { method: 'GET', headers });
+
+        expect(res.status).toBe(200);
+        expect(mockGetSummary).toHaveBeenCalledOnce();
     });
 
-    it('should not require authentication', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).not.toBe(401);
-            expect(res.status).not.toBe(403);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                // Accept if middleware blocks in test env — route is still registered
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
+    it('does NOT include audit, lifecycle, or admin-internal fields in the summary', async () => {
+        const res = await app.request(base, { method: 'GET', headers });
+
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        const summary = body.data as Record<string, unknown>;
+        for (const field of FORBIDDEN_FIELDS) {
+            expect(summary, `field "${field}" must be absent`).not.toHaveProperty(field);
         }
+        for (const field of REQUIRED_PUBLIC_FIELDS) {
+            expect(summary, `field "${field}" must be present`).toHaveProperty(field);
+        }
+        expect(summary.accommodationsCount).toBe(42);
     });
 
-    it('should NOT include audit, lifecycle, or admin-internal fields in the summary when 200 is returned', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
+    it('answers 404 NOT_FOUND when the service reports the destination missing', async () => {
+        mockGetSummary.mockResolvedValue({
+            error: { code: 'NOT_FOUND', message: 'Destination not found' }
+        });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                // The route returns the DestinationSummary object directly (or wrapped in data)
-                const summary =
-                    body?.data !== undefined && body.data !== null && typeof body.data === 'object'
-                        ? (body.data as Record<string, unknown>)
-                        : body !== null && typeof body === 'object'
-                          ? (body as Record<string, unknown>)
-                          : null;
+        const res = await app.request(base, { method: 'GET', headers });
 
-                if (summary !== null) {
-                    for (const field of FORBIDDEN_FIELDS) {
-                        expect(summary, `field "${field}" must be absent`).not.toHaveProperty(
-                            field
-                        );
-                    }
-                    // Verify owner-confirmed public fields survive
-                    expect(summary).toHaveProperty('accommodationsCount');
-                    expect(summary).toHaveProperty('path');
-                    expect(summary).toHaveProperty('level');
-                }
-            }
+        expect(res.status).toBe(404);
+        const body = await res.json();
+        expect(body.error.code).toBe('NOT_FOUND');
+    });
 
-            expect(res.status).not.toBe(404);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('answers 400 for a non-UUID destination id without reaching the service', async () => {
+        const res = await app.request('/api/v1/public/destinations/not-a-uuid/summary', {
+            method: 'GET',
+            headers
+        });
+
+        expect(res.status).toBe(400);
+        expect(mockGetSummary).not.toHaveBeenCalled();
     });
 });

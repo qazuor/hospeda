@@ -27,7 +27,7 @@ describe('GET /api/v1/public/venues', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -41,8 +41,7 @@ describe('GET /api/v1/public/venues', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect(res.status).not.toBe(401);
-            expect(res.status).not.toBe(403);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -71,15 +70,15 @@ describe('GET /api/v1/public/venues', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
 
-        it('should accept valid filters without error', async () => {
+        it('answers 200 for valid pagination', async () => {
             const res = await app.request(`${BASE}?page=1&pageSize=10`, {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect([200, 500]).toContain(res.status);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -164,7 +163,7 @@ describe('GET /api/v1/public/venues', () => {
                 method: 'GET',
                 headers
             });
-            expect(res.status).not.toBe(400);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -179,7 +178,7 @@ describe('GET /api/v1/public/venues', () => {
                 headers: { 'user-agent': 'vitest', 'content-type': 'application/json' },
                 body: JSON.stringify({})
             });
-            expect([404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
         });
     });
 });

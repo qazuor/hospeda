@@ -24,236 +24,159 @@
  */
 
 import { AccommodationPublicSchema, PaginationResultSchema } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockGetTopRated } = vi.hoisted(() => ({ mockGetTopRated: vi.fn() }));
+
+vi.mock('@repo/service-core', async () => {
+    const actual = await vi.importActual<typeof import('@repo/service-core')>('@repo/service-core');
+    return {
+        ...actual,
+        AccommodationService: vi.fn().mockImplementation(function () {
+            return { getTopRatedByDestination: mockGetTopRated };
+        })
+    };
+});
+
+// The owner-grant projection reads the effective set (database); it is covered by its own suite.
+vi.mock('../../src/utils/public-accommodation-projection', () => ({
+    projectPublicAccommodations: async ({ listings }: { listings: readonly unknown[] }) => listings
+}));
+
 import { initApp } from '../../src/app.js';
+import { clearCache } from '../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../src/types.js';
+
+const ROW_ID = '123e4567-e89b-42d3-a456-426614174000';
+const DESTINATION_ID = '123e4567-e89b-42d3-a456-426614174001';
+
+const FORBIDDEN_FIELDS = [
+    'createdById',
+    'updatedById',
+    'deletedAt',
+    'deletedById',
+    'adminInfo',
+    'publicationStatus',
+    'lastWarnedAt',
+    'translationMeta'
+] as const;
+
+/** A service row that carries every internal-only field next to the public card fields. */
+const LEAKY_ROW = {
+    id: ROW_ID,
+    slug: 'top-rated-test',
+    name: 'Top Rated Test',
+    type: 'CABIN',
+    summary: 'A short summary for testing purposes here.',
+    description:
+        'A longer description that satisfies the minimum length requirement for accommodation.',
+    isFeatured: false,
+    destinationId: DESTINATION_ID,
+    createdById: ROW_ID,
+    updatedById: ROW_ID,
+    deletedAt: null,
+    deletedById: ROW_ID,
+    adminInfo: { notes: 'Private admin note', favorite: true },
+    publicationStatus: 'PUBLISHED',
+    lastWarnedAt: new Date('2026-01-01T00:00:00.000Z'),
+    translationMeta: { en: { name: { status: 'approved' } } },
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T00:00:00.000Z')
+};
 
 describe('GET /api/v1/public/accommodations/destination/:id/top-rated — schema enforcement (SPEC-210)', () => {
     let app: AppOpenAPI;
-    const destinationId = '00000000-0000-0000-0000-000000000001';
-    const base = `/api/v1/public/accommodations/destination/${destinationId}/top-rated`;
+    const base = `/api/v1/public/accommodations/destination/${DESTINATION_ID}/top-rated`;
+    const headers = { 'user-agent': 'vitest', accept: 'application/json' };
 
-    beforeAll(async () => {
+    beforeEach(() => {
+        clearCache();
+        vi.clearAllMocks();
         app = initApp();
-    });
-
-    describe('Route Registration', () => {
-        it('should be registered and reachable (not return 404)', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
-                // 404 means the route is not registered at all
-                expect(res.status).not.toBe(404);
-                expect([200, 400, 401, 403, 500]).toContain(res.status);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+        mockGetTopRated.mockResolvedValue({
+            data: { accommodations: [LEAKY_ROW] },
+            error: undefined
         });
     });
 
     describe('Public Access', () => {
-        it('should not require authentication', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
-                expect(res.status).not.toBe(401);
-                expect(res.status).not.toBe(403);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+        it('should answer 200 without authentication and call the service with the destination', async () => {
+            const res = await app.request(base, { method: 'GET', headers });
+
+            expect(res.status).toBe(200);
+            expect(mockGetTopRated).toHaveBeenCalledTimes(1);
+            expect(mockGetTopRated.mock.calls[0]?.[1]).toMatchObject({
+                destinationId: DESTINATION_ID
+            });
         });
     });
 
     describe('BUG 1 — Shape regression (latent 500) (SPEC-210)', () => {
         /**
          * REGRESSION: before SPEC-210 the handler returned `result.data || []`
-         * which resolves to `{ accommodations: Accommodation[] }`.
-         * The responseSchema `PaginationResultSchema(AccommodationSchema)` expects
-         * `{ data: [...], pagination: {...} }`, so `stripWithSchema` would throw
-         * ServiceError(INTERNAL_ERROR) → HTTP 500 whenever the service returned data.
-         *
-         * After the fix, the handler wraps the flat array into the correct paginated
-         * envelope `{ data: [...], pagination: {...} }`, so this route must NEVER
-         * return 500 when the service returns a successful (possibly empty) result.
-         *
-         * In the test environment the DB is not available, so the service may
-         * return NOT_FOUND or a service error — but NOT a shape-mismatch 500.
+         * which resolves to `{ accommodations: Accommodation[] }`, while the
+         * responseSchema expects `{ data: [...], pagination: {...} }`, so
+         * `stripWithSchema` threw → HTTP 500 whenever the service returned data.
          */
-        it('should NOT return 500 due to response-schema shape mismatch', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
-                // 500 here means stripWithSchema threw on shape mismatch.
-                // Any other status is acceptable (200 success, 400 bad request,
-                // 404 not found when DB not available).
-                expect(res.status).not.toBe(500);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    // Shape mismatch errors bubble up as ServiceError(INTERNAL_ERROR)
-                    // which maps to HTTP 500 — reject that too.
-                    expect((error as { status: number }).status).not.toBe(500);
-                } else {
-                    throw error;
-                }
-            }
+        it('should return a paginated envelope { data, pagination }, not { accommodations }', async () => {
+            const res = await app.request(base, { method: 'GET', headers });
+
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body).toHaveProperty('success', true);
+            const inner = body.data as Record<string, unknown>;
+            expect(Array.isArray(inner.data)).toBe(true);
+            expect(inner).not.toHaveProperty('accommodations');
+            expect(inner.pagination).toEqual({
+                page: 1,
+                pageSize: 10,
+                total: 1,
+                totalPages: 1,
+                hasNextPage: false,
+                hasPreviousPage: false
+            });
         });
 
-        it('should return a paginated envelope { data, pagination } not a bare array or { accommodations }', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
+        it('should answer 200 with a positive pageSize and totalPages 0 when nothing is rated (no 500 on empty)', async () => {
+            mockGetTopRated.mockResolvedValue({ data: { accommodations: [] }, error: undefined });
 
-                if (res.status === 200) {
-                    const body = await res.json();
+            const res = await app.request(base, { method: 'GET', headers });
 
-                    // The standard outer envelope wraps in { success, data, metadata }
-                    expect(body).toHaveProperty('success', true);
-                    expect(body).toHaveProperty('data');
-
-                    const inner = body.data as Record<string, unknown>;
-
-                    // Must be the paginated shape: { data: [...], pagination: {...} }
-                    expect(inner).toHaveProperty('data');
-                    expect(Array.isArray(inner.data)).toBe(true);
-                    expect(inner).toHaveProperty('pagination');
-                    expect(inner.pagination).toBeTypeOf('object');
-                    expect(inner.pagination).not.toBeNull();
-
-                    const pagination = inner.pagination as Record<string, unknown>;
-                    expect(pagination).toHaveProperty('page');
-                    expect(pagination).toHaveProperty('pageSize');
-                    expect(pagination).toHaveProperty('total');
-                    expect(pagination).toHaveProperty('totalPages');
-                    expect(pagination).toHaveProperty('hasNextPage');
-                    expect(pagination).toHaveProperty('hasPreviousPage');
-
-                    // Must NOT be the old buggy shapes
-                    expect(inner).not.toHaveProperty('accommodations');
-                    expect(Array.isArray(inner)).toBe(false);
-                }
-
-                expect(res.status).not.toBe(404);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([400, 401, 403, 500]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.data).toEqual([]);
+            expect(body.data.pagination).toMatchObject({ pageSize: 10, total: 0, totalPages: 0 });
         });
     });
 
     describe('BUG 2 — Field-level leak regression (SPEC-210)', () => {
         /**
-         * REGRESSION: before SPEC-210 the responseSchema used AccommodationSchema
-         * (via AccommodationSearchResultSchema = PaginationResultSchema(AccommodationSchema))
-         * which is the FULL entity schema. It exposes internal-only fields:
-         *   - createdById, updatedById     (BaseAuditFields)
-         *   - deletedAt, deletedById       (soft-delete audit)
-         *   - adminInfo                    (admin-only moderation notes)
-         *   - publicationStatus            (internal publication state)
-         *   - lastWarnedAt                 (internal operational field)
-         *   - translationMeta              (internal translation metadata)
-         *   - scheduleData                 (internal scheduling data)
-         *
-         * After the fix, responseSchema uses PaginationResultSchema(AccommodationPublicSchema)
-         * which strips ALL internal-only fields at the schema layer.
+         * REGRESSION: responseSchema used the FULL entity schema, leaking
+         * BaseAuditFields and every admin-only field. It now uses
+         * PaginationResultSchema(AccommodationPublicSchema), which strips them.
          */
         it('should NOT leak internal-only fields in any accommodation item', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
+            const res = await app.request(base, { method: 'GET', headers });
 
-                if (res.status === 200) {
-                    const body = await res.json();
-                    // Items live in body.data.data (outer envelope + paginated envelope)
-                    const innerData = body?.data as Record<string, unknown> | undefined;
-                    const items: unknown[] = Array.isArray(innerData?.data)
-                        ? (innerData.data as unknown[])
-                        : [];
-
-                    const FORBIDDEN_FIELDS = [
-                        'createdById',
-                        'updatedById',
-                        'deletedAt',
-                        'deletedById',
-                        'adminInfo',
-                        'publicationStatus',
-                        'lastWarnedAt',
-                        'translationMeta',
-                        'scheduleData'
-                    ];
-
-                    for (const item of items) {
-                        const record = item as Record<string, unknown>;
-                        for (const field of FORBIDDEN_FIELDS) {
-                            expect(
-                                record,
-                                `field '${field}' must not be present in top-rated accommodation items`
-                            ).not.toHaveProperty(field);
-                        }
-                    }
-                }
-
-                expect(res.status).not.toBe(404);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([400, 401, 403, 500]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            const items: Record<string, unknown>[] = body.data.data;
+            expect(items).toHaveLength(1);
+            for (const field of FORBIDDEN_FIELDS) {
+                expect(items[0], `field '${field}' must not be present`).not.toHaveProperty(field);
             }
         });
 
-        it('should include public card fields in each accommodation item when present', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
+        it('should include public card fields in each accommodation item', async () => {
+            const res = await app.request(base, { method: 'GET', headers });
 
-                if (res.status === 200) {
-                    const body = await res.json();
-                    const innerData = body?.data as Record<string, unknown> | undefined;
-                    const items: unknown[] = Array.isArray(innerData?.data)
-                        ? (innerData.data as unknown[])
-                        : [];
-
-                    for (const item of items) {
-                        const record = item as Record<string, unknown>;
-                        // Core identification fields that AccommodationPublicSchema always includes
-                        expect(record).toHaveProperty('id');
-                        expect(record).toHaveProperty('slug');
-                        expect(record).toHaveProperty('name');
-                    }
-                }
-
-                expect(res.status).not.toBe(404);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([400, 401, 403, 500]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.data[0]).toMatchObject({
+                id: ROW_ID,
+                slug: 'top-rated-test',
+                name: 'Top Rated Test'
+            });
         });
     });
 
@@ -368,24 +291,14 @@ describe('GET /api/v1/public/accommodations/destination/:id/top-rated — schema
     });
 
     describe('Path parameter validation', () => {
-        it('should return 400 or 422 for a non-UUID destination ID', async () => {
-            try {
-                const res = await app.request(
-                    '/api/v1/public/accommodations/destination/not-a-uuid/top-rated',
-                    {
-                        method: 'GET',
-                        headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                    }
-                );
-                // Invalid UUID should fail param validation
-                expect([400, 422]).toContain(res.status);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([400, 401, 403, 422]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+        it('should return 400 for a non-UUID destination ID', async () => {
+            const res = await app.request(
+                '/api/v1/public/accommodations/destination/not-a-uuid/top-rated',
+                { method: 'GET', headers }
+            );
+
+            expect(res.status).toBe(400);
+            expect(mockGetTopRated).not.toHaveBeenCalled();
         });
     });
 });

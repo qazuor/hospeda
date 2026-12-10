@@ -177,7 +177,8 @@ describe('GET /api/v1/protected/accommodations/:id/whatsapp', () => {
                 method: 'POST',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect([401, 404, 405]).toContain(res.status);
+            // The protected auth gate answers before routing: a guest POST is 401, not 404.
+            expect(res.status).toBe(401);
         });
     });
 });

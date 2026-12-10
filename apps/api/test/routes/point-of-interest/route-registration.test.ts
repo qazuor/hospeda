@@ -36,13 +36,12 @@ describe('Route registration: points of interest (HOS-113 T-022)', () => {
         expect(body.data).toHaveProperty('pagination');
     });
 
-    it('should mount an admin tier (GET /api/v1/admin/points-of-interest reaches auth gate, not 404 — HOS-143)', async () => {
+    it('should mount an admin tier (GET /api/v1/admin/points-of-interest answers 401 to a guest — HOS-143)', async () => {
         const res = await app.request('/api/v1/admin/points-of-interest', {
             method: 'GET',
             headers: { 'user-agent': 'vitest', accept: 'application/json' }
         });
-        expect(res.status).not.toBe(404);
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('should NOT mount a protected tier (no /api/v1/protected/points-of-interest — NG-5)', async () => {

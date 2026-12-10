@@ -430,10 +430,10 @@ describe('GET /:id/external-listings', () => {
         expect(res.status).toBe(404);
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         const app = buildApp(guestActor, protectedListExternalListingsRoute);
         const res = await app.request(`/${ACCOMMODATION_ID}/external-listings`);
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 404 when the accommodation does not exist', async () => {
@@ -488,14 +488,14 @@ describe('POST /:id/external-listings', () => {
         expect(body.success).toBe(false);
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         const app = buildApp(guestActor, protectedAddExternalListingRoute);
         const res = await app.request(`/${ACCOMMODATION_ID}/external-listings`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify(validBody)
         });
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 });
 
@@ -516,14 +516,14 @@ describe('PATCH /:id/external-listings/:listingId', () => {
         expect(body.success).toBe(true);
     });
 
-    it('returns 401 or 403 for a guest', async () => {
+    it('returns 401 for a guest', async () => {
         const app = buildApp(guestActor, protectedUpdateExternalListingRoute);
         const res = await app.request(`/${ACCOMMODATION_ID}/external-listings/${LISTING_ID}`, {
             method: 'PATCH',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ showLink: false })
         });
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 403 when the service returns FORBIDDEN', async () => {
@@ -556,12 +556,12 @@ describe('DELETE /:id/external-listings/:listingId', () => {
         expect(body.success).toBe(true);
     });
 
-    it('returns 401 or 403 for a guest', async () => {
+    it('returns 401 for a guest', async () => {
         const app = buildApp(guestActor, protectedRemoveExternalListingRoute);
         const res = await app.request(`/${ACCOMMODATION_ID}/external-listings/${LISTING_ID}`, {
             method: 'DELETE'
         });
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 404 when listing not found', async () => {
@@ -594,14 +594,14 @@ describe('PATCH /:id/external-reputation/master-toggle', () => {
         expect(body.data.updated).toBe(true);
     });
 
-    it('returns 401 or 403 for a guest', async () => {
+    it('returns 401 for a guest', async () => {
         const app = buildApp(guestActor, protectedMasterToggleRoute);
         const res = await app.request(`/${ACCOMMODATION_ID}/external-reputation/master-toggle`, {
             method: 'PATCH',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ value: true })
         });
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 400 on missing body value field', async () => {
@@ -728,7 +728,7 @@ describe('POST /:id/external-reputation/refresh', () => {
         expect(Number.parseInt(retryAfter ?? '0', 10)).toBeGreaterThan(0);
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         // Arrange + Act
         const app = buildApp(guestActor, protectedRefreshReputationRoute);
         const res = await app.request(`/${ACCOMMODATION_ID}/external-reputation/refresh`, {
@@ -737,7 +737,7 @@ describe('POST /:id/external-reputation/refresh', () => {
         });
 
         // Assert
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 403 when the service returns FORBIDDEN (non-owner)', async () => {
@@ -871,12 +871,12 @@ describe('GET /:id/external-reputation/status', () => {
         expect(res.status).toBe(404);
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         // Arrange + Act
         const app = buildApp(guestActor, protectedReputationStatusRoute);
         const res = await app.request(`/${ACCOMMODATION_ID}/external-reputation/status`);
 
         // Assert
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 });

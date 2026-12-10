@@ -111,7 +111,7 @@ describe('POST /api/v1/protected/price-alerts — effective set gate', () => {
             body: makeBody()
         });
 
-        expect([200, 201]).toContain(res.status);
+        expect(res.status).toBe(201);
         expect(countActiveMock).toHaveBeenCalledTimes(1);
         expect(createAlertMock).toHaveBeenCalledTimes(1);
         const body = await res.json();

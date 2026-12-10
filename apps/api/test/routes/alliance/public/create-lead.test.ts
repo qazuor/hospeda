@@ -5,14 +5,29 @@
  * 1. Route is registered and reachable
  * 2. Accepts a valid submission without authentication
  * 3. Honeypot field present → silent 200 with empty body (bot reject)
- * 4. Missing required fields → 400/422 validation error
+ * 4. Missing required fields → 400 validation error
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockCreateLead } = vi.hoisted(() => ({ mockCreateLead: vi.fn() }));
+
+// The route builds its own `AllianceLeadService`; this stand-in answers `createLead`.
+// `ServiceError` alignment: the suite-wide service-core mock loads a different class than the one
+// the error mapper checks with `instanceof` (same alignment as `routes/ai/chat-route.test.ts`).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    AllianceLeadService: class {
+        createLead = mockCreateLead;
+    }
+}));
+
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
 const BASE = '/api/v1/public/alliance/leads';
+const LEAD_ID = '11111111-1111-4111-b111-111111111111';
 
 /**
  * Minimal valid lead payload matching AllianceLeadSubmissionSchema.
@@ -29,7 +44,9 @@ const VALID_LEAD_PAYLOAD = {
 describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
     let app: AppOpenAPI;
 
-    beforeAll(() => {
+    beforeEach(() => {
+        mockCreateLead.mockReset();
+        mockCreateLead.mockResolvedValue({ data: { id: LEAD_ID } });
         app = initApp();
     });
 
@@ -38,13 +55,17 @@ describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
     // -------------------------------------------------------------------------
 
     describe('Route Registration', () => {
-        it('should be registered and reachable (not 404)', async () => {
+        it('answers 400 MISSING_REQUIRED_HEADER without a user-agent', async () => {
+            // `user-agent` is a transport header: without it the request stops at 400 before routing.
             const res = await app.request(BASE, {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
                 body: JSON.stringify(VALID_LEAD_PAYLOAD)
             });
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(400);
+            const body = (await res.json()) as { error?: { code?: string } };
+            expect(body.error?.code).toBe('MISSING_REQUIRED_HEADER');
+            expect(mockCreateLead).not.toHaveBeenCalled();
         });
     });
 
@@ -62,9 +83,10 @@ describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
                 },
                 body: JSON.stringify(VALID_LEAD_PAYLOAD)
             });
-            // Should not be auth-rejected
-            expect(res.status).not.toBe(401);
-            // 200 (db connected) or 500 (no db in test) but never 401
+            expect(res.status).toBe(200);
+            const body = (await res.json()) as { data?: { id?: string } };
+            expect(body.data?.id).toBe(LEAD_ID);
+            expect(mockCreateLead).toHaveBeenCalledOnce();
         });
     });
 
@@ -88,7 +110,8 @@ describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
                 body: JSON.stringify(botPayload)
             });
 
-            expect([200, 201]).toContain(res.status);
+            expect(res.status).toBe(200);
+            expect(mockCreateLead).not.toHaveBeenCalled();
             const body = (await res.json()) as {
                 success?: boolean;
                 data?: Record<string, unknown>;
@@ -113,8 +136,9 @@ describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
                 body: JSON.stringify(payload)
             });
 
-            // Not a honeypot block — real handler runs (200 on db conn, 500 on no db)
-            expect([200, 500]).toContain(res.status);
+            // Not a honeypot block: the service is reached and its id comes back.
+            expect(res.status).toBe(200);
+            expect(mockCreateLead).toHaveBeenCalledOnce();
         });
     });
 
@@ -140,7 +164,7 @@ describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
             expect(res.status).toBe(400);
         });
 
-        it('rejects missing required fields with 400/422', async () => {
+        it('rejects missing required fields with 400', async () => {
             const res = await app.request(BASE, {
                 method: 'POST',
                 headers: {
@@ -150,10 +174,11 @@ describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
                 // Missing kind, contactName, email, message
                 body: JSON.stringify({})
             });
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
+            expect(mockCreateLead).not.toHaveBeenCalled();
         });
 
-        it('rejects invalid email with 400/422', async () => {
+        it('rejects invalid email with 400', async () => {
             const res = await app.request(BASE, {
                 method: 'POST',
                 headers: {
@@ -165,10 +190,11 @@ describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
                     email: 'not-an-email'
                 })
             });
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
+            expect(mockCreateLead).not.toHaveBeenCalled();
         });
 
-        it('rejects an invalid kind with 400/422', async () => {
+        it('rejects an invalid kind with 400', async () => {
             const res = await app.request(BASE, {
                 method: 'POST',
                 headers: {
@@ -180,7 +206,8 @@ describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
                     kind: 'not-a-kind'
                 })
             });
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
+            expect(mockCreateLead).not.toHaveBeenCalled();
         });
     });
 
@@ -194,7 +221,7 @@ describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest' }
             });
-            expect([404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
         });
     });
 });

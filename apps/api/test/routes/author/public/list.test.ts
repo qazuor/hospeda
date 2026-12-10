@@ -132,7 +132,7 @@ describe('GET /api/v1/public/authors', () => {
     });
 
     describe('HTTP method restrictions', () => {
-        it('rejects POST with 404 or 405', async () => {
+        it('rejects POST with 404', async () => {
             const res = await app.request(BASE, {
                 method: 'POST',
                 headers: {
@@ -142,7 +142,7 @@ describe('GET /api/v1/public/authors', () => {
                 },
                 body: JSON.stringify({})
             });
-            expect([404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
         });
     });
 });
