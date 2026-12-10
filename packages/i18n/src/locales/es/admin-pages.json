@@ -2548,5 +2548,26 @@
             "contact-feedback": "Contacto y feedback",
             "ai": "Inteligencia artificial"
         }
+    },
+    "cloudinaryUsage": {
+        "title": "Uso de Cloudinary",
+        "description": "Créditos de Cloudinary consumidos, medidos cada hora por la tarea programada cloudinary-usage-watch. Al llegar al umbral se avisa por email y en Sentry.",
+        "cardTitle": "Créditos consumidos",
+        "threshold": "Umbral de alerta: {{threshold}} %",
+        "credits": "{{used}} de {{limit}} créditos",
+        "empty": "Todavía no hay ninguna lectura. Aparece después de la primera corrida de la tarea cloudinary-usage-watch (o disparala a mano desde Tareas programadas).",
+        "lastRunFailed": "La última consulta a Cloudinary falló ({{at}}). Se muestra la lectura anterior.",
+        "checkedAt": "Última lectura",
+        "lastAlertEmailAt": "Último email de alerta",
+        "plan": "Plan",
+        "cloudName": "Cuenta (cloud name)",
+        "evaluatedThreshold": "Umbral aplicado a esta lectura",
+        "footnote": "Cloudinary cuenta los créditos en una ventana móvil de 30 días. Si staging y producción comparten la cuenta, los dos ven los mismos créditos.",
+        "loadError": "No se pudo cargar el uso de Cloudinary.",
+        "alertState": {
+            "ok": "Normal",
+            "alert": "En alerta",
+            "unknown": "Sin datos"
+        }
     }
 }

@@ -82,7 +82,8 @@
         "subscriptionPause": "Pause",
         "subscriptionPlanChange": "Plan change",
         "subscriptionCourtesy": "Courtesy",
-        "subscriptionRefunds": "Refunds"
+        "subscriptionRefunds": "Refunds",
+        "cloudinaryUsage": "Cloudinary Usage"
     },
     "notifications": "Notifications",
     "access": {
