@@ -360,3 +360,22 @@ export const PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS = [
     { vertical: 'accommodation', slug: 'owner-pro' },
     { vertical: 'accommodation', slug: 'owner-premium' }
 ] as const;
+
+/**
+ * HOS-2961 (owner decision, 2026-12-10): the free tourist («Turista Gratis», the
+ * tourist `floor` plan) compares accommodations, up to two at a time; Tourist VIP
+ * keeps five. Read by data-migration 0212, which publishes a new floor version that
+ * copies the current one plus these rows.
+ *
+ * A new version and not the additive-grant lane: nobody is pinned to a floor version
+ * (the BASE source reads the floor's CURRENT version, `trial-and-base-sources.ts`),
+ * so publishing reaches every free tourist at once, and the publication goes through
+ * the same validation as the admin panel (G-R3 and the Tourist floor DO list,
+ * `TOURIST_FLOOR_EXCEPTION`), which lists these two keys with these values.
+ */
+export const PRODUCTION_PLAN_FREE_TOURIST_COMPARE_GRANT = {
+    vertical: 'tourist',
+    slug: 'floor',
+    entitlement: { key: 'can_compare_accommodations' },
+    limit: { key: 'max_compare_items', value: 2 }
+} as const;
