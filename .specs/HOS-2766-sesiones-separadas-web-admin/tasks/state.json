@@ -2766,155 +2766,155 @@
             "id": "T-088",
             "title": "Add PermissionEnum.USER_BLOCK_PRIVILEGED and update frozen permission guards",
             "description": "Owner decision D-10 (2026-12-10). New permission value `USER_BLOCK_PRIVILEGED` (dotted/camel convention per the enum family of USER_BLOCK). Update every frozen count/inventory/guard that a new enum value trips (schemas permission-naming-convention guard, permission-values.frozen.json, i18n permission labels es/en/pt if the admin lists permissions, api/seed role audits). Files: packages/schemas/src/enums/permission.enum.ts + guards found by searching for USER_BLOCK. Tests: the affected guard/inventory tests green.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-036"],
             "blocks": ["T-089", "T-090"],
             "subtasks": [
                 {
                     "title": "Implement: add enum value",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: frozen guards/inventories updated and green",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "schemas", "ban", "D-10"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-10T07:15:00Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:12:00Z",
+                "completed": "2026-12-10T08:15:50Z"
             }
         },
         {
             "id": "T-089",
             "title": "Grant USER_BLOCK_PRIVILEGED to SUPER_ADMIN: seed baseline + data-migration",
             "description": "D-10. Seed dual-write: add the grant to SUPER_ADMIN only in packages/seed/src/required/rolePermissions.seed.ts and add a data-migration via `pnpm db:seed:make hos-2766-super-admin-user-block-privileged` (idempotent insert, not destructive). Tests: rolePermissions.seed.test.ts, a data-migration test (inserts once, idempotent, only SUPER_ADMIN), check-seed-dual-write.sh passes.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-088"],
             "blocks": ["T-090"],
             "subtasks": [
                 {
                     "title": "Implement: baseline + data-migration",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: seed + migration tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "seed", "ban", "D-10"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-10T07:15:00Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:16:00Z",
+                "completed": "2026-12-10T08:17:48Z"
             }
         },
         {
             "id": "T-090",
             "title": "Enforce USER_BLOCK_PRIVILEGED in UserService.banUser/unbanUser",
             "description": "D-10. After the self-ban check, load the target's effective permissions; if the target holds USER_BLOCK (or USER_BLOCK_PRIVILEGED) and the actor lacks USER_BLOCK_PRIVILEGED -> ServiceError FORBIDDEN (no role checks; must pass check-role-never-decides). Applies to ban and unban. Files: packages/service-core/src/services/user/user.ban.ts. Tests: user.ban.test.ts — ADMIN cannot ban/unban ADMIN or SUPER_ADMIN; SUPER_ADMIN can ban ADMIN; ADMIN can ban a plain user; order 403(permission) -> 400 -> 404 -> 422 self -> 403 privileged.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-088", "T-089"],
             "blocks": ["T-091"],
             "subtasks": [
                 {
                     "title": "Implement: privileged-target check",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: user.ban.test.ts cases",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "service-core", "ban", "D-10"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-10T07:15:00Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:19:00Z",
+                "completed": "2026-12-10T08:21:05Z"
             }
         },
         {
             "id": "T-091",
             "title": "Route test: 403 when banning a privileged target without USER_BLOCK_PRIVILEGED",
             "description": "D-10. Extend apps/api/test/routes/user/admin/ban.test.ts (and the ban integration test T-045 if present) with the privileged-target 403 for ban and unban, and the SUPER_ADMIN success case. Update OpenAPI response docs if the route documents 403 reasons.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-090"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Tests: route 403 + success",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "ban", "D-10"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-10T07:15:00Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:24:00Z",
+                "completed": "2026-12-10T08:25:32Z"
             }
         },
         {
             "id": "T-092",
             "title": "Admin cleanup: AuthNotFound link to /auth/signin and drop unused fetchPreferredLocale",
             "description": "Wave C leftovers. apps/admin/src/routes/auth.tsx AuthNotFound \"Sign In\" link still points to /; point it to /auth/signin. fetchPreferredLocale lost its only caller in _authed (T-061): delete it and its tests if nothing else imports it. Tests: update the affected admin tests.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-065"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement + tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin", "cleanup"],
             "phase": "cleanup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-10T08:10:00Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:27:00Z",
+                "completed": "2026-12-10T08:27:48Z"
             }
         }
     ],
     "summary": {
         "total": 92,
-        "pending": 32,
+        "pending": 27,
         "inProgress": 0,
-        "completed": 60,
+        "completed": 65,
         "blocked": 0,
         "averageComplexity": 2.1
     }
