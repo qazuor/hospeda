@@ -58,6 +58,7 @@ describe('Admin Accommodation List - entity-specific filter params', () => {
         permissions: [
             PermissionEnum.ACCESS_API_PUBLIC,
             PermissionEnum.ACCESS_API_PRIVATE,
+            PermissionEnum.ACCESS_API_ADMIN,
             PermissionEnum.ACCOMMODATION_VIEW_ALL,
             PermissionEnum.MANAGE_CONTENT
         ]
@@ -96,17 +97,15 @@ describe('Admin Accommodation List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                expect(mockRef.adminList).toHaveBeenCalledOnce();
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('minPrice', 100);
-                expect(typeof query.minPrice).toBe('number');
-            }
+            expect(mockRef.adminList).toHaveBeenCalledOnce();
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('minPrice', 100);
+            expect(typeof query.minPrice).toBe('number');
         });
 
         it('parses maxPrice=500 and passes it (as number) to adminList', async () => {
@@ -114,17 +113,15 @@ describe('Admin Accommodation List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                expect(mockRef.adminList).toHaveBeenCalledOnce();
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('maxPrice', 500);
-                expect(typeof query.maxPrice).toBe('number');
-            }
+            expect(mockRef.adminList).toHaveBeenCalledOnce();
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('maxPrice', 500);
+            expect(typeof query.maxPrice).toBe('number');
         });
 
         it('parses both minPrice=100 and maxPrice=500 together', async () => {
@@ -132,15 +129,13 @@ describe('Admin Accommodation List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toMatchObject({ minPrice: 100, maxPrice: 500 });
-            }
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toMatchObject({ minPrice: 100, maxPrice: 500 });
         });
 
         it('returns 400 for negative minPrice (schema rejects values below 0)', async () => {
@@ -148,10 +143,9 @@ describe('Admin Accommodation List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            // Auth runs before validation; if auth check itself fails first the
-            // middleware returns 400 (missing required header) or 403 (forbidden).
-            // With a valid admin actor the schema validation runs and returns 400.
-            expect([400, 403]).toContain(res.status);
+            // The admin actor passes auth and the permission check, so the query
+            // schema (minPrice >= 0) is what answers.
+            expect(res.status).toBe(400);
         });
 
         it('coerces string price param "250" to number 250', async () => {
@@ -159,27 +153,21 @@ describe('Admin Accommodation List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(typeof query.minPrice).toBe('number');
-                expect(query.minPrice).toBe(250);
-            }
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(typeof query.minPrice).toBe('number');
+            expect(query.minPrice).toBe(250);
         });
     });
 
     describe('auth guard', () => {
-        it('returns 4xx when no auth headers provided', async () => {
-            const res = await app.request(base);
-            // The middleware stack can return 400 (missing required header),
-            // 401 (unauthenticated), or 403 (forbidden) depending on the
-            // exact middleware ordering and which check fires first.
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+        it('returns 401 when no auth headers provided', async () => {
+            const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
+            expect(res.status).toBe(401);
         });
     });
 });
