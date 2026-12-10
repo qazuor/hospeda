@@ -1,7 +1,15 @@
 import type { EntityFavoriteActivityModel, UserBookmarkModel } from '@repo/db';
-import { EntityTypeEnum, PermissionEnum } from '@repo/schemas';
+import {
+    EntityTypeEnum,
+    PermissionEnum,
+    PublicationStatusEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { UserBookmarkService } from '../../../src/services/userBookmark/userBookmark.service';
+import {
+    type ListingModels,
+    UserBookmarkService
+} from '../../../src/services/userBookmark/userBookmark.service';
 import { createActor } from '../../factories/actorFactory';
 import { createUserBookmark, createUserBookmarkInput } from '../../factories/userBookmarkFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
@@ -32,6 +40,7 @@ describe('UserBookmarkService.createRecordingFavoriteActivity (HOS-2187)', () =>
     const create = vi.fn();
     const findOne = vi.fn();
     const insertActivity = vi.fn();
+    const listingFindOne = vi.fn();
     let service: UserBookmarkService;
     const bookmark = createUserBookmark();
     const actor = createActor({
@@ -49,10 +58,20 @@ describe('UserBookmarkService.createRecordingFavoriteActivity (HOS-2187)', () =>
             return row;
         });
         insertActivity.mockResolvedValue(undefined);
+        listingFindOne.mockResolvedValue({
+            id: bookmark.entityId,
+            publicationStatus: PublicationStatusEnum.PUBLISHED,
+            deletedAt: null
+        });
         service = new UserBookmarkService(
             { logger: createLoggerMock() },
             { create, findOne } as unknown as UserBookmarkModel,
-            { insertActivity } as unknown as EntityFavoriteActivityModel
+            { insertActivity } as unknown as EntityFavoriteActivityModel,
+            {
+                accommodation: { findOne: listingFindOne },
+                venue: { findOne: listingFindOne },
+                experience: { findOne: listingFindOne }
+            } as unknown as ListingModels
         );
     });
 
@@ -162,5 +181,47 @@ describe('UserBookmarkService.createRecordingFavoriteActivity (HOS-2187)', () =>
         expect(create).not.toHaveBeenCalled();
         expect(insertActivity).not.toHaveBeenCalled();
         expect(committed).toHaveLength(0);
+    });
+
+    describe('listing must exist and be public (HOS-2935)', () => {
+        const rejected = [
+            ['does not exist', null],
+            [
+                'is soft-deleted',
+                { publicationStatus: PublicationStatusEnum.PUBLISHED, deletedAt: new Date() }
+            ],
+            ['is a draft', { publicationStatus: PublicationStatusEnum.DRAFT, deletedAt: null }],
+            [
+                'is unpublished by billing',
+                {
+                    publicationStatus: PublicationStatusEnum.UNPUBLISHED_BY_BILLING,
+                    deletedAt: null
+                }
+            ],
+            ['is purged', { publicationStatus: PublicationStatusEnum.PURGED, deletedAt: null }]
+        ] as const;
+
+        it.each(
+            rejected.flatMap(([label, row]) =>
+                [EntityTypeEnum.ACCOMMODATION, EntityTypeEnum.VENUE, EntityTypeEnum.EXPERIENCE].map(
+                    (entityType) => [label, entityType, row] as const
+                )
+            )
+        )('answers NOT_FOUND and writes nothing when the listing %s (%s)', async (_label, entityType, row) => {
+            listingFindOne.mockResolvedValue(row);
+            const input = createUserBookmarkInput({
+                userId: bookmark.userId,
+                entityId: bookmark.entityId,
+                entityType
+            });
+
+            const result = await service.createRecordingFavoriteActivity(actor, input, 'acct-key');
+
+            expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+            expect(result.data).toBeUndefined();
+            expect(create).not.toHaveBeenCalled();
+            expect(insertActivity).not.toHaveBeenCalled();
+            expect(committed).toHaveLength(0);
+        });
     });
 });
