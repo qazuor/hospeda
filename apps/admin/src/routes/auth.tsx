@@ -47,8 +47,10 @@ function AuthNotFoundComponent() {
 
 /**
  * Auth Layout Route
- * Provides a minimal layout for authentication pages (signin, signup)
- * Redirects to dashboard if user is already authenticated
+ * Provides a minimal layout for authentication pages (signin, forbidden,
+ * change-password). Redirects to the dashboard (`/`) if the user already has an
+ * admin session — `/auth/signin` included on purpose (HOS-2766): it is NOT one
+ * of the exceptions below.
  */
 export const Route = createFileRoute('/auth')({
     beforeLoad: async ({ location }) => {

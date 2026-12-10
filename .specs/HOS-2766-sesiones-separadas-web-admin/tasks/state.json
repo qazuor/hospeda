@@ -2047,31 +2047,31 @@
             "id": "T-066",
             "title": "Redirect routes/auth/index.tsx to /auth/signin and verify auth.tsx exceptions",
             "description": "signin is not an exception in auth.tsx, so logged-in users land on /. Files: apps/admin/src/routes/auth/index.tsx; apps/admin/src/routes/auth.tsx. AC: AC-13. Tests: route test: /auth -> /auth/signin; logged-in /auth/signin -> /.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-065"],
             "blocks": ["T-075"],
             "subtasks": [
                 {
                     "title": "Implement: Redirect routes/auth/index.tsx to /auth/signin and verify auth.tsx exceptions",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: route test: /auth -> /auth/signin; logged-in /auth/signin -> /",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:50:34Z",
+                "completed": "2026-12-10T07:53:10Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 35,
+        "pending": 34,
         "inProgress": 0,
-        "completed": 52,
+        "completed": 53,
         "blocked": 0,
         "averageComplexity": 2.1
     }
