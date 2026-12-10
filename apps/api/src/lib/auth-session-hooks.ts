@@ -8,7 +8,7 @@
 
 import { AnalyticsEvents } from '@repo/analytics';
 import type { AuthSurface } from '@repo/config';
-import { asc, eq, getDb, sessions, userRole } from '@repo/db';
+import { and, asc, eq, getDb, sessions, userRole } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { RoleEnum } from '@repo/schemas';
 import { APIError } from 'better-auth/api';
@@ -66,9 +66,9 @@ function resolveAnalyticsUserType(
  */
 export interface CreateSessionCreateBeforeInput {
     /**
-     * The surface the hook is built for. Accepted now so the factory has its
-     * final shape; the cap stays blind to it until the `surface` session
-     * column exists (HOS-2766 PR 2).
+     * The surface the hook is built for. It is written on every session the
+     * hook lets through, and the per-user cap counts only this surface's rows
+     * (HOS-2766 AC-5): a web sign-in never evicts an admin session.
      */
     readonly surface: AuthSurface;
 }
@@ -81,14 +81,15 @@ export interface CreateSessionCreateBeforeInput {
  *   password keeps verifying; this is the single choke point every credential
  *   type (OAuth included) must pass. It runs before the eviction on purpose: a
  *   refused sign-in must not cost a live session its slot.
- * - Enforces the per-user concurrent session cap (FIFO eviction). Never blocks
- *   session creation.
- * - Records how the session was authenticated (`authMethod`).
+ * - Enforces the per-user, per-surface concurrent session cap (FIFO
+ *   eviction). Never blocks session creation.
+ * - Records how the session was authenticated (`authMethod`) and which app
+ *   minted it (`surface`).
  *
- * @param _input - {@link CreateSessionCreateBeforeInput}
+ * @param input - {@link CreateSessionCreateBeforeInput}
  * @returns The hook to install under `databaseHooks.session.create.before`.
  */
-export function createSessionCreateBefore(_input: CreateSessionCreateBeforeInput) {
+export function createSessionCreateBefore({ surface }: CreateSessionCreateBeforeInput) {
     return async <TSession extends { readonly userId: string }>(
         session: TSession,
         context: SessionHookContext | null | undefined
@@ -104,11 +105,11 @@ export function createSessionCreateBefore(_input: CreateSessionCreateBeforeInput
             });
         }
 
-        // Fetch all existing sessions for this user, oldest first
+        // Fetch this user's existing sessions of the same surface, oldest first
         const existingSessions = await db
             .select({ id: sessions.id, createdAt: sessions.createdAt })
             .from(sessions)
-            .where(eq(sessions.userId, userId))
+            .where(and(eq(sessions.userId, userId), eq(sessions.surface, surface)))
             .orderBy(asc(sessions.createdAt));
 
         if (existingSessions.length >= MAX_SESSIONS_PER_USER) {
@@ -120,6 +121,7 @@ export function createSessionCreateBefore(_input: CreateSessionCreateBeforeInput
                 logger.info(
                     {
                         userId,
+                        surface,
                         evictedSessionId: oldest.id,
                         sessionCount: existingSessions.length,
                         limit: MAX_SESSIONS_PER_USER
@@ -136,7 +138,8 @@ export function createSessionCreateBefore(_input: CreateSessionCreateBeforeInput
                 authMethod: resolveSessionAuthMethod({
                     path: context?.path,
                     providerId: context?.params?.providerId ?? context?.params?.id
-                })
+                }),
+                surface
             }
         };
     };

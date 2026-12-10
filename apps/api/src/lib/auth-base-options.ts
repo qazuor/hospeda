@@ -163,7 +163,13 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
 
         session: {
             additionalFields: {
-                authMethod: { type: 'string', required: false, input: false }
+                authMethod: { type: 'string', required: false, input: false },
+                /**
+                 * HOS-2766: which app minted the session. `input: false` keeps a
+                 * client from sending it; `createSessionCreateBefore` writes the
+                 * real value, and the admin surface guard reads it back.
+                 */
+                surface: { type: 'string', required: false, input: false, defaultValue: 'web' }
             },
             cookieCache: {
                 enabled: true,
