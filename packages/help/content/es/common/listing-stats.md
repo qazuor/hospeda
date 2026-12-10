@@ -66,7 +66,7 @@ También podés pedirle las visitas de una ficha a un asistente de IA conectado 
 ## Qué esperar
 
 - Ves las visitas mientras tengas un plan o una prueba gratis en curso. Sin ninguno de los dos, el bloque aparece bloqueado y te muestra qué planes las traen.
-- «Contactos y favoritos» depende de que tu plan incluya las estadísticas avanzadas.
+- «Contactos y favoritos» depende de las estadísticas avanzadas. Vienen con el plan Premium de cada tipo de ficha, o las sumás con un complemento mensual que cubre todas tus fichas de ese tipo. Sin ellas, el bloque te ofrece las dos opciones.
 - Si la misma persona vuelve a tu ficha en poco tiempo, cuenta una sola vez. Las visitas de robots no se cuentan.
 - Un toque en un canal de contacto no garantiza que la persona se haya comunicado.
 - El asistente lee las visitas de una ficha por período y las compara con el período anterior. También te dice cuántas reseñas tiene.
