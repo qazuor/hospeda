@@ -706,6 +706,28 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         expectedCode: 'UNAUTHORIZED'
     },
     {
+        // Step 0 of error-contract.md: the transport-header gate answers before
+        // authentication, so a guest with a disallowed content-type gets 400, not 401.
+        id: 'destination-admin-create-wrong-content-type-guest',
+        method: 'POST',
+        path: '/api/v1/admin/destinations',
+        actor: 'guest',
+        headers: { 'content-type': 'text/plain' },
+        body: 'name=x',
+        expectedStatus: 400,
+        expectedCode: 'INVALID_CONTENT_TYPE'
+    },
+    {
+        id: 'destination-admin-create-wrong-content-type-without-perm',
+        method: 'POST',
+        path: '/api/v1/admin/destinations',
+        actor: 'admin-without-perm',
+        headers: { 'content-type': 'text/plain' },
+        body: 'name=x',
+        expectedStatus: 400,
+        expectedCode: 'INVALID_CONTENT_TYPE'
+    },
+    {
         id: 'destination-admin-create-malformed-body-guest',
         method: 'POST',
         path: '/api/v1/admin/destinations',
@@ -1173,7 +1195,7 @@ const toRequestInit = ({ row }: { readonly row: ContractRow }): RequestInit => {
     }
     const init: RequestInit = { method: row.method, headers };
     if (row.body !== undefined) {
-        headers['content-type'] = 'application/json';
+        headers['content-type'] = row.headers?.['content-type'] ?? 'application/json';
         init.body = typeof row.body === 'string' ? row.body : JSON.stringify(row.body);
     }
     return init;
