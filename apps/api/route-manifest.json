@@ -35,6 +35,18 @@
         },
         {
             "method": "GET",
+            "path": "/api/admin-auth/*"
+        },
+        {
+            "method": "POST",
+            "path": "/api/admin-auth/*"
+        },
+        {
+            "method": "POST",
+            "path": "/api/admin-auth/sign-in/email"
+        },
+        {
+            "method": "GET",
             "path": "/api/auth/.well-known/openid-configuration"
         },
         {
