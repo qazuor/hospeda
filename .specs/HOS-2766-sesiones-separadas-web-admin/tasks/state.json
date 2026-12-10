@@ -828,31 +828,31 @@
             "id": "T-027",
             "title": "Build buildAdminAuth/getAdminAuth/resetAdminAuth and wire getAuthForSurface admin",
             "description": "betterAuth({...buildBaseAuthOptions(surface admin, ADMIN secret, ADMIN_AUTH_BASE_PATH, admin cookie prefix, accountLifecycle false), emailAndPassword disableSignUp, disabledPaths, rateLimit.customStorage, plugins admin()+sandbox guard+surface guard}). Export AdminAuthInstance = ReturnType<typeof buildAdminAuth>. Accept rateLimitEnabled for tests. Files: apps/api/src/lib/auth-admin.ts; apps/api/src/lib/auth-instance.ts. AC: AC-3, AC-6, AC-7, AC-11. Tests: apps/api/test/lib/auth-admin.test.ts (builds without social/expo/MCP; disableSignUp; basePath; cookie prefix).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-019", "T-023", "T-024", "T-025", "T-026"],
             "blocks": ["T-028", "T-030", "T-032", "T-033", "T-034"],
             "subtasks": [
                 {
                     "title": "Implement: Build buildAdminAuth/getAdminAuth/resetAdminAuth and wire getAuthForSurface admin",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-admin.test.ts (builds without social/expo/MCP; disableSignUp; basePath; cookie prefix)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:16:22Z",
+                "completed": "2026-12-10T06:16:22Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 62,
+        "pending": 61,
         "inProgress": 1,
-        "completed": 24,
+        "completed": 25,
         "blocked": 0,
         "averageComplexity": 2.1
     }

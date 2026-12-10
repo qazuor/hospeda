@@ -9,6 +9,7 @@
 
 import type { AuthSurface } from '@repo/config';
 import { type Auth, getAuth } from './auth';
+import { type AdminAuthInstance, getAdminAuth } from './auth-admin';
 
 /**
  * Input for {@link getAuthForSurface}. RO-RO.
@@ -18,19 +19,18 @@ export interface GetAuthForSurfaceInput {
     readonly surface: AuthSurface;
 }
 
+/** The instance of either surface. */
+export type SurfaceAuth = Auth | AdminAuthInstance;
+
 /**
  * Returns the Better Auth instance of a surface.
  *
- * Only the web instance exists today; the admin branch arrives with the admin
- * instance (HOS-2766 PR 2), and the return type becomes a union then.
- *
  * @param input - {@link GetAuthForSurfaceInput}
- * @returns The instance serving the surface.
- * @throws Error if the surface has no instance yet.
+ * @returns The web instance for `web`, the admin instance for `admin`.
  */
-export function getAuthForSurface({ surface }: GetAuthForSurfaceInput): Auth {
-    if (surface === 'web') {
-        return getAuth();
+export function getAuthForSurface({ surface }: GetAuthForSurfaceInput): SurfaceAuth {
+    if (surface === 'admin') {
+        return getAdminAuth();
     }
-    throw new Error(`No Better Auth instance exists yet for the "${surface}" surface`);
+    return getAuth();
 }

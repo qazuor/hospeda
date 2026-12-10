@@ -5,7 +5,25 @@
  * The admin keeps its own session, cookie prefix and secret, separate from the
  * web. It only signs staff in and out: every Better Auth endpoint outside
  * {@link ADMIN_AUTH_ALLOWED_PATHS} is switched off with `disabledPaths`.
+ *
+ * What it does NOT have, on purpose (D-2): social providers, `expo()`, the MCP
+ * OAuth plugins, sign-up, the reset and verification mails. What it keeps:
+ * `admin()` (its ban gate in `session.create.before` and the `role` field
+ * Better Auth validates), the sandbox guard, and the session surface guard
+ * (§6.5), which refuses a session minted by the web.
  */
+
+import { ADMIN_AUTH_BASE_PATH, resolveAuthCookiePrefix } from '@repo/config';
+import { RoleEnum } from '@repo/schemas';
+import { betterAuth } from 'better-auth';
+import { admin } from 'better-auth/plugins';
+import { env } from '../utils/env';
+import { adminPluginRoles } from './auth-admin-access';
+import { buildBaseAuthOptions } from './auth-base-options';
+import { createIsolatedRateLimitStorage } from './auth-rate-limit-storage';
+import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
+import { createSessionSurfaceGuard } from './auth-session-surface-guard';
+import { readSandboxAccountFlag } from './sandbox-account';
 
 /**
  * The only Better Auth endpoints the admin instance serves over HTTP.
@@ -89,3 +107,92 @@ export const ADMIN_AUTH_DISABLED_PATHS = [
  * (`/reset-password/:token`). Documented blind spot of the fail-closed test.
  */
 export const ADMIN_AUTH_PARAMETRISED_PATHS = ['/callback/:id', '/reset-password/:token'] as const;
+
+/**
+ * Input for {@link buildAdminAuth}. RO-RO.
+ */
+export interface BuildAdminAuthInput {
+    /**
+     * Forces Better Auth's rate limiter on or off. Omitted in production, so
+     * Better Auth's default applies (on only when `NODE_ENV` is production);
+     * the integration test sets it to exercise AC-11.
+     */
+    readonly rateLimitEnabled?: boolean;
+}
+
+/**
+ * Builds the admin panel's Better Auth instance.
+ *
+ * @param input - {@link BuildAdminAuthInput}
+ * @returns The Better Auth instance (see {@link AdminAuthInstance}).
+ * @throws Error if HOSPEDA_BETTER_AUTH_ADMIN_SECRET is not set
+ */
+export function buildAdminAuth({ rateLimitEnabled }: BuildAdminAuthInput = {}) {
+    const secret = env.HOSPEDA_BETTER_AUTH_ADMIN_SECRET;
+    if (!secret) {
+        throw new Error(
+            'HOSPEDA_BETTER_AUTH_ADMIN_SECRET environment variable is required. ' +
+                'Generate one with: openssl rand -base64 32'
+        );
+    }
+
+    const base = buildBaseAuthOptions({
+        surface: 'admin',
+        secret,
+        basePath: ADMIN_AUTH_BASE_PATH,
+        cookiePrefix: resolveAuthCookiePrefix({
+            deployEnv: env.HOSPEDA_DEPLOY_ENV,
+            surface: 'admin'
+        }),
+        accountLifecycle: false
+    });
+
+    return betterAuth({
+        ...base,
+        emailAndPassword: { ...base.emailAndPassword, disableSignUp: true },
+        disabledPaths: [...ADMIN_AUTH_DISABLED_PATHS],
+        rateLimit: {
+            customStorage: createIsolatedRateLimitStorage(),
+            ...(rateLimitEnabled === undefined ? {} : { enabled: rateLimitEnabled })
+        },
+        plugins: [
+            admin({
+                defaultRole: RoleEnum.USER,
+                adminRoles: [RoleEnum.SUPER_ADMIN, RoleEnum.ADMIN],
+                roles: adminPluginRoles
+            }),
+            createSandboxAccountAuthGuard({
+                readSandboxFlag: readSandboxAccountFlag,
+                basePath: ADMIN_AUTH_BASE_PATH
+            }),
+            createSessionSurfaceGuard({ surface: 'admin' })
+        ]
+    });
+}
+
+/** The admin panel's Better Auth instance type. */
+export type AdminAuthInstance = ReturnType<typeof buildAdminAuth>;
+
+let adminAuthInstance: AdminAuthInstance | null = null;
+
+/**
+ * Returns the admin Better Auth instance, building it on first use.
+ *
+ * Lazy so importing this module never reads `env` before `validateApiEnv()`.
+ *
+ * @returns The singleton {@link AdminAuthInstance}.
+ */
+export function getAdminAuth(): AdminAuthInstance {
+    if (!adminAuthInstance) {
+        adminAuthInstance = buildAdminAuth();
+    }
+    return adminAuthInstance;
+}
+
+/**
+ * Drops the cached admin instance so the next {@link getAdminAuth} rebuilds
+ * it. For tests.
+ */
+export function resetAdminAuth(): void {
+    adminAuthInstance = null;
+}
