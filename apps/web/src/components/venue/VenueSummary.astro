@@ -48,6 +48,7 @@ const primary = resolvePriceCardAction({
     phoneHref,
     email,
     canInquire: contactMode.kind === 'panel',
+    hasPrice: Boolean(priceRangeLabel),
     // HOS-2768: the «Llamar» of the card is counted like the other phone links.
     interactionKinds: { phone: EntityInteractionKindEnum.PHONE_CLICK }
 });
