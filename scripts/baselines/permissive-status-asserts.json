@@ -3,12 +3,6 @@
         "apps/api/test/integration/accommodation-reviews/admin-search-filters.test.ts": {
             "count": 8
         },
-        "apps/api/test/integration/accommodation-reviews/create.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/accommodation-reviews/list.test.ts": {
-            "count": 1
-        },
         "apps/api/test/integration/accommodation/admin-search-filters.test.ts": {
             "count": 9
         },
@@ -28,12 +22,6 @@
             "count": 1
         },
         "apps/api/test/integration/cross-cutting/lifecycle-admin-filter.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination-reviews/create.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination-reviews/list.test.ts": {
             "count": 1
         },
         "apps/api/test/integration/listing-location/location-exception-requests.test.ts": {
