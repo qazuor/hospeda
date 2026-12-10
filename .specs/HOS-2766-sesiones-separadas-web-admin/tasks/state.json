@@ -2460,31 +2460,31 @@
             "id": "T-079",
             "title": "Docs: auth-local-dev.md (admin secret in the api local env)",
             "description": "Each dev adds HOSPEDA_BETTER_AUTH_ADMIN_SECRET or the API will not boot. Files: docs/guides/auth-local-dev.md. AC: AC-16, R-10. Tests: markdown lint.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-065"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Docs: auth-local-dev.md (admin secret in the api local env)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: markdown lint",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "docs"],
             "phase": "docs",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:11:26Z",
+                "completed": "2026-12-10T09:11:26Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 13,
+        "pending": 12,
         "inProgress": 0,
-        "completed": 79,
+        "completed": 80,
         "blocked": 0,
         "averageComplexity": 2.1
     }
