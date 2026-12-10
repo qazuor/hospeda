@@ -549,31 +549,31 @@
             "id": "T-018",
             "title": "Register HOSPEDA_BETTER_AUTH_ADMIN_SECRET in the env registry",
             "description": "Full metadata (description, descriptionEs, type, required, secret, apps api, category auth, exampleValue 44-char base64, howToObtain/Es). Regenerate generated/env-registry.json. Files: packages/config/src/env-registry.hospeda.ts; packages/config/generated/env-registry.json. AC: AC-8. Tests: packages/config/src/__tests__/env-registry.test.ts (entry shape, secret, apps:[api]).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-019", "T-020"],
             "subtasks": [
                 {
                     "title": "Implement: Register HOSPEDA_BETTER_AUTH_ADMIN_SECRET in the env registry",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/config/src/__tests__/env-registry.test.ts (entry shape, secret, apps:[api])",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "config", "env"],
             "phase": "setup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T05:54:19Z",
+                "completed": "2026-12-10T05:54:28Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 71,
+        "pending": 70,
         "inProgress": 0,
-        "completed": 16,
+        "completed": 17,
         "blocked": 0,
         "averageComplexity": 2.1
     }

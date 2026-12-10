@@ -362,8 +362,9 @@ const REGISTRY: readonly EnvVarDefinition[] = ENV_REGISTRY;
  * HOS-2185 T-030 added HOSPEDA_WHATSAPP_DISPLAY_PHONE (302 + 1 = 303).
  * HOS-2185 T-046 added HOSPEDA_WHATSAPP_PILOT_USER_IDS (303 + 1 = 304).
  * HOS-2780 added HOSPEDA_INTEGRATION_VAULT_MASTER_KEY and HOSPEDA_INTEGRATIONS_RELAY_ENABLED (304 + 2 = 306).
+ * HOS-2766 T-018 added HOSPEDA_BETTER_AUTH_ADMIN_SECRET (306 + 1 = 307).
  */
-const EXPECTED_VAR_COUNT = 306;
+const EXPECTED_VAR_COUNT = 307;
 
 /** Valid type values for an EnvVarDefinition. */
 const VALID_TYPES = ['string', 'url', 'number', 'boolean', 'enum'] as const;
@@ -577,6 +578,7 @@ describe('ENV_REGISTRY', () => {
             const expectedSecrets = [
                 'HOSPEDA_DATABASE_URL',
                 'HOSPEDA_BETTER_AUTH_SECRET',
+                'HOSPEDA_BETTER_AUTH_ADMIN_SECRET',
                 'HOSPEDA_REDIS_URL',
                 'HOSPEDA_GOOGLE_CLIENT_ID',
                 'HOSPEDA_GOOGLE_CLIENT_SECRET',
@@ -856,6 +858,32 @@ describe('ENV_REGISTRY', () => {
             expect(entry?.required, 'should be optional (not required)').toBe(false);
             expect(entry?.category, 'should belong to the ai category').toBe('ai');
             expect(entry?.apps, 'should list api as a consumer').toContain('api');
+        });
+    });
+
+    describe('HOSPEDA_BETTER_AUTH_ADMIN_SECRET (HOS-2766 T-018)', () => {
+        const entry = REGISTRY.find((e) => e.name === 'HOSPEDA_BETTER_AUTH_ADMIN_SECRET');
+        const webEntry = REGISTRY.find((e) => e.name === 'HOSPEDA_BETTER_AUTH_SECRET');
+
+        it('is registered as a required api-only auth secret', () => {
+            expect(entry, 'HOSPEDA_BETTER_AUTH_ADMIN_SECRET not found in registry').toBeDefined();
+            expect(entry?.type).toBe('string');
+            expect(entry?.required).toBe(true);
+            expect(entry?.secret).toBe(true);
+            expect(entry?.category).toBe('auth');
+            expect(entry?.apps).toEqual(['api']);
+        });
+
+        it('documents that it must differ from the web secret, in both languages', () => {
+            expect(entry?.description).toContain('HOSPEDA_BETTER_AUTH_SECRET');
+            expect(entry?.descriptionEs).toContain('HOSPEDA_BETTER_AUTH_SECRET');
+            expect(entry?.howToObtain).toContain('openssl rand -base64 32');
+            expect(entry?.howToObtainEs).toContain('openssl rand -base64 32');
+        });
+
+        it('has a 44-char base64 example value distinct from the web one', () => {
+            expect(entry?.exampleValue).toMatch(/^[A-Za-z0-9+/]{43}=$/);
+            expect(entry?.exampleValue).not.toBe(webEntry?.exampleValue);
         });
     });
 
