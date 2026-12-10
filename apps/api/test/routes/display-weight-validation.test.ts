@@ -15,7 +15,31 @@ import {
     AttractionCreateHttpSchema,
     FeatureCreateHttpSchema
 } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+const { mockAmenitySearch, mockAttractionSearch, mockFeatureSearch } = vi.hoisted(() => ({
+    mockAmenitySearch: vi.fn(),
+    mockAttractionSearch: vi.fn(),
+    mockFeatureSearch: vi.fn()
+}));
+
+// The three catalog services answer `search` with one row each, so the list responses go through
+// their public schemas. `ServiceError` alignment: the suite-wide service-core mock loads a different
+// class than the one the error mapper checks with `instanceof` (see `routes/ai/chat-route.test.ts`).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    AmenityService: class {
+        search = mockAmenitySearch;
+    },
+    AttractionService: class {
+        search = mockAttractionSearch;
+    },
+    FeatureService: class {
+        search = mockFeatureSearch;
+    }
+}));
+
 import { initApp } from '../../src/app';
 import { validateApiEnv } from '../../src/utils/env';
 
@@ -309,147 +333,67 @@ describe('displayWeight passthrough in API responses (US-06)', () => {
     beforeAll(() => {
         validateApiEnv();
         app = initApp();
-    });
-
-    describe('amenity endpoints', () => {
-        it('should include displayWeight in public list response items', async () => {
-            const res = await app.request('/api/v1/public/amenities', { headers });
-            if (res.status === 200) {
-                const body = await res.json();
-                const items = body.data?.items ?? body.items ?? [];
-                if (items.length > 0) {
-                    expect(items[0]).toHaveProperty('displayWeight');
-                    expect(typeof items[0].displayWeight).toBe('number');
-                    expect(items[0].displayWeight).toBeGreaterThanOrEqual(1);
-                    expect(items[0].displayWeight).toBeLessThanOrEqual(100);
-                }
+        mockAmenitySearch.mockResolvedValue({
+            data: {
+                items: [
+                    {
+                        id: '123e4567-e89b-42d3-a456-426614174001',
+                        slug: 'wifi',
+                        applicableVerticals: ['accommodation'],
+                        type: 'CONNECTIVITY',
+                        isFeatured: false,
+                        displayWeight: 70
+                    }
+                ],
+                total: 1
+            }
+        });
+        mockAttractionSearch.mockResolvedValue({
+            data: {
+                items: [
+                    {
+                        id: '123e4567-e89b-42d3-a456-426614174002',
+                        slug: 'river-beach',
+                        name: 'River beach',
+                        description: 'A wide river beach with calm water and shade.',
+                        isFeatured: false,
+                        isBuiltin: false,
+                        displayWeight: 40,
+                        destinationId: '123e4567-e89b-42d3-a456-426614174003'
+                    }
+                ],
+                total: 1
+            }
+        });
+        mockFeatureSearch.mockResolvedValue({
+            data: {
+                items: [
+                    {
+                        id: '123e4567-e89b-42d3-a456-426614174004',
+                        slug: 'swimming-pool',
+                        applicableVerticals: ['accommodation'],
+                        category: 'OFFER_PROFILE',
+                        isFeatured: false,
+                        isBuiltin: true,
+                        displayWeight: 90
+                    }
+                ],
+                total: 1
             }
         });
     });
 
-    describe('feature endpoints', () => {
-        it('should include displayWeight in public list response items', async () => {
-            const res = await app.request('/api/v1/public/features', { headers });
-            if (res.status === 200) {
-                const body = await res.json();
-                const items = body.data?.items ?? body.items ?? [];
-                if (items.length > 0) {
-                    expect(items[0]).toHaveProperty('displayWeight');
-                    expect(typeof items[0].displayWeight).toBe('number');
-                    expect(items[0].displayWeight).toBeGreaterThanOrEqual(1);
-                    expect(items[0].displayWeight).toBeLessThanOrEqual(100);
-                }
-            }
-        });
-    });
+    it.each([
+        ['amenities', 70],
+        ['attractions', 40],
+        ['features', 90]
+    ] as const)('includes the stored displayWeight in the public %s list response items', async (entity, expectedWeight) => {
+        const res = await app.request(`/api/v1/public/${entity}`, { headers });
 
-    describe('attraction endpoints', () => {
-        it('should include displayWeight in public list response items', async () => {
-            const res = await app.request('/api/v1/public/attractions', { headers });
-            if (res.status === 200) {
-                const body = await res.json();
-                const items = body.data?.items ?? body.items ?? [];
-                if (items.length > 0) {
-                    expect(items[0]).toHaveProperty('displayWeight');
-                    expect(typeof items[0].displayWeight).toBe('number');
-                    expect(items[0].displayWeight).toBeGreaterThanOrEqual(1);
-                    expect(items[0].displayWeight).toBeLessThanOrEqual(100);
-                }
-            }
-        });
-    });
-
-    describe('create responses include displayWeight', () => {
-        it('amenity create mock should echo back displayWeight', async () => {
-            const { AmenityService } = await import('../helpers/mocks/accommodation-services');
-            const svc = new AmenityService();
-            const result = await svc.create(
-                {},
-                { name: 'WiFi', type: 'CONNECTIVITY', displayWeight: 75 }
-            );
-            expect(result.data.displayWeight).toBe(75);
-        });
-
-        it('amenity create mock should default displayWeight to 50', async () => {
-            const { AmenityService } = await import('../helpers/mocks/accommodation-services');
-            const svc = new AmenityService();
-            const result = await svc.create({}, { name: 'WiFi', type: 'CONNECTIVITY' });
-            expect(result.data.displayWeight).toBe(50);
-        });
-
-        it('feature create mock should echo back displayWeight', async () => {
-            const { FeatureService } = await import('../helpers/mocks/destination-services');
-            const svc = new FeatureService();
-            const result = await svc.create({}, { name: 'River Front', displayWeight: 90 });
-            expect(result.data.displayWeight).toBe(90);
-        });
-
-        it('attraction create mock should echo back displayWeight', async () => {
-            const { AttractionService } = await import('../helpers/mocks/destination-services');
-            const svc = new AttractionService();
-            const result = await svc.create({}, { name: 'Museum', displayWeight: 85 });
-            expect(result.data.displayWeight).toBe(85);
-        });
-    });
-
-    describe('list responses include displayWeight', () => {
-        it('amenity list mock should return items with displayWeight', async () => {
-            const { AmenityService } = await import('../helpers/mocks/accommodation-services');
-            const svc = new AmenityService();
-            const result = await svc.list({});
-            expect(result.data.items.length).toBeGreaterThan(0);
-            for (const item of result.data.items) {
-                expect(item).toHaveProperty('displayWeight');
-                expect(typeof item.displayWeight).toBe('number');
-            }
-        });
-
-        it('feature list mock should return items with displayWeight', async () => {
-            const { FeatureService } = await import('../helpers/mocks/destination-services');
-            const svc = new FeatureService();
-            const result = await svc.list({});
-            expect(result.data.items.length).toBeGreaterThan(0);
-            for (const item of result.data.items) {
-                expect(item).toHaveProperty('displayWeight');
-                expect(typeof item.displayWeight).toBe('number');
-            }
-        });
-
-        it('attraction list mock should return items with displayWeight', async () => {
-            const { AttractionService } = await import('../helpers/mocks/destination-services');
-            const svc = new AttractionService();
-            const result = await svc.list({});
-            expect(result.data.items.length).toBeGreaterThan(0);
-            for (const item of result.data.items) {
-                expect(item).toHaveProperty('displayWeight');
-                expect(typeof item.displayWeight).toBe('number');
-            }
-        });
-    });
-
-    describe('getById responses include displayWeight', () => {
-        it('amenity getById mock should include displayWeight', async () => {
-            const { AmenityService } = await import('../helpers/mocks/accommodation-services');
-            const svc = new AmenityService();
-            const result = await svc.getById({}, 'amenity-1');
-            expect(result.data).toHaveProperty('displayWeight');
-            expect(result.data!.displayWeight).toBe(50);
-        });
-
-        it('feature getById mock should include displayWeight', async () => {
-            const { FeatureService } = await import('../helpers/mocks/destination-services');
-            const svc = new FeatureService();
-            const result = await svc.getById({}, 'feature-1');
-            expect(result.data).toHaveProperty('displayWeight');
-            expect(result.data!.displayWeight).toBe(50);
-        });
-
-        it('attraction getById mock should include displayWeight', async () => {
-            const { AttractionService } = await import('../helpers/mocks/destination-services');
-            const svc = new AttractionService();
-            const result = await svc.getById({}, 'attraction-1');
-            expect(result.data).toHaveProperty('displayWeight');
-            expect(result.data!.displayWeight).toBe(50);
-        });
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        const items = body.data.items;
+        expect(items).toHaveLength(1);
+        expect(items[0].displayWeight).toBe(expectedWeight);
     });
 });

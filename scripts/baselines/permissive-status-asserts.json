@@ -94,7 +94,8 @@
             "count": 1
         },
         "apps/api/test/middlewares/rate-limit.test.ts": {
-            "count": 1
+            "count": 1,
+            "reason": "5 concurrent requests against a 3-request limiter on a lock-free in-memory store: how many are counted before the window fills is a genuine 200/429 race"
         },
         "apps/api/test/routes/admin/admin-list-routes.test.ts": {
             "count": 1
@@ -114,20 +115,11 @@
         "apps/api/test/routes/commercial-gates.tourist-favorites.test.ts": {
             "count": 4
         },
-        "apps/api/test/routes/contact/public/submit.test.ts": {
-            "count": 13
-        },
         "apps/api/test/routes/destination-reviews/admin-list.test.ts": {
             "count": 1
         },
-        "apps/api/test/routes/destination-summary-public-schema-enforcement.test.ts": {
-            "count": 5
-        },
         "apps/api/test/routes/destination/admin/options.test.ts": {
             "count": 2
-        },
-        "apps/api/test/routes/display-weight-validation.test.ts": {
-            "count": 3
         },
         "apps/api/test/routes/event-location/admin/options.test.ts": {
             "count": 2
@@ -144,26 +136,11 @@
         "apps/api/test/routes/event/public/destinationId-filter.test.ts": {
             "count": 3
         },
-        "apps/api/test/routes/experience-faq-public-schema-enforcement.test.ts": {
-            "count": 5
-        },
-        "apps/api/test/routes/experience/admin/media.test.ts": {
-            "count": 5
-        },
         "apps/api/test/routes/experience/experience.routes.test.ts": {
             "count": 11
         },
-        "apps/api/test/routes/experience/protected/media.test.ts": {
-            "count": 6
-        },
-        "apps/api/test/routes/feature-public-schema-enforcement.test.ts": {
-            "count": 8
-        },
         "apps/api/test/routes/feedback/submit.test.ts": {
             "count": 1
-        },
-        "apps/api/test/routes/geocoding/protected/index.test.ts": {
-            "count": 11
         },
         "apps/api/test/routes/host-trade/get-by-slug.test.ts": {
             "count": 1
@@ -201,9 +178,6 @@
         "apps/api/test/routes/post-protected-media.test.ts": {
             "count": 1
         },
-        "apps/api/test/routes/post-public-schema-enforcement.test.ts": {
-            "count": 4
-        },
         "apps/api/test/routes/post/public/getBySlug.test.ts": {
             "count": 3
         },
@@ -216,29 +190,14 @@
         "apps/api/test/routes/reviews/permission-boundaries.test.ts": {
             "count": 1
         },
-        "apps/api/test/routes/sponsorship/admin-search-filters.test.ts": {
-            "count": 10
-        },
-        "apps/api/test/routes/stats-public.test.ts": {
-            "count": 12
-        },
-        "apps/api/test/routes/venue-faq-public-schema-enforcement.test.ts": {
-            "count": 5
-        },
         "apps/api/test/routes/venue-reviews/admin-list.test.ts": {
             "count": 1
         },
         "apps/api/test/routes/venue/admin/admin-venue.test.ts": {
             "count": 4
         },
-        "apps/api/test/routes/venue/admin/media.test.ts": {
-            "count": 5
-        },
         "apps/api/test/routes/venue/protected/createReview.test.ts": {
             "count": 2
-        },
-        "apps/api/test/routes/venue/protected/media.test.ts": {
-            "count": 6
         },
         "apps/api/test/routes/venue/protected/patch.test.ts": {
             "count": 1
@@ -251,9 +210,6 @@
         },
         "apps/api/test/routes/venue/public/list.test.ts": {
             "count": 3
-        },
-        "apps/api/test/routes/views/public/capture.test.ts": {
-            "count": 21
         }
     }
 }
