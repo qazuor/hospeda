@@ -279,7 +279,13 @@ export function createVoiceNoteTranscriber(
             });
             if (!download.ok) {
                 if (download.error.code === 'too_large') return { kind: 'too_long' };
-                log('WhatsApp voice note: download failed', { code: download.error.code });
+                log('WhatsApp voice note: download failed', {
+                    inboundId: inbound.id,
+                    code: download.error.code ?? 'unknown',
+                    ...(download.error.status === undefined
+                        ? {}
+                        : { status: download.error.status })
+                });
                 return { kind: 'not_understood' };
             }
             const containerSeconds = readOggOpusDurationSeconds({ bytes: download.bytes });
