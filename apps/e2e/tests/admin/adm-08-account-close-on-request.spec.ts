@@ -9,27 +9,13 @@
  */
 
 import { expect, type Page, test } from '@playwright/test';
-import {
-    type CreatedUser,
-    createAccommodation,
-    createUser,
-    markAdminToursSeen
-} from '../../fixtures/api-helpers.ts';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
+import { createAccommodation, createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { cleanupTestUsers } from '../../support/test-cleanup.ts';
 
 const ADMIN_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:3000';
 const API_URL = process.env.HOSPEDA_E2E_API_URL ?? 'http://localhost:3001';
-
-/** Signs the admin in on the panel origin. */
-async function useAdminSession(page: Page, admin: CreatedUser): Promise<void> {
-    await page.context().addCookies(
-        admin.sessionCookie.split('; ').map((cookie) => {
-            const [name, ...value] = cookie.split('=');
-            return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-        })
-    );
-}
 
 /** Reads the CURRENT name and mailbox of an account, as the preview shows them. */
 async function readIdentity(userId: string): Promise<{ displayName: string; email: string }> {
@@ -83,7 +69,7 @@ test.describe('TEST:V8a:11 action 24 confirmation says whose account it is and t
         const identity = await readIdentity(account.id);
         expect(identity.email).not.toBe('');
 
-        await useAdminSession(page, superAdmin);
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
 
         // Act: open the action
         const dialog = await openClosureDialog(page, account.id);
@@ -136,7 +122,7 @@ test.describe('TEST:V8a:11 action 24 confirmation says whose account it is and t
         userIdsToCleanup.push(owner.id);
         await createAccommodation({ ownerId: owner.id, slugPrefix: 'adm-08' });
 
-        await useAdminSession(page, superAdmin);
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
 
         // Act
         const dialog = await openClosureDialog(page, owner.id);

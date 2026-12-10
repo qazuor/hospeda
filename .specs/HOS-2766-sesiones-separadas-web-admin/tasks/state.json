@@ -1551,31 +1551,31 @@
             "id": "T-050",
             "title": "e2e: replace the 15 local useAdminSession copies in tests/admin",
             "description": "rg -l useAdminSession apps/e2e/tests lists them. Files: apps/e2e/tests/admin/**. AC: R-11. Tests: the 15 specs pass under a scoped e2e run.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-049"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: replace the 15 local useAdminSession copies in tests/admin",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: the 15 specs pass under a scoped e2e run",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:03:49Z",
+                "completed": "2026-12-10T09:03:49Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 19,
+        "pending": 18,
         "inProgress": 0,
-        "completed": 73,
+        "completed": 74,
         "blocked": 0,
         "averageComplexity": 2.1
     }

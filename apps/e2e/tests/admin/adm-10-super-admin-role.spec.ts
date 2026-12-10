@@ -4,7 +4,8 @@
  */
 
 import { expect, type Page, test } from '@playwright/test';
-import { type CreatedUser, createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
+import { createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { cleanupTestUsers } from '../../support/test-cleanup.ts';
 
@@ -19,16 +20,6 @@ const ACTION_LABELS = [
     'Cambiar un plazo',
     'Asignar o quitar el rol SUPER_ADMIN'
 ];
-
-/** Signs the admin in on the panel origin. */
-async function useAdminSession(page: Page, admin: CreatedUser): Promise<void> {
-    await page.context().addCookies(
-        admin.sessionCookie.split('; ').map((cookie) => {
-            const [name, ...value] = cookie.split('=');
-            return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-        })
-    );
-}
 
 /** Reads the target account's current identity for confirmation assertions. */
 async function readIdentity(userId: string): Promise<{ name: string; email: string }> {
@@ -70,7 +61,7 @@ test.describe('TEST:V5:18 action 26 confirmation @p1 @admin', () => {
         const target = await createUser({}, { apiBaseUrl: API_URL });
         userIdsToCleanup.push(target.id);
         const identity = await readIdentity(target.id);
-        await useAdminSession(page, actor);
+        await useAdminSession({ page, user: actor, adminUrl: ADMIN_URL });
 
         const dialog = await openAssignDialog(page, target.id);
         await expect(dialog).toContainText(identity.name);
@@ -118,7 +109,7 @@ test.describe('TEST:V5:18 action 26 confirmation @p1 @admin', () => {
         const target = await createUser({ role: 'SUPER_ADMIN' }, { apiBaseUrl: API_URL });
         userIdsToCleanup.push(target.id);
         const identity = await readIdentity(target.id);
-        await useAdminSession(page, actor);
+        await useAdminSession({ page, user: actor, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/access/users/${target.id}/permissions`, {
             waitUntil: 'domcontentloaded'
         });

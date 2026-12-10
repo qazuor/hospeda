@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import type { CreatedUser } from '../../fixtures/api-helpers.ts';
 import { createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
@@ -98,14 +99,7 @@ test.describe('TEST:V8b:2 AC:V8b:2 partner application panel lists, marks overdu
         const rejectedId = applicationId(applicantEmails.rejected);
         if (!pendingNewId || !pendingOldId || !unclaimedId || !claimedId || !rejectedId)
             throw new Error('Expected five seeded application rows.');
-        const useAdminSession = async () =>
-            page.context().addCookies(
-                admin.sessionCookie.split('; ').map((cookie) => {
-                    const [name, ...value] = cookie.split('=');
-                    return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-                })
-            );
-        await useAdminSession();
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/platform/partner-applications`, {
             waitUntil: 'domcontentloaded'
         });

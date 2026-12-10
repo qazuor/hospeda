@@ -6,6 +6,7 @@ import esBilling from '../../../../packages/i18n/src/locales/es/admin-billing.js
     type: 'json'
 };
 import esMenu from '../../../../packages/i18n/src/locales/es/admin-menu.json' with { type: 'json' };
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import {
     type CreatedUser,
     createUser,
@@ -21,7 +22,6 @@ import {
 import { seedCookieConsent } from '../../fixtures/browser-helpers.ts';
 import { execSQL } from '../../fixtures/db-helpers.ts';
 import { startE2eFakeProvider } from '../../fixtures/fake-provider-server.ts';
-import { useAdminSession } from '../../fixtures/revocation-flow.ts';
 import { monthlyOptionForSlug } from '../../fixtures/signup-checkout.ts';
 import { describeSweepCandidates } from '../../fixtures/sweep-candidates.ts';
 
@@ -137,7 +137,7 @@ test.describe('HOS-2081 CA-1 CA-2 CA-3 encontrar una suscripción por email y ll
             subscriptionId: card.subscriptionId
         });
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin: subscriber.admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: subscriber.admin, adminUrl: ADMIN_URL });
 
         // CA-1: reach the list directly and search by the OWNER email, never by id.
         await page.goto(listUrl, { waitUntil: 'domcontentloaded' });
@@ -213,7 +213,7 @@ test.describe('HOS-2081 CA-1 CA-2 CA-3 encontrar una suscripción por email y ll
                 await dialog.dismiss();
             });
             await seedCookieConsent(adminPage);
-            await useAdminSession({ page: adminPage, admin, adminUrl: ADMIN_URL });
+            await useAdminSession({ page: adminPage, user: admin, adminUrl: ADMIN_URL });
 
             // The ADMIN holds INSPECT only, so the detail renders with no action.
             await adminPage.goto(detailUrl(card.subscriptionId), {
