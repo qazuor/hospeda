@@ -1892,31 +1892,31 @@
             "id": "T-061",
             "title": "Translate redirect-forbidden in routes/_authed.tsx",
             "description": "throw redirect({to:/auth/forbidden}) at 99-110. Files: apps/admin/src/routes/_authed.tsx. AC: AC-19. Tests: covered by the authed-guard test and the AC-19 e2e.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-060"],
             "blocks": ["T-068", "T-076"],
             "subtasks": [
                 {
                     "title": "Implement: Translate redirect-forbidden in routes/_authed.tsx",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: covered by the authed-guard test and the AC-19 e2e",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass-after-T-065",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:35:15Z",
+                "completed": "2026-12-10T07:37:37Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 40,
+        "pending": 39,
         "inProgress": 0,
-        "completed": 47,
+        "completed": 48,
         "blocked": 0,
         "averageComplexity": 2.1
     }

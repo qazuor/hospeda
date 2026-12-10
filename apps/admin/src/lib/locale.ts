@@ -8,11 +8,9 @@
  * request header (a TanStack Start server function), and reading the
  * admin's configured supported-locale list from its own env.
  *
- * The admin guard (`_authed.tsx`) combines this module's raw header with the
- * account's saved preference (from `fetchAuthSession`) via `@repo/i18n`'s
- * `resolveDisplayLocale` — the single product-wide precedence rule — to
- * decide which locale to embed in the web-app redirects it builds (signin,
- * tourist funnel).
+ * `fetchPreferredLocale` lost its only caller in HOS-2766: the admin guard
+ * (`_authed.tsx`) used it to pick the locale of the web-app redirects it built
+ * (signin, access-denied), and every guard redirect now stays inside the admin.
  *
  * @module locale
  */

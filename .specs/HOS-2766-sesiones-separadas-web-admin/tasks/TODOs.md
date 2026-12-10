@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 47/87 tasks (54%)
+## Progress: 48/87 tasks (55%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -204,7 +204,7 @@
   - AC: AC-13, AC-19
   - Tests: apps/admin/test/lib/authed-guard.test.ts (new shapes; relative redirect preserved; no web href)
   - Blocked by: T-032 — Blocks: T-061, T-065, T-073
-- [ ] **T-061** (complexity: 1, PR2) — Translate redirect-forbidden in routes/_authed.tsx
+- [x] **T-061** (complexity: 1, PR2) — Translate redirect-forbidden in routes/_authed.tsx
   - Files: apps/admin/src/routes/_authed.tsx
   - AC: AC-19
   - Tests: covered by the authed-guard test and the AC-19 e2e

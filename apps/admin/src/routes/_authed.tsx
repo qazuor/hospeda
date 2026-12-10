@@ -1,14 +1,11 @@
-import { resolveDisplayLocale } from '@repo/i18n';
 import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { AdminLocaleProvider } from '@/contexts/admin-locale-context';
 import { AuthProvider } from '@/contexts/auth-context';
-import { env } from '@/env';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
 import { fetchAuthSession } from '@/lib/auth-session';
 import { decideAuthedGuard } from '@/lib/authed-guard';
-import { fetchPreferredLocale, getSupportedLocales } from '@/lib/locale';
 import { adminLogger } from '@/utils/logger';
 
 /**
@@ -61,25 +58,10 @@ function AuthedNotFoundComponent() {
  */
 export const Route = createFileRoute('/_authed')({
     beforeLoad: async ({ location }) => {
-        // Resolve the session and the Accept-Language header in parallel: the
-        // header read has no dependency on the auth state, so the two server
-        // functions need not run sequentially (BETA-71). The two results are
-        // then combined synchronously via the single product-wide locale
-        // precedence rule (HOS-609 / HOS-617): the account's saved
-        // `languageWeb` preference wins over `Accept-Language`, which wins
-        // over the default. The admin has no locale segment of its own URLs,
-        // so there is no step-1 (explicit URL) signal to pass here.
-        const [authState, { header: acceptLanguageHeader }] = await Promise.all([
-            fetchAuthSession(),
-            fetchPreferredLocale()
-        ]);
-
-        const { locale: preferredLocale } = resolveDisplayLocale({
-            accountLocale: authState.languageWeb,
-            acceptLanguageHeader,
-            supportedLocales: getSupportedLocales(),
-            defaultLocale: env.VITE_DEFAULT_LOCALE
-        });
+        // HOS-2766: every redirect below stays inside the admin, so the guard
+        // no longer resolves a locale for web URLs (it used to embed one in the
+        // web signin and the web access-denied redirects).
+        const authState = await fetchAuthSession();
 
         const decision = decideAuthedGuard({
             authState,
@@ -92,15 +74,15 @@ export const Route = createFileRoute('/_authed')({
                 // path so the signin returns there.
                 throw redirect({ to: decision.to, search: decision.search });
             case 'redirect-forbidden':
+                // HOS-2766 D-8: the admin's own access-denied page, which shows
+                // the ADMIN session's email and signs out only that session.
                 // Telemetry: log the original path the visitor was trying to
-                // reach. We deliberately do NOT pass it to the access-denied
-                // page — the page doesn't need it, but we want to see it in
-                // logs (HOS-609: single outcome for every non-panel-access
-                // role, replacing the old tourist-funnel + host-forbidden split).
-                adminLogger.info('non-panel-access user redirected to web forbidden page', {
+                // reach. We deliberately do NOT pass it to the page — it has no
+                // consumer for it (HOS-609: single outcome for every
+                // non-panel-access role).
+                adminLogger.info('non-panel-access user redirected to admin forbidden page', {
                     userId: authState.userId,
-                    originalPath: location.pathname,
-                    locale: preferredLocale
+                    originalPath: location.pathname
                 });
                 throw redirect({ to: '/auth/forbidden' });
             case 'redirect-change-password':
