@@ -28,7 +28,7 @@ import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from 
 
 /** Ledger identity of this migration; `contentOnly` so fresh databases run it for real. */
 export const meta = {
-    name: '0212-hos-2961-free-tourist-compare',
+    name: '0214-hos-2961-free-tourist-compare',
     group: 'required',
     destructive: false,
     contentOnly: true

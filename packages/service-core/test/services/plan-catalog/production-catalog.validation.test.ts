@@ -40,7 +40,7 @@ type CatalogEffects = {
 /**
  * The Tourist floor is validated as the CURRENT floor stands, not as the immutable
  * V2.4b baseline row (GUARD:G18 forbids editing it): data-migration 0191 added
- * `max_free_visible_promotions` (HOS-2589) and 0212 published comparison (HOS-2961),
+ * `max_free_visible_promotions` (HOS-2589) and 0214 published comparison (HOS-2961),
  * and both keys are part of the Tourist floor DO list a new publication must carry.
  */
 function postBaselineEffects(plan: CatalogEntry, effects: CatalogEffects): CatalogEffects {

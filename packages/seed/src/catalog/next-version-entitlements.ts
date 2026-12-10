@@ -364,7 +364,7 @@ export const PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS = [
 /**
  * HOS-2961 (owner decision, 2026-12-10): the free tourist («Turista Gratis», the
  * tourist `floor` plan) compares accommodations, up to two at a time; Tourist VIP
- * keeps five. Read by data-migration 0212, which publishes a new floor version that
+ * keeps five. Read by data-migration 0214, which publishes a new floor version that
  * copies the current one plus these rows.
  *
  * A new version and not the additive-grant lane: nobody is pinned to a floor version
