@@ -655,10 +655,6 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                 variant="detail"
                 locale={locale}
                 viewAllHref={`/${locale}/alojamientos/${slug}/fotos/`}
-                mobile={{
-                    share: { url: `${siteOrigin}${Astro.url.pathname}`, title: accommodation.name, campaign: 'accommodation' },
-                    favorite: { entityId: accommodation.id, entityType: 'ACCOMMODATION', variant: 'standalone' }
-                }}
                 client:load
             />
             <GalleryTapBridge />
