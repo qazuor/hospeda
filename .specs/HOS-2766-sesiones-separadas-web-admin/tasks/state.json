@@ -2491,31 +2491,31 @@
             "id": "T-080",
             "title": "Docs: apps/api/docs/route-architecture.md (mount and header rule)",
             "description": "/api/admin-auth mount and resolveAuthSurface precedence. Files: apps/api/docs/route-architecture.md. AC: G-2. Tests: markdown lint.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-065"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Docs: apps/api/docs/route-architecture.md (mount and header rule)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: markdown lint",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "docs"],
             "phase": "docs",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:13:27Z",
+                "completed": "2026-12-10T09:13:27Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 11,
+        "pending": 10,
         "inProgress": 0,
-        "completed": 81,
+        "completed": 82,
         "blocked": 0,
         "averageComplexity": 2.1
     }
