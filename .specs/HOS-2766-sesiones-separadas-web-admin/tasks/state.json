@@ -735,31 +735,31 @@
             "id": "T-024",
             "title": "Create createIsolatedRateLimitStorage in auth-rate-limit-storage.ts",
             "description": "Own Map implementing consume(key, rule) with fixed-window semantics equal to BA decideConsume. Web keeps the BA default store. Files: apps/api/src/lib/auth-rate-limit-storage.ts. AC: AC-11. Tests: apps/api/test/lib/auth-rate-limit-storage.test.ts (window, max, retryAfter, two storages share nothing).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-016"],
             "blocks": ["T-027"],
             "subtasks": [
                 {
                     "title": "Implement: Create createIsolatedRateLimitStorage in auth-rate-limit-storage.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-rate-limit-storage.test.ts (window, max, retryAfter, two storages share nothing)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:09:50Z",
+                "completed": "2026-12-10T06:09:50Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 65,
+        "pending": 64,
         "inProgress": 1,
-        "completed": 21,
+        "completed": 22,
         "blocked": 0,
         "averageComplexity": 2.1
     }
