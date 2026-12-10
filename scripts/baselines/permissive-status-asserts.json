@@ -324,9 +324,6 @@
         "apps/api/test/routes/qr-code/admin-organize.test.ts": {
             "count": 1
         },
-        "apps/api/test/routes/revalidation.test.ts": {
-            "count": 111
-        },
         "apps/api/test/routes/reviews/permission-boundaries.test.ts": {
             "count": 1
         },
