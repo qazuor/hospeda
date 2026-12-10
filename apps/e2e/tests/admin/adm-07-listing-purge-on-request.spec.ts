@@ -8,6 +8,7 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import { createAccommodation, createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { cleanupTestUsers } from '../../support/test-cleanup.ts';
@@ -46,12 +47,7 @@ test.describe('TEST:V8a:11 AC:V8a:9 action 23 confirmation @p1 @admin', () => {
         const listingName = row?.name ?? '';
         expect(listingName).not.toBe('');
 
-        await page.context().addCookies(
-            superAdmin.sessionCookie.split('; ').map((cookie) => {
-                const [name, ...value] = cookie.split('=');
-                return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-            })
-        );
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
 
         await page.goto(`${ADMIN_URL}/accommodations/${accommodation.id}`, {
             waitUntil: 'domcontentloaded'

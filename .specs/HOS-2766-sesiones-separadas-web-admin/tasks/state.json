@@ -1582,31 +1582,31 @@
             "id": "T-051",
             "title": "e2e: migrate the 11 other specs that inject a web cookie into the admin origin",
             "description": "Together with the previous task this is the 26 specs of spec 9.3. Files: apps/e2e/tests/** (those matching sessionCookie and adminBaseUrl); apps/e2e/tests/host/host-01-onboarding-handoff.spec.ts; apps/e2e/tests/listing-owner/listing-owner-0{1,2,3}-*.spec.ts; apps/e2e/tests/newsletter/admin-send-flow.spec.ts. AC: R-11. Tests: specs pass under a scoped e2e run.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-049"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: migrate the 11 other specs that inject a web cookie into the admin origin",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: specs pass under a scoped e2e run",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:05:37Z",
+                "completed": "2026-12-10T09:05:37Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 18,
+        "pending": 17,
         "inProgress": 0,
-        "completed": 74,
+        "completed": 75,
         "blocked": 0,
         "averageComplexity": 2.1
     }

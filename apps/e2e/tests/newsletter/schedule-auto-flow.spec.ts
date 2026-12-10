@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import { createUser } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { ADMIN_BASE_URL as adminUrl, API_BASE_URL as api } from '../../playwright.config.ts';
@@ -22,20 +23,7 @@ test('recurring schedule: create, simulate, run, pause, skip, end @p2 @admin @ne
             VALUES ($1, 'active', 'es', NOW(), NOW())`,
             [address]
         );
-        await page.context().addCookies(
-            admin.sessionCookie.split(';').flatMap((item) => {
-                const equal = item.indexOf('=');
-                return equal < 0
-                    ? []
-                    : [
-                          {
-                              name: item.slice(0, equal).trim(),
-                              value: item.slice(equal + 1).trim(),
-                              url: new URL(adminUrl).origin
-                          }
-                      ];
-            })
-        );
+        await useAdminSession({ page, user: admin, adminUrl: new URL(adminUrl).origin });
         await page.goto(`${adminUrl}/newsletter/schedules/new`);
         await expect(page.locator('html')).toHaveAttribute('lang', 'es');
         await page.getByLabel(/Nombre de la plantilla|Template name/).fill(template);

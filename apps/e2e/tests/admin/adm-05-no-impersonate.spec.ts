@@ -21,6 +21,7 @@
  */
 
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import { createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { getDbPool } from '../../fixtures/db-helpers.ts';
 import { cleanupTestUsers } from '../../support/test-cleanup.ts';
@@ -55,12 +56,7 @@ test.describe('ADM-05: no impersonation in the admin panel @p1 @admin', () => {
         const target = await createUser({}, { apiBaseUrl: API_URL });
         userIdsToCleanup.push(target.id);
 
-        await page.context().addCookies(
-            superAdmin.sessionCookie.split('; ').map((c) => {
-                const [name, ...rest] = c.split('=');
-                return { name: (name ?? '').trim(), value: rest.join('='), url: ADMIN_URL };
-            })
-        );
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
 
         // ── Act + Assert 1: the user detail header ────────────────────────
         await page.goto(`${ADMIN_URL}/access/users/${target.id}`, {
