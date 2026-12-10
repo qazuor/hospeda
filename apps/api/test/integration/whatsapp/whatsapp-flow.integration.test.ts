@@ -238,6 +238,9 @@ describe('AC-7, AC-12, AC-3: a read question answered by the agent', () => {
             'Tu cabaña tuvo 0 vistas en los últimos 30 días.'
         ]);
         expect(graph.reads).toEqual([wamid]);
+        // The agent answered: the typing indicator showed, no reaction on a text.
+        expect(graph.typings).toEqual([wamid]);
+        expect(graph.reactions).toHaveLength(0);
         const usage = await getDb().select().from(aiUsage).where(eq(aiUsage.userId, owner.userId));
         expect(usage.filter((r) => r.feature === 'whatsapp_assistant')).toHaveLength(1);
         expect(usage.filter((r) => r.feature === 'whatsapp_assistant_step')).toHaveLength(2);

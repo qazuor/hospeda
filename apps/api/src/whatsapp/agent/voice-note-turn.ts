@@ -16,6 +16,7 @@ import { apiLogger } from '../../utils/logger';
 import { WHATSAPP_COPY } from '../copy';
 import { neutralizeSystemMarker } from './conversation-context';
 import { errorText, sendBestEffort, type Turn } from './conversation-turn';
+import { reactToVoiceNote } from './presence';
 
 /**
  * Turns the turn's voice note into the text the agent receives.
@@ -36,7 +37,9 @@ export async function hearVoiceNote(turn: Turn): Promise<string | null> {
 
     const outcome = await deps.voiceNotes.transcribe({
         inbound: { id: inbound.id, mediaId: inbound.mediaId },
-        userId
+        userId,
+        // 👀 once the audio is accepted and really being transcribed (best effort).
+        onTranscriptionStart: () => reactToVoiceNote({ turn })
     });
     if (outcome.kind !== 'ok') {
         const text =

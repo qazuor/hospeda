@@ -42,7 +42,9 @@ const setup = (input?: {
     const client: WhatsAppClient = {
         sendText: vi.fn(async () => next()),
         sendReplyButtons: vi.fn(async () => next()),
-        markAsRead: vi.fn(async () => ({ ok: true as const }))
+        markAsRead: vi.fn(async () => ({ ok: true as const })),
+        showTypingIndicator: vi.fn(async () => ({ ok: true as const })),
+        sendReaction: vi.fn(async () => next())
     };
     const deps: OutboundSenderDeps = {
         outbound: {

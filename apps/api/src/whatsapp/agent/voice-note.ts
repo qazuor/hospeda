@@ -177,6 +177,12 @@ export interface CreateVoiceNoteTranscriberInput {
 export interface TranscribeVoiceNoteInput {
     readonly inbound: { readonly id: string; readonly mediaId: string | null };
     readonly userId: string;
+    /**
+     * Called once, synchronously, right before the paid speech-to-text call:
+     * every cap passed and the daily slot is taken. Not called for a refusal
+     * (too long, daily cap, unreadable media). A throw is ignored.
+     */
+    readonly onTranscriptionStart?: () => void;
 }
 
 /** Transcribes one voice note. */
@@ -189,6 +195,22 @@ function isUnavailable(error: unknown): boolean {
         error instanceof AiFeatureNotConfiguredError ||
         error instanceof NotImplementedError
     );
+}
+
+/** Runs the caller's start hook; a throw there must never cost the transcription. */
+function notifyTranscriptionStart(input: {
+    readonly inboundId: string;
+    readonly onTranscriptionStart: (() => void) | undefined;
+}): void {
+    try {
+        input.onTranscriptionStart?.();
+    } catch (error) {
+        apiLogger.warn({
+            message: 'WhatsApp voice note: start hook failed',
+            inboundId: input.inboundId,
+            error: error instanceof Error ? error.message : String(error)
+        });
+    }
 }
 
 /** A bare `type/subtype` media type. */
@@ -229,7 +251,7 @@ export function createVoiceNoteTranscriber(
 ): TranscribeVoiceNote {
     const { getMedia, getAiService, metering, dailyCap, now } = input;
 
-    return async ({ inbound, userId }) => {
+    return async ({ inbound, userId, onTranscriptionStart }) => {
         const log = (message: string, extra: Record<string, unknown> = {}) =>
             apiLogger.warn({ message, inboundId: inbound.id, ...extra });
         try {
@@ -316,6 +338,7 @@ export function createVoiceNoteTranscriber(
             if (!(await dailyCap.reserve({ ...window, inboundId: inbound.id, now: capInstant }))) {
                 return overDailyCap();
             }
+            notifyTranscriptionStart({ inboundId: inbound.id, onTranscriptionStart });
             const rateOverrides = await metering.loadRateOverrides();
             const aiService = await getAiService();
             const result = await aiService.transcribeAudio({

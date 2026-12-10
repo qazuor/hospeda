@@ -30,7 +30,7 @@ import { createConfiguredAiService } from '../../services/ai-service.factory';
 import { warnMissingModelRate } from '../../utils/ai-missing-model-rate';
 import { loadModelRateOverrides } from '../../utils/ai-rate-overrides';
 import { env } from '../../utils/env';
-import type { OutboundKind } from '../channel/outbound-sender';
+import { createDefaultWhatsAppClient, type OutboundKind } from '../channel/outbound-sender';
 import {
     createWhatsAppMediaClient,
     type WhatsAppMediaClient
@@ -50,6 +50,7 @@ import {
     getOrCreateConversation,
     loadRecentMessages
 } from './history-store';
+import { createWhatsAppPresencePort } from './presence';
 import { buildAgentTools } from './tool-adapter';
 import { createVoiceNoteTranscriber, WHATSAPP_TRANSCRIPTION_FEATURE } from './voice-note';
 
@@ -154,7 +155,8 @@ export function createDefaultConversationDeps(input: {
             }),
             saveTranscript: ({ id, text }) =>
                 whatsappInboundMessageModel.setTranscript({ id, text })
-        }
+        },
+        presence: createWhatsAppPresencePort({ getClient: createDefaultWhatsAppClient })
     };
 }
 
