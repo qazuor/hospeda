@@ -27,11 +27,11 @@ describe('GET /accommodations/slug/:slug (getBySlug)', () => {
     });
 
     afterEach(async () => {
-        await testDb.clean();
         clearCache();
     });
 
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 

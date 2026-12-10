@@ -1,11 +1,14 @@
 import { and, asc, count, desc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import { getDb } from '../client.ts';
+import { SYSTEM_USER_ID } from '../constants/index.ts';
 import { newsletterCampaigns as campaigns } from '../schemas/newsletter/newsletter_campaigns.dbschema.ts';
+import { newsletterScheduleBodies as bodies } from '../schemas/newsletter/newsletter_schedule_bodies.dbschema.ts';
 import { newsletterScheduleRunItems as items } from '../schemas/newsletter/newsletter_schedule_run_items.dbschema.ts';
 import type { InsertNewsletterScheduleRun } from '../schemas/newsletter/newsletter_schedule_runs.dbschema.ts';
 import { newsletterScheduleRuns as runs } from '../schemas/newsletter/newsletter_schedule_runs.dbschema.ts';
 import { newsletterScheduleVersions as versions } from '../schemas/newsletter/newsletter_schedule_versions.dbschema.ts';
 import { newsletterSchedules as schedules } from '../schemas/newsletter/newsletter_schedules.dbschema.ts';
+import { users } from '../schemas/user/user.dbschema.ts';
 import type { DrizzleClient } from '../types.ts';
 
 type Page = {
@@ -16,6 +19,47 @@ type Page = {
 
 /** Persistence for admin schedule mutations and parent-scoped history reads. */
 export class NewsletterScheduleAdminModel {
+    /** Seed a system template once, in the caller's transaction. Never overwrite operator changes. */
+    async seedSystemTemplate(input: {
+        readonly tx: DrizzleClient;
+        readonly schedule: Omit<typeof schedules.$inferInsert, 'createdBy'>;
+        readonly version: Omit<
+            typeof versions.$inferInsert,
+            'scheduleId' | 'versionNumber' | 'createdBy'
+        >;
+        readonly bodies: readonly Omit<typeof bodies.$inferInsert, 'versionId'>[];
+    }): Promise<boolean> {
+        const { tx } = input;
+        const [owner] = await tx
+            .select({ id: users.id })
+            .from(users)
+            .where(and(eq(users.id, SYSTEM_USER_ID), isNull(users.deletedAt)));
+        if (!owner) throw new Error(`Newsletter seed requires the system user ${SYSTEM_USER_ID}`);
+        const [schedule] = await tx
+            .insert(schedules)
+            .values({ ...input.schedule, state: 'paused', createdBy: owner.id })
+            .onConflictDoNothing({ target: schedules.id })
+            .returning({ id: schedules.id });
+        if (!schedule) return false;
+        const [version] = await tx
+            .insert(versions)
+            .values({
+                ...input.version,
+                scheduleId: schedule.id,
+                versionNumber: 1,
+                createdBy: owner.id
+            })
+            .returning({ id: versions.id });
+        if (!version) throw new Error('Newsletter seed version insert failed');
+        await tx
+            .insert(bodies)
+            .values(input.bodies.map((body) => ({ ...body, versionId: version.id })));
+        await tx
+            .update(schedules)
+            .set({ currentVersionId: version.id })
+            .where(eq(schedules.id, schedule.id));
+        return true;
+    }
     /** Apply a control only to a live template still in the expected state. */
     async updateFromState({
         scheduleId,
@@ -218,9 +262,16 @@ export class NewsletterScheduleAdminModel {
                     .where(eq(items.runId, runId))
                     .orderBy(asc(items.position), asc(items.id));
                 const runCampaigns = await tx
-                    .select({ id: campaigns.id, locale: campaigns.localeFilter })
+                    .select({
+                        id: campaigns.id,
+                        locale: campaigns.localeFilter,
+                        segmentKey: campaigns.segmentKey,
+                        status: campaigns.status,
+                        enqueuedAt: campaigns.enqueuedAt
+                    })
                     .from(campaigns)
-                    .where(eq(campaigns.runId, runId));
+                    .where(eq(campaigns.runId, runId))
+                    .orderBy(asc(campaigns.localeFilter), asc(campaigns.segmentKey));
                 return {
                     run: { ...row.run, versionNumber: row.versionNumber },
                     runItems,

@@ -4,6 +4,7 @@ import {
     NewsletterCampaignResponseSchema,
     NewsletterScheduleCalendarItemSchema,
     NewsletterScheduleCalendarQuerySchema,
+    NewsletterScheduleConfigSchema,
     NewsletterScheduleRunHistorySchema,
     NewsletterScheduleRunItemSchema,
     NewsletterScheduleRunSchema,
@@ -25,6 +26,21 @@ const report = {
         }
     ]
 };
+
+it.each([
+    { softCapDays: 7 },
+    { softCapDays: 0, weeklyCap: 2 },
+    { softCapDays: 7, weeklyCap: 2 }
+])('preserves compatible schedule configuration %j', (payload) => {
+    expect(NewsletterScheduleConfigSchema.parse(payload)).toEqual(payload);
+});
+
+it.each([
+    { softCapDays: -1 },
+    { softCapDays: 7, weeklyCap: 0 }
+])('rejects invalid schedule configuration %j', (payload) => {
+    expect(NewsletterScheduleConfigSchema.safeParse(payload).success).toBe(false);
+});
 
 it('parses simulation output with a partial locale count and a shared report', () => {
     const payload = {

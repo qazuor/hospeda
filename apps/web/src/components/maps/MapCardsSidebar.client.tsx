@@ -22,6 +22,7 @@ import type { ComponentType } from 'react';
 import { useEffect, useState } from 'react';
 import { MapCardsSheetTrigger } from '@/components/maps/MapCardsSheetTrigger';
 import { Spinner } from '@/components/shared/feedback/Spinner';
+import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import type { SupportedLocale } from '@/lib/i18n';
 import sidebarStyles from './MapCardsSidebar.module.css';
 import { MapSidebarCard } from './MapSidebarCard';
@@ -100,6 +101,8 @@ interface MapCardsSidebarProps {
      * catalog reader is server-only). Empty when it could not be read.
      */
     readonly gatePlanNames?: readonly string[];
+    /** HOS-2961: catalog plans that compare more than the floor, named in the compare limit toast. */
+    readonly upgrades?: readonly CompareUpgrade[];
     /**
      * A1 (SPEC-228): true while `useViewportSearch` is fetching new results for
      * the current viewport. Shows a loading overlay over the (stale) card list.
@@ -137,6 +140,7 @@ export function MapCardsSidebar({
     onCardSelect,
     locale = 'es',
     gatePlanNames = [],
+    upgrades,
     isFetching = false,
     i18n
 }: MapCardsSidebarProps) {
@@ -176,6 +180,7 @@ export function MapCardsSidebar({
                         onCardSelect={onCardSelect}
                         locale={locale}
                         gatePlanNames={gatePlanNames}
+                        upgrades={upgrades}
                     />
                 ))
             )}

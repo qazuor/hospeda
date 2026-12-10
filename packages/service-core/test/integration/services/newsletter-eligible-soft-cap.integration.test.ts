@@ -1,10 +1,7 @@
 /**
  * `getEligibleForCampaign` soft-cap behaviour against a REAL PostgreSQL database (HOS-2613).
  *
- * "Ignore soft cap" used to reach this query as `softCapWindowDays: 99999`, a sentinel
- * that did not skip the exclusion but widened it to ~270 years, so every subscriber who had
- * EVER received a campaign dropped out of the audience. The fix drops the exclusion when
- * the window is omitted.
+ * Omitting the cap bypasses audience exclusion.
  *
  * Isolation: the service resolves its own client through `getDb()`, so rows written inside
  * a rolled-back test transaction would be invisible to it. Fixtures are seeded through the
@@ -13,10 +10,14 @@
  */
 import { randomUUID } from 'node:crypto';
 import {
+    and,
     eq,
     inArray,
     newsletterCampaignDeliveries,
     newsletterCampaigns,
+    newsletterScheduleRuns,
+    newsletterSchedules,
+    newsletterScheduleVersions,
     sql,
     users
 } from '@repo/db';
@@ -24,8 +25,10 @@ import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NewsletterCampaignService } from '../../../src/services/newsletter/newsletter-campaign.service.js';
 import { NewsletterSubscriberService } from '../../../src/services/newsletter/newsletter-subscriber.service';
+import { createSystemActor } from '../../../src/utils/system-actor.js';
 import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
 import { fixtureContentTypes, fixturePreferences } from './newsletter-audience.fixtures';
+import { scheduleFixture } from './newsletter-schedule-run.fixtures.js';
 
 const HMAC_SECRET = 'newsletter-eligible-soft-cap-secret-0123456789';
 const contentType = fixtureContentTypes.softCap;
@@ -125,16 +128,16 @@ describe('NewsletterSubscriberService.getEligibleForCampaign soft cap (real DB)'
         await closeServiceTestPool();
     });
 
-    it('excludes a subscriber mailed yesterday when a 7-day window applies', async () => {
+    it('allows one counted delivery in the rolling seven days at cap two', async () => {
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'es',
             contentType,
-            softCapWindowDays: 7
+            weeklyCap: 2
         });
 
         expect(result.error).toBeUndefined();
         const ids = result.data?.eligibleIds ?? [];
-        expect(ids).not.toContain(recentId);
+        expect(ids).toContain(recentId);
         expect(ids).toContain(oldId);
         expect(ids).toContain(neverId);
     });
@@ -150,18 +153,8 @@ describe('NewsletterSubscriberService.getEligibleForCampaign soft cap (real DB)'
         expect(result.data?.softCappedCount).toBe(0);
     });
 
-    it('includes the exact delivered boundary and excludes only the same schedule', async () => {
+    it('counts two deliveries at cap two but excludes a delivery seven days plus one second old', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const [schedule] = (
-                await tx.execute<{ id: string }>(sql`
-                    INSERT INTO newsletter_schedules (name, frequency, time_of_day_minutes, created_by)
-                    VALUES ('soft-cap schedule', 'daily', 0, ${creatorId}) RETURNING id
-                `)
-            ).rows;
-            if (!schedule) throw new Error('Missing schedule fixture');
-            await tx.execute(sql`
-                    UPDATE newsletter_campaigns SET schedule_id = ${schedule.id} WHERE id = ${campaignId};
-                `);
             const [clock] = (
                 await tx.execute<{ slot: string }>(
                     sql`SELECT (date_trunc('second', NOW()) - interval '3 minutes')::text AS slot`
@@ -189,7 +182,8 @@ describe('NewsletterSubscriberService.getEligibleForCampaign soft cap (real DB)'
                     ).rows;
                     await tx.execute(sql`
                         INSERT INTO newsletter_campaign_deliveries (campaign_id, subscriber_id, channel, status, delivered_at)
-                        VALUES (${manual?.id}, ${subscriber.id}, 'email', 'delivered', ${clock.slot}::timestamptz - ${age})
+                        VALUES (${manual?.id}, ${subscriber.id}, 'email', 'delivered', ${clock.slot}::timestamptz - ${age}),
+                               (${campaignId}, ${subscriber.id}, 'email', 'delivered', ${clock.slot}::timestamptz - interval '1 day')
                     `);
                     return subscriber.id;
                 })
@@ -199,8 +193,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign soft cap (real DB)'
                 {
                     localeFilter: 'es',
                     contentType,
-                    softCapWindowDays: 7,
-                    excludeScheduleId: schedule.id,
+                    weeklyCap: 2,
                     deliveredReferenceAt: new Date(clock.slot)
                 },
                 { tx }
@@ -222,13 +215,106 @@ describe('NewsletterSubscriberService.getEligibleForCampaign soft cap (real DB)'
                 `);
 
             const result = await svc.getEligibleForCampaign(
-                { localeFilter: 'es', contentType, softCapWindowDays: 7 },
+                { localeFilter: 'es', contentType, weeklyCap: 1 },
                 { tx }
             );
 
             expect(result.data?.eligibleIds).not.toContain(recentId);
             expect(result.data?.eligibleIds).toContain(oldId);
         });
+    });
+
+    it.each([
+        true,
+        false
+    ])('counts manual sends in a respect edition only without bypass (%s)', async (ignoreSoftCap) => {
+        const db = getServiceTestDb();
+        const { schedule, version } = await scheduleFixture({
+            creatorId,
+            softCapPolicy: 'respect'
+        });
+        const runId = randomUUID();
+        const manualId = randomUUID();
+        const respectId = randomUUID();
+        const campaigns = new NewsletterCampaignService(
+            {},
+            {
+                subscriberService: svc,
+                weeklyCap: 2,
+                deliveryService: {
+                    enqueueBatches: vi.fn(async () => ({ data: { jobsEnqueued: 1 } })),
+                    sendTestEmail: vi.fn(),
+                    sendTestEmailFromContent: vi.fn(),
+                    bulkSkipPending: vi.fn()
+                }
+            }
+        );
+        const admin = {
+            id: creatorId,
+            roles: [RoleEnum.ADMIN],
+            permissions: [PermissionEnum.NEWSLETTER_CAMPAIGN_SEND]
+        };
+        const engine = createSystemActor({
+            jobId: 'newsletter.schedule.tick',
+            permissions: [PermissionEnum.NEWSLETTER_CAMPAIGN_SEND]
+        });
+        try {
+            await db.insert(newsletterScheduleRuns).values({
+                id: runId,
+                scheduleId: schedule.id,
+                versionId: version.id,
+                slotAt: new Date(),
+                status: 'generated',
+                claimToken: randomUUID()
+            });
+            const draft = {
+                createdBy: creatorId,
+                title: 'Cap regression',
+                subject: 'Cap regression',
+                bodyJson: { type: 'doc', content: [] },
+                localeFilter: 'es' as const,
+                contentType
+            };
+            await db.insert(newsletterCampaigns).values([
+                { ...draft, id: manualId },
+                { ...draft, id: respectId, scheduleId: schedule.id, runId }
+            ]);
+            const manualSend = await campaigns.send(admin, { id: manualId, ignoreSoftCap });
+            expect(manualSend.data?.enqueued).toBe(3);
+            const pending = await campaigns.getAudienceEstimate(engine, { id: respectId });
+            await db
+                .update(newsletterCampaignDeliveries)
+                .set({ status: 'delivered', deliveredAt: sql`NOW() - interval '1 day'` })
+                .where(eq(newsletterCampaignDeliveries.campaignId, manualId));
+
+            const respectSend = await campaigns.send(engine, { id: respectId });
+
+            const recentDelivery = await db
+                .select({ id: newsletterCampaignDeliveries.id })
+                .from(newsletterCampaignDeliveries)
+                .where(
+                    and(
+                        eq(newsletterCampaignDeliveries.campaignId, respectId),
+                        eq(newsletterCampaignDeliveries.subscriberId, recentId)
+                    )
+                );
+            expect(respectSend.data?.enqueued).toBe(ignoreSoftCap ? 3 : 2);
+            expect(recentDelivery).toHaveLength(ignoreSoftCap ? 1 : 0);
+            expect(pending.data?.eligible).toBe(ignoreSoftCap ? 3 : 2);
+        } finally {
+            await db
+                .delete(newsletterCampaigns)
+                .where(inArray(newsletterCampaigns.id, [manualId, respectId]));
+            await db.delete(newsletterScheduleRuns).where(eq(newsletterScheduleRuns.id, runId));
+            await db
+                .update(newsletterSchedules)
+                .set({ currentVersionId: null })
+                .where(eq(newsletterSchedules.id, schedule.id));
+            await db
+                .delete(newsletterScheduleVersions)
+                .where(eq(newsletterScheduleVersions.id, version.id));
+            await db.delete(newsletterSchedules).where(eq(newsletterSchedules.id, schedule.id));
+        }
     });
 
     it('does not reserve the same subscriber in overlapping manual sends', async () => {
@@ -255,6 +341,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign soft cap (real DB)'
             {},
             {
                 subscriberService: svc,
+                weeklyCap: 1,
                 deliveryService: {
                     enqueueBatches: vi.fn(async () => ({ data: { jobsEnqueued: 1 } })),
                     sendTestEmail: vi.fn(),

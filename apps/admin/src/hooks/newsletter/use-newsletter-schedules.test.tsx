@@ -15,7 +15,7 @@ const fetchApi = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 
 it('loads the soft cap from the admin config and invalidates schedules only for writes', async () => {
-    fetchApi.mockReset().mockResolvedValue({ data: { data: { softCapDays: 9 } } });
+    fetchApi.mockReset().mockResolvedValue({ data: { data: { weeklyCap: 9 } } });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const invalidate = vi.spyOn(client, 'invalidateQueries');
     const target = { scheduleId: 'schedule-1' };
@@ -32,7 +32,7 @@ it('loads the soft cap from the admin config and invalidates schedules only for 
         }
     );
 
-    await waitFor(() => expect(result.current.config.data?.softCapDays).toBe(9));
+    await waitFor(() => expect(result.current.config.data?.weeklyCap).toBe(9));
     expect(fetchApi).toHaveBeenCalledWith(
         expect.objectContaining({ path: '/api/v1/admin/newsletter/schedules/config' })
     );

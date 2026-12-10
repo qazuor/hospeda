@@ -285,8 +285,7 @@ describe('Admin entity tag routes (SPEC-086 T-026, T-028)', () => {
                 body: JSON.stringify({ tagId: TAG_ID })
             });
 
-            expect(res.status).not.toBe(403);
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(201);
         });
 
         it('AC-F08: double-assign returns wasAlreadyAssigned=true (idempotent)', async () => {
@@ -302,13 +301,9 @@ describe('Admin entity tag routes (SPEC-086 T-026, T-028)', () => {
                 body: JSON.stringify({ tagId: TAG_ID })
             });
 
-            if (res.status === 200 || res.status === 201) {
-                const body = await res.json();
-                const data = body.data ?? body;
-                expect(data.wasAlreadyAssigned).toBe(true);
-            } else {
-                expect(res.status).not.toBe(403);
-            }
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.data.wasAlreadyAssigned).toBe(true);
         });
 
         it('should pass tagId, entityId, entityType to assignTag', async () => {
@@ -317,21 +312,21 @@ describe('Admin entity tag routes (SPEC-086 T-026, T-028)', () => {
                 data: { assigned: true, wasAlreadyAssigned: false }
             });
 
-            await app.request(`${BASE_PATH}/tags`, {
+            const res = await app.request(`${BASE_PATH}/tags`, {
                 method: 'POST',
                 headers: actorHeaders(actor),
                 body: JSON.stringify({ tagId: TAG_ID })
             });
 
-            if (mockTagService.assignTag.mock.calls.length > 0) {
-                const callArgs = mockTagService.assignTag.mock.calls[0];
-                const paramsArg = callArgs?.[1] as Record<string, unknown>;
-                if (paramsArg) {
-                    expect(paramsArg.tagId).toBe(TAG_ID);
-                    expect(paramsArg.entityId).toBe(ENTITY_ID);
-                    expect(paramsArg.entityType).toBe(ENTITY_TYPE);
-                }
-            }
+            expect(res.status).toBe(201);
+            expect(mockTagService.assignTag).toHaveBeenCalledOnce();
+            const paramsArg = mockTagService.assignTag.mock.calls[0]?.[1] as Record<
+                string,
+                unknown
+            >;
+            expect(paramsArg.tagId).toBe(TAG_ID);
+            expect(paramsArg.entityId).toBe(ENTITY_ID);
+            expect(paramsArg.entityType).toBe(ENTITY_TYPE);
         });
 
         it('should return 400 when tagId is missing from body', async () => {
@@ -343,8 +338,9 @@ describe('Admin entity tag routes (SPEC-086 T-026, T-028)', () => {
                 body: JSON.stringify({})
             });
 
-            // Missing required tagId should fail validation
-            expect([400, 422]).toContain(res.status);
+            // Missing required tagId fails validation before the service
+            expect(res.status).toBe(400);
+            expect(mockTagService.assignTag).not.toHaveBeenCalled();
         });
     });
 

@@ -4,18 +4,37 @@
  * Covers: route registration, public access, UUID validation, and
  * response shape. Mirrors `test/routes/venue/public/getById.test.ts`.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockGetById } = vi.hoisted(() => ({ mockGetById: vi.fn() }));
+
+// The route builds its own `PointOfInterestService`; this stand-in answers `getById`.
+// `ServiceError` alignment: the suite-wide service-core mock loads a different class than the one
+// the error mapper checks with `instanceof` (same alignment as `routes/ai/chat-route.test.ts`).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    PointOfInterestService: class {
+        getById = mockGetById;
+    }
+}));
+
 import { initApp } from '../../../../src/app.js';
+import { clearCache } from '../../../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
+import { POI_HEADERS, POI_ID, POI_ROW } from '../poi-route-fixtures';
 
 const BASE = '/api/v1/public/points-of-interest';
-const VALID_UUID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const VALID_UUID = POI_ID;
 const INVALID_UUID = 'not-a-uuid';
 
 describe('GET /api/v1/public/points-of-interest/:id', () => {
     let app: AppOpenAPI;
 
-    beforeAll(() => {
+    beforeEach(() => {
+        clearCache();
+        mockGetById.mockReset();
+        mockGetById.mockResolvedValue({ data: POI_ROW });
         app = initApp();
     });
 
@@ -24,15 +43,17 @@ describe('GET /api/v1/public/points-of-interest/:id', () => {
     // -------------------------------------------------------------------------
 
     describe('Route Registration', () => {
-        it('should be registered and reachable (not 404 for route)', async () => {
+        it('answers 200 with the point of interest', async () => {
             const res = await app.request(`${BASE}/${VALID_UUID}`, {
                 method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                headers: POI_HEADERS
             });
-            // Route should exist — service may return 404/500 for unknown UUID,
-            // but the route itself must be registered.
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 404, 500]).toContain(res.status);
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.id).toBe(VALID_UUID);
+            // Fields outside the public schema never leave the route.
+            expect(body.data).not.toHaveProperty('createdById');
+            expect(body.data).not.toHaveProperty('lifecycleState');
         });
     });
 
@@ -44,10 +65,9 @@ describe('GET /api/v1/public/points-of-interest/:id', () => {
         it('should not require authentication', async () => {
             const res = await app.request(`${BASE}/${VALID_UUID}`, {
                 method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                headers: POI_HEADERS
             });
-            expect(res.status).not.toBe(401);
-            expect(res.status).not.toBe(403);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -55,13 +75,31 @@ describe('GET /api/v1/public/points-of-interest/:id', () => {
     // UUID validation
     // -------------------------------------------------------------------------
 
+    describe('Not found', () => {
+        it('answers 404 NOT_FOUND when the service reports the point of interest missing', async () => {
+            mockGetById.mockResolvedValue({
+                error: { code: 'NOT_FOUND', message: 'Point of interest not found' }
+            });
+
+            const res = await app.request(`${BASE}/${VALID_UUID}`, {
+                method: 'GET',
+                headers: POI_HEADERS
+            });
+
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe('NOT_FOUND');
+        });
+    });
+
     describe('UUID Validation', () => {
         it('should return 400 for invalid UUID', async () => {
             const res = await app.request(`${BASE}/${INVALID_UUID}`, {
                 method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                headers: POI_HEADERS
             });
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
+            expect(mockGetById).not.toHaveBeenCalled();
         });
     });
 
@@ -73,7 +111,7 @@ describe('GET /api/v1/public/points-of-interest/:id', () => {
         it('should return JSON with success field', async () => {
             const res = await app.request(`${BASE}/${VALID_UUID}`, {
                 method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                headers: POI_HEADERS
             });
             const body = await res.json();
             expect(body).toHaveProperty('success');
@@ -88,9 +126,9 @@ describe('GET /api/v1/public/points-of-interest/:id', () => {
         it('should reject DELETE requests (no admin/protected tier — NG-5)', async () => {
             const res = await app.request(`${BASE}/${VALID_UUID}`, {
                 method: 'DELETE',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                headers: POI_HEADERS
             });
-            expect([404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
         });
     });
 });

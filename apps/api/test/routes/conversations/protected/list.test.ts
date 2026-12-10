@@ -1,141 +1,143 @@
 /**
  * Tests for GET /api/v1/protected/conversations
  *
- * Verifies route registration, query-parameter validation, and auth enforcement.
+ * Verifies auth enforcement (401), query-parameter validation (400) and how the
+ * validated query reaches the guest-inbox service.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { MessageModel } from '@repo/db';
+import { ConversationService } from '@repo/service-core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
+import {
+    ACTOR_ID,
+    actorHeaders,
+    defineModelMethod,
+    UA_HEADERS
+} from '../conversation-route-fixtures.js';
 
 describe('GET /api/v1/protected/conversations', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/protected/conversations';
 
-    const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
-    const MOCK_ROLE = 'USER';
-    const MOCK_PERMISSIONS = JSON.stringify(['conversation.view.own', 'conversation.reply.own']);
+    const mockHeaders = actorHeaders({
+        role: 'USER',
+        permissions: ['conversation.view.own', 'conversation.reply.own']
+    });
 
-    const mockHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': MOCK_ROLE,
-        'x-mock-actor-permissions': MOCK_PERMISSIONS
-    };
+    const get = (path: string, headers: Record<string, string> = mockHeaders) =>
+        app.request(path, { method: 'GET', headers });
+
+    const emptyPage = (page = 1, pageSize = 20) => ({
+        data: { items: [], page, pageSize, total: 0 }
+    });
+
+    const restores: Array<() => void> = [];
+    let listForGuest: ReturnType<typeof vi.spyOn>;
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        try {
-            const res = await app.request(base, { method: 'GET' });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    beforeEach(() => {
+        // The `@repo/db` stub has no message enrichment methods.
+        restores.push(
+            defineModelMethod({
+                proto: MessageModel.prototype,
+                name: 'getLastMessagePreviews',
+                impl: async () => new Map()
+            }),
+            defineModelMethod({
+                proto: MessageModel.prototype,
+                name: 'countUnreadForGuestByConversation',
+                impl: async () => new Map()
+            })
+        );
+        listForGuest = vi
+            .spyOn(ConversationService.prototype, 'listForGuest')
+            .mockResolvedValue(emptyPage() as never);
     });
 
-    it('route is registered and reachable (not 404)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            expect(res.status).not.toBe(404);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect((error as { status: number }).status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    afterEach(() => {
+        vi.restoreAllMocks();
+        for (const restore of restores.splice(0)) restore();
     });
 
-    it('accepts valid page/pageSize query parameters', async () => {
-        try {
-            const res = await app.request(`${base}?page=1&pageSize=10`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 401 UNAUTHORIZED when no auth headers are provided', async () => {
+        const res = await get(base, UA_HEADERS);
+
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
+        expect(listForGuest).not.toHaveBeenCalled();
     });
 
-    it('accepts archivedByGuest=true filter', async () => {
-        try {
-            const res = await app.request(`${base}?archivedByGuest=true`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 200 with the paginated shape and the default page window', async () => {
+        const res = await get(base);
+
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data.items).toEqual([]);
+        expect(body.data.pagination).toMatchObject({ page: 1, pageSize: 20, total: 0 });
+        expect(listForGuest).toHaveBeenCalledWith(
+            expect.objectContaining({ id: ACTOR_ID }),
+            expect.objectContaining({ userId: ACTOR_ID, page: 1, pageSize: 20 })
+        );
     });
 
-    it('accepts archivedByGuest=false filter', async () => {
-        try {
-            const res = await app.request(`${base}?archivedByGuest=false`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('forwards valid page/pageSize query parameters', async () => {
+        listForGuest.mockResolvedValue(emptyPage(1, 10) as never);
+
+        const res = await get(`${base}?page=1&pageSize=10`);
+
+        expect(res.status).toBe(200);
+        expect(listForGuest).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ page: 1, pageSize: 10 })
+        );
     });
 
-    it('returns 400 when pageSize exceeds maximum (100)', async () => {
-        try {
-            const res = await app.request(`${base}?pageSize=200`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it.each([
+        ['true', true],
+        ['false', false]
+    ])('forwards archivedByGuest=%s as a boolean', async (raw, expected) => {
+        const res = await get(`${base}?archivedByGuest=${raw}`);
+
+        expect(res.status).toBe(200);
+        expect(listForGuest).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ archivedByGuest: expected })
+        );
     });
 
-    it('accepts combined valid query params', async () => {
-        try {
-            const res = await app.request(`${base}?page=2&pageSize=20&archivedByGuest=false`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 400 VALIDATION_ERROR when pageSize exceeds maximum (100)', async () => {
+        const res = await get(`${base}?pageSize=200`);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(listForGuest).not.toHaveBeenCalled();
+    });
+
+    it('forwards combined valid query params', async () => {
+        listForGuest.mockResolvedValue(emptyPage(2, 20) as never);
+
+        const res = await get(`${base}?page=2&pageSize=20&archivedByGuest=false`);
+
+        expect(res.status).toBe(200);
+        expect(listForGuest).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ page: 2, pageSize: 20, archivedByGuest: false })
+        );
+    });
+
+    it('returns 400 when the service rejects the listing', async () => {
+        listForGuest.mockResolvedValue({
+            error: { code: 'VALIDATION_ERROR', message: 'bad' }
+        } as never);
+
+        const res = await get(base);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
     });
 });

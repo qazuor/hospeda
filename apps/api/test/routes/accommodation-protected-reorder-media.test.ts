@@ -40,15 +40,10 @@ vi.mock('@repo/service-core', async () => {
     };
 });
 
-// Actor: HOST owner with UPDATE_OWN permission.
-const mockActor = {
-    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    roles: ['HOST'],
-    permissions: ['accommodation.update.own', 'access.panelProtected']
-};
-vi.mock('../../src/utils/actor.js', () => ({
-    getActorFromContext: () => mockActor
-}));
+// The listing and the plan come from the listing-access ports, never the database.
+vi.mock('../../src/utils/listing-access/ports', async () =>
+    (await import('./accommodation/accommodation-route-fixtures')).listingAccessPortsFactory()
+);
 
 vi.mock('../../src/utils/logger.js', () => ({
     apiLogger: {
@@ -64,11 +59,19 @@ vi.mock('../../src/utils/logger.js', () => ({
 // ---------------------------------------------------------------------------
 import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
+import { actorHeaders, UA_HEADERS } from './accommodation/accommodation-route-fixtures';
+
+/** The HOST owner of the stubbed accommodation. */
+const AUTH_HEADERS = actorHeaders({
+    role: 'HOST',
+    permissions: ['accommodation.update.own'],
+    json: true
+});
 
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
-const ACCOMMODATION_ID = '00000000-0000-0000-0000-000000000001';
+const ACCOMMODATION_ID = '00000000-0000-4000-8000-000000000001';
 const MEDIA_ID_1 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01';
 const MEDIA_ID_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02';
 const BASE_URL = `/api/v1/protected/accommodations/${ACCOMMODATION_ID}/media/reorder`;
@@ -111,164 +114,90 @@ describe('PATCH /api/v1/protected/accommodations/:id/media/reorder — reorderMe
         mockReorderMedia.mockResolvedValue({ data: { media: REORDERED_LIST }, error: undefined });
     });
 
-    // ── Authentication ─────────────────────────────────────────────────────────
+    const send = (headers: Record<string, string> = AUTH_HEADERS, url = BASE_URL) =>
+        app.request(url, { method: 'PATCH', headers, body: JSON.stringify(VALID_BODY) });
 
     describe('Authentication', () => {
-        it('should return 401/403 when no Authorization header is provided', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(VALID_BODY)
-            });
-            expect([400, 401, 403]).toContain(res.status);
+        it('should return 401 for a guest (no actor)', async () => {
+            const res = await send({ ...UA_HEADERS, 'content-type': 'application/json' });
+
+            expect(res.status).toBe(401);
+            expect(mockReorderMedia).not.toHaveBeenCalled();
         });
     });
-
-    // ── Happy path ────────────────────────────────────────────────────────────
 
     describe('Happy path', () => {
-        it('should return 200 with the reordered media list', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
-                body: JSON.stringify(VALID_BODY)
-            });
+        it('should return 200 with the service result', async () => {
+            const res = await send();
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data).toBeDefined();
-                expect(Array.isArray(body.data.media)).toBe(true);
-                if (body.data.media.length === 2) {
-                    expect(body.data.media[0].id).toBe(MEDIA_ID_2);
-                    expect(body.data.media[0].sortOrder).toBe(0);
-                    expect(body.data.media[1].id).toBe(MEDIA_ID_1);
-                    expect(body.data.media[1].sortOrder).toBe(1);
-                }
-            } else {
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.media).toHaveLength(2);
+            expect(body.data.media[0].id).toBe(MEDIA_ID_2);
+            expect(body.data.media[0].sortOrder).toBe(0);
+            expect(body.data.media[1].id).toBe(MEDIA_ID_1);
+            expect(body.data.media[1].sortOrder).toBe(1);
         });
 
-        it('should call service.reorderMedia with correct params', async () => {
-            await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
-                body: JSON.stringify(VALID_BODY)
-            });
+        it('should call service.reorderMedia with correct params from URL', async () => {
+            const res = await send();
 
-            if (mockReorderMedia.mock.calls.length > 0) {
-                const firstCall = mockReorderMedia.mock.calls[0] as [
-                    unknown,
-                    { accommodationId: string; orderedIds: string[] }
-                ];
-                expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
-                expect(firstCall[1].orderedIds).toEqual([MEDIA_ID_2, MEDIA_ID_1]);
-            }
+            expect(res.status).toBe(200);
+            expect(mockReorderMedia).toHaveBeenCalledTimes(1);
+            const firstCall = mockReorderMedia.mock.calls[0] as [unknown, Record<string, unknown>];
+            expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
+            expect(firstCall[1].orderedIds).toEqual([MEDIA_ID_2, MEDIA_ID_1]);
         });
     });
 
-    // ── Error handling ─────────────────────────────────────────────────────────
-
     describe('Error handling', () => {
-        it('should return 4xx when accommodation is not found', async () => {
+        it('should return 404 NOT_FOUND when the accommodation is not found', async () => {
             mockReorderMedia.mockResolvedValue({
                 data: undefined,
-                error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
+                error: { code: 'NOT_FOUND', message: 'service refusal' }
             });
 
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
-                body: JSON.stringify(VALID_BODY)
-            });
+            const res = await send();
 
-            expect(res.status).not.toBe(200);
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe('NOT_FOUND');
         });
 
-        it('should return 4xx when orderedIds set does not match visible rows', async () => {
+        it('should return 400 VALIDATION_ERROR when the orderedIds set does not match the visible rows', async () => {
             mockReorderMedia.mockResolvedValue({
                 data: undefined,
-                error: {
-                    code: 'VALIDATION_ERROR',
-                    message: 'orderedIds does not match visible media for this accommodation'
-                }
+                error: { code: 'VALIDATION_ERROR', message: 'service refusal' }
             });
 
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
-                body: JSON.stringify({ orderedIds: [MEDIA_ID_1] }) // missing MEDIA_ID_2
-            });
+            const res = await send();
 
-            expect(res.status).not.toBe(200);
+            expect(res.status).toBe(400);
+            const body = await res.json();
+            expect(body.error.code).toBe('VALIDATION_ERROR');
         });
 
         it('should return 400 when orderedIds is empty (Zod min(1) validation)', async () => {
             const res = await app.request(BASE_URL, {
                 method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
+                headers: AUTH_HEADERS,
                 body: JSON.stringify({ orderedIds: [] })
             });
 
-            // Zod min(1) triggers a 400 before the service is called.
-            // 401/403 if auth/entitlement blocks first in test env.
-            expect([400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(400);
+            expect(mockReorderMedia).not.toHaveBeenCalled();
         });
 
-        it('should return 400 when orderedIds is missing from body', async () => {
+        it('should return 400 when orderedIds is missing from the body', async () => {
             const res = await app.request(BASE_URL, {
                 method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
+                headers: AUTH_HEADERS,
                 body: JSON.stringify({})
             });
 
-            expect([400, 401, 403]).toContain(res.status);
-        });
-    });
-
-    // ── Route registration sanity ─────────────────────────────────────────────
-
-    describe('Route registration', () => {
-        it('should be registered (PATCH to the path does not return 404)', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
-                body: JSON.stringify(VALID_BODY)
-            });
-            expect(res.status).not.toBe(404);
-        });
-
-        it('GET on the reorder path should return 4xx (wrong method — not route-not-found)', async () => {
-            // Ensures "reorder" is not matched as a UUID param by any GET route.
-            const res = await app.request(BASE_URL, {
-                method: 'GET',
-                headers: { Authorization: 'Bearer test-protected-token' }
-            });
-            // 404 would mean no route matched. 405 = matched route, wrong method.
-            // Anything except 200 confirms correct routing.
-            expect(res.status).not.toBe(200);
+            expect(res.status).toBe(400);
+            expect(mockReorderMedia).not.toHaveBeenCalled();
         });
     });
 });

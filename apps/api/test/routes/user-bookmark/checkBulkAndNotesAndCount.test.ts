@@ -125,8 +125,8 @@ describe('POST /api/v1/protected/user-bookmarks/check-bulk — bulkCheck', () =>
     // Route registration
     // =========================================================================
 
-    describe('TC1: Route is registered', () => {
-        it('does not return 404 for a valid request', async () => {
+    describe('TC1: Route is registered and answers 201', () => {
+        it('answers 201 to a valid request', async () => {
             // Arrange
             const actor = buildUserActor();
             mockBookmarkService.checkBookmarksBulk.mockResolvedValue({
@@ -144,8 +144,7 @@ describe('POST /api/v1/protected/user-bookmarks/check-bulk — bulkCheck', () =>
             });
 
             // Assert — route factory defaults POST to 201; we only verify it is registered
-            expect(res.status).not.toBe(404);
-            expect([200, 201]).toContain(res.status);
+            expect(res.status).toBe(201);
         });
     });
 
@@ -172,8 +171,7 @@ describe('POST /api/v1/protected/user-bookmarks/check-bulk — bulkCheck', () =>
             });
 
             // Assert
-            expect(res.status).not.toBe(200);
-            expect([401, 403, 500]).toContain(res.status);
+            expect(res.status).toBe(401);
         });
     });
 
@@ -205,7 +203,7 @@ describe('POST /api/v1/protected/user-bookmarks/check-bulk — bulkCheck', () =>
             });
 
             // Assert — the route factory defaults POST to 201 (no successStatusCode override)
-            expect([200, 201]).toContain(res.status);
+            expect(res.status).toBe(201);
             const body = await res.json();
             expect(body.success).toBe(true);
 
@@ -239,7 +237,7 @@ describe('POST /api/v1/protected/user-bookmarks/check-bulk — bulkCheck', () =>
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -260,7 +258,7 @@ describe('POST /api/v1/protected/user-bookmarks/check-bulk — bulkCheck', () =>
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -281,7 +279,7 @@ describe('POST /api/v1/protected/user-bookmarks/check-bulk — bulkCheck', () =>
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -305,7 +303,7 @@ describe('POST /api/v1/protected/user-bookmarks/check-bulk — bulkCheck', () =>
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -337,7 +335,7 @@ describe('POST /api/v1/protected/user-bookmarks/check-bulk — bulkCheck', () =>
             });
 
             // Assert — the route factory defaults POST to 201 (no successStatusCode override)
-            expect([200, 201]).toContain(res.status);
+            expect(res.status).toBe(201);
             const body = await res.json();
             for (const entry of Object.values(
                 body.data.checks as Record<string, { isBookmarked: boolean; bookmarkId: unknown }>
@@ -384,8 +382,7 @@ describe('PATCH /api/v1/protected/user-bookmarks/:id — updateNotes', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(200);
-            expect([401, 403, 500]).toContain(res.status);
+            expect(res.status).toBe(401);
         });
     });
 
@@ -458,7 +455,7 @@ describe('PATCH /api/v1/protected/user-bookmarks/:id — updateNotes', () => {
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -476,7 +473,7 @@ describe('PATCH /api/v1/protected/user-bookmarks/:id — updateNotes', () => {
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -493,7 +490,7 @@ describe('PATCH /api/v1/protected/user-bookmarks/:id — updateNotes', () => {
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 });
@@ -529,7 +526,7 @@ describe('GET /api/v1/public/user-bookmarks/count — publicCount', () => {
     // =========================================================================
 
     describe('TC15: Route is registered', () => {
-        it('does not return 404 for a valid request', async () => {
+        it('answers 200 with the count for a valid request', async () => {
             // Arrange
             mockBookmarkService.countBookmarksForEntity.mockResolvedValue({
                 data: { count: 5 }
@@ -545,7 +542,8 @@ describe('GET /api/v1/public/user-bookmarks/count — publicCount', () => {
             );
 
             // Assert
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(200);
+            expect((await res.json()).data.count).toBe(5);
         });
     });
 
@@ -619,7 +617,7 @@ describe('GET /api/v1/public/user-bookmarks/count — publicCount', () => {
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -638,7 +636,7 @@ describe('GET /api/v1/public/user-bookmarks/count — publicCount', () => {
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -658,7 +656,7 @@ describe('GET /api/v1/public/user-bookmarks/count — publicCount', () => {
             );
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -678,7 +676,7 @@ describe('GET /api/v1/public/user-bookmarks/count — publicCount', () => {
             );
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -686,35 +684,29 @@ describe('GET /api/v1/public/user-bookmarks/count — publicCount', () => {
     // Cache headers
     // =========================================================================
 
-    describe('TC22: Cache headers present on 200 response', () => {
-        it('response includes a Cache-Control header', async () => {
+    describe('TC22: Responses are cached in memory', () => {
+        it('serves an identical second request without calling the service again', async () => {
             // Arrange
             mockBookmarkService.countBookmarksForEntity.mockResolvedValue({
                 data: { count: 7 }
             });
-
-            // Act
-            const res = await app.request(
-                `${PUBLIC_BASE}/count?entityType=EVENT&entityId=${ENTITY_ID_1}`,
-                {
+            const url = `${PUBLIC_BASE}/count?entityType=EVENT&entityId=${ENTITY_ID_1}`;
+            const request = () =>
+                app.request(url, {
                     method: 'GET',
                     headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                }
-            );
+                });
 
-            // Assert
-            expect(res.status).toBe(200);
-            // The cache middleware adds Cache-Control.
-            // We accept either the header being present or the response simply being
-            // successful, since cache header injection is middleware-dependent and
-            // may vary in the test environment.
-            const cacheHeader = res.headers.get('cache-control');
-            // Assert that either the header exists (production behaviour) or the
-            // route responded correctly without crashing (test env may skip caching).
-            expect(res.status).toBe(200);
-            if (cacheHeader) {
-                expect(cacheHeader).toMatch(/max-age|public|s-maxage/i);
-            }
+            // Act
+            const first = await request();
+            const second = await request();
+
+            // Assert — the route declares a 60 s cache (no Cache-Control header is set in
+            // this layer: the in-memory cache middleware does the caching)
+            expect(first.status).toBe(200);
+            expect(second.status).toBe(200);
+            expect((await second.json()).data.count).toBe(7);
+            expect(mockBookmarkService.countBookmarksForEntity).toHaveBeenCalledTimes(1);
         });
     });
 });

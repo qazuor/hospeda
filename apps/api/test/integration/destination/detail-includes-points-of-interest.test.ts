@@ -103,7 +103,6 @@ describe('Public destination detail embeds pointsOfInterest (HOS-113 Phase 4)', 
     });
 
     const assertPoiContract = (data: unknown) => {
-        if (data === null || data === undefined) return; // destination not found — tolerated
         const detail = data as { pointsOfInterest?: unknown };
         expect(Array.isArray(detail.pointsOfInterest)).toBe(true);
         const pois = detail.pointsOfInterest as Array<Record<string, unknown>>;
@@ -122,13 +121,10 @@ describe('Public destination detail embeds pointsOfInterest (HOS-113 Phase 4)', 
             const res = await app.request(`${base}/slug/${seedSlug}`, {
                 headers: { 'user-agent': 'vitest', Accept: 'application/json' }
             });
-            // 500 is NOT acceptable — DB is initialized and schema is present.
-            expect([200, 400, 404]).toContain(res.status);
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('success', true);
-                assertPoiContract(body.data);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body).toHaveProperty('success', true);
+            assertPoiContract(body.data);
         });
     });
 
@@ -137,13 +133,10 @@ describe('Public destination detail embeds pointsOfInterest (HOS-113 Phase 4)', 
             const res = await app.request(`${base}/by-path?path=${encodeURIComponent(seedPath)}`, {
                 headers: { 'user-agent': 'vitest', Accept: 'application/json' }
             });
-            // 500 is NOT acceptable — DB is initialized and schema is present.
-            expect([200, 400, 404]).toContain(res.status);
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('success', true);
-                assertPoiContract(body.data);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body).toHaveProperty('success', true);
+            assertPoiContract(body.data);
         });
     });
 });

@@ -25,10 +25,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NewsletterCampaignService } from '../../../src/services/newsletter/newsletter-campaign.service.js';
 import { NewsletterDeliveryService } from '../../../src/services/newsletter/newsletter-delivery.service.js';
-import {
-    getLastSentSlotAt,
-    loadBlockHistory
-} from '../../../src/services/newsletter/schedule/dedup-history.js';
+import { loadBlockHistory } from '../../../src/services/newsletter/schedule/dedup-history.js';
 import { NewsletterScheduleService } from '../../../src/services/newsletter/schedule/newsletter-schedule.service.js';
 import {
     executeRun,
@@ -434,8 +431,8 @@ describe('claimed schedule run on PostgreSQL', () => {
             expect(items.map(({ entityId }) => entityId)).toEqual(
                 unconfirmed || allEmpty ? [] : expectedIds
             );
+            const later = new Date(now.getTime() + 86_400_000);
             if (success) {
-                const later = new Date(now.getTime() + 86_400_000);
                 await db.insert(newsletterScheduleRuns).values({
                     ...slot,
                     claimToken: randomUUID(),
@@ -445,11 +442,9 @@ describe('claimed schedule run on PostgreSQL', () => {
                 });
             }
             const history = await loadBlockHistory({ scheduleId, maxEditions: 1 });
-            const lastSentSlot = await getLastSentSlotAt({ scheduleId });
-            expect({ history, lastSentSlot }).toEqual({
-                history: success ? [expect.objectContaining({ itemIds: expectedIds })] : [],
-                lastSentSlot: success ? now : null
-            });
+            expect(history).toEqual(
+                success ? [expect.objectContaining({ itemIds: expectedIds })] : []
+            );
             const [ended] = await db
                 .select()
                 .from(newsletterSchedules)

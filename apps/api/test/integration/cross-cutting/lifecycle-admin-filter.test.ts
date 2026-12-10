@@ -1,16 +1,18 @@
 /**
- * Cross-cutting integration tests for the `lifecycleState` filter on admin
- * list endpoints across all SPEC-063 entities.
+ * Cross-cutting integration tests for the lifecycle filter on admin list
+ * endpoints across all SPEC-063 entities. The admin list routes take that filter
+ * as `?status=` (from `AdminSearchBaseSchema`); a `?lifecycleState=` query param is
+ * NOT part of their schema and is rejected with 400 as an unknown parameter.
  *
  * SPEC-063-gaps T-027 (GAP-029): closes AC-001-01 / AC-001-03 / AC-001-04 /
  * AC-003-02 — verifies that the admin list pipeline (HTTP query → Zod parse
- * → service call) actually carries the `lifecycleState` value through to
+ * → service call) actually carries the lifecycle `status` value through to
  * `adminList`, independent of any entity-specific status field
  * (e.g. `sponsorshipStatus`).
  *
  * Strategy: same mock-the-service pattern used by sibling
  * `admin-search-filters.test.ts` files. We do NOT touch the database — we
- * assert that the route layer parses `lifecycleState=ARCHIVED` (etc.) and
+ * assert that the route layer parses `status=ARCHIVED` (etc.) and
  * forwards it to the service mock with the correct shape.
  */
 
@@ -89,6 +91,7 @@ const cases: ReadonlyArray<Case> = [
         permissions: [
             PermissionEnum.ACCESS_API_PUBLIC,
             PermissionEnum.ACCESS_API_PRIVATE,
+            PermissionEnum.ACCESS_API_ADMIN,
             PermissionEnum.ACCOMMODATION_REVIEW_VIEW
         ],
         serviceMock: accomMock
@@ -99,6 +102,7 @@ const cases: ReadonlyArray<Case> = [
         permissions: [
             PermissionEnum.ACCESS_API_PUBLIC,
             PermissionEnum.ACCESS_API_PRIVATE,
+            PermissionEnum.ACCESS_API_ADMIN,
             PermissionEnum.DESTINATION_REVIEW_VIEW
         ],
         serviceMock: destMock
@@ -109,6 +113,7 @@ const cases: ReadonlyArray<Case> = [
         permissions: [
             PermissionEnum.ACCESS_API_PUBLIC,
             PermissionEnum.ACCESS_API_PRIVATE,
+            PermissionEnum.ACCESS_API_ADMIN,
             PermissionEnum.OWNER_PROMOTION_VIEW
         ],
         serviceMock: ownerMock
@@ -128,7 +133,7 @@ const cases: ReadonlyArray<Case> = [
     }
 ];
 
-describe('T-027: lifecycleState filter on admin list endpoints', () => {
+describe('T-027: lifecycle status filter on admin list endpoints', () => {
     let app: ReturnType<typeof initApp>;
 
     beforeAll(() => {
@@ -150,34 +155,26 @@ describe('T-027: lifecycleState filter on admin list endpoints', () => {
             permissions
         };
 
-        it('forwards ?lifecycleState=ARCHIVED to the service adminList call', async () => {
-            const res = await app.request(
-                `${path}?lifecycleState=${LifecycleStatusEnum.ARCHIVED}`,
-                {
-                    headers: makeHeaders(actor)
-                }
-            );
+        it('forwards ?status=ARCHIVED (the admin lifecycle filter) to the service adminList call', async () => {
+            const res = await app.request(`${path}?status=${LifecycleStatusEnum.ARCHIVED}`, {
+                headers: makeHeaders(actor)
+            });
 
-            // Schema/auth could 4xx in some environments — only inspect when we got 200.
-            expect([200, 400, 401, 403]).toContain(res.status);
-            if (res.status !== 200) {
-                return;
-            }
+            expect(res.status).toBe(200);
 
             expect(serviceMock.adminList).toHaveBeenCalledOnce();
             const [, query] = serviceMock.adminList.mock.calls[0] as [
                 unknown,
                 Record<string, unknown>
             ];
-            expect(query.lifecycleState).toBe(LifecycleStatusEnum.ARCHIVED);
+            expect(query.status).toBe(LifecycleStatusEnum.ARCHIVED);
         });
 
-        it('rejects an unknown lifecycleState value with 4xx', async () => {
-            const res = await app.request(`${path}?lifecycleState=NOT_A_REAL_STATE`, {
+        it('rejects an unknown status value with 400', async () => {
+            const res = await app.request(`${path}?status=NOT_A_REAL_STATE`, {
                 headers: makeHeaders(actor)
             });
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            expect(res.status).toBe(400);
         });
     });
 });

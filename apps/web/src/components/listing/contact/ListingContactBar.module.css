@@ -69,16 +69,6 @@
     white-space: nowrap;
 }
 
-/* HOS-2607: «Consultar precio» is a status, not a figure. It keeps the priced
-   line's box (the amount's line height) so the bar does not change height, at
-   caption size and weight in the muted ink, below the amount in the hierarchy. */
-.onRequest {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    line-height: calc(var(--text-lg) * 1.1);
-    color: var(--core-muted-foreground);
-}
-
 /* HOS-2607: the amount is the bar's headline, not a caption. */
 .amount {
     font-size: var(--text-lg);

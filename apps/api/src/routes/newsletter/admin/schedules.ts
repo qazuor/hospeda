@@ -27,16 +27,16 @@ import { scheduleResponse, unwrapScheduleResult } from './schedule-errors';
 const tags = ['Newsletter'];
 const requestParams = { id: NewsletterScheduleParamsSchema.shape.scheduleId };
 
-/** Read the soft-cap interval used by the admin form. */
+/** Read the seven-day delivery cap used by the admin form. */
 export const adminScheduleConfigRoute = createAdminRoute({
     method: 'get',
     path: '/schedules/config',
     summary: 'Get newsletter schedule settings',
-    description: 'Returns the configured soft-cap window in days.',
+    description: 'Returns the maximum counted deliveries per subscriber in seven rolling days.',
     tags,
     requiredPermissions: [PermissionEnum.NEWSLETTER_SCHEDULE_VIEW],
     responseSchema: NewsletterScheduleConfigSchema,
-    handler: async () => ({ softCapDays: env.HOSPEDA_NEWSLETTER_SOFTCAP_DAYS })
+    handler: async () => ({ weeklyCap: env.HOSPEDA_NEWSLETTER_WEEKLY_CAP, softCapDays: 7 })
 });
 
 /** List recurring newsletter schedules. */

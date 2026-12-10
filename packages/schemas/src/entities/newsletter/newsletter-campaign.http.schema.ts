@@ -8,6 +8,9 @@ import { z } from 'zod';
 import { NewsletterCampaignSchema } from './newsletter-campaign.schema.js';
 import { MAX_NEWSLETTER_DYNAMIC_BLOCKS } from './newsletter-dynamic-block.schema.js';
 
+/** Maximum item IDs per block in a preview selection or dispatch. */
+export const MAX_NEWSLETTER_ITEMS_PER_BLOCK = 50;
+
 /** Campaign read response including optional schedule and run provenance. */
 export const NewsletterCampaignResponseSchema = NewsletterCampaignSchema;
 
@@ -44,7 +47,7 @@ export const NewsletterPreviewSelectionSchema = z
         z
             .object({
                 blockKey: z.string().min(1).max(100),
-                itemIds: z.array(z.string().uuid()).max(50)
+                itemIds: z.array(z.string().uuid()).max(MAX_NEWSLETTER_ITEMS_PER_BLOCK)
             })
             .strict()
     )
@@ -60,9 +63,9 @@ export type NewsletterPreviewSelection = z.infer<typeof NewsletterPreviewSelecti
  * Request body for `POST /api/v1/admin/newsletter/campaigns/:id/send`.
  *
  * Triggers dispatch of a DRAFT campaign to the full subscriber audience.
- * `ignoreSoftCap` bypasses the rolling-window cap that prevents sending a
- * newsletter to the same subscriber more than once per
- * `HOSPEDA_NEWSLETTER_SOFTCAP_DAYS` days. Use with caution.
+ * `ignoreSoftCap` bypasses the cap of N counted deliveries per subscriber per
+ * rolling seven days for this send and excludes its deliveries from future cap
+ * calculations. `HOSPEDA_NEWSLETTER_WEEKLY_CAP` sets N.
  * `previewSelection` is the untrusted per-block selection the admin previewed.
  * `.strict()` rejects unknown fields.
  *
@@ -75,7 +78,8 @@ export const SendNewsletterCampaignRequestSchema = z
     .object({
         /**
          * When `true`, bypasses the soft-cap rolling window and sends to all
-         * active subscribers regardless of recent delivery history.
+         * eligible subscribers regardless of recent delivery history. This
+         * campaign's deliveries do not count toward the cap.
          * Defaults to `false`.
          */
         ignoreSoftCap: z.boolean().optional().default(false),

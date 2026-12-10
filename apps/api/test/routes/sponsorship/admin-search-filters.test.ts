@@ -105,16 +105,13 @@ describe('Admin Sponsorship List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
-
-            if (res.status === 200) {
-                expect(mockRef.adminList).toHaveBeenCalledOnce();
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('sponsorshipStatus', 'active');
-            }
+            expect(res.status).toBe(200);
+            expect(mockRef.adminList).toHaveBeenCalledOnce();
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('sponsorshipStatus', 'active');
         });
 
         it('passes sponsorshipStatus=pending to adminList', async () => {
@@ -122,16 +119,13 @@ describe('Admin Sponsorship List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
-
-            if (res.status === 200) {
-                expect(mockRef.adminList).toHaveBeenCalledOnce();
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('sponsorshipStatus', 'pending');
-            }
+            expect(res.status).toBe(200);
+            expect(mockRef.adminList).toHaveBeenCalledOnce();
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('sponsorshipStatus', 'pending');
         });
 
         it('passes sponsorshipStatus=expired to adminList', async () => {
@@ -139,15 +133,12 @@ describe('Admin Sponsorship List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
-
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query.sponsorshipStatus).toBe('expired');
-            }
+            expect(res.status).toBe(200);
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query.sponsorshipStatus).toBe('expired');
         });
 
         it('passes sponsorshipStatus=cancelled to adminList', async () => {
@@ -155,25 +146,22 @@ describe('Admin Sponsorship List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
-
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query.sponsorshipStatus).toBe('cancelled');
-            }
+            expect(res.status).toBe(200);
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query.sponsorshipStatus).toBe('cancelled');
         });
 
-        it('returns 4xx for an invalid sponsorshipStatus value', async () => {
+        it('returns 400 for an invalid sponsorshipStatus value', async () => {
             const res = await app.request(`${base}?sponsorshipStatus=INVALID_STATUS`, {
                 headers: makeHeaders(adminActor)
             });
 
             // Schema validation rejects unknown enum values with 400
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            expect(res.status).toBe(400);
+            expect(mockRef.adminList).not.toHaveBeenCalled();
         });
 
         it('does not confuse sponsorshipStatus with the base status field', async () => {
@@ -183,17 +171,14 @@ describe('Admin Sponsorship List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
-
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                // Both should be present and separate
-                expect(query).toHaveProperty('sponsorshipStatus', 'active');
-                expect(query).toHaveProperty('status');
-            }
+            expect(res.status).toBe(200);
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            // Both should be present and separate
+            expect(query).toHaveProperty('sponsorshipStatus', 'active');
+            expect(query).toHaveProperty('status');
         });
     });
 
@@ -234,10 +219,24 @@ describe('Admin Sponsorship List - entity-specific filter params', () => {
     });
 
     describe('auth guard', () => {
-        it('returns 4xx when no auth headers provided', async () => {
-            const res = await app.request(base);
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+        it('returns 403 when the admin lacks SPONSORSHIP_VIEW', async () => {
+            const res = await app.request(base, {
+                headers: makeHeaders({
+                    ...adminActor,
+                    permissions: adminActor.permissions.filter(
+                        (permission) => permission !== PermissionEnum.SPONSORSHIP_VIEW
+                    )
+                })
+            });
+            expect(res.status).toBe(403);
+            expect(mockRef.adminList).not.toHaveBeenCalled();
+        });
+
+        it('returns 401 when no auth headers provided', async () => {
+            // `user-agent` is a transport header: without it the request stops at 400 before auth.
+            const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
+            expect(res.status).toBe(401);
+            expect(mockRef.adminList).not.toHaveBeenCalled();
         });
     });
 });

@@ -96,16 +96,9 @@ export function ListingContactBar(props: ListingContactBarProps) {
                 className={styles.bar}
                 data-dock-item
             >
-                {display?.onRequest && (
-                    // HOS-2607: a status, not a figure. Same line box as a priced
-                    // line, at caption weight, so it never outweighs the buttons.
-                    <p
-                        className={styles.price}
-                        data-price-state="on-request"
-                    >
-                        <span className={styles.onRequest}>{display.amount}</span>
-                    </p>
-                )}
+                {/* HOS-2964: with no price there is no price line. «Consultar precio»
+                    next to a «Consultar» button said the same thing twice, so the
+                    button is the single invitation to ask. */}
                 {display && !display.onRequest && (
                     <p
                         className={styles.price}

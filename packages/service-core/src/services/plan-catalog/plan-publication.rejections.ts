@@ -59,6 +59,10 @@ export const FLOOR_REQUIRED_KEYS = ['subscribe_to_plan', 'recover_own_listing'] 
  * `max_ai_search_per_month` and `max_ai_chat_consumer_per_month` respectively.
  * The coordinator must confirm these mappings before V2.4b.
  * `read_reviews` joined the DO list by owner decision (HOS-1626 D-1/D-4, 2026-10-19).
+ * `max_free_visible_promotions = 3` (HOS-2589 M-4, 2026-11-24) has lived on every
+ * floor version since data-migration 0191, so a republished floor must carry it.
+ * `can_compare_accommodations` with `max_compare_items = 2` joined by owner decision
+ * (HOS-2961, 2026-12-10): the free tourist compares two listings, VIP keeps five.
  * Limits (COMMERCIAL keys with fixed values).
  */
 export const TOURIST_FLOOR_EXCEPTION = {
@@ -66,13 +70,16 @@ export const TOURIST_FLOOR_EXCEPTION = {
         { key: 'save_favorites' as const },
         { key: 'write_reviews' as const },
         { key: 'read_reviews' as const },
+        { key: 'can_compare_accommodations' as const },
         { key: 'ai_search' as const, planQuota: 10, trialQuota: 10 },
         { key: 'ai_chat' as const, planQuota: 10, trialQuota: 10 }
     ],
     limits: [
         { key: 'max_favorites' as const, value: 5 },
         { key: 'max_ai_search_per_month' as const, value: 10 },
-        { key: 'max_ai_chat_consumer_per_month' as const, value: 10 }
+        { key: 'max_ai_chat_consumer_per_month' as const, value: 10 },
+        { key: 'max_free_visible_promotions' as const, value: 3 },
+        { key: 'max_compare_items' as const, value: 2 }
     ]
 } as const;
 

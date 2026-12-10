@@ -6,144 +6,162 @@
  * contactInfo JSONB field.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockGetById } = vi.hoisted(() => ({ mockGetById: vi.fn() }));
+
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    AccommodationService: vi.fn().mockImplementation(function () {
+        return { getById: mockGetById };
+    })
+}));
+
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
 const BASE = '/api/v1/protected/accommodations';
-const VALID_UUID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+const VALID_UUID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const GUEST_HEADERS = { 'user-agent': 'vitest', accept: 'application/json' };
+const USER_HEADERS = {
+    ...GUEST_HEADERS,
+    'x-mock-actor-role': 'USER',
+    'x-mock-actor-id': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    'x-mock-actor-permissions': JSON.stringify([])
+};
+
+const PUBLISHED = (contactInfo: Record<string, unknown> | null) => ({
+    data: { id: VALID_UUID, publicationStatus: 'PUBLISHED', contactInfo },
+    error: undefined
+});
 
 describe('GET /api/v1/protected/accommodations/:id/contact', () => {
     let app: AppOpenAPI;
 
-    beforeAll(() => {
+    beforeEach(() => {
+        vi.clearAllMocks();
         app = initApp();
+        mockGetById.mockResolvedValue(
+            PUBLISHED({
+                preferredEmail: 'work',
+                personalEmail: 'personal@example.com',
+                workEmail: 'work@example.com',
+                preferredPhone: 'mobile',
+                mobilePhone: '+5493442123456',
+                website: 'https://example.com'
+            })
+        );
     });
-
-    // -----------------------------------------------------------------------
-    // Route registration
-    // -----------------------------------------------------------------------
-
-    describe('Route Registration', () => {
-        it('should be registered and reachable (not 404)', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            // 401 is expected without auth — NOT 404
-            expect(res.status).not.toBe(404);
-        });
-
-        it('should return JSON content-type', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            const ct = res.headers.get('content-type') ?? '';
-            expect(ct).toContain('application/json');
-        });
-    });
-
-    // -----------------------------------------------------------------------
-    // Authentication
-    // -----------------------------------------------------------------------
 
     describe('Authentication', () => {
-        it('should return 401 for guest actor', async () => {
+        it('should return 401 for a guest actor', async () => {
             const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
                 method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'GUEST'
-                }
+                headers: { ...GUEST_HEADERS, 'x-mock-actor-role': 'GUEST' }
             });
+
             expect(res.status).toBe(401);
             const body = await res.json();
             expect(body.success).toBe(false);
+            expect(body.error.code).toBe('UNAUTHORIZED');
+            expect(mockGetById).not.toHaveBeenCalled();
         });
 
         it('should return 401 when no auth headers are provided', async () => {
             const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
                 method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                headers: GUEST_HEADERS
             });
+
             expect(res.status).toBe(401);
         });
-
-        it('should accept mock actor headers when mock auth is enabled', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'USER',
-                    'x-mock-actor-id': 'user-1'
-                }
-            });
-            // NOTE: The contact route uses manual auth check (isGuestActor),
-            // which may or may not recognize mock actor headers depending on
-            // how the actor middleware resolves. Either 401 (mock not recognized)
-            // or non-401 (mock recognized) is valid — we just confirm it's handled.
-            expect([200, 401, 404, 500]).toContain(res.status);
-        });
     });
 
-    // -----------------------------------------------------------------------
-    // Response shape (with mock DB — accommodation may not exist)
-    // -----------------------------------------------------------------------
-
-    describe('Response Shape', () => {
-        it('should return success field in JSON response', async () => {
+    describe('Resolved contact', () => {
+        it('should answer 200 JSON with the preferred email, phone and website of a signed-in user', async () => {
             const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
                 method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'USER',
-                    'x-mock-actor-id': 'user-1'
-                }
+                headers: USER_HEADERS
             });
+
+            expect(res.status).toBe(200);
+            expect(res.headers.get('content-type') ?? '').toContain('application/json');
             const body = await res.json();
-            expect(body).toHaveProperty('success');
-        });
-
-        it('should return 404 or data when authenticated (not 400)', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'USER',
-                    'x-mock-actor-id': 'user-1'
+            expect(body).toEqual({
+                success: true,
+                data: {
+                    email: 'work@example.com',
+                    phone: '+5493442123456',
+                    website: 'https://example.com'
                 }
             });
-            // With mock DB returning empty, expect 404 (not found) or 200 (empty contact)
-            // CRITICAL: Must NOT be 400 "Missing required parameter: id" (the ownership bug)
-            expect(res.status).not.toBe(400);
+        });
+
+        it('should answer 200 with an empty object when the accommodation has no contact info', async () => {
+            mockGetById.mockResolvedValue(PUBLISHED(null));
+
+            const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
+                method: 'GET',
+                headers: USER_HEADERS
+            });
+
+            expect(res.status).toBe(200);
+            expect(await res.json()).toEqual({ success: true, data: {} });
+        });
+
+        it('should answer 404 NOT_FOUND for an unpublished accommodation', async () => {
+            mockGetById.mockResolvedValue({
+                data: {
+                    id: VALID_UUID,
+                    publicationStatus: 'DRAFT',
+                    contactInfo: { personalEmail: 'x@y.z' }
+                },
+                error: undefined
+            });
+
+            const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
+                method: 'GET',
+                headers: USER_HEADERS
+            });
+
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe('NOT_FOUND');
+            expect(JSON.stringify(body)).not.toContain('x@y.z');
+        });
+
+        it('should answer 404 when the service reports NOT_FOUND', async () => {
+            mockGetById.mockResolvedValue({
+                data: undefined,
+                error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
+            });
+
+            const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
+                method: 'GET',
+                headers: USER_HEADERS
+            });
+
+            expect(res.status).toBe(404);
         });
     });
-
-    // -----------------------------------------------------------------------
-    // HTTP method restrictions
-    // -----------------------------------------------------------------------
 
     describe('HTTP Method Restrictions', () => {
         it('should reject POST requests', async () => {
             const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
                 method: 'POST',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                headers: GUEST_HEADERS
             });
-            // Protected routes return 401 for unauthenticated non-GET, or 404/405
-            expect([401, 404, 405]).toContain(res.status);
+
+            expect(res.status).toBe(404);
         });
 
         it('should reject DELETE requests', async () => {
             const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
                 method: 'DELETE',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                headers: GUEST_HEADERS
             });
-            expect([401, 404, 405]).toContain(res.status);
+
+            expect(res.status).toBe(404);
         });
     });
 });

@@ -124,7 +124,7 @@ describe('SPEC-165 T-012 — protected comment endpoints', () => {
         });
 
         // ASSERT — rejection (route returns 400 for Zod validation failure)
-        expect([400, 422]).toContain(response.status);
+        expect(response.status).toBe(400);
 
         // ASSERT — counter did not change
         const counter = await readPostCommentsCounter(postId);

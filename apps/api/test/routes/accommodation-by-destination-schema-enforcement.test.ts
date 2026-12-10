@@ -14,172 +14,135 @@
  */
 
 import { AccommodationPublicSchema } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockGetByDestination } = vi.hoisted(() => ({ mockGetByDestination: vi.fn() }));
+
+vi.mock('@repo/service-core', async () => {
+    const actual = await vi.importActual<typeof import('@repo/service-core')>('@repo/service-core');
+    return {
+        ...actual,
+        AccommodationService: vi.fn().mockImplementation(function () {
+            return { getByDestination: mockGetByDestination };
+        })
+    };
+});
+
+// The owner-grant projection reads the effective set (database); it is covered by its own suite.
+vi.mock('../../src/utils/public-accommodation-projection', () => ({
+    projectPublicAccommodations: async ({ listings }: { listings: readonly unknown[] }) => listings
+}));
+
 import { initApp } from '../../src/app.js';
+import { clearCache } from '../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../src/types.js';
+
+const TEST_UUID = '123e4567-e89b-42d3-a456-426614174000';
+const TEST_UUID_2 = '123e4567-e89b-42d3-a456-426614174001';
+
+const FORBIDDEN_FIELDS = [
+    'createdById',
+    'updatedById',
+    'deletedAt',
+    'deletedById',
+    'adminInfo',
+    'publicationStatus',
+    'lastWarnedAt',
+    'translationMeta'
+    // NOTE: `scheduleData` is NOT in AccommodationSchema (Zod).
+    // The DB column is `schedule` (JSONB) but it is not mapped
+    // to any Zod field, so it cannot leak via schema serialization.
+] as const;
+
+/** A service row that carries every internal-only field next to the public card fields. */
+const LEAKY_ROW = {
+    id: TEST_UUID,
+    slug: 'by-destination-test',
+    name: 'By Destination Test',
+    type: 'CABIN',
+    summary: 'A short summary for testing purposes here.',
+    description:
+        'A longer description that satisfies the minimum length requirement for accommodation.',
+    isFeatured: false,
+    destinationId: TEST_UUID_2,
+    createdById: TEST_UUID,
+    updatedById: TEST_UUID,
+    deletedAt: null,
+    deletedById: TEST_UUID,
+    adminInfo: { notes: 'Private admin note', favorite: true },
+    publicationStatus: 'PUBLISHED',
+    lastWarnedAt: new Date('2026-01-01T00:00:00.000Z'),
+    translationMeta: { en: { name: { status: 'approved' } } },
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T00:00:00.000Z')
+};
 
 describe('GET /api/v1/public/accommodations/destination/:id — schema enforcement (SPEC-210)', () => {
     let app: AppOpenAPI;
-    const destinationId = '00000000-0000-0000-0000-000000000001';
-    const base = `/api/v1/public/accommodations/destination/${destinationId}`;
+    const base = `/api/v1/public/accommodations/destination/${TEST_UUID_2}`;
+    const headers = { 'user-agent': 'vitest', accept: 'application/json' };
 
-    beforeAll(async () => {
+    beforeEach(() => {
+        clearCache();
+        vi.clearAllMocks();
         app = initApp();
-    });
-
-    describe('Route Registration', () => {
-        it('should be registered and reachable (not return 404)', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
-                expect(res.status).not.toBe(404);
-                expect([200, 400, 401, 403, 500]).toContain(res.status);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+        mockGetByDestination.mockResolvedValue({
+            data: { accommodations: [LEAKY_ROW] },
+            error: undefined
         });
     });
 
     describe('Public Access', () => {
-        it('should not require authentication', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
-                expect(res.status).not.toBe(401);
-                expect(res.status).not.toBe(403);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+        it('should answer 200 without authentication and call the service with the destination', async () => {
+            const res = await app.request(base, { method: 'GET', headers });
+
+            expect(res.status).toBe(200);
+            expect(mockGetByDestination).toHaveBeenCalledTimes(1);
+            expect(mockGetByDestination.mock.calls[0]?.[1]).toMatchObject({
+                destinationId: TEST_UUID_2
+            });
         });
     });
 
     describe('Field-level leak regression (SPEC-210)', () => {
         /**
          * REGRESSION: before SPEC-210 the responseSchema used AccommodationListWrapperSchema
-         * which wraps the FULL AccommodationSchema — leaking BaseAuditFields and all
+         * which wraps the FULL AccommodationSchema, leaking BaseAuditFields and all
          * admin-only fields. The fix uses z.object({ accommodations: z.array(AccommodationPublicSchema) })
          * which strips all internal-only fields at the schema layer.
          */
         it('should NOT leak internal-only fields in any accommodation item', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
+            const res = await app.request(base, { method: 'GET', headers });
 
-                if (res.status === 200) {
-                    const body = await res.json();
-                    // The route returns { data: { accommodations: [...] } } in the standard envelope
-                    const items: unknown[] = Array.isArray(body?.data?.accommodations)
-                        ? body.data.accommodations
-                        : Array.isArray(body?.accommodations)
-                          ? body.accommodations
-                          : [];
-
-                    const FORBIDDEN_FIELDS = [
-                        'createdById',
-                        'updatedById',
-                        'deletedAt',
-                        'deletedById',
-                        'adminInfo',
-                        'publicationStatus',
-                        'lastWarnedAt',
-                        'translationMeta'
-                        // NOTE: `scheduleData` is NOT in AccommodationSchema (Zod).
-                        // The DB column is `schedule` (JSONB) but it is not mapped
-                        // to any Zod field, so it cannot leak via schema serialization.
-                    ];
-
-                    for (const item of items) {
-                        const record = item as Record<string, unknown>;
-                        for (const field of FORBIDDEN_FIELDS) {
-                            expect(
-                                record,
-                                `field '${field}' must not be present in accommodation items`
-                            ).not.toHaveProperty(field);
-                        }
-                    }
-                }
-
-                expect(res.status).not.toBe(404);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403, 500]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            const items: Record<string, unknown>[] = body.data.accommodations;
+            expect(items).toHaveLength(1);
+            for (const field of FORBIDDEN_FIELDS) {
+                expect(items[0], `field '${field}' must not be present`).not.toHaveProperty(field);
             }
         });
 
-        it('should return response with an accommodations array when successful', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
+        it('should return the envelope with an accommodations array', async () => {
+            const res = await app.request(base, { method: 'GET', headers });
 
-                if (res.status === 200) {
-                    const body = await res.json();
-                    // The envelope shape: { success: true, data: { accommodations: [...] } }
-                    expect(body).toHaveProperty('success', true);
-                    expect(body).toHaveProperty('data');
-                    // The data object must contain an 'accommodations' array
-                    expect(body.data).toHaveProperty('accommodations');
-                    expect(Array.isArray(body.data.accommodations)).toBe(true);
-                }
-
-                expect(res.status).not.toBe(404);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403, 500]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body).toHaveProperty('success', true);
+            expect(Array.isArray(body.data.accommodations)).toBe(true);
         });
 
-        it('should include the public card fields in each accommodation item when present', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
+        it('should include the public card fields in each accommodation item', async () => {
+            const res = await app.request(base, { method: 'GET', headers });
 
-                if (res.status === 200) {
-                    const body = await res.json();
-                    const items: unknown[] = Array.isArray(body?.data?.accommodations)
-                        ? body.data.accommodations
-                        : [];
-
-                    for (const item of items) {
-                        const record = item as Record<string, unknown>;
-                        // Core fields AccommodationPublicSchema always includes
-                        expect(record).toHaveProperty('id');
-                        expect(record).toHaveProperty('slug');
-                        expect(record).toHaveProperty('name');
-                    }
-                }
-
-                expect(res.status).not.toBe(404);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403, 500]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            const [item] = body.data.accommodations as Record<string, unknown>[];
+            expect(item).toMatchObject({
+                id: TEST_UUID,
+                slug: 'by-destination-test',
+                name: 'By Destination Test'
+            });
         });
     });
 
@@ -192,10 +155,6 @@ describe('GET /api/v1/public/accommodations/destination/:id — schema enforceme
          * UUID note: AccommodationIdSchema enforces RFC 4122 variant + version pattern.
          * Use well-formed v4 UUIDs — all-zero UUIDs with non-zero last segments fail.
          */
-        // Well-formed v4 UUIDs safe for use in schema unit tests
-        const TEST_UUID = '123e4567-e89b-12d3-a456-426614174000';
-        const TEST_UUID_2 = '123e4567-e89b-12d3-a456-426614174001';
-
         it('AccommodationPublicSchema.safeParse() strips audit fields: createdById, updatedById, deletedAt, deletedById', () => {
             const raw = {
                 id: TEST_UUID,
@@ -256,24 +215,14 @@ describe('GET /api/v1/public/accommodations/destination/:id — schema enforceme
     });
 
     describe('Path parameter validation', () => {
-        it('should return 400 or 422 for a non-UUID destination ID', async () => {
-            try {
-                const res = await app.request(
-                    '/api/v1/public/accommodations/destination/not-a-uuid',
-                    {
-                        method: 'GET',
-                        headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                    }
-                );
-                // Invalid UUID should fail param validation
-                expect([400, 422]).toContain(res.status);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([400, 401, 403, 422]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+        it('should return 400 for a non-UUID destination ID', async () => {
+            const res = await app.request('/api/v1/public/accommodations/destination/not-a-uuid', {
+                method: 'GET',
+                headers
+            });
+
+            expect(res.status).toBe(400);
+            expect(mockGetByDestination).not.toHaveBeenCalled();
         });
     });
 });

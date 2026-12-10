@@ -22,12 +22,14 @@ export async function planSimulation({
     scheduleId,
     now,
     slotAt = now,
-    port
+    port,
+    weeklyCap
 }: {
     readonly scheduleId: string;
     readonly now: Date;
     readonly slotAt?: Date;
     readonly port: ResolveRunInput['port'];
+    readonly weeklyCap?: number;
 }) {
     const schedule = await readSchedule({ scheduleId });
     const version = await readCurrentVersion({ schedule });
@@ -42,7 +44,16 @@ export async function planSimulation({
             beforeSlotAt: slotAt
         })
     ]);
-    const plan = await resolveRun({ schedule, version, bodies, slotAt, now, history, port });
+    const plan = await resolveRun({
+        schedule,
+        version,
+        bodies,
+        slotAt,
+        now,
+        history,
+        port,
+        weeklyCap
+    });
     return { schedule, version, bodies, plan };
 }
 
@@ -83,7 +94,7 @@ export async function simulateRun({
     renderNewsletterEmailFn,
     renderTiptapEmailFn,
     onResolved,
-    softCapDays = 7,
+    weeklyCap = 2,
     subscriberService = new NewsletterSubscriberService({}, { hmacSecret: '__missing__' })
 }: {
     readonly scheduleId: string;
@@ -93,14 +104,15 @@ export async function simulateRun({
     readonly renderNewsletterEmailFn: RenderNewsletterEmailFn;
     readonly renderTiptapEmailFn: (input: { readonly content: unknown }) => string;
     readonly onResolved?: (resolved: Awaited<ReturnType<typeof planSimulation>>) => void;
-    readonly softCapDays?: number;
+    readonly weeklyCap?: number;
     readonly subscriberService?: Pick<NewsletterSubscriberService, 'getEligibleForCampaign'>;
 }): Promise<Omit<NewsletterScheduleSimulationResponse, 'simulationId'>> {
     const resolved = await planSimulation({
         scheduleId,
         now,
         slotAt,
-        port
+        port,
+        weeklyCap
     });
     const { schedule, version, bodies, plan } = resolved;
     const contentType = NewsletterScheduleVersionSchema.shape.contentType.parse(
@@ -119,9 +131,8 @@ export async function simulateRun({
             contentType,
             ...(version.softCapPolicy === 'respect'
                 ? {
-                      softCapWindowDays: softCapDays,
-                      excludeScheduleId: scheduleId,
-                      deliveredReferenceAt: slotAt
+                      weeklyCap,
+                      deliveredReferenceAt: now
                   }
                 : {})
         });
@@ -139,7 +150,7 @@ export async function simulateRun({
     }
     const perLocale = await Promise.all(
         plan.campaigns.map(async (campaign) => {
-            const { locale, subject, bodyJson } = campaign;
+            const { locale, segmentKey, subject, bodyJson } = campaign;
             const { blocks, resolvedBodyJson } = simulationSnapshot({ campaign });
             const { bodyHtml } = await renderCampaignContent({
                 bodyJson,
@@ -150,6 +161,7 @@ export async function simulateRun({
             });
             return {
                 locale,
+                ...(segmentKey ? { segmentKey } : {}),
                 subject,
                 html: bodyHtml,
                 itemsByBlock: Object.fromEntries(

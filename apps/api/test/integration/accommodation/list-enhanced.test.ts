@@ -2,6 +2,7 @@
  * Enhanced integration tests for GET /accommodations (list) endpoint
  * Tests comprehensive filtering, pagination, sorting and response validation
  */
+import { randomUUID } from 'node:crypto';
 import { AccommodationPublicSchema, AccommodationTypeEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -32,6 +33,7 @@ const AccommodationListResponseSchema = z.object({
 describe('GET /accommodations (Enhanced List)', () => {
     let app: ReturnType<typeof initApp>;
     const baseUrl = '/api/v1/public/accommodations';
+    const headers = { 'user-agent': 'vitest', Accept: 'application/json' };
 
     afterAll(async () => {
         await testDb.teardown();
@@ -227,158 +229,154 @@ describe('GET /accommodations (Enhanced List)', () => {
     describe('Sorting Parameters', () => {
         it('should handle valid sorting parameters', async () => {
             const sortingTests = [
-                { sortBy: 'name', sortOrder: 'ASC' },
-                { sortBy: 'name', sortOrder: 'DESC' },
-                { sortBy: 'createdAt', sortOrder: 'ASC' },
-                { sortBy: 'createdAt', sortOrder: 'DESC' },
-                { sortBy: 'averageRating', sortOrder: 'DESC' },
-                { sortBy: 'reviewsCount', sortOrder: 'DESC' }
+                { sortBy: 'name', sortOrder: 'asc' },
+                { sortBy: 'name', sortOrder: 'desc' },
+                { sortBy: 'createdAt', sortOrder: 'asc' },
+                { sortBy: 'createdAt', sortOrder: 'desc' },
+                { sortBy: 'averageRating', sortOrder: 'desc' },
+                { sortBy: 'reviewsCount', sortOrder: 'desc' }
             ];
 
             for (const { sortBy, sortOrder } of sortingTests) {
                 const response = await app.request(
                     `${baseUrl}?sortBy=${sortBy}&sortOrder=${sortOrder}`,
-                    {
-                        headers: {
-                            'user-agent': 'vitest',
-                            Accept: 'application/json'
-                        }
-                    }
+                    { headers }
                 );
 
-                expect([200, 400]).toContain(response.status);
+                expect(response.status).toBe(200);
 
-                if (response.status === 200) {
-                    const data = await response.json();
-                    expect(data.success).toBe(true);
-                    expect(Array.isArray(data.data.items)).toBe(true);
+                const data = await response.json();
+                expect(data.success).toBe(true);
+                expect(Array.isArray(data.data.items)).toBe(true);
 
-                    // Verify sorting if we have multiple items
-                    if (data.data.items.length > 1) {
-                        const items = data.data.items;
+                // Verify sorting: the fixtures hold several items
+                const items = data.data.items;
+                expect(items.length).toBeGreaterThan(1);
 
-                        if (sortBy === 'name') {
-                            for (let i = 0; i < items.length - 1; i++) {
-                                const current = items[i].name.toLowerCase();
-                                const next = items[i + 1].name.toLowerCase();
+                if (sortBy === 'name') {
+                    for (let i = 0; i < items.length - 1; i++) {
+                        const current = items[i].name.toLowerCase();
+                        const next = items[i + 1].name.toLowerCase();
 
-                                if (sortOrder === 'ASC') {
-                                    expect(current <= next).toBe(true);
-                                } else {
-                                    expect(current >= next).toBe(true);
-                                }
-                            }
+                        if (sortOrder === 'asc') {
+                            expect(current <= next).toBe(true);
+                        } else {
+                            expect(current >= next).toBe(true);
                         }
+                    }
+                }
 
-                        if (sortBy === 'averageRating') {
-                            for (let i = 0; i < items.length - 1; i++) {
-                                const current = items[i].averageRating;
-                                const next = items[i + 1].averageRating;
+                if (sortBy === 'averageRating') {
+                    for (let i = 0; i < items.length - 1; i++) {
+                        const current = items[i].averageRating;
+                        const next = items[i + 1].averageRating;
 
-                                if (sortOrder === 'ASC') {
-                                    expect(current <= next).toBe(true);
-                                } else {
-                                    expect(current >= next).toBe(true);
-                                }
-                            }
+                        if (sortOrder === 'asc') {
+                            expect(current <= next).toBe(true);
+                        } else {
+                            expect(current >= next).toBe(true);
                         }
                     }
                 }
             }
         });
 
-        it('should validate sorting parameter values', async () => {
+        it('should reject a sortOrder that is not asc or desc', async () => {
+            // `sortOrder` is a lowercase enum: `ASC` and the empty string are invalid too.
             const invalidSortingTests = [
-                { sortBy: 'invalidField', sortOrder: 'ASC' },
+                { sortBy: 'name', sortOrder: 'ASC' },
                 { sortBy: 'name', sortOrder: 'INVALID' },
-                { sortBy: '', sortOrder: 'ASC' },
                 { sortBy: 'name', sortOrder: '' }
             ];
 
             for (const { sortBy, sortOrder } of invalidSortingTests) {
                 const response = await app.request(
                     `${baseUrl}?sortBy=${sortBy}&sortOrder=${sortOrder}`,
-                    {
-                        headers: {
-                            'user-agent': 'vitest',
-                            Accept: 'application/json'
-                        }
-                    }
+                    { headers }
                 );
 
-                // Endpoint might return 400 (strict validation) or 200 (ignore invalid params)
-                expect([200, 400]).toContain(response.status);
-
+                expect(response.status).toBe(400);
                 const data = await response.json();
+                expect(data.success).toBe(false);
+                expect(data.error.code).toBe('VALIDATION_ERROR');
+            }
+        });
 
-                if (response.status === 400) {
-                    // Strict validation: reject invalid params
-                    expect(data.success).toBe(false);
-                    expect(data).toHaveProperty('error');
-                } else {
-                    // Permissive: ignore invalid params and return default sorting
-                    expect(data.success).toBe(true);
-                    expect(data).toHaveProperty('data');
-                }
+        it('should ignore a sortBy field outside the public allow-list', async () => {
+            // `sortBy` is a free string: an unknown field is dropped by the route and the
+            // default order applies.
+            for (const sortBy of ['invalidField', '']) {
+                const response = await app.request(`${baseUrl}?sortBy=${sortBy}&sortOrder=asc`, {
+                    headers
+                });
+
+                expect(response.status).toBe(200);
+                const data = await response.json();
+                expect(data.success).toBe(true);
+                expect(data.data.items).toHaveLength(3);
             }
         });
     });
 
     describe('Filtering Parameters', () => {
         it('should handle type filter', async () => {
-            const validTypes = ['hotel', 'apartment', 'villa', 'hostel', 'resort', 'guesthouse'];
+            // Case-insensitive (HOS-1938): `type=hotel` is upper-cased to the enum value.
+            const validTypes = ['hotel', 'apartment', 'hostel', 'resort'];
 
             for (const type of validTypes) {
-                const response = await app.request(`${baseUrl}?type=${type}`, {
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json'
-                    }
-                });
+                const response = await app.request(`${baseUrl}?type=${type}`, { headers });
 
-                expect([200, 400]).toContain(response.status);
+                expect(response.status).toBe(200);
+                const data = await response.json();
+                expect(data.success).toBe(true);
 
-                if (response.status === 200) {
-                    const data = await response.json();
-                    expect(data.success).toBe(true);
-
-                    // All returned items should match the filter type. HOS-1938:
-                    // the filter is case-insensitive, so `type=hotel` returns `HOTEL` rows.
-                    for (const item of data.data.items) {
-                        expect(item.type).toBe(type.toUpperCase());
-                    }
+                // All returned items should match the filter type.
+                for (const item of data.data.items) {
+                    expect(item.type).toBe(type.toUpperCase());
                 }
             }
         });
 
-        it('should handle location filters', async () => {
-            const locationTests = [
+        it('should reject a type outside AccommodationTypeEnum', async () => {
+            for (const type of ['villa', 'guesthouse']) {
+                const response = await app.request(`${baseUrl}?type=${type}`, { headers });
+
+                expect(response.status).toBe(400);
+                const data = await response.json();
+                expect(data.error.code).toBe('VALIDATION_ERROR');
+            }
+        });
+
+        it('should filter by destinationId', async () => {
+            const own = await seedPublicAccommodation({ name: 'Other Destination Fixture' });
+
+            const response = await app.request(`${baseUrl}?destinationId=${own.destinationId}`, {
+                headers
+            });
+
+            expect(response.status).toBe(200);
+            const data = await response.json();
+            expect(data.data.items).toHaveLength(1);
+            expect(data.data.items[0].id).toBe(own.id);
+        });
+
+        it('should reject location filters that are not part of the query schema', async () => {
+            // The list route refuses unknown query params instead of ignoring them.
+            const locationTests: Record<string, string>[] = [
                 { city: 'Miami' },
                 { country: 'USA' },
-                { city: 'Miami', country: 'USA' },
                 { state: 'Florida' },
                 { region: 'North America' }
             ];
 
             for (const filters of locationTests) {
-                const cleanFilters = Object.fromEntries(
-                    Object.entries(filters).filter(([_, value]) => value !== undefined)
-                );
-                const queryParams = new URLSearchParams(cleanFilters).toString();
-                const response = await app.request(`${baseUrl}?${queryParams}`, {
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json'
-                    }
-                });
+                const queryParams = new URLSearchParams(filters).toString();
+                const response = await app.request(`${baseUrl}?${queryParams}`, { headers });
 
-                expect([200, 400]).toContain(response.status);
-
-                if (response.status === 200) {
-                    const data = await response.json();
-                    expect(data.success).toBe(true);
-                    expect(Array.isArray(data.data.items)).toBe(true);
-                }
+                expect(response.status).toBe(400);
+                const data = await response.json();
+                expect(data.error.code).toBe('VALIDATION_ERROR');
+                expect(data.error.message).toContain('Unknown query parameters');
             }
         });
 
@@ -389,10 +387,7 @@ describe('GET /accommodations (Enhanced List)', () => {
                 { minRating: 3.0, maxRating: 4.5 },
                 { minPrice: 100 },
                 { maxPrice: 500 },
-                { minPrice: 100, maxPrice: 300 },
-                { priceRange: 'budget' },
-                { priceRange: 'mid-range' },
-                { priceRange: 'luxury' }
+                { minPrice: 100, maxPrice: 300 }
             ];
 
             for (const filters of ratingPriceTests) {
@@ -402,70 +397,79 @@ describe('GET /accommodations (Enhanced List)', () => {
                     )
                 ).toString();
 
-                const response = await app.request(`${baseUrl}?${queryParams}`, {
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json'
+                const response = await app.request(`${baseUrl}?${queryParams}`, { headers });
+
+                expect(response.status).toBe(200);
+                const data = await response.json();
+                expect(data.success).toBe(true);
+
+                // Validate rating filters
+                const { minRating, maxRating } = filters as {
+                    minRating?: number;
+                    maxRating?: number;
+                };
+                for (const item of data.data.items) {
+                    if (minRating) {
+                        expect(item.averageRating).toBeGreaterThanOrEqual(minRating);
                     }
-                });
-
-                expect([200, 400]).toContain(response.status);
-
-                if (response.status === 200) {
-                    const data = await response.json();
-                    expect(data.success).toBe(true);
-
-                    // Validate rating filters
-                    if (filters.minRating || filters.maxRating) {
-                        for (const item of data.data.items) {
-                            if (filters.minRating) {
-                                expect(item.averageRating).toBeGreaterThanOrEqual(
-                                    filters.minRating
-                                );
-                            }
-                            if (filters.maxRating) {
-                                expect(item.averageRating).toBeLessThanOrEqual(filters.maxRating);
-                            }
-                        }
+                    if (maxRating) {
+                        expect(item.averageRating).toBeLessThanOrEqual(maxRating);
                     }
                 }
             }
         });
 
-        it('should handle amenity and feature filters', async () => {
-            const amenityFeatureTests = [
-                { amenities: 'wifi,pool' },
-                { amenities: 'gym' },
-                { features: 'pet-friendly,spa' },
-                { features: 'business-center' },
-                { amenities: 'wifi', features: 'spa' }
+        it('should reject the priceRange filter, which is not part of the query schema', async () => {
+            for (const priceRange of ['budget', 'mid-range', 'luxury']) {
+                const response = await app.request(`${baseUrl}?priceRange=${priceRange}`, {
+                    headers
+                });
+
+                expect(response.status).toBe(400);
+            }
+        });
+
+        it('should handle amenity and feature filters (UUID lists)', async () => {
+            const [a, b] = [randomUUID(), randomUUID()];
+            const amenityFeatureTests: Record<string, string>[] = [
+                { amenities: `${a},${b}` },
+                { amenities: a },
+                { features: `${a},${b}` },
+                { features: b },
+                { amenities: a, features: b }
             ];
 
             for (const filters of amenityFeatureTests) {
-                const cleanFilters = Object.fromEntries(
-                    Object.entries(filters).filter(([_, value]) => value !== undefined)
-                );
-                const queryParams = new URLSearchParams(cleanFilters).toString();
-                const response = await app.request(`${baseUrl}?${queryParams}`, {
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json'
-                    }
-                });
+                const queryParams = new URLSearchParams(filters).toString();
+                const response = await app.request(`${baseUrl}?${queryParams}`, { headers });
 
-                expect([200, 400]).toContain(response.status);
+                expect(response.status).toBe(200);
+                const data = await response.json();
+                expect(data.success).toBe(true);
+                expect(Array.isArray(data.data.items)).toBe(true);
+                // No seeded accommodation carries these (random) amenities/features.
+                expect(data.data.items).toHaveLength(0);
+            }
+        });
 
-                if (response.status === 200) {
-                    const data = await response.json();
-                    expect(data.success).toBe(true);
-                    expect(Array.isArray(data.data.items)).toBe(true);
-                }
+        it('should reject amenity and feature filters that are not UUIDs', async () => {
+            const nonUuidFilters: Record<string, string>[] = [
+                { amenities: 'wifi,pool' },
+                { amenities: 'gym' },
+                { features: 'pet-friendly,spa' },
+                { features: 'business-center' }
+            ];
+            for (const filters of nonUuidFilters) {
+                const queryParams = new URLSearchParams(filters).toString();
+                const response = await app.request(`${baseUrl}?${queryParams}`, { headers });
+
+                expect(response.status).toBe(400);
+                const data = await response.json();
+                expect(data.error.code).toBe('VALIDATION_ERROR');
             }
         });
 
         it('narrows the list and its total on ?isFeatured= (HOS-1898)', async () => {
-            const headers = { 'user-agent': 'vitest', Accept: 'application/json' };
-
             // None of the 3 seeded accommodations is featured.
             const featured = await app.request(`${baseUrl}?isFeatured=true`, { headers });
             expect(featured.status).toBe(200);
@@ -481,78 +485,73 @@ describe('GET /accommodations (Enhanced List)', () => {
         });
 
         it('should handle boolean filters', async () => {
-            const booleanTests = [
+            const booleanTests: Record<string, string>[] = [
                 { isFeatured: 'true' },
                 { isFeatured: 'false' },
-                { isActive: 'true' },
-                { isPublished: 'true' },
-                { petFriendly: 'true' },
+                { allowsPets: 'true' },
                 { hasParking: 'true' },
                 { hasWifi: 'true' }
             ];
 
             for (const filters of booleanTests) {
-                const cleanFilters = Object.fromEntries(
-                    Object.entries(filters).filter(([_, value]) => value !== undefined)
-                );
-                const queryParams = new URLSearchParams(cleanFilters).toString();
-                const response = await app.request(`${baseUrl}?${queryParams}`, {
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json'
-                    }
-                });
+                const queryParams = new URLSearchParams(filters).toString();
+                const response = await app.request(`${baseUrl}?${queryParams}`, { headers });
 
-                expect([200, 400]).toContain(response.status);
+                expect(response.status).toBe(200);
+                const data = await response.json();
+                expect(data.success).toBe(true);
 
-                if (response.status === 200) {
-                    const data = await response.json();
-                    expect(data.success).toBe(true);
-
-                    // Validate featured filter
-                    if (filters.isFeatured === 'true') {
-                        for (const item of data.data.items) {
-                            expect(item.isFeatured).toBe(true);
-                        }
-                    } else if (filters.isFeatured === 'false') {
-                        for (const item of data.data.items) {
-                            expect(item.isFeatured).toBe(false);
-                        }
+                // Validate featured filter
+                if ('isFeatured' in filters) {
+                    for (const item of data.data.items) {
+                        expect(item.isFeatured).toBe(filters.isFeatured === 'true');
                     }
                 }
+            }
+        });
+
+        it('should reject boolean filters that are not part of the query schema', async () => {
+            const unknownBooleanFilters: Record<string, string>[] = [
+                { isActive: 'true' },
+                { isPublished: 'true' },
+                { petFriendly: 'true' }
+            ];
+            for (const filters of unknownBooleanFilters) {
+                const queryParams = new URLSearchParams(filters).toString();
+                const response = await app.request(`${baseUrl}?${queryParams}`, { headers });
+
+                expect(response.status).toBe(400);
             }
         });
     });
 
     describe('Complex Filter Combinations', () => {
         it('should handle multiple filters simultaneously', async () => {
+            const [a, b] = [randomUUID(), randomUUID()];
             const complexFilterTests = [
                 {
                     type: 'hotel',
-                    city: 'Miami',
                     minRating: 4.0,
                     isFeatured: 'true',
                     page: 1,
                     pageSize: 10,
                     sortBy: 'averageRating',
-                    sortOrder: 'DESC'
+                    sortOrder: 'desc'
                 },
                 {
                     type: 'apartment',
                     minPrice: 100,
                     maxPrice: 300,
-                    amenities: 'wifi,pool',
-                    features: 'pet-friendly',
+                    amenities: `${a},${b}`,
+                    features: a,
                     page: 2,
                     pageSize: 5
                 },
                 {
-                    country: 'USA',
-                    priceRange: 'mid-range',
                     minRating: 3.5,
                     hasParking: 'true',
                     sortBy: 'name',
-                    sortOrder: 'ASC'
+                    sortOrder: 'asc'
                 }
             ];
 
@@ -563,128 +562,96 @@ describe('GET /accommodations (Enhanced List)', () => {
                     )
                 ).toString();
 
-                const response = await app.request(`${baseUrl}?${queryParams}`, {
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json'
+                const response = await app.request(`${baseUrl}?${queryParams}`, { headers });
+
+                expect(response.status).toBe(200);
+                const data = await response.json();
+                expect(data.success).toBe(true);
+                expect(Array.isArray(data.data.items)).toBe(true);
+
+                // Validate that all applied filters are respected
+                for (const item of data.data.items) {
+                    if (filters.type) {
+                        expect(item.type).toBe(filters.type.toUpperCase());
                     }
-                });
-
-                expect([200, 400]).toContain(response.status);
-
-                if (response.status === 200) {
-                    const data = await response.json();
-                    expect(data.success).toBe(true);
-                    expect(Array.isArray(data.data.items)).toBe(true);
-
-                    // Validate that all applied filters are respected
-                    for (const item of data.data.items) {
-                        if (filters.type) {
-                            expect(item.type).toBe(filters.type);
-                        }
-                        if (filters.minRating) {
-                            expect(item.averageRating).toBeGreaterThanOrEqual(
-                                Number.parseFloat(filters.minRating.toString())
-                            );
-                        }
-                        if (filters.isFeatured === 'true') {
-                            expect(item.isFeatured).toBe(true);
-                        }
-                    }
-
-                    // Validate pagination was applied
-                    if (filters.page && filters.pageSize) {
-                        expect(data.data.pagination.page).toBe(
-                            Number.parseInt(filters.page.toString(), 10)
-                        );
-                        expect(data.data.pagination.pageSize).toBe(
-                            Number.parseInt(filters.pageSize.toString(), 10)
-                        );
-                        expect(data.data.items.length).toBeLessThanOrEqual(
-                            Number.parseInt(filters.pageSize.toString(), 10)
+                    if (filters.minRating) {
+                        expect(item.averageRating).toBeGreaterThanOrEqual(
+                            Number.parseFloat(filters.minRating.toString())
                         );
                     }
+                    if (filters.isFeatured === 'true') {
+                        expect(item.isFeatured).toBe(true);
+                    }
+                }
+
+                // Validate pagination was applied
+                if (filters.page && filters.pageSize) {
+                    expect(data.data.pagination.page).toBe(
+                        Number.parseInt(filters.page.toString(), 10)
+                    );
+                    expect(data.data.pagination.pageSize).toBe(
+                        Number.parseInt(filters.pageSize.toString(), 10)
+                    );
+                    expect(data.data.items.length).toBeLessThanOrEqual(
+                        Number.parseInt(filters.pageSize.toString(), 10)
+                    );
                 }
             }
         });
 
         it('should handle filter precedence correctly', async () => {
-            // Test conflicting or overlapping filters
+            // minRating > maxRating is not cross-validated: the range is simply empty.
             const response = await app.request(`${baseUrl}?minRating=4.0&maxRating=3.0`, {
-                headers: {
-                    'user-agent': 'vitest',
-                    Accept: 'application/json'
-                }
+                headers
             });
 
-            // Should return 400 for invalid filter combination or 200 with empty results
-            expect([200, 400]).toContain(response.status);
-
-            if (response.status === 200) {
-                const data = await response.json();
-                expect(data.data.items).toHaveLength(0);
-            }
+            expect(response.status).toBe(200);
+            const data = await response.json();
+            expect(data.data.items).toHaveLength(0);
         });
     });
 
     describe('Search Functionality', () => {
         it('should handle text search parameters', async () => {
-            const searchTests = [
-                { search: 'luxury' },
-                { search: 'beach' },
-                { search: 'downtown' },
-                { search: 'hotel spa' },
-                { search: 'Miami Beach' }
-            ];
+            // Full-text search is the `q` param (a `search` param is not in the schema).
+            const searchTests = ['luxury', 'beach', 'downtown', 'hotel spa', 'Miami Beach'];
 
-            for (const { search } of searchTests) {
-                const response = await app.request(
-                    `${baseUrl}?search=${encodeURIComponent(search)}`,
-                    {
-                        headers: {
-                            'user-agent': 'vitest',
-                            Accept: 'application/json'
-                        }
-                    }
-                );
+            for (const search of searchTests) {
+                const response = await app.request(`${baseUrl}?q=${encodeURIComponent(search)}`, {
+                    headers
+                });
 
-                expect([200, 400]).toContain(response.status);
-
-                if (response.status === 200) {
-                    const data = await response.json();
-                    expect(data.success).toBe(true);
-                    expect(Array.isArray(data.data.items)).toBe(true);
-                }
+                expect(response.status).toBe(200);
+                const data = await response.json();
+                expect(data.success).toBe(true);
+                expect(Array.isArray(data.data.items)).toBe(true);
             }
         });
 
         it('should handle special characters in search', async () => {
             const specialSearchTests = [
-                { search: 'café & restaurant' },
-                { search: 'hotel "luxury"' },
-                { search: 'spa@resort.com' },
-                { search: '5-star accommodation' }
+                'café & restaurant',
+                'hotel "luxury"',
+                'spa@resort.com',
+                '5-star accommodation'
             ];
 
-            for (const { search } of specialSearchTests) {
-                const response = await app.request(
-                    `${baseUrl}?search=${encodeURIComponent(search)}`,
-                    {
-                        headers: {
-                            'user-agent': 'vitest',
-                            Accept: 'application/json'
-                        }
-                    }
-                );
+            for (const search of specialSearchTests) {
+                const response = await app.request(`${baseUrl}?q=${encodeURIComponent(search)}`, {
+                    headers
+                });
 
-                expect([200, 400]).toContain(response.status);
-
-                if (response.status === 200) {
-                    const data = await response.json();
-                    expect(data.success).toBe(true);
-                    expect(Array.isArray(data.data.items)).toBe(true);
-                }
+                expect(response.status).toBe(200);
+                const data = await response.json();
+                expect(data.success).toBe(true);
+                expect(Array.isArray(data.data.items)).toBe(true);
             }
+        });
+
+        it('should reject the `search` param, which is not part of the query schema', async () => {
+            const response = await app.request(`${baseUrl}?search=luxury`, { headers });
+
+            expect(response.status).toBe(400);
         });
     });
 
@@ -726,12 +693,9 @@ describe('GET /accommodations (Enhanced List)', () => {
                 }
             });
 
-            expect([200, 400]).toContain(response.status);
-
-            if (response.status === 200) {
-                const data = await response.json();
-                expect(data.data.items.length).toBeLessThanOrEqual(100);
-            }
+            expect(response.status).toBe(200);
+            const data = await response.json();
+            expect(data.data.items.length).toBeLessThanOrEqual(100);
         });
     });
 
@@ -746,24 +710,22 @@ describe('GET /accommodations (Enhanced List)', () => {
                 })
             ]);
 
-            if (page1.status === 200 && page2.status === 200) {
-                const data1 = await page1.json();
-                const data2 = await page2.json();
+            expect(page1.status).toBe(200);
+            expect(page2.status).toBe(200);
+            const data1 = await page1.json();
+            const data2 = await page2.json();
 
-                // Structure should be identical
-                expect(Object.keys(data1)).toEqual(Object.keys(data2));
-                expect(Object.keys(data1.data)).toEqual(Object.keys(data2.data));
-                expect(Object.keys(data1.data.pagination)).toEqual(
-                    Object.keys(data2.data.pagination)
-                );
+            // Structure should be identical
+            expect(Object.keys(data1)).toEqual(Object.keys(data2));
+            expect(Object.keys(data1.data)).toEqual(Object.keys(data2.data));
+            expect(Object.keys(data1.data.pagination)).toEqual(Object.keys(data2.data.pagination));
 
-                // Pagination values should be different
-                expect(data1.data.pagination.page).toBe(1);
-                expect(data2.data.pagination.page).toBe(2);
+            // Pagination values should be different
+            expect(data1.data.pagination.page).toBe(1);
+            expect(data2.data.pagination.page).toBe(2);
 
-                // Total should be consistent
-                expect(data1.data.pagination.total).toBe(data2.data.pagination.total);
-            }
+            // Total should be consistent
+            expect(data1.data.pagination.total).toBe(data2.data.pagination.total);
         });
 
         it('should return unique items (no duplicates)', async () => {

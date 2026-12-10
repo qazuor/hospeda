@@ -13,6 +13,17 @@ export function handleCampaignError(input: {
 }): Response {
     const { error, ctx } = input;
     if (error && typeof error === 'object' && 'reason' in error) {
+        if (error.reason === 'RUN_CAMPAIGN_NOT_FROZEN') {
+            return createErrorResponse(
+                {
+                    code: error.reason,
+                    reason: error.reason,
+                    message: 'This run campaign does not have a frozen content snapshot'
+                },
+                ctx,
+                409
+            );
+        }
         if (error.reason === 'CAMPAIGN_OWNED_BY_SCHEDULE') {
             const code = error.reason;
             return createErrorResponse(
@@ -48,6 +59,21 @@ export function handleCampaignError(input: {
         if (error.reason === 'INVALID_DYNAMIC_BLOCK') {
             return createErrorResponse(
                 { code: 'INVALID_DYNAMIC_BLOCK', message: 'Invalid dynamic block configuration' },
+                ctx,
+                400
+            );
+        }
+        if (error.reason === 'WHATS_NEW_TEMPLATE_ONLY') {
+            const code = error.reason;
+            return createErrorResponse(
+                {
+                    code,
+                    reason: code,
+                    message: translateApiError({
+                        error: { code },
+                        locale: resolveReturnUrlLocale(ctx)
+                    })
+                },
                 ctx,
                 400
             );

@@ -119,6 +119,13 @@ Also make permissive status assertions strict, and add a ratchet so they cannot 
 - **Rule for a test that genuinely accepts several outcomes** (e.g. a race): it must use
   `expect.soft`-free explicit branching with a comment naming the reason. It stays in
   the baseline with a reason entry.
+- **Guard landed (2026-12-10).** The baseline held 178 files and 1157 assertions when it landed (after the destination mirrors were deleted in #5093). The batch PRs (#5098, #5099, #5100 and the integration batch) took it to 1 file / 1 assertion: `test/middlewares/rate-limit.test.ts`, a genuine 200/429 race kept with a `reason`. The
+  guard scans whole files (multi-line calls count) and counts `expect([<statuses>]).toContain(<any>)`,
+  `toContain(<x>.status)`, `[<statuses>].includes(<x>.status)` and `if (<x>.status === 2xx)`. A count that FELL fails the guard, like a
+  rise: run `pnpm check:permissive-status-asserts --update` in the same PR (it only
+  shrinks and keeps `reason` entries). A genuine multi-outcome test is added to the
+  baseline by hand with a `reason`. It also runs in pre-commit when an api test file or
+  the baseline is staged.
 
 ### T-4.6 Remove pointless `clean()` calls
 
@@ -603,4 +610,37 @@ What the move needed beyond the path:
 | apps/api/test/integration/destination/update-wrong-content-type.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); the transport-header gate answers 400 before auth/permission for every entity (error-contract.md step 0), pinned exactly in http-contract.table.test.ts | destination-admin-create-wrong-content-type-guest, destination-admin-create-wrong-content-type-without-perm | |
 | apps/api/test/integration/destination/update.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | destination-admin-update-guest, destination-admin-update-without-perm, destination-public-update-not-mounted | |
 | apps/api/test/integration/destination/validation-errors.test.ts (all) | T | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | destination-public-get-invalid-uuid, destination-public-stats-invalid-uuid, destination-public-summary-invalid-uuid, destination-public-delete-not-mounted, destination-public-restore-not-mounted, destination-public-hard-delete-not-mounted | |
+| apps/api/test/integration/accommodation/put-faq.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 22.4s→17.0s | n/a | |
+| apps/api/test/integration/accommodation/post-faq.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 21.1s→16.9s | n/a | |
+| apps/api/test/integration/accommodation/get-faqs.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 21.1s→16.6s | n/a | |
+| apps/api/test/integration/accommodation/delete-faq.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 20.6s→16.9s | n/a | |
+| apps/api/test/integration/accommodation/update.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.7s→16.9s | n/a | |
+| apps/api/test/integration/accommodation/get-by-id.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 17.4s→16.4s | n/a | |
+| apps/api/test/integration/accommodation/get-by-slug.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 17.0s→16.4s | n/a | |
+| apps/api/test/integration/accommodation/get-summary.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 21.4s→16.8s | n/a | |
+| apps/api/test/integration/event-organizer/patch.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 20.1s→16.3s | n/a | |
+| apps/api/test/integration/event-organizer/hard-delete.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.6s→16.3s | n/a | |
+| apps/api/test/integration/event-organizer/restore.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 18.9s→16.3s | n/a | |
+| apps/api/test/integration/event-organizer/get-by-slug.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 17.1s→15.8s | n/a | |
+| apps/api/test/integration/event-organizer/get-by-id.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 17.1s→15.7s | n/a | |
+| apps/api/test/integration/event-location/patch.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.7s→16.7s | n/a | |
+| apps/api/test/integration/event-location/hard-delete.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.8s→16.7s | n/a | |
+| apps/api/test/integration/event-location/restore.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.2s→16.6s | n/a | |
+| apps/api/test/integration/event-location/get-by-id.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 17.0s→16.0s | n/a | |
+| apps/api/test/integration/event-location/get-by-slug.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 16.9s→16.1s | n/a | |
+| apps/api/test/integration/attraction/patch.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 20.2s→16.7s | n/a | |
+| apps/api/test/integration/attraction/hard-delete.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 20.1s→16.9s | n/a | |
+| apps/api/test/integration/attraction/restore.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 20.0s→16.1s | n/a | |
+| apps/api/test/integration/attraction/get-by-slug.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 18.6s→15.5s | n/a | |
+| apps/api/test/integration/attraction/get-by-id.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 18.9s→15.5s | n/a | |
+| apps/api/test/integration/accommodation-reviews/admin-crud.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 30.3s→16.6s | n/a | |
+| apps/api/test/integration/destination-reviews/admin-crud.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 30.8s→16.2s | n/a | |
+| apps/api/test/integration/post/draft-cache-leak.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.9s→16.0s | n/a | |
+| apps/api/test/integration/destination/hierarchy.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 30.9s→16.1s | n/a | |
+| apps/api/test/integration/listing-publication/venue-experience-publish-route.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 34.1s→19.0s | n/a | |
+| apps/api/test/integration/listing-publication/venue-experience-unpublish-route.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 23.6s→16.9s | n/a | |
+| apps/api/test/integration/listing-publication/reactivate-route.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 21.9s→16.7s | n/a | |
+| apps/api/test/integration/user/tour-progress.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.5s→16.0s | n/a | |
+| apps/api/test/integration/whats-new/whats-new.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.9s→16.0s | n/a | |
+| apps/api/test/integration/trial/admin-extend.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 22.9s→16.2s | n/a | |
 | | | | | |

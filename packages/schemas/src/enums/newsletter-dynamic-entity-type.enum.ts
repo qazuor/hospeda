@@ -5,10 +5,12 @@ export enum NewsletterDynamicEntityTypeEnum {
     POST = 'POST',
     EVENT = 'EVENT',
     EXPERIENCE = 'EXPERIENCE',
-    PARTNER = 'PARTNER'
+    PARTNER = 'PARTNER',
+    WHATS_NEW = 'WHATS_NEW'
 }
 
 /** Entity types with operational dynamic newsletter content in F1. */
 export const ENABLED_DYNAMIC_ENTITY_TYPES: readonly NewsletterDynamicEntityTypeEnum[] = [
-    NewsletterDynamicEntityTypeEnum.ACCOMMODATION
+    NewsletterDynamicEntityTypeEnum.ACCOMMODATION,
+    NewsletterDynamicEntityTypeEnum.WHATS_NEW
 ] as const;

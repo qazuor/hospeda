@@ -11,7 +11,25 @@
  */
 
 import { PermissionEnum } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockListForAdmin, mockMarkHandled } = vi.hoisted(() => ({
+    mockListForAdmin: vi.fn(),
+    mockMarkHandled: vi.fn()
+}));
+
+// The routes build their own `AllianceLeadService`; this stand-in answers the two calls under test.
+// `ServiceError` alignment: the suite-wide service-core mock loads a different class than the one
+// the error mapper checks with `instanceof` (same alignment as `routes/ai/chat-route.test.ts`).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    AllianceLeadService: class {
+        listForAdmin = mockListForAdmin;
+        markHandled = mockMarkHandled;
+    }
+}));
+
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
@@ -23,6 +41,27 @@ const HANDLE_URL = '/api/v1/admin/alliance/leads/11111111-1111-4111-b111-1111111
 // ---------------------------------------------------------------------------
 
 const MOCK_ACTOR_ID = '22222222-2222-4222-a222-222222222222';
+const LEAD_ID = '11111111-1111-4111-b111-111111111111';
+
+/** A lead row that satisfies `AllianceLeadWithProvisioningSchema`. */
+const LEAD = {
+    id: LEAD_ID,
+    kind: 'partner',
+    contactName: 'Juan Perez',
+    email: 'juan@example.com',
+    phone: null,
+    message: 'Quiero sumar mi agencia de turismo al programa.',
+    status: 'approved',
+    adminNote: null,
+    applicantUserId: null,
+    claimExpiresAt: null,
+    createdAt: new Date('2026-01-01T00:00:00Z'),
+    updatedAt: new Date('2026-01-01T00:00:00Z'),
+    createdById: null,
+    updatedById: null,
+    deletedAt: null,
+    deletedById: null
+};
 
 /** Build mock-actor headers for a SUPER_ADMIN with the given permissions */
 function adminHeaders(permissions: PermissionEnum[]): Record<string, string> {
@@ -55,7 +94,11 @@ function userHeaders(): Record<string, string> {
 describe('Admin alliance leads endpoints (HOS-277)', () => {
     let app: AppOpenAPI;
 
-    beforeAll(() => {
+    beforeEach(() => {
+        mockListForAdmin.mockReset();
+        mockMarkHandled.mockReset();
+        mockListForAdmin.mockResolvedValue({ data: { items: [LEAD], total: 1 } });
+        mockMarkHandled.mockResolvedValue({ data: LEAD });
         app = initApp();
     });
 
@@ -63,7 +106,7 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
 
     describe('GET /api/v1/admin/alliance/leads', () => {
         describe('Route Registration', () => {
-            it('should be registered and reachable (not 404)', async () => {
+            it('answers 200 with the paginated leads', async () => {
                 const res = await app.request(LIST_BASE, {
                     method: 'GET',
                     headers: adminHeaders([
@@ -71,7 +114,11 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                         PermissionEnum.ALLIANCE_LEAD_VIEW_ALL
                     ])
                 });
-                expect(res.status).not.toBe(404);
+                expect(res.status).toBe(200);
+                const body = await res.json();
+                expect(body.data.items).toHaveLength(1);
+                expect(body.data.items[0].id).toBe(LEAD_ID);
+                expect(body.data.pagination.total).toBe(1);
             });
         });
 
@@ -81,7 +128,8 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                     method: 'GET',
                     headers: { 'user-agent': 'vitest' }
                 });
-                expect([401, 403]).toContain(res.status);
+                expect(res.status).toBe(401);
+                expect(mockListForAdmin).not.toHaveBeenCalled();
             });
 
             it('returns 403 for authenticated user without admin-panel access', async () => {
@@ -89,9 +137,19 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                     method: 'GET',
                     headers: userHeaders()
                 });
-                expect([401, 403]).toContain(res.status);
+                expect(res.status).toBe(403);
+                expect(mockListForAdmin).not.toHaveBeenCalled();
                 const body = (await res.json()) as { error?: { code?: string } };
                 expect(body.error?.code).not.toBe('PASSWORD_CHANGE_REQUIRED');
+            });
+
+            it('returns 403 for an admin-panel actor without ALLIANCE_LEAD_VIEW_ALL', async () => {
+                const res = await app.request(LIST_BASE, {
+                    method: 'GET',
+                    headers: adminHeaders([PermissionEnum.ACCESS_PANEL_ADMIN])
+                });
+                expect(res.status).toBe(403);
+                expect(mockListForAdmin).not.toHaveBeenCalled();
             });
 
             it('allows an actor with ALLIANCE_LEAD_VIEW_ALL + admin access', async () => {
@@ -102,9 +160,8 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                         PermissionEnum.ALLIANCE_LEAD_VIEW_ALL
                     ])
                 });
-                // 200 (db with data), 500 (no db in test), but NOT a permission gate rejection
-                expect(res.status).not.toBe(401);
-                expect(res.status).not.toBe(403);
+                expect(res.status).toBe(200);
+                expect(mockListForAdmin).toHaveBeenCalledOnce();
             });
         });
 
@@ -117,9 +174,11 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                         PermissionEnum.ALLIANCE_LEAD_VIEW_ALL
                     ])
                 });
-                expect(res.status).not.toBe(401);
-                expect(res.status).not.toBe(403);
-                expect(res.status).not.toBe(404);
+                expect(res.status).toBe(200);
+                expect(mockListForAdmin.mock.calls[0]?.[0].query).toMatchObject({
+                    kind: 'sponsor',
+                    status: 'pending'
+                });
             });
         });
     });
@@ -128,7 +187,7 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
 
     describe('POST /api/v1/admin/alliance/leads/:id/mark-handled', () => {
         describe('Route Registration', () => {
-            it('should be registered and reachable (not 404)', async () => {
+            it('answers 201 with the handled lead (POST via the admin factory)', async () => {
                 const res = await app.request(HANDLE_URL, {
                     method: 'POST',
                     headers: {
@@ -140,19 +199,15 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                     },
                     body: JSON.stringify({ status: 'approved' })
                 });
-                // May be 404 NOT_FOUND (lead doesn't exist) but not route 404
-                if (res.status === 404) {
-                    const body = (await res.json()) as { error?: { code?: string } };
-                    // Route 404 has no structured body; service NOT_FOUND does
-                    expect(body).toBeTruthy();
-                } else {
-                    expect(res.status).not.toBe(404);
-                }
+                expect(res.status).toBe(201);
+                const body = await res.json();
+                expect(body.data.id).toBe(LEAD_ID);
+                expect(mockMarkHandled).toHaveBeenCalledOnce();
             });
         });
 
         describe('Permission gate', () => {
-            it('returns 401/403 for unauthenticated', async () => {
+            it('returns 401 for unauthenticated', async () => {
                 const res = await app.request(HANDLE_URL, {
                     method: 'POST',
                     headers: {
@@ -161,7 +216,8 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                     },
                     body: JSON.stringify({ status: 'approved' })
                 });
-                expect([401, 403]).toContain(res.status);
+                expect(res.status).toBe(401);
+                expect(mockMarkHandled).not.toHaveBeenCalled();
             });
 
             it('returns 403 for user without ALLIANCE_LEAD_MANAGE', async () => {
@@ -173,10 +229,14 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                     },
                     body: JSON.stringify({ status: 'approved' })
                 });
-                expect([403]).toContain(res.status);
+                expect(res.status).toBe(403);
+                expect(mockMarkHandled).not.toHaveBeenCalled();
             });
 
-            it('allows actor with ALLIANCE_LEAD_MANAGE (service may throw NOT_FOUND for fake id)', async () => {
+            it('answers 404 when the service reports the lead missing', async () => {
+                mockMarkHandled.mockResolvedValue({
+                    error: { code: 'NOT_FOUND', message: 'Lead not found' }
+                });
                 const res = await app.request(HANDLE_URL, {
                     method: 'POST',
                     headers: {
@@ -188,10 +248,9 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                     },
                     body: JSON.stringify({ status: 'rejected', adminNote: 'Test rejection' })
                 });
-                // NOT 401 or 403 permission gate; 404 (no such lead) or 500 (no db) is OK
-                expect([200, 400, 404, 500]).toContain(res.status);
+                expect(res.status).toBe(404);
                 const body = (await res.json()) as { error?: { code?: string } };
-                expect(body.error?.code).not.toBe('PASSWORD_CHANGE_REQUIRED');
+                expect(body.error?.code).toBe('NOT_FOUND');
             });
         });
 
@@ -209,7 +268,8 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                     body: JSON.stringify({ status: 'pending' })
                 });
                 // 'pending' is not an allowed value for mark-handled
-                expect([400, 422]).toContain(res.status);
+                expect(res.status).toBe(400);
+                expect(mockMarkHandled).not.toHaveBeenCalled();
             });
 
             it('rejects non-UUID lead id in URL', async () => {
@@ -225,7 +285,8 @@ describe('Admin alliance leads endpoints (HOS-277)', () => {
                     },
                     body: JSON.stringify({ status: 'approved' })
                 });
-                expect([400, 404, 422]).toContain(res.status);
+                expect(res.status).toBe(400);
+                expect(mockMarkHandled).not.toHaveBeenCalled();
             });
         });
     });

@@ -13,7 +13,19 @@
  */
 
 import { VenueFaqPublicListOutputSchema, VenueFaqPublicSchema } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockListFaqs } = vi.hoisted(() => ({ mockListFaqs: vi.fn() }));
+
+// The route reads through `listPublicVenueFaqs`; the stub answers it so the response schema is reached.
+// `ServiceError` alignment: the suite-wide service-core mock loads a different class than the one the
+// error mapper checks with `instanceof` (same alignment as `routes/ai/chat-route.test.ts`).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    listPublicVenueFaqs: mockListFaqs
+}));
+
 import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
 
@@ -126,86 +138,95 @@ describe('VenueFaqPublicSchema — unit tests (no DB, always run) (SPEC-210)', (
 });
 
 // ---------------------------------------------------------------------------
-// Route-level regression tests (may be skipped if DB unavailable)
+// Route-level regression tests
 // ---------------------------------------------------------------------------
 
 describe('GET /api/v1/public/venues/:venueId/faqs — schema enforcement (SPEC-210)', () => {
     let app: AppOpenAPI;
-    const venueId = '223e4567-e89b-12d3-a456-426614174000';
+    const venueId = '223e4567-e89b-42d3-a456-426614174000';
     const base = `/api/v1/public/venues/${venueId}/faqs`;
+    const headers = { 'user-agent': 'vitest', accept: 'application/json' };
 
-    beforeAll(async () => {
+    beforeEach(() => {
+        mockListFaqs.mockReset();
+        mockListFaqs.mockResolvedValue({ data: { faqs: [RAW_FAQ_WITH_FORBIDDEN_FIELDS] } });
         app = initApp();
     });
 
-    it('should be registered and reachable (not return 404)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            // 422/400 means route matched but validation failed — still registered
-            expect([200, 400, 422, 401, 403, 500]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
+    it('answers 200 without authentication', async () => {
+        const res = await app.request(base, { method: 'GET', headers });
+
+        expect(res.status).toBe(200);
+        expect(mockListFaqs).toHaveBeenCalledOnce();
+    });
+
+    it('does NOT include audit or lifecycleState fields in any FAQ item', async () => {
+        const res = await app.request(base, { method: 'GET', headers });
+
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        const items = body.data.faqs as Record<string, unknown>[];
+        expect(items).toHaveLength(1);
+        for (const field of FORBIDDEN_FIELDS) {
+            expect(items[0], `field "${field}" must be absent`).not.toHaveProperty(field);
+        }
+        for (const field of REQUIRED_PUBLIC_FIELDS) {
+            expect(items[0], `field "${field}" must be present`).toHaveProperty(field);
         }
     });
 
-    it('should not require authentication', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).not.toBe(401);
-            expect(res.status).not.toBe(403);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                // Accept if middleware blocks in test env — route is still registered
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
-    });
-
-    it('should NOT include audit or lifecycleState fields in any FAQ item when 200 is returned', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-
-            if (res.status === 200) {
-                const body = await res.json();
-                // The route returns { faqs: [...] }
-                const items: unknown[] = Array.isArray(body?.data?.faqs)
-                    ? body.data.faqs
-                    : Array.isArray(body?.faqs)
-                      ? body.faqs
-                      : Array.isArray(body?.data)
-                        ? body.data
-                        : [];
-
-                for (const item of items) {
-                    const record = item as Record<string, unknown>;
-                    for (const field of FORBIDDEN_FIELDS) {
-                        expect(record, `field "${field}" must be absent`).not.toHaveProperty(field);
+    it('drops FAQs the owner hid, soft-deleted or non-ACTIVE FAQs before they leave the route', async () => {
+        mockListFaqs.mockResolvedValue({
+            data: {
+                faqs: [
+                    RAW_FAQ_WITH_FORBIDDEN_FIELDS,
+                    {
+                        ...RAW_FAQ_WITH_FORBIDDEN_FIELDS,
+                        id: '223e4567-e89b-42d3-a456-426614174010',
+                        isVisibleOnListing: false
+                    },
+                    {
+                        ...RAW_FAQ_WITH_FORBIDDEN_FIELDS,
+                        id: '223e4567-e89b-42d3-a456-426614174011',
+                        lifecycleState: 'INACTIVE'
+                    },
+                    {
+                        ...RAW_FAQ_WITH_FORBIDDEN_FIELDS,
+                        id: '223e4567-e89b-42d3-a456-426614174012',
+                        deletedAt: new Date()
                     }
-                }
+                ]
             }
+        });
 
-            expect(res.status).not.toBe(404);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        const res = await app.request(base, { method: 'GET', headers });
+
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect((body.data.faqs as { id: string }[]).map((f) => f.id)).toEqual([
+            RAW_FAQ_WITH_FORBIDDEN_FIELDS.id
+        ]);
+    });
+
+    it('answers 404 NOT_FOUND when the parent listing is not publicly visible', async () => {
+        mockListFaqs.mockResolvedValue({
+            error: { code: 'NOT_FOUND', message: 'Venue not found' }
+        });
+
+        const res = await app.request(base, { method: 'GET', headers });
+
+        expect(res.status).toBe(404);
+        const body = await res.json();
+        expect(body.error.code).toBe('NOT_FOUND');
+    });
+
+    it('answers 400 for a non-UUID venue id without reaching the service', async () => {
+        const res = await app.request(`/api/v1/public/venues/not-a-uuid/faqs`, {
+            method: 'GET',
+            headers
+        });
+
+        expect(res.status).toBe(400);
+        expect(mockListFaqs).not.toHaveBeenCalled();
     });
 });

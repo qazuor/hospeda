@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lt, lte } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import { getDb } from '../client.ts';
 import { newsletterCampaignDeliveries as deliveries } from '../schemas/newsletter/newsletter_campaign_deliveries.dbschema.ts';
 import { newsletterCampaigns as campaigns } from '../schemas/newsletter/newsletter_campaigns.dbschema.ts';
@@ -44,10 +44,42 @@ export class NewsletterScheduleTickModel {
         return run ?? null;
     }
 
+    /** Find which current candidate IDs appeared in acknowledged snapshots for this schedule and locale. */
+    async findAcknowledgedWhatsNewIds({
+        scheduleId,
+        locale,
+        candidateIds
+    }: {
+        readonly scheduleId: string;
+        readonly locale: 'es' | 'en' | 'pt';
+        readonly candidateIds: readonly string[];
+    }): Promise<string[]> {
+        // Filter using the campaign schedule index and run PK before extracting IDs. The
+        // immutable run version identifies the source of each frozen block by key.
+        if (candidateIds.length === 0) return [];
+        const result = await getDb().execute<{ id: string }>(sql`
+            SELECT DISTINCT item.value #>> '{}' AS id
+            FROM ${campaigns}
+            JOIN ${runs} ON ${runs.id} = ${campaigns.runId}
+            JOIN ${versions} ON ${versions.id} = ${runs.versionId}
+            CROSS JOIN LATERAL jsonb_path_query(${versions.blocks},
+                '$[*] ? (@.entityType == "WHATS_NEW").blockKey') AS config(key)
+            CROSS JOIN LATERAL jsonb_path_query(${campaigns.resolvedBodyJson},
+                '$.blocks[*] ? (@.blockKey == $key && @.hidden == false).itemIds[*] ? (@.type() == "string")',
+                jsonb_build_object('key', config.key)) AS item(value)
+            WHERE ${campaigns.scheduleId} = ${scheduleId}
+              AND ${runs.scheduleId} = ${scheduleId}
+              AND ${campaigns.localeFilter} = ${locale}
+              AND ${campaigns.enqueuedAt} IS NOT NULL
+              AND (item.value #>> '{}') = ANY(${sql.param([...candidateIds])}::text[])
+        `);
+        return result.rows.map(({ id }) => id);
+    }
+
     /** Find strictly expired claims together with their immutable version configuration. */
     async findStale({ before }: { readonly before: Date }) {
         return getDb()
-            .select({ run: runs, blocks: versions.blocks })
+            .select({ run: runs, blocks: versions.blocks, segmentBy: versions.segmentBy })
             .from(runs)
             .innerJoin(versions, eq(versions.id, runs.versionId))
             .where(and(inArray(runs.status, ['claimed', 'generated']), lt(runs.claimedAt, before)))
@@ -77,6 +109,7 @@ export class NewsletterScheduleTickModel {
         return tx
             .select({
                 id: campaigns.id,
+                locale: campaigns.localeFilter,
                 status: campaigns.status,
                 resolvedBodyJson: campaigns.resolvedBodyJson,
                 enqueuedAt: campaigns.enqueuedAt,
@@ -109,8 +142,16 @@ export class NewsletterScheduleTickModel {
     }
 
     /** Record the first successful handoff without overwriting a concurrent acknowledgement. */
-    async markEnqueued({ campaignId, now }: { readonly campaignId: string; readonly now: Date }) {
-        await getDb()
+    async markEnqueued({
+        campaignId,
+        now,
+        tx
+    }: {
+        readonly campaignId: string;
+        readonly now: Date;
+        readonly tx?: DrizzleClient;
+    }) {
+        await (tx ?? getDb())
             .update(campaigns)
             .set({ enqueuedAt: now })
             .where(and(eq(campaigns.id, campaignId), isNull(campaigns.enqueuedAt)));
