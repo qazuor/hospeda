@@ -169,9 +169,8 @@ describe('Protected media upload-entity endpoint', () => {
                 });
 
                 const res = await app.request(req);
-                // Without entityType/entityId/role, schema validation fails (400)
-                // OR entity lookup fails (404) depending on middleware order
-                expect([400, 404]).toContain(res.status);
+                // Without entityType/entityId/role, input validation answers 400 before any lookup.
+                expect(res.status).toBe(400);
             },
             APP_IMPORT_TIMEOUT_MS
         );

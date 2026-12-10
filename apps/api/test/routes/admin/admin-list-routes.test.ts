@@ -366,8 +366,8 @@ describe('Admin List Routes (adminList)', () => {
                 }
             });
 
-            // Assert - should be rejected (401 or 403)
-            expect([401, 403]).toContain(res.status);
+            // Assert - a guest is refused with 401
+            expect(res.status).toBe(401);
         });
 
         it('rejects user without admin access permissions', async () => {

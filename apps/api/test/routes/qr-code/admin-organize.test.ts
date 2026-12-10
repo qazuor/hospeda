@@ -546,7 +546,7 @@ describe('/admin/qr-code-tags', () => {
             body: { name: 'Costanera', color: 'GREEN' }
         });
 
-        expect([200, 201]).toContain(res.status);
+        expect(res.status).toBe(201);
         const written = db.tagCreate.mock.calls[0]?.[0] as Record<string, unknown>;
         expect(written.slug).toBe('costanera');
         expect(written.color).toBe('GREEN');

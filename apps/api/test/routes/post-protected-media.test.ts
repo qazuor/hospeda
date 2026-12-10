@@ -206,7 +206,7 @@ describe('protected post media routes (HOS-390)', () => {
                 body: JSON.stringify(body)
             });
 
-            expect([200, 201]).toContain(res.status);
+            expect(res.status).toBe(201);
             expect(mockAddMedia.mock.calls[0]?.[2]).toEqual({
                 postId: POST_ID,
                 media: expect.objectContaining({ url: MEDIA_ROW.url, caption: 'Una leyenda' })

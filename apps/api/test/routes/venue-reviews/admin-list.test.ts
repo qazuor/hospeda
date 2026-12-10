@@ -215,9 +215,8 @@ describe('Admin VenueReview List — moderation status filter (SPEC-259 regressi
             headers: makeHeaders(adminActor)
         });
 
-        // The nativeEnum validation rejects unknown values (400 or 422 depending
-        // on middleware ordering) and the handler never runs.
-        expect([400, 422]).toContain(res.status);
+        // The nativeEnum validation rejects unknown values and the handler never runs.
+        expect(res.status).toBe(400);
         expect(mockRef.listForModeration).not.toHaveBeenCalled();
     });
 });

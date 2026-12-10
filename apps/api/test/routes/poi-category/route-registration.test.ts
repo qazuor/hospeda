@@ -18,13 +18,12 @@ describe('Route registration: poi-category (HOS-144 NG-1 + HOS-147)', () => {
         app = initApp();
     });
 
-    it('should mount an admin tier (GET /api/v1/admin/poi-categories reaches auth gate, not 404)', async () => {
+    it('should mount an admin tier (GET /api/v1/admin/poi-categories answers 401 to a guest)', async () => {
         const res = await app.request('/api/v1/admin/poi-categories', {
             method: 'GET',
             headers: { 'user-agent': 'vitest', accept: 'application/json' }
         });
-        expect(res.status).not.toBe(404);
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('should mount a public tier (GET /api/v1/public/poi-categories is registered, not 404) — HOS-147', async () => {

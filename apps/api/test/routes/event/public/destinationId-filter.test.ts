@@ -12,8 +12,23 @@
  * @see packages/service-core/src/services/event/event.service.ts — resolution via event_locations
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockSearch } = vi.hoisted(() => ({ mockSearch: vi.fn() }));
+
+// The route builds its own `EventService`; this stand-in answers `search`, and records what the
+// route forwards. `ServiceError` alignment: the suite-wide service-core mock loads a different
+// class than the one the error mapper checks with `instanceof` (see `routes/ai/chat-route.test.ts`).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    EventService: class {
+        search = mockSearch;
+    }
+}));
+
 import { initApp } from '../../../../src/app.js';
+import { clearCache } from '../../../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
 const BASE = '/api/v1/public/events';
@@ -23,7 +38,10 @@ const VALID_UUID = 'd4d4d4d4-d4d4-4d4d-ad4d-d4d4d4d4d4d4';
 describe('GET /api/v1/public/events — destinationId filter', () => {
     let app: AppOpenAPI;
 
-    beforeAll(() => {
+    beforeEach(() => {
+        clearCache();
+        mockSearch.mockReset();
+        mockSearch.mockResolvedValue({ data: { items: [], total: 0 } });
         app = initApp();
     });
 
@@ -32,12 +50,12 @@ describe('GET /api/v1/public/events — destinationId filter', () => {
     // -----------------------------------------------------------------------
 
     describe('Route Registration', () => {
-        it('should be registered and reachable (not 404)', async () => {
+        it('answers 200 with an empty page', async () => {
             const res = await app.request(BASE, {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -51,8 +69,7 @@ describe('GET /api/v1/public/events — destinationId filter', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect(res.status).not.toBe(401);
-            expect(res.status).not.toBe(403);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -86,10 +103,9 @@ describe('GET /api/v1/public/events — destinationId filter', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect(res.status).not.toBe(400);
-            // The route may return 200 (empty list) or 500 (if DB not available in CI).
-            // Either way it should NOT be 400 (schema rejection).
-            expect([200, 500]).toContain(res.status);
+            expect(res.status).toBe(200);
+            // The route forwards the filter to the service.
+            expect(mockSearch.mock.calls[0]?.[1]).toMatchObject({ destinationId: VALID_UUID });
         });
 
         it('should treat destinationId differently from unknown params', async () => {
@@ -104,10 +120,10 @@ describe('GET /api/v1/public/events — destinationId filter', () => {
                 })
             ]);
 
-            // destinationId is a known schema field — must not be 400.
-            expect(withDestination.status).not.toBe(400);
-            // unknownParam is not in the schema — may be 400 (strict validation).
-            expect([400, 200, 500]).toContain(withUnknown.status);
+            // destinationId is a known schema field.
+            expect(withDestination.status).toBe(200);
+            // unknownParam is not in the schema: strict query validation answers 400.
+            expect(withUnknown.status).toBe(400);
         });
     });
 
@@ -139,7 +155,7 @@ describe('GET /api/v1/public/events — destinationId filter', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect(res.status).not.toBe(400);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -153,7 +169,7 @@ describe('GET /api/v1/public/events — destinationId filter', () => {
                 method: 'POST',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect([404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
         });
     });
 });
