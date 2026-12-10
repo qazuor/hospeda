@@ -211,7 +211,7 @@ export function buildVenueHeader(input: BuildVenueHeaderInput): ListingHeaderPro
     });
 
     const badges: ListingHeaderBadge[] = [
-        { kind: 'type', label: t(`venue.types.${venue.type}`, venue.type) }
+        { kind: 'type', label: t(`venue.types.${venue.type}`, venue.type), venueType: venue.type }
     ];
     if (venue.isFeatured) {
         badges.push({ kind: 'featured', label: t('venue.card.featured', 'Destacado') });
@@ -265,7 +265,11 @@ export function buildExperienceHeader(input: BuildExperienceHeaderInput): Listin
     });
 
     const badges: ListingHeaderBadge[] = [
-        { kind: 'type', label: t(`experience.type.${experience.type}`, experience.type) }
+        {
+            kind: 'type',
+            label: t(`experience.type.${experience.type}`, experience.type),
+            experienceType: experience.type
+        }
     ];
     if (experience.isFeatured) {
         badges.push({ kind: 'featured', label: t('experience.card.featured', 'Destacada') });

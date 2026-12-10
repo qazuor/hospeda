@@ -275,14 +275,19 @@ describe('badges', () => {
         expect(BADGES).toContain('class="listing-header__badges listing-header-badges');
         expect(BADGES).toContain('<span class="featured-badge listing-header-badge">');
         expect(BADGES).toContain(
-            '<span class="featured-badge listing-header__verified-badge listing-header-badge">'
+            '<span class="featured-badge featured-badge--info listing-header-badge">'
         );
+        // HOS-2962: «Nuevo» is exactly production: forest fill via getBadgeStatusColor, sentence case (HOS-2962).
         expect(BADGES).toContain(
-            '<span class="listing-header__status-pill listing-header-badge" style={newStyle}>'
+            'class="listing-header__status-pill listing-header-badge listing-header-badge--new"'
         );
-        expect(BADGES).toMatch(
-            /<AccommodationTypeBadge[\s\S]*?class="listing-header__type-badge listing-header-badge"/
-        );
+        expect(BADGES).toContain('style={newStyle}');
+        expect(BADGES).toMatch(/<AccommodationTypeBadge[\s\S]*?class="listing-header-badge"/);
+        expect(BADGES).toContain('<TypeBadge label={badge.label} class="listing-header-badge">');
+        // The real per-type icon from @repo/icons rides in the badge (HOS-2962).
+        expect(BADGES).toContain('getVenueTypeIcon({ type: badge.venueType })');
+        expect(BADGES).toContain('getExperienceTypeIcon({ type: badge.experienceType })');
+        expect(BADGES).toContain('<Fragment slot="icon">');
     });
 
     it('shows open-now in the badge row from 768px, next to the location below (HOS-2761)', () => {
@@ -317,7 +322,7 @@ describe('badges', () => {
             /data-open-now-slot=\{placement\}\s*>\s*<VenueOpenNowBadge client:idle locale=\{locale\} openingHours=\{openingHours\} variant="inline" \/>/
         );
         expect(OPEN_NOW).toMatch(
-            /\.listing-header__open-now \{[^}]*min-height: var\(--listing-badge-height, 1\.75rem\);/
+            /\.listing-header__open-now \{[^}]*min-height: var\(--badge-block-size\);/
         );
         expect(OPEN_NOW).toMatch(/\.listing-header__open-now--row \{\s*min-width: 9\.5rem;/);
         expect(OPEN_NOW).toMatch(/\.listing-header__open-now--place \{\s*min-width: 7\.5rem;/);
