@@ -4,8 +4,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+    type AlertEmailDisposition,
     type CloudinaryUsageWatchDeps,
-    createCloudinaryUsageWatchJob
+    createCloudinaryUsageWatchJob,
+    type RunLockResult
 } from '../../src/cron/jobs/cloudinary-usage-watch.job';
 import type { RecordedWatchRun } from '../../src/cron/jobs/cloudinary-usage-watch.state';
 import type { CronJobContext } from '../../src/cron/types';
@@ -32,6 +34,11 @@ function usage(usedPercent: number) {
     };
 }
 
+/** Lock stub that always acquires. */
+async function runUnlocked<T>(work: () => Promise<T>): Promise<RunLockResult<T>> {
+    return { acquired: true, value: await work() };
+}
+
 function buildDeps(overrides: Partial<CloudinaryUsageWatchDeps> = {}) {
     const getUsage = vi.fn().mockResolvedValue(usage(16.96));
     const provider = {
@@ -45,7 +52,8 @@ function buildDeps(overrides: Partial<CloudinaryUsageWatchDeps> = {}) {
         getProvider: vi.fn(() => provider),
         loadRecentRuns: vi.fn(async (): Promise<readonly RecordedWatchRun[]> => []),
         resolveRecipients: vi.fn(() => ['ops@hospeda.com.ar']),
-        sendAlertEmail: vi.fn(async () => true),
+        sendAlertEmail: vi.fn(async (): Promise<AlertEmailDisposition> => 'sent'),
+        withRunLock: vi.fn(runUnlocked) as CloudinaryUsageWatchDeps['withRunLock'],
         getThresholdPercent: vi.fn(() => 80),
         getCloudName: vi.fn(() => 'hospeda'),
         ...overrides
@@ -101,7 +109,13 @@ describe('cloudinary-usage-watch cron (HOS-2952)', () => {
             expect.objectContaining({ recipientEmail: 'a@hospeda.com.ar', thresholdPercent: 10 })
         );
         expect(result.success).toBe(true);
-        expect(result.details).toMatchObject({ alertState: 'alert', emailDelivered: true });
+        expect(result.details).toMatchObject({
+            alertState: 'alert',
+            severity: 'warning',
+            emailSettled: true,
+            lastAlertEmailSeverity: 'warning',
+            notifiedSeverity: 'warning'
+        });
         expect(typeof result.details?.lastAlertEmailAt).toBe('string');
     });
 
@@ -127,16 +141,129 @@ describe('cloudinary-usage-watch cron (HOS-2952)', () => {
         expect(result.details?.lastAlertEmailAt).toBe(firstRun.details?.lastAlertEmailAt);
     });
 
-    it('reports an undelivered alert email as a partial run and retries it next time', async () => {
+    it('retries next run when the alert email errored for every recipient', async () => {
+        // Arrange: the crossing run's email throws in the notification layer.
+        const failingRun = await createCloudinaryUsageWatchJob({
+            deps: buildDeps({
+                getThresholdPercent: vi.fn(() => 10),
+                sendAlertEmail: vi.fn(async (): Promise<AlertEmailDisposition> => 'error')
+            }).deps
+        }).handler(context());
         const { deps } = buildDeps({
             getThresholdPercent: vi.fn(() => 10),
-            sendAlertEmail: vi.fn(async () => false)
+            loadRecentRuns: vi.fn(async () => [
+                { dryRun: false, startedAt: new Date(), details: failingRun.details }
+            ])
+        });
+        const ctx = context();
+
+        // Act: the next hour.
+        const nextRun = await createCloudinaryUsageWatchJob({ deps }).handler(ctx);
+
+        // Assert: first run partial with nothing recorded; the next one resends, once.
+        expect(failingRun).toMatchObject({ success: true, errors: 1 });
+        expect(failingRun.details).toMatchObject({ emailSettled: false, lastAlertEmailAt: null });
+        expect(deps.sendAlertEmail).toHaveBeenCalledTimes(1);
+        expect(ctx.logger.error).not.toHaveBeenCalled();
+        expect(nextRun.details).toMatchObject({ emailSettled: true });
+    });
+
+    it.each([
+        'send-failed',
+        'skipped'
+    ] as const)('treats %s as settled: no partial run and no resend the next hour', async (disposition) => {
+        const firstRun = await createCloudinaryUsageWatchJob({
+            deps: buildDeps({
+                getThresholdPercent: vi.fn(() => 10),
+                sendAlertEmail: vi.fn(async (): Promise<AlertEmailDisposition> => disposition)
+            }).deps
+        }).handler(context());
+        const { deps } = buildDeps({
+            getThresholdPercent: vi.fn(() => 10),
+            loadRecentRuns: vi.fn(async () => [
+                { dryRun: false, startedAt: new Date(), details: firstRun.details }
+            ])
+        });
+
+        await createCloudinaryUsageWatchJob({ deps }).handler(context());
+
+        expect(firstRun).toMatchObject({ success: true, errors: 0 });
+        expect(typeof firstRun.details?.lastAlertEmailAt).toBe('string');
+        expect(deps.sendAlertEmail).not.toHaveBeenCalled();
+    });
+
+    it('does not resend to everyone when one recipient settled and another errored', async () => {
+        const send = vi
+            .fn<() => Promise<AlertEmailDisposition>>()
+            .mockResolvedValueOnce('sent')
+            .mockResolvedValueOnce('unavailable');
+        const { deps } = buildDeps({
+            getThresholdPercent: vi.fn(() => 10),
+            resolveRecipients: vi.fn(() => ['a@hospeda.com.ar', 'b@hospeda.com.ar']),
+            sendAlertEmail: send
         });
 
         const result = await createCloudinaryUsageWatchJob({ deps }).handler(context());
 
         expect(result).toMatchObject({ success: true, errors: 1 });
-        expect(result.details).toMatchObject({ alertState: 'alert', lastAlertEmailAt: null });
+        expect(result.details).toMatchObject({ emailSettled: true });
+        expect(typeof result.details?.lastAlertEmailAt).toBe('string');
+    });
+
+    it('escalation to 100 % sends Sentry and email inside the 24h window of the 80 % alert', async () => {
+        // Arrange: the 80 % alert went out an hour ago.
+        const warningRun = await createCloudinaryUsageWatchJob({
+            deps: buildDeps({
+                getProvider: vi.fn(() => ({
+                    upload: vi.fn(),
+                    delete: vi.fn(),
+                    deleteByPrefix: vi.fn(),
+                    healthCheck: vi.fn(),
+                    getUsage: vi.fn().mockResolvedValue(usage(85))
+                }))
+            }).deps
+        }).handler(context());
+        const { deps, getUsage } = buildDeps({
+            loadRecentRuns: vi.fn(async () => [
+                { dryRun: false, startedAt: new Date(), details: warningRun.details }
+            ])
+        });
+        getUsage.mockResolvedValue(usage(100));
+        const ctx = context();
+
+        // Act
+        const result = await createCloudinaryUsageWatchJob({ deps }).handler(ctx);
+
+        // Assert
+        expect(warningRun.details).toMatchObject({ severity: 'warning', emailSettled: true });
+        expect(ctx.logger.error).toHaveBeenCalledWith(
+            'Cloudinary usage reached its credit limit',
+            expect.objectContaining({ severity: 'critical', usedPercent: 100 }),
+            { capture: true }
+        );
+        expect(deps.sendAlertEmail).toHaveBeenCalledTimes(1);
+        expect(result.details).toMatchObject({
+            severity: 'critical',
+            lastAlertEmailSeverity: 'critical',
+            notifiedSeverity: 'critical'
+        });
+    });
+
+    it('skips without reading Cloudinary when another run holds the advisory lock', async () => {
+        const { deps, getUsage } = buildDeps({
+            withRunLock: vi.fn(async () => ({
+                acquired: false as const
+            })) as CloudinaryUsageWatchDeps['withRunLock']
+        });
+
+        const result = await createCloudinaryUsageWatchJob({ deps }).handler(context());
+
+        expect(result).toMatchObject({
+            success: true,
+            details: { skipped: true, reason: 'lock_not_acquired' }
+        });
+        expect(getUsage).not.toHaveBeenCalled();
+        expect(deps.sendAlertEmail).not.toHaveBeenCalled();
     });
 
     it('does not crash when Cloudinary fails: records a failed run and reports it to Sentry', async () => {

@@ -5,10 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import {
     ALERT_EMAIL_REPEAT_MS,
+    alertSeverityOf,
     decideAlertActions,
     evaluateAlertState,
     findLatestWatchState,
-    nextLastAlertEmailAt
+    nextEpisodeState
 } from '../../src/cron/jobs/cloudinary-usage-watch.state';
 
 const NOW = new Date('2026-12-10T12:00:00.000Z');
@@ -32,44 +33,120 @@ describe('evaluateAlertState', () => {
     });
 });
 
+const EPISODE_NONE = {
+    lastAlertEmailAt: null,
+    lastAlertEmailSeverity: null,
+    notifiedSeverity: null
+} as const;
+
+describe('alertSeverityOf', () => {
+    it.each([
+        [99.99, 'warning'],
+        [100, 'critical'],
+        [120, 'critical']
+    ] as const)('%s%% is %s', (usedPercent, expected) => {
+        expect(alertSeverityOf({ usedPercent })).toBe(expected);
+    });
+});
+
 describe('decideAlertActions', () => {
+    const anHourAgo = new Date(NOW.getTime() - 60 * 60 * 1000).toISOString();
+
     it('fires nothing under the threshold', () => {
         expect(
             decideAlertActions({
                 alertState: 'ok',
-                previous: { alertState: 'alert', lastAlertEmailAt: null },
+                severity: 'warning',
+                previous: { alertState: 'alert', ...EPISODE_NONE },
                 now: NOW
             })
         ).toEqual({ captureSentry: false, emailDue: false });
     });
 
     it('fires Sentry and email on the very first reading above the threshold', () => {
-        expect(decideAlertActions({ alertState: 'alert', previous: null, now: NOW })).toEqual({
-            captureSentry: true,
-            emailDue: true
-        });
+        expect(
+            decideAlertActions({
+                alertState: 'alert',
+                severity: 'warning',
+                previous: null,
+                now: NOW
+            })
+        ).toEqual({ captureSentry: true, emailDue: true });
     });
 
     it('fires Sentry and email when crossing from ok', () => {
         expect(
             decideAlertActions({
                 alertState: 'alert',
-                previous: { alertState: 'ok', lastAlertEmailAt: null },
+                severity: 'warning',
+                previous: { alertState: 'ok', ...EPISODE_NONE },
                 now: NOW
             })
         ).toEqual({ captureSentry: true, emailDue: true });
     });
 
-    it('stays silent the next hour while still above the threshold', () => {
-        const lastAlertEmailAt = new Date(NOW.getTime() - 60 * 60 * 1000).toISOString();
-
+    it('stays silent the next hour while still above the threshold at the same severity', () => {
         expect(
             decideAlertActions({
                 alertState: 'alert',
-                previous: { alertState: 'alert', lastAlertEmailAt },
+                severity: 'warning',
+                previous: {
+                    alertState: 'alert',
+                    lastAlertEmailAt: anHourAgo,
+                    lastAlertEmailSeverity: 'warning',
+                    notifiedSeverity: 'warning'
+                },
                 now: NOW
             })
         ).toEqual({ captureSentry: false, emailDue: false });
+    });
+
+    it('escalating to critical fires Sentry and email at once, inside the 24h window', () => {
+        expect(
+            decideAlertActions({
+                alertState: 'alert',
+                severity: 'critical',
+                previous: {
+                    alertState: 'alert',
+                    lastAlertEmailAt: anHourAgo,
+                    lastAlertEmailSeverity: 'warning',
+                    notifiedSeverity: 'warning'
+                },
+                now: NOW
+            })
+        ).toEqual({ captureSentry: true, emailDue: true });
+    });
+
+    it('stays silent the hour after the critical notice', () => {
+        expect(
+            decideAlertActions({
+                alertState: 'alert',
+                severity: 'critical',
+                previous: {
+                    alertState: 'alert',
+                    lastAlertEmailAt: anHourAgo,
+                    lastAlertEmailSeverity: 'critical',
+                    notifiedSeverity: 'critical'
+                },
+                now: NOW
+            })
+        ).toEqual({ captureSentry: false, emailDue: false });
+    });
+
+    it('retries the critical email without a second Sentry event when it did not settle', () => {
+        expect(
+            decideAlertActions({
+                alertState: 'alert',
+                severity: 'critical',
+                previous: {
+                    alertState: 'alert',
+                    lastAlertEmailAt: anHourAgo,
+                    lastAlertEmailSeverity: 'warning',
+                    notifiedSeverity: 'critical'
+                },
+                now: NOW
+            })
+        ).toEqual({ captureSentry: false, emailDue: true });
     });
 
     it('emails again once the 24h window has passed, without a new Sentry event', () => {
@@ -78,55 +155,104 @@ describe('decideAlertActions', () => {
         expect(
             decideAlertActions({
                 alertState: 'alert',
-                previous: { alertState: 'alert', lastAlertEmailAt },
+                severity: 'warning',
+                previous: {
+                    alertState: 'alert',
+                    lastAlertEmailAt,
+                    lastAlertEmailSeverity: 'warning',
+                    notifiedSeverity: 'warning'
+                },
                 now: NOW
             })
         ).toEqual({ captureSentry: false, emailDue: true });
     });
 
-    it('retries the email next run when the crossing email was never delivered', () => {
+    it('retries the email next run when the crossing email never settled', () => {
         expect(
             decideAlertActions({
                 alertState: 'alert',
-                previous: { alertState: 'alert', lastAlertEmailAt: null },
+                severity: 'warning',
+                previous: { alertState: 'alert', ...EPISODE_NONE, notifiedSeverity: 'warning' },
                 now: NOW
             })
         ).toEqual({ captureSentry: false, emailDue: true });
     });
 });
 
-describe('nextLastAlertEmailAt', () => {
+describe('nextEpisodeState', () => {
     it('resets under the threshold so the next crossing alerts at once', () => {
         expect(
-            nextLastAlertEmailAt({
+            nextEpisodeState({
                 alertState: 'ok',
-                previousLastAlertEmailAt: '2026-12-09T00:00:00.000Z',
-                emailDelivered: false,
+                severity: 'warning',
+                previous: {
+                    alertState: 'alert',
+                    lastAlertEmailAt: '2026-12-09T00:00:00.000Z',
+                    lastAlertEmailSeverity: 'critical',
+                    notifiedSeverity: 'critical'
+                },
+                sentryCaptured: false,
+                emailSettled: false,
                 now: NOW
             })
-        ).toBeNull();
+        ).toEqual(EPISODE_NONE);
     });
 
-    it('records now after a delivery', () => {
+    it('records now and the severity after a settled email and a capture', () => {
         expect(
-            nextLastAlertEmailAt({
+            nextEpisodeState({
                 alertState: 'alert',
-                previousLastAlertEmailAt: null,
-                emailDelivered: true,
+                severity: 'critical',
+                previous: null,
+                sentryCaptured: true,
+                emailSettled: true,
                 now: NOW
             })
-        ).toBe(NOW.toISOString());
+        ).toEqual({
+            lastAlertEmailAt: NOW.toISOString(),
+            lastAlertEmailSeverity: 'critical',
+            notifiedSeverity: 'critical'
+        });
     });
 
-    it('carries the previous value forward when nothing was delivered', () => {
+    it('carries the previous email fields forward when nothing settled', () => {
         expect(
-            nextLastAlertEmailAt({
+            nextEpisodeState({
                 alertState: 'alert',
-                previousLastAlertEmailAt: '2026-12-10T01:00:00.000Z',
-                emailDelivered: false,
+                severity: 'critical',
+                previous: {
+                    alertState: 'alert',
+                    lastAlertEmailAt: '2026-12-10T01:00:00.000Z',
+                    lastAlertEmailSeverity: 'warning',
+                    notifiedSeverity: 'warning'
+                },
+                sentryCaptured: true,
+                emailSettled: false,
                 now: NOW
             })
-        ).toBe('2026-12-10T01:00:00.000Z');
+        ).toEqual({
+            lastAlertEmailAt: '2026-12-10T01:00:00.000Z',
+            lastAlertEmailSeverity: 'warning',
+            notifiedSeverity: 'critical'
+        });
+    });
+
+    it('does not carry fields from a previous run that was under the threshold', () => {
+        expect(
+            nextEpisodeState({
+                alertState: 'alert',
+                severity: 'warning',
+                previous: {
+                    alertState: 'ok',
+                    lastAlertEmailAt: '2026-12-10T01:00:00.000Z',
+                    lastAlertEmailSeverity: 'warning',
+                    notifiedSeverity: 'warning'
+                },
+                sentryCaptured: true,
+                emailSettled: false,
+                now: NOW
+            })
+        ).toEqual({ ...EPISODE_NONE, notifiedSeverity: 'warning' });
     });
 });
 
@@ -147,7 +273,11 @@ describe('findLatestWatchState', () => {
             ]
         });
 
-        expect(state).toEqual({ details: good, checkedAt: '2026-12-10T11:00:00.000Z' });
+        // Records written before the severity fields existed parse with them as null.
+        expect(state).toEqual({
+            details: { ...good, lastAlertEmailSeverity: null, notifiedSeverity: null },
+            checkedAt: '2026-12-10T11:00:00.000Z'
+        });
     });
 
     it('returns null when no run carries a reading', () => {

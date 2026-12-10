@@ -8,8 +8,14 @@
  * 1. **Admin page** Operations → Cloudinary, which reads the reading and alert state
  *    this job persists in `cron_runs.details` (no table of its own).
  * 2. **Email** (`ADMIN_SYSTEM_EVENT`) to `HOSPEDA_ADMIN_NOTIFICATION_EMAILS`, once on
- *    crossing and then at most once per 24h while usage stays above.
- * 3. **Sentry**, captured on the crossing.
+ *    crossing, at once again when usage escalates to 100 % (critical), and otherwise at
+ *    most once per 24h while usage stays above.
+ * 3. **Sentry**, captured on the crossing and on the escalation to critical.
+ *
+ * Overlap: a manual trigger racing a tick (or two containers during a Coolify rollout)
+ * could both see "no alert yet" and alert twice. The run therefore holds the advisory
+ * lock {@link ADVISORY_LOCK_KEY}; a run that cannot take it is skipped. `exclusive: true`
+ * is NOT used: the cron stagger guard reserves it for Mercado Pago callers.
  *
  * Why 80: the Free plan only sends Cloudinary's own notices at 90 % and 100 %, and
  * custom thresholds are Enterprise-only.
@@ -21,29 +27,58 @@
  * @module cron/jobs/cloudinary-usage-watch
  */
 
-import { cronRunModel } from '@repo/db';
+import { cronRunModel, sql, withTransaction } from '@repo/db';
 import type { ImageProvider } from '@repo/media/server';
 import { supportsUsageReport } from '@repo/media/server';
 import { NotificationType } from '@repo/notifications';
 import { getMediaProvider } from '../../services/media.js';
 import { env } from '../../utils/env.js';
-import { trySendNotification } from '../../utils/notification-helper.js';
+import {
+    type NotificationSendOutcome,
+    trySendNotification
+} from '../../utils/notification-helper.js';
 import { resolveOpsRecipients } from '../../utils/ops-recipients.js';
 import type { CronJobContext, CronJobDefinition, CronJobResult } from '../types.js';
 import {
+    alertSeverityOf,
     CLOUDINARY_USAGE_WATCH_JOB_NAME,
     type CloudinaryUsageReading,
     type CloudinaryUsageWatchDetails,
     decideAlertActions,
     evaluateAlertState,
     findLatestWatchState,
-    nextLastAlertEmailAt,
+    nextEpisodeState,
     RECENT_RUNS_SCANNED,
     type RecordedWatchRun
 } from './cloudinary-usage-watch.state.js';
 
 /** Admin page that shows the reading (linked from the alert email). */
 const ADMIN_PAGE_PATH = '/platform/ops/cloudinary';
+
+/**
+ * Advisory lock key of this job. Continues the non-billing 4303x cron series; registered
+ * in `apps/api/docs/advisory-locks.md`.
+ */
+export const ADVISORY_LOCK_KEY = 43033;
+
+/** What the notification layer did with one alert email. */
+export type AlertEmailDisposition = NonNullable<NotificationSendOutcome['disposition']>;
+
+/**
+ * Dispositions after which the watcher must NOT send the email again: delivered, queued
+ * for retry by the notification layer itself (`send-failed`), or opted out (`skipped`).
+ * Only `error` and `unavailable` are retried by the watcher next hour.
+ */
+const SETTLED_DISPOSITIONS: ReadonlySet<AlertEmailDisposition> = new Set([
+    'sent',
+    'send-failed',
+    'skipped'
+]);
+
+/** Result of running the work under the advisory lock. */
+export type RunLockResult<T> =
+    | { readonly acquired: false }
+    | { readonly acquired: true; readonly value: T };
 
 /** Input of the alert email sender. */
 export interface CloudinaryUsageAlertEmailInput {
@@ -63,8 +98,12 @@ export interface CloudinaryUsageWatchDeps {
     readonly loadRecentRuns: () => Promise<readonly RecordedWatchRun[]>;
     /** Resolves the operations mailboxes. */
     readonly resolveRecipients: () => readonly string[];
-    /** Sends one alert email; resolves `true` only when it was delivered. */
-    readonly sendAlertEmail: (input: CloudinaryUsageAlertEmailInput) => Promise<boolean>;
+    /** Sends one alert email and reports what the notification layer did with it. */
+    readonly sendAlertEmail: (
+        input: CloudinaryUsageAlertEmailInput
+    ) => Promise<AlertEmailDisposition>;
+    /** Runs the work holding the job's advisory lock; never runs it when the lock is held. */
+    readonly withRunLock: <T>(work: () => Promise<T>) => Promise<RunLockResult<T>>;
     /** Current threshold, read per run so an env change applies on redeploy. */
     readonly getThresholdPercent: () => number;
     /** Cloud name reported alongside the reading (shared accounts show up here). */
@@ -113,8 +152,19 @@ const defaultDeps: CloudinaryUsageWatchDeps = {
                 timestamp: new Date().toISOString()
             }
         });
-        return outcome.delivered;
+        return outcome.disposition ?? (outcome.delivered ? 'sent' : 'error');
     },
+    withRunLock: async <T>(work: () => Promise<T>): Promise<RunLockResult<T>> =>
+        withTransaction<RunLockResult<T>>(async (tx) => {
+            // Transaction-level try-lock: released on commit/rollback, safe under pooling.
+            const lockResult = await tx.execute(
+                sql`SELECT pg_try_advisory_xact_lock(${ADVISORY_LOCK_KEY}) AS acquired`
+            );
+            if (!lockResult.rows[0]?.acquired) {
+                return { acquired: false };
+            }
+            return { acquired: true, value: await work() };
+        }),
     getThresholdPercent: () => env.HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT,
     getCloudName: () => env.HOSPEDA_CLOUDINARY_CLOUD_NAME ?? null
 };
@@ -138,144 +188,183 @@ export function createCloudinaryUsageWatchJob({
         enabled: true,
         timeoutMs: 60_000,
         handler: async (ctx): Promise<CronJobResult> => {
-            const { logger, startedAt, dryRun } = ctx;
-            const thresholdPercent = deps.getThresholdPercent();
-
-            const provider = deps.getProvider();
-            if (!provider || !supportsUsageReport(provider)) {
-                logger.warn('Cloudinary usage watch skipped: no usage-reporting media provider');
-                return {
-                    success: true,
-                    message: 'Skipped: Cloudinary is not configured',
-                    processed: 0,
-                    errors: 0,
-                    durationMs: elapsed(ctx),
-                    details: { skipped: true, reason: 'no-provider', thresholdPercent }
-                };
-            }
-
-            let report: Awaited<ReturnType<typeof provider.getUsage>>;
-            try {
-                report = await provider.getUsage();
-            } catch (error) {
-                const message = error instanceof Error ? error.message : String(error);
-                logger.error(
-                    'Cloudinary usage check failed',
-                    { error: message, thresholdPercent },
-                    { capture: true }
-                );
-                return {
-                    success: false,
-                    message: `Cloudinary usage check failed: ${message}`,
-                    processed: 0,
-                    errors: 1,
-                    durationMs: elapsed(ctx),
-                    details: { thresholdPercent, error: message }
-                };
-            }
-
-            let previous: CloudinaryUsageWatchDetails | null = null;
-            try {
-                previous =
-                    findLatestWatchState({ runs: await deps.loadRecentRuns() })?.details ?? null;
-            } catch (error) {
-                // Without history the run treats itself as a crossing: one extra alert at
-                // worst, never a missed one.
-                logger.warn('Cloudinary usage watch could not read its previous state', {
-                    error: error instanceof Error ? error.message : String(error)
-                });
-            }
-
-            const reading: CloudinaryUsageReading = { ...report, cloudName: deps.getCloudName() };
-            const alertState = evaluateAlertState({
-                usedPercent: reading.usedPercent,
-                thresholdPercent
-            });
-            const now = new Date();
-            const actions = decideAlertActions({ alertState, previous, now });
-            const summary = `Cloudinary usage ${pct(reading.usedPercent)} (${reading.creditsUsed}/${reading.creditsLimit} credits), threshold ${thresholdPercent}%: ${alertState}`;
-
-            if (dryRun) {
-                return {
-                    success: true,
-                    message: `Dry-run: ${summary}`,
-                    processed: 1,
-                    errors: 0,
-                    durationMs: elapsed(ctx),
-                    details: { dryRun: true, reading, thresholdPercent, alertState, ...actions }
-                };
-            }
-
-            if (actions.captureSentry) {
-                logger.error(
-                    'Cloudinary usage crossed the alert threshold',
-                    {
-                        usedPercent: reading.usedPercent,
-                        creditsUsed: reading.creditsUsed,
-                        creditsLimit: reading.creditsLimit,
-                        thresholdPercent,
-                        cloudName: reading.cloudName
-                    },
-                    { capture: true }
-                );
-            }
-
-            let emailDelivered = false;
-            let emailFailed = false;
-            if (actions.emailDue) {
-                const recipients = deps.resolveRecipients();
-                if (recipients.length === 0) {
-                    logger.warn(
-                        'Cloudinary usage alert email not sent: HOSPEDA_ADMIN_NOTIFICATION_EMAILS is unset'
-                    );
-                } else {
-                    for (const recipientEmail of recipients) {
-                        const delivered = await deps.sendAlertEmail({
-                            recipientEmail,
-                            reading,
-                            thresholdPercent
-                        });
-                        emailDelivered = emailDelivered || delivered;
-                    }
-                    emailFailed = !emailDelivered;
-                    if (emailFailed) {
-                        logger.warn('Cloudinary usage alert email was not delivered to anyone', {
-                            recipients: recipients.length
-                        });
-                    }
-                }
-            }
-
-            const details: CloudinaryUsageWatchDetails & Record<string, unknown> = {
-                reading,
-                thresholdPercent,
-                alertState,
-                lastAlertEmailAt: nextLastAlertEmailAt({
-                    alertState,
-                    previousLastAlertEmailAt: previous?.lastAlertEmailAt ?? null,
-                    emailDelivered,
-                    now
-                }),
-                sentryCaptured: actions.captureSentry,
-                emailDue: actions.emailDue,
-                emailDelivered
-            };
-
-            logger.info(summary, {
-                alertState,
-                emailDelivered,
-                startedAt: startedAt.toISOString()
-            });
-
+            const locked = await deps.withRunLock(() => runWatch({ ctx, deps }));
+            if (locked.acquired) return locked.value;
+            ctx.logger.warn('Cloudinary usage watch skipped: another run holds the lock');
             return {
                 success: true,
-                message: emailFailed ? `${summary} (alert email not delivered)` : summary,
-                processed: 1,
-                errors: emailFailed ? 1 : 0,
+                message: 'Skipped: another run is in progress',
+                processed: 0,
+                errors: 0,
                 durationMs: elapsed(ctx),
-                details
+                details: { skipped: true, reason: 'lock_not_acquired' }
             };
         }
+    };
+}
+
+/**
+ * One watcher run (called while holding the advisory lock).
+ *
+ * @param input.ctx - Cron context.
+ * @param input.deps - Collaborators.
+ * @returns The cron result.
+ */
+async function runWatch({
+    ctx,
+    deps
+}: {
+    readonly ctx: CronJobContext;
+    readonly deps: CloudinaryUsageWatchDeps;
+}): Promise<CronJobResult> {
+    const { logger, startedAt, dryRun } = ctx;
+    const thresholdPercent = deps.getThresholdPercent();
+
+    const provider = deps.getProvider();
+    if (!provider || !supportsUsageReport(provider)) {
+        logger.warn('Cloudinary usage watch skipped: no usage-reporting media provider');
+        return {
+            success: true,
+            message: 'Skipped: Cloudinary is not configured',
+            processed: 0,
+            errors: 0,
+            durationMs: elapsed(ctx),
+            details: { skipped: true, reason: 'no-provider', thresholdPercent }
+        };
+    }
+
+    let report: Awaited<ReturnType<typeof provider.getUsage>>;
+    try {
+        report = await provider.getUsage();
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        logger.error(
+            'Cloudinary usage check failed',
+            { error: message, thresholdPercent },
+            { capture: true }
+        );
+        return {
+            success: false,
+            message: `Cloudinary usage check failed: ${message}`,
+            processed: 0,
+            errors: 1,
+            durationMs: elapsed(ctx),
+            details: { thresholdPercent, error: message }
+        };
+    }
+
+    let previous: CloudinaryUsageWatchDetails | null = null;
+    try {
+        previous = findLatestWatchState({ runs: await deps.loadRecentRuns() })?.details ?? null;
+    } catch (error) {
+        // Without history the run treats itself as a crossing: one extra alert at
+        // worst, never a missed one.
+        logger.warn('Cloudinary usage watch could not read its previous state', {
+            error: error instanceof Error ? error.message : String(error)
+        });
+    }
+
+    const reading: CloudinaryUsageReading = { ...report, cloudName: deps.getCloudName() };
+    const alertState = evaluateAlertState({
+        usedPercent: reading.usedPercent,
+        thresholdPercent
+    });
+    const now = new Date();
+    const severity = alertSeverityOf({ usedPercent: reading.usedPercent });
+    const actions = decideAlertActions({ alertState, severity, previous, now });
+    const summary = `Cloudinary usage ${pct(reading.usedPercent)} (${reading.creditsUsed}/${reading.creditsLimit} credits), threshold ${thresholdPercent}%: ${alertState === 'alert' ? `alert (${severity})` : 'ok'}`;
+
+    if (dryRun) {
+        return {
+            success: true,
+            message: `Dry-run: ${summary}`,
+            processed: 1,
+            errors: 0,
+            durationMs: elapsed(ctx),
+            details: { dryRun: true, reading, thresholdPercent, alertState, ...actions }
+        };
+    }
+
+    if (actions.captureSentry) {
+        logger.error(
+            severity === 'critical'
+                ? 'Cloudinary usage reached its credit limit'
+                : 'Cloudinary usage crossed the alert threshold',
+            {
+                severity,
+                usedPercent: reading.usedPercent,
+                creditsUsed: reading.creditsUsed,
+                creditsLimit: reading.creditsLimit,
+                thresholdPercent,
+                cloudName: reading.cloudName
+            },
+            { capture: true }
+        );
+    }
+
+    let emailSettled = false;
+    let emailFailed = false;
+    const dispositions: AlertEmailDisposition[] = [];
+    if (actions.emailDue) {
+        const recipients = deps.resolveRecipients();
+        if (recipients.length === 0) {
+            logger.warn(
+                'Cloudinary usage alert email not sent: HOSPEDA_ADMIN_NOTIFICATION_EMAILS is unset'
+            );
+        } else {
+            for (const recipientEmail of recipients) {
+                dispositions.push(
+                    await deps.sendAlertEmail({ recipientEmail, reading, thresholdPercent })
+                );
+            }
+            // One settled recipient settles the alert: resending to all would
+            // double-send to the ones that already got it (or have it queued).
+            emailSettled = dispositions.some((d) => SETTLED_DISPOSITIONS.has(d));
+            emailFailed = dispositions.some((d) => !SETTLED_DISPOSITIONS.has(d));
+            if (emailFailed) {
+                logger.warn('Cloudinary usage alert email failed for some recipients', {
+                    recipients: recipients.length,
+                    dispositions,
+                    retriedNextRun: !emailSettled
+                });
+            }
+        }
+    }
+
+    const details: CloudinaryUsageWatchDetails & Record<string, unknown> = {
+        reading,
+        thresholdPercent,
+        alertState,
+        ...nextEpisodeState({
+            alertState,
+            severity,
+            previous,
+            sentryCaptured: actions.captureSentry,
+            emailSettled,
+            now
+        }),
+        severity: alertState === 'alert' ? severity : null,
+        sentryCaptured: actions.captureSentry,
+        emailDue: actions.emailDue,
+        emailSettled,
+        emailDispositions: dispositions
+    };
+
+    logger.info(summary, {
+        alertState,
+        emailSettled,
+        startedAt: startedAt.toISOString()
+    });
+
+    return {
+        success: true,
+        message: emailFailed
+            ? `${summary} (alert email not delivered to every recipient)`
+            : summary,
+        processed: 1,
+        errors: emailFailed ? 1 : 0,
+        durationMs: elapsed(ctx),
+        details
     };
 }
 

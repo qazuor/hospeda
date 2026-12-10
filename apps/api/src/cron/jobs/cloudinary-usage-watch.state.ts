@@ -3,14 +3,17 @@
  *
  * The watcher keeps NO table of its own. Every run writes its reading and alert state
  * into `cron_runs.details`, and the next run (and the admin page) read it back from the
- * most recent non-dry run that carries a parseable reading. `lastAlertEmailAt` is
- * carried forward run after run, which is what de-duplicates the email:
+ * most recent non-dry run that carries a parseable reading. The alert state is carried
+ * forward run after run, which is what de-duplicates the notices:
  *
  * - crossing into alert (previous state was not `alert`, or there is no previous run)
  *   → Sentry capture + email;
- * - staying in alert → email again only once {@link ALERT_EMAIL_REPEAT_MS} has passed
- *   since the last DELIVERED email, never every hour;
- * - back under the threshold → `lastAlertEmailAt` resets, so the next crossing alerts
+ * - escalating to `critical` (100 % or more) from a lower severity in the same alert
+ *   episode → Sentry capture + email at once, regardless of the repeat window;
+ * - staying in alert at the same severity → email again only once
+ *   {@link ALERT_EMAIL_REPEAT_MS} has passed since the last SETTLED email, never every
+ *   hour;
+ * - back under the threshold → the episode state resets, so the next crossing alerts
  *   again at once.
  *
  * A failed run (Cloudinary unreachable) writes no reading, so it never breaks the chain:
@@ -53,16 +56,32 @@ export const CloudinaryUsageReadingSchema = z.object({
 /** One usage reading as persisted in `cron_runs.details.reading`. */
 export type CloudinaryUsageReading = z.infer<typeof CloudinaryUsageReadingSchema>;
 
+/** Severity of an alert: `critical` at 100 % of the credit limit or more. */
+export const CloudinaryUsageAlertSeveritySchema = z.enum(['warning', 'critical']);
+
+/** Severity of an alert: `critical` at 100 % of the credit limit or more. */
+export type CloudinaryUsageAlertSeverity = z.infer<typeof CloudinaryUsageAlertSeveritySchema>;
+
 /** The part of `cron_runs.details` the watcher reads back. */
 export const CloudinaryUsageWatchDetailsSchema = z.object({
     reading: CloudinaryUsageReadingSchema,
     thresholdPercent: z.number(),
     alertState: CloudinaryUsageAlertStateSchema,
-    lastAlertEmailAt: z.string().nullable()
+    lastAlertEmailAt: z.string().nullable(),
+    /** Severity of the last settled alert email of the current episode. */
+    lastAlertEmailSeverity: CloudinaryUsageAlertSeveritySchema.nullable().default(null),
+    /** Highest severity Sentry was told about in the current episode. */
+    notifiedSeverity: CloudinaryUsageAlertSeveritySchema.nullable().default(null)
 });
 
 /** The part of `cron_runs.details` the watcher reads back. */
 export type CloudinaryUsageWatchDetails = z.infer<typeof CloudinaryUsageWatchDetailsSchema>;
+
+/** The episode fields a run carries forward. */
+export type CloudinaryUsageEpisodeState = Pick<
+    CloudinaryUsageWatchDetails,
+    'alertState' | 'lastAlertEmailAt' | 'lastAlertEmailSeverity' | 'notifiedSeverity'
+>;
 
 /** Minimal shape of a recorded run the state reader needs. */
 export interface RecordedWatchRun {
@@ -95,22 +114,47 @@ export function evaluateAlertState({
     return usedPercent >= thresholdPercent ? 'alert' : 'ok';
 }
 
+/** Rank of a severity, so `critical` compares above `warning` and both above none. */
+function severityRank(severity: CloudinaryUsageAlertSeverity | null | undefined): number {
+    if (severity === 'critical') return 2;
+    if (severity === 'warning') return 1;
+    return 0;
+}
+
+/**
+ * Decides the severity of a reading that is in alert.
+ *
+ * @param input.usedPercent - Credit usage, 0-100+.
+ * @returns `critical` at 100 % or more, `warning` otherwise.
+ */
+export function alertSeverityOf({
+    usedPercent
+}: {
+    readonly usedPercent: number;
+}): CloudinaryUsageAlertSeverity {
+    return usedPercent >= 100 ? 'critical' : 'warning';
+}
+
 /**
  * Decides which alert channels fire for this run.
  *
  * @param input.alertState - State decided for the current reading.
+ * @param input.severity - Severity of the current reading.
  * @param input.previous - Last good persisted state, or `null` when there is none.
  * @param input.now - Current time.
- * @returns `captureSentry` only on a crossing into alert; `emailDue` on a crossing or
- *   once the repeat window has passed since the last delivered email.
+ * @returns `captureSentry` on a crossing or an escalation to a severity Sentry has not
+ *   seen in this episode; `emailDue` on those, on a severity above the last settled
+ *   email, or once the repeat window has passed since it.
  */
 export function decideAlertActions({
     alertState,
+    severity,
     previous,
     now
 }: {
     readonly alertState: CloudinaryUsageAlertState;
-    readonly previous: Pick<CloudinaryUsageWatchDetails, 'alertState' | 'lastAlertEmailAt'> | null;
+    readonly severity: CloudinaryUsageAlertSeverity;
+    readonly previous: CloudinaryUsageEpisodeState | null;
     readonly now: Date;
 }): { readonly captureSentry: boolean; readonly emailDue: boolean } {
     if (alertState !== 'alert') {
@@ -120,36 +164,54 @@ export function decideAlertActions({
     if (crossing) {
         return { captureSentry: true, emailDue: true };
     }
+    const captureSentry = severityRank(severity) > severityRank(previous?.notifiedSeverity);
+    if (severityRank(severity) > severityRank(previous?.lastAlertEmailSeverity)) {
+        return { captureSentry, emailDue: true };
+    }
     const lastSent = previous?.lastAlertEmailAt
         ? Date.parse(previous.lastAlertEmailAt)
         : Number.NaN;
     const emailDue = Number.isNaN(lastSent) || now.getTime() - lastSent >= ALERT_EMAIL_REPEAT_MS;
-    return { captureSentry: false, emailDue };
+    return { captureSentry, emailDue };
 }
 
 /**
- * Computes the `lastAlertEmailAt` this run persists.
+ * Computes the episode fields this run persists.
  *
  * @param input.alertState - State decided for the current reading.
- * @param input.previousLastAlertEmailAt - Value carried by the last good state.
- * @param input.emailDelivered - Whether this run delivered the alert email to anyone.
+ * @param input.severity - Severity of the current reading.
+ * @param input.previous - Last good persisted state, or `null` when there is none.
+ * @param input.sentryCaptured - Whether this run captured the alert in Sentry.
+ * @param input.emailSettled - Whether this run's alert email went out or is queued for
+ *   retry by the notification layer (so the watcher must not send it again).
  * @param input.now - Current time.
- * @returns `null` under the threshold, `now` after a delivery, the carried value otherwise.
+ * @returns Everything reset under the threshold; otherwise the email fields move to
+ *   `now`/`severity` after a settled email and the Sentry severity keeps the episode max.
  */
-export function nextLastAlertEmailAt({
+export function nextEpisodeState({
     alertState,
-    previousLastAlertEmailAt,
-    emailDelivered,
+    severity,
+    previous,
+    sentryCaptured,
+    emailSettled,
     now
 }: {
     readonly alertState: CloudinaryUsageAlertState;
-    readonly previousLastAlertEmailAt: string | null;
-    readonly emailDelivered: boolean;
+    readonly severity: CloudinaryUsageAlertSeverity;
+    readonly previous: CloudinaryUsageEpisodeState | null;
+    readonly sentryCaptured: boolean;
+    readonly emailSettled: boolean;
     readonly now: Date;
-}): string | null {
-    if (alertState !== 'alert') return null;
-    if (emailDelivered) return now.toISOString();
-    return previousLastAlertEmailAt;
+}): Omit<CloudinaryUsageEpisodeState, 'alertState'> {
+    if (alertState !== 'alert') {
+        return { lastAlertEmailAt: null, lastAlertEmailSeverity: null, notifiedSeverity: null };
+    }
+    const carried = previous?.alertState === 'alert' ? previous : null;
+    return {
+        lastAlertEmailAt: emailSettled ? now.toISOString() : (carried?.lastAlertEmailAt ?? null),
+        lastAlertEmailSeverity: emailSettled ? severity : (carried?.lastAlertEmailSeverity ?? null),
+        notifiedSeverity: sentryCaptured ? severity : (carried?.notifiedSeverity ?? null)
+    };
 }
 
 /**
