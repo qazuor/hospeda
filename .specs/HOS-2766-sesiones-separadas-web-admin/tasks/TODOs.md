@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 83/92 tasks (90%)
+## Progress: 84/92 tasks (91%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -425,7 +425,7 @@
   - AC: AC-19
   - Tests: forbidden shows the email of B, sign out keeps the web as A
   - Blocked by: T-068, T-061, T-074 — Blocks: T-082
-- [ ] **T-077** (complexity: 1, PR2) — Local verification of AC-16 (web 4321, admin 3000, api 3001)
+- [x] **T-077** (complexity: 1, PR2) — Local verification of AC-16 (web 4321, admin 3000, api 3001)
   - Files: n/a
   - AC: AC-16
   - Tests: manual: two accounts, distinct prefixes on localhost; needs the admin secret in apps/api local env

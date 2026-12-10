@@ -2398,31 +2398,31 @@
             "id": "T-077",
             "title": "Local verification of AC-16 (web 4321, admin 3000, api 3001)",
             "description": "Use hops servers-up in a worktree, never db:fresh-dev inside a worktree. Files: n/a. AC: AC-16. Tests: manual: two accounts, distinct prefixes on localhost; needs the admin secret in apps/api local env.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-074"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Local verification of AC-16 (web 4321, admin 3000, api 3001)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: manual: two accounts, distinct prefixes on localhost; needs the admin secret in apps/api local env",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "manual"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:27:58Z",
+                "completed": "2026-12-10T09:27:58Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 9,
+        "pending": 8,
         "inProgress": 0,
-        "completed": 83,
+        "completed": 84,
         "blocked": 0,
         "averageComplexity": 2.1
     }
