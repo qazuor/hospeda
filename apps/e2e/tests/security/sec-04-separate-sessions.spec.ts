@@ -153,8 +153,15 @@ test.describe('SEC-04: separate web and admin sessions @p0 @security @admin', ()
         // ── AC-15: sign out from the admin's user menu ────────────────────
         await page.goto(`${ADMIN_URL}/dashboard`, { waitUntil: 'domcontentloaded' });
         await expectAdminPath(page, '/dashboard');
-        await page.getByRole('button', { name: /Menú de usuario|User menu/ }).click();
-        await page.getByRole('button', { name: /Cerrar sesión|Sign out/i }).click();
+        // The menu is server-rendered before it hydrates: a click that lands
+        // first only focuses the button (measured locally), so retry until the
+        // menu actually opens.
+        const signOutItem = page.getByRole('button', { name: /Cerrar sesión|Sign out/i });
+        await expect(async () => {
+            await page.getByRole('button', { name: /Menú de usuario|User menu/ }).click();
+            await expect(signOutItem).toBeVisible({ timeout: 2_000 });
+        }).toPass({ timeout: 30_000 });
+        await signOutItem.click();
         await expectAdminPath(page, '/auth/signin');
 
         expect(await whoIs({ request: page.request, surface: 'admin' })).toBeNull();
