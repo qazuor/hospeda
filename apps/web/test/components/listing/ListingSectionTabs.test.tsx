@@ -354,6 +354,20 @@ describe('ListingSectionTabs', () => {
         expect(css).toMatch(/\.link:focus-visible\s*\{[^}]*outline:/);
     });
 
+    it('fades scrolling content out under the divider and gives the CTA breathing room (HOS-2761)', () => {
+        const css = readFileSync(
+            resolve(__dirname, '../../../src/components/listing/ListingSectionTabs.module.css'),
+            'utf8'
+        );
+
+        expect(css).toMatch(
+            /\.nav::after\s*\{[^}]*inset-block-start:\s*100%;[^}]*background:\s*linear-gradient\(var\(--core-background\),\s*transparent\)/
+        );
+        expect(css).toMatch(/\.cta:not\(\[hidden\]\)\s*\{[^}]*padding-block:\s*var\(--space-2/);
+        // The pill shrinks to 2rem so the 48px bar keeps its height when the CTA appears.
+        expect(css).toMatch(/\.cta :global\(a\)\s*\{[^}]*min-block-size:\s*2rem;/);
+    });
+
     describe('venue and experience (HOS-2579 §6.2, AC-6, AC-7)', () => {
         const venueTabs = buildListingSectionTabs({
             present: { photos: true, amenities: true, hours: true, reviews: true, contact: true }
@@ -458,6 +472,26 @@ describe('ListingSectionTabs', () => {
             expect(cta?.querySelector('a')).toBeNull();
             // The price stays: it is information, not an action.
             expect(cta?.textContent).toContain('155.500');
+        });
+
+        it.each([
+            ['accommodation', 'accommodations.detail.listingContact.bar.inquire'],
+            ['experience', 'accommodations.detail.listingContact.bar.contact']
+        ] as const)('%s on request shows the button alone, no «Consultar precio» (HOS-2761)', (vertical, key) => {
+            render(
+                <ListingSectionTabs
+                    {...props}
+                    tabs={venueTabs}
+                    vertical={vertical}
+                    primaryLabelKey={key}
+                    price={{ amount: null, currency: null, unitLabelKey: null, onRequest: true }}
+                />
+            );
+            const cta = document.querySelector('[data-listing-section-cta]');
+
+            expect(cta?.querySelector('p')).toBeNull();
+            expect(cta?.textContent).not.toMatch(/precio/i);
+            expect(cta?.querySelector('a')).not.toBeNull();
         });
     });
 });
