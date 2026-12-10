@@ -10,6 +10,9 @@ import { venueMenuGlyphSchema } from '@/lib/listing-contact/venue-menu-glyph';
 import { ListingActionBarButtons } from './ListingActionBarButtons';
 import styles from './ListingContactBar.module.css';
 
+/** A catalog comparison cap: a positive count, or `'unlimited'` (HOS-2761). */
+const compareCapacitySchema = z.union([z.number().int().positive(), z.literal('unlimited')]);
+
 const propsSchema = z
     .object({
         vertical: z.enum(['accommodation', 'experience', 'venue']),
@@ -58,7 +61,14 @@ const propsSchema = z
             .object({
                 thumbnailUrl: z.string().optional(),
                 planName: z.string().nullable().optional(),
-                planCapacity: z.number().int().positive().optional()
+                planCapacity: z.number().int().positive().optional(),
+                freeCapacity: compareCapacitySchema.optional(),
+                upgrades: z
+                    .array(
+                        z.object({ name: z.string(), capacity: compareCapacitySchema }).readonly()
+                    )
+                    .readonly()
+                    .optional()
             })
             .readonly()
             .nullable()

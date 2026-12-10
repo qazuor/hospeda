@@ -27,6 +27,18 @@
         var(--wave-header-anim-ease, ease-in-out);
 }
 
+/* HOS-2761: content scrolling under the stuck bar fades out below the divider
+ * instead of butting against the line. Page background to transparent. */
+.nav::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    block-size: var(--space-4, 16px);
+    background: linear-gradient(var(--core-background), transparent);
+    pointer-events: none;
+}
+
 :global(.wave-header--hidden) .nav {
     --tabs-top: var(--navbar-height, 80px);
 }
@@ -104,11 +116,20 @@
 }
 
 @media (min-width: 1025px) {
+    /* The orange button keeps clear of the band above and the divider below
+     * (HOS-2761): a shorter pill inside the same 48px bar, so the bar does not
+     * grow when the CTA appears. */
     .cta:not([hidden]) {
         display: flex;
         flex: none;
         align-items: center;
         gap: var(--space-3);
+        padding-block: var(--space-2, 8px);
+    }
+
+    .cta :global(a) {
+        min-block-size: 2rem;
+        padding-inline: var(--space-4, 16px);
     }
 
     .price {

@@ -21,7 +21,13 @@
             "upsellMessage": "Compare hospedagens lado a lado.",
             "benefit_one": "Compare até {{count}} hospedagem lado a lado com {{plan}}.",
             "benefit_other": "Compare até {{count}} hospedagens lado a lado com {{plan}}.",
-            "upsellCta": "Ver planos"
+            "upsellCta": "Ver planos",
+            "signUpBenefitUnlimited": "Crie sua conta grátis e compare hospedagens sem limite.",
+            "signUpBenefit_one": "Crie sua conta grátis e compare até {{count}} hospedagem.",
+            "signUpBenefit_other": "Crie sua conta grátis e compare até {{count}} hospedagens.",
+            "upgradeHintUnlimited": "Com {{plan}} você compara sem limite.",
+            "upgradeHint_one": "Com {{plan}} você compara até {{count}}.",
+            "upgradeHint_other": "Com {{plan}} você compara até {{count}}."
         },
         "toast": {
             "added": "Adicionado à comparação",
@@ -98,7 +104,8 @@
             "add": "Adicionar à comparação",
             "added": "Em comparação",
             "addAriaLabel": "Adicionar {{name}} à comparação",
-            "removeAriaLabel": "Remover {{name}} da comparação"
+            "removeAriaLabel": "Remover {{name}} da comparação",
+            "free": "Grátis"
         }
     },
     "title": "Hospedagens",
