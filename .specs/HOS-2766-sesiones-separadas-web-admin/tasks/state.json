@@ -2016,31 +2016,31 @@
             "id": "T-065",
             "title": "Create routes/auth/signin.tsx",
             "description": "Zod search param redirect: z.string().optional().catch(undefined), accepted only if it starts with / and not //. SignInForm with showOAuth false, signIn={authClient.signIn}. Layout like forbidden.tsx. Forgot link: {siteUrl}/{locale}/auth/forgot-password/?callbackUrl={adminUrl}/auth/signin. Files: apps/admin/src/routes/auth/signin.tsx. AC: AC-13. Tests: apps/admin/test/routes/auth/signin.test.tsx (redirect sanitiser: /accommodations kept, //evil.com and https://... -> /dashboard; error messages; no social, no signup link).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-058", "T-060", "T-062", "T-064"],
             "blocks": ["T-066", "T-067", "T-068", "T-075", "T-078", "T-079", "T-080", "T-081"],
             "subtasks": [
                 {
                     "title": "Implement: Create routes/auth/signin.tsx",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/routes/auth/signin.test.tsx (redirect sanitiser: /accommodations kept, //evil.com and https://... -> /dashboard; error messages; no social, no signup link)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:44:18Z",
+                "completed": "2026-12-10T07:49:57Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 36,
+        "pending": 35,
         "inProgress": 0,
-        "completed": 51,
+        "completed": 52,
         "blocked": 0,
         "averageComplexity": 2.1
     }
