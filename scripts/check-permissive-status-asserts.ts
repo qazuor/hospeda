@@ -8,14 +8,25 @@
  *
  * ## What is counted, per file
  *
- * 1. `toContain(<expr>.status)`: any argument that ends in `status`, with `.`/`?.`
- *    chains, element access, a parenthesised cast (`(error as { status: number }).status`)
- *    or the bare identifier (`toContain(status)`). `toContain(res.statusText)` and
- *    `toBe(res.status)` are not matched.
- * 2. `if (<expr>.status === 2xx)` (also `==`, and a bare `status`): the assertions
- *    inside silently vanish when the route answers anything else.
+ * The whole file is scanned (so a call split over several lines counts), after `//` and
+ * block comments are blanked. Counts are per match, and one assertion is counted once.
  *
- * Whole-line `//` and `*` comments are ignored. Counts are per match, not per line.
+ * 1. `expect([<status numbers>]).toContain(<anything>)`: the permissive signal is the
+ *    literal array of 3-digit HTTP statuses (1xx-5xx), whatever the argument is
+ *    (`await requestStatus(...)`, a variable that holds the status, ...).
+ * 2. `toContain(<expr>.status)`: any argument that ends in `status`, with `.`/`?.`
+ *    chains, element access, a parenthesised cast (`(error as { status: number }).status`)
+ *    or the bare identifier (`toContain(status)`), when the array is not a literal.
+ *    `toContain(res.statusText)` and `toBe(res.status)` are not matched.
+ * 3. `[<status numbers>].includes(<expr>.status)` (or `.includes(status)`), used as a
+ *    guard.
+ * 4. `if (<expr>.status === 2xx)` (also `==`, and a bare `status`): the assertions
+ *    inside silently vanish when the route answers anything else. Equality guards on a
+ *    non-2xx status (`if (res.status === 429)`) are out by design: they branch on an
+ *    error path the test expects, they do not skip a success path.
+ *
+ * `expect([1, 2]).toContain(n)` and `expect(['a', 'b']).toContain(x)` hold no status
+ * numbers and are not counted.
  *
  * ## Baseline
  *
@@ -41,8 +52,12 @@
  * ## What it cannot see
  *
  * - Other permissive forms: `toBeOneOf`, `expect(a === 200 || a === 404).toBe(true)`,
- *   `[200, 404].includes(res.status)`, a status read into a differently named variable
- *   and compared later, a multi-line `toContain(\n res.status\n)`.
+ *   `expect(statuses).toContain(res.status)` is seen only by form 2, and a status read into
+ *   a differently named variable that is then put in a non-literal array.
+ * - Comment stripping is a small tokenizer: it follows `'`, `"` and template strings
+ *   (so `'http://x'` keeps its code after it), but not regex literals or a `${...}`
+ *   nested inside a template, so a regex holding a quote or a backtick can blind it for
+ *   the rest of that line (quotes) or file (backtick).
  * - Tests outside `apps/api/test/**` and non-TypeScript files.
  * - Whether a counted assertion is justified: that is the `reason` field's job.
  *
@@ -65,18 +80,116 @@ export const MIN_SCANNED_FILES = 500;
 const SKIPPED_DIRS = new Set(['node_modules', 'dist', '.turbo']);
 const SCANNED_FILE = /\.tsx?$/;
 
+const STATUS_NUMBER = String.raw`[1-5]\d\d`;
+const STATUS_ARRAY = String.raw`\[\s*${STATUS_NUMBER}(?:\s*,\s*${STATUS_NUMBER})*\s*,?\s*\]`;
+
+/**
+ * `expect([<status numbers>]).toContain(`: the literal array of HTTP statuses, whatever
+ * the argument is. Ends right after `toContain(`, so the argument is not consumed.
+ */
+export const ARRAY_TO_CONTAIN = new RegExp(
+    String.raw`\bexpect\(\s*${STATUS_ARRAY}\s*\)\s*\.toContain\(`,
+    'g'
+);
+
+/** The argument of a status read: a chain ending in `status`, ending the call. */
+const STATUS_ARG = String.raw`(?:[\w$.?[\]]|\([^()]*\))*?\bstatus\s*\)`;
+
 /**
  * `toContain(<expr>.status)`. The argument is a chain of identifier characters, `.`, `?`,
  * `[]` and balanced one-level parentheses (a cast), ending in `status` right before the
  * closing paren, so `statusText` and `statusCode` do not match.
  */
-export const TO_CONTAIN_STATUS = /\.toContain\(\s*(?:[\w$.?[\]]|\([^()]*\))*?\bstatus\s*\)/g;
+export const TO_CONTAIN_STATUS = new RegExp(String.raw`\.toContain\(\s*${STATUS_ARG}`, 'g');
+
+/** `[<status numbers>].includes(<expr>.status)`, used as a guard. */
+export const ARRAY_INCLUDES_STATUS = new RegExp(
+    String.raw`${STATUS_ARRAY}\s*\.includes\(\s*${STATUS_ARG}`,
+    'g'
+);
 
 /**
  * `if (<expr>.status === 2xx ...)`, also `==` and a bare `status`. The status literal must
  * not continue into a longer number, so `if (res.status === 2000)` is not matched.
  */
 export const IF_STATUS_2XX = /\bif\s*\(\s*(?:[\w$]+\??\.)*status\s*===?\s*2\d\d(?!\d)/g;
+
+/**
+ * Blanks `//` and block comments, keeping newlines and string contents, so a `//` inside
+ * a string or template literal (a URL) never hides the code after it.
+ *
+ * @param input.source - File contents
+ * @returns The same text with every comment character replaced by a space
+ */
+export function stripComments({ source }: { readonly source: string }): string {
+    let out = '';
+    let i = 0;
+    const n = source.length;
+    while (i < n) {
+        const c = source[i];
+        const next = source[i + 1];
+        if (c === '/' && next === '/') {
+            while (i < n && source[i] !== '\n') {
+                out += ' ';
+                i += 1;
+            }
+        } else if (c === '/' && next === '*') {
+            out += '  ';
+            i += 2;
+            while (i < n && !(source[i] === '*' && source[i + 1] === '/')) {
+                out += source[i] === '\n' ? '\n' : ' ';
+                i += 1;
+            }
+            if (i < n) {
+                out += '  ';
+                i += 2;
+            }
+        } else if (c === "'" || c === '"' || c === '`') {
+            // A quote string ends at its closing quote or, unterminated (a regex quote),
+            // at the end of the line. A template literal may span lines.
+            out += c;
+            i += 1;
+            while (i < n && source[i] !== c && (c === '`' || source[i] !== '\n')) {
+                if (source[i] === '\\' && i + 1 < n) {
+                    out += source[i] + source[i + 1];
+                    i += 2;
+                } else {
+                    out += source[i];
+                    i += 1;
+                }
+            }
+            if (i < n && source[i] === c) {
+                out += c;
+                i += 1;
+            }
+        } else {
+            out += c;
+            i += 1;
+        }
+    }
+    return out;
+}
+
+/**
+ * Counts permissive status assertions in one source text, each assertion once.
+ *
+ * @param input.source - File contents
+ * @returns The number of matches, comments excluded
+ */
+export function countPermissiveAsserts({ source }: { readonly source: string }): number {
+    let text = stripComments({ source });
+    let total = 0;
+    // The literal-array form goes first and is blanked, so its `.toContain(<x>.status)`
+    // tail cannot be counted a second time by the status-argument form.
+    for (const pattern of [ARRAY_TO_CONTAIN]) {
+        total += (text.match(pattern) ?? []).length;
+        text = text.replace(pattern, (m) => m.replace(/\S/g, ' '));
+    }
+    for (const pattern of [TO_CONTAIN_STATUS, ARRAY_INCLUDES_STATUS, IF_STATUS_2XX]) {
+        total += (text.match(pattern) ?? []).length;
+    }
+    return total;
+}
 
 /** One baseline entry. */
 export interface BaselineEntry {
@@ -98,23 +211,6 @@ export interface Comparison {
     readonly fell: readonly { file: string; baseline: number; actual: number }[];
     /** Baseline entries whose file does not exist any more (actual is 0). */
     readonly missing: readonly { file: string; baseline: number }[];
-}
-
-/**
- * Counts permissive status assertions in one source text.
- *
- * @param input.source - File contents
- * @returns The number of matches of both patterns, whole-line comments excluded
- */
-export function countPermissiveAsserts({ source }: { readonly source: string }): number {
-    let total = 0;
-    for (const raw of source.split('\n')) {
-        const text = raw.trim();
-        if (text.startsWith('//') || text.startsWith('*') || text.startsWith('/*')) continue;
-        total += (text.match(TO_CONTAIN_STATUS) ?? []).length;
-        total += (text.match(IF_STATUS_2XX) ?? []).length;
-    }
-    return total;
 }
 
 function walk({

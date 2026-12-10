@@ -16,7 +16,8 @@ import {
     countPermissiveAsserts,
     MIN_SCANNED_FILES,
     run,
-    scanTree
+    scanTree,
+    stripComments
 } from '../check-permissive-status-asserts.js';
 
 const count = (source: string) => countPermissiveAsserts({ source });
@@ -47,14 +48,14 @@ describe('countPermissiveAsserts', () => {
 
     it.each([
         ['statusText', 'expect(["OK"]).toContain(res.statusText);'],
-        ['statusCode', 'expect([200]).toContain(res.statusCode);'],
+        ['statusCode', 'expect(codes).toContain(res.statusCode);'],
         ['toBe', 'expect(res.status).toBe(200);'],
         ['toEqual', 'expect(res.status).toEqual(404);'],
         ['non-2xx guard', 'if (res.status === 429) {'],
         ['longer number', 'if (res.status === 2000) {'],
         ['toContain on body', 'expect(body.message).toContain("status");'],
         ['whole-line comment', '// expect([200]).toContain(res.status);'],
-        ['jsdoc line', ' * if (res.status === 200) {']
+        ['jsdoc block', '/**\n * if (res.status === 200) {\n */']
     ])('does not count %s', (_label, line) => {
         expect(count(line)).toBe(0);
     });
@@ -70,6 +71,73 @@ describe('countPermissiveAsserts', () => {
 
 const baselineOf = (files: Record<string, number>): Baseline => ({
     files: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, { count: v }]))
+});
+
+describe('countPermissiveAsserts: array-literal and includes forms', () => {
+    it.each([
+        ['await call', 'expect([400, 401, 403]).toContain(await requestStatus(app, "/x"));'],
+        ['status in a variable', 'expect([200, 404]).toContain(s);'],
+        ['trailing comma', 'expect([200, 404,]).toContain(s);'],
+        ['multi-line array', 'expect([\n  200,\n  404\n]).toContain(s);'],
+        ['includes with .status', 'const ok = [200, 201].includes(res.status);'],
+        ['includes with bare status', 'if ([200, 404].includes(status)) {}'],
+        ['multi-line toContain', 'expect(statuses).toContain(\n  res.status\n);'],
+        ['multi-line array + arg', 'expect([\n 200,\n 404\n]).toContain(\n res.status\n);']
+    ])('counts %s once', (_label, source) => {
+        expect(count(source)).toBe(1);
+    });
+
+    it.each([
+        ['string array', "expect(['a', 'b']).toContain(x);"],
+        ['small ints', 'expect([1, 2]).toContain(n);'],
+        ['4-digit numbers', 'expect([2000, 4040]).toContain(n);'],
+        ['includes with non-status arg', 'const ok = [200, 201].includes(code);'],
+        ['includes on string array', '["a"].includes(res.status);'],
+        ['non-status numbers in includes', '[1, 2].includes(res.status);']
+    ])('does not count %s', (_label, source) => {
+        expect(count(source)).toBe(0);
+    });
+
+    it('never counts one assertion twice', () => {
+        expect(count('expect([200, 404]).toContain(res.status);')).toBe(1);
+        expect(
+            count('expect([200, 404]).toContain(res.status); expect(x).toContain(r.status);')
+        ).toBe(2);
+    });
+});
+
+describe('comments and strings', () => {
+    it('ignores a line comment, a block comment and a JSDoc line', () => {
+        const source = [
+            '// expect([200, 404]).toContain(res.status);',
+            '/* expect([200, 404]).toContain(res.status); */',
+            '/**',
+            ' * if (res.status === 200) {}',
+            ' */',
+            'const x = 1; // [200].includes(res.status)'
+        ].join('\n');
+        expect(count(source)).toBe(0);
+    });
+
+    it('counts a real assertion on the same line after a block comment', () => {
+        expect(count('/* note */ expect([200, 404]).toContain(res.status);')).toBe(1);
+    });
+
+    it('counts a real assertion after a URL string holding //', () => {
+        expect(
+            count("const u = 'http://x.test/a'; expect([200, 404]).toContain(res.status);")
+        ).toBe(1);
+        expect(count('const u = `http://x.test/a`; expect([200]).toContain(res.status);')).toBe(1);
+        expect(count('const u = "http://x.test/a"; if (res.status === 200) {}')).toBe(1);
+    });
+
+    it('stripComments keeps newlines and blanks only comment text', () => {
+        const out = stripComments({ source: 'a // b\nc /* d\ne */ f' });
+        expect(out.split('\n')).toHaveLength(3);
+        expect(out).toContain('a ');
+        expect(out).not.toContain('b');
+        expect(out).toContain('f');
+    });
 });
 
 describe('compareToBaseline', () => {

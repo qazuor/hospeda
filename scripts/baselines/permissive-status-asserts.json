@@ -226,7 +226,7 @@
             "count": 2
         },
         "apps/api/test/routes/accommodation-protected-remove-media.test.ts": {
-            "count": 4
+            "count": 5
         },
         "apps/api/test/routes/accommodation-protected-reorder-media.test.ts": {
             "count": 4
@@ -238,7 +238,7 @@
             "count": 2
         },
         "apps/api/test/routes/accommodation-remove-media.test.ts": {
-            "count": 4
+            "count": 5
         },
         "apps/api/test/routes/accommodation-reorder-media.test.ts": {
             "count": 4
@@ -256,10 +256,13 @@
             "count": 3
         },
         "apps/api/test/routes/accommodation-similar-schema-enforcement.test.ts": {
-            "count": 12
+            "count": 13
         },
         "apps/api/test/routes/accommodation-top-rated-by-destination-schema-enforcement.test.ts": {
             "count": 11
+        },
+        "apps/api/test/routes/accommodation/admin/getById.test.ts": {
+            "count": 1
         },
         "apps/api/test/routes/accommodation/admin/getOccupancy.test.ts": {
             "count": 1
@@ -325,7 +328,7 @@
             "count": 8
         },
         "apps/api/test/routes/conversations/admin/reply.test.ts": {
-            "count": 10
+            "count": 12
         },
         "apps/api/test/routes/conversations/admin/status.test.ts": {
             "count": 14
@@ -406,7 +409,7 @@
             "count": 21
         },
         "apps/api/test/routes/exchange-rates/delete.test.ts": {
-            "count": 26
+            "count": 27
         },
         "apps/api/test/routes/exchange-rates/fetch-now.test.ts": {
             "count": 11
@@ -445,6 +448,9 @@
             "count": 1
         },
         "apps/api/test/routes/host-trade/protected.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/host/dashboard.test.ts": {
             "count": 1
         },
         "apps/api/test/routes/media/permission-gate.test.ts": {
@@ -499,7 +505,7 @@
             "count": 1
         },
         "apps/api/test/routes/revalidation.test.ts": {
-            "count": 110
+            "count": 111
         },
         "apps/api/test/routes/reviews/permission-boundaries.test.ts": {
             "count": 1
@@ -535,7 +541,7 @@
             "count": 12
         },
         "apps/api/test/routes/tag/post-tag.test.ts": {
-            "count": 11
+            "count": 12
         },
         "apps/api/test/routes/tag/quota.test.ts": {
             "count": 8
@@ -575,6 +581,12 @@
         },
         "apps/api/test/routes/user/admin/options.test.ts": {
             "count": 2
+        },
+        "apps/api/test/routes/user/admin/permissions.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/routes/user/admin/roles.test.ts": {
+            "count": 3
         },
         "apps/api/test/routes/user/protected/stats-plan-summary.test.ts": {
             "count": 1

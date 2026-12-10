@@ -40,8 +40,8 @@ if [ -n "$STAGED_TS_FILES" ]; then
 fi
 
 # 1.6. HOS-2805 T-4.5: permissive status assertions only decrease (BLOCKING)
-# Staged-scoped: runs only when an api test file or the baseline is staged.
-STAGED_API_TESTS=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(apps/api/test/.*\.tsx?|scripts/baselines/permissive-status-asserts\.json)$' || true)
+# Staged-scoped: runs only when an api test file or the baseline is staged, deletions included.
+STAGED_API_TESTS=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '^(apps/api/test/.*\.tsx?|scripts/baselines/permissive-status-asserts\.json)$' || true)
 if [ -n "$STAGED_API_TESTS" ]; then
   echo "🔍 Checking permissive status assertions..."
   if ! pnpm exec tsx scripts/check-permissive-status-asserts.ts; then
