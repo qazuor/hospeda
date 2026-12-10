@@ -1,0 +1,628 @@
+{
+    "files": {
+        "apps/api/test/integration/accommodation-reviews/admin-search-filters.test.ts": {
+            "count": 8
+        },
+        "apps/api/test/integration/accommodation-reviews/create.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/accommodation-reviews/list.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/accommodation/admin-search-filters.test.ts": {
+            "count": 9
+        },
+        "apps/api/test/integration/accommodation/list-enhanced.test.ts": {
+            "count": 24
+        },
+        "apps/api/test/integration/ai/vault-roundtrip.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/integration/attraction/get-by-id.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/integration/attraction/get-by-slug.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/integration/auth/audit-log-production.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/auth/signout-session.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/comments/protected-comments.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/cross-cutting/lifecycle-admin-filter.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination-reviews/create.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination-reviews/list.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/accept-headers.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/acceptance-scenarios.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/integration/destination/admin-faq-routes.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/integration/destination/auth-permissions.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/cache-headers.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/content-negotiation.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/create-invalid-payload.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/integration/destination/create-max-lengths.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/integration/destination/create-wrong-content-type.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/create.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/delete-restore-success.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/integration/destination/detail-includes-faqs.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/integration/destination/detail-includes-points-of-interest.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/integration/destination/etag-conditional-requests.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/integration/destination/filters.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/integration/destination/get-accommodations.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/get-by-id-success.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/get-by-id.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/get-by-slug-success.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/get-by-slug.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/get-stats-schema.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/get-stats.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/get-summary-schema.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/get-summary.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/hard-delete.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/headers-required.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/idempotency-delete-restore.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/integration/destination/json-malformed.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/list-enhanced.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/integration/destination/not-found-cases.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/integration/destination/performance-rate-limit.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/restore.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/soft-delete.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/sorting-variants.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/update-invalid-payload.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/update-max-lengths.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/destination/update-wrong-content-type.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/destination/update.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/event-location/get-by-id.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/integration/event-location/get-by-slug.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/integration/event-organizer/get-by-id.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/integration/event-organizer/get-by-slug.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/integration/health/health.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/integration/listing-location/location-exception-requests.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/integration/owner-promotion/admin-crud.test.ts": {
+            "count": 16
+        },
+        "apps/api/test/integration/owner-promotion/public-endpoint.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/post-sponsor/admin-crud.test.ts": {
+            "count": 18
+        },
+        "apps/api/test/integration/social/social-credential-vault-roundtrip.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/integration/trial/admin-extend.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/integration/user/admin-search-filters.test.ts": {
+            "count": 14
+        },
+        "apps/api/test/integration/user/tour-progress.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/middlewares/rate-limit.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/accommodation-add-media.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/accommodation-archive-media.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/accommodation-by-destination-schema-enforcement.test.ts": {
+            "count": 11
+        },
+        "apps/api/test/routes/accommodation-external-reputation/protected.test.ts": {
+            "count": 7
+        },
+        "apps/api/test/routes/accommodation-external-reputation/public-admin.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/accommodation-get-media.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/accommodation-protected-add-media.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/accommodation-protected-get-media.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/accommodation-protected-publish.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/accommodation-protected-remove-media.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/routes/accommodation-protected-reorder-media.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/routes/accommodation-protected-set-featured-media.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/accommodation-protected-update-media.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/accommodation-remove-media.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/routes/accommodation-reorder-media.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/routes/accommodation-restore-media.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/accommodation-review-reply-admin-list.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/accommodation-review-reply.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/accommodation-set-featured-media.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/accommodation-similar-schema-enforcement.test.ts": {
+            "count": 12
+        },
+        "apps/api/test/routes/accommodation-top-rated-by-destination-schema-enforcement.test.ts": {
+            "count": 11
+        },
+        "apps/api/test/routes/accommodation/admin/getOccupancy.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/accommodation/admin/list.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/accommodation/admin/options.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/accommodation/protected/calendar-ical.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/accommodation/protected/contact.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/accommodation/protected/getWhatsApp.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/accommodation/protected/occupancy.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/routes/accommodation/protected/updateOccupancyEvent.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/accommodation/public/getBySlug.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/accommodation/public/list-poi-proximity.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/accommodation/public/similar.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/admin/admin-list-routes.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/alliance/admin/approve-and-provision-partner.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/alliance/admin/leads.test.ts": {
+            "count": 7
+        },
+        "apps/api/test/routes/alliance/public/create-lead.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/author/public/list.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/commercial-gates.tourist-favorites.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/routes/contact/public/submit.test.ts": {
+            "count": 13
+        },
+        "apps/api/test/routes/conversations/admin/archive.test.ts": {
+            "count": 12
+        },
+        "apps/api/test/routes/conversations/admin/delete.test.ts": {
+            "count": 11
+        },
+        "apps/api/test/routes/conversations/admin/list.test.ts": {
+            "count": 8
+        },
+        "apps/api/test/routes/conversations/admin/reply.test.ts": {
+            "count": 10
+        },
+        "apps/api/test/routes/conversations/admin/status.test.ts": {
+            "count": 14
+        },
+        "apps/api/test/routes/conversations/admin/thread.test.ts": {
+            "count": 14
+        },
+        "apps/api/test/routes/conversations/admin/unread-count.test.ts": {
+            "count": 7
+        },
+        "apps/api/test/routes/conversations/protected/archive.test.ts": {
+            "count": 12
+        },
+        "apps/api/test/routes/conversations/protected/initiate.test.ts": {
+            "count": 9
+        },
+        "apps/api/test/routes/conversations/protected/list.test.ts": {
+            "count": 12
+        },
+        "apps/api/test/routes/conversations/protected/owner/list.test.ts": {
+            "count": 8
+        },
+        "apps/api/test/routes/conversations/protected/owner/reply.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/conversations/protected/owner/thread.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/conversations/protected/owner/unread-count.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/conversations/protected/reply.test.ts": {
+            "count": 10
+        },
+        "apps/api/test/routes/conversations/protected/thread.test.ts": {
+            "count": 12
+        },
+        "apps/api/test/routes/conversations/protected/unread-count.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/conversations/public/guest-thread.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/destination-reviews/admin-list.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/destination-summary-public-schema-enforcement.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/destination/admin/options.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/display-weight-validation.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/event-location/admin/options.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/event-organizer/admin/options.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/event-protected-media.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/event/admin/options.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/event/public/destinationId-filter.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/exchange-rates-public-schema-enforcement.test.ts": {
+            "count": 7
+        },
+        "apps/api/test/routes/exchange-rates/convert.test.ts": {
+            "count": 16
+        },
+        "apps/api/test/routes/exchange-rates/create.test.ts": {
+            "count": 21
+        },
+        "apps/api/test/routes/exchange-rates/delete.test.ts": {
+            "count": 26
+        },
+        "apps/api/test/routes/exchange-rates/fetch-now.test.ts": {
+            "count": 11
+        },
+        "apps/api/test/routes/exchange-rates/history.test.ts": {
+            "count": 32
+        },
+        "apps/api/test/routes/exchange-rates/list.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/exchange-rates/update-config.test.ts": {
+            "count": 36
+        },
+        "apps/api/test/routes/experience-faq-public-schema-enforcement.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/experience/admin/media.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/experience/experience.routes.test.ts": {
+            "count": 11
+        },
+        "apps/api/test/routes/experience/protected/media.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/feature-public-schema-enforcement.test.ts": {
+            "count": 8
+        },
+        "apps/api/test/routes/feedback/submit.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/geocoding/protected/index.test.ts": {
+            "count": 11
+        },
+        "apps/api/test/routes/host-trade/get-by-slug.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/host-trade/protected.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/media/permission-gate.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/media/protected-upload-entity.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/media/routes-registration.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/owner-promotion/admin-list.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/owner-promotion/protected/create.test.ts": {
+            "count": 10
+        },
+        "apps/api/test/routes/owner-promotion/protected/get.test.ts": {
+            "count": 9
+        },
+        "apps/api/test/routes/owner-promotion/protected/list.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/poi-category/route-registration.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/point-of-interest/public/getById.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/point-of-interest/public/getBySlug.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/point-of-interest/public/list.test.ts": {
+            "count": 7
+        },
+        "apps/api/test/routes/point-of-interest/route-registration.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/post-protected-media.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/post-public-schema-enforcement.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/routes/post/public/getBySlug.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/price-alert/protected/create.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/qr-code/admin-organize.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/revalidation.test.ts": {
+            "count": 110
+        },
+        "apps/api/test/routes/reviews/permission-boundaries.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/search-history/clear-all.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/routes/search-history/delete-one.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/search-history/list.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/search-history/preferences.test.ts": {
+            "count": 8
+        },
+        "apps/api/test/routes/sponsorship/admin-search-filters.test.ts": {
+            "count": 10
+        },
+        "apps/api/test/routes/stats-public.test.ts": {
+            "count": 12
+        },
+        "apps/api/test/routes/tag/admin-entity-tags.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/tag/admin-internal.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/tag/admin-own.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/tag/cascade.test.ts": {
+            "count": 12
+        },
+        "apps/api/test/routes/tag/post-tag.test.ts": {
+            "count": 11
+        },
+        "apps/api/test/routes/tag/quota.test.ts": {
+            "count": 8
+        },
+        "apps/api/test/routes/tag/validation.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/user-bookmark-collection/bookmarkSubresource.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/user-bookmark-collection/createListGetById.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/user-bookmark-collection/list.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/user-bookmark-collection/updateDelete.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/user-bookmark/checkBulkAndNotesAndCount.test.ts": {
+            "count": 16
+        },
+        "apps/api/test/routes/user-bookmark/count.test.ts": {
+            "count": 21
+        },
+        "apps/api/test/routes/user-bookmark/create.test.ts": {
+            "count": 17
+        },
+        "apps/api/test/routes/user-bookmark/delete.test.ts": {
+            "count": 13
+        },
+        "apps/api/test/routes/user-bookmark/list.test.ts": {
+            "count": 21
+        },
+        "apps/api/test/routes/user-bookmark/toggleAtCap.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/user/admin/options.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/user/protected/stats-plan-summary.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/user/public/getAccommodations.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/user/public/getBySlug.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/user/reviews.test.ts": {
+            "count": 21
+        },
+        "apps/api/test/routes/user/stats.test.ts": {
+            "count": 9
+        },
+        "apps/api/test/routes/venue-faq-public-schema-enforcement.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/venue-reviews/admin-list.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/venue/admin/admin-venue.test.ts": {
+            "count": 4
+        },
+        "apps/api/test/routes/venue/admin/media.test.ts": {
+            "count": 5
+        },
+        "apps/api/test/routes/venue/protected/createReview.test.ts": {
+            "count": 2
+        },
+        "apps/api/test/routes/venue/protected/media.test.ts": {
+            "count": 6
+        },
+        "apps/api/test/routes/venue/protected/patch.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/venue/public/getById.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/venue/public/getBySlug.test.ts": {
+            "count": 1
+        },
+        "apps/api/test/routes/venue/public/list.test.ts": {
+            "count": 3
+        },
+        "apps/api/test/routes/views/public/capture.test.ts": {
+            "count": 21
+        }
+    }
+}
