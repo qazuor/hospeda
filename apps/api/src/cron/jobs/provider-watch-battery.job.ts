@@ -250,6 +250,21 @@ export function createProviderWatchBatteryJob(deps: ProviderWatchBatteryDeps): C
                         details: { ...details, skipped: 'day-taken' }
                     });
                 }
+                // The owner authorizes each month by hand, so a pre-flight guard refusing the
+                // run for lack of (a current, unspent) authorization is the system working as
+                // designed, and it repeats every day until the owner acts. Warn is never sent to
+                // Sentry (only `error` + `{ capture: true }` is). A refusal for any other reason
+                // (budget/sum mismatch, a race on consumption) stays an error.
+                if (run.outcome === 'refused' && isExpectedAuthorizationRefusal(run.reason)) {
+                    logger.warn(`Provider watch battery refused: ${run.reason}`, details);
+                    return result({
+                        ctx,
+                        success: false,
+                        message: `Provider watch battery refused: ${run.reason ?? ''}`.trim(),
+                        processed: details.measured,
+                        details
+                    });
+                }
                 if (run.outcome !== 'completed') {
                     logger.error(
                         `Provider watch battery ${run.outcome}: ${run.reason ?? 'no reason recorded'}`,
@@ -290,6 +305,31 @@ export function createProviderWatchBatteryJob(deps: ProviderWatchBatteryDeps): C
             }
         }
     };
+}
+
+/**
+ * Reason prefixes of the pre-flight guard refusals (`WatchGuardError` codes, as written by
+ * `describeError`) that mean "the owner has not authorized this month's production run yet".
+ * `AUTHORIZATION_CONSUMED` is matched with its pre-flight wording only: the same code also comes out
+ * of a lost consumption race, which is an anomaly and must keep reaching Sentry.
+ */
+const EXPECTED_AUTHORIZATION_REFUSALS = [
+    'AUTHORIZATION_MISSING:',
+    'AUTHORIZATION_STALE:',
+    'AUTHORIZATION_CONSUMED: The production authorization was consumed by run'
+] as const;
+
+/**
+ * Whether a refused run's reason is an expected, by-design authorization refusal.
+ *
+ * @param reason - The run's recorded reason
+ * @returns True when the refusal should be logged at warn, not error
+ */
+function isExpectedAuthorizationRefusal(reason: string | undefined): boolean {
+    return (
+        reason !== undefined &&
+        EXPECTED_AUTHORIZATION_REFUSALS.some((prefix) => reason.startsWith(prefix))
+    );
 }
 
 /** The registered job. */

@@ -135,6 +135,11 @@ export function isAllowedMediaUrl(url: string): boolean {
     );
 }
 
+/** Outcome of one media request: a response or a typed error, tagged. */
+type MediaRequestOutcome =
+    | { readonly kind: 'response'; readonly response: Response }
+    | { readonly kind: 'error'; readonly error: WhatsAppMediaError };
+
 /** Concatenates the chunks read from a body. */
 function joinChunks(chunks: readonly Uint8Array[], total: number): Uint8Array {
     const bytes = new Uint8Array(total);
@@ -227,16 +232,17 @@ export function createWhatsAppMediaClient(
     };
 
     /** One request toward an allowlisted URL, redirects returned, not followed. */
-    const requestMedia = async (url: string): Promise<Response | WhatsAppMediaError> => {
+    const requestMedia = async (url: string): Promise<MediaRequestOutcome> => {
         try {
-            return await fetchImpl(url, {
+            const response = await fetchImpl(url, {
                 method: 'GET',
                 headers,
                 redirect: 'manual',
                 signal: AbortSignal.timeout(timeoutMs)
             });
+            return { kind: 'response', response };
         } catch (error) {
-            return errorFromThrow(error);
+            return { kind: 'error', error: errorFromThrow(error) };
         }
     };
 
@@ -249,17 +255,21 @@ export function createWhatsAppMediaClient(
                 return { ok: false, error: { code: 'invalid_request' } };
             }
             const answer = await requestMedia(target);
-            if (!(answer instanceof Response)) return { ok: false, error: answer };
-            const location = answer.headers.get('Location');
-            if (answer.status < 300 || answer.status >= 400 || location === null) {
-                response = answer;
+            // Tagged result, never `instanceof Response`: the global `Response`
+            // can be replaced at runtime (e.g. by @hono/node-server), which made
+            // every real response look like an error.
+            if (answer.kind === 'error') return { ok: false, error: answer.error };
+            const current = answer.response;
+            const location = current.headers.get('Location');
+            if (current.status < 300 || current.status >= 400 || location === null) {
+                response = current;
                 break;
             }
-            await answer.body?.cancel().catch(() => undefined);
+            await current.body?.cancel().catch(() => undefined);
             try {
                 target = new URL(location, target).toString();
             } catch {
-                return { ok: false, error: { code: 'invalid_response', status: answer.status } };
+                return { ok: false, error: { code: 'invalid_response', status: current.status } };
             }
         }
         if (response === undefined) {

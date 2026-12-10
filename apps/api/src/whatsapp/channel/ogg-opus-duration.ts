@@ -26,9 +26,11 @@
  * 0, a segment table and body that fit, a valid CRC-32 and the same serial
  * number; continuation flags that match the packets the lacing left open; the
  * first page flagged beginning-of-stream and carrying `OpusHead`; the second
- * packet `OpusTags`; the last page flagged end-of-stream, ending exactly at
- * the end of the buffer, closing its last packet and carrying a granule
- * position. A truncated, crafted or multiplexed file therefore has no
+ * packet `OpusTags`; the last page ending exactly at the end of the
+ * buffer, closing its last packet and carrying a granule position. The last
+ * page is NOT required to carry the end-of-stream flag (WhatsApp voice notes
+ * do not set it; see {@link readOggOpusDurationSeconds}), but no page may
+ * follow one that does. A truncated, crafted or multiplexed file therefore has no
  * duration, and the caller refuses it.
  *
  * @module whatsapp/channel/ogg-opus-duration
@@ -213,6 +215,16 @@ function sumAudioPacketSamples(bytes: Uint8Array, pages: readonly OggPage[]): nu
  * Reads the playable duration of an OGG/Opus clip: the larger of the granule
  * duration and the packet duration (see the module doc).
  *
+ * The end-of-stream flag on the last page is optional: WhatsApp (Android)
+ * voice notes end on a page without it (measured, 2026-12-10). Dropping the
+ * requirement cannot bypass the 2-minute cap: the flag never fed the measure.
+ * The reader still walks the whole buffer, sums every packet's TOC duration
+ * and takes the granule of the page that actually ends the buffer, so a clip
+ * cannot be made to read shorter than it plays. Truncation is still caught
+ * because the last page must be complete (it must end exactly at the buffer
+ * end with a valid CRC), must close its last packet (no open lacing), and
+ * must carry a real granule.
+ *
  * @param input - `bytes`: the whole clip.
  * @returns Seconds (fractional), or `undefined` when the clip is not one
  *   complete, well-formed OGG/Opus stream (see the module doc).
@@ -247,7 +259,7 @@ export function readOggOpusDurationSeconds(input: {
         last = page;
         offset = page.end;
     }
-    if ((last.flags & FLAG_EOS) === 0 || last.granule === NO_GRANULE) return undefined;
+    if (last.granule === NO_GRANULE) return undefined;
 
     const packetSamples = sumAudioPacketSamples(bytes, pages);
     if (packetSamples === undefined) return undefined;

@@ -2014,8 +2014,22 @@
     {
       "idx": 287,
       "version": "7",
-      "when": 1796852595557,
-      "tag": "0287_hos2940_newsletter_segments",
+      "when": 1796851417035,
+      "tag": "0287_hos2957_video_upload_addon_product",
+      "breakpoints": true
+    },
+    {
+      "idx": 288,
+      "version": "7",
+      "when": 1796851418035,
+      "tag": "0288_hos2938_advanced_stats_addons",
+      "breakpoints": true
+    },
+    {
+      "idx": 289,
+      "version": "7",
+      "when": 1796889597538,
+      "tag": "0289_hos2940_newsletter_segments",
       "breakpoints": true
     }
   ]

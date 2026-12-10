@@ -59,6 +59,7 @@
  *   refuses the same writes again inside Better Auth.
  */
 
+import { WEB_AUTH_BASE_PATH } from '@repo/config';
 import { ServiceErrorCode } from '@repo/schemas';
 import type { MiddlewareHandler } from 'hono';
 import { isSandboxActor } from '../lib/sandbox-account';
@@ -92,12 +93,12 @@ export interface SandboxWriteAllowlistEntry {
 export const SANDBOX_WRITE_ALLOWLIST: readonly SandboxWriteAllowlistEntry[] = [
     {
         method: 'POST',
-        path: '/api/auth/sign-in/email',
+        path: `${WEB_AUTH_BASE_PATH}/sign-in/email`,
         why: 'Signing in again while a sandbox session cookie is still present. Creates a session row only.'
     },
     {
         method: 'POST',
-        path: '/api/auth/sign-out',
+        path: `${WEB_AUTH_BASE_PATH}/sign-out`,
         why: "Better Auth's sign-out. Deletes the account's own session only."
     },
     {
@@ -107,27 +108,27 @@ export const SANDBOX_WRITE_ALLOWLIST: readonly SandboxWriteAllowlistEntry[] = [
     },
     {
         method: 'POST',
-        path: '/api/auth/oauth2/consent',
+        path: `${WEB_AUTH_BASE_PATH}/oauth2/consent`,
         why: 'Accepting or denying the assistant on the consent page. Stores the own consent row only.'
     },
     {
         method: 'POST',
-        path: '/api/auth/oauth2/authorize',
+        path: `${WEB_AUTH_BASE_PATH}/oauth2/authorize`,
         why: 'Better Auth resumes the authorization INTERNALLY after an accepted consent, calling its authorize endpoint with the consent POST still attached, so the Better Auth hook sees this method and path. Mints the OAuth code for the own account only.'
     },
     {
         method: 'POST',
-        path: '/api/auth/oauth2/token',
+        path: `${WEB_AUTH_BASE_PATH}/oauth2/token`,
         why: 'OAuth code exchange and refresh. Normally sent by the assistant backend without a cookie.'
     },
     {
         method: 'POST',
-        path: '/api/auth/oauth2/register',
+        path: `${WEB_AUTH_BASE_PATH}/oauth2/register`,
         why: 'Dynamic client registration of the assistant. Normally sent without a cookie.'
     },
     {
         method: 'POST',
-        path: '/api/auth/oauth2/revoke',
+        path: `${WEB_AUTH_BASE_PATH}/oauth2/revoke`,
         why: 'Disconnecting the assistant. Revokes the own token only.'
     },
     {

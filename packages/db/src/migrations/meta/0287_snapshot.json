@@ -1,5 +1,5 @@
 {
-  "id": "9f220b6f-cf84-4489-9bf9-84f9b54c99fc",
+  "id": "7b616b4e-0549-46c3-8c11-b37f1f07ec14",
   "prevId": "8d77e563-dca7-41a8-92ae-f3b0878afb33",
   "version": "7",
   "dialect": "postgresql",
@@ -17003,13 +17003,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "segment_key": {
-          "name": "segment_key",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
         "total_recipients": {
           "name": "total_recipients",
           "type": "integer",
@@ -17022,13 +17015,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
-        },
-        "soft_cap_ignored": {
-          "name": "soft_cap_ignored",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "sent_at": {
           "name": "sent_at",
@@ -17129,33 +17115,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "newsletter_campaigns_run_locale_segment_uniq": {
-          "name": "newsletter_campaigns_run_locale_segment_uniq",
-          "columns": [
-            {
-              "expression": "run_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "locale_filter",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "segment_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -17798,12 +17757,6 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
-        },
-        "segment_by": {
-          "name": "segment_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "enabled_locales": {
           "name": "enabled_locales",

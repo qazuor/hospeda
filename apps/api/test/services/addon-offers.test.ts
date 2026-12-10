@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readAddonOffers } from '../../src/services/addon-offers/addon-offers.service';
 
-const { tx, policy } = vi.hoisted(() => ({
+const { tx, policy, hasEntitlement } = vi.hoisted(() => ({
     tx: { select: vi.fn() },
-    policy: vi.fn()
+    policy: vi.fn(),
+    hasEntitlement: vi.fn()
+}));
+vi.mock('../../src/utils/listing-access/owner-has-entitlement', () => ({
+    ownerHasEntitlement: hasEntitlement
 }));
 vi.mock('@repo/db', () => ({
     addonProducts: {
@@ -56,6 +60,7 @@ const query = (rows: unknown[]) => {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    hasEntitlement.mockResolvedValue({ has: false });
     policy.mockResolvedValue({
         addonId: 'addon',
         scopeType: 'VERTICAL_SUBSCRIPTION',
@@ -99,5 +104,116 @@ describe('readAddonOffers grants', () => {
         tx.select.mockClear().mockReturnValueOnce(query([]));
         expect(await readAddonOffers({ ownerId })).toEqual({ items: [] });
         expect(tx.select).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('readAddonOffers own-video add-on (HOS-2957)', () => {
+    const videoRow = () => ({ ...row(firstVersion, '123e4567-e89b-42d3-a456-426614174010') });
+    const arrange = ({ limits }: { limits: boolean }) => {
+        policy.mockResolvedValue({
+            addonId: 'addon',
+            scopeType: 'LISTING',
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null
+        });
+        tx.select
+            .mockReturnValueOnce(query([videoRow()]))
+            .mockReturnValueOnce(
+                query([{ addonVersionId: firstVersion, key: 'can_upload_accommodation_video' }])
+            )
+            .mockReturnValueOnce(
+                query(limits ? [{ addonVersionId: firstVersion, key: 'max_x' }] : [])
+            );
+    };
+
+    it('offers it when the plan does not carry the key (Basico)', async () => {
+        arrange({ limits: false });
+        hasEntitlement.mockResolvedValue({ has: false });
+        const result = await readAddonOffers({ ownerId });
+        expect(result.items).toHaveLength(1);
+        expect(hasEntitlement).toHaveBeenCalledWith({
+            ownerId,
+            vertical: 'accommodation',
+            key: 'can_upload_accommodation_video'
+        });
+    });
+
+    it('hides it when the plan already carries the key (Pro, Premium)', async () => {
+        arrange({ limits: false });
+        hasEntitlement.mockResolvedValue({ has: true });
+        expect((await readAddonOffers({ ownerId })).items).toEqual([]);
+    });
+
+    it('never hides an add-on that also grants a limit', async () => {
+        arrange({ limits: true });
+        hasEntitlement.mockResolvedValue({ has: true });
+        expect((await readAddonOffers({ ownerId })).items).toHaveLength(1);
+    });
+});
+
+describe('readAddonOffers advanced-statistics add-on (HOS-2938)', () => {
+    const statsRow = () => ({
+        ...row(firstVersion, '123e4567-e89b-42d3-a456-426614174011'),
+        compatibleVerticals: ['venue']
+    });
+    const arrange = ({ scopeType, chargeKind }: { scopeType: string; chargeKind?: string }) => {
+        policy.mockResolvedValue({
+            addonId: 'addon',
+            scopeType,
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null
+        });
+        tx.select
+            .mockReturnValueOnce(query([{ ...statsRow(), chargeKind: chargeKind ?? 'PERIODICO' }]))
+            .mockReturnValueOnce(
+                query([{ addonVersionId: firstVersion, key: 'view_advanced_stats' }])
+            )
+            .mockReturnValueOnce(query([]));
+    };
+
+    it('offers the vertical-scoped add-on to a plan without the key (Basico, Pro)', async () => {
+        // Arrange
+        arrange({ scopeType: 'VERTICAL_SUBSCRIPTION' });
+        hasEntitlement.mockResolvedValue({ has: false });
+
+        // Act
+        const result = await readAddonOffers({ ownerId });
+
+        // Assert
+        expect(result.items).toHaveLength(1);
+        expect(hasEntitlement).toHaveBeenCalledWith({
+            ownerId,
+            vertical: 'venue',
+            key: 'view_advanced_stats'
+        });
+    });
+
+    it('hides the vertical-scoped add-on from a plan that carries the key (Premium)', async () => {
+        // Arrange
+        arrange({ scopeType: 'VERTICAL_SUBSCRIPTION' });
+        hasEntitlement.mockResolvedValue({ has: true });
+
+        // Act / Assert
+        expect((await readAddonOffers({ ownerId })).items).toEqual([]);
+    });
+
+    it('never hides a one-time add-on, even when the plan carries its key (visibility boosts)', async () => {
+        // Arrange
+        arrange({ scopeType: 'LISTING', chargeKind: 'UNA_VEZ' });
+        hasEntitlement.mockResolvedValue({ has: true });
+
+        // Act / Assert
+        expect((await readAddonOffers({ ownerId })).items).toHaveLength(1);
+        expect(hasEntitlement).not.toHaveBeenCalled();
+    });
+
+    it('never hides a user-wide add-on', async () => {
+        // Arrange
+        arrange({ scopeType: 'USER' });
+        hasEntitlement.mockResolvedValue({ has: true });
+
+        // Act / Assert
+        expect((await readAddonOffers({ ownerId })).items).toHaveLength(1);
+        expect(hasEntitlement).not.toHaveBeenCalled();
     });
 });

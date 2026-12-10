@@ -11,6 +11,7 @@ import { PermissionEnum, VerticalEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { entityViewService } from '@repo/service-core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import {
     actorFor,
     addListing,
@@ -189,7 +190,10 @@ describe('get_owner_summary — free periods (HOS-2371)', () => {
             const adapted = tools.find((tool) => tool.name === 'get_owner_summary');
 
             // Assert
-            expect(adapted?.inputSchema).toBe(getOwnerSummaryTool.inputSchema);
+            // The agent wraps the schema in a preprocess (input repair); what the model sees is unchanged.
+            expect(z.toJSONSchema(adapted!.inputSchema, { io: 'input' })).toEqual(
+                z.toJSONSchema(getOwnerSummaryTool.inputSchema, { io: 'input' })
+            );
         });
 
         it('says in the description which metrics follow the range (AC-10)', () => {

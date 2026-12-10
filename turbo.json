@@ -5,7 +5,8 @@
     "globalPassThroughEnv": [
         "HOSPEDA_TEST_MAX_WORKERS",
         "HOSPEDA_TEST_DB_PREFIX",
-        "GITHUB_ACTIONS"
+        "GITHUB_ACTIONS",
+        "SENTRY_AUTH_TOKEN"
     ],
     "globalEnv": [
         "NODE_ENV",

@@ -60,10 +60,16 @@ import { PageLoadError } from '@/components/account/PageLoadError.client';
 import PropertyCard from '@/components/host/PropertyCard.astro';
 import { ListingEngagementPanel } from '@/components/listing/engagement/ListingEngagementPanel.client';
 import OwnerListingsByState from '@/components/account/OwnerListingsByState.astro';
-import { bucketOwnerListings, type OwnerListingBucket } from '@/lib/listing/owner-listing-buckets';
+import {
+    bucketOwnerListings,
+    excludePurgedOwnerListings,
+    type OwnerListingBucket
+} from '@/lib/listing/owner-listing-buckets';
 import { AddIcon, BuildingIcon } from '@repo/icons';
 import { resolveUsageAlertTone } from '@/lib/listing/usage-alert-tone';
+import { fetchAudiencePlans } from '@/lib/billing/audience-plans';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { resolveUnlockingPlanName } from '@/lib/venue/section-upsell-plan';
 
 export const prerender = false;
 
@@ -227,6 +233,17 @@ try {
 
 const { t, tPlural } = createTranslations(locale);
 
+// HOS-2938: the plan the engagement panel's locked notice offers next to the add-on, read
+// from the public catalog (session-blind; the owner's entitlement stays in the island).
+const engagementUnlockingPlanName =
+    properties.length > 0
+        ? resolveUnlockingPlanName({
+              plans: await fetchAudiencePlans({ audience: 'host' }),
+              entitlementKey: 'view_advanced_stats',
+              t
+          })
+        : null;
+
 const title = t('host.properties.list.title', 'Mis alojamientos');
 const subtitle = t('host.properties.list.subtitle', 'Gestioná tus publicaciones');
 const emptyMessage = t('host.properties.empty.title', 'Aún no publicaste ninguna propiedad');
@@ -376,8 +393,9 @@ const needsPlanCta = t('host.properties.list.needsPlanBanner.cta', 'Elegir plan 
             client:visible
             locale={locale}
             vertical="accommodation"
-            listings={properties.map((property) => ({ id: property.id, name: property.name }))}
+            listings={excludePurgedOwnerListings({ listings: properties }).map((property) => ({ id: property.id, name: property.name }))}
             pricingPath={PRICING_PAGE_PATH_BY_AUDIENCE.owner}
+            unlockingPlanName={engagementUnlockingPlanName}
         />
         {pageState.totalPages > 1 && (
             <Pagination
