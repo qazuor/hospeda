@@ -37,14 +37,10 @@ vi.mock('@repo/service-core', async () => {
     };
 });
 
-const mockActor = {
-    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    roles: ['SUPER_ADMIN'],
-    permissions: ['accommodation.update.any', 'access.panelAdmin']
-};
-vi.mock('../../src/utils/actor.js', () => ({
-    getActorFromContext: () => mockActor
-}));
+// The listing and the plan come from the listing-access ports, never the database.
+vi.mock('../../src/utils/listing-access/ports', async () =>
+    (await import('./accommodation/accommodation-route-fixtures')).listingAccessPortsFactory()
+);
 
 vi.mock('../../src/utils/logger.js', () => ({
     apiLogger: {
@@ -60,11 +56,19 @@ vi.mock('../../src/utils/logger.js', () => ({
 // ---------------------------------------------------------------------------
 import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
+import { actorHeaders, UA_HEADERS } from './accommodation/accommodation-route-fixtures';
+
+/** An admin-panel actor who may update any accommodation. */
+const AUTH_HEADERS = actorHeaders({
+    role: 'ADMIN',
+    permissions: ['access.panelAdmin', 'access.apiAdmin', 'accommodation.update.any'],
+    json: true
+});
 
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
-const ACCOMMODATION_ID = '00000000-0000-0000-0000-000000000001';
+const ACCOMMODATION_ID = '00000000-0000-4000-8000-000000000001';
 const MEDIA_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const BASE_URL = `/api/v1/admin/accommodations/${ACCOMMODATION_ID}/media/${MEDIA_ID}/featured`;
 
@@ -104,133 +108,68 @@ describe('PUT /api/v1/admin/accommodations/:id/media/:mediaId/featured — setFe
         });
     });
 
-    // ── Authentication ─────────────────────────────────────────────────────────
+    const send = (headers: Record<string, string> = AUTH_HEADERS, url = BASE_URL) =>
+        app.request(url, { method: 'PUT', headers });
 
     describe('Authentication', () => {
-        it('should return 401/403 when no Authorization header is provided', async () => {
-            const res = await app.request(BASE_URL, { method: 'PUT' });
-            expect([400, 401, 403]).toContain(res.status);
+        it('should return 401 for a guest (no actor)', async () => {
+            const res = await send(UA_HEADERS);
+
+            expect(res.status).toBe(401);
+            expect(mockSetFeaturedMedia).not.toHaveBeenCalled();
         });
     });
 
-    // ── Happy path ────────────────────────────────────────────────────────────
-
     describe('Happy path', () => {
-        it('should return 200 with the promoted media row', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'PUT',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+        it('should return 200 with the service result', async () => {
+            const res = await send();
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data).toBeDefined();
-                expect(body.data.media).toBeDefined();
-                expect(body.data.media.id).toBe(MEDIA_ID);
-                expect(body.data.media.isFeatured).toBe(true);
-                expect(body.data.media.state).toBe('visible');
-            } else {
-                // Auth rejection in test env is acceptable — route is registered.
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.media.id).toBe(MEDIA_ID);
+            expect(body.data.media.isFeatured).toBe(true);
         });
 
         it('should call service.setFeaturedMedia with correct params from URL', async () => {
-            await app.request(BASE_URL, {
-                method: 'PUT',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+            const res = await send();
 
-            if (mockSetFeaturedMedia.mock.calls.length > 0) {
-                const firstCall = mockSetFeaturedMedia.mock.calls[0] as [
-                    unknown,
-                    { accommodationId: string; mediaId: string }
-                ];
-                expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
-                expect(firstCall[1].mediaId).toBe(MEDIA_ID);
-            }
+            expect(res.status).toBe(200);
+            expect(mockSetFeaturedMedia).toHaveBeenCalledTimes(1);
+            const firstCall = mockSetFeaturedMedia.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
+            expect(firstCall[1].mediaId).toBe(MEDIA_ID);
         });
     });
-
-    // ── Invariant: archived photo cannot be featured ─────────────────────────
-
-    describe('DB invariant: archived photo cannot be featured', () => {
-        it('should return 4xx when service rejects an archived target photo', async () => {
-            // Service detects isFeatured=archived state and returns VALIDATION_ERROR.
-            mockSetFeaturedMedia.mockResolvedValue({
-                data: undefined,
-                error: {
-                    code: 'VALIDATION_ERROR',
-                    message: 'Cannot feature an archived photo — restore it to visible first'
-                }
-            });
-
-            const res = await app.request(BASE_URL, {
-                method: 'PUT',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
-
-            // Must not succeed — archived photo featuring is an invariant violation.
-            expect(res.status).not.toBe(200);
-            expect(res.status).not.toBe(201);
-        });
-    });
-
-    // ── Error handling ─────────────────────────────────────────────────────────
 
     describe('Error handling', () => {
-        it('should return 4xx when accommodation is not found', async () => {
+        it('should return 400 VALIDATION_ERROR when the service rejects an archived target photo', async () => {
             mockSetFeaturedMedia.mockResolvedValue({
                 data: undefined,
-                error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
+                error: { code: 'VALIDATION_ERROR', message: 'service refusal' }
             });
 
-            const res = await app.request(BASE_URL, {
-                method: 'PUT',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+            const res = await send();
 
-            expect(res.status).not.toBe(200);
+            expect(res.status).toBe(400);
+            const body = await res.json();
+            expect(body.error.code).toBe('VALIDATION_ERROR');
         });
 
-        it('should return 4xx when media row is not found', async () => {
+        it('should return 404 NOT_FOUND when the media row is not found', async () => {
             mockSetFeaturedMedia.mockResolvedValue({
                 data: undefined,
-                error: { code: 'NOT_FOUND', message: 'Media not found for this accommodation' }
+                error: { code: 'NOT_FOUND', message: 'service refusal' }
             });
 
-            const res = await app.request(BASE_URL, {
-                method: 'PUT',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+            const res = await send();
 
-            expect(res.status).not.toBe(200);
-        });
-    });
-
-    // ── Route registration sanity ─────────────────────────────────────────────
-
-    describe('Route registration', () => {
-        it('should be registered (PUT to the path does not return 404)', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'PUT',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
-            expect(res.status).not.toBe(404);
-        });
-
-        it('should not collide with DELETE /:id/media/:mediaId (different method + suffix)', async () => {
-            // The DELETE path is /:id/media/:mediaId (no /featured suffix).
-            // Verifies Hono does not match "featured" as a mediaId on DELETE.
-            const deleteUrl = `/api/v1/admin/accommodations/${ACCOMMODATION_ID}/media/featured`;
-            const res = await app.request(deleteUrl, {
-                method: 'DELETE',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
-            // A DELETE on .../media/featured should 400 (UUID validation failure for
-            // "featured" as mediaId param) or 404 — never 200.
-            expect([400, 401, 403, 404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe('NOT_FOUND');
         });
     });
 });

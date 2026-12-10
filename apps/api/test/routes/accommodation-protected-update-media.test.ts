@@ -40,15 +40,10 @@ vi.mock('@repo/service-core', async () => {
     };
 });
 
-// Actor: HOST owner with UPDATE_OWN permission.
-const mockActor = {
-    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    roles: ['HOST'],
-    permissions: ['accommodation.update.own', 'access.panelProtected']
-};
-vi.mock('../../src/utils/actor.js', () => ({
-    getActorFromContext: () => mockActor
-}));
+// The listing and the plan come from the listing-access ports, never the database.
+vi.mock('../../src/utils/listing-access/ports', async () =>
+    (await import('./accommodation/accommodation-route-fixtures')).listingAccessPortsFactory()
+);
 
 vi.mock('../../src/utils/logger.js', () => ({
     apiLogger: {
@@ -64,11 +59,19 @@ vi.mock('../../src/utils/logger.js', () => ({
 // ---------------------------------------------------------------------------
 import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
+import { actorHeaders, UA_HEADERS } from './accommodation/accommodation-route-fixtures';
+
+/** The HOST owner of the stubbed accommodation. */
+const AUTH_HEADERS = actorHeaders({
+    role: 'HOST',
+    permissions: ['accommodation.update.own'],
+    json: true
+});
 
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
-const ACCOMMODATION_ID = '00000000-0000-0000-0000-000000000001';
+const ACCOMMODATION_ID = '00000000-0000-4000-8000-000000000001';
 const MEDIA_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const BASE_URL = `/api/v1/protected/accommodations/${ACCOMMODATION_ID}/media/${MEDIA_ID}`;
 
@@ -102,79 +105,83 @@ describe('PATCH /api/v1/protected/accommodations/:id/media/:mediaId — updateMe
     beforeEach(() => {
         vi.clearAllMocks();
         app = initApp();
-        mockUpdateMedia.mockResolvedValue({
-            data: { media: UPDATED_MEDIA_ROW },
-            error: undefined
-        });
+        mockUpdateMedia.mockResolvedValue({ data: { media: UPDATED_MEDIA_ROW }, error: undefined });
     });
 
-    // ── Authentication ─────────────────────────────────────────────────────────
+    const send = (headers: Record<string, string> = AUTH_HEADERS, url = BASE_URL) =>
+        app.request(url, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify({ alt: 'Foto renombrada' })
+        });
 
     describe('Authentication', () => {
-        it('should return 401/403 when no Authorization header is provided', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ alt: 'x' })
-            });
-            expect([400, 401, 403]).toContain(res.status);
+        it('should return 401 for a guest (no actor)', async () => {
+            const res = await send({ ...UA_HEADERS, 'content-type': 'application/json' });
+
+            expect(res.status).toBe(401);
+            expect(mockUpdateMedia).not.toHaveBeenCalled();
         });
     });
 
-    // ── Happy path ────────────────────────────────────────────────────────────
-
     describe('Happy path', () => {
-        it('should return 200 with the updated media row', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    Authorization: 'Bearer test-protected-token',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ alt: 'Foto renombrada' })
-            });
+        it('should return 200 with the service result', async () => {
+            const res = await send();
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data.media).toBeDefined();
-                expect(body.data.media.id).toBe(MEDIA_ID);
-                expect(body.data.media.alt).toBe('Foto renombrada');
-            } else {
-                // Auth or entitlement rejection is acceptable in test env —
-                // route must be registered (not 404).
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.media.id).toBe(MEDIA_ID);
+            expect(body.data.media.alt).toBe('Foto renombrada');
         });
 
-        it('should call service.updateMedia with ids from the URL and fields from the body', async () => {
-            await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    Authorization: 'Bearer test-protected-token',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ alt: 'Foto renombrada' })
+        it('should call service.updateMedia with correct params from URL', async () => {
+            const res = await send();
+
+            expect(res.status).toBe(200);
+            expect(mockUpdateMedia).toHaveBeenCalledTimes(1);
+            const firstCall = mockUpdateMedia.mock.calls[0] as [unknown, Record<string, unknown>];
+            expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
+            expect(firstCall[1].mediaId).toBe(MEDIA_ID);
+            expect(firstCall[1].alt).toBe('Foto renombrada');
+        });
+    });
+
+    describe('Error handling', () => {
+        it('should return 404 NOT_FOUND when the media row is not found (foreign or soft-deleted)', async () => {
+            mockUpdateMedia.mockResolvedValue({
+                data: undefined,
+                error: { code: 'NOT_FOUND', message: 'service refusal' }
             });
 
-            if (mockUpdateMedia.mock.calls.length > 0) {
-                const firstCall = mockUpdateMedia.mock.calls[0] as [
-                    unknown,
-                    { accommodationId: string; mediaId: string; alt?: string | null }
-                ];
-                expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
-                expect(firstCall[1].mediaId).toBe(MEDIA_ID);
-                expect(firstCall[1].alt).toBe('Foto renombrada');
-            }
+            const res = await send();
+
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe('NOT_FOUND');
+        });
+
+        it('should return 400 VALIDATION_ERROR when the service rejects an empty payload', async () => {
+            // The HTTP schema admits `{}`; the "at least one field" rule lives in the service.
+            mockUpdateMedia.mockResolvedValue({
+                data: undefined,
+                error: { code: 'VALIDATION_ERROR', message: 'Validation failed' }
+            });
+
+            const res = await app.request(BASE_URL, {
+                method: 'PATCH',
+                headers: AUTH_HEADERS,
+                body: JSON.stringify({})
+            });
+
+            expect(res.status).toBe(400);
+            expect(mockUpdateMedia).toHaveBeenCalledTimes(1);
         });
 
         it('should never send isFeatured/sortOrder/url through to the service call', async () => {
-            await app.request(BASE_URL, {
+            const res = await app.request(BASE_URL, {
                 method: 'PATCH',
-                headers: {
-                    Authorization: 'Bearer test-protected-token',
-                    'Content-Type': 'application/json'
-                },
+                headers: AUTH_HEADERS,
                 // The HTTP payload schema strips these before the handler ever runs.
                 body: JSON.stringify({
                     alt: 'x',
@@ -184,104 +191,12 @@ describe('PATCH /api/v1/protected/accommodations/:id/media/:mediaId — updateMe
                 })
             });
 
-            if (mockUpdateMedia.mock.calls.length > 0) {
-                const firstCall = mockUpdateMedia.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(firstCall[1]).not.toHaveProperty('isFeatured');
-                expect(firstCall[1]).not.toHaveProperty('sortOrder');
-                expect(firstCall[1]).not.toHaveProperty('url');
-            }
-        });
-    });
-
-    // ── Error handling ─────────────────────────────────────────────────────────
-
-    describe('Error handling', () => {
-        it('should return 4xx when accommodation is not found', async () => {
-            mockUpdateMedia.mockResolvedValue({
-                data: undefined,
-                error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
-            });
-
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    Authorization: 'Bearer test-protected-token',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ alt: 'x' })
-            });
-
-            expect(res.status).not.toBe(200);
-        });
-
-        it('should return 4xx when media row is not found (foreign or soft-deleted)', async () => {
-            mockUpdateMedia.mockResolvedValue({
-                data: undefined,
-                error: { code: 'NOT_FOUND', message: 'Media not found for this accommodation' }
-            });
-
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    Authorization: 'Bearer test-protected-token',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ alt: 'x' })
-            });
-
-            expect(res.status).not.toBe(200);
-        });
-
-        it('should return 4xx when the service rejects an empty payload', async () => {
-            mockUpdateMedia.mockResolvedValue({
-                data: undefined,
-                error: { code: 'VALIDATION_ERROR', message: 'Validation failed' }
-            });
-
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    Authorization: 'Bearer test-protected-token',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({})
-            });
-
-            expect(res.status).not.toBe(200);
-        });
-    });
-
-    // ── Route registration sanity ─────────────────────────────────────────────
-
-    describe('Route registration', () => {
-        it('should be registered (PATCH to the path does not return 404)', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'PATCH',
-                headers: {
-                    Authorization: 'Bearer test-protected-token',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ alt: 'x' })
-            });
-            expect(res.status).not.toBe(404);
-        });
-
-        it('should not collide with PATCH /:id/media/reorder (fixed-suffix route registered first)', async () => {
-            const reorderUrl = `/api/v1/protected/accommodations/${ACCOMMODATION_ID}/media/reorder`;
-            const res = await app.request(reorderUrl, {
-                method: 'PATCH',
-                headers: {
-                    Authorization: 'Bearer test-protected-token',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ orderedIds: [MEDIA_ID] })
-            });
-            // Must NOT reach updateMedia's mock — "reorder" must not resolve as a mediaId.
-            expect(mockUpdateMedia).not.toHaveBeenCalled();
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(200);
+            expect(mockUpdateMedia).toHaveBeenCalledTimes(1);
+            const firstCall = mockUpdateMedia.mock.calls[0] as [unknown, Record<string, unknown>];
+            expect(firstCall[1]).not.toHaveProperty('isFeatured');
+            expect(firstCall[1]).not.toHaveProperty('sortOrder');
+            expect(firstCall[1]).not.toHaveProperty('url');
         });
     });
 });

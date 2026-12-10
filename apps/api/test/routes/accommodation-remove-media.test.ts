@@ -35,14 +35,10 @@ vi.mock('@repo/service-core', async () => {
     };
 });
 
-const mockActor = {
-    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    roles: ['SUPER_ADMIN'],
-    permissions: ['accommodation.update.any', 'access.panelAdmin']
-};
-vi.mock('../../src/utils/actor.js', () => ({
-    getActorFromContext: () => mockActor
-}));
+// The listing and the plan come from the listing-access ports, never the database.
+vi.mock('../../src/utils/listing-access/ports', async () =>
+    (await import('./accommodation/accommodation-route-fixtures')).listingAccessPortsFactory()
+);
 
 vi.mock('../../src/utils/logger.js', () => ({
     apiLogger: {
@@ -58,11 +54,19 @@ vi.mock('../../src/utils/logger.js', () => ({
 // ---------------------------------------------------------------------------
 import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
+import { actorHeaders, UA_HEADERS } from './accommodation/accommodation-route-fixtures';
+
+/** An admin-panel actor who may update any accommodation. */
+const AUTH_HEADERS = actorHeaders({
+    role: 'ADMIN',
+    permissions: ['access.panelAdmin', 'access.apiAdmin', 'accommodation.update.any'],
+    json: true
+});
 
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
-const ACCOMMODATION_ID = '00000000-0000-0000-0000-000000000001';
+const ACCOMMODATION_ID = '00000000-0000-4000-8000-000000000001';
 const MEDIA_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const BASE_URL = `/api/v1/admin/accommodations/${ACCOMMODATION_ID}/media/${MEDIA_ID}`;
 
@@ -78,108 +82,62 @@ describe('DELETE /api/v1/admin/accommodations/:id/media/:mediaId — removeMedia
         mockRemoveMedia.mockResolvedValue({ data: { success: true }, error: undefined });
     });
 
-    // ── Authentication ─────────────────────────────────────────────────────────
+    const send = (headers: Record<string, string> = AUTH_HEADERS, url = BASE_URL) =>
+        app.request(url, { method: 'DELETE', headers });
 
     describe('Authentication', () => {
-        it('should return 401/403 when no Authorization header is provided', async () => {
-            const res = await app.request(BASE_URL, { method: 'DELETE' });
-            expect([400, 401, 403]).toContain(res.status);
+        it('should return 401 for a guest (no actor)', async () => {
+            const res = await send(UA_HEADERS);
+
+            expect(res.status).toBe(401);
+            expect(mockRemoveMedia).not.toHaveBeenCalled();
         });
     });
 
-    // ── Happy path ────────────────────────────────────────────────────────────
-
     describe('Happy path', () => {
-        it('should return 2xx with success on valid removal', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'DELETE',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+        it('should return 200 with the service result', async () => {
+            const res = await send();
 
-            // Deletion returns 200 with { success: true, data: ... } via createAdminRoute.
-            if ([200, 204].includes(res.status)) {
-                if (res.status === 200) {
-                    const body = await res.json();
-                    expect(body.success).toBe(true);
-                }
-            } else {
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.success).toBe(true);
         });
 
         it('should call service.removeMedia with correct params from URL', async () => {
-            await app.request(BASE_URL, {
-                method: 'DELETE',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+            const res = await send();
 
-            if (mockRemoveMedia.mock.calls.length > 0) {
-                const firstCall = mockRemoveMedia.mock.calls[0] as [
-                    unknown,
-                    { accommodationId: string; mediaId: string }
-                ];
-                expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
-                expect(firstCall[1].mediaId).toBe(MEDIA_ID);
-            }
+            expect(res.status).toBe(200);
+            expect(mockRemoveMedia).toHaveBeenCalledTimes(1);
+            const firstCall = mockRemoveMedia.mock.calls[0] as [unknown, Record<string, unknown>];
+            expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
+            expect(firstCall[1].mediaId).toBe(MEDIA_ID);
         });
     });
-
-    // ── Error handling ─────────────────────────────────────────────────────────
 
     describe('Error handling', () => {
-        it('should return 4xx when accommodation is not found', async () => {
+        it('should return 404 NOT_FOUND when the media row is not found', async () => {
             mockRemoveMedia.mockResolvedValue({
                 data: undefined,
-                error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
+                error: { code: 'NOT_FOUND', message: 'service refusal' }
             });
 
-            const res = await app.request(BASE_URL, {
-                method: 'DELETE',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+            const res = await send();
 
-            expect([400, 401, 403, 404, 500]).toContain(res.status);
-            expect(res.status).not.toBe(200);
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe('NOT_FOUND');
         });
 
-        it('should return 4xx when media row is not found', async () => {
-            mockRemoveMedia.mockResolvedValue({
-                data: undefined,
-                error: { code: 'NOT_FOUND', message: 'Media not found for this accommodation' }
-            });
+        it('should not read "reorder" as a mediaId (400, never reaches the service)', async () => {
+            // PATCH /:id/media/reorder owns that path; a DELETE there is a mediaId that is not a UUID.
+            const res = await send(
+                AUTH_HEADERS,
+                `/api/v1/admin/accommodations/${ACCOMMODATION_ID}/media/reorder`
+            );
 
-            const res = await app.request(BASE_URL, {
-                method: 'DELETE',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
-
-            expect(res.status).not.toBe(200);
-        });
-    });
-
-    // ── Route registration sanity ─────────────────────────────────────────────
-
-    describe('Route registration', () => {
-        it('should be registered (DELETE to the path does not return 404)', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'DELETE',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
-            expect(res.status).not.toBe(404);
-        });
-
-        it('should not confuse "reorder" as a mediaId param', async () => {
-            // The reorder route PATCH /:id/media/reorder must be registered first.
-            // This test verifies DELETE on /reorder does NOT match the DELETE /:mediaId route
-            // (wrong method on a fixed-suffix path → 404 or 405, not success).
-            const reorderUrl = `/api/v1/admin/accommodations/${ACCOMMODATION_ID}/media/reorder`;
-            const res = await app.request(reorderUrl, {
-                method: 'DELETE',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
-            // DELETE on /reorder should NOT succeed (405 or 404); if it does call removeMedia
-            // with id="reorder" that's a UUID validation failure (400).
-            expect([400, 404, 405]).toContain(res.status);
+            expect(res.status).toBe(400);
+            expect(mockRemoveMedia).not.toHaveBeenCalled();
         });
     });
 });

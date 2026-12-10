@@ -35,15 +35,6 @@ vi.mock('@repo/service-core', async () => {
     };
 });
 
-const mockActor = {
-    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    roles: ['SUPER_ADMIN'],
-    permissions: ['accommodation.update.any', 'access.panelAdmin']
-};
-vi.mock('../../src/utils/actor.js', () => ({
-    getActorFromContext: () => mockActor
-}));
-
 vi.mock('../../src/utils/logger.js', () => ({
     apiLogger: {
         debug: vi.fn(),
@@ -58,11 +49,19 @@ vi.mock('../../src/utils/logger.js', () => ({
 // ---------------------------------------------------------------------------
 import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
+import { actorHeaders, UA_HEADERS } from './accommodation/accommodation-route-fixtures';
+
+/** An admin-panel actor who may update any accommodation. */
+const AUTH_HEADERS = actorHeaders({
+    role: 'ADMIN',
+    permissions: ['access.panelAdmin', 'access.apiAdmin', 'accommodation.update.any'],
+    json: true
+});
 
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
-const ACCOMMODATION_ID = '00000000-0000-0000-0000-000000000001';
+const ACCOMMODATION_ID = '00000000-0000-4000-8000-000000000001';
 const MEDIA_ID_1 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01';
 const MEDIA_ID_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02';
 const BASE_URL = `/api/v1/admin/accommodations/${ACCOMMODATION_ID}/media`;
@@ -102,98 +101,67 @@ describe('GET /api/v1/admin/accommodations/:id/media — getMedia (SPEC-204)', (
         mockAdminGetMedia.mockResolvedValue({ data: { media: MEDIA_LIST }, error: undefined });
     });
 
-    // ── Authentication ─────────────────────────────────────────────────────────
+    const get = (headers: Record<string, string> = AUTH_HEADERS) =>
+        app.request(BASE_URL, { method: 'GET', headers });
 
     describe('Authentication', () => {
-        it('should return 401/403 when no Authorization header is provided', async () => {
-            const res = await app.request(BASE_URL, { method: 'GET' });
-            expect([400, 401, 403]).toContain(res.status);
+        it('should return 401 for a guest (no actor)', async () => {
+            const res = await get(UA_HEADERS);
+
+            expect(res.status).toBe(401);
+            expect(mockAdminGetMedia).not.toHaveBeenCalled();
         });
     });
 
-    // ── Happy path ────────────────────────────────────────────────────────────
-
     describe('Happy path', () => {
         it('should return 200 with the media list', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'GET',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+            const res = await get();
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data).toBeDefined();
-                expect(Array.isArray(body.data.media)).toBe(true);
-                expect(body.data.media).toHaveLength(2);
-                expect(body.data.media[0].id).toBe(MEDIA_ID_1);
-                expect(body.data.media[0].sortOrder).toBe(0);
-                expect(body.data.media[1].id).toBe(MEDIA_ID_2);
-                expect(body.data.media[1].sortOrder).toBe(1);
-            } else {
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.media).toHaveLength(2);
+            expect(body.data.media[0].id).toBe(MEDIA_ID_1);
+            expect(body.data.media[0].sortOrder).toBe(0);
+            expect(body.data.media[1].id).toBe(MEDIA_ID_2);
+            expect(body.data.media[1].sortOrder).toBe(1);
         });
 
         it('should call service.adminGetMedia with accommodationId from URL param', async () => {
-            await app.request(BASE_URL, {
-                method: 'GET',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+            const res = await get();
 
-            if (mockAdminGetMedia.mock.calls.length > 0) {
-                const firstCall = mockAdminGetMedia.mock.calls[0] as [
-                    unknown,
-                    { accommodationId: string; state?: string }
-                ];
-                expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
-            }
+            expect(res.status).toBe(200);
+            expect(mockAdminGetMedia).toHaveBeenCalledTimes(1);
+            const firstCall = mockAdminGetMedia.mock.calls[0] as [
+                unknown,
+                { accommodationId: string; state?: string }
+            ];
+            expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
         });
 
         it('should return empty media array when accommodation has no photos', async () => {
             mockAdminGetMedia.mockResolvedValue({ data: { media: [] }, error: undefined });
 
-            const res = await app.request(BASE_URL, {
-                method: 'GET',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+            const res = await get();
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.data.media).toHaveLength(0);
-            } else {
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.media).toHaveLength(0);
         });
     });
 
-    // ── Error handling ─────────────────────────────────────────────────────────
-
     describe('Error handling', () => {
-        it('should return 4xx when accommodation is not found', async () => {
+        it('should return 404 NOT_FOUND when accommodation is not found', async () => {
             mockAdminGetMedia.mockResolvedValue({
                 data: undefined,
                 error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
             });
 
-            const res = await app.request(BASE_URL, {
-                method: 'GET',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
+            const res = await get();
 
-            expect(res.status).not.toBe(200);
-        });
-    });
-
-    // ── Route registration sanity ─────────────────────────────────────────────
-
-    describe('Route registration', () => {
-        it('should be registered (GET to the path does not return 404)', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'GET',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe('NOT_FOUND');
         });
     });
 });

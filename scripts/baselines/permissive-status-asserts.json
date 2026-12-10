@@ -96,12 +96,6 @@
         "apps/api/test/middlewares/rate-limit.test.ts": {
             "count": 1
         },
-        "apps/api/test/routes/accommodation-add-media.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/routes/accommodation-archive-media.test.ts": {
-            "count": 2
-        },
         "apps/api/test/routes/accommodation-by-destination-schema-enforcement.test.ts": {
             "count": 11
         },
@@ -111,46 +105,10 @@
         "apps/api/test/routes/accommodation-external-reputation/public-admin.test.ts": {
             "count": 1
         },
-        "apps/api/test/routes/accommodation-get-media.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/routes/accommodation-protected-add-media.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/routes/accommodation-protected-get-media.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/routes/accommodation-protected-publish.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/routes/accommodation-protected-remove-media.test.ts": {
-            "count": 5
-        },
-        "apps/api/test/routes/accommodation-protected-reorder-media.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/routes/accommodation-protected-set-featured-media.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/routes/accommodation-protected-update-media.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/routes/accommodation-remove-media.test.ts": {
-            "count": 5
-        },
-        "apps/api/test/routes/accommodation-reorder-media.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/routes/accommodation-restore-media.test.ts": {
-            "count": 3
-        },
         "apps/api/test/routes/accommodation-review-reply-admin-list.test.ts": {
             "count": 1
         },
         "apps/api/test/routes/accommodation-review-reply.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/routes/accommodation-set-featured-media.test.ts": {
             "count": 3
         },
         "apps/api/test/routes/accommodation-similar-schema-enforcement.test.ts": {
