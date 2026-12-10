@@ -12,11 +12,11 @@ import { type JSX, useEffect, useState } from 'react';
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
+import { AdvancedStatsUpsell } from '@/components/listing/engagement/AdvancedStatsUpsell.client';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
-import { buildUrl } from '@/lib/urls';
 import styles from './VenueListingStatsPanel.module.css';
 
 /** Venue selector option passed from the owner-only Astro page. */
@@ -220,9 +220,12 @@ export function VenueListingStatsPanel({
                                 { history, plan: unlockingPlanName }
                             )}
                         </p>
-                        <a href={buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.venue })}>
-                            {t('listing.owner.list.venueStats.seePlans', 'Ver planes')}
-                        </a>
+                        <AdvancedStatsUpsell
+                            locale={locale}
+                            vertical="venue"
+                            pricingPath={PRICING_PAGE_PATH_BY_AUDIENCE.venue}
+                            unlockingPlanName={unlockingPlanName}
+                        />
                     </div>
                 )}
                 {state.status === 'ready' && (
