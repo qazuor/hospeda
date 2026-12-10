@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 41/87 tasks (47%)
+## Progress: 42/87 tasks (48%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -179,7 +179,7 @@
   - AC: AC-1, AC-17
   - Tests: apps/admin/test/lib/api/admin-fetch.test.ts (credentials include, x-hospeda-surface admin, caller headers preserved)
   - Blocked by: T-032 — Blocks: T-055, T-056, T-059
-- [ ] **T-055** (complexity: 1, PR2) — Route fetchApi through adminFetch
+- [x] **T-055** (complexity: 1, PR2) — Route fetchApi through adminFetch
   - Files: apps/admin/src/lib/api/client.ts
   - AC: AC-1
   - Tests: apps/admin/test/lib/api/client.test.ts
