@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 75/92 tasks (81%)
+## Progress: 76/92 tasks (82%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -395,7 +395,7 @@
   - AC: R-11
   - Tests: specs pass under a scoped e2e run
   - Blocked by: T-049 — Blocks: T-082
-- [ ] **T-052** (complexity: 2, PR2) — e2e: review spec-096 e2e-05 and sec-02 for shared-session assumptions
+- [x] **T-052** (complexity: 2, PR2) — e2e: review spec-096 e2e-05 and sec-02 for shared-session assumptions
   - Files: apps/e2e/tests/spec-096/e2e-05-profile-edit-web-to-admin.spec.ts; apps/e2e/tests/security/sec-02-guest-no-admin.spec.ts
   - AC: AC-3
   - Tests: both specs green

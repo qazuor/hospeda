@@ -1613,31 +1613,31 @@
             "id": "T-052",
             "title": "e2e: review spec-096 e2e-05 and sec-02 for shared-session assumptions",
             "description": "Both assume the shared session. Files: apps/e2e/tests/spec-096/e2e-05-profile-edit-web-to-admin.spec.ts; apps/e2e/tests/security/sec-02-guest-no-admin.spec.ts. AC: AC-3. Tests: both specs green.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-049"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: review spec-096 e2e-05 and sec-02 for shared-session assumptions",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: both specs green",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:07:35Z",
+                "completed": "2026-12-10T09:07:35Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 17,
+        "pending": 16,
         "inProgress": 0,
-        "completed": 75,
+        "completed": 76,
         "blocked": 0,
         "averageComplexity": 2.1
     }
