@@ -4,9 +4,10 @@
  *
  * The schema demands "exactly one of `question` and `topicId`", but a model
  * fills every optional field, often with placeholders (`topicId: "omit"`).
- * Rule: a `topicId` that names a real catalog topic wins (it was fetched from an
- * earlier answer); otherwise the `question` wins and the `topicId` is dropped.
- * Empty strings and an `audience` outside the closed list are dropped too.
+ * Rule: a non-empty `question` ALWAYS wins, so a stale real `topicId` carried
+ * over from an earlier answer can never swallow a new user question. A `topicId`
+ * is kept only when the `question` is absent or empty AND the id exists in the
+ * catalog (a lone unknown id is dropped, so the schema refuses it). Empty strings and an `audience` outside the closed list are dropped too.
  */
 
 import { findHelpArticle } from '@repo/help';
@@ -38,8 +39,10 @@ export function normalizeGetHelpAgentInput(raw: unknown): unknown {
         ? audience
         : undefined;
 
-    const topicIsReal = cleanTopicId !== undefined && findHelpArticle({ id: cleanTopicId });
-    const keepTopic = topicIsReal || (cleanQuestion === undefined && cleanTopicId !== undefined);
+    const keepTopic =
+        cleanQuestion === undefined &&
+        cleanTopicId !== undefined &&
+        findHelpArticle({ id: cleanTopicId }) !== undefined;
 
     return {
         ...rest,

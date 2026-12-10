@@ -15,15 +15,22 @@ describe('normalizeGetHelpAgentInput', () => {
         expect(out).toEqual({ question: 'cómo publico' });
     });
 
-    it('should keep a real topicId over a question', () => {
+    it('should let a non-empty question win over a real (stale) topicId', () => {
         const out = normalizeGetHelpAgentInput({ question: 'algo', topicId: REAL_ID });
-        expect(out).toEqual({ topicId: REAL_ID });
+        expect(out).toEqual({ question: 'algo' });
     });
 
-    it('should keep a lone topicId, even an unknown one', () => {
-        expect(normalizeGetHelpAgentInput({ topicId: 'unknown-topic' })).toEqual({
-            topicId: 'unknown-topic'
+    it('should keep a real topicId when the question is absent or empty', () => {
+        expect(normalizeGetHelpAgentInput({ topicId: REAL_ID })).toEqual({ topicId: REAL_ID });
+        expect(normalizeGetHelpAgentInput({ question: '', topicId: REAL_ID })).toEqual({
+            topicId: REAL_ID
         });
+    });
+
+    it('should drop a lone unknown topicId so the schema refuses it', () => {
+        const out = normalizeGetHelpAgentInput({ topicId: 'unknown-topic' });
+        expect(out).toEqual({});
+        expect(GetHelpInputSchema.safeParse(out).success).toBe(false);
     });
 
     it('should treat empty strings as absent and drop an invalid audience', () => {

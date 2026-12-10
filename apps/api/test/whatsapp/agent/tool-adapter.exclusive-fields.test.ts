@@ -9,6 +9,7 @@ import { PermissionEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { toSdkTools } from '../../../../../packages/ai-core/src/providers/adapter-mappers';
 import { GetHelpInputSchema, getHelpTool } from '../../../src/mcp/tools/help/get-help';
 import { getOwnerSummaryTool } from '../../../src/mcp/tools/summary/get-owner-summary';
 import { defineTool } from '../../../src/mcp/tools/tool-definition';
@@ -117,5 +118,27 @@ describe('buildAgentTools: tools with exclusive input fields', () => {
         expect(z.toJSONSchema(summary!.inputSchema, { io: 'input' })).toEqual(
             z.toJSONSchema(getOwnerSummaryTool.inputSchema, { io: 'input' })
         );
+    });
+
+    it('should publish the same SDK JSON schema (the real zodSchema path) as the original tool', () => {
+        const built = buildAgentTools({
+            ...channel,
+            actor,
+            context,
+            definitions: [getHelpTool, getOwnerSummaryTool]
+        }).slice(0, 2);
+        const original = [getHelpTool, getOwnerSummaryTool];
+        const jsonOf = (schema: unknown) => (schema as { jsonSchema: unknown }).jsonSchema;
+
+        const sdkBuilt = toSdkTools({ tools: built });
+        const sdkOriginal = toSdkTools({
+            tools: original.map((d) => ({ ...built[0]!, name: d.name, inputSchema: d.inputSchema }))
+        });
+
+        for (const def of original) {
+            expect(jsonOf(sdkBuilt[def.name]!.inputSchema)).toEqual(
+                jsonOf(sdkOriginal[def.name]!.inputSchema)
+            );
+        }
     });
 });

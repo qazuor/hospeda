@@ -7,6 +7,10 @@
  * that are not valid for their own field (placeholders, out of range) are
  * dropped first; of the valid ones the most specific wins: `preset` (a calendar
  * range) over `days` (an exact count) over `period` (the coarse 7d/30d default).
+ *
+ * Known limitation: a valid-but-invented `preset` (the model filling it with a
+ * real value the user never asked for) beats an explicit `days`; nothing in the
+ * input tells the two apart, so the precedence is a deliberate heuristic.
  */
 
 import { OWNER_SUMMARY_MAX_DAYS, OWNER_SUMMARY_PRESETS } from './owner-summary-range';
