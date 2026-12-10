@@ -366,18 +366,6 @@
         "apps/api/test/routes/tag/validation.test.ts": {
             "count": 1
         },
-        "apps/api/test/routes/user-bookmark-collection/bookmarkSubresource.test.ts": {
-            "count": 6
-        },
-        "apps/api/test/routes/user-bookmark-collection/createListGetById.test.ts": {
-            "count": 5
-        },
-        "apps/api/test/routes/user-bookmark-collection/list.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/user-bookmark-collection/updateDelete.test.ts": {
-            "count": 6
-        },
         "apps/api/test/routes/user/admin/options.test.ts": {
             "count": 2
         },
