@@ -642,31 +642,31 @@
             "id": "T-021",
             "title": "Add surface column, CHECK and index to session.dbschema",
             "description": "surface text NOT NULL default web typed AuthSurface; session_user_surface_created_idx (user_id, surface, created_at); session_surface_check IN (web, admin) following whatsapp-pending-action.dbschema.ts:44-47. Files: packages/db/src/schemas/user/session.dbschema.ts. AC: AC-5. Tests: packages/db schema test: default web, CHECK rejects other values, index exists.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-022", "T-023"],
             "subtasks": [
                 {
                     "title": "Implement: Add surface column, CHECK and index to session.dbschema",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/db schema test: default web, CHECK rejects other values, index exists",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "db"],
             "phase": "setup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:01:13Z",
+                "completed": "2026-12-10T06:01:13Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 68,
+        "pending": 67,
         "inProgress": 1,
-        "completed": 18,
+        "completed": 19,
         "blocked": 0,
         "averageComplexity": 2.1
     }
