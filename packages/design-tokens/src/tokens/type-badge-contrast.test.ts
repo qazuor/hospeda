@@ -52,39 +52,44 @@ const varOf = (body: string, property: string): string => {
     return match[1];
 };
 
-interface Mix {
-    readonly brand: string;
-    readonly share: number;
-    readonly other: string;
-}
-
-/** A `property: color-mix(in oklab, var(--a) N%, var(--b))` declaration. */
-const mixOf = (body: string, property: string): Mix => {
-    const match = new RegExp(
-        `\\n\\s*${property}:\\s*color-mix\\(in oklab,\\s*var\\(--([\\w-]+)\\)\\s*(\\d+)%,\\s*var\\(--([\\w-]+)\\)\\)`
-    ).exec(body);
-    if (!match?.[1] || !match[2] || !match[3]) throw new Error(`no color-mix \`${property}\``);
-    return { brand: match[1], share: Number(match[2]) / 100, other: match[3] };
-};
-
 const FEATURED = ruleBody('.featured-badge');
 const INFO = ruleBody('.featured-badge.featured-badge--info');
 const TYPE = ruleBody('.type-badge');
-const TYPE_SOLID = ruleBody('.type-badge.type-badge--solid');
 
-const infoFill = mixOf(INFO, 'background-color');
-const infoText = varOf(INFO, 'color');
+/** [background token, text token] of a rule, read from components.css. */
+const pairOf = (body: string): readonly [string, string] => [
+    varOf(body, 'background-color'),
+    varOf(body, 'color')
+];
 
 const toRgb = converter('rgb');
-const toOklab = converter('oklab');
 
 const THEMES: ReadonlyArray<readonly [string, Theme]> = [
     ['light', webLight],
     ['dark', { ...webLight, ...webDark }]
 ];
 
+/** Resolves a token to OKLCH, following `var()` aliases and `oklch(from var(--x) calc(l ± d) c h)`. */
+const oklchOf = (theme: Theme, token: string): OKLCH => {
+    const value = theme[token];
+    if (typeof value === 'object' && value !== null) return value as OKLCH;
+    if (typeof value === 'string') {
+        const relative = /^oklch\(from var\(--([\w-]+)\) calc\(l ([-+]) ([\d.]+)\) c h\)$/.exec(
+            value
+        );
+        if (relative?.[1] && relative[2] && relative[3]) {
+            const base = oklchOf(theme, relative[1]);
+            const delta = Number(relative[3]) * (relative[2] === '-' ? -1 : 1);
+            return { ...base, l: base.l + delta };
+        }
+        const alias = /^var\(--([\w-]+)\)$/.exec(value);
+        if (alias?.[1]) return oklchOf(theme, alias[1]);
+    }
+    throw new Error(`--${token} cannot be resolved to OKLCH: ${JSON.stringify(value)}`);
+};
+
 const rgbOf = (theme: Theme, token: string): readonly [number, number, number] => {
-    const value = theme[token] as OKLCH;
+    const value = oklchOf(theme, token);
     const mapped = clampChroma(
         { mode: 'oklch', l: value.l, c: value.c, h: value.h },
         'oklch',
@@ -94,28 +99,6 @@ const rgbOf = (theme: Theme, token: string): readonly [number, number, number] =
     const q = (channel: number | undefined) =>
         Math.round(Math.max(0, Math.min(1, channel ?? 0)) * 255) / 255;
     return [q(rgb?.r), q(rgb?.g), q(rgb?.b)];
-};
-
-/** `color-mix(in oklab, a share%, b)` as the browser computes it, then 8-bit quantised. */
-const mixOklab = (
-    theme: Theme,
-    a: string,
-    b: string,
-    share: number
-): readonly [number, number, number] => {
-    const [ra, rb] = [rgbOf(theme, a), rgbOf(theme, b)];
-    const [la, lb] = [
-        toOklab({ mode: 'rgb', r: ra[0], g: ra[1], b: ra[2] }),
-        toOklab({ mode: 'rgb', r: rb[0], g: rb[1], b: rb[2] })
-    ];
-    const mixed = toRgb({
-        mode: 'oklab',
-        l: la.l * share + lb.l * (1 - share),
-        a: la.a * share + lb.a * (1 - share),
-        b: la.b * share + lb.b * (1 - share)
-    });
-    const q = (c: number | undefined) => Math.round(Math.max(0, Math.min(1, c ?? 0)) * 255) / 255;
-    return [q(mixed.r), q(mixed.g), q(mixed.b)];
 };
 
 const luminance = ([r, g, b]: readonly [number, number, number]): number => {
@@ -132,8 +115,21 @@ const ratioOf = (
     return (hi + 0.05) / (lo + 0.05);
 };
 
-describe('HOS-2962 restored colours (pre-branch values, pinned)', () => {
-    it('«Nuevo» in the listing header is exactly production (origin/main)', () => {
+describe('HOS-2962 variant D colours (owner choice), pinned from components.css', () => {
+    it('«Destacado» is --accent-foreground on --brand-accent', () => {
+        expect(pairOf(FEATURED)).toEqual(['brand-accent', 'accent-foreground']);
+    });
+
+    it('«Verificado» is --success-foreground on --success', () => {
+        expect(pairOf(INFO)).toEqual(['success', 'success-foreground']);
+    });
+
+    it('the type badge is --primary-foreground on --brand-primary-dark, --brand-primary border', () => {
+        expect(pairOf(TYPE)).toEqual(['brand-primary-dark', 'primary-foreground']);
+        expect(varOf(TYPE, 'border-color')).toBe('brand-primary');
+    });
+
+    it('«Nuevo» in the listing header is production (origin/main)', () => {
         const colors = readFileSync(
             resolve(__dirname, '../../../../apps/web/src/lib/colors.ts'),
             'utf8'
@@ -142,36 +138,25 @@ describe('HOS-2962 restored colours (pre-branch values, pinned)', () => {
             "case 'new':\n            return solidScheme({ bgToken: 'hospeda-forest', textToken: 'primary-foreground' });"
         );
     });
-
-    it('«Destacado» is --primary-foreground on --brand-accent', () => {
-        expect(varOf(FEATURED, 'background-color')).toBe('brand-accent');
-        expect(varOf(FEATURED, 'color')).toBe('primary-foreground');
-    });
-
-    it('the tinted type badge is --brand-primary-link on the 12% tint, 25% border', () => {
-        expect(varOf(TYPE, 'background-color')).toBe('brand-primary-a12');
-        expect(varOf(TYPE, 'color')).toBe('brand-primary-link');
-        expect(varOf(TYPE, 'border-color')).toBe('brand-primary-a25');
-    });
-
-    it('the solid (accommodation) type badge is --primary-foreground on --brand-primary-dark', () => {
-        expect(varOf(TYPE_SOLID, 'background-color')).toBe('brand-primary-dark');
-        expect(varOf(TYPE_SOLID, 'color')).toBe('primary-foreground');
-    });
 });
 
-describe.each(THEMES)('HOS-2962 badge contrast — %s theme', (_name, theme) => {
-    it('«Verificado» text on its mixed fill clears 4.5:1', () => {
-        const fill = mixOklab(theme, infoFill.brand, infoFill.other, infoFill.share);
-        expect(ratioOf(rgbOf(theme, infoText), fill)).toBeGreaterThanOrEqual(AA_TEXT);
-    });
-});
+/**
+ * WCAG AA text is 4.5:1. The owner chose D knowing two pairs miss it in the
+ * light theme; `floor` pins today's ratio so they cannot get WORSE, and a pair
+ * that reaches AA must keep reaching it. Measured: Destacado light 2.75,
+ * Verificado light 3.90 (both below 4.5); everything else clears it.
+ */
+const CASES = [
+    { name: 'Destacado', pair: () => pairOf(FEATURED), floor: { light: 2.7, dark: AA_TEXT } },
+    { name: 'Verificado', pair: () => pairOf(INFO), floor: { light: 3.85, dark: AA_TEXT } },
+    { name: 'Tipo', pair: () => pairOf(TYPE), floor: { light: AA_TEXT, dark: AA_TEXT } }
+] as const;
 
-describe('HOS-2962 «Verificado» needs its fix', () => {
-    it('the raw --info fill fails AA in at least one theme (so the mix must stay)', () => {
-        const worst = Math.min(
-            ...THEMES.map(([, theme]) => ratioOf(rgbOf(theme, infoText), rgbOf(theme, 'info')))
+describe.each(THEMES)('HOS-2962 variant D contrast — %s theme', (name, theme) => {
+    it.each(CASES)('$name text on its fill keeps its ratio floor', ({ pair, floor }) => {
+        const [bg, fg] = pair();
+        expect(ratioOf(rgbOf(theme, fg), rgbOf(theme, bg))).toBeGreaterThanOrEqual(
+            floor[name as 'light' | 'dark']
         );
-        expect(worst).toBeLessThan(AA_TEXT);
     });
 });

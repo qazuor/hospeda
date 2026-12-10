@@ -8,8 +8,8 @@
  * The DECORATIVE variant (no `href`, rendered as a `<span>`) ships with a
  * small leading icon (resolved via `getAccommodationTypeIcon`) followed by an
  * i18n label (`getAccommodationTypeLabel`). HOS-2962: it wears the shared
- * `.type-badge` geometry from `styles/components.css` with its own solid colours
- * (`type-badge--solid`), so it declares no size, casing or radius of its own.
+ * `.type-badge` geometry and colours from `styles/components.css`, so it
+ * declares no size, casing, radius or colour of its own.
  * The `size` prop is kept for API compatibility and no longer changes anything.
  *
  * The INTERACTIVE variant (`href` provided, rendered as an `<a>`) is the
@@ -57,7 +57,7 @@ const Icon = getAccommodationTypeIcon({ type: normalizedType });
 
 const classList = [
     'acc-type-badge',
-    href ? 'acc-type-badge--interactive' : 'type-badge type-badge--solid',
+    href ? 'acc-type-badge--interactive' : 'type-badge',
     extraClass
 ];
 
@@ -79,7 +79,7 @@ const iconSize = 12;
 
 <style>
     /* Decorative variant: geometry and colours come from the shared
-     * `.type-badge` / `.type-badge--solid`. Only the interactive anchor variant
+     * `.type-badge`. Only the interactive anchor variant
      * below carries its own surface. */
     /* Interactive (anchor) variant: tap target, hover/focus affordance.
      * `display: inline-flex` + `min-height` only when actionable, so the

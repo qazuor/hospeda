@@ -277,7 +277,7 @@ describe('badges', () => {
         expect(BADGES).toContain(
             '<span class="featured-badge featured-badge--info listing-header-badge">'
         );
-        // HOS-2962: «Nuevo» is exactly production: forest fill via getBadgeStatusColor, uppercase (HOS-2962).
+        // HOS-2962: «Nuevo» is exactly production: forest fill via getBadgeStatusColor, sentence case (HOS-2962).
         expect(BADGES).toContain(
             'class="listing-header__status-pill listing-header-badge listing-header-badge--new"'
         );

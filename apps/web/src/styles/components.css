@@ -199,37 +199,29 @@
     block-size: var(--badge-icon-size);
 }
 
-/* Canonical "Destacado / Featured" badge — accent fill, white text, star icon.
- * Shared across cards (accommodation, destination, event, post), detail
- * headers, and map popups. Colours only; geometry is the shared block above.
- * Callers add their own absolute-positioning class on top. */
+/* Canonical "Destacado / Featured" badge (HOS-2962, owner variant D): warm
+ * accent fill with the accent foreground, star icon. Shared across cards
+ * (accommodation, destination, event, post), detail headers and map popups.
+ * Colours only; geometry is the shared block above. Callers add their own
+ * absolute-positioning class on top. */
 .featured-badge {
     background-color: var(--brand-accent);
-    color: var(--primary-foreground);
+    color: var(--accent-foreground);
 }
 
-/* Modifier of `.featured-badge` for trust markers (e.g. "Verificado"). The raw
- * `--info` fill with white text measured 3.47:1 in the light theme (below AA),
- * so the fill is pulled toward the foreground; the share is read by
- * type-badge-contrast.test.ts. */
+/* Modifier of `.featured-badge` for trust markers ("Verificado"): same shape,
+ * success tokens. */
 .featured-badge.featured-badge--info {
-    background-color: color-mix(in oklab, var(--info) 65%, var(--core-foreground));
-    color: var(--info-foreground);
+    background-color: var(--success);
+    color: var(--success-foreground);
 }
 
-/* TYPE badge (Departamento, Heladeria, Excursion...). Default is the tinted
- * look (venue, experience); `--solid` is the accommodation look. Both keep the
- * colours they had before HOS-2962. Sentence case everywhere: the i18n label is
- * shown as written. */
+/* TYPE badge (Departamento, Heladeria, Excursion...), owner variant D: dark
+ * brand blue with a lighter brand border, for EVERY vertical. Sentence case
+ * everywhere: the i18n label is shown as written. */
 .type-badge {
     flex-shrink: 0;
-    border-color: var(--brand-primary-a25);
-    background-color: var(--brand-primary-a12);
-    color: var(--brand-primary-link);
-}
-
-.type-badge.type-badge--solid {
-    border-color: transparent;
+    border-color: var(--brand-primary);
     background-color: var(--brand-primary-dark);
     color: var(--primary-foreground);
 }

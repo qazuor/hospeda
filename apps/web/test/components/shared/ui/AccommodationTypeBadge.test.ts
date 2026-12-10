@@ -105,9 +105,9 @@ describe('AccommodationTypeBadge.astro', () => {
             expect(src).toContain('type.toLowerCase()');
         });
 
-        it('renders the base class plus the shared solid type badge (HOS-2962)', () => {
+        it('renders the base class plus the shared type badge (HOS-2962)', () => {
             expect(src).toContain("'acc-type-badge'");
-            expect(src).toContain("'type-badge type-badge--solid'");
+            expect(src).toContain("'type-badge'");
         });
 
         it('uses the shared 12px icon for the decorative badge', () => {

@@ -39,7 +39,7 @@ interface Props {
 const { badges, locale } = Astro.props;
 
 // «Nuevo» is byte-for-byte what origin/main renders (HOS-2962 owner decision):
-// forest fill from `getBadgeStatusColor`, uppercase, no icon.
+// forest fill from `getBadgeStatusColor`, no icon; sentence case in the header.
 const newColors = getBadgeStatusColor({ status: 'new' });
 const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill}; border-color: ${newColors.border};`;
 ---
@@ -124,8 +124,10 @@ const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill};
         border-radius: var(--radius-pill, 9999px);
         font-family: var(--font-sans);
         font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
+        /* Sentence case off cards (HOS-2962 owner decision). The card corner
+         * ribbons keep their production look. */
+        text-transform: none;
+        letter-spacing: normal;
     }
 
     :global(.wave-header--compact) .listing-header__badges {

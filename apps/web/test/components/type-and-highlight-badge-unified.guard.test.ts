@@ -85,7 +85,7 @@ const SURFACES: readonly Surface[] = [
     {
         name: 'AccommodationTypeBadge',
         file: 'components/shared/ui/AccommodationTypeBadge.astro',
-        type: /'type-badge type-badge--solid'/
+        type: /'type-badge'/
     },
     {
         name: 'VenueCard',
@@ -238,11 +238,19 @@ describe('the shared geometry (components.css)', () => {
     it('colour rules of the two badges carry no geometry', () => {
         const colourRules = [
             ...css.matchAll(
-                /\n(\.type-badge|\.featured-badge|\.type-badge\.type-badge--solid|\.featured-badge\.featured-badge--info) \{([^}]*)\}/g
+                /\n(\.type-badge|\.featured-badge|\.featured-badge\.featured-badge--info) \{([^}]*)\}/g
             )
         ].filter((m) => !m[2]?.includes('var(--badge-block-size)'));
-        expect(colourRules.length).toBeGreaterThanOrEqual(4);
+        expect(colourRules.length).toBeGreaterThanOrEqual(3);
         for (const m of colourRules) expect(m[2]).not.toMatch(GEOMETRY_PROPERTIES);
+    });
+
+    it('«Nuevo» in the header is sentence case (no uppercase), colours from production', () => {
+        const src = read('components/listing/header/ListingHeaderBadges.astro');
+        const rule = src.match(/\.listing-header__status-pill \{[^}]*\}/)?.[0] ?? '';
+        expect(rule).toContain('text-transform: none');
+        expect(rule).not.toContain('uppercase');
+        expect(src).toContain("getBadgeStatusColor({ status: 'new' })");
     });
 
     it('«Nuevo» is the only badge outside it, and only in the listing header', () => {
