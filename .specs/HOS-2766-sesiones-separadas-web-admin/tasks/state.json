@@ -2367,31 +2367,31 @@
             "id": "T-076",
             "title": "e2e: staff without ACCESS_PANEL_ADMIN (AC-19)",
             "description": "SUPER_ADMIN A in the web, account B without ACCESS_PANEL_ADMIN in the admin. Files: apps/e2e/tests/security/sec-0N-separate-sessions.spec.ts. AC: AC-19. Tests: forbidden shows the email of B, sign out keeps the web as A.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-061", "T-068", "T-074"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: staff without ACCESS_PANEL_ADMIN (AC-19)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: forbidden shows the email of B, sign out keeps the web as A",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:09:52Z",
+                "completed": "2026-12-10T09:09:52Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 14,
+        "pending": 13,
         "inProgress": 0,
-        "completed": 78,
+        "completed": 79,
         "blocked": 0,
         "averageComplexity": 2.1
     }

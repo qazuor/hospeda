@@ -239,4 +239,30 @@ test.describe('SEC-04: separate web and admin sessions @p0 @security @admin', ()
         await page.getByRole('button', { name: /Iniciar sesión|Sign in/i }).click();
         await expectAdminPath(page, '/dashboard');
     });
+
+    test('AC-19: an admin account without panel access gets the admin forbidden page, and leaving keeps the web', async ({
+        page
+    }) => {
+        // ── Arrange: SUPER_ADMIN A in the web, B (no panel) in the admin ──
+        const webAdmin = await createPanelAdmin();
+        const noPanel = await createPlainUser();
+        await useWebSession({ page, user: webAdmin });
+        await useAdminSession({ page, user: noPanel, adminUrl: ADMIN_URL });
+
+        // ── Act: B opens a panel route ─────────────────────────────────────
+        await page.goto(`${ADMIN_URL}/dashboard`, { waitUntil: 'domcontentloaded' });
+
+        // ── Assert: the ADMIN's forbidden page, with B's email ─────────────
+        await expectAdminPath(page, '/auth/forbidden');
+        expect(page.url()).not.toContain('/acceso-denegado');
+        const email = page.getByTestId('forbidden-email');
+        await expect(email).toContainText(noPanel.email);
+        await expect(email).not.toContainText(webAdmin.email);
+
+        // ── Leaving closes only B's admin session ──────────────────────────
+        await page.getByTestId('forbidden-switch-account').click();
+        await expectAdminPath(page, '/auth/signin');
+        expect(await whoIs({ request: page.request, surface: 'admin' })).toBeNull();
+        expect(await whoIs({ request: page.request, surface: 'web' })).toBe(webAdmin.id);
+    });
 });
