@@ -87,6 +87,25 @@
     padding-right: 44px;
 }
 
+/* Layout only: the long type label shrinks with an ellipsis inside the
+ * overflow-hidden chips row (the ellipsis lives on the inner label). */
+.popupTypeBadge.popupTypeBadge {
+    /* Doubled class: beats the global `.type-badge { flex-shrink: 0 }` whatever
+     * the load order. */
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.popupTypeBadgeLabel.popupTypeBadgeLabel {
+    /* `.type-badge > span` trims the label to cap height; overflow:hidden would
+     * then clip descenders (g, p, y, j). Restore the normal line box here. */
+    text-box: normal;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .popupHeaderChips {
     display: flex;
     align-items: center;
@@ -120,24 +139,6 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-}
-
-.popupTypeChip {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    height: 32px;
-    padding: 0 10px;
-    border-radius: var(--radius-pill, 9999px);
-    background-color: var(--brand-secondary, oklch(0.95 0.02 80));
-    color: var(--core-foreground);
-    font-size: 0.75rem;
-    font-weight: 500;
-    line-height: 1;
-    white-space: nowrap;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .popupTitle {

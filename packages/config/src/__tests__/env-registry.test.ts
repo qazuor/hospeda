@@ -362,8 +362,9 @@ const REGISTRY: readonly EnvVarDefinition[] = ENV_REGISTRY;
  * HOS-2185 T-030 added HOSPEDA_WHATSAPP_DISPLAY_PHONE (302 + 1 = 303).
  * HOS-2185 T-046 added HOSPEDA_WHATSAPP_PILOT_USER_IDS (303 + 1 = 304).
  * HOS-2780 added HOSPEDA_INTEGRATION_VAULT_MASTER_KEY and HOSPEDA_INTEGRATIONS_RELAY_ENABLED (304 + 2 = 306).
+ * HOS-2952 added HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT (306 + 1 = 307).
  */
-const EXPECTED_VAR_COUNT = 306;
+const EXPECTED_VAR_COUNT = 307;
 
 /** Valid type values for an EnvVarDefinition. */
 const VALID_TYPES = ['string', 'url', 'number', 'boolean', 'enum'] as const;

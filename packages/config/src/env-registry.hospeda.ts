@@ -1236,6 +1236,24 @@ export const HOSPEDA_ENV_VARS = [
             'Consola de Cloudinary → Settings → API Keys → clickeá "Reveal" al lado del API Secret → copiá. Solo del lado servidor; nunca lo expongas al navegador.'
     },
     {
+        name: 'HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT',
+        description:
+            'Percentage of the Cloudinary credit limit at which the cloudinary-usage-watch cron raises the usage alert (HOS-2952): Sentry event on crossing, email to HOSPEDA_ADMIN_NOTIFICATION_EMAILS (once on crossing, then at most once per 24h while above), and the alert state on the admin page Operations → Cloudinary. Integer 1-100. Default 80.',
+        descriptionEs:
+            'Porcentaje del límite de créditos de Cloudinary a partir del cual el cron cloudinary-usage-watch levanta la alerta de uso (HOS-2952): evento en Sentry al cruzarlo, email a HOSPEDA_ADMIN_NOTIFICATION_EMAILS (una vez al cruzar y después como mucho una vez cada 24 h mientras siga arriba) y el estado de alerta en la página del admin Operaciones → Cloudinary. Entero de 1 a 100. Por defecto 80.',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '80',
+        exampleValue: '80',
+        apps: ['api'],
+        category: 'integrations',
+        howToObtain:
+            'Leave unset in production (80, because the Free plan only sends its own notices at 90 % and 100 %). To rehearse the alert on staging while real usage is low, set it below the current usage (e.g. 10) and trigger the cron with `hops cron-trigger cloudinary-usage-watch`; put it back afterwards.',
+        howToObtainEs:
+            'Dejala sin setear en producción (80, porque el plan Free solo manda sus propios avisos al 90 % y al 100 %). Para ensayar la alerta en staging con el uso real todavía bajo, setéala por debajo del uso actual (ej: 10) y dispará el cron con `hops cron-trigger cloudinary-usage-watch`; después volvela a su valor.'
+    },
+    {
         name: 'HOSPEDA_ALLOW_PROD_CLEANUP',
         description:
             'Safety flag required to allow destructive cleanup operations (e.g. seed --clean-images) in production environments. Must be exactly "true".',

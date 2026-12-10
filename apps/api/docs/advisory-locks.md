@@ -39,6 +39,13 @@ own; they serialize per subject through the locks below.
 
 - Cron keys: if the lock is already held, `pg_try_advisory_xact_lock` returns `false` immediately and
   the job returns a `skipped` result rather than waiting or throwing.
+- Name-derived cron session locks: `withCronLock` (`apps/api/src/cron/cron-lock.ts`) takes
+  `pg_try_advisory_lock(hashtext('cron:' || <job name>))` on a dedicated connection with NO open
+  transaction, so a handler making HTTP calls cannot be killed by
+  `idle_in_transaction_session_timeout`. The runner uses it for every `exclusive: true` job;
+  `cloudinary-usage-watch` calls it directly from its handler (`exclusive` is reserved for Mercado
+  Pago callers by the cron stagger guard). The key is the job name, so there is no integer to
+  reserve here.
 - The two-integer form `(1516, 22)` / `(1479, 22)` is a different key space from the single-integer
   cron keys, so those cannot collide with `1008` or `43xxx`.
 - Fixed cron integers are unique across all files. Before adding one, grep for it (see the collision

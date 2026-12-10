@@ -152,6 +152,7 @@
         "packages/db/test/models/listing-publication-single-writer.guard.test.ts",
         "packages/db/test/models/restore-keeps-lifecycle.guard.test.ts",
         "packages/db/test/schemas/business-lines.guard.test.ts",
+        "packages/design-tokens/src/tokens/type-badge-contrast.test.ts",
         "packages/email/test/templates/user-layout-parts.test.tsx",
         "packages/feedback/test/integration/admin-integration.test.ts",
         "packages/feedback/test/integration/api-integration.test.ts",
@@ -254,6 +255,16 @@
                 "$TURBO_ROOT$/scripts/**",
                 "$TURBO_ROOT$/packages/ai-core/src/**",
                 "$TURBO_ROOT$/packages/seed/src/**"
+            ]
+        },
+        "@repo/design-tokens": {
+            "test": [
+                "$TURBO_ROOT$/apps/web/src/lib/colors.ts",
+                "$TURBO_ROOT$/apps/web/src/styles/components.css"
+            ],
+            "test:coverage": [
+                "$TURBO_ROOT$/apps/web/src/lib/colors.ts",
+                "$TURBO_ROOT$/apps/web/src/styles/components.css"
             ]
         },
         "@repo/email": {

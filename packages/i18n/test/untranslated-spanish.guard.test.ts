@@ -100,6 +100,11 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // Same word in Brazilian Portuguese (HOS-2628 favorites singular card type).
     Evento: ['pt'],
     Confirmar: ['pt'],
+    // HOS-2952 Cloudinary usage page: same wording in Brazilian Portuguese; "Normal" is also correct English.
+    Normal: ['en', 'pt'],
+    'Créditos consumidos': ['pt'],
+    '{{used}} de {{limit}} créditos': ['pt'],
+    'Último email de alerta': ['pt'],
     // HOS-2685 direct emails: identical spelling in Brazilian Portuguese.
     Enviar: ['pt'],
     Enviado: ['pt'],

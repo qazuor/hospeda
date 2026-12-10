@@ -152,6 +152,42 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5072
+    {
+        id: '2026-12-10-favorites-stats-only-real-listings',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Tus favoritos ahora cuentan solo guardados reales',
+            en: 'Your favorites now count only real saves',
+            pt: 'Seus favoritos agora contam só salvamentos reais'
+        },
+        body: {
+            es: 'En **Contactos y favoritos**, solo se suman los guardados de fichas que existen y están publicadas. Guardar una ficha que no existe o no está publicada se rechaza y ya no infla tus estadísticas.',
+            en: 'In **Contacts and favorites**, only saves of listings that exist and are published are counted. Saving a listing that does not exist or is not published is rejected and no longer inflates your stats.',
+            pt: 'Em **Contatos e favoritos**, só contam os salvamentos de anúncios que existem e estão publicados. Salvar um anúncio que não existe ou não está publicado é rejeitado e não infla mais suas estatísticas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5073
+    {
+        id: '2026-12-10-own-video-addon-for-basico',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Sumá tu propio video al alojamiento con el plan Básico',
+            en: 'Add your own video to your listing on the Basic plan',
+            pt: 'Adicione seu próprio vídeo à hospedagem com o plano Básico'
+        },
+        body: {
+            es: 'Si tenés el plan Básico, en **Complementos** ahora aparece **Video propio para tu alojamiento**. Con ese complemento podés subir tu propio video en MP4 a tu ficha. Los planes Profesional y Premium ya incluyen la subida de video.',
+            en: 'If you are on the Basic plan, **Add-ons** now shows **Your own video for your listing**. With that add-on you can upload your own MP4 video to your listing. The Professional and Premium plans already include video upload.',
+            pt: 'Se você está no plano Básico, em **Complementos** agora aparece **Vídeo próprio para sua hospedagem**. Com esse complemento você pode enviar seu próprio vídeo em MP4 para o seu anúncio. Os planos Profissional e Premium já incluem o envio de vídeo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5069
     {
         id: '2026-12-10-owner-stats-selector-no-purged',
@@ -167,6 +203,23 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             es: 'En **Contactos y favoritos**, el selector **Publicación** lista solo tus fichas vigentes, una sola vez cada una. Ya no vas a terminar en un panel todo en cero por elegir una ficha que eliminaste.',
             en: 'In **Contacts and favorites**, the **Listing** selector now lists only your live listings, each one once. You will no longer land on an all-zero panel by picking a listing you deleted.',
             pt: 'Em **Contatos e favoritos**, o seletor **Publicação** lista apenas seus anúncios ativos, cada um uma única vez. Você não vai mais cair em um painel zerado ao escolher um anúncio que excluiu.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5068
+    {
+        id: '2026-12-10-tourist-vip-card-copy',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'La tarjeta del plan Turista VIP ahora dice lo que realmente suma',
+            en: 'The Tourist VIP plan card now says what it actually adds',
+            pt: 'O cartão do plano Turista VIP agora diz o que ele realmente acrescenta'
+        },
+        body: {
+            es: 'La tarjeta del plan **Turista VIP** ahora está pensada para quien viaja seguido y quiere todos los beneficios. Contactar al anfitrión por WhatsApp no es parte del VIP: lo puede hacer cualquier viajero que haya iniciado sesión.',
+            en: 'The **Tourist VIP** plan card is now aimed at people who travel often and want all the benefits. Contacting the host on WhatsApp is not part of VIP: any signed-in traveller can do it.',
+            pt: 'O cartão do plano **Turista VIP** agora é pensado para quem viaja com frequência e quer todos os benefícios. Falar com o anfitrião pelo WhatsApp não faz parte do VIP: qualquer viajante com login pode fazer isso.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },

@@ -2557,5 +2557,27 @@
             "contact-feedback": "Contact and feedback",
             "ai": "Artificial intelligence"
         }
+    },
+    "cloudinaryUsage": {
+        "title": "Cloudinary usage",
+        "description": "Cloudinary credits consumed, measured hourly by the cloudinary-usage-watch scheduled task. At the threshold an alert goes out by email and to Sentry.",
+        "cardTitle": "Credits consumed",
+        "threshold": "Alert threshold: {{threshold}} %",
+        "credits": "{{used}} of {{limit}} credits",
+        "empty": "No reading yet. It shows up after the first run of the cloudinary-usage-watch task (or trigger it by hand from Scheduled tasks).",
+        "lastRunFailed": "The last Cloudinary check failed ({{at}}). Showing the previous reading.",
+        "emailNotDelivered": "The alert email of the last check ({{at}}) did not reach every recipient. The reading is current; the watcher retries the email next hour if nobody got it.",
+        "checkedAt": "Last reading",
+        "lastAlertEmailAt": "Last alert email",
+        "plan": "Plan",
+        "cloudName": "Account (cloud name)",
+        "evaluatedThreshold": "Threshold applied to this reading",
+        "footnote": "Cloudinary counts credits over a rolling 30-day window. If staging and production share the account, both see the same credits.",
+        "loadError": "Could not load the Cloudinary usage.",
+        "alertState": {
+            "ok": "Normal",
+            "alert": "Alert",
+            "unknown": "No data"
+        }
     }
 }
