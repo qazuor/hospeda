@@ -91,6 +91,19 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_BETTER_AUTH_SECRET: z
         .string()
         .min(32, 'HOSPEDA_BETTER_AUTH_SECRET must be at least 32 characters'),
+    /**
+     * Signing secret of the admin panel Better Auth instance (HOS-2766). Must
+     * differ from HOSPEDA_BETTER_AUTH_SECRET; the cross-field check lives in the
+     * `.superRefine` of `ApiEnvSchema` (env.ts).
+     */
+    HOSPEDA_BETTER_AUTH_ADMIN_SECRET: z
+        .string({
+            error: 'HOSPEDA_BETTER_AUTH_ADMIN_SECRET is required (generate it with: openssl rand -base64 32)'
+        })
+        .min(
+            32,
+            'HOSPEDA_BETTER_AUTH_ADMIN_SECRET must be at least 32 characters (generate it with: openssl rand -base64 32)'
+        ),
     /** Better Auth base URL used in auth.ts initialization */
     HOSPEDA_BETTER_AUTH_URL: z.string().url('Must be a valid URL for Better Auth'),
 

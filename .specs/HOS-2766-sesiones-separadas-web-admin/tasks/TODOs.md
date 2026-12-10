@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 17/87 tasks (19%)
+## Progress: 18/87 tasks (20%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -31,7 +31,7 @@
   - AC: AC-8
   - Tests: packages/config/src/\_\_tests\_\_/env-registry.test.ts (entry shape, secret, apps:[api])
   - Blocked by: T-016 — Blocks: T-019, T-020
-- [ ] **T-019** (complexity: 3, PR2) — Validate the admin secret in env schemas (min 32, must differ from web)
+- [x] **T-019** (complexity: 3, PR2) — Validate the admin secret in env schemas (min 32, must differ from web)
   - Files: apps/api/src/utils/env-schema.ts; packages/config/src/env.ts
   - AC: AC-8
   - Tests: apps/api/test/utils/env-schema test: equal secrets, <32 chars, absent each fail naming the variable

@@ -25,6 +25,7 @@ process.env.API_PORT = '3001';
 process.env.HOSPEDA_API_URL = 'http://localhost:3001';
 process.env.HOSPEDA_DATABASE_URL = 'postgresql://test:test@localhost:5432/test_db';
 process.env.HOSPEDA_BETTER_AUTH_SECRET = 'test_better_auth_secret_key_32chars!';
+process.env.HOSPEDA_BETTER_AUTH_ADMIN_SECRET = 'test_better_auth_ADMIN_secret_32chars!';
 process.env.HOSPEDA_BETTER_AUTH_URL = 'http://localhost:3001/api/auth';
 process.env.API_VALIDATION_AUTH_ENABLED = 'false';
 // Enable mock authentication for tests (required for isMockAuthAllowed())
