@@ -32,6 +32,8 @@ export { conversationNotificationJob } from './conversation-notification.job.js'
 export { conversationTokenCleanupJob } from './conversation-token-cleanup.job.js';
 export { conversationTokenReminderJob } from './conversation-token-reminder.job.js';
 export { cronRunPurgeJob } from './cron-run-purge.job.js';
+export { dbTimeoutsProbeBudgetJob } from './db-timeouts-probe-budget.job.js';
+export { dbTimeoutsProbeIdleJob } from './db-timeouts-probe-idle.job.js';
 export { destinationWeatherFetchJob } from './destination-weather-fetch.job.js';
 export { emailOutboxSenderJob } from './email-outbox-sender.job.js';
 export { entityViewsPurgeJob } from './entity-views-purge.job.js';

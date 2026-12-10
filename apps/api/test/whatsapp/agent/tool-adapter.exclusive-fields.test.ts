@@ -106,58 +106,101 @@ describe('buildAgentTools: tools with exclusive input fields', () => {
         expect(parsed.data).toEqual({ question: 'cómo publico una cabaña' });
     });
 
-    it('should accept get_owner_summary input with period, days and preset all filled', () => {
-        const [built] = buildAgentTools({
-            ...channel,
-            actor,
-            context,
-            definitions: [getOwnerSummaryTool]
+    describe('get_owner_summary: a single range field for the model', () => {
+        const build = () =>
+            buildAgentTools({ ...channel, actor, context, definitions: [getOwnerSummaryTool] })[0]!;
+
+        it.each([
+            ['15d', { days: 15 }],
+            ['this_month', { preset: 'this_month' }],
+            ['last_month', { preset: 'previous_month' }],
+            ['7d', { period: '7d' }],
+            ['30d', { period: '30d' }]
+        ])('should translate range %j into exactly one real field', (range, expected) => {
+            const parsed = build().inputSchema.safeParse({ range });
+
+            expect(parsed.success).toBe(true);
+            expect(parsed.data).toEqual(expected);
+            expect(getOwnerSummaryTool.inputSchema.safeParse(parsed.data).success).toBe(true);
         });
-        const raw = { days: 15, period: '7d', preset: 'this_month' };
 
-        expect(getOwnerSummaryTool.inputSchema.safeParse(raw).success).toBe(false);
-        const parsed = built!.inputSchema.safeParse(raw);
+        it('should reach the handler of the staging smoke as {days:15} (regression)', () => {
+            // The model asked for "los últimos 15 días" used to send days+period+preset
+            // and the precedence turned it into this_month. With one field there is no conflict.
+            const parsed = build().inputSchema.safeParse({ range: '15d' });
+            expect(parsed.data).toEqual({ days: 15 });
+        });
 
-        expect(parsed.success).toBe(true);
-        expect(parsed.data).toEqual({ preset: 'this_month' });
+        it('should ignore a placeholder range and fall back to the default input', () => {
+            expect(build().inputSchema.safeParse({ range: 'omit' }).data).toEqual({});
+        });
+
+        it('should refuse an invalid range with a message the model can retry on', () => {
+            const parsed = build().inputSchema.safeParse({ range: '500d' });
+
+            expect(parsed.success).toBe(false);
+            expect(parsed.error?.issues[0]?.message).toContain('N from 1 to');
+        });
+
+        it('should refuse the real fields: the model is not shown them', () => {
+            expect(build().inputSchema.safeParse({ days: 15, period: '7d' }).success).toBe(false);
+        });
+
+        it('should publish a JSON schema with only range, and keep the MCP schema strict', () => {
+            const json = z.toJSONSchema(build().inputSchema, { io: 'input' }) as {
+                properties: Record<string, unknown>;
+            };
+            expect(Object.keys(json.properties)).toEqual(['range']);
+            expect(build().description).toContain('"range"');
+            expect(build().description).not.toContain('"preset" (this_month');
+
+            const mcp = z.toJSONSchema(getOwnerSummaryTool.inputSchema, { io: 'input' }) as {
+                properties: Record<string, unknown>;
+            };
+            expect(Object.keys(mcp.properties)).toEqual(['period', 'days', 'preset']);
+            expect(getOwnerSummaryTool.description).toContain('"preset" (this_month');
+            expect(
+                getOwnerSummaryTool.inputSchema.safeParse({ days: 15, period: '7d' }).success
+            ).toBe(false);
+        });
     });
 
-    it('should publish the same JSON schema to the model as the original tool', () => {
-        const tools = buildAgentTools({
+    it('should publish the same JSON schema to the model as the original tool (get_help)', () => {
+        const [help] = buildAgentTools({
             ...channel,
             actor,
             context,
-            definitions: [getHelpTool, getOwnerSummaryTool]
+            definitions: [getHelpTool]
         });
-        const [help, summary] = tools;
         expect(z.toJSONSchema(help!.inputSchema, { io: 'input' })).toEqual(
             z.toJSONSchema(getHelpTool.inputSchema, { io: 'input' })
         );
-        expect(z.toJSONSchema(summary!.inputSchema, { io: 'input' })).toEqual(
-            z.toJSONSchema(getOwnerSummaryTool.inputSchema, { io: 'input' })
-        );
     });
 
-    it('should publish the same SDK JSON schema (the real zodSchema path) as the original tool', () => {
+    it('should publish the SDK JSON schema (the real zodSchema path) with only range for the summary', () => {
         const built = buildAgentTools({
             ...channel,
             actor,
             context,
             definitions: [getHelpTool, getOwnerSummaryTool]
         }).slice(0, 2);
-        const original = [getHelpTool, getOwnerSummaryTool];
         const jsonOf = (schema: unknown) => (schema as { jsonSchema: unknown }).jsonSchema;
 
         const sdkBuilt = toSdkTools({ tools: built });
-        const sdkOriginal = toSdkTools({
-            tools: original.map((d) => ({ ...built[0]!, name: d.name, inputSchema: d.inputSchema }))
-        });
 
-        for (const def of original) {
-            expect(jsonOf(sdkBuilt[def.name]!.inputSchema)).toEqual(
-                jsonOf(sdkOriginal[def.name]!.inputSchema)
-            );
-        }
+        expect(
+            Object.keys(
+                (jsonOf(sdkBuilt.get_owner_summary!.inputSchema) as { properties: object })
+                    .properties
+            )
+        ).toEqual(['range']);
+        expect(jsonOf(sdkBuilt.get_help!.inputSchema)).toEqual(
+            jsonOf(
+                toSdkTools({
+                    tools: [{ ...built[0]!, inputSchema: getHelpTool.inputSchema }]
+                }).get_help!.inputSchema
+            )
+        );
     });
 });
 

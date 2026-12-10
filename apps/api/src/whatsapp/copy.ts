@@ -13,6 +13,9 @@ export const WHATSAPP_COPY = {
     voiceNoteTranscribedNotice: 'Lo transcribí de tu audio: revisalo antes de enviarlo.',
     /** A voice note over the size or 2-minute cap (HOS-2923 P-1); not counted. */
     audioTooLong: 'Tu audio es muy largo para mí. Mandame uno de hasta 2 minutos o escribime.',
+    /** A voice note refused by the daily per-user transcription cap (HOS-2923); says so instead of implying no voice support. */
+    audioDailyLimit:
+        'Llegaste al límite de audios por hoy. Escribime tu consulta por texto y te ayudo; mañana podés volver a mandarme audios.',
     /** A voice note that could not be transcribed or came out empty (HOS-2923); not counted. */
     audioNotUnderstood: 'No te entendí bien el audio. ¿Me lo escribís o lo mandás de nuevo?',
     /** Reply when something failed on our side while handling a message. */
