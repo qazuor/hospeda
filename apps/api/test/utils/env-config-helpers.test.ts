@@ -23,7 +23,8 @@ const HELPER_PATH = '../../src/utils/env-config-helpers';
 
 describe.each([
     { header: 'X-Client-Locale', reason: 'browser locale signal (HOS-605)' },
-    { header: 'X-Correlation-ID', reason: 'correlation sent back by the client (HOS-1424)' }
+    { header: 'X-Correlation-ID', reason: 'correlation sent back by the client (HOS-1424)' },
+    { header: 'X-Hospeda-Surface', reason: 'admin panel picks its own session (HOS-2766)' }
 ])('getCorsConfig — allowHeaders always includes $header ($reason)', ({ header }) => {
     const originalEnv = { ...process.env };
     const lowerHeader = header.toLowerCase();

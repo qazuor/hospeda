@@ -7,7 +7,7 @@
  * goes through code review, not deploy-time configuration.
  */
 
-import { WEB_AUTH_BASE_PATH } from '@repo/config';
+import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
 
 /**
  * Path prefixes served from the API's in-process response cache under a key with
@@ -66,7 +66,9 @@ export const NO_CACHE_ENDPOINTS = [
     // answer would outlive the token's revocation or expiry (HOS-2779).
     '/api/v1/public/conversations',
     '/api/v1/admin/metrics',
-    WEB_AUTH_BASE_PATH
+    // Both Better Auth instances are cookie-bound (HOS-2766).
+    WEB_AUTH_BASE_PATH,
+    ADMIN_AUTH_BASE_PATH
 ] as const;
 
 /**

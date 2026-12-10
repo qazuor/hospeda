@@ -126,13 +126,17 @@ export const getCorsConfig = () => {
             //   editor suite, which broke entirely until this was added).
             // - X-Correlation-ID: a client that already holds the correlation
             //   of a business intention sends it back (HOS-1424, NUCLEO/08 §2.1).
+            // - X-Hospeda-Surface: the admin panel sends it on every call that
+            //   is not under /api/v1/admin/* so the API reads the ADMIN session
+            //   (HOS-2766). Non-simple, so a missing entry breaks every
+            //   cross-origin admin mutation preflight.
             const parsed = parseCommaSeparated(
                 _safe.get(
                     'API_CORS_ALLOW_HEADERS',
                     'Content-Type,Authorization,X-Requested-With,X-Client-Locale'
                 )
             );
-            const REQUIRED_HEADERS = ['X-Client-Locale', 'X-Correlation-ID'];
+            const REQUIRED_HEADERS = ['X-Client-Locale', 'X-Correlation-ID', 'X-Hospeda-Surface'];
             const lowerParsed = new Set(parsed.map((h) => h.toLowerCase()));
             const missing = REQUIRED_HEADERS.filter((h) => !lowerParsed.has(h.toLowerCase()));
             return [...parsed, ...missing];

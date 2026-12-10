@@ -3,7 +3,12 @@
  * Replaces the Web Standards Cache API (which is unavailable in Node.js)
  * with a simple Map-based cache that supports TTL expiration and LRU eviction.
  */
-import { DEFAULT_AUTH_COOKIE_PREFIX, STAGING_AUTH_COOKIE_PREFIX } from '@repo/config';
+import {
+    ADMIN_AUTH_COOKIE_PREFIX,
+    DEFAULT_AUTH_COOKIE_PREFIX,
+    STAGING_ADMIN_AUTH_COOKIE_PREFIX,
+    STAGING_AUTH_COOKIE_PREFIX
+} from '@repo/config';
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
 import type { AppBindings } from '../types';
@@ -255,10 +260,15 @@ const CACHEABLE_STATUS_CODES: ReadonlySet<number> = new Set([200, 404]);
  * either. Bypassing on the other environment's cookie only costs a cache hit,
  * while missing this environment's would serve a session-bound body to
  * strangers. Resolved from `@repo/config`, the same source `lib/auth.ts` uses.
+ *
+ * HOS-2766: the admin panel has its own Better Auth instance with its own
+ * prefixes (`lib/auth-admin.ts`), listed here for the same reason.
  */
 const AUTH_COOKIE_NAME_PREFIXES: readonly string[] = [
     DEFAULT_AUTH_COOKIE_PREFIX,
-    STAGING_AUTH_COOKIE_PREFIX
+    STAGING_AUTH_COOKIE_PREFIX,
+    ADMIN_AUTH_COOKIE_PREFIX,
+    STAGING_ADMIN_AUTH_COOKIE_PREFIX
 ].flatMap((prefix) => [`${prefix}.`, `__Secure-${prefix}.`]);
 
 /**

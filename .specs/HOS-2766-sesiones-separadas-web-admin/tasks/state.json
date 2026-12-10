@@ -1047,32 +1047,33 @@
             "id": "T-034",
             "title": "Add admin cookie prefixes to cache.ts, admin path to NO_CACHE, X-Hospeda-Surface to CORS",
             "description": "AUTH_COOKIE_NAME_PREFIXES += hospeda-admin, hospeda-staging-admin; NO_CACHE_ENDPOINTS += ADMIN_AUTH_BASE_PATH; REQUIRED_HEADERS += X-Hospeda-Surface (a missing entry breaks every cross-origin mutation preflight). Files: apps/api/src/middlewares/cache.ts; apps/api/src/middlewares/cache.constants.ts; apps/api/src/utils/env-config-helpers.ts. AC: AC-1, R-3. Tests: apps/api/test/middlewares/cache.auth-cookie-names.test.ts (reads cookie names of both real instances); CORS preflight test allows X-Hospeda-Surface.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-011", "T-027"],
             "blocks": ["T-042", "T-046", "T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Add admin cookie prefixes to cache.ts, admin path to NO_CACHE, X-Hospeda-Surface to CORS",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/middlewares/cache.auth-cookie-names.test.ts (reads cookie names of both real instances); CORS preflight test allows X-Hospeda-Surface",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "cors", "cache"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T06:39:32Z",
+                "completed": "2026-12-10T06:39:32Z"
+            },
+            "summary": "AUTH_COOKIE_NAME_PREFIXES adds hospeda-admin and hospeda-staging-admin; NO_CACHE_ENDPOINTS adds ADMIN_AUTH_BASE_PATH; CORS REQUIRED_HEADERS adds X-Hospeda-Surface. cache.auth-cookie-names reads both real instances (web+admin x 4 deploy shapes) and asserts the prefix alone covers an unknown key; new admin-auth-no-cache.test.ts."
         },
         {
             "id": "T-035",
@@ -2745,9 +2746,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 55,
+        "pending": 54,
         "inProgress": 1,
-        "completed": 31,
+        "completed": 32,
         "blocked": 0,
         "averageComplexity": 2.1
     }

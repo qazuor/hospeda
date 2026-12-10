@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 31/87 tasks (35%)
+## Progress: 32/87 tasks (36%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -287,7 +287,7 @@
   - AC: AC-11, AC-13
   - Tests: apps/api/test/middlewares/sandbox-account-guard.routes.test.ts (frozen list updated); rate-limit tests for AUTH_BASE_PATHS and admin get-session
   - Blocked by: T-011, T-027 — Blocks: T-042, T-046
-- [ ] **T-034** (complexity: 2, PR2) — Add admin cookie prefixes to cache.ts, admin path to NO_CACHE, X-Hospeda-Surface to CORS
+- [x] **T-034** (complexity: 2, PR2) — Add admin cookie prefixes to cache.ts, admin path to NO_CACHE, X-Hospeda-Surface to CORS
   - Files: apps/api/src/middlewares/cache.ts; apps/api/src/middlewares/cache.constants.ts; apps/api/src/utils/env-config-helpers.ts
   - AC: AC-1, R-3
   - Tests: apps/api/test/middlewares/cache.auth-cookie-names.test.ts (reads cookie names of both real instances); CORS preflight test allows X-Hospeda-Surface
