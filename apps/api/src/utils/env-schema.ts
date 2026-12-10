@@ -671,6 +671,17 @@ export const ApiEnvBaseSchema = z.object({
     /** Cloudinary API secret */
     HOSPEDA_CLOUDINARY_API_SECRET: z.string().optional(),
     /**
+     * Percentage of the Cloudinary credit limit that raises the usage alert of the
+     * `cloudinary-usage-watch` cron (HOS-2952). Integer 1-100, default 80. Staging sets
+     * it low to rehearse the alert while real usage is far from the cap.
+     */
+    HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .default(80),
+    /**
      * Maximum size in MB of a single entity photo (default: 10).
      *
      * The `.max(10)` is not cosmetic: it is the image provider's own hard
