@@ -51,5 +51,12 @@ export const revokeUserSessions = async (params: {
     const db = tx ?? getDb();
     const removed = await db.delete(sessions).where(eq(sessions.userId, userId));
 
-    return { revokedCount: Array.isArray(removed) ? removed.length : 0 };
+    // node-postgres resolves a DELETE without RETURNING to a QueryResult whose
+    // `rowCount` is the number of rows removed (HOS-2766: the ban route reports
+    // it). The array branch covers drivers or mocks that return rows.
+    if (Array.isArray(removed)) {
+        return { revokedCount: removed.length };
+    }
+    const rowCount = (removed as { rowCount?: number | null } | undefined)?.rowCount;
+    return { revokedCount: typeof rowCount === 'number' ? rowCount : 0 };
 };

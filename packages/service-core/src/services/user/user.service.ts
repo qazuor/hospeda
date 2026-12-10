@@ -17,6 +17,7 @@ import type {
     RoleEnum,
     User,
     UserAdminStats,
+    UserBanResponse,
     UserOnboarding,
     UserOnboardingWhatsNew
 } from '@repo/schemas';
@@ -71,6 +72,13 @@ import { entityNotFoundError, normalizePhoneNumber, serviceLogger } from '../../
 import { checkCanFindOptions, hasPermission } from '../../utils/permission';
 import { USER_ENTITY_NAME } from '../entity-names';
 import { grantRole } from '../user-role/user-role.service.js';
+import {
+    assertCanBlockUsers,
+    executeBanUser,
+    executeUnbanUser,
+    UserBanServiceInputSchema,
+    UserUnbanServiceInputSchema
+} from './user.ban';
 import {
     normalizeCreateInput,
     normalizeListInput,
@@ -1767,6 +1775,69 @@ export class UserService extends BaseCrudService<
                 );
                 return { registered: true as const };
             }
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // HOS-2766 — Ban (the only write path of users.banned)
+    // -----------------------------------------------------------------------
+
+    /**
+     * Bans a user and deletes every session of that user (web and admin) in
+     * one transaction. A failed revocation rolls the ban back. See
+     * `user.ban.ts` for the contract.
+     *
+     * Refusal order: FORBIDDEN (no `USER_BLOCK`) → VALIDATION_ERROR (bad id or
+     * body) → NOT_FOUND (missing or deleted user) → VALIDATION_ERROR with
+     * reason `CANNOT_BAN_SELF`.
+     *
+     * @param params - `{ actor, userId, reason, expiresAt?, ctx? }`.
+     * @returns `{ userId, banned: true, banExpires, revokedSessionCount }`.
+     */
+    public async banUser(params: {
+        readonly actor: Actor;
+        readonly userId: string;
+        readonly reason: string;
+        readonly expiresAt?: string;
+        readonly ctx?: ServiceContext;
+    }): Promise<ServiceOutput<UserBanResponse>> {
+        const { actor, ctx, ...input } = params;
+        return this.runWithLoggingAndValidation({
+            methodName: 'banUser',
+            input: { ...input, actor },
+            schema: UserBanServiceInputSchema,
+            ctx,
+            authorize: assertCanBlockUsers,
+            execute: async (validated, validatedActor, execCtx) =>
+                executeBanUser({
+                    model: this.model,
+                    actor: validatedActor,
+                    input: validated,
+                    ctx: execCtx
+                })
+        });
+    }
+
+    /**
+     * Lifts a ban. Clears the three ban columns and never touches sessions.
+     *
+     * @param params - `{ actor, userId, ctx? }`.
+     * @returns `{ userId, banned: false, banExpires: null, revokedSessionCount: 0 }`.
+     */
+    public async unbanUser(params: {
+        readonly actor: Actor;
+        readonly userId: string;
+        readonly ctx?: ServiceContext;
+    }): Promise<ServiceOutput<UserBanResponse>> {
+        const { actor, ctx, ...input } = params;
+        return this.runWithLoggingAndValidation({
+            methodName: 'unbanUser',
+            input: { ...input, actor },
+            schema: UserUnbanServiceInputSchema,
+            ctx,
+            authorize: assertCanBlockUsers,
+            execute: async (validated, _validatedActor, execCtx) =>
+                executeUnbanUser({ model: this.model, input: validated, ctx: execCtx })
         });
     }
 
