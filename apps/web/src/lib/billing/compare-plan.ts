@@ -79,8 +79,43 @@ export function resolveComparePlan({
     };
 }
 
-/** Read public comparison advertising metadata, omitting an unknown or invalid limit. */
+/** How long a catalog read is reused (ms). Short, so a catalog edit shows up within a minute. */
+const CATALOG_CACHE_TTL_MS = 60_000;
+
+let cached: { readonly at: number; readonly read: Promise<FetchPlansResult> } | undefined;
+
+/** Drop the memoized catalog read. Test-only. */
+export function resetComparePlanCacheForTests(): void {
+    cached = undefined;
+}
+
+/**
+ * The tourist catalog read, memoized in-process for {@link CATALOG_CACHE_TTL_MS}.
+ * The in-flight promise is what is cached, so concurrent callers (every card on a
+ * listing page) share one request. A failed read (rejection or `ok: false`) is
+ * dropped so an error is never served from cache.
+ */
+function readTouristCatalog(): Promise<FetchPlansResult> {
+    const now = Date.now();
+    if (cached && now - cached.at < CATALOG_CACHE_TTL_MS) return cached.read;
+    const read = fetchPublicPlans({ vertical: 'tourist' });
+    const entry = { at: now, read };
+    cached = entry;
+    const drop = (): void => {
+        if (cached === entry) cached = undefined;
+    };
+    read.then((result) => {
+        if (!result.ok) drop();
+    }, drop);
+    return read;
+}
+
+/**
+ * Read public comparison advertising metadata, omitting an unknown or invalid limit.
+ * The catalog is public and identical for every visitor (never per-user), so the
+ * cross-request in-process memo is session-safe.
+ */
 export async function readComparePlan(): Promise<ComparePlanFacts> {
-    const result = await fetchPublicPlans({ vertical: 'tourist' });
+    const result = await readTouristCatalog();
     return resolveComparePlan({ result });
 }

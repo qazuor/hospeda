@@ -7,8 +7,12 @@
  */
 
 import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
-import { describe, expect, it, vi } from 'vitest';
-import { readComparePlan, resolveComparePlan } from '../../../src/lib/billing/compare-plan';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    readComparePlan,
+    resetComparePlanCacheForTests,
+    resolveComparePlan
+} from '../../../src/lib/billing/compare-plan';
 import { pickCompareUpgrade } from '../../../src/lib/billing/compare-upgrade';
 import type { FetchPlansResult, PublicPlanData } from '../../../src/lib/billing/fetch-plans';
 
@@ -163,6 +167,11 @@ describe('pickCompareUpgrade (HOS-2761)', () => {
 });
 
 describe('readComparePlan (HOS-2761)', () => {
+    beforeEach(() => {
+        resetComparePlanCacheForTests();
+        fetchPublicPlans.mockReset();
+    });
+
     it('reads the tourist catalog once and resolves it', async () => {
         fetchPublicPlans.mockResolvedValueOnce(
             ok([plan({ name: 'Free', floor: true, compare: 2 }), plan({ name: 'VIP', compare: 5 })])
@@ -173,5 +182,58 @@ describe('readComparePlan (HOS-2761)', () => {
             upgrades: [{ name: 'VIP', capacity: 5 }]
         });
         expect(fetchPublicPlans).toHaveBeenCalledWith({ vertical: 'tourist' });
+    });
+
+    it('shares one fetch between concurrent calls (HOS-2961)', async () => {
+        fetchPublicPlans.mockResolvedValue(ok([plan({ name: 'Free', floor: true, compare: 2 })]));
+
+        await Promise.all([readComparePlan(), readComparePlan(), readComparePlan()]);
+
+        expect(fetchPublicPlans).toHaveBeenCalledTimes(1);
+    });
+
+    describe('TTL', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('refetches after the TTL and not before', async () => {
+            fetchPublicPlans.mockResolvedValue(
+                ok([plan({ name: 'Free', floor: true, compare: 2 })])
+            );
+
+            await readComparePlan();
+            vi.advanceTimersByTime(59_000);
+            await readComparePlan();
+            expect(fetchPublicPlans).toHaveBeenCalledTimes(1);
+
+            vi.advanceTimersByTime(2_000);
+            await readComparePlan();
+            expect(fetchPublicPlans).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    it('does not cache a failed read', async () => {
+        fetchPublicPlans.mockResolvedValueOnce({ ok: false, error: 'boom' });
+        await expect(readComparePlan()).resolves.toMatchObject({ planName: null });
+
+        fetchPublicPlans.mockResolvedValueOnce(
+            ok([plan({ name: 'Free', floor: true, compare: 2 })])
+        );
+        await expect(readComparePlan()).resolves.toMatchObject({ freeCapacity: 2 });
+        expect(fetchPublicPlans).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not cache a rejected read', async () => {
+        fetchPublicPlans.mockRejectedValueOnce(new Error('network'));
+        await expect(readComparePlan()).rejects.toThrow('network');
+
+        fetchPublicPlans.mockResolvedValueOnce(
+            ok([plan({ name: 'Free', floor: true, compare: 2 })])
+        );
+        await expect(readComparePlan()).resolves.toMatchObject({ freeCapacity: 2 });
     });
 });
