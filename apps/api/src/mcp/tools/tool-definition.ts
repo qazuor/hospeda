@@ -193,6 +193,15 @@ export interface ToolDefinitionBase<TSchema extends z.ZodObject = z.ZodObject, T
     /** Input schema. Reuse `@repo/schemas` (`.pick()`), never a new shape. */
     readonly inputSchema: TSchema;
     /**
+     * Optional repair of the raw input a MODEL produced, applied by the WhatsApp
+     * agent BEFORE `inputSchema` validates it (never by the MCP binding, whose
+     * contract stays strict). For tools whose schema refuses a combination of
+     * fields ("send exactly one of ...") that a model fills all at once, often
+     * with placeholder junk. It must be pure, never throw, and return something
+     * the handler's own contract accepts (the schema still validates it after).
+     */
+    normalizeAgentInput?(raw: unknown): unknown;
+    /**
      * The operation this tool performs in the email-verification allow-list
      * (`EMAIL_UNVERIFIED_ALLOWED_OPERATIONS`, `@repo/verticals`), exactly like
      * a route's `emailUnverifiedOperation`. Omit it and an unverified user is
