@@ -6,7 +6,7 @@
  *   - Admin:     /api/v1/admin/*     (admin role + permissions)
  */
 
-import { WEB_AUTH_BASE_PATH } from '@repo/config';
+import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
 import { ApiInfoSchema } from '@repo/schemas';
 import { mountAccommodationCacheInvalidation } from '../middlewares/accommodation-cache-invalidation';
 import { mustChangePasswordGate } from '../middlewares/must-change-password';
@@ -354,7 +354,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
     app.route('/api/v1/admin/metrics', metricsRoutes);
 
     // ─── Auth routes ──────────────────────────────────────────────────────────
+    // HOS-2766: each app has its own Better Auth instance, cookie and secret.
     app.route(WEB_AUTH_BASE_PATH, createBetterAuthRouter({ surface: 'web' }));
+    app.route(ADMIN_AUTH_BASE_PATH, createBetterAuthRouter({ surface: 'admin' }));
     app.route('/api/v1/public/auth', authRoutes);
 
     try {

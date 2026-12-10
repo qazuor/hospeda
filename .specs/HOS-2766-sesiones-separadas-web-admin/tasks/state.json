@@ -983,32 +983,33 @@
             "id": "T-032",
             "title": "Mount createBetterAuthRouter admin variant at /api/admin-auth",
             "description": "app.route(ADMIN_AUTH_BASE_PATH, createBetterAuthRouter({surface:admin})). Files: apps/api/src/routes/index.ts; apps/api/src/routes/auth/handler.ts. AC: AC-3, AC-13. Tests: apps/api/test/routes/auth/handler.test.ts (admin lockout works; sign-up route absent; web router unchanged).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-010", "T-027"],
             "blocks": ["T-042", "T-046", "T-048", "T-054", "T-058", "T-060"],
             "subtasks": [
                 {
                     "title": "Implement: Mount createBetterAuthRouter admin variant at /api/admin-auth",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/routes/auth/handler.test.ts (admin lockout works; sign-up route absent; web router unchanged)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T06:33:26Z",
+                "completed": "2026-12-10T06:33:26Z"
+            },
+            "summary": "Mounted createBetterAuthRouter({surface:'admin'}) at ADMIN_AUTH_BASE_PATH in routes/index.ts; handler.test.ts anchors both mounts (router behaviour per surface already covered by create-better-auth-router.test.ts)."
         },
         {
             "id": "T-033",
@@ -2743,9 +2744,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 57,
+        "pending": 56,
         "inProgress": 1,
-        "completed": 29,
+        "completed": 30,
         "blocked": 0,
         "averageComplexity": 2.1
     }
