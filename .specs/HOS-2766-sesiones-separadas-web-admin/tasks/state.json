@@ -1143,32 +1143,33 @@
             "id": "T-037",
             "title": "Add POST /admin/users/{id}/ban and /unban routes",
             "description": "createAdminRoute with requiredPermissions [USER_BLOCK]; error ordering 401 -> 403 -> 400 -> 404 -> 422. Files: apps/api/src/routes/user/admin/ban.ts; apps/api/src/routes/user/admin/index.ts. AC: AC-10, AC-18. Tests: apps/api/test/routes/user/admin/ban.test.ts (401, 403, 400, 404, 422 order per 6.12).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-030", "T-031", "T-036"],
             "blocks": ["T-044", "T-045"],
             "subtasks": [
                 {
                     "title": "Implement: Add POST /admin/users/{id}/ban and /unban routes",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/routes/user/admin/ban.test.ts (401, 403, 400, 404, 422 order per 6.12)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "ban"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T07:01:03Z",
+                "completed": "2026-12-10T07:01:03Z"
+            },
+            "summary": "POST /api/v1/admin/users/{id}/ban and /unban (createAdminRoute, requiredPermissions [USER_BLOCK], UserIdSchema params, UserBanInputSchema body, UserBanResponseSchema); CANNOT_BAN_SELF -> 422 VALIDATION_ERROR with reason+details.reason, others mapped via ServiceError; audit log operations ban/unban; CANNOT_BAN_SELF exported from service-core; route manifest regenerated."
         },
         {
             "id": "T-038",
@@ -2748,9 +2749,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 52,
+        "pending": 51,
         "inProgress": 1,
-        "completed": 34,
+        "completed": 35,
         "blocked": 0,
         "averageComplexity": 2.1
     }
