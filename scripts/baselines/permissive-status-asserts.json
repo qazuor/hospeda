@@ -378,24 +378,6 @@
         "apps/api/test/routes/user-bookmark-collection/updateDelete.test.ts": {
             "count": 6
         },
-        "apps/api/test/routes/user-bookmark/checkBulkAndNotesAndCount.test.ts": {
-            "count": 16
-        },
-        "apps/api/test/routes/user-bookmark/count.test.ts": {
-            "count": 21
-        },
-        "apps/api/test/routes/user-bookmark/create.test.ts": {
-            "count": 17
-        },
-        "apps/api/test/routes/user-bookmark/delete.test.ts": {
-            "count": 13
-        },
-        "apps/api/test/routes/user-bookmark/list.test.ts": {
-            "count": 21
-        },
-        "apps/api/test/routes/user-bookmark/toggleAtCap.test.ts": {
-            "count": 2
-        },
         "apps/api/test/routes/user/admin/options.test.ts": {
             "count": 2
         },
