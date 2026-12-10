@@ -315,18 +315,6 @@
         "apps/api/test/routes/reviews/permission-boundaries.test.ts": {
             "count": 1
         },
-        "apps/api/test/routes/search-history/clear-all.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/routes/search-history/delete-one.test.ts": {
-            "count": 6
-        },
-        "apps/api/test/routes/search-history/list.test.ts": {
-            "count": 6
-        },
-        "apps/api/test/routes/search-history/preferences.test.ts": {
-            "count": 8
-        },
         "apps/api/test/routes/sponsorship/admin-search-filters.test.ts": {
             "count": 10
         },
