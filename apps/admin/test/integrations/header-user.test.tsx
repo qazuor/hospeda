@@ -205,6 +205,11 @@ describe('HeaderUser', () => {
         await waitFor(() => {
             expect(mockSignOut).toHaveBeenCalled();
         });
+        // HOS-2766 AC-15: the admin's own login, not the root (which used to
+        // bounce through the guard to the web signin).
+        await waitFor(() => {
+            expect(window.location.href).toBe('/auth/signin');
+        });
 
         // Restore
         Object.defineProperty(window, 'location', {

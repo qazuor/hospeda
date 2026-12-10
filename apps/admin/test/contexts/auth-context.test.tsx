@@ -274,4 +274,54 @@ describe('AuthProvider — Umami identify/reset wiring', () => {
             expect(mockResetUser).toHaveBeenCalledTimes(1);
         });
     });
+
+    describe('sign-out destination (HOS-2766 AC-15)', () => {
+        const originalLocation = window.location;
+
+        beforeEach(() => {
+            Object.defineProperty(window, 'location', {
+                configurable: true,
+                writable: true,
+                value: { ...originalLocation, href: '' }
+            });
+        });
+
+        afterEach(() => {
+            Object.defineProperty(window, 'location', {
+                configurable: true,
+                writable: true,
+                value: originalLocation
+            });
+        });
+
+        it('lands on the admin signin after signing out of the admin session', async () => {
+            const { getByRole } = render(
+                <AuthProvider initialAuthState={AUTHENTICATED_SERVER_STATE}>
+                    <SignOutButton />
+                </AuthProvider>
+            );
+
+            fireEvent.click(getByRole('button', { name: 'sign out' }));
+
+            await waitFor(() => {
+                expect(window.location.href).toBe('/auth/signin');
+            });
+            expect(mockAuthSignOut).toHaveBeenCalledTimes(1);
+        });
+
+        it('still lands on the admin signin when the sign-out call fails', async () => {
+            mockAuthSignOut.mockRejectedValueOnce(new Error('network'));
+            const { getByRole } = render(
+                <AuthProvider initialAuthState={AUTHENTICATED_SERVER_STATE}>
+                    <SignOutButton />
+                </AuthProvider>
+            );
+
+            fireEvent.click(getByRole('button', { name: 'sign out' }));
+
+            await waitFor(() => {
+                expect(window.location.href).toBe('/auth/signin');
+            });
+        });
+    });
 });
