@@ -1879,7 +1879,8 @@ export const PRODUCTION_PLAN_CATALOG = [
  * owner plans, HOS-2398; migration 0191 the HOS-2589 promotion grants; migration 0193
  * the HOS-2184 AI assistant grants; migration 0205 the HOS-2709 removal of the WhatsApp perk
  * from Tourist VIP; migration 0194 the HOS-2180 featured-listing
- * grants; migration 0195 the HOS-2658 AI translation grants; migration 0214 the HOS-2961
+ * grants; migration 0195 the HOS-2658 AI translation grants; migration 0212 the HOS-2938
+ * advanced-statistics grants to venue and experience Premium; migration 0214 the HOS-2961
  * comparison grant on the Tourist floor); re-exported here so the
  * catalog source stays the one place to read the whole catalog. Not part of the
  * generated SQL on purpose: see the constants' own docblock (GUARD:G18).
@@ -1888,6 +1889,7 @@ export {
     OWNER_PLAN_REMOVED_TOURIST_ENTITLEMENT_KEYS,
     OWNER_PLAN_REMOVED_TOURIST_LIMIT_KEYS,
     PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS,
+    PRODUCTION_PLAN_ADVANCED_STATS_GRANTS,
     PRODUCTION_PLAN_AI_ASSISTANT_ACCESS_GRANTS,
     PRODUCTION_PLAN_AI_TRANSLATE_GRANTS,
     PRODUCTION_PLAN_FEATURED_LISTING_GRANTS,

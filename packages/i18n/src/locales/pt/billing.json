@@ -932,6 +932,18 @@
         "accommodation-video-upload": {
             "name": "Vídeo próprio para a sua hospedagem",
             "description": "Envie um vídeo MP4 próprio para a sua hospedagem. Ele aparece com uma imagem de capa e só é reproduzido quando o visitante quiser, depois da revisão da equipe."
+        },
+        "advanced-stats-accommodation": {
+            "name": "Estatísticas avançadas para hospedagens",
+            "description": "Veja quantas vezes seus canais de contato foram tocados e quantas pessoas salvaram cada uma das suas hospedagens. Renovação mensal."
+        },
+        "advanced-stats-venue": {
+            "name": "Estatísticas avançadas para estabelecimentos",
+            "description": "Veja quantas vezes seus canais de contato foram tocados e quantas pessoas salvaram cada um dos seus estabelecimentos. Renovação mensal."
+        },
+        "advanced-stats-experience": {
+            "name": "Estatísticas avançadas para experiências",
+            "description": "Veja quantas vezes seus canais de contato foram tocados e quantas pessoas salvaram cada uma das suas experiências. Renovação mensal."
         }
     },
     "addonPurchase": {
@@ -945,7 +957,10 @@
             "media": "Fotos e mídia",
             "other": "Outros"
         },
-        "group": { "packs": "Pacotes recorrentes", "boosts": "Impulsos e extras para anúncios" },
+        "group": {
+            "packs": "Pacotes recorrentes",
+            "boosts": "Impulsos e extras para anúncios"
+        },
         "title": "Comprar complementos",
         "noSubscription": {
             "title": "Antes você precisa assinar um plano",

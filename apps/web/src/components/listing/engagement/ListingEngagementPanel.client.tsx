@@ -16,7 +16,8 @@
  *   when the count started.
  * - "Guardados ahora" is the current snapshot; "personas que lo guardaron" is the
  *   distinct accounts that saved it in the period, even if they un-saved later.
- * - A plan without advanced stats gets the locked notice, not zeros.
+ * - A plan without advanced stats gets the locked notice, not zeros, with both ways
+ *   out: the catalog add-on and the plan that includes them (HOS-2938).
  */
 
 import type { ListingEngagement } from '@repo/schemas';
@@ -24,10 +25,10 @@ import { type JSX, useEffect, useState } from 'react';
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
+import { AdvancedStatsUpsell } from '@/components/listing/engagement/AdvancedStatsUpsell.client';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
-import { buildUrl } from '@/lib/urls';
 import styles from './ListingEngagementPanel.module.css';
 
 /** Listing option passed from the owner-only Astro page. */
@@ -44,6 +45,11 @@ export interface ListingEngagementPanelProps {
     readonly listings: readonly ListingEngagementPanelListing[];
     /** Pricing page of the vertical, relative (`planes/...`), for the locked notice. */
     readonly pricingPath: string;
+    /**
+     * First plan of the vertical, in catalog order, that includes advanced statistics
+     * (resolved by the page from the public catalog). `null` falls back to "Ver planes".
+     */
+    readonly unlockingPlanName?: string | null;
     /** Show the contact-attempts block. Defaults to true, for every vertical. */
     readonly showClicks?: boolean;
 }
@@ -189,6 +195,7 @@ export function ListingEngagementPanel({
     vertical,
     listings,
     pricingPath,
+    unlockingPlanName = null,
     showClicks: showClicksProp
 }: ListingEngagementPanelProps): JSX.Element | null {
     const { t } = createTranslations(locale);
@@ -303,12 +310,15 @@ export function ListingEngagementPanel({
                         <p>
                             {t(
                                 'listing.owner.engagement.locked',
-                                'Con las estadísticas avanzadas de tu plan ves cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu publicación. Los números se van juntando igual: al mejorar el plan ves también lo anterior.'
+                                'Con las estadísticas avanzadas ves cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu publicación. Las podés sumar con un complemento o con un plan que las incluye. Los números se van juntando igual: cuando las activás ves también lo anterior.'
                             )}
                         </p>
-                        <a href={buildUrl({ locale, path: pricingPath })}>
-                            {t('listing.owner.engagement.seePlans', 'Ver planes')}
-                        </a>
+                        <AdvancedStatsUpsell
+                            locale={locale}
+                            vertical={vertical}
+                            pricingPath={pricingPath}
+                            unlockingPlanName={unlockingPlanName}
+                        />
                     </div>
                 )}
                 {state.status === 'ready' && (
