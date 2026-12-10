@@ -26,7 +26,6 @@ import { consumePendingGalleryTap, findLoadedCellSrc } from './gallery/gallery-h
 import { buildCellSources, DESKTOP_GALLERY_MEDIA } from './gallery/gallery-image-sources';
 import { warmGalleryOnIdle } from './gallery/gallery-preload';
 import styles from './ImageGallery.module.css';
-import type { MobileGalleryOptions } from './ImageGalleryMobileTrack.client';
 import { ImageGalleryMobileTrack } from './ImageGalleryMobileTrack.client';
 import mobileStyles from './ImageGalleryMobileTrack.module.css';
 
@@ -64,8 +63,11 @@ export interface GalleryImage {
  * Props for the ImageGallery component.
  */
 interface ImageGalleryProps {
-    /** Opts the detail variant into the mobile track with a caller-provided back destination. */
-    readonly mobile?: MobileGalleryOptions;
+    /**
+     * Opts the detail variant into the phone swipe track (listing detail pages).
+     * The track carries no actions: the fixed bottom bar does (HOS-2761).
+     */
+    readonly mobileTrack?: boolean;
     /** List of images to display */
     readonly images: ReadonlyArray<GalleryImage>;
     /**
@@ -127,7 +129,7 @@ function getVisibleThumbCount(imageCount: number): number {
 interface DetailVariantProps {
     readonly images: ReadonlyArray<GalleryImage>;
     readonly locale: SupportedLocale;
-    readonly mobile?: MobileGalleryOptions;
+    readonly mobileTrack?: boolean;
     readonly onOpen: (index: number) => void;
     readonly t: (key: string, fallback?: string, params?: Record<string, unknown>) => string;
     readonly tPlural: PluralTranslationFn;
@@ -145,7 +147,7 @@ function DetailVariant({
     tPlural,
     viewAllHref,
     locale,
-    mobile
+    mobileTrack = false
 }: DetailVariantProps) {
     const [featured, ...rest] = images;
     const count = images.length;
@@ -154,8 +156,7 @@ function DetailVariant({
     // N in "+N más" = total images minus visible inline images (featured + visible thumbs).
     const moreCount = count > 5 ? count - 4 : 0;
     const countKey = getDetailCountKey(count);
-    const mosaicMedia = mobile ? DESKTOP_GALLERY_MEDIA : undefined;
-    const mosaicTriggerRef = useRef<HTMLButtonElement>(null);
+    const mosaicMedia = mobileTrack ? DESKTOP_GALLERY_MEDIA : undefined;
 
     if (!featured) return null;
     const heroSources = buildCellSources({ url: featured.url, preset: 'galleryFeatured' });
@@ -173,17 +174,15 @@ function DetailVariant({
                     media={mosaicMedia}
                 />
             )}
-            {mobile && (
+            {mobileTrack && (
                 <ImageGalleryMobileTrack
                     images={images}
                     locale={locale}
                     onOpen={onOpen}
-                    mosaicTriggerRef={mosaicTriggerRef}
-                    {...mobile}
                 />
             )}
             <div
-                className={`${styles.grid}${mobile ? ` ${mobileStyles.mosaic}` : ''}`}
+                className={`${styles.grid}${mobileTrack ? ` ${mobileStyles.mosaic}` : ''}`}
                 data-count={countKey}
             >
                 {/* Featured image — LCP candidate, eager load, full priority.
@@ -196,7 +195,6 @@ function DetailVariant({
                 identical to the previous single-URL w_1000 baseline. No LCP
                 regression (SPEC-186 FR-4 §8 step 10). */}
                 <button
-                    ref={mosaicTriggerRef}
                     type="button"
                     className={styles.cellFeatured}
                     aria-label={t('ui.accessibility.openFullscreen', 'Ver en pantalla completa')}
@@ -398,7 +396,7 @@ export function ImageGallery({
     locale,
     className,
     viewAllHref,
-    mobile
+    mobileTrack
 }: ImageGalleryProps) {
     const { t, tPlural } = createTranslations(locale);
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -452,7 +450,7 @@ export function ImageGallery({
                     tPlural={tPlural}
                     viewAllHref={viewAllHref}
                     locale={locale}
-                    mobile={mobile}
+                    mobileTrack={mobileTrack}
                 />
             ) : (
                 <CoverPlusGridVariant

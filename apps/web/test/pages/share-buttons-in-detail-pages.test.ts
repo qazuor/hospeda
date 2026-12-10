@@ -34,6 +34,8 @@ describe('T-050 — ShareButtons in detail pages', () => {
                 /const siteOrigin\s*=\s*Astro\.site\?\.href[^\n]*Astro\.url\.origin/
             );
             expect(gallery).not.toMatch(/\bmobile\s*=/);
+            // The phone swipe track stays on: only its actions moved to the dock.
+            expect(gallery).toMatch(/\smobileTrack\s/);
             const bar = src.match(/<ListingContactBar\b[\s\S]*?\/>/)?.[0];
             expect(bar).toMatch(/\bshareUrl=\{`\$\{siteOrigin\}\$\{Astro\.url\.pathname\}`\}/);
         });
@@ -41,10 +43,11 @@ describe('T-050 — ShareButtons in detail pages', () => {
         it.each([
             'comer-y-salir/[slug].astro',
             'experiencias/[slug].astro'
-        ])('%s leaves share and favorite off the photo too (HOS-2761)', (page) => {
+        ])('%s keeps the swipe track with share and favorite off the photo (HOS-2761)', (page) => {
             const tag = readPage(page).match(/<ImageGallery\b[\s\S]*?\/>/)?.[0];
             expect(tag).toBeDefined();
             expect(tag).not.toMatch(/\bmobile\s*=/);
+            expect(tag).toMatch(/\smobileTrack\s/);
         });
     });
 

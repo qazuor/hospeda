@@ -78,7 +78,7 @@ function serverRender(): { container: HTMLDivElement; element: JSX.Element } {
         <ImageGallery
             images={IMAGES}
             locale="en"
-            mobile={{}}
+            mobileTrack
         />
     );
     const container = document.createElement('div');
