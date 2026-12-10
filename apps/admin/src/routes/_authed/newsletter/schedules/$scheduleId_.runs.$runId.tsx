@@ -98,24 +98,33 @@ function RunPage({ scheduleId, runId }: Readonly<{ scheduleId: string; runId: st
                     </section>
                     <section className="space-y-2">
                         <h2 className="font-semibold">{t(`${scheduleKey}.campaigns`)}</h2>
-                        {Object.values(data.campaignIdsByLocale).length === 0 && (
-                            <p>{t(`${scheduleKey}.noCampaigns`)}</p>
-                        )}
+                        {data.campaigns.length === 0 && <p>{t(`${scheduleKey}.noCampaigns`)}</p>}
                         <ul>
-                            {scheduleLocales.map((language) => {
-                                const campaignId = data.campaignIdsByLocale[language];
-                                return campaignId ? (
-                                    <li key={language}>
-                                        <Link
-                                            className="text-primary underline"
-                                            to="/newsletter/campaigns/$campaignId"
-                                            params={{ campaignId }}
-                                        >
-                                            {t(`${scheduleKey}.locale.${language}`)}
-                                        </Link>
-                                    </li>
-                                ) : null;
-                            })}
+                            {scheduleLocales.flatMap((language) =>
+                                data.campaigns
+                                    .filter(({ locale }) => locale === language)
+                                    .map(({ campaignId, segmentKey, status }, index) => (
+                                        <li key={campaignId}>
+                                            <Link
+                                                className="text-primary underline"
+                                                to="/newsletter/campaigns/$campaignId"
+                                                params={{ campaignId }}
+                                            >
+                                                {segmentKey
+                                                    ? t(`${scheduleKey}.campaignSegment`, {
+                                                          locale: t(
+                                                              `${scheduleKey}.locale.${language}`
+                                                          ),
+                                                          index: index + 1
+                                                      })
+                                                    : t(`${scheduleKey}.locale.${language}`)}
+                                            </Link>{' '}
+                                            <Badge variant="outline">
+                                                {t(`${scheduleKey}.campaignStatus.${status}`)}
+                                            </Badge>
+                                        </li>
+                                    ))
+                            )}
                         </ul>
                     </section>
                 </>

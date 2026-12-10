@@ -5,6 +5,8 @@ import {
     NewsletterContentTypeEnum,
     NewsletterDynamicEntityTypeEnum,
     NewsletterDynamicSourceEnum,
+    NewsletterIfBelowMinEnum,
+    NewsletterScheduleSendModeEnum,
     NewsletterSoftCapPolicyEnum as Policy
 } from '@repo/schemas';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -32,9 +34,23 @@ vi.mock('@/hooks/use-translations', () => ({
             [key.split('.').at(-1), ...Object.values(params ?? {})].join(' ')
     })
 }));
-vi.mock('@/hooks/newsletter/use-newsletter-schedules', () => ({
-    useScheduleConfig: () => ({ data: { softCapDays: 7 } })
+const { useScheduleConfig } = vi.hoisted(() => ({
+    useScheduleConfig: vi.fn<() => { data: { weeklyCap?: number; softCapDays: number } }>(() => ({
+        data: { weeklyCap: 2, softCapDays: 7 }
+    }))
 }));
+vi.mock('@/hooks/newsletter/use-newsletter-schedules', () => ({ useScheduleConfig }));
+it('reports unavailable weekly cap when an older API only returns the day window', () => {
+    useScheduleConfig.mockReturnValueOnce({ data: { softCapDays: 7 } });
+    render(
+        <SoftCapWarning
+            frequency={Frequency.DAILY}
+            policy={Policy.RESPECT}
+        />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('configError');
+});
+
 vi.mock('@/components/newsletter/RichTextEditor', () => ({
     RichTextEditor: ({
         onChange,
@@ -127,6 +143,73 @@ function DraftFixture() {
 }
 
 describe('schedule components', () => {
+    it('retains the loaded role segmentation when editing a What’s New subject', () => {
+        const id = crypto.randomUUID();
+        const config = applyDynamicBlockDefaults({
+            config: {
+                blockKey: 'k-abcd1234',
+                entityType: NewsletterDynamicEntityTypeEnum.WHATS_NEW,
+                source: NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION,
+                count: 1,
+                ifBelowMin: NewsletterIfBelowMinEnum.SKIP_RUN
+            },
+            dynamicBlockCount: 1
+        });
+        const value = contentDraft({
+            version: {
+                id,
+                scheduleId: id,
+                versionNumber: 1,
+                createdBy: id,
+                createdAt: new Date(),
+                sendMode: NewsletterScheduleSendModeEnum.AUTO,
+                contentType: NewsletterContentTypeEnum.PRODUCT_NEWS,
+                segmentBy: 'roles',
+                softCapPolicy: Policy.IGNORE,
+                enabledLocales: ['es'],
+                catchUpWindowHours: 12,
+                reviewWindowHours: null,
+                blocks: [config]
+            },
+            bodies: [
+                {
+                    id,
+                    versionId: id,
+                    createdAt: new Date(),
+                    locale: 'es',
+                    subject: 'Seeded subject',
+                    publicName: 'What’s New',
+                    bodyJson: {
+                        type: 'doc',
+                        content: [
+                            {
+                                type: 'dynamicBlock',
+                                attrs: {
+                                    blockKey: config.blockKey,
+                                    config: JSON.stringify(config)
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        });
+
+        const spanish = value.bodies.es;
+        if (!spanish) throw new Error('Expected the loaded Spanish body');
+        const payload = versionPayload({
+            value: {
+                ...value,
+                bodies: { es: { ...spanish, subject: 'Edited subject' } }
+            }
+        });
+
+        expect(CreateNewsletterScheduleVersionSchema.parse(payload)).toMatchObject({
+            segmentBy: 'roles',
+            bodies: [{ subject: 'Edited subject' }]
+        });
+    });
+
     it('keeps the pending canonical edit when its locale is immediately disabled', () => {
         render(<DraftFixture />);
 
@@ -195,7 +278,7 @@ describe('schedule components', () => {
                 policy={Policy.RESPECT}
             />
         );
-        expect(screen.getByRole('status')).toHaveTextContent('softCapWarning_other 7');
+        expect(screen.getByRole('status')).toHaveTextContent('softCapWarning_other 2');
 
         rerender(
             <SoftCapWarning
@@ -370,6 +453,59 @@ describe('schedule components', () => {
         expect(send).toHaveBeenCalledWith({
             locale: 'es',
             simulationId: '00000000-0000-4000-8000-000000000001'
+        });
+    });
+
+    it('previews and test-sends the selected segment when two tabs share a locale', () => {
+        const send = vi.fn();
+        const simulationId = '00000000-0000-4000-8000-000000000001';
+        const tourist = {
+            locale: 'en' as const,
+            segmentKey: 'a'.repeat(64),
+            subject: 'English edition',
+            html: '<p>Tourist item</p>',
+            itemsByBlock: { news: ['tourist'] }
+        };
+        const owner = {
+            ...tourist,
+            segmentKey: 'b'.repeat(64),
+            html: '<p>Tourist item</p><p>Owner item</p>',
+            itemsByBlock: { news: ['tourist', 'owner'] }
+        };
+        render(
+            <SimulationOutput
+                sending={false}
+                send={send}
+                result={{
+                    simulationId,
+                    versionNumber: 1,
+                    perLocale: [tourist, owner],
+                    report: { blocks: [] },
+                    warnings: [],
+                    wouldSkip: null,
+                    nextSlotHasSkipNextRun: false,
+                    excludedByMissingLocale: { total: 0, byLocale: {} }
+                }}
+            />
+        );
+
+        expect(screen.getByTitle('iframe segmentPreview_one en 1 1')).toHaveAttribute(
+            'srcdoc',
+            tourist.html
+        );
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'segmentPreview_other en 2 2' }), {
+            button: 0
+        });
+        expect(screen.getByTitle('iframe segmentPreview_other en 2 2')).toHaveAttribute(
+            'srcdoc',
+            owner.html
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'testSend' }));
+
+        expect(send).toHaveBeenCalledExactlyOnceWith({
+            locale: 'en',
+            simulationId,
+            segmentKey: owner.segmentKey
         });
     });
 });

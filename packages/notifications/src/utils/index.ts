@@ -23,4 +23,4 @@ export {
     DERIVED_SUBJECT_KEYS,
     type DerivedSubjectKey
 } from './subject-data.js';
-export { renderTiptapEmailContent } from './tiptap-email-renderer.js';
+export { renderTiptapEmailContent, sanitizeEmailHtml } from './tiptap-email-renderer.js';

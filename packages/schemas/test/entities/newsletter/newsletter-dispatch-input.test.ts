@@ -12,10 +12,10 @@ describe('newsletter internal service inputs', () => {
         expect(
             schemas.NewsletterEligibleAudienceInputSchema.parse({
                 localeFilter: 'all',
-                excludeScheduleId: id,
+                weeklyCap: 2,
                 deliveredReferenceAt
             })
-        ).toMatchObject({ excludeScheduleId: id, deliveredReferenceAt });
+        ).toMatchObject({ weeklyCap: 2, deliveredReferenceAt });
         expect(
             schemas.NewsletterEligibleAudienceInputSchema.safeParse({
                 localeFilter: 'all',

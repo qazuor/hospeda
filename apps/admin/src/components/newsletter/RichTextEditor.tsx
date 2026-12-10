@@ -109,6 +109,8 @@ export interface RichTextEditorProps {
      * direct emails pass `false` (HOS-2685).
      */
     readonly enableDynamicBlocks?: boolean;
+    /** Allow template-only sources when editing a recurring newsletter template. */
+    readonly allowWhatsNew?: boolean;
 }
 
 // ─── Toolbar separator ────────────────────────────────────────────────────────
@@ -377,7 +379,8 @@ export function RichTextEditor({
     id,
     ariaLabel,
     className,
-    enableDynamicBlocks = true
+    enableDynamicBlocks = true,
+    allowWhatsNew = false
 }: RichTextEditorProps) {
     const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [selection, setSelection] = useState<DynamicBlockEditInput | null>(null);
@@ -492,6 +495,7 @@ export function RichTextEditor({
                     key={selection.blockKey}
                     editor={editor}
                     selection={selection}
+                    allowWhatsNew={allowWhatsNew}
                     onClose={() => setSelection(null)}
                 />
             )}

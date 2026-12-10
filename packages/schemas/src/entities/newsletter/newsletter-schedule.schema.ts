@@ -35,6 +35,9 @@ export type NewsletterScheduleRecurrence = z.infer<typeof RecurrenceSchema>;
 /** Locale supported by a recurring newsletter body. */
 export const NewsletterScheduleLocaleSchema = z.enum(['es', 'en', 'pt']);
 
+/** SHA-256 of a segment's visible selection, or an empty string for an unsegmented campaign. */
+export const NewsletterScheduleSegmentKeySchema = z.string().regex(/^(?:[a-f0-9]{64})?$/);
+
 /** Newsletter timestamps may be DB dates or JSON ISO strings. */
 export const NewsletterScheduleTimestampSchema = z.union([
     z.date(),
@@ -84,6 +87,7 @@ export const NewsletterScheduleVersionSchema = z.object({
     sendMode: z.enum(NewsletterScheduleSendModeEnum),
     softCapPolicy: z.enum(NewsletterSoftCapPolicyEnum),
     contentType: z.enum(NewsletterContentTypeEnum),
+    segmentBy: z.literal('roles').nullish(),
     enabledLocales: z
         .array(NewsletterScheduleLocaleSchema)
         .min(1)
