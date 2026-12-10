@@ -1954,31 +1954,31 @@
             "id": "T-063",
             "title": "Admin sign-in error mapper (status/code -> i18n key)",
             "description": "INVALID_EMAIL_OR_PASSWORD, ACCOUNT_LOCKED (with minutes), 429 no code, BANNED_USER, EMAIL_NOT_VERIFIED, ACCOUNT_DELETED -> invalidCredentials, other -> generic. Files: apps/admin/src/lib/auth-signin-errors.ts. AC: AC-13. Tests: apps/admin/test/lib/auth-signin-errors.test.ts (all 7 rows of the 6.11 table).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-064"],
             "subtasks": [
                 {
                     "title": "Implement: Admin sign-in error mapper (status/code -> i18n key)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/auth-signin-errors.test.ts (all 7 rows of the 6.11 table)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:39:28Z",
+                "completed": "2026-12-10T07:41:59Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 38,
+        "pending": 37,
         "inProgress": 0,
-        "completed": 49,
+        "completed": 50,
         "blocked": 0,
         "averageComplexity": 2.1
     }
