@@ -1,170 +1,134 @@
 /**
  * Tests for POST /api/v1/admin/conversations/:id/messages
  *
- * Verifies route registration, auth enforcement, permission checks, body
- * validation, and the 201/422 response contract.
+ * Verifies auth enforcement (401), permission checks (403), body validation
+ * (400) and the 201 / 422 response contract.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { MessageService } from '@repo/service-core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
+import {
+    ACTOR_ID,
+    actorHeaders,
+    CONVERSATION_ID,
+    JSON_HEADERS,
+    makeMessage,
+    serviceError
+} from '../conversation-route-fixtures.js';
 
 describe('POST /api/v1/admin/conversations/:id/messages', () => {
     let app: AppOpenAPI;
-    const base = '/api/v1/admin/conversations';
-    const VALID_UUID = '22222222-2222-4222-8222-222222222222';
+    const url = `/api/v1/admin/conversations/${CONVERSATION_ID}/messages`;
 
-    const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
+    const replyAnyHeaders = actorHeaders({
+        role: 'ADMIN',
+        permissions: ['conversation.reply.any', 'conversation.view.any'],
+        json: true
+    });
 
-    const replyAnyHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': 'ADMIN',
-        'x-mock-actor-permissions': JSON.stringify([
-            'conversation.reply.any',
-            'conversation.view.any'
-        ])
-    };
+    const replyOwnHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['conversation.reply.own', 'conversation.view.own'],
+        json: true
+    });
 
-    const replyOwnHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': 'OWNER',
-        'x-mock-actor-permissions': JSON.stringify([
-            'conversation.reply.own',
-            'conversation.view.own'
-        ])
-    };
+    const insufficientHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['accommodation.create'],
+        json: true
+    });
 
-    const insufficientHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': 'OWNER',
-        'x-mock-actor-permissions': JSON.stringify(['accommodation.create'])
-    };
+    const validBody = { body: 'Hello, how can I help you?' };
 
-    const validBody = JSON.stringify({ body: 'Hello, how can I help you?' });
+    const post = (headers: Record<string, string>, body: unknown) =>
+        app.request(url, { method: 'POST', headers, body: JSON.stringify(body) });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/messages`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: validBody
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
-    it('returns 400 or 403 when actor lacks reply permissions', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/messages`, {
-                method: 'POST',
-                headers: {
-                    ...insufficientHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: validBody
-            });
-            expect([400, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 401 UNAUTHORIZED when no auth headers are provided', async () => {
+        const res = await post(JSON_HEADERS, validBody);
+
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
     });
 
-    it('route is registered and reachable with reply.any permission', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/messages`, {
-                method: 'POST',
-                headers: {
-                    ...replyAnyHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: validBody
-            });
-            // 404 from service is acceptable; route-level 404 is not
-            expect([201, 400, 401, 403, 404, 422, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403, 404, 422, 500]).toContain(
-                    (error as { status: number }).status
-                );
-            } else {
-                throw error;
-            }
-        }
+    it('returns 403 FORBIDDEN when actor lacks reply permissions', async () => {
+        const createMessage = vi.spyOn(MessageService.prototype, 'createMessage');
+
+        const res = await post(insufficientHeaders, validBody);
+
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.code).toBe('FORBIDDEN');
+        expect(createMessage).not.toHaveBeenCalled();
     });
 
-    it('route is reachable with reply.own permission', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/messages`, {
-                method: 'POST',
-                headers: {
-                    ...replyOwnHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: validBody
-            });
-            expect([201, 400, 401, 403, 404, 422, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403, 404, 422, 500]).toContain(
-                    (error as { status: number }).status
-                );
-            } else {
-                throw error;
-            }
-        }
+    it.each([
+        ['reply.any', replyAnyHeaders],
+        ['reply.own', replyOwnHeaders]
+    ])('creates an OWNER message and returns 201 with %s permission', async (_name, headers) => {
+        const createMessage = vi
+            .spyOn(MessageService.prototype, 'createMessage')
+            .mockResolvedValue({ data: makeMessage({ body: validBody.body }) } as never);
+
+        const res = await post(headers, validBody);
+
+        expect(res.status).toBe(201);
+        expect((await res.json()).data.body).toBe(validBody.body);
+        expect(createMessage).toHaveBeenCalledWith(expect.anything(), {
+            conversationId: CONVERSATION_ID,
+            senderType: 'OWNER',
+            body: validBody.body,
+            userId: ACTOR_ID
+        });
     });
 
-    it('returns 400 when body is missing the message body field', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/messages`, {
-                method: 'POST',
-                headers: {
-                    ...replyAnyHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({})
-            });
-            expect([400, 422]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 422]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 422 VALIDATION_ERROR when the service rejects the message', async () => {
+        vi.spyOn(MessageService.prototype, 'createMessage').mockResolvedValue(
+            serviceError('VALIDATION_ERROR') as never
+        );
+
+        const res = await post(replyAnyHeaders, validBody);
+
+        expect(res.status).toBe(422);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('returns 400 when body field is an empty string', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/messages`, {
-                method: 'POST',
-                headers: {
-                    ...replyAnyHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ body: '' })
-            });
-            expect([400, 422]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 422]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 400 carrying the service error code when the service fails for another reason', async () => {
+        vi.spyOn(MessageService.prototype, 'createMessage').mockResolvedValue(
+            serviceError('NOT_FOUND') as never
+        );
+
+        const res = await post(replyAnyHeaders, validBody);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('NOT_FOUND');
+    });
+
+    it('returns 400 VALIDATION_ERROR when body is missing the message body field', async () => {
+        const createMessage = vi.spyOn(MessageService.prototype, 'createMessage');
+
+        const res = await post(replyAnyHeaders, {});
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(createMessage).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 VALIDATION_ERROR when body field is an empty string', async () => {
+        const createMessage = vi.spyOn(MessageService.prototype, 'createMessage');
+
+        const res = await post(replyAnyHeaders, { body: '' });
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(createMessage).not.toHaveBeenCalled();
     });
 });

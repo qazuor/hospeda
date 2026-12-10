@@ -216,60 +216,6 @@
         "apps/api/test/routes/contact/public/submit.test.ts": {
             "count": 13
         },
-        "apps/api/test/routes/conversations/admin/archive.test.ts": {
-            "count": 12
-        },
-        "apps/api/test/routes/conversations/admin/delete.test.ts": {
-            "count": 11
-        },
-        "apps/api/test/routes/conversations/admin/list.test.ts": {
-            "count": 8
-        },
-        "apps/api/test/routes/conversations/admin/reply.test.ts": {
-            "count": 12
-        },
-        "apps/api/test/routes/conversations/admin/status.test.ts": {
-            "count": 14
-        },
-        "apps/api/test/routes/conversations/admin/thread.test.ts": {
-            "count": 14
-        },
-        "apps/api/test/routes/conversations/admin/unread-count.test.ts": {
-            "count": 7
-        },
-        "apps/api/test/routes/conversations/protected/archive.test.ts": {
-            "count": 12
-        },
-        "apps/api/test/routes/conversations/protected/initiate.test.ts": {
-            "count": 9
-        },
-        "apps/api/test/routes/conversations/protected/list.test.ts": {
-            "count": 12
-        },
-        "apps/api/test/routes/conversations/protected/owner/list.test.ts": {
-            "count": 8
-        },
-        "apps/api/test/routes/conversations/protected/owner/reply.test.ts": {
-            "count": 6
-        },
-        "apps/api/test/routes/conversations/protected/owner/thread.test.ts": {
-            "count": 5
-        },
-        "apps/api/test/routes/conversations/protected/owner/unread-count.test.ts": {
-            "count": 6
-        },
-        "apps/api/test/routes/conversations/protected/reply.test.ts": {
-            "count": 10
-        },
-        "apps/api/test/routes/conversations/protected/thread.test.ts": {
-            "count": 12
-        },
-        "apps/api/test/routes/conversations/protected/unread-count.test.ts": {
-            "count": 6
-        },
-        "apps/api/test/routes/conversations/public/guest-thread.test.ts": {
-            "count": 1
-        },
         "apps/api/test/routes/destination-reviews/admin-list.test.ts": {
             "count": 1
         },

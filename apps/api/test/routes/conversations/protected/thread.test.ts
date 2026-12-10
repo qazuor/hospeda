@@ -1,126 +1,148 @@
 /**
  * Tests for GET /api/v1/protected/conversations/:id
  *
- * Verifies route registration, ownership enforcement (404 anti-enumeration),
- * and query-parameter validation.
+ * Verifies auth enforcement (401), query validation (400), the ownership check
+ * (404, never 403) and the thread response.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { AccommodationModel, ConversationModel } from '@repo/db';
+import { ConversationService } from '@repo/service-core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
+import {
+    ACCOMMODATION_ID,
+    actorHeaders,
+    CONVERSATION_ID,
+    makeConversation,
+    UA_HEADERS
+} from '../conversation-route-fixtures.js';
 
 describe('GET /api/v1/protected/conversations/:id', () => {
     let app: AppOpenAPI;
-    const base = '/api/v1/protected/conversations';
-    const VALID_UUID = '22222222-2222-4222-8222-222222222222';
+    const url = `/api/v1/protected/conversations/${CONVERSATION_ID}`;
+    const OTHER_USER_ID = '99999999-9999-4999-8999-999999999999';
 
-    const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
-    const MOCK_ROLE = 'USER';
-    const MOCK_PERMISSIONS = JSON.stringify(['conversation.view.own', 'conversation.reply.own']);
+    const mockHeaders = actorHeaders({
+        role: 'USER',
+        permissions: ['conversation.view.own', 'conversation.reply.own']
+    });
 
-    const mockHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': MOCK_ROLE,
-        'x-mock-actor-permissions': MOCK_PERMISSIONS
-    };
+    const get = (path: string, headers: Record<string, string> = mockHeaders) =>
+        app.request(path, { method: 'GET', headers });
+
+    let findById: ReturnType<typeof vi.spyOn>;
+    let getThread: ReturnType<typeof vi.spyOn>;
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}`, { method: 'GET' });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    beforeEach(() => {
+        // Ownership pre-check reads the conversation row through the model.
+        findById = vi
+            .spyOn(ConversationModel.prototype, 'findById')
+            .mockResolvedValue(makeConversation() as never);
+        vi.spyOn(AccommodationModel.prototype, 'findById').mockResolvedValue({
+            id: ACCOMMODATION_ID,
+            name: 'Casa Azul',
+            slug: 'casa-azul',
+            ownerId: null
+        } as never);
+        getThread = vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
+            data: { conversation: makeConversation(), messages: [], hasMore: false }
+        } as never);
     });
 
-    it('route is registered and reachable (not 404 on route lookup)', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            // A 404 from the SERVICE (conversation not found) is acceptable;
-            // a 404 from the ROUTER (route not registered) is not.
-            // We can't distinguish here without a DB, so just accept all non-200 responses.
-            expect([200, 400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403, 404, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
-    it('returns 400 when limit query param is out of range', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}?limit=200`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 401 UNAUTHORIZED when no auth headers are provided', async () => {
+        const res = await get(url, UA_HEADERS);
+
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
+        expect(findById).not.toHaveBeenCalled();
     });
 
-    it('accepts valid limit query param', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}?limit=20`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            expect([200, 400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403, 404]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 200 with the enriched GUEST thread for the conversation owner', async () => {
+        const res = await get(url);
+
+        expect(res.status).toBe(200);
+        const body = (await res.json()).data;
+        expect(body.conversation.id).toBe(CONVERSATION_ID);
+        expect(body.conversation.accommodationName).toBe('Casa Azul');
+        expect(body.messages).toEqual([]);
+        expect(body.nextCursor).toBeNull();
+        expect(getThread).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+                conversationId: CONVERSATION_ID,
+                actorSide: 'GUEST',
+                limit: 50
+            }),
+            []
+        );
     });
 
-    it('accepts valid cursor query param (ISO datetime)', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}?cursor=2025-04-01T00:00:00.000Z`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            expect([200, 400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403, 404]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 404 CONVERSATION_NOT_FOUND when the conversation does not exist', async () => {
+        findById.mockResolvedValue(null as never);
+
+        const res = await get(url);
+
+        expect(res.status).toBe(404);
+        const body = await res.json();
+        expect(body.error.code).toBe('NOT_FOUND');
+        expect(body.error.reason).toBe('CONVERSATION_NOT_FOUND');
+        expect(getThread).not.toHaveBeenCalled();
     });
 
-    it('returns 400 when cursor is not a valid ISO datetime', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}?cursor=not-a-date`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 404 (not 403) for a conversation owned by somebody else', async () => {
+        findById.mockResolvedValue(makeConversation({ userId: OTHER_USER_ID }) as never);
+
+        const res = await get(url);
+
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.reason).toBe('CONVERSATION_NOT_FOUND');
+        expect(getThread).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 VALIDATION_ERROR when limit query param is out of range', async () => {
+        const res = await get(`${url}?limit=200`);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(findById).not.toHaveBeenCalled();
+    });
+
+    it('forwards a valid limit query param', async () => {
+        const res = await get(`${url}?limit=20`);
+
+        expect(res.status).toBe(200);
+        expect(getThread).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ limit: 20 }),
+            []
+        );
+    });
+
+    it('forwards a valid cursor query param (ISO datetime) as a Date', async () => {
+        const res = await get(`${url}?cursor=2025-04-01T00:00:00.000Z`);
+
+        expect(res.status).toBe(200);
+        expect(getThread).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ cursor: new Date('2025-04-01T00:00:00.000Z') }),
+            []
+        );
+    });
+
+    it('returns 400 VALIDATION_ERROR when cursor is not a valid ISO datetime', async () => {
+        const res = await get(`${url}?cursor=not-a-date`);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(findById).not.toHaveBeenCalled();
     });
 });

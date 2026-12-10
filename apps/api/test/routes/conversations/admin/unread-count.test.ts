@@ -1,127 +1,90 @@
 /**
  * Tests for GET /api/v1/admin/conversations/unread-count
  *
- * Verifies route registration, auth enforcement, permission checks, response
- * shape, and that the route resolves BEFORE the /:id wildcard.
+ * Verifies auth enforcement (401), permission checks (403), the `{ count }`
+ * response and that the literal path is not swallowed by `/:id`.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { ConversationService } from '@repo/service-core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
+import { ACTOR_ID, actorHeaders, UA_HEADERS } from '../conversation-route-fixtures.js';
 
 describe('GET /api/v1/admin/conversations/unread-count', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/admin/conversations/unread-count';
 
-    const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
+    const viewOwnHeaders = actorHeaders({
+        role: 'ADMIN',
+        permissions: ['conversation.view.own', 'conversation.reply.own']
+    });
 
-    const viewOwnHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': 'ADMIN',
-        'x-mock-actor-permissions': JSON.stringify([
-            'conversation.view.own',
-            'conversation.reply.own'
-        ])
-    };
-
-    const insufficientHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': 'OWNER',
-        'x-mock-actor-permissions': JSON.stringify(['accommodation.create'])
-    };
+    const insufficientHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['accommodation.create']
+    });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        try {
-            const res = await app.request(base, { method: 'GET' });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
-    it('returns 400 or 403 when actor lacks conversation view permission', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: insufficientHeaders
-            });
-            expect([400, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 401 UNAUTHORIZED when no auth headers are provided', async () => {
+        const res = await app.request(base, { method: 'GET', headers: UA_HEADERS });
+
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
     });
 
-    it('route is registered and resolves before /:id wildcard (not 404)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: viewOwnHeaders
-            });
-            // Must NOT be a route-level 404 (meaning /:id grabbed it as a param)
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 403 FORBIDDEN when actor lacks conversation view permission', async () => {
+        const res = await app.request(base, { method: 'GET', headers: insufficientHeaders });
+
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.code).toBe('FORBIDDEN');
     });
 
-    it('response includes { count } when service responds with 200', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: viewOwnHeaders
-            });
+    it('resolves before the /:id wildcard and answers the OWNER-side count', async () => {
+        const getUnreadCount = vi
+            .spyOn(ConversationService.prototype, 'getUnreadCount')
+            .mockResolvedValue({ data: { count: 3 } } as never);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-                expect(body.data).toHaveProperty('count');
-                expect(typeof body.data.count).toBe('number');
-                expect(body.data.count).toBeGreaterThanOrEqual(0);
-            } else {
-                expect([400, 401, 403, 500, 503]).toContain(res.status);
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+        const res = await app.request(base, { method: 'GET', headers: viewOwnHeaders });
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).data).toEqual({ count: 3 });
+        expect(getUnreadCount).toHaveBeenCalledWith(expect.anything(), {
+            actorId: ACTOR_ID,
+            actorSide: 'OWNER'
+        });
     });
 
-    it('accepts optional query params without misrouting to /:id', async () => {
-        try {
-            const res = await app.request(`${base}?page=1`, {
-                method: 'GET',
-                headers: viewOwnHeaders
-            });
-            expect(res.status).not.toBe(404);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    it('ignores an unknown query param and still answers 200 without misrouting to /:id', async () => {
+        const getUnreadCount = vi
+            .spyOn(ConversationService.prototype, 'getUnreadCount')
+            .mockResolvedValue({ data: { count: 0 } } as never);
+
+        const res = await app.request(`${base}?page=1`, {
+            method: 'GET',
+            headers: viewOwnHeaders
+        });
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).data).toEqual({ count: 0 });
+        expect(getUnreadCount).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns 400 VALIDATION_ERROR when the service rejects the input', async () => {
+        vi.spyOn(ConversationService.prototype, 'getUnreadCount').mockResolvedValue({
+            error: { code: 'VALIDATION_ERROR', message: 'bad' }
+        } as never);
+
+        const res = await app.request(base, { method: 'GET', headers: viewOwnHeaders });
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
     });
 });
