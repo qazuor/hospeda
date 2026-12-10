@@ -53,6 +53,7 @@ import { captureServerAnalyticsEvent } from './analytics-client';
 import { adminPluginRoles } from './auth-admin-access';
 import { resolveCookieDomain } from './auth-cookie-domain';
 import { isUserSoftDeleted } from './auth-deleted-user-guard';
+import { logAuthEmailOutcome } from './auth-email-log';
 import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { isPartnerSignup, readSignupNewsletter, syncSignupNewsletter } from './auth-newsletter';
@@ -356,17 +357,13 @@ function buildAuth() {
                                 templateKey: AUTH_EMAIL_KEYS.resetPassword
                             })
                         });
-                        if (result.success) {
-                            logger.info(
-                                { userId: user.id },
-                                'Password reset email dispatched to provider'
-                            );
-                        } else {
-                            logger.warn(
-                                { userId: user.id, error: result.error },
-                                'Failed to send password reset email'
-                            );
-                        }
+                        logAuthEmailOutcome({
+                            logger,
+                            result,
+                            userId: user.id,
+                            email: user.email,
+                            label: 'Password reset'
+                        });
                     } catch (error) {
                         logger.warn(
                             {
@@ -449,17 +446,13 @@ function buildAuth() {
                                 templateKey: AUTH_EMAIL_KEYS.verifyEmail
                             })
                         });
-                        if (result.success) {
-                            logger.info(
-                                { userId: user.id },
-                                'Verification email dispatched to provider'
-                            );
-                        } else {
-                            logger.warn(
-                                { userId: user.id, error: result.error },
-                                'Failed to send verification email'
-                            );
-                        }
+                        logAuthEmailOutcome({
+                            logger,
+                            result,
+                            userId: user.id,
+                            email: user.email,
+                            label: 'Verification'
+                        });
                     } catch (error) {
                         logger.warn(
                             {
