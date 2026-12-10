@@ -1,100 +1,181 @@
 /**
  * Tests for GET /api/v1/protected/conversations/owner/:id
  *
- * Verifies route registration, auth enforcement, ownership check (404 for
- * non-owned conversations), and response shape for the owner thread endpoint.
+ * Verifies auth enforcement (401), permission checks (403), query validation
+ * (400), the ownership check (404, never 403) and the owner thread response.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { AccommodationModel, getDb } from '@repo/db';
+import { ConversationService } from '@repo/service-core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../../src/types.js';
+import {
+    ACCOMMODATION_ID,
+    actorHeaders,
+    CONVERSATION_ID,
+    makeConversation,
+    serviceError,
+    UA_HEADERS
+} from '../../conversation-route-fixtures.js';
 
 describe('GET /api/v1/protected/conversations/owner/:id', () => {
     let app: AppOpenAPI;
-    const base = '/api/v1/protected/conversations/owner';
+    const url = `/api/v1/protected/conversations/owner/${CONVERSATION_ID}`;
+    const OTHER_ACCOMMODATION_ID = '88888888-8888-4888-8888-888888888888';
 
-    const MOCK_OWNER_ID = '22222222-2222-4222-8222-222222222222';
-    const NON_EXISTENT_ID = '00000000-0000-0000-0000-000000000099';
+    const ownerHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['conversation.view.own', 'conversation.reply.own']
+    });
 
-    const ownerHeaders = {
-        'x-mock-actor-id': MOCK_OWNER_ID,
-        'x-mock-actor-role': 'USER',
-        'x-mock-actor-permissions': JSON.stringify([
-            'conversation.view.own',
-            'conversation.reply.own'
-        ])
-    };
+    const insufficientHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['accommodation.create']
+    });
+
+    const get = (path: string, headers: Record<string, string> = ownerHeaders) =>
+        app.request(path, { method: 'GET', headers });
+
+    /** Makes the owner's accommodation lookup return one listing. */
+    const ownerHasAccommodation = () =>
+        vi.mocked(getDb).mockReturnValueOnce({
+            select: () => ({
+                from: () => ({ where: async () => [{ id: ACCOMMODATION_ID }] })
+            })
+        } as never);
+
+    const threadOf = (overrides: Record<string, unknown> = {}) => ({
+        data: {
+            conversation: makeConversation({
+                userId: null,
+                anonymousName: 'Ana',
+                ...overrides
+            }),
+            messages: [],
+            hasMore: false
+        }
+    });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        try {
-            const res = await app.request(`${base}/${NON_EXISTENT_ID}`, {
-                method: 'GET'
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    beforeEach(() => {
+        vi.spyOn(AccommodationModel.prototype, 'findById').mockResolvedValue({
+            id: ACCOMMODATION_ID,
+            name: 'Casa Azul'
+        } as never);
     });
 
-    it('route is registered and returns 404 for non-existent conversation', async () => {
-        try {
-            const res = await app.request(`${base}/${NON_EXISTENT_ID}`, {
-                method: 'GET',
-                headers: ownerHeaders
-            });
-            // Should be 404 (not route-level 404 from Hono, but application-level)
-            expect([400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
-    it('returns 404 for conversation not in owner accommodations', async () => {
-        try {
-            // Use a valid UUID format that won't match any owner's accommodations
-            const res = await app.request(`${base}/11111111-1111-4111-8111-111111111111`, {
-                method: 'GET',
-                headers: ownerHeaders
-            });
-            // Should be 404 or 400 (ownership check)
-            expect([400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 401 UNAUTHORIZED when no auth headers are provided', async () => {
+        const res = await get(url, UA_HEADERS);
+
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
     });
 
-    it('accepts valid cursor and limit query params', async () => {
-        try {
-            const res = await app.request(`${base}/${NON_EXISTENT_ID}?limit=10`, {
-                method: 'GET',
-                headers: ownerHeaders
-            });
-            expect([200, 400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 403 FORBIDDEN when the actor lacks conversation view permission', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread');
+
+        const res = await get(url, insufficientHeaders);
+
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.code).toBe('FORBIDDEN');
+        expect(getThread).not.toHaveBeenCalled();
+    });
+
+    it('returns 200 with the owner thread for a conversation in the owner listings', async () => {
+        ownerHasAccommodation();
+        const getThread = vi
+            .spyOn(ConversationService.prototype, 'getThread')
+            .mockResolvedValue(threadOf() as never);
+
+        const res = await get(url);
+
+        expect(res.status).toBe(200);
+        const body = (await res.json()).data;
+        expect(body.conversation.id).toBe(CONVERSATION_ID);
+        expect(body.conversation.accommodationName).toBe('Casa Azul');
+        expect(body.conversation.guestName).toBe('Ana');
+        expect(body.messages).toEqual([]);
+        expect(body.nextCursor).toBeNull();
+        expect(getThread).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+                conversationId: CONVERSATION_ID,
+                actorSide: 'OWNER',
+                limit: 50
+            }),
+            [ACCOMMODATION_ID]
+        );
+    });
+
+    it('returns 404 CONVERSATION_NOT_FOUND for a non-existent conversation', async () => {
+        ownerHasAccommodation();
+        vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue(
+            serviceError('NOT_FOUND') as never
+        );
+
+        const res = await get(url);
+
+        expect(res.status).toBe(404);
+        const body = await res.json();
+        expect(body.error.code).toBe('NOT_FOUND');
+        expect(body.error.reason).toBe('CONVERSATION_NOT_FOUND');
+    });
+
+    it('returns 404 (not 403) when the service answers FORBIDDEN for a foreign conversation', async () => {
+        ownerHasAccommodation();
+        vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue(
+            serviceError('FORBIDDEN') as never
+        );
+
+        const res = await get(url);
+
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.reason).toBe('CONVERSATION_NOT_FOUND');
+    });
+
+    it('returns 404 for a conversation that is not in the owner accommodations', async () => {
+        ownerHasAccommodation();
+        vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue(
+            threadOf({ accommodationId: OTHER_ACCOMMODATION_ID }) as never
+        );
+
+        const res = await get(url);
+
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.reason).toBe('CONVERSATION_NOT_FOUND');
+    });
+
+    it('forwards a valid limit query param', async () => {
+        ownerHasAccommodation();
+        const getThread = vi
+            .spyOn(ConversationService.prototype, 'getThread')
+            .mockResolvedValue(threadOf() as never);
+
+        const res = await get(`${url}?limit=10`);
+
+        expect(res.status).toBe(200);
+        expect(getThread).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ limit: 10 }),
+            [ACCOMMODATION_ID]
+        );
+    });
+
+    it('returns 400 VALIDATION_ERROR when limit is out of range', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread');
+
+        const res = await get(`${url}?limit=200`);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(getThread).not.toHaveBeenCalled();
     });
 });

@@ -1,154 +1,125 @@
 /**
  * Tests for PATCH /api/v1/admin/conversations/:id/archive
  *
- * Verifies route registration, auth enforcement, permission checks, and body
- * validation for the admin archive toggle endpoint.
+ * Verifies auth enforcement (401), permission checks (403), body validation (400),
+ * the service hand-off and the 404 mapping for the admin archive toggle endpoint.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { ConversationService } from '@repo/service-core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
+import {
+    actorHeaders,
+    CONVERSATION_ID,
+    JSON_HEADERS,
+    makeConversation,
+    serviceError
+} from '../conversation-route-fixtures.js';
 
 describe('PATCH /api/v1/admin/conversations/:id/archive', () => {
     let app: AppOpenAPI;
-    const base = '/api/v1/admin/conversations';
-    const VALID_UUID = '22222222-2222-4222-8222-222222222222';
+    const url = `/api/v1/admin/conversations/${CONVERSATION_ID}/archive`;
 
-    const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
+    const updateStatusHeaders = actorHeaders({
+        role: 'ADMIN',
+        permissions: ['conversation.updateStatus.own', 'conversation.view.own'],
+        json: true
+    });
 
-    const updateStatusHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': 'ADMIN',
-        'x-mock-actor-permissions': JSON.stringify([
-            'conversation.updateStatus.own',
-            'conversation.view.own'
-        ])
-    };
+    const insufficientHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['accommodation.create'],
+        json: true
+    });
 
-    const insufficientHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': 'OWNER',
-        'x-mock-actor-permissions': JSON.stringify(['accommodation.create'])
-    };
+    const patch = (headers: Record<string, string>, body: unknown) =>
+        app.request(url, { method: 'PATCH', headers, body: JSON.stringify(body) });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/archive`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ archived: true })
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
-    it('returns 400 or 403 when actor lacks conversation update-status permission', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/archive`, {
-                method: 'PATCH',
-                headers: {
-                    ...insufficientHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ archived: true })
-            });
-            expect([400, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 401 UNAUTHORIZED when no auth headers are provided', async () => {
+        const res = await patch(JSON_HEADERS, { archived: true });
+
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
     });
 
-    it('route is registered and reachable with valid permissions (archive = true)', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/archive`, {
-                method: 'PATCH',
-                headers: {
-                    ...updateStatusHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ archived: true })
-            });
-            expect([200, 400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403, 404, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 403 FORBIDDEN when actor lacks conversation update-status permission', async () => {
+        const archive = vi.spyOn(ConversationService.prototype, 'archive');
+
+        const res = await patch(insufficientHeaders, { archived: true });
+
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.code).toBe('FORBIDDEN');
+        expect(archive).not.toHaveBeenCalled();
     });
 
-    it('route is reachable with archived = false (unarchive)', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/archive`, {
-                method: 'PATCH',
-                headers: {
-                    ...updateStatusHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ archived: false })
-            });
-            expect([200, 400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403, 404, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('archives the OWNER side and returns 200 (archived = true)', async () => {
+        const archive = vi
+            .spyOn(ConversationService.prototype, 'archive')
+            .mockResolvedValue({ data: makeConversation({ archivedByOwner: true }) } as never);
+
+        const res = await patch(updateStatusHeaders, { archived: true });
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).data.archivedByOwner).toBe(true);
+        expect(archive).toHaveBeenCalledWith(expect.anything(), {
+            conversationId: CONVERSATION_ID,
+            side: 'OWNER',
+            archived: true
+        });
     });
 
-    it('returns 400 when archived field is missing', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/archive`, {
-                method: 'PATCH',
-                headers: {
-                    ...updateStatusHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({})
-            });
-            expect([400, 422]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 422]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('unarchives the OWNER side and returns 200 (archived = false)', async () => {
+        const archive = vi
+            .spyOn(ConversationService.prototype, 'archive')
+            .mockResolvedValue({ data: makeConversation({ archivedByOwner: false }) } as never);
+
+        const res = await patch(updateStatusHeaders, { archived: false });
+
+        expect(res.status).toBe(200);
+        expect(archive).toHaveBeenCalledWith(expect.anything(), {
+            conversationId: CONVERSATION_ID,
+            side: 'OWNER',
+            archived: false
+        });
     });
 
-    it('returns 400 when archived is not a boolean', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}/archive`, {
-                method: 'PATCH',
-                headers: {
-                    ...updateStatusHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ archived: 'yes' })
-            });
-            expect([400, 422]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 422]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 404 NOT_FOUND when the service cannot find the conversation', async () => {
+        vi.spyOn(ConversationService.prototype, 'archive').mockResolvedValue(
+            serviceError('NOT_FOUND') as never
+        );
+
+        const res = await patch(updateStatusHeaders, { archived: true });
+
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.code).toBe('NOT_FOUND');
+    });
+
+    it('returns 400 VALIDATION_ERROR when archived field is missing', async () => {
+        const archive = vi.spyOn(ConversationService.prototype, 'archive');
+
+        const res = await patch(updateStatusHeaders, {});
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(archive).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 VALIDATION_ERROR when archived is not a boolean', async () => {
+        const archive = vi.spyOn(ConversationService.prototype, 'archive');
+
+        const res = await patch(updateStatusHeaders, { archived: 'yes' });
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(archive).not.toHaveBeenCalled();
     });
 });
