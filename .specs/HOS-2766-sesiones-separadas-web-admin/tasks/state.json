@@ -2264,31 +2264,31 @@
             "id": "T-073",
             "title": "Update existing admin tests for auth-client, auth-session, authed-guard, auth-context",
             "description": "Mechanical fallout from the new base path and guard shapes. Files: apps/admin/test/** (auth-client, auth-session, authed-guard, auth-context tests). AC: AC-13, AC-15. Tests: pnpm test:changed in apps/admin.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-058", "T-059", "T-060", "T-067"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Update existing admin tests for auth-client, auth-session, authed-guard, auth-context",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm test:changed in apps/admin",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:06:48Z",
+                "completed": "2026-12-10T08:09:39Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 28,
+        "pending": 27,
         "inProgress": 0,
-        "completed": 59,
+        "completed": 60,
         "blocked": 0,
         "averageComplexity": 2.1
     }
