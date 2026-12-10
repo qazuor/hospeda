@@ -21,7 +21,11 @@
             "upsellMessage": "Compará alojamientos lado a lado.",
             "benefit_one": "Compará hasta {{count}} alojamiento lado a lado con {{plan}}.",
             "benefit_other": "Compará hasta {{count}} alojamientos lado a lado con {{plan}}.",
-            "upsellCta": "Ver planes"
+            "upsellCta": "Ver planes",
+            "signUpBenefit_one": "Creá tu cuenta gratis y compará hasta {{count}} alojamiento.",
+            "signUpBenefit_other": "Creá tu cuenta gratis y compará hasta {{count}} alojamientos.",
+            "upgradeHint_one": "Con {{plan}} comparás hasta {{count}}.",
+            "upgradeHint_other": "Con {{plan}} comparás hasta {{count}}."
         },
         "toast": {
             "added": "Agregado a la comparación",
@@ -98,7 +102,8 @@
             "add": "Agregar a comparación",
             "added": "En comparación",
             "addAriaLabel": "Agregar {{name}} a la comparación",
-            "removeAriaLabel": "Quitar {{name}} de la comparación"
+            "removeAriaLabel": "Quitar {{name}} de la comparación",
+            "free": "Gratis"
         }
     },
     "amenityCategories": {
