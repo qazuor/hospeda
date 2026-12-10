@@ -18,12 +18,6 @@
         "apps/api/test/integration/ai/vault-roundtrip.test.ts": {
             "count": 4
         },
-        "apps/api/test/integration/attraction/get-by-id.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/integration/attraction/get-by-slug.test.ts": {
-            "count": 4
-        },
         "apps/api/test/integration/auth/audit-log-production.test.ts": {
             "count": 1
         },
@@ -52,21 +46,6 @@
             "count": 4
         },
         "apps/api/test/integration/destination/list-enhanced.test.ts": {
-            "count": 6
-        },
-        "apps/api/test/integration/event-location/get-by-id.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/integration/event-location/get-by-slug.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/integration/event-organizer/get-by-id.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/integration/event-organizer/get-by-slug.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/integration/health/health.test.ts": {
             "count": 6
         },
         "apps/api/test/integration/listing-location/location-exception-requests.test.ts": {
