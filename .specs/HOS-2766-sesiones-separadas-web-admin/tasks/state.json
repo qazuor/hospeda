@@ -1768,31 +1768,31 @@
             "id": "T-057",
             "title": "Admin guard test: no fetch( outside admin-fetch.ts",
             "description": "Blind spots: window.fetch, globalThis.fetch, alias, XMLHttpRequest, EventSource, third-party libs. Files: apps/admin/test/guards/admin-fetch-surface-header.guard.test.ts. AC: AC-17. Tests: fails when a fetch( is added elsewhere; blind spots documented in the header.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-055", "T-056"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Admin guard test: no fetch( outside admin-fetch.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: fails when a fetch( is added elsewhere; blind spots documented in the header",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin", "guard"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:26:45Z",
+                "completed": "2026-12-10T07:29:06Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 43,
+        "pending": 42,
         "inProgress": 0,
-        "completed": 44,
+        "completed": 45,
         "blocked": 0,
         "averageComplexity": 2.1
     }
