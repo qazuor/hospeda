@@ -1,11 +1,16 @@
 /**
  * @file type-badge-contrast.test.ts
- * @description HOS-2962 — the shared `.type-badge` (tinted pill) paints
- * mixed brand-link text over the brand tint composited on the card and header
- * surfaces. Token names and ratios are parsed from `apps/web/src/styles/components.css`,
- * so a CSS change cannot leave this green. That composited pair must clear WCAG AA (4.5:1 text) in
- * light and dark. The highlight badge (`.featured-badge`: `--primary-foreground`
- * on `--brand-accent-text` mixed toward `--core-foreground`) is checked on the same terms.
+ * @description HOS-2962 — badge colours.
+ *
+ * The owner restored the pre-branch colours of the type badge (tinted and
+ * solid) and of «Destacado» (`--brand-accent` + `--primary-foreground`), so
+ * those are PINNED here, parsed from `apps/web/src/styles/components.css`.
+ * Two badges are checked for WCAG AA (4.5:1 text) in light and dark, with the
+ * token names and ratios read from the same CSS so a change cannot leave this
+ * green:
+ *   - «Verificado» (`.featured-badge--info`): the raw `--info` pair fails in the
+ *     light theme, which is why its fill is mixed toward the foreground;
+ *   - «Nuevo» in the listing header (`.listing-header-badge--new`).
  *
  * The ratio pipeline mirrors `app-tokens-contrast.test.ts` (8-bit quantised).
  */
@@ -25,11 +30,19 @@ const CSS = readFileSync(
     'utf8'
 );
 
-/** Declarations of the first rule whose selector is exactly `selector`. */
+/** Declarations of EVERY rule whose selector is exactly `selector`, concatenated. */
 const ruleBody = (selector: string): string => {
-    const start = CSS.indexOf(`\n${selector} {`);
-    if (start < 0) throw new Error(`components.css has no rule for ${selector}`);
-    return CSS.slice(start, CSS.indexOf('}', start));
+    let out = '';
+    let from = 0;
+    for (;;) {
+        const start = CSS.indexOf(`\n${selector} {`, from);
+        if (start < 0) break;
+        const end = CSS.indexOf('}', start);
+        out += CSS.slice(start, end);
+        from = end;
+    }
+    if (!out) throw new Error(`components.css has no rule for ${selector}`);
+    return out;
 };
 
 /** A `property: var(--token)` declaration, as the token name. */
@@ -54,22 +67,16 @@ const mixOf = (body: string, property: string): Mix => {
     return { brand: match[1], share: Number(match[2]) / 100, other: match[3] };
 };
 
-const TYPE = ruleBody('.type-badge');
-const HIGHLIGHT = ruleBody('.featured-badge');
+const FEATURED = ruleBody('.featured-badge');
 const INFO = ruleBody('.featured-badge.featured-badge--info');
+const TYPE = ruleBody('.type-badge');
+const TYPE_SOLID = ruleBody('.type-badge.type-badge--solid');
+const NEW_BADGE = ruleBody('.listing-header-badges .listing-header-badge--new');
 
-/** `--brand-primary-a12` means 12% alpha of `--brand-primary`. */
-const tint = (() => {
-    const token = varOf(TYPE, 'background-color');
-    const alpha = /^(.+)-a(\d+)$/.exec(token);
-    if (!alpha?.[1] || !alpha[2]) throw new Error(`${token} is not an alpha token`);
-    return { base: alpha[1], alpha: Number(alpha[2]) / 100 };
-})();
-const typeText = mixOf(TYPE, 'color');
-const highlightFill = mixOf(HIGHLIGHT, 'background-color');
-const highlightText = varOf(HIGHLIGHT, 'color');
 const infoFill = mixOf(INFO, 'background-color');
 const infoText = varOf(INFO, 'color');
+const newFill = mixOf(NEW_BADGE, 'background-color');
+const newText = varOf(NEW_BADGE, 'color');
 
 const toRgb = converter('rgb');
 const toOklab = converter('oklab');
@@ -128,33 +135,41 @@ const ratioOf = (
     return (hi + 0.05) / (lo + 0.05);
 };
 
-const over = (
-    top: readonly [number, number, number],
-    base: readonly [number, number, number],
-    alpha: number
-): readonly [number, number, number] => [
-    top[0] * alpha + base[0] * (1 - alpha),
-    top[1] * alpha + base[1] * (1 - alpha),
-    top[2] * alpha + base[2] * (1 - alpha)
-];
+describe('HOS-2962 restored colours (pre-branch values, pinned)', () => {
+    it('«Destacado» is --primary-foreground on --brand-accent', () => {
+        expect(varOf(FEATURED, 'background-color')).toBe('brand-accent');
+        expect(varOf(FEATURED, 'color')).toBe('primary-foreground');
+    });
+
+    it('the tinted type badge is --brand-primary-link on the 12% tint, 25% border', () => {
+        expect(varOf(TYPE, 'background-color')).toBe('brand-primary-a12');
+        expect(varOf(TYPE, 'color')).toBe('brand-primary-link');
+        expect(varOf(TYPE, 'border-color')).toBe('brand-primary-a25');
+    });
+
+    it('the solid (accommodation) type badge is --primary-foreground on --brand-primary-dark', () => {
+        expect(varOf(TYPE_SOLID, 'background-color')).toBe('brand-primary-dark');
+        expect(varOf(TYPE_SOLID, 'color')).toBe('primary-foreground');
+    });
+});
 
 describe.each(THEMES)('HOS-2962 badge contrast — %s theme', (_name, theme) => {
-    it.each([
-        'core-card',
-        'surface-header'
-    ])('type badge text over the tint on %s clears 4.5:1 (values read from components.css)', (surface) => {
-        const background = over(rgbOf(theme, tint.base), rgbOf(theme, surface), tint.alpha);
-        const text = mixOklab(theme, typeText.brand, typeText.other, typeText.share);
-        expect(ratioOf(text, background)).toBeGreaterThanOrEqual(AA_TEXT);
-    });
-
-    it('highlight badge text on its mixed fill clears 4.5:1', () => {
-        const fill = mixOklab(theme, highlightFill.brand, highlightFill.other, highlightFill.share);
-        expect(ratioOf(rgbOf(theme, highlightText), fill)).toBeGreaterThanOrEqual(AA_TEXT);
-    });
-
-    it('info (Verificado) highlight text on its fill clears 4.5:1', () => {
+    it('«Verificado» text on its mixed fill clears 4.5:1', () => {
         const fill = mixOklab(theme, infoFill.brand, infoFill.other, infoFill.share);
         expect(ratioOf(rgbOf(theme, infoText), fill)).toBeGreaterThanOrEqual(AA_TEXT);
+    });
+
+    it('«Nuevo» (listing header) text on its mixed fill clears 4.5:1', () => {
+        const fill = mixOklab(theme, newFill.brand, newFill.other, newFill.share);
+        expect(ratioOf(rgbOf(theme, newText), fill)).toBeGreaterThanOrEqual(AA_TEXT);
+    });
+});
+
+describe('HOS-2962 «Verificado» needs its fix', () => {
+    it('the raw --info fill fails AA in at least one theme (so the mix must stay)', () => {
+        const worst = Math.min(
+            ...THEMES.map(([, theme]) => ratioOf(rgbOf(theme, infoText), rgbOf(theme, 'info')))
+        );
+        expect(worst).toBeLessThan(AA_TEXT);
     });
 });

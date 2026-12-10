@@ -198,7 +198,7 @@ export function MapSidebarCard({
                             <span className="type-badge">
                                 {item.TypeIcon ? (
                                     <item.TypeIcon
-                                        size={14}
+                                        size={12}
                                         weight="bold"
                                         aria-hidden={true}
                                     />

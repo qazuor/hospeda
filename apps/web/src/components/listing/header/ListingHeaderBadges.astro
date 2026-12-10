@@ -10,7 +10,8 @@
  *
  * HOS-2962: the look is shared too. Types use the tinted `.type-badge`
  * (`TypeBadge` / `AccommodationTypeBadge`), highlights (Destacado, Nuevo,
- * Verificado) use `.featured-badge`. This file declares no badge colours.
+ * Verificado) use `.featured-badge`; both share one geometry (components.css).
+ * «Nuevo» is the single exception (`listing-header-badge--new`).
  *
  * The row wraps on every width. The owner smoke (HOS-2520) rejected the
  * horizontal scroller because it drew a scrollbar under the row.
@@ -72,7 +73,7 @@ const { badges, locale } = Astro.props;
                 );
             }
             return (
-                <span class="featured-badge listing-header-badge">{badge.label}</span>
+                <span class="listing-header-badge listing-header-badge--new">{badge.label}</span>
             );
         })}
     </div>

@@ -277,9 +277,9 @@ describe('badges', () => {
         expect(BADGES).toContain(
             '<span class="featured-badge featured-badge--info listing-header-badge">'
         );
-        // HOS-2962: «Nuevo» is a highlight, so it wears the shared highlight look.
+        // HOS-2962: «Nuevo» keeps its own look and size (owner decision, HOS-2962).
         expect(BADGES).toContain(
-            '<span class="featured-badge listing-header-badge">{badge.label}</span>'
+            '<span class="listing-header-badge listing-header-badge--new">{badge.label}</span>'
         );
         expect(BADGES).toMatch(/<AccommodationTypeBadge[\s\S]*?class="listing-header-badge"/);
         expect(BADGES).toContain('<TypeBadge label={badge.label} class="listing-header-badge" />');

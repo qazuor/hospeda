@@ -105,13 +105,13 @@ describe('AccommodationTypeBadge.astro', () => {
             expect(src).toContain('type.toLowerCase()');
         });
 
-        it('renders the base class plus the shared type-badge look (HOS-2962)', () => {
+        it('renders the base class plus the shared solid type badge (HOS-2962)', () => {
             expect(src).toContain("'acc-type-badge'");
-            expect(src).toContain("'type-badge'");
+            expect(src).toContain("'type-badge type-badge--solid'");
         });
 
-        it('uses smaller icon (14px) for the xs density and 16px for sm', () => {
-            expect(src).toMatch(/iconSize\s*=\s*size === 'xs' \? 14 : 16/);
+        it('uses the shared 12px icon for the decorative badge', () => {
+            expect(src).toMatch(/const iconSize\s*=\s*12;/);
         });
     });
 

@@ -1,15 +1,17 @@
 /**
  * @file type-and-highlight-badge-unified.guard.test.ts
- * @description HOS-2962 guard. Type badges (Departamento, Heladeria, Excursion...)
- * share ONE look (`.type-badge`) and highlight badges (Destacado, Nuevo,
- * Verificado) share ONE look (`.featured-badge`), on cards of the three
- * verticals, the listing detail header and the map popups.
+ * @description HOS-2962 guard. Every type badge (Departamento, Heladeria,
+ * Excursion...), featured badge (Destacado) and info badge (Verificado) shares
+ * ONE geometry: height, radius, font size and weight, line height, padding,
+ * icon size and gap. The only source is the shared block in
+ * `styles/components.css` (`.type-badge, .featured-badge` + the `--badge-*`
+ * tokens). Colours are NOT asserted here (see type-badge-contrast.test.ts).
+ * «Nuevo» in the listing header is the single exception.
  *
  * Fails when a card / header / popup source:
- *   - stops rendering the shared badge, or
- *   - declares its own type- or highlight-badge surface (background, colour,
- *     border, radius, text-transform) in a rule named like a badge.
- * Layout (position, size, flex) stays free for callers.
+ *   - stops rendering the shared badge classes, or
+ *   - declares its own geometry or casing in a rule named like a badge.
+ * Position, flex and colours stay free for callers.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -18,9 +20,9 @@ import { describe, expect, it } from 'vitest';
 const read = (relative: string): string =>
     readFileSync(resolve(__dirname, '../../src', relative), 'utf8');
 
-/** Declarations that define a badge's LOOK. Callers must never set them. */
-const LOOK_PROPERTIES =
-    /^\s*(?:background(?:-color|-image)?|color|border(?:-color|-radius|-style)?|text-transform)\s*:/m;
+/** Declarations that define a badge's GEOMETRY and casing. Callers must never set them. */
+const GEOMETRY_PROPERTIES =
+    /^\s*(?:height|block-size|min-height|min-block-size|max-height|max-block-size|padding(?:-[a-z]+)*|border-radius|font-size|font-weight|line-height|gap|column-gap|text-transform|letter-spacing)\s*:/m;
 
 /**
  * Rule selectors that name a type or highlight badge under any of the usual
@@ -38,7 +40,7 @@ const BADGE_SELECTOR =
  * also out of scope for this ticket). Anything else that names a badge must stay look-free.
  */
 const OUT_OF_SCOPE =
-    /status-(?:corner|text)|promo-badge|promoBadge|card-promotion|overlay-badge|post-header__flag/;
+    /status-(?:corner|text)|promo-badge|promoBadge|card-promotion|overlay-badge|post-header__flag|a\.acc-type-badge/;
 
 /** True when `source` carries `cls` as a whole class token (not as part of `x__cls`). */
 const hasClass = (source: string, cls: string): boolean =>
@@ -81,6 +83,11 @@ const SURFACES: readonly Surface[] = [
         highlight: true
     },
     {
+        name: 'AccommodationTypeBadge',
+        file: 'components/shared/ui/AccommodationTypeBadge.astro',
+        type: /'type-badge type-badge--solid'/
+    },
+    {
         name: 'VenueCard',
         file: 'components/venue/VenueCard.astro',
         css: ['components/venue/VenueCard.css'],
@@ -103,7 +110,7 @@ const SURFACES: readonly Surface[] = [
             featured: /<span class="featured-badge listing-header-badge">\s*<StarIcon/,
             verified:
                 /<span class="featured-badge featured-badge--info listing-header-badge">\s*<CheckCircleIcon/,
-            new: /<span class="featured-badge listing-header-badge">\{badge\.label\}<\/span>/
+            new: /<span class="listing-header-badge listing-header-badge--new">\{badge\.label\}<\/span>/
         }
     },
     {
@@ -171,8 +178,8 @@ describe.each(SURFACES)('$name', (surface) => {
         });
     }
 
-    it('declares no badge surface of its own (background, colour, border, radius, casing)', () => {
-        const offenders = badgeRules(styles).filter(({ body }) => LOOK_PROPERTIES.test(body));
+    it('declares no badge geometry or casing of its own (size, padding, radius, font, gap)', () => {
+        const offenders = badgeRules(styles).filter(({ body }) => GEOMETRY_PROPERTIES.test(body));
         expect(offenders.map(({ selector }) => selector)).toEqual([]);
     });
 
@@ -183,23 +190,56 @@ describe.each(SURFACES)('$name', (surface) => {
     });
 });
 
-describe('the two shared looks (components.css)', () => {
+describe('the shared geometry (components.css)', () => {
     const css = read('styles/components.css');
-    const rule = (selector: string): string =>
-        css.match(new RegExp(`${selector.replace('.', '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
+    const group = css.match(/\n\.type-badge,\n\.featured-badge \{([^}]*)\}/)?.[1] ?? '';
+    const tokens = css.match(/:root \{([^}]*--badge-block-size[^}]*)\}/)?.[1] ?? '';
 
-    it('type badge is tinted, in tokens, with no uppercase', () => {
-        const body = rule('.type-badge');
-        expect(body).toContain('background-color: var(--brand-primary-a12)');
-        expect(body).toContain('var(--brand-primary-link)');
-        expect(body).toContain('text-transform: none');
-        expect(body).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|oklch\(/i);
+    it('declares the --badge-* tokens once on :root', () => {
+        for (const token of [
+            '--badge-block-size',
+            '--badge-font-size',
+            '--badge-font-weight',
+            '--badge-line-height',
+            '--badge-padding-inline',
+            '--badge-gap',
+            '--badge-icon-size'
+        ]) {
+            expect(tokens).toContain(`${token}:`);
+        }
     });
 
-    it('highlight badge is the accent fill, in tokens, with no uppercase', () => {
-        const body = rule('.featured-badge');
-        expect(body).toContain('var(--brand-accent-text)');
-        expect(body).not.toContain('uppercase');
-        expect(body).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|oklch\(/i);
+    it('type and featured badges are sized ONLY by those tokens, in one rule', () => {
+        expect(group).toContain('block-size: var(--badge-block-size)');
+        expect(group).toContain('padding: 0 var(--badge-padding-inline)');
+        expect(group).toContain('font-size: var(--badge-font-size)');
+        expect(group).toContain('font-weight: var(--badge-font-weight)');
+        expect(group).toContain('line-height: var(--badge-line-height)');
+        expect(group).toContain('gap: var(--badge-gap)');
+        expect(group).toContain('border-radius: var(--radius-pill');
+        expect(group).toContain('text-transform: none');
+    });
+
+    it('sizes the icon of both badges from the same token', () => {
+        expect(css).toMatch(
+            /\.type-badge > svg,\s*\.featured-badge > svg \{[^}]*inline-size: var\(--badge-icon-size\)/
+        );
+    });
+
+    it('colour rules of the two badges carry no geometry', () => {
+        const colourRules = [
+            ...css.matchAll(
+                /\n(\.type-badge|\.featured-badge|\.type-badge\.type-badge--solid|\.featured-badge\.featured-badge--info) \{([^}]*)\}/g
+            )
+        ].filter((m) => !m[2]?.includes('var(--badge-block-size)'));
+        expect(colourRules.length).toBeGreaterThanOrEqual(4);
+        for (const m of colourRules) expect(m[2]).not.toMatch(GEOMETRY_PROPERTIES);
+    });
+
+    it('«Nuevo» is the only badge outside it, and only in the listing header', () => {
+        expect(css).toContain('.listing-header-badges .listing-header-badge--new {');
+        expect(read('components/listing/header/ListingHeaderBadges.astro')).toContain(
+            'listing-header-badge--new'
+        );
     });
 });

@@ -148,7 +148,9 @@ export function AccommodationPopupContent({
                         <div className={styles.popupHeaderChips}>
                             {item.typeLabel ? (
                                 <span className={`type-badge ${styles.popupTypeBadge}`}>
-                                    {item.typeLabel}
+                                    <span className={styles.popupTypeBadgeLabel}>
+                                        {item.typeLabel}
+                                    </span>
                                 </span>
                             ) : null}
                             {item.isFeatured && item.featuredLabel ? (
