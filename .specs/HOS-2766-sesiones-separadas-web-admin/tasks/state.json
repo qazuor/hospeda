@@ -2140,31 +2140,31 @@
             "id": "T-069",
             "title": "API: resolveResetEmailCallbackUrl pure function",
             "description": "Extract the nested callbackURL from baResetUrl; accept only the exact origin of HOSPEDA_ADMIN_URL or HOSPEDA_SITE_URL. Files: apps/api/src/lib/reset-password-callback.ts. AC: AC-14. Tests: apps/api/test/lib/reset-password-callback.test.ts (admin origin accepted, other origin dropped, malformed URL, no callback).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-070"],
             "subtasks": [
                 {
                     "title": "Implement: API: resolveResetEmailCallbackUrl pure function",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/reset-password-callback.test.ts (admin origin accepted, other origin dropped, malformed URL, no callback)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:58:24Z",
+                "completed": "2026-12-10T07:58:58Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 32,
+        "pending": 31,
         "inProgress": 0,
-        "completed": 55,
+        "completed": 56,
         "blocked": 0,
         "averageComplexity": 2.1
     }

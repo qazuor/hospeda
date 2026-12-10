@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 55/87 tasks (63%)
+## Progress: 56/87 tasks (64%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -244,7 +244,7 @@
   - AC: AC-19
   - Tests: component test: sign out calls the admin client and navigates to /auth/signin; shows the admin-session email
   - Blocked by: T-059, T-065, T-061 — Blocks: T-076
-- [ ] **T-069** (complexity: 2, PR2) — API: resolveResetEmailCallbackUrl pure function
+- [x] **T-069** (complexity: 2, PR2) — API: resolveResetEmailCallbackUrl pure function
   - Files: apps/api/src/lib/reset-password-callback.ts
   - AC: AC-14
   - Tests: apps/api/test/lib/reset-password-callback.test.ts (admin origin accepted, other origin dropped, malformed URL, no callback)
