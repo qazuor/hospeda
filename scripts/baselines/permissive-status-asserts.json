@@ -96,26 +96,11 @@
         "apps/api/test/middlewares/rate-limit.test.ts": {
             "count": 1
         },
-        "apps/api/test/routes/accommodation-by-destination-schema-enforcement.test.ts": {
-            "count": 11
-        },
         "apps/api/test/routes/accommodation-external-reputation/protected.test.ts": {
             "count": 7
         },
         "apps/api/test/routes/accommodation-external-reputation/public-admin.test.ts": {
             "count": 1
-        },
-        "apps/api/test/routes/accommodation-review-reply-admin-list.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/accommodation-review-reply.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/routes/accommodation-similar-schema-enforcement.test.ts": {
-            "count": 13
-        },
-        "apps/api/test/routes/accommodation-top-rated-by-destination-schema-enforcement.test.ts": {
-            "count": 11
         },
         "apps/api/test/routes/accommodation/admin/getById.test.ts": {
             "count": 1
@@ -143,15 +128,6 @@
         },
         "apps/api/test/routes/accommodation/protected/updateOccupancyEvent.test.ts": {
             "count": 1
-        },
-        "apps/api/test/routes/accommodation/public/getBySlug.test.ts": {
-            "count": 5
-        },
-        "apps/api/test/routes/accommodation/public/list-poi-proximity.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/accommodation/public/similar.test.ts": {
-            "count": 2
         },
         "apps/api/test/routes/admin/admin-list-routes.test.ts": {
             "count": 1

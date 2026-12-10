@@ -15,14 +15,19 @@
  * Full distance-ranking assertions against real seeded data are covered by
  * the HOS-113 T-036 integration test (real DB, service-layer).
  *
- * Note: the route resolves quick-amenity-flag slugs (`resolveQuickAmenityFlags`)
- * BEFORE calling `accommodationService.search()`, so even the deterministic,
- * DB-independent poiId+poiSlug 400 from `_beforeSearch` can be masked by an
- * earlier 500 when the amenity catalog lookup itself cannot reach the DB in
- * this test environment — the same "not 400/404" convention already used by
- * `list-sorts.test.ts` applies here.
+ * Note: the quick-amenity catalog lookup (`resolveQuickAmenityFlags`) is mocked and the real
+ * `AccommodationService` is used, so `_beforeSearch` runs: the poiId+poiSlug 400 and the
+ * unresolvable-POI 404 (the mocked database holds no POIs) are observable without a database.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+// The real `AccommodationService` (whose `_beforeSearch` rejects the poiId+poiSlug combination
+// before any database access) instead of the suite-wide mock, and no amenity catalog lookup.
+vi.mock('@repo/service-core', async (importOriginal) => importOriginal());
+vi.mock('../../../../src/routes/accommodation/public/quick-amenity-resolver', () => ({
+    resolveQuickAmenityFlags: vi.fn().mockResolvedValue([])
+}));
+
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
@@ -35,24 +40,24 @@ describe('GET /api/v1/public/accommodations — poiId/poiSlug wiring (HOS-113 T-
         app = initApp();
     });
 
-    it('accepts a poiSlug query param without a schema-validation rejection', async () => {
+    it('passes a poiSlug query param through the schema (unknown POI answers 404)', async () => {
         const res = await app.request(`${BASE}?poiSlug=autodromo-cdu`, {
             method: 'GET',
             headers: { 'user-agent': 'vitest', accept: 'application/json' }
         });
-        // Route exists and parsed params — 200 (DB reachable) or 500 (DB
-        // unreachable in unit mode) are both acceptable; never 400/404.
-        expect(res.status).not.toBe(400);
-        expect(res.status).not.toBe(404);
+        // The param passed the HTTP schema; the service then finds no such POI in the
+        // (empty) catalog and answers 404 NOT_FOUND (accommodation.service.ts `_beforeSearch`).
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.code).toBe('NOT_FOUND');
     });
 
-    it('accepts a valid poiId (UUID) query param without a schema-validation rejection', async () => {
+    it('passes a valid poiId (UUID) query param through the schema (unknown POI answers 404)', async () => {
         const res = await app.request(`${BASE}?poiId=12345678-1234-4234-8234-123456789012`, {
             method: 'GET',
             headers: { 'user-agent': 'vitest', accept: 'application/json' }
         });
-        expect(res.status).not.toBe(400);
-        expect(res.status).not.toBe(404);
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.code).toBe('NOT_FOUND');
     });
 
     it('rejects a poiId that is not a valid UUID with a 400 (HTTP schema validation)', async () => {
@@ -63,7 +68,7 @@ describe('GET /api/v1/public/accommodations — poiId/poiSlug wiring (HOS-113 T-
         expect(res.status).toBe(400);
     });
 
-    it('rejects poiId and poiSlug supplied together with a 400 or a DB-unreachable 500, never a schema-level 400 mismatch', async () => {
+    it('rejects poiId and poiSlug supplied together with a 400 VALIDATION_ERROR from the service', async () => {
         const res = await app.request(
             `${BASE}?poiId=12345678-1234-4234-8234-123456789012&poiSlug=autodromo-cdu`,
             {
@@ -71,17 +76,13 @@ describe('GET /api/v1/public/accommodations — poiId/poiSlug wiring (HOS-113 T-
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             }
         );
-        // AccommodationService._beforeSearch rejects the dual-param combo
-        // with a 400 VALIDATION_ERROR, but the route resolves quick-amenity
-        // flags (DB-dependent) before ever calling the service — so a
-        // DB-unreachable 500 is also an acceptable outcome in this
-        // environment. Either way, the request must be routable (never 404)
-        // and both params must have passed the HTTP schema layer.
-        expect([400, 500]).toContain(res.status);
-        expect(res.status).not.toBe(404);
+        // Both params pass the HTTP schema; AccommodationService._beforeSearch rejects
+        // the combination with a 400 VALIDATION_ERROR before any database access.
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('coexists with the existing latitude/longitude/radius params without a schema-validation rejection', async () => {
+    it('coexists with the existing latitude/longitude/radius params (unknown POI answers 404)', async () => {
         const res = await app.request(
             `${BASE}?poiSlug=autodromo-cdu&latitude=-32.4825&longitude=-58.2372&radius=10`,
             {
@@ -89,7 +90,7 @@ describe('GET /api/v1/public/accommodations — poiId/poiSlug wiring (HOS-113 T-
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             }
         );
-        expect(res.status).not.toBe(400);
-        expect(res.status).not.toBe(404);
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.code).toBe('NOT_FOUND');
     });
 });
