@@ -380,7 +380,7 @@ describe('Admin destination FAQ routes (SPEC-177 T-028)', () => {
             const res = await app.request(`${destBase}/${INVALID_UUID}/faqs`, {
                 headers: makeHeaders(adminActor)
             });
-            expect([400, 404]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -449,7 +449,7 @@ describe('Admin destination FAQ routes (SPEC-177 T-028)', () => {
                     answer: 'Valid answer text here.'
                 })
             });
-            expect([400, 404]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -496,7 +496,7 @@ describe('Admin destination FAQ routes (SPEC-177 T-028)', () => {
                 headers: makeHeaders(adminActor),
                 body: JSON.stringify({ answer: 'Updated answer.' })
             });
-            expect([400, 404]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
 
         it('returns 400 for an invalid faqId UUID', async () => {
@@ -508,7 +508,7 @@ describe('Admin destination FAQ routes (SPEC-177 T-028)', () => {
                 headers: makeHeaders(adminActor),
                 body: JSON.stringify({ answer: 'Updated answer.' })
             });
-            expect([400, 404]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -541,12 +541,12 @@ describe('Admin destination FAQ routes (SPEC-177 T-028)', () => {
             expect(res.status).toBe(404);
         });
 
-        it('returns 400 or 404 for an invalid destination UUID', async () => {
+        it('returns 400 for an invalid destination UUID', async () => {
             const res = await app.request(`${destBase}/${INVALID_UUID}/faqs/${NONEXISTENT_UUID}`, {
                 method: 'DELETE',
                 headers: makeHeaders(adminActor)
             });
-            expect([400, 404]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 

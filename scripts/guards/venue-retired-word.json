@@ -227,7 +227,7 @@
                 "apps/admin/src/features/posts/components/ai-post-generate-panel.utils.ts": 1,
                 "apps/admin/src/features/posts/config/sections/basic-info.consolidated.ts": 1,
                 "apps/api/test/routes/cross-cutting/lifecycle-public-endpoints.test.ts": 1,
-                "apps/api/test/integration/destination-reviews/create.test.ts": 2,
+                "apps/api/test/integration/destination-reviews/create.test.ts": 1,
                 "apps/api/test/routes/commercial-gates.tourist-reads.test.ts": 1,
                 "apps/api/test/routes/destination-reviews/create.security.test.ts": 1,
                 "apps/api/test/routes/post/public/categories-backward-compat.test.ts": 4,
