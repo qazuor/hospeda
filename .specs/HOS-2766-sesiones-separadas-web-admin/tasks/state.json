@@ -1985,31 +1985,31 @@
             "id": "T-064",
             "title": "i18n keys es/en/pt: add errors and forgotPassword, drop orphans",
             "description": "Add forgotPassword and errors.{invalidCredentials,accountLocked,rateLimited,banned,emailNotVerified,generic}; delete orSeparator, continueWithGoogle, noAccount, signUpLink and the auth.signup block only if check:i18n-keys proves nothing reads them. Guards see structure, not content: review translations by eye. Files: packages/i18n/src/locales/es/admin-pages.json; packages/i18n/src/locales/en/admin-pages.json; packages/i18n/src/locales/pt/admin-pages.json. AC: AC-13. Tests: pnpm check:i18n-keys; i18n guard tests.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-063"],
             "blocks": ["T-065", "T-075"],
             "subtasks": [
                 {
                     "title": "Implement: i18n keys es/en/pt: add errors and forgotPassword, drop orphans",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm check:i18n-keys; i18n guard tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "i18n"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
                 "started": null,
-                "completed": null
+                "completed": "2026-12-10T07:44:04Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 37,
+        "pending": 36,
         "inProgress": 0,
-        "completed": 50,
+        "completed": 51,
         "blocked": 0,
         "averageComplexity": 2.1
     }

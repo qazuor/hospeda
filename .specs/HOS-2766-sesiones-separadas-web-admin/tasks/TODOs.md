@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 50/87 tasks (57%)
+## Progress: 51/87 tasks (58%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -219,7 +219,7 @@
   - AC: AC-13
   - Tests: apps/admin/test/lib/auth-signin-errors.test.ts (all 7 rows of the 6.11 table)
   - Blocked by: T-016 — Blocks: T-064
-- [ ] **T-064** (complexity: 3, PR2) — i18n keys es/en/pt: add errors and forgotPassword, drop orphans
+- [x] **T-064** (complexity: 3, PR2) — i18n keys es/en/pt: add errors and forgotPassword, drop orphans
   - Files: packages/i18n/src/locales/es/admin-pages.json; packages/i18n/src/locales/en/admin-pages.json; packages/i18n/src/locales/pt/admin-pages.json
   - AC: AC-13
   - Tests: pnpm check:i18n-keys; i18n guard tests

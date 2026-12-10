@@ -55,29 +55,14 @@
             "passwordPlaceholder": "Digite sua senha",
             "submitButton": "Entrar",
             "submittingButton": "Entrando...",
-            "orSeparator": "ou",
-            "continueWithGoogle": "Continuar com Google",
-            "noAccount": "Não tem conta?",
-            "signUpLink": "Cadastre-se"
-        },
-        "signup": {
-            "checkingSession": "Verificando sessão...",
-            "redirecting": "Redirecionando...",
-            "alreadyAuthenticated": "Você já está autenticado",
-            "joinUs": "Junte-se hoje",
-            "startManaging": "Comece a gerenciar suas acomodações",
-            "title": "Criar conta",
-            "subtitle": "Comece hoje com sua conta gratuita",
-            "nameLabel": "Nome completo",
-            "namePlaceholder": "João Silva",
-            "emailLabel": "Email",
-            "emailPlaceholder": "voce@exemplo.com",
-            "passwordLabel": "Senha",
-            "passwordPlaceholder": "Pelo menos 8 caracteres",
-            "submitButton": "Criar conta",
-            "submittingButton": "Criando conta...",
-            "hasAccount": "Já tem uma conta?",
-            "signInLink": "Entrar"
+            "errors": {
+                "invalidCredentials": "Email ou senha incorretos.",
+                "accountLocked": "Muitas tentativas sem sucesso. Tente novamente em {{minutes}} minutos ou redefina sua senha.",
+                "rateLimited": "Muitas tentativas. Aguarde um momento e tente novamente.",
+                "banned": "Esta conta está suspensa. Entre em contato com a equipe da Hospeda.",
+                "emailNotVerified": "Seu email ainda não foi verificado. Confira sua caixa de entrada ou confirme-o no site da Hospeda.",
+                "generic": "Não foi possível entrar. Tente novamente."
+            }
         },
         "forbidden": {
             "title": "Acesso negado",
