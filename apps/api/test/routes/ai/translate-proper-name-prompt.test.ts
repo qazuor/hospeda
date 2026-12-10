@@ -17,7 +17,7 @@
  * `false`, so `loadExistingTranslations` (the only DB read in the function)
  * never runs — so no `@repo/db` mock is needed.
  *
- * @module test/integration/ai/translate-proper-name-prompt.test
+ * @module test/routes/ai/translate-proper-name-prompt.test
  */
 
 // ---------------------------------------------------------------------------

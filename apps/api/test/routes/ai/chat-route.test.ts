@@ -19,7 +19,7 @@
  * - `captureServerAnalyticsEvent()` is a capture spy so event payloads can be
  *   asserted for no-PII compliance.
  *
- * @module test/integration/ai/chat-route
+ * @module test/routes/ai/chat-route
  */
 
 process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
@@ -114,6 +114,16 @@ const {
     thresholdNoticeSpy: vi.fn(async () => ({ status: 'NONE' }))
 }));
 
+// Test-environment alignment: in the unit vitest config `@repo/service-core/types`
+// (imported by `handleRouteError`) and `@repo/service-core` (imported by the chat
+// route) load two copies of `ServiceError`, so a refusal thrown inside the handler
+// fails `instanceof` and maps to 500. The integration config resolved both to one
+// module; this mock makes the route throw the class the error mapper checks.
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError
+}));
+
 vi.mock('../../../src/services/ai-quota-threshold/ai-quota-threshold-notice', () => ({
     enqueueOwnerAiQuotaThresholdNotice: thresholdNoticeSpy
 }));
@@ -184,6 +194,17 @@ vi.mock('@repo/ai-core', async () => {
  */
 vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
+    // The unit config aliases `@repo/db` to the package source, whose entry does
+    // not re-export the table objects the route queries; load them explicitly.
+    const accommodationSchema = await import(
+        '../../../../../packages/db/src/schemas/accommodation/accommodation.dbschema.ts'
+    );
+    const venueSchema = await import(
+        '../../../../../packages/db/src/schemas/venue/venue.dbschema.ts'
+    );
+    const experienceSchema = await import(
+        '../../../../../packages/db/src/schemas/experience/experiences.dbschema.ts'
+    );
 
     const buildChain = (): {
         select: (cols: unknown) => {
@@ -207,6 +228,9 @@ vi.mock('@repo/db', async (importOriginal) => {
 
     return {
         ...actual,
+        accommodations: accommodationSchema.accommodations,
+        venues: venueSchema.venues,
+        experiences: experienceSchema.experiences,
         getDb: vi.fn(() => buildChain())
     };
 });

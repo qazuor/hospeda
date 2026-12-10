@@ -9,7 +9,7 @@
  * Invariant under test: when a guest requests a conversation that does NOT
  * belong to them, ConversationService.getThread MUST NEVER be called.
  *
- * @module test/integration/conversation-guest-idor
+ * @module test/routes/conversations/conversation-guest-idor
  */
 
 // ---------------------------------------------------------------------------
@@ -147,7 +147,7 @@ vi.mock('@repo/notifications', async (importOriginal) => {
 
 // Stub billing middlewares (required by createApp's middleware chain).
 
-vi.mock('../../src/middlewares/sentry', () => ({
+vi.mock('../../../src/middlewares/sentry', () => ({
     sentryMiddleware: () => async (_c: unknown, next: () => Promise<void>) => {
         await next();
     },
@@ -156,7 +156,7 @@ vi.mock('../../src/middlewares/sentry', () => ({
     }
 }));
 
-vi.mock('../../src/services/billing-metrics.service', () => ({
+vi.mock('../../../src/services/billing-metrics.service', () => ({
     getBillingMetricsService: vi.fn(() => ({
         getOverviewMetrics: vi.fn().mockResolvedValue({ success: true, data: {} }),
         getRevenueTimeSeries: vi.fn().mockResolvedValue({ success: true, data: [] }),
@@ -165,7 +165,7 @@ vi.mock('../../src/services/billing-metrics.service', () => ({
     }))
 }));
 
-vi.mock('../../src/services/billing-usage.service', () => ({
+vi.mock('../../../src/services/billing-usage.service', () => ({
     getSystemUsage: vi.fn().mockResolvedValue({ success: true, data: {} }),
     getApproachingLimits: vi.fn().mockResolvedValue({ success: true, data: [] })
 }));
@@ -175,9 +175,9 @@ vi.mock('../../src/services/billing-usage.service', () => ({
 // ---------------------------------------------------------------------------
 
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
-import { initApp } from '../../src/app';
-import { validateApiEnv } from '../../src/utils/env';
-import { createAuthenticatedRequest, createMockUserActor } from '../helpers/auth';
+import { initApp } from '../../../src/app';
+import { validateApiEnv } from '../../../src/utils/env';
+import { createAuthenticatedRequest, createMockUserActor } from '../../helpers/auth';
 
 // ---------------------------------------------------------------------------
 // Constants

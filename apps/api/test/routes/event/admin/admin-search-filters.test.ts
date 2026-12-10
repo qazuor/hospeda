@@ -44,8 +44,8 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     };
 });
 
-import { initApp } from '../../../src/app';
-import { validateApiEnv } from '../../../src/utils/env';
+import { initApp } from '../../../../src/app';
+import { validateApiEnv } from '../../../../src/utils/env';
 
 describe('Admin Event List - entity-specific filter params', () => {
     let app: ReturnType<typeof initApp>;
@@ -58,6 +58,8 @@ describe('Admin Event List - entity-specific filter params', () => {
         permissions: [
             PermissionEnum.ACCESS_API_PUBLIC,
             PermissionEnum.ACCESS_API_PRIVATE,
+            PermissionEnum.ACCESS_PANEL_ADMIN,
+            PermissionEnum.ACCESS_API_ADMIN,
             PermissionEnum.EVENT_VIEW_ALL,
             PermissionEnum.MANAGE_CONTENT
         ]
@@ -97,19 +99,17 @@ describe('Admin Event List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                expect(mockRef.adminList).toHaveBeenCalledOnce();
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('startDateAfter');
-                // z.coerce.date() converts the string to a Date object
-                expect(query.startDateAfter).toBeInstanceOf(Date);
-                expect((query.startDateAfter as Date).getFullYear()).toBe(2026);
-            }
+            expect(mockRef.adminList).toHaveBeenCalledOnce();
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('startDateAfter');
+            // z.coerce.date() converts the string to a Date object
+            expect(query.startDateAfter).toBeInstanceOf(Date);
+            expect((query.startDateAfter as Date).getUTCFullYear()).toBe(2026);
         });
 
         it('parses endDateBefore ISO string and passes a Date to adminList', async () => {
@@ -118,17 +118,15 @@ describe('Admin Event List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                expect(mockRef.adminList).toHaveBeenCalledOnce();
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('endDateBefore');
-                expect(query.endDateBefore).toBeInstanceOf(Date);
-            }
+            expect(mockRef.adminList).toHaveBeenCalledOnce();
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('endDateBefore');
+            expect(query.endDateBefore).toBeInstanceOf(Date);
         });
 
         it('parses both startDateAfter and startDateBefore together', async () => {
@@ -139,38 +137,34 @@ describe('Admin Event List - entity-specific filter params', () => {
                 { headers: makeHeaders(adminActor) }
             );
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query.startDateAfter).toBeInstanceOf(Date);
-                expect(query.startDateBefore).toBeInstanceOf(Date);
-                // after < before
-                expect((query.startDateAfter as Date).getTime()).toBeLessThan(
-                    (query.startDateBefore as Date).getTime()
-                );
-            }
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query.startDateAfter).toBeInstanceOf(Date);
+            expect(query.startDateBefore).toBeInstanceOf(Date);
+            // after < before
+            expect((query.startDateAfter as Date).getTime()).toBeLessThan(
+                (query.startDateBefore as Date).getTime()
+            );
         });
 
-        it('returns 4xx for invalid date string', async () => {
+        it('returns 400 for invalid date string', async () => {
             const res = await app.request(`${base}?startDateAfter=not-a-date`, {
                 headers: makeHeaders(adminActor)
             });
 
-            // Schema coercion failure returns 400; auth errors 401/403
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            // Schema coercion failure on the date param
+            expect(res.status).toBe(400);
         });
     });
 
     describe('auth guard', () => {
-        it('returns 4xx when no auth headers provided', async () => {
-            const res = await app.request(base);
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+        it('returns 401 when no actor headers are provided', async () => {
+            const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
+            expect(res.status).toBe(401);
         });
     });
 });

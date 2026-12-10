@@ -16,7 +16,7 @@
  * seam (`@repo/db`) and billing seam (`owner-entitlement`). The AI engine and
  * accommodation context are stubbed so no real DB connection is required.
  *
- * @module test/integration/ai/chat-owner-metered
+ * @module test/routes/ai/chat-owner-metered
  */
 
 process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
@@ -108,6 +108,16 @@ const {
 // HOS-2674: the threshold notice (finalizer and gate refusal) counts the owner's calls
 // itself. This suite pins the GATES' count calls, so the notice is stubbed out here; it
 // has its own tests (ai-quota-threshold-*, chat-route).
+// Test-environment alignment: in the unit vitest config `@repo/service-core/types`
+// (imported by `handleRouteError`) and `@repo/service-core` (imported by the chat
+// route) load two copies of `ServiceError`, so a refusal thrown inside the handler
+// fails `instanceof` and maps to 500. The integration config resolved both to one
+// module; this mock makes the route throw the class the error mapper checks.
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError
+}));
+
 vi.mock('../../../src/services/ai-quota-threshold/ai-quota-threshold-notice', () => ({
     enqueueOwnerAiQuotaThresholdNotice: vi.fn(async () => ({ status: 'NONE' }))
 }));
