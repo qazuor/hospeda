@@ -427,13 +427,16 @@
  * wins inside a matching media query).
  *
  * Tighter content area + 1-line description + hidden reviews count.
- * Net effect: ~2.4 cards per viewport vs ~1.9 before, without losing
+ * Net effect: about 2 cards per viewport with a visible photo, without losing
  * amenities, stars, the numeric rating, or the price block.
  */
 @media (max-width: 767px) {
-    /* HOS-2666 (CARD-011 H-7): compact mobile card, same elements. */
+    /* HOS-2666 (CARD-011 H-7): compact mobile card, same elements.
+     * The photo keeps a 16:10 ratio (shared by every vertical's card) so it
+     * scales with the viewport instead of a fixed 120px strip. */
     .acc-card__image-area {
-        height: 120px;
+        height: auto;
+        aspect-ratio: 16 / 10;
     }
 
     .acc-card__content {
