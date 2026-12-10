@@ -122,24 +122,6 @@
     gap: 2px;
 }
 
-.popupTypeChip {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    height: 32px;
-    padding: 0 10px;
-    border-radius: var(--radius-pill, 9999px);
-    background-color: var(--brand-secondary, oklch(0.95 0.02 80));
-    color: var(--core-foreground);
-    font-size: 0.75rem;
-    font-weight: 500;
-    line-height: 1;
-    white-space: nowrap;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .popupTitle {
     font-family: var(--font-heading, sans-serif);
     font-size: 1.0625rem;

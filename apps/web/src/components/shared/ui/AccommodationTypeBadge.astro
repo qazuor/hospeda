@@ -7,7 +7,10 @@
  *
  * The DECORATIVE variant (no `href`, rendered as a `<span>`) ships with a
  * small leading icon (resolved via `getAccommodationTypeIcon`) followed by an
- * i18n label (`getAccommodationTypeLabel`), on the brand-primary surface.
+ * i18n label (`getAccommodationTypeLabel`). HOS-2962: it wears the shared
+ * `.type-badge` look from `styles/components.css` (tinted, sentence case), the
+ * same one venue and experience types use, so it declares no colours, casing or
+ * radius of its own. The `size` prop only picks the icon size.
  *
  * The INTERACTIVE variant (`href` provided, rendered as an `<a>`) is the
  * accommodation quick-filter chip used by the homepage featured-accommodations
@@ -25,9 +28,8 @@
  * todos"). Only the interactive anchor variant changed; the decorative span
  * variant (cards, detail headers) is untouched.
  *
- * The component exposes `--acc-type-padding` and `--acc-type-font-size` CSS
- * custom properties so ancestor scopes (e.g. the wave-header compact mode)
- * can override the size without `!important`.
+ * The listing-header badge contract (`.listing-header-badge`) sizes the
+ * decorative badge directly, so no size tokens are needed here.
  */
 import { getAccommodationTypeLabel } from '@/lib/colors';
 import { getAccommodationTypeIcon } from '@/lib/accommodation-type-icons';
@@ -56,8 +58,7 @@ const Icon = getAccommodationTypeIcon({ type: normalizedType });
 
 const classList = [
     'acc-type-badge',
-    `acc-type-badge--size-${size}`,
-    href ? 'acc-type-badge--interactive' : null,
+    href ? 'acc-type-badge--interactive' : 'type-badge',
     extraClass
 ];
 
@@ -77,41 +78,8 @@ const iconSize = size === 'xs' ? 14 : 16;
 )}
 
 <style>
-    .acc-type-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4em;
-        background-color: var(--brand-primary-dark);
-        color: var(--primary-foreground, #fff);
-        border: none;
-        border-radius: var(--radius-pill, 9999px);
-        font-family: var(--font-sans);
-        font-weight: 700;
-        text-transform: uppercase;
-        white-space: nowrap;
-        box-shadow:
-            0 1px 2px oklch(0 0 0 / 0.08),
-            0 2px 6px oklch(0 0 0 / 0.06);
-        padding: var(--acc-type-padding);
-        font-size: var(--acc-type-font-size);
-        letter-spacing: var(--acc-type-letter-spacing, 0.05em);
-        transition:
-            padding 0.3s ease,
-            font-size 0.3s ease,
-            box-shadow 0.3s ease,
-            background-color 0.2s ease;
-    }
-    .acc-type-badge--size-xs {
-        --acc-type-padding: 4px 10px;
-        --acc-type-font-size: 0.625rem;
-        --acc-type-letter-spacing: 0.04em;
-        line-height: 1.4;
-    }
-    .acc-type-badge--size-sm {
-        --acc-type-padding: 4px 14px;
-        --acc-type-font-size: 0.7rem;
-    }
-
+    /* Decorative variant: look comes from the shared `.type-badge`. Only the
+     * interactive anchor variant below carries its own surface. */
     .acc-type-badge__label {
         line-height: 1;
     }
@@ -123,20 +91,24 @@ const iconSize = size === 'xs' ? 14 : 16;
      * BETA-113 canonical quick-filter chip: neutral --core-card surface at
      * rest (like the `dest-attractions-filter__badge` and `tag-chips__chip`
      * treatments on the other two listing surfaces), solid --brand-accent on
-     * hover. Overrides the decorative base rule's uppercase/bold/box-shadow
-     * treatment since a "chip" reads differently from a static type label. */
+     * hover. A "chip" reads differently from a static type label, so it
+     * keeps its own neutral surface. */
     a.acc-type-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4em;
+        border-radius: var(--radius-pill, 9999px);
+        font-family: var(--font-sans);
+        white-space: nowrap;
         background-color: var(--core-card);
         color: var(--core-foreground);
         border: 1px solid var(--border, var(--brand-primary-a25));
         text-transform: none;
         font-weight: 500;
         letter-spacing: normal;
-        box-shadow: none;
         /* Canonical quick-filter chip size — matches tag-chips__chip and
          * dest-attractions-filter__badge exactly. Overrides the decorative
-         * variant's --acc-type-font-size / --acc-type-padding (0.7rem / 4px
-         * 14px for size=sm), which stay in effect for the decorative span. */
+         * variant's size. */
         font-size: var(--text-body-sm);
         padding: 6px 16px;
         text-decoration: none;

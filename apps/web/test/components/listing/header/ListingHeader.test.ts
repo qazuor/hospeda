@@ -275,14 +275,14 @@ describe('badges', () => {
         expect(BADGES).toContain('class="listing-header__badges listing-header-badges');
         expect(BADGES).toContain('<span class="featured-badge listing-header-badge">');
         expect(BADGES).toContain(
-            '<span class="featured-badge listing-header__verified-badge listing-header-badge">'
+            '<span class="featured-badge featured-badge--info listing-header-badge">'
         );
+        // HOS-2962: «Nuevo» is a highlight, so it wears the shared highlight look.
         expect(BADGES).toContain(
-            '<span class="listing-header__status-pill listing-header-badge" style={newStyle}>'
+            '<span class="featured-badge listing-header-badge">{badge.label}</span>'
         );
-        expect(BADGES).toMatch(
-            /<AccommodationTypeBadge[\s\S]*?class="listing-header__type-badge listing-header-badge"/
-        );
+        expect(BADGES).toMatch(/<AccommodationTypeBadge[\s\S]*?class="listing-header-badge"/);
+        expect(BADGES).toContain('<TypeBadge label={badge.label} class="listing-header-badge" />');
     });
 
     it('shows open-now in the badge row from 768px, next to the location below (HOS-2761)', () => {

@@ -8,6 +8,10 @@
  * in `styles/components.css` (owner smoke, HOS-2520), identical across the
  * three verticals. No badge here declares its own font size or padding.
  *
+ * HOS-2962: the look is shared too. Types use the tinted `.type-badge`
+ * (`TypeBadge` / `AccommodationTypeBadge`), highlights (Destacado, Nuevo,
+ * Verificado) use `.featured-badge`. This file declares no badge colours.
+ *
  * The row wraps on every width. The owner smoke (HOS-2520) rejected the
  * horizontal scroller because it drew a scrollbar under the row.
  *
@@ -18,7 +22,7 @@
  */
 import { CheckCircleIcon, StarIcon } from '@repo/icons';
 import AccommodationTypeBadge from '@/components/shared/ui/AccommodationTypeBadge.astro';
-import { getBadgeStatusColor } from '@/lib/colors';
+import TypeBadge from '@/components/shared/ui/TypeBadge.astro';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { ListingHeaderBadge } from './listing-header.types';
 import ListingOpenNowSlot from './ListingOpenNowSlot.astro';
@@ -29,9 +33,6 @@ interface Props {
 }
 
 const { badges, locale } = Astro.props;
-
-const newColors = getBadgeStatusColor({ status: 'new' });
-const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill}; border-color: ${newColors.border};`;
 ---
 
 {badges.length > 0 && (
@@ -48,12 +49,10 @@ const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill};
                         type={badge.accommodationType}
                         locale={locale}
                         size="sm"
-                        class="listing-header__type-badge listing-header-badge"
+                        class="listing-header-badge"
                     />
                 ) : (
-                    <span class="listing-header__type-badge listing-header__type-badge--tinted listing-header-badge">
-                        {badge.label}
-                    </span>
+                    <TypeBadge label={badge.label} class="listing-header-badge" />
                 );
             }
             if (badge.kind === 'featured') {
@@ -66,16 +65,14 @@ const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill};
             }
             if (badge.kind === 'verified') {
                 return (
-                    <span class="featured-badge listing-header__verified-badge listing-header-badge">
+                    <span class="featured-badge featured-badge--info listing-header-badge">
                         <CheckCircleIcon size={12} weight="fill" aria-hidden="true" />
                         <span>{badge.label}</span>
                     </span>
                 );
             }
             return (
-                <span class="listing-header__status-pill listing-header-badge" style={newStyle}>
-                    {badge.label}
-                </span>
+                <span class="featured-badge listing-header-badge">{badge.label}</span>
             );
         })}
     </div>
@@ -90,38 +87,6 @@ const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill};
         min-width: 0;
         max-width: 100%;
         transition: gap var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease);
-    }
-
-    /* Venue and experience types: a tinted pill (accommodation types use the
-     * shared AccommodationTypeBadge and its own colours). */
-    .listing-header__type-badge--tinted {
-        display: inline-flex;
-        align-items: center;
-        border-radius: var(--radius-pill, 9999px);
-        background-color: var(--brand-primary-a12);
-        color: var(--brand-primary-link);
-        border: 1px solid var(--brand-primary-a25);
-        font-family: var(--font-sans);
-        font-weight: 600;
-    }
-
-    /* Verified: the shared `.featured-badge` shape on the semantic "info"
-     * (trust) token, so it reads apart from the accent featured badge. */
-    .listing-header__verified-badge {
-        background-color: var(--info);
-        color: var(--info-foreground);
-    }
-
-    /* «Nuevo»: colours from `getBadgeStatusColor`, applied inline. */
-    .listing-header__status-pill {
-        display: inline-flex;
-        align-items: center;
-        border: 1px solid transparent;
-        border-radius: var(--radius-pill, 9999px);
-        font-family: var(--font-sans);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
     }
 
     :global(.wave-header--compact) .listing-header__badges {
@@ -142,8 +107,7 @@ const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill};
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .listing-header__badges,
-        .listing-header__status-pill {
+        .listing-header__badges {
             transition: none;
         }
     }

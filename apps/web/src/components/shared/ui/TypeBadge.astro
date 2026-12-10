@@ -1,0 +1,26 @@
+---
+/**
+ * @file TypeBadge.astro
+ * @description The shared TYPE badge (HOS-2962): the tinted pill that names
+ * what a listing is (Departamento, Heladeria, Excursion...). Cards, detail
+ * headers and carousels of every vertical render it, so type reads the same
+ * everywhere. Look lives in the `.type-badge` rule of `styles/components.css`;
+ * its sibling for highlights (Destacado, Nuevo, Promo) is `.featured-badge`.
+ *
+ * Callers pass layout-only classes. They must not restyle colours, casing or
+ * radius (guarded by `type-and-highlight-badge-unified.guard.test.ts`).
+ */
+interface Props {
+    /** Already translated label, shown as written. */
+    readonly label: string;
+    /** Optional layout-only class forwarded to the root. */
+    readonly class?: string;
+}
+
+const { label, class: extraClass } = Astro.props;
+---
+
+<span class:list={['type-badge', extraClass]}>
+    <slot name="icon" />
+    <span class="type-badge__label">{label}</span>
+</span>

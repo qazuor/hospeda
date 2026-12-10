@@ -37,6 +37,10 @@ describe('ExperienceCard.astro', () => {
         it('resolves type label via t() with experience.type namespace', () => {
             expect(src).toContain('experience.type.');
         });
+
+        it('renders the type label through the shared TypeBadge (HOS-2962)', () => {
+            expect(src).toContain('<TypeBadge label={typeLabel} />');
+        });
     });
 
     describe('price tag', () => {

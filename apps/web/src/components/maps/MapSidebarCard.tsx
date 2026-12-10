@@ -195,7 +195,7 @@ export function MapSidebarCard({
                     {/* Category + Location row */}
                     <div className={styles.cardCategoryRow}>
                         {item.typeLabel ? (
-                            <span className={styles.cardTypePill}>
+                            <span className="type-badge">
                                 {item.TypeIcon ? (
                                     <item.TypeIcon
                                         size={14}
@@ -203,7 +203,7 @@ export function MapSidebarCard({
                                         aria-hidden={true}
                                     />
                                 ) : null}
-                                <span className={styles.cardTypePillLabel}>{item.typeLabel}</span>
+                                <span>{item.typeLabel}</span>
                             </span>
                         ) : null}
                         {item.cityName ? (

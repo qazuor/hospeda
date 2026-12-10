@@ -61,8 +61,8 @@ describe('VenueCard.astro', () => {
             expect(src).toContain('venue.types.');
         });
 
-        it('renders the type label in a badge element', () => {
-            expect(src).toContain('venue-card__type-badge');
+        it('renders the type label through the shared TypeBadge (HOS-2962)', () => {
+            expect(src).toContain('<TypeBadge label={typeLabel} />');
         });
     });
 
