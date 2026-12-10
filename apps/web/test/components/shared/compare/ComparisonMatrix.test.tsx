@@ -106,8 +106,13 @@ vi.mock('../../../../src/lib/api/transforms', () => ({
 
 const mockCompare = vi.fn();
 const mockCanCompare = vi.hoisted(() => ({ value: false }));
+const mockGuardLoading = vi.hoisted(() => ({ value: false }));
 vi.mock('@/hooks/useCompareGuard', () => ({
-    useCompareGuard: () => ({ canCompare: mockCanCompare.value, isLoading: false, maxItems: 7 })
+    useCompareGuard: () => ({
+        canCompare: mockCanCompare.value,
+        isLoading: mockGuardLoading.value,
+        maxItems: 7
+    })
 }));
 vi.mock('../../../../src/lib/api/endpoints-protected', () => ({
     protectedAccommodationsApi: {
@@ -136,6 +141,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mockStore.value = { ids: [], items: [] };
     mockCanCompare.value = false;
+    mockGuardLoading.value = false;
 });
 
 afterEach(() => {
@@ -276,6 +282,23 @@ describe('ComparisonMatrix — limit reached (HOS-2961)', () => {
             await screen.findByText(/With Plan Top you compare without limit\./)
         ).toBeInTheDocument();
         expect(screen.queryByText(/2147483647/)).toBeNull();
+    });
+
+    it('advertises no plan while entitlements are still loading', async () => {
+        setIds(['a', 'b']);
+        mockGuardLoading.value = true;
+        mockCompare.mockResolvedValue(limitError);
+
+        render(
+            <ComparisonMatrix
+                locale="es"
+                upgrades={[{ name: 'Plan Mayor', capacity: 9 }]}
+            />
+        );
+
+        await screen.findByText(/Llegaste al máximo\. Quitá uno/);
+        expect(screen.queryByRole('link', { name: 'Ver planes' })).toBeNull();
+        expect(screen.queryByText(/Plan Mayor/)).toBeNull();
     });
 
     it('keeps the plain message and the retry button when no plan compares more', async () => {

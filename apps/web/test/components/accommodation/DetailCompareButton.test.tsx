@@ -26,7 +26,7 @@ import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 import type { DetailCompareButtonProps } from '../../../src/components/accommodation/DetailCompareButton.client';
 import { DetailCompareButton } from '../../../src/components/accommodation/DetailCompareButton.client';
 import { COMPARE_ENTITLEMENT_KEY, COMPARE_LIMIT_KEY } from '../../../src/hooks/useCompareGuard';
-import { clearCompare } from '../../../src/store/compare-store';
+import { addToCompare, clearCompare } from '../../../src/store/compare-store';
 
 const cssSrc = readFileSync(
     resolve(__dirname, '../../../src/components/accommodation/DetailCompareButton.module.css'),
@@ -358,6 +358,49 @@ describe('DetailCompareButton — guard outcomes', () => {
         const arg = mockAddToast.mock.calls[0]?.[0];
         expect(arg.type).toBe('warning');
         expect(arg.action).toBeUndefined();
+    });
+
+    describe('limit toast (HOS-2961)', () => {
+        function atCap(cap: number): void {
+            asPlan(cap);
+            for (let i = 0; i < cap; i += 1) addToCompare(`other-${i}`);
+        }
+
+        it('names the bigger plan and offers «Ver planes» to a capped viewer', () => {
+            atCap(2);
+            render(
+                <DetailCompareButton
+                    {...buildProps()}
+                    upgrades={[{ name: 'VIP', capacity: 5 }]}
+                />
+            );
+
+            fireEvent.click(screen.getByRole('button'));
+
+            const arg = mockAddToast.mock.calls[0]?.[0];
+            expect(arg.type).toBe('warning');
+            expect(arg.message).toContain('With VIP up to 5.');
+            expect(arg.action).toEqual({
+                label: 'Ver planes',
+                href: `/es/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`
+            });
+        });
+
+        it('keeps the plain message with no action when no plan compares more', () => {
+            atCap(5);
+            render(
+                <DetailCompareButton
+                    {...buildProps()}
+                    upgrades={[{ name: 'VIP', capacity: 5 }]}
+                />
+            );
+
+            fireEvent.click(screen.getByRole('button'));
+
+            const arg = mockAddToast.mock.calls[0]?.[0];
+            expect(arg.message).not.toContain('VIP');
+            expect(arg.action).toBeUndefined();
+        });
     });
 
     it.each([

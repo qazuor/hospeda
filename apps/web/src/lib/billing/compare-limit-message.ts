@@ -48,7 +48,8 @@ export interface CompareLimitMessage {
  *
  * @param input.t - Translator.
  * @param input.tPlural - Plural translator.
- * @param input.maxItems - The viewer's own cap (entitlement limit).
+ * @param input.maxItems - The viewer's own cap (entitlement limit). Below 1 it is unknown
+ *   (entitlements loading or failed): the generic limit message, no upgrade.
  * @param input.upgrades - Catalog plans that compare more (`ComparePlanFacts.upgrades`).
  * @param input.pricingHref - Locale-aware tourist plans page.
  * @returns The message; without `upgrade`/`action` when no plan compares more
@@ -67,6 +68,16 @@ export function buildCompareLimitMessage({
     readonly upgrades: readonly CompareUpgrade[] | undefined;
     readonly pricingHref: string;
 }): CompareLimitMessage {
+    // `useMyEntitlements.limit()` answers 0 while loading or after a failed read: an
+    // unknown cap. Never say «hasta 0» nor advertise a plan against it.
+    if (!Number.isFinite(maxItems) || maxItems < 1) {
+        return {
+            message: `${t('accommodations.comparison.limit.title', 'Llegaste al máximo')}. ${t(
+                'accommodations.comparison.limit.hint',
+                'Quitá uno para agregar otro.'
+            )}`
+        };
+    }
     const base = tPlural('accommodations.comparison.limit.message', maxItems, { max: maxItems });
     const current: CompareCapacity = maxItems;
     const upgrade = pickCompareUpgrade({ upgrades, current });

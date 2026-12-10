@@ -70,6 +70,24 @@ describe('buildCompareLimitMessage', () => {
     });
 });
 
+describe('buildCompareLimitMessage with an unknown cap', () => {
+    it.each([
+        0,
+        -1,
+        Number.NaN
+    ])('offers no upgrade and says no number for maxItems %s', (maxItems) => {
+        const result = buildCompareLimitMessage({
+            ...base,
+            maxItems,
+            upgrades: [{ name: 'Plan Mayor', capacity: 5 }]
+        });
+
+        expect(result.upgrade).toBeUndefined();
+        expect(result.action).toBeUndefined();
+        expect(result.message).not.toMatch(/Limit|Plan Mayor/);
+    });
+});
+
 describe('compareUpgradeHint', () => {
     it('uses the counted form for a number', () => {
         expect(compareUpgradeHint({ t, tPlural, upgrade: { name: 'X', capacity: 3 } })).toBe(

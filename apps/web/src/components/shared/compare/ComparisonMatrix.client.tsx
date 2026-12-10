@@ -252,7 +252,14 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
               ? t('accommodations.comparison.limit.title', 'Llegaste al máximo')
               : t('accommodations.comparison.error.title', 'No pudimos cargar la comparación');
         const limit = isLimit
-            ? buildCompareLimitMessage({ t, tPlural, maxItems, upgrades, pricingHref })
+            ? buildCompareLimitMessage({
+                  t,
+                  tPlural,
+                  // The cap is unknown while entitlements load (0 = unknown).
+                  maxItems: isLoading ? 0 : maxItems,
+                  upgrades,
+                  pricingHref
+              })
             : undefined;
         const message = isUpsell
             ? resolvePlanGateMessage({
@@ -278,7 +285,7 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
                 <p className={styles.panelMessage}>{message}</p>
                 {isUpsell || limit?.action ? (
                     <a
-                        href={pricingHref}
+                        href={limit?.action?.href ?? pricingHref}
                         className={styles.panelCta}
                     >
                         {limit?.action?.label ??
