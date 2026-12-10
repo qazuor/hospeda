@@ -6,11 +6,16 @@
  * - The `/auth` layout sends an already signed-in admin away from
  *   `/auth/signin` to `/` (the dashboard): `signin` is deliberately NOT one of
  *   the layout's exceptions. `forbidden` and `change-password` still are.
+ * - The `/auth` not-found page's sign-in link points at the admin login
+ *   (`/auth/signin`), not at the admin root (T-092).
  */
 
+import { createElement, type FunctionComponent } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fetchAuthSessionMock = vi.hoisted(() => vi.fn());
+const linkPropsSeen = vi.hoisted((): Array<Record<string, unknown>> => []);
 
 vi.mock('@tanstack/react-router', () => ({
     createFileRoute:
@@ -18,8 +23,15 @@ vi.mock('@tanstack/react-router', () => ({
         <T extends Record<string, unknown>>(options: T) =>
             options,
     redirect: (options: Record<string, unknown>) => ({ redirected: options }),
-    Link: () => null,
+    Link: (props: Record<string, unknown>) => {
+        linkPropsSeen.push(props);
+        return null;
+    },
     Outlet: () => null
+}));
+
+vi.mock('@/hooks/use-translations', () => ({
+    useTranslations: () => ({ t: (key: string) => key })
 }));
 
 vi.mock('@/lib/auth-session', () => ({ fetchAuthSession: fetchAuthSessionMock }));
@@ -77,5 +89,21 @@ describe('/auth layout', () => {
                 returned: authState
             });
         }
+    });
+});
+
+describe('/auth not-found page', () => {
+    it('links its sign-in button to the admin signin', () => {
+        // Arrange
+        linkPropsSeen.length = 0;
+        const { notFoundComponent } = AuthLayoutRoute as unknown as {
+            notFoundComponent: FunctionComponent;
+        };
+
+        // Act
+        renderToStaticMarkup(createElement(notFoundComponent));
+
+        // Assert
+        expect(linkPropsSeen.map((props) => props.to)).toEqual(['/auth/signin']);
     });
 });
