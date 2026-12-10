@@ -237,18 +237,15 @@ const venueStatsUnlockingPlanName =
         : null;
 
 // HOS-2938: the plan the engagement panel's locked notice offers next to the add-on, read
-// from the public catalog (session-blind). The venue read above is reused when it ran.
+// from the public catalog (session-blind; the owner's entitlement stays in the island).
 const hasEngagementListings = listings.some((listing) => !isPurged(listing));
-const engagementUnlockingPlanName =
-    listVertical === 'venue' && venueListings.length > 0
-        ? venueStatsUnlockingPlanName
-        : hasEngagementListings
-          ? resolveUnlockingPlanName({
-                plans: await fetchAudiencePlans({ audience: listVertical }),
-                entitlementKey: 'view_advanced_stats',
-                t
-            })
-          : null;
+const engagementUnlockingPlanName = hasEngagementListings
+    ? resolveUnlockingPlanName({
+          plans: await fetchAudiencePlans({ audience: listVertical }),
+          entitlementKey: 'view_advanced_stats',
+          t
+      })
+    : null;
 
 // HOS-1156 retired `/mi-cuenta/comercio/nuevo/`, the vertical picker this
 // button used to open. Its replacement for a SIGNED-IN owner is the publish hub,
