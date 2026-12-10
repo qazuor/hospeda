@@ -115,7 +115,6 @@ const BASELINE_ONLY_ADMIN_ALLOWLIST: readonly string[] = [
     'GET /api/v1/admin/experiences',
     'GET /api/v1/admin/experiences/options',
     'GET /api/v1/admin/destinations/options',
-    'POST /api/v1/admin/destinations/:id/restore',
     'PATCH /api/v1/admin/destinations/:id/faqs/reorder',
     'GET /api/v1/admin/destinations/:id/faqs',
     'POST /api/v1/admin/destinations/:id/faqs',

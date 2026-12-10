@@ -830,6 +830,16 @@ const CONTRACT_ROWS: readonly ContractRow[] = [
         expectedStatus: 403,
         expectedCode: 'FORBIDDEN'
     },
+    {
+        // Regression (HOS-2805, V2): the route declared no requiredPermissions, so
+        // the request reached the service before any permission check.
+        id: 'destination-admin-restore-without-perm',
+        method: 'POST',
+        path: `/api/v1/admin/destinations/${ID}/restore`,
+        actor: 'admin-without-perm',
+        expectedStatus: 403,
+        expectedCode: 'FORBIDDEN'
+    },
     // ---- extras
     {
         id: 'post-public-like-not-mounted',
