@@ -17,6 +17,15 @@
  * `maxRating: 5`, `page: 1`) become absent, so the tool's own defaults apply.
  * The MCP schema is untouched and stays strict; `runTool` still validates the
  * mapped input against it.
+ *
+ * Known limits (both stated in the agent description):
+ * - The agent cannot filter by moderation state: every state is returned, each
+ *   review carries its `moderationState` and `countsByState` gives the totals,
+ *   so the model picks the reviews of one state from the result itself.
+ * - `range` has no end date (the tool only takes `since`). A period that ends
+ *   before today (the previous month) is answered with the smallest `<N>d` that
+ *   reaches back to its first day, keeping only the reviews dated inside it.
+ *   Beyond `LIST_REVIEWS_RANGE_MAX_DAYS` the owner is sent to the panel.
  */
 
 import { getLocalDateString } from '@repo/utils';
@@ -36,8 +45,11 @@ const RATING_CEILING = 5;
 
 const DAYS_PATTERN = /^(\d{1,4})d$/;
 
+/** The panel where the owner sees every review they received (`receivedReviews` page). */
+const RECEIVED_REVIEWS_PANEL = '«Reseñas recibidas» in their Hospeda account';
+
 /** What the model is told about `range`. */
-export const LIST_REVIEWS_RANGE_DESCRIPTION = `Only reviews written in this period, up to today. One value: "<N>d" with N from 1 to ${LIST_REVIEWS_RANGE_MAX_DAYS} (the last N days, today included, e.g. "7d", "30d") or "${LIST_REVIEWS_RANGE_THIS_MONTH}" (day 1 of the current month up to today). Leave it out when the person did not ask for a period: then reviews of every date are listed. A period that ends before today (such as the previous month) is not available: say so.`;
+export const LIST_REVIEWS_RANGE_DESCRIPTION = `Only reviews written in this period, up to today. One value: "<N>d" with N from 1 to ${LIST_REVIEWS_RANGE_MAX_DAYS} (the last N days, today included, e.g. "7d", "30d") or "${LIST_REVIEWS_RANGE_THIS_MONTH}" (day 1 of the current month up to today). Leave it out when the person did not ask for a period: then reviews of every date are listed. For a period that ends before today (for example the previous month), pass the smallest "<N>d" that reaches back to the period's first day and keep only the returned reviews whose date falls inside the period (each review carries its date). For a period older than ${LIST_REVIEWS_RANGE_MAX_DAYS} days, tell the person they can see all their reviews in ${RECEIVED_REVIEWS_PANEL}.`;
 
 /** Result of mapping a `range` onto the real `since`. */
 export type ListReviewsRangeParse =
@@ -78,12 +90,12 @@ export function parseListReviewsRange({
         }
         return {
             ok: false,
-            message: `range "${range}" is out of bounds: the last N days must have N from 1 to ${LIST_REVIEWS_RANGE_MAX_DAYS}`
+            message: `range "${range}" is out of bounds: the last N days must have N from 1 to ${LIST_REVIEWS_RANGE_MAX_DAYS}; for older reviews, tell the person they can see them all in ${RECEIVED_REVIEWS_PANEL}`
         };
     }
     return {
         ok: false,
-        message: `range "${range}" is not valid. Use "<N>d" (N from 1 to ${LIST_REVIEWS_RANGE_MAX_DAYS}) or "${LIST_REVIEWS_RANGE_THIS_MONTH}"; a period that ends before today is not available`
+        message: `range "${range}" is not valid. Use "<N>d" (N from 1 to ${LIST_REVIEWS_RANGE_MAX_DAYS}) or "${LIST_REVIEWS_RANGE_THIS_MONTH}"; for a period that ends before today, use the smallest "<N>d" that reaches back to its first day and keep the reviews dated inside it`
     };
 }
 

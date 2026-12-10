@@ -9,6 +9,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { MCP_LIST_MAX_PAGE_SIZE } from '../../../../src/mcp/tools/response-budget';
 import {
     ListReviewsInputSchema,
     listReviewsTool
@@ -19,6 +20,11 @@ import {
     parseListReviewsRange,
     toListReviewsInput
 } from '../../../../src/mcp/tools/review/list-reviews-agent-input';
+import { OWNER_REVIEWS_MAX_WINDOW } from '../../../../src/mcp/tools/review/owner-review-window';
+import { UNTRUSTED_DATA_NOTICE } from '../../../../src/mcp/tools/untrusted-data';
+
+/** The MCP description exactly as `list_reviews` had it before the agent contract (origin/staging 661ff65bc7). */
+const MCP_DESCRIPTION_BEFORE_AGENT_INPUT = `Lists the reviews received on the connected Hospeda user's listings (accommodations, venues and experiences), newest first, paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). It returns ALL the reviews of the user's own listings, whatever their moderation state: each carries "moderationState" (APPROVED = public; PENDING = awaiting moderation, not public; REJECTED = rejected by moderation, not public), so say which are public when you report them. Per review: id, the listing (vertical, id, name), rating (0 to 5), title, text, date, moderationState and the author's display name (nothing else about the author). "text" may be an excerpt: when "textTruncated" is true it was cut. The result also carries "total", "hasMore" and "countsByState" (APPROVED, PENDING and REJECTED counts under the other filters). Filters: vertical, listingId (needs vertical), minRating, maxRating, since, moderationState; combine them freely. Paging reaches the newest ${OWNER_REVIEWS_MAX_WINDOW} reviews of a search: use since, vertical or listingId to go further back. Per review also: "reply" (the user's own reply, with its moderationState: APPROVED = public, PENDING = held for review, REJECTED = hidden; null when there is none) and "canReply" (true only for a public accommodation review with no reply yet; it reflects the review's state, not the user's plan, and reply_review answers with the plans link when the plan does not include replies). Pass unanswered: true to list only the reviews the user can still reply to. Reply with reply_review (only accommodation reviews, once per review); editing or deleting a reply is done in the panel. If "incomplete" is true the user may have more listings than one call covers (a conservative signal: it can be set even when nothing is missing): tell them the result might be partial and narrow with vertical and listingId. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and listingId from list_my_listings. ${UNTRUSTED_DATA_NOTICE}`;
 
 /** 2026-12-10 10:00 in Argentina (UTC-3). */
 const NOW = new Date('2026-12-10T13:00:00.000Z');
@@ -165,6 +171,28 @@ describe('list_reviews descriptions', () => {
         expect(agentDescription).toContain('venue and experience reviews cannot be replied to');
         expect(agentDescription).not.toContain('moderationState;');
         expect(agentDescription).not.toContain('since,');
+    });
+
+    it('should answer a past period with the smallest covering range, never with a refusal', () => {
+        expect(agentDescription).toContain('pass the smallest "<N>d" that reaches back');
+        expect(agentDescription).toContain('each review carries its date');
+        expect(agentDescription).toContain('«Reseñas recibidas»');
+        expect(agentDescription).not.toContain('is not available');
+        const refused = parseListReviewsRange({ range: 'previous_month', now: NOW });
+        expect(refused.ok).toBe(false);
+        if (!refused.ok) {
+            expect(refused.message).toContain('smallest "<N>d"');
+            expect(refused.message).not.toContain('not available');
+        }
+    });
+
+    it('should state that the moderation state cannot be filtered by the agent', () => {
+        expect(agentDescription).toContain('The moderation state cannot be filtered here');
+        expect(agentDescription).toContain('"countsByState" gives the totals per state');
+    });
+
+    it('should keep the MCP description byte-identical to the one before the agent contract', () => {
+        expect(listReviewsTool.description).toBe(MCP_DESCRIPTION_BEFORE_AGENT_INPUT);
     });
 
     it('should keep every strict filter in the MCP description', () => {

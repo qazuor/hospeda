@@ -18,6 +18,18 @@ import {
     ListPromotionsAgentSchema,
     toListPromotionsInput
 } from '../../../../src/mcp/tools/promotion/list-promotions-agent-input';
+import { readPromotionScopes } from '../../../../src/mcp/tools/promotion/promotion-reader';
+import { MCP_LIST_MAX_PAGE_SIZE } from '../../../../src/mcp/tools/response-budget';
+
+/** The verticals that have promotions, computed as the tool did before the agent contract. */
+function describeScopeVerticals(): string {
+    return [...new Set(Object.values(readPromotionScopes()).map((scope) => scope.vertical))].join(
+        ' or '
+    );
+}
+
+/** The MCP description exactly as `list_promotions` had it before the agent contract (origin/staging 661ff65bc7). */
+const MCP_DESCRIPTION_BEFORE_AGENT_INPUT = `Lists the promotions the connected Hospeda user created for their listings, paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). By default only the active ones; use "status" (active, scheduled, paused, draft, ended, all) to see the others, and "countsByStatus" to say how many there are in each state. "Active" means published and in force: it does NOT mean every tourist sees it. A free tourist sees only a selection of the "audience: all" promotions and the "audience: vip" ones (only for VIP tourists) are locked for them, so never promise visibility. Per promotion: id, vertical, "appliesTo" (one listing, with its name, or all the user's listings of that vertical), title, description, "benefit" (percentage 1 to 100; fixed in cents, format it yourself; free_night; or a special_offer text), minNights (null when none), validFrom, validUntil (null = no end), "window" (a promotion may be in force only in a weekly window: weekdays 0=Sunday to 6=Saturday with a start and end time; null = all period), audience, status, "pausedByPlan" (true when it was paused because the user's plan stopped including the "Solo VIP" option: say so and give the link) and redemptions. "description" may be an excerpt: when "textTruncated" is true it was cut. Filters: vertical (${describeScopeVerticals()}), listingId (needs vertical; includes the promotions that apply to all listings of its vertical). A vertical without promotions is refused. If "incomplete" is true the result may be partial: tell the user. This tool cannot create, edit, pause or delete a promotion: the "action" link opens the panel where the user does it. Take vertical and listingId from list_my_listings. Always answer in Spanish and give the link.`;
 
 const EL_CEIBO_ID = 'a1111111-1111-4111-8111-111111111111';
 
@@ -80,8 +92,12 @@ describe('list_promotions descriptions', () => {
         expect(agentDescription).not.toContain('pageSize');
     });
 
+    it('should keep the MCP description byte-identical to the one before the agent contract', () => {
+        expect(listPromotionsTool.description).toBe(MCP_DESCRIPTION_BEFORE_AGENT_INPUT);
+    });
+
     it('should keep the MCP description with every filter', () => {
-        expect(listPromotionsTool.description).toContain('Paginated (pageSize up to');
+        expect(listPromotionsTool.description).toContain('paginated (pageSize up to');
         expect(listPromotionsTool.description).toContain(
             'Take vertical and listingId from list_my_listings'
         );

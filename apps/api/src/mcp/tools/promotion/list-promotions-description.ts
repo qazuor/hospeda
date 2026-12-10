@@ -3,7 +3,9 @@
  * @description The two model-facing descriptions of `list_promotions`: the MCP
  * one (every filter of the strict schema) and the WhatsApp agent one (only the
  * inputs of `ListPromotionsAgentSchema`, empty by default, one call for every
- * listing). They share everything but the sentence that explains the inputs.
+ * listing). They share everything but the sentences that explain the inputs;
+ * the MCP one is byte-identical to the literal the tool had before the agent
+ * contract existed.
  */
 
 import { MCP_LIST_MAX_PAGE_SIZE } from '../response-budget';
@@ -16,22 +18,41 @@ function describeScopeVerticals(): string {
     );
 }
 
-/** How the MCP description tells the inputs: every filter of the strict schema. */
-function mcpInputSentence(): string {
-    return `Paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). By default only the active ones; use "status" (active, scheduled, paused, draft, ended, all) to see the others. Filters: vertical (${describeScopeVerticals()}), listingId (needs vertical; includes the promotions that apply to all listings of its vertical). A vertical without promotions is refused. Take vertical and listingId from list_my_listings.`;
+/** The parts of the description that differ between the MCP binding and the agent. */
+interface InputSentences {
+    /** Right after "for their listings", with its own leading punctuation. */
+    readonly paging: string;
+    /** After the "textTruncated" sentence, with a leading space. */
+    readonly filters: string;
+    /** Before "Always answer in Spanish", with a leading space ('' for none). */
+    readonly source: string;
+}
+
+/** The MCP sentences: every filter of the strict schema, in the original order. */
+function mcpSentences(): InputSentences {
+    return {
+        paging: `, paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). By default only the active ones; use "status" (active, scheduled, paused, draft, ended, all) to see the others, and "countsByStatus" to say how many there are in each state.`,
+        filters: ` Filters: vertical (${describeScopeVerticals()}), listingId (needs vertical; includes the promotions that apply to all listings of its vertical). A vertical without promotions is refused.`,
+        source: ' Take vertical and listingId from list_my_listings.'
+    };
 }
 
 /**
- * How the WhatsApp agent's description tells them: one call for every listing,
- * each input empty unless the person asked for it.
+ * The WhatsApp agent sentences: one call for every listing, each input empty
+ * unless the person asked for it.
  */
-function agentInputSentence(): string {
-    return `Every input is optional: leave each one out unless the person asked for it. ONE call without listingId and without vertical covers ALL the user's listings of every vertical that has promotions (${describeScopeVerticals()}): use it for any general question (for example «tengo promociones activas?»), never call once per listing and never pick some listings yourself. Pass "vertical" only when the person names a vertical, and "listingId" (with its vertical, from list_my_listings) only when the person names one specific listing; it also includes the promotions that apply to all listings of its vertical. Leave "status" out for the active promotions (the default); pass it only when the person asks for scheduled, paused, draft, ended or all of them. Pass "page" for the next page when "hasMore" is true.`;
+function agentSentences(): InputSentences {
+    return {
+        paging: `. Every input is optional: leave each one out unless the person asked for it. ONE call without listingId and without vertical covers ALL the user's listings of every vertical that has promotions (${describeScopeVerticals()}): use it for any general question (for example «tengo promociones activas?»), never call once per listing and never pick some listings yourself. Leave "status" out for the active promotions (the default); pass it only when the person asks for scheduled, paused, draft, ended or all of them. Use "countsByStatus" to say how many there are in each state. Pass "page" for the next page when "hasMore" is true.`,
+        filters:
+            ' Pass "vertical" only when the person names a vertical, and "listingId" (with its vertical, from list_my_listings) only when the person names one specific listing; it also includes the promotions that apply to all listings of its vertical.',
+        source: ''
+    };
 }
 
-/** Builds the model-facing description around the sentence that explains the inputs. */
-function buildDescription({ inputSentence }: { readonly inputSentence: string }): string {
-    return `Lists the promotions the connected Hospeda user created for their listings. ${inputSentence} Use "countsByStatus" to say how many there are in each state. "Active" means published and in force: it does NOT mean every tourist sees it. A free tourist sees only a selection of the "audience: all" promotions and the "audience: vip" ones (only for VIP tourists) are locked for them, so never promise visibility. Per promotion: id, vertical, "appliesTo" (one listing, with its name, or all the user's listings of that vertical), title, description, "benefit" (percentage 1 to 100; fixed in cents, format it yourself; free_night; or a special_offer text), minNights (null when none), validFrom, validUntil (null = no end), "window" (a promotion may be in force only in a weekly window: weekdays 0=Sunday to 6=Saturday with a start and end time; null = all period), audience, status, "pausedByPlan" (true when it was paused because the user's plan stopped including the "Solo VIP" option: say so and give the link) and redemptions. "description" may be an excerpt: when "textTruncated" is true it was cut. If "incomplete" is true the result may be partial: tell the user. This tool cannot create, edit, pause or delete a promotion: the "action" link opens the panel where the user does it. Always answer in Spanish and give the link.`;
+/** Builds the model-facing description around the sentences that explain the inputs. */
+function buildDescription({ paging, filters, source }: InputSentences): string {
+    return `Lists the promotions the connected Hospeda user created for their listings${paging} "Active" means published and in force: it does NOT mean every tourist sees it. A free tourist sees only a selection of the "audience: all" promotions and the "audience: vip" ones (only for VIP tourists) are locked for them, so never promise visibility. Per promotion: id, vertical, "appliesTo" (one listing, with its name, or all the user's listings of that vertical), title, description, "benefit" (percentage 1 to 100; fixed in cents, format it yourself; free_night; or a special_offer text), minNights (null when none), validFrom, validUntil (null = no end), "window" (a promotion may be in force only in a weekly window: weekdays 0=Sunday to 6=Saturday with a start and end time; null = all period), audience, status, "pausedByPlan" (true when it was paused because the user's plan stopped including the "Solo VIP" option: say so and give the link) and redemptions. "description" may be an excerpt: when "textTruncated" is true it was cut.${filters} If "incomplete" is true the result may be partial: tell the user. This tool cannot create, edit, pause or delete a promotion: the "action" link opens the panel where the user does it.${source} Always answer in Spanish and give the link.`;
 }
 
 /** The two descriptions of `list_promotions`. */
@@ -44,6 +65,6 @@ export interface ListPromotionsDescriptions {
 
 /** Both descriptions of `list_promotions`, built once at module load. */
 export const LIST_PROMOTIONS_DESCRIPTIONS: ListPromotionsDescriptions = {
-    mcp: buildDescription({ inputSentence: mcpInputSentence() }),
-    agent: buildDescription({ inputSentence: agentInputSentence() })
+    mcp: buildDescription(mcpSentences()),
+    agent: buildDescription(agentSentences())
 };
