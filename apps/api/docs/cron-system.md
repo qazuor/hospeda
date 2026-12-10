@@ -930,6 +930,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `refresh-external-reputation` | content | `0 2 * * 1` | `apps/api/src/cron/jobs/refresh-external-reputation.job.ts` |
 | `social-publish-dispatch` | content | `*/5 * * * *` | `apps/api/src/cron/jobs/social-publish-dispatch.job.ts` |
 | `cloudinary-e2e-cleanup` | media | `0 2 * * 0` | `apps/api/src/cron/jobs/cloudinary-e2e-cleanup.job.ts` |
+| `cloudinary-usage-watch` | media | `17 * * * *` | `apps/api/src/cron/jobs/cloudinary-usage-watch.job.ts` |
 | `media-orphan-cleanup` | media | `0 0 * * 0` | `apps/api/src/cron/jobs/media-orphan-cleanup.job.ts` |
 | `ai-questions-weekly-digest` | notifications | `0 9 * * 1` | `apps/api/src/cron/jobs/ai-questions-weekly-digest.job.ts` |
 | `alerts-digest` | notifications | `0 8 * * *` | `apps/api/src/cron/jobs/alerts-digest.job.ts` |
