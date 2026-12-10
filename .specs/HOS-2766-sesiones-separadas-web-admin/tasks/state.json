@@ -1303,186 +1303,186 @@
             "id": "T-042",
             "title": "Integration harness (Jar, describe.each useSecureCookies) + AC-1/2/3",
             "description": "Mold: banned-user-signin.test.ts (HOSPEDA_DISABLE_AUTH=false, validateApiEnv, initApp, testDb.setup, real @repo/db). Reuse the spike Jar class. AC-1 alternating requests, AC-2 isolated sign-out (also against the DB), AC-3 web session on /api/v1/admin/* and admin get-session. Files: apps/api/test/integration/auth/dual-instance-sessions.test.ts. AC: AC-1, AC-2, AC-3. Tests: pnpm test:integration scoped to this file.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-030", "T-032", "T-033", "T-034"],
             "blocks": ["T-043"],
             "subtasks": [
                 {
                     "title": "Implement: Integration harness (Jar, describe.each useSecureCookies) + AC-1/2/3",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm test:integration scoped to this file",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test", "integration"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:40:00Z",
+                "completed": "2026-12-10T08:44:00Z"
             }
         },
         {
             "id": "T-043",
             "title": "Integration: AC-5 cap per surface, AC-7 cross acceptance, AC-11 rate limit isolation",
             "description": "AC-11 builds the admin instance with rateLimitEnabled true; AC-7 tries token only, session_data only and both. Files: apps/api/test/integration/auth/dual-instance-sessions.test.ts. AC: AC-5, AC-7, AC-11. Tests: same file, additional describe blocks.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-042"],
             "blocks": ["T-044"],
             "subtasks": [
                 {
                     "title": "Implement: Integration: AC-5 cap per surface, AC-7 cross acceptance, AC-11 rate limit isolation",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: same file, additional describe blocks",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test", "integration"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:40:00Z",
+                "completed": "2026-12-10T08:44:00Z"
             }
         },
         {
             "id": "T-044",
             "title": "Integration: AC-6 same-secret surface guard, AC-9 ban with cookie cache, AC-12 pre-deploy cookie",
             "description": "AC-6 builds two instances with the same secret via the exported builders. AC-9 asserts revokedSessionCount, no rows left, guest on /api/v1/* with live session_data, BANNED_USER on new logins in both instances. Files: apps/api/test/integration/auth/dual-instance-sessions.test.ts. AC: AC-6, AC-9, AC-12. Tests: same file, additional describe blocks.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-037", "T-043"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Integration: AC-6 same-secret surface guard, AC-9 ban with cookie cache, AC-12 pre-deploy cookie",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: same file, additional describe blocks",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test", "integration"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:40:00Z",
+                "completed": "2026-12-10T08:44:01Z"
             }
         },
         {
             "id": "T-045",
             "title": "Integration test for ban routes (AC-10, AC-18 with a real CLIENT_MANAGER actor)",
             "description": "Actor resolved from role_permission. CLIENT_MANAGER gets 403, users.banned unchanged, sessions kept. unban allows login and creates no session. Files: apps/api/test/integration/user/ban.test.ts. AC: AC-10, AC-18. Tests: pnpm test:integration scoped; run on a DB seeded from baseline and on one seeded from the old baseline plus db:seed:migrate.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-037", "T-040"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Integration test for ban routes (AC-10, AC-18 with a real CLIENT_MANAGER actor)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm test:integration scoped; run on a DB seeded from baseline and on one seeded from the old baseline plus db:seed:migrate",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test", "integration"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:50:00Z",
+                "completed": "2026-12-10T08:49:07Z"
             }
         },
         {
             "id": "T-046",
             "title": "Update existing API tests that name cookies or assume one shared session",
             "description": "Spec 9.5 API list. Only expectations tied to cookie names or the blind cap change. Files: apps/api/test/integration/auth/{banned-user-signin,signout-session,max-sessions,multi-session-signout}.test.ts; apps/api/test/integration/post/draft-cache-leak.test.ts; apps/api/test/lib/auth-mcp-flag-regression.test.ts; apps/api/test/lib/auth-cookie-prefix-wiring.guard.test.ts; apps/api/test/middlewares/{cache.credentials-bypass,visitor-id,sandbox-account-guard.routes}.test.ts. AC: AC-12, G-7. Tests: each listed file run via pnpm test:changed.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-023", "T-032", "T-033", "T-034"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Update existing API tests that name cookies or assume one shared session",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: each listed file run via pnpm test:changed",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:55:00Z",
+                "completed": "2026-12-10T08:53:06Z"
             }
         },
         {
             "id": "T-047",
             "title": "Confirm web and config tests that hardcode cookie names",
             "description": "Spec 9.5 web/config list: they write the cookie name by hand and must be confirmed. Files: apps/web/test/lib/middleware-helpers.test.ts; apps/web/test/middleware.test.ts; apps/web/test/middleware-receipt-capability.test.ts; apps/web/test/pages/hos2655-audit.test.ts; apps/web/test/lib/{account/receipt-direct,api/user-bookmarks-api,editor/resolve-editor-page,editor/resolve-listing-editor-page,listing/resolve-listing-qr-page}.test.ts; packages/config/src/__tests__/auth-session-cookie.test.ts. AC: G-7. Tests: run via pnpm test:changed; web expectations should not change.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-002"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Confirm web and config tests that hardcode cookie names",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: run via pnpm test:changed; web expectations should not change",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:58:00Z",
+                "completed": "2026-12-10T08:53:30Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 27,
+        "pending": 21,
         "inProgress": 0,
-        "completed": 65,
+        "completed": 71,
         "blocked": 0,
         "averageComplexity": 2.1
     }

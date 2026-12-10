@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 65/92 tasks (70%)
+## Progress: 71/92 tasks (77%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -355,32 +355,32 @@
   - AC: AC-18
   - Tests: run the four files via pnpm test:changed; expect no change
   - Blocked by: T-038 — Blocks: T-082
-- [ ] **T-042** (complexity: 3, PR2) — Integration harness (Jar, describe.each useSecureCookies) + AC-1/2/3
+- [x] **T-042** (complexity: 3, PR2) — Integration harness (Jar, describe.each useSecureCookies) + AC-1/2/3
   - Files: apps/api/test/integration/auth/dual-instance-sessions.test.ts
   - AC: AC-1, AC-2, AC-3
   - Tests: pnpm test:integration scoped to this file
   - Blocked by: T-032, T-030, T-034, T-033 — Blocks: T-043
-- [ ] **T-043** (complexity: 3, PR2) — Integration: AC-5 cap per surface, AC-7 cross acceptance, AC-11 rate limit isolation
+- [x] **T-043** (complexity: 3, PR2) — Integration: AC-5 cap per surface, AC-7 cross acceptance, AC-11 rate limit isolation
   - Files: apps/api/test/integration/auth/dual-instance-sessions.test.ts
   - AC: AC-5, AC-7, AC-11
   - Tests: same file, additional describe blocks
   - Blocked by: T-042 — Blocks: T-044
-- [ ] **T-044** (complexity: 3, PR2) — Integration: AC-6 same-secret surface guard, AC-9 ban with cookie cache, AC-12 pre-deploy cookie
+- [x] **T-044** (complexity: 3, PR2) — Integration: AC-6 same-secret surface guard, AC-9 ban with cookie cache, AC-12 pre-deploy cookie
   - Files: apps/api/test/integration/auth/dual-instance-sessions.test.ts
   - AC: AC-6, AC-9, AC-12
   - Tests: same file, additional describe blocks
   - Blocked by: T-043, T-037 — Blocks: T-082
-- [ ] **T-045** (complexity: 3, PR2) — Integration test for ban routes (AC-10, AC-18 with a real CLIENT_MANAGER actor)
+- [x] **T-045** (complexity: 3, PR2) — Integration test for ban routes (AC-10, AC-18 with a real CLIENT_MANAGER actor)
   - Files: apps/api/test/integration/user/ban.test.ts
   - AC: AC-10, AC-18
   - Tests: pnpm test:integration scoped; run on a DB seeded from baseline and on one seeded from the old baseline plus db:seed:migrate
   - Blocked by: T-037, T-040 — Blocks: T-082
-- [ ] **T-046** (complexity: 3, PR2) — Update existing API tests that name cookies or assume one shared session
+- [x] **T-046** (complexity: 3, PR2) — Update existing API tests that name cookies or assume one shared session
   - Files: apps/api/test/integration/auth/{banned-user-signin,signout-session,max-sessions,multi-session-signout}.test.ts; apps/api/test/integration/post/draft-cache-leak.test.ts; apps/api/test/lib/auth-mcp-flag-regression.test.ts; apps/api/test/lib/auth-cookie-prefix-wiring.guard.test.ts; apps/api/test/middlewares/{cache.credentials-bypass,visitor-id,sandbox-account-guard.routes}.test.ts
   - AC: AC-12, G-7
   - Tests: each listed file run via pnpm test:changed
   - Blocked by: T-032, T-034, T-033, T-023 — Blocks: T-082
-- [ ] **T-047** (complexity: 2, PR2) — Confirm web and config tests that hardcode cookie names
+- [x] **T-047** (complexity: 2, PR2) — Confirm web and config tests that hardcode cookie names
   - Files: apps/web/test/lib/middleware-helpers.test.ts; apps/web/test/middleware.test.ts; apps/web/test/middleware-receipt-capability.test.ts; apps/web/test/pages/hos2655-audit.test.ts; apps/web/test/lib/{account/receipt-direct,api/user-bookmarks-api,editor/resolve-editor-page,editor/resolve-listing-editor-page,listing/resolve-listing-qr-page}.test.ts; packages/config/src/\_\_tests\_\_/auth-session-cookie.test.ts
   - AC: G-7
   - Tests: run via pnpm test:changed; web expectations should not change
