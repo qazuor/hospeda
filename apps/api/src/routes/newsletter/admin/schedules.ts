@@ -1,6 +1,7 @@
 import {
     CreateNewsletterScheduleRequestSchema,
     CreateNewsletterScheduleVersionRequestSchema,
+    NewsletterScheduleAdminDetailSchema,
     NewsletterScheduleAdminSearchSchema,
     NewsletterScheduleConfigSchema,
     NewsletterScheduleDetailSchema,
@@ -14,6 +15,7 @@ import {
     RenameNewsletterScheduleRequestSchema,
     UpdateNewsletterScheduleRecurrenceRequestSchema
 } from '@repo/schemas';
+import { NewsletterScheduleOptOutService } from '@repo/service-core';
 import { getActorFromContext } from '../../../utils/actor';
 import { env } from '../../../utils/env';
 import { getPaginationResponse } from '../../../utils/pagination';
@@ -86,14 +88,21 @@ export const adminGetScheduleRoute = createAdminRoute({
     tags,
     requestParams,
     requiredPermissions: [PermissionEnum.NEWSLETTER_SCHEDULE_VIEW],
-    responseSchema: NewsletterScheduleDetailSchema,
-    handler: async (ctx, { id }) =>
-        scheduleResponse({
-            ctx,
-            result: await getDefaultScheduleService().get(getActorFromContext(ctx), {
-                scheduleId: id as string
+    responseSchema: NewsletterScheduleAdminDetailSchema,
+    handler: async (ctx, { id }) => {
+        const actor = getActorFromContext(ctx);
+        const scheduleId = id as string;
+        const detail = unwrapScheduleResult({
+            result: await getDefaultScheduleService().get(actor, { scheduleId })
+        });
+        const optOutCount = unwrapScheduleResult({
+            result: await new NewsletterScheduleOptOutService().countBySchedule({
+                actor,
+                scheduleId
             })
-        })
+        });
+        return { ...detail, optOutCount };
+    }
 });
 
 /** Rename the template without editing content. */

@@ -20,7 +20,7 @@ export interface ResolveRunInput {
     >;
     readonly bodies: readonly Pick<
         SelectNewsletterScheduleBody,
-        'locale' | 'subject' | 'bodyJson'
+        'locale' | 'subject' | 'bodyJson' | 'publicName'
     >[];
     readonly slotAt: Date;
     readonly now: Date;
@@ -33,6 +33,7 @@ export interface PlannedCampaign {
     readonly locale: NewsletterScheduleBody['locale'];
     readonly segmentKey: '';
     readonly subject: string;
+    readonly publicName: string;
     readonly title: string;
     readonly bodyJson: NewsletterScheduleBody['bodyJson'];
     readonly itemsByBlock: readonly ResolvedBlock[];

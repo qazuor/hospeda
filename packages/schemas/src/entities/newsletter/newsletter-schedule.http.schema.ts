@@ -99,6 +99,11 @@ export const NewsletterScheduleDetailSchema = NewsletterScheduleVersionDetailSch
     schedule: NewsletterScheduleSchema
 });
 
+/** Detail read includes the per-template subscriber opt-out count. */
+export const NewsletterScheduleAdminDetailSchema = NewsletterScheduleDetailSchema.extend({
+    optOutCount: z.number().int().nonnegative()
+});
+
 /** A recorded occurrence with its immutable version number, without version bodies. */
 export const NewsletterScheduleRunHistorySchema = NewsletterScheduleRunSchema.extend({
     versionNumber: NewsletterScheduleVersionSchema.shape.versionNumber

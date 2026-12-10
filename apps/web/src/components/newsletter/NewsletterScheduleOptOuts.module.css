@@ -1,0 +1,29 @@
+.section {
+    margin-block: 1.5rem;
+    scroll-margin-block-start: 6rem;
+}
+
+.list {
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-block: 0.5rem;
+}
+
+.button {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid currentColor;
+    border-radius: 0.5rem;
+    color: inherit;
+}
+
+.button:disabled {
+    opacity: 0.65;
+}
