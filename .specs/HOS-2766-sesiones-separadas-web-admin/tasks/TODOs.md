@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 27/87 tasks (31%)
+## Progress: 28/87 tasks (32%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -144,7 +144,7 @@
   - AC: AC-1, AC-3
   - Tests: apps/api/test/lib/auth-surface.test.ts (full 6.6 table: admin path with web header, case/space, unknown value, no header)
   - Blocked by: T-001 — Blocks: T-030
-- [ ] **T-030** (complexity: 3, PR2) — Make authMiddleware surface-aware and add authSurface binding
+- [x] **T-030** (complexity: 3, PR2) — Make authMiddleware surface-aware and add authSurface binding
   - Files: apps/api/src/middlewares/auth.ts; apps/api/src/types.ts
   - AC: AC-1, AC-3, AC-6
   - Tests: apps/api/test/middlewares/auth.test.ts (admin path with web session -> guest; surface mismatch -> guest; header admin on protected route without admin session -> guest)

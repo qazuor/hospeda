@@ -8,11 +8,13 @@
  * @module auth-middleware
  */
 
+import { AUTH_SURFACE_HEADER, type AuthSurface } from '@repo/config';
 import { RoleEnum } from '@repo/schemas';
 import type { Context, Next } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { getAuth } from '../lib/auth';
 import { isUserSoftDeleted } from '../lib/auth-deleted-user-guard';
+import { getAuthForSurface } from '../lib/auth-instance';
+import { resolveAuthSurface } from '../lib/auth-surface';
 import { env } from '../utils/env';
 
 /**
@@ -50,10 +52,27 @@ const MOCK_INVALID_TOKENS = new Set([
 ]);
 
 /**
+ * Reads the surface a resolved session was minted by. A session without the
+ * field (a cookie-cache payload signed before HOS-2766) is a web one: that is
+ * the column default and what every pre-existing session is.
+ */
+const sessionSurfaceOf = (session: object): AuthSurface => {
+    const surface: unknown = (session as { readonly surface?: unknown }).surface;
+    return surface === 'admin' ? 'admin' : 'web';
+};
+
+/**
  * Creates Better Auth session resolution middleware.
  *
  * Resolves the session from request cookies/headers via Better Auth's
  * `getSession` API and sets `session` and `user` on the Hono context.
+ *
+ * HOS-2766: each app has its own Better Auth instance. `resolveAuthSurface`
+ * picks which one answers (the admin route tree and the
+ * `x-hospeda-surface: admin` header read the admin session; everything else
+ * the web one), and the choice is stored as `authSurface`. A session whose
+ * own `surface` is not the chosen one continues as a guest, like a deleted
+ * account.
  * Non-blocking: unauthenticated requests pass through without error
  * and will be assigned a guest actor by the downstream actor middleware.
  *
@@ -112,13 +131,27 @@ export const authMiddleware = () => {
     }
 
     return async (c: Context, next: Next) => {
+        const surface = resolveAuthSurface({
+            path: c.req.path,
+            surfaceHeader: c.req.header(AUTH_SURFACE_HEADER)
+        });
+        c.set('authSurface', surface);
+
         try {
-            const auth = getAuth();
+            const auth = getAuthForSurface({ surface });
             const sessionData = await auth.api.getSession({
                 headers: c.req.raw.headers
             });
 
             if (sessionData) {
+                // HOS-2766 §6.5: defense in depth for a shared-secret
+                // misconfiguration, where one instance could resolve the other
+                // app's row. Never let it act on the wrong surface.
+                if (sessionSurfaceOf(sessionData.session) !== surface) {
+                    await next();
+                    return;
+                }
+
                 // H-163: a soft-deleted account keeps every session it ever
                 // minted. `BaseModel.softDelete` writes `users.deleted_at` and
                 // nothing else, and the `onDelete: 'cascade'` on `session` only

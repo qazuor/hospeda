@@ -6,12 +6,20 @@ import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../src/types';
 
-// Mock Better Auth getAuth
+// Mock Better Auth getAuth (web) and getAdminAuth (admin, HOS-2766)
 const mockGetSession = vi.fn();
+const mockAdminGetSession = vi.fn();
 vi.mock('../../src/lib/auth', () => ({
     getAuth: () => ({
         api: {
             getSession: mockGetSession
+        }
+    })
+}));
+vi.mock('../../src/lib/auth-admin', () => ({
+    getAdminAuth: () => ({
+        api: {
+            getSession: mockAdminGetSession
         }
     })
 }));
@@ -261,6 +269,131 @@ describe('Auth Middleware', () => {
             expect(res.status).toBe(200);
             const body = await res.json();
             expect(body.hasUser).toBe(false);
+        });
+    });
+
+    describe('authMiddleware surface selection (HOS-2766 AC-1, AC-3, AC-6)', () => {
+        const sessionOf = (surface: 'web' | 'admin', userId: string) => ({
+            session: {
+                id: `session-${surface}`,
+                userId,
+                expiresAt: new Date(),
+                token: `token-${surface}`,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                ipAddress: null,
+                userAgent: null,
+                surface
+            },
+            user: {
+                id: userId,
+                name: 'Test',
+                email: `${userId}@example.com`,
+                emailVerified: true,
+                image: null,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                banned: false,
+                banReason: null,
+                banExpires: null
+            }
+        });
+
+        const buildApp = async () => {
+            vi.resetModules();
+            const { authMiddleware } = await import('../../src/middlewares/auth');
+            const app = new Hono<AppBindings>();
+            app.use(authMiddleware());
+            app.get('*', (c) =>
+                c.json({ userId: c.get('user')?.id ?? null, authSurface: c.get('authSurface') })
+            );
+            return app;
+        };
+
+        beforeEach(() => {
+            mockEnvValues.HOSPEDA_DISABLE_AUTH = false;
+            mockGetSession.mockResolvedValue(sessionOf('web', 'web-user'));
+            mockAdminGetSession.mockResolvedValue(sessionOf('admin', 'admin-user'));
+        });
+
+        it('reads the web session on a public route without the header', async () => {
+            // Arrange
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/public/auth/me');
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: 'web-user', authSurface: 'web' });
+            expect(mockAdminGetSession).not.toHaveBeenCalled();
+        });
+
+        it('reads the admin session when the admin app sends the header', async () => {
+            // Arrange
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/public/auth/me', {
+                headers: { 'x-hospeda-surface': 'admin' }
+            });
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: 'admin-user', authSurface: 'admin' });
+            expect(mockGetSession).not.toHaveBeenCalled();
+        });
+
+        it('an admin route with only a web session is a guest, even with header web', async () => {
+            // Arrange: the browser holds a web session; the admin instance sees none.
+            mockAdminGetSession.mockResolvedValue(null);
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/admin/users', {
+                headers: { 'x-hospeda-surface': 'web' }
+            });
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: null, authSurface: 'admin' });
+            expect(mockGetSession).not.toHaveBeenCalled();
+        });
+
+        it('the header admin on a protected route without an admin session is a guest, never the web session', async () => {
+            // Arrange
+            mockAdminGetSession.mockResolvedValue(null);
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/protected/users/me', {
+                headers: { 'x-hospeda-surface': 'admin' }
+            });
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: null, authSurface: 'admin' });
+            expect(mockGetSession).not.toHaveBeenCalled();
+        });
+
+        it('a session whose surface is not the resolved one continues as a guest', async () => {
+            // Arrange: shared-secret misconfiguration, the admin instance resolves a web row.
+            mockAdminGetSession.mockResolvedValue(sessionOf('web', 'web-user'));
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/admin/users');
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: null, authSurface: 'admin' });
+        });
+
+        it('an admin session reaching the web instance continues as a guest too', async () => {
+            // Arrange
+            mockGetSession.mockResolvedValue(sessionOf('admin', 'admin-user'));
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/public/auth/me');
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: null, authSurface: 'web' });
         });
     });
 

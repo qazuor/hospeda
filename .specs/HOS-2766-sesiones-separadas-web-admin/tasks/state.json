@@ -921,31 +921,31 @@
             "id": "T-030",
             "title": "Make authMiddleware surface-aware and add authSurface binding",
             "description": "getAuthForSurface({surface}).api.getSession; c.set(authSurface); a mismatched session.surface continues as guest. Files: apps/api/src/middlewares/auth.ts; apps/api/src/types.ts. AC: AC-1, AC-3, AC-6. Tests: apps/api/test/middlewares/auth.test.ts (admin path with web session -> guest; surface mismatch -> guest; header admin on protected route without admin session -> guest).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-027", "T-029"],
             "blocks": ["T-037", "T-042"],
             "subtasks": [
                 {
                     "title": "Implement: Make authMiddleware surface-aware and add authSurface binding",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/middlewares/auth.test.ts (admin path with web session -> guest; surface mismatch -> guest; header admin on protected route without admin session -> guest)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:23:48Z",
+                "completed": "2026-12-10T06:23:48Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 59,
+        "pending": 58,
         "inProgress": 1,
-        "completed": 27,
+        "completed": 28,
         "blocked": 0,
         "averageComplexity": 2.1
     }
