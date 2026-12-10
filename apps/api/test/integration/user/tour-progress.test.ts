@@ -18,7 +18,7 @@
  *
  * Follows the established e2e suite pattern from SPEC-175 (whats-new.integration.test.ts):
  * - `testDb.setup()` / `testDb.teardown()` in beforeAll / afterAll.
- * - `testDb.clean()` in afterEach for per-test isolation.
+ * - `testDb.clean()` in beforeAll / afterAll (tests are isolated by their own user ids).
  * - `initApp()` from `src/app.ts` as the Hono request target.
  * - Mock actor headers (`x-mock-actor-*`) processed by actorMiddleware.
  * - `createTestUser()` from `setup/seed-helpers.ts` for user creation.
@@ -31,7 +31,7 @@
 
 import { eq, users } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app.js';
 import { createTestUser } from '../../e2e/setup/seed-helpers.js';
 import { testDb } from '../../e2e/setup/test-database.js';
@@ -77,15 +77,13 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
 
     beforeAll(async () => {
         await testDb.setup();
+        await testDb.clean();
         app = initApp();
     });
 
     afterAll(async () => {
-        await testDb.teardown();
-    });
-
-    afterEach(async () => {
         await testDb.clean();
+        await testDb.teardown();
     });
 
     // =========================================================================
