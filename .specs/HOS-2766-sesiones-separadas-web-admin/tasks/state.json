@@ -2171,31 +2171,31 @@
             "id": "T-070",
             "title": "API: sendResetPassword uses the BA url and appends callbackUrl",
             "description": "Link becomes .../es/auth/reset-password?token=...&callbackUrl=... only when valid. Keep auth.ts under 500 lines. Files: apps/api/src/lib/auth.ts; apps/api/src/lib/auth-base-options.ts. AC: AC-14. Tests: apps/api/test/lib/auth.reset-password-mail.test.ts (link carries callbackUrl; unchanged when none).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-069"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: API: sendResetPassword uses the BA url and appends callbackUrl",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth.reset-password-mail.test.ts (link carries callbackUrl; unchanged when none)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:59:10Z",
+                "completed": "2026-12-10T08:02:21Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 31,
+        "pending": 30,
         "inProgress": 0,
-        "completed": 56,
+        "completed": 57,
         "blocked": 0,
         "averageComplexity": 2.1
     }

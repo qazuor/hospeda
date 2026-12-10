@@ -39,6 +39,7 @@ import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-re
 import { createSessionCreateBefore, sessionCreateAfter } from './auth-session-hooks';
 import { parseTrustedOriginsFromConfig } from './auth-trusted-origins';
 import { userCreateAfter, userCreateBefore } from './auth-user-hooks';
+import { buildResetPasswordEmailUrl } from './reset-password-callback';
 
 const logger = createLogger('auth');
 
@@ -213,7 +214,8 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                       },
                       sendResetPassword: async ({
                           user,
-                          token
+                          token,
+                          url
                       }: {
                           readonly user: {
                               readonly id: string;
@@ -221,6 +223,8 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                               readonly name: string;
                           };
                           readonly token: string;
+                          /** `${baseURL}/reset-password/${token}?callbackURL=${redirectTo}` */
+                          readonly url: string;
                       }) => {
                           // Fire-and-forget to prevent timing attacks (BA recommendation)
                           void (async () => {
@@ -237,9 +241,15 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                                   // The reset-password page is a SPA that consumes the token via
                                   // ?token= and calls the BA reset endpoint from the React island.
                                   // BA itself does not perform a redirect for reset, so we link
-                                  // straight to the web page.
-                                  const siteOrigin = env.HOSPEDA_SITE_URL.replace(/\/$/, '');
-                                  const resetUrl = `${siteOrigin}/es/auth/reset-password?token=${encodeURIComponent(token)}`;
+                                  // straight to the web page. HOS-2766: a `callbackUrl` nested in
+                                  // BA's `url` (reset asked from the admin login) rides along when
+                                  // its origin is exactly the admin's or the site's.
+                                  const resetUrl = buildResetPasswordEmailUrl({
+                                      token,
+                                      baResetUrl: url,
+                                      siteUrl: env.HOSPEDA_SITE_URL,
+                                      adminUrl: env.HOSPEDA_ADMIN_URL
+                                  });
                                   const result = await sendAppEmail({
                                       client,
                                       to: user.email,
