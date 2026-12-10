@@ -637,4 +637,10 @@ What the move needed beyond the path:
 | apps/api/test/integration/destination-reviews/admin-crud.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 30.8s→16.2s | n/a | |
 | apps/api/test/integration/post/draft-cache-leak.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.9s→16.0s | n/a | |
 | apps/api/test/integration/destination/hierarchy.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 30.9s→16.1s | n/a | |
+| apps/api/test/integration/listing-publication/venue-experience-publish-route.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 34.1s→19.0s | n/a | |
+| apps/api/test/integration/listing-publication/venue-experience-unpublish-route.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 23.6s→16.9s | n/a | |
+| apps/api/test/integration/listing-publication/reactivate-route.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 21.9s→16.7s | n/a | |
+| apps/api/test/integration/user/tour-progress.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.5s→16.0s | n/a | |
+| apps/api/test/integration/whats-new/whats-new.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 19.9s→16.0s | n/a | |
+| apps/api/test/integration/trial/admin-extend.test.ts (clean moved) | M | unique ids per test, no global asserts; whole-file run 22.9s→16.2s | n/a | |
 | | | | | |
