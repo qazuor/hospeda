@@ -34,6 +34,7 @@ export const newsletterScheduleVersions = pgTable(
             .notNull()
             .default('respect'),
         contentType: NewsletterContentTypePgEnum('content_type').notNull(),
+        segmentBy: text('segment_by', { enum: ['roles'] }),
         enabledLocales: text('enabled_locales').array().notNull(),
         catchUpWindowHours: smallint('catch_up_window_hours').notNull(),
         reviewWindowHours: smallint('review_window_hours'),

@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { RunReason, ScheduleWarnings } from './ScheduleDiagnostics';
-import { type ScheduleLocale, scheduleLocales } from './schedule-content';
+import { scheduleLocales } from './schedule-content';
 import { scheduleErrorMessage, scheduleKey, slotLabel } from './schedule-ui';
 
 /** A read-only projection of upcoming schedule slots. */
@@ -74,18 +74,41 @@ export function MissingLocaleAudience({
     );
 }
 
-/** Simulation output. Each locale's server-rendered HTML stays inside an opaque sandbox. */
+type TestSendRequest = ReturnType<typeof NewsletterScheduleTestSendRequestSchema.parse>;
+
+/** Simulation output. Each campaign's server-rendered HTML stays inside an opaque sandbox. */
 export function SimulationOutput({
     result,
     send,
     sending
 }: Readonly<{
     result: NewsletterScheduleSimulationResponse;
-    send?: (input: Readonly<{ locale: ScheduleLocale; simulationId: string }>) => void;
+    send?: (input: Readonly<TestSendRequest>) => void;
     sending: boolean;
 }>) {
     const { t } = useTranslations();
-    const first = result.perLocale[0];
+    const segmentIndices = new Map<string, number>();
+    const tabs = result.perLocale.map((preview) => {
+        const { locale, segmentKey, itemsByBlock } = preview;
+        const language = t(`${scheduleKey}.locale.${locale}`);
+        if (!segmentKey) return { ...preview, tabId: locale, label: language };
+        const index = (segmentIndices.get(locale) ?? 0) + 1;
+        segmentIndices.set(locale, index);
+        const count = Object.values(itemsByBlock).reduce((total, ids) => total + ids.length, 0);
+        return {
+            ...preview,
+            tabId: `${locale}:${segmentKey}`,
+            label: t(
+                `${scheduleKey}.${count === 1 ? 'segmentPreview_one' : 'segmentPreview_other'}`,
+                {
+                    locale: language,
+                    index,
+                    count
+                }
+            )
+        };
+    });
+    const first = tabs[0];
     return (
         <div
             className="space-y-4"
@@ -104,30 +127,28 @@ export function SimulationOutput({
             <ResolutionReport report={result.report} />
             {first ? (
                 <Tabs
-                    key={result.perLocale.map(({ locale }) => locale).join(',')}
-                    defaultValue={first.locale}
+                    key={tabs.map(({ tabId }) => tabId).join(',')}
+                    defaultValue={first.tabId}
                 >
                     <TabsList aria-label={t(`${scheduleKey}.locales`)}>
-                        {result.perLocale.map(({ locale }) => (
+                        {tabs.map(({ tabId, label }) => (
                             <TabsTrigger
-                                value={locale}
-                                key={locale}
+                                value={tabId}
+                                key={tabId}
                             >
-                                {t(`${scheduleKey}.locale.${locale}`)}
+                                {label}
                             </TabsTrigger>
                         ))}
                     </TabsList>
-                    {result.perLocale.map(({ locale, subject, html }) => (
+                    {tabs.map(({ locale, segmentKey, tabId, label, subject, html }) => (
                         <TabsContent
-                            key={locale}
-                            value={locale}
+                            key={tabId}
+                            value={tabId}
                             className="space-y-3"
                         >
                             <h3 className="font-medium">{subject}</h3>
                             <iframe
-                                title={t(`${scheduleKey}.iframe`, {
-                                    locale: t(`${scheduleKey}.locale.${locale}`)
-                                })}
+                                title={t(`${scheduleKey}.iframe`, { locale: label })}
                                 sandbox=""
                                 referrerPolicy="no-referrer"
                                 srcDoc={html}
@@ -138,7 +159,11 @@ export function SimulationOutput({
                                     disabled={sending}
                                     variant="outline"
                                     onClick={() =>
-                                        send({ locale, simulationId: result.simulationId })
+                                        send({
+                                            locale,
+                                            simulationId: result.simulationId,
+                                            ...(segmentKey ? { segmentKey } : {})
+                                        })
                                     }
                                 >
                                     {t(`${scheduleKey}.testSend`)}
@@ -185,7 +210,7 @@ export function SchedulePreview({
             // The mutation error is displayed next to the button.
         }
     };
-    const send = async (input: Readonly<{ locale: ScheduleLocale; simulationId: string }>) => {
+    const send = async (input: Readonly<TestSendRequest>) => {
         const request = NewsletterScheduleTestSendRequestSchema.safeParse(input);
         if (!request.success) return;
         try {

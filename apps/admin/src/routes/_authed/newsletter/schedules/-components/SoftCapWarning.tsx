@@ -8,7 +8,7 @@ import { scheduleKey } from './schedule-ui';
 
 const intervalDays = { [Frequency.DAILY]: 1, [Frequency.WEEKLY]: 7, [Frequency.MONTHLY]: 28 };
 
-/** Warn when the shortest recurrence interval is below the API's soft-cap window. */
+/** Warn when the cadence alone can exceed the rolling cap. */
 export function SoftCapWarning({
     frequency,
     policy
@@ -16,15 +16,17 @@ export function SoftCapWarning({
     const { t, tPlural } = useTranslations();
     const config = useScheduleConfig();
     if (policy !== Policy.RESPECT) return null;
-    if (config.isError) return <p role="status">{t(`${scheduleKey}.configError`)}</p>;
-    const days = config.data?.softCapDays;
-    if (days === undefined || intervalDays[frequency] >= days) return null;
+    const cap = config.data?.weeklyCap;
+    if (config.isError || (config.data && cap === undefined)) {
+        return <p role="status">{t(`${scheduleKey}.configError`)}</p>;
+    }
+    if (cap === undefined || intervalDays[frequency] * cap >= 7) return null;
     return (
         <p
             role="status"
             className="rounded-md border bg-muted p-3 text-sm"
         >
-            {tPlural(`${scheduleKey}.softCapWarning`, days)}
+            {tPlural(`${scheduleKey}.softCapWarning`, cap)}
         </p>
     );
 }

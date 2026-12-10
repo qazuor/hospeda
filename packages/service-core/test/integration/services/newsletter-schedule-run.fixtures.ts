@@ -66,31 +66,37 @@ export async function scheduleFixture({
     locales = ['es'],
     dynamic = false,
     patch = {},
-    softCapPolicy = 'ignore'
+    softCapPolicy = 'ignore',
+    segmentBy,
+    blocks: customBlocks
 }: {
     readonly creatorId: string;
     readonly locales?: readonly ('es' | 'en' | 'pt')[];
     readonly dynamic?: boolean;
     readonly patch?: Partial<InsertNewsletterSchedule>;
     readonly softCapPolicy?: 'ignore' | 'respect';
+    readonly segmentBy?: 'roles';
+    readonly blocks?: readonly ReturnType<typeof DynamicBlockConfigSchema.parse>[];
 }) {
-    const blocks = dynamic
-        ? [
-              DynamicBlockConfigSchema.parse({
-                  ...dynamicConfig,
-                  count: 2,
-                  minItems: 2,
-                  excludeRecentEditions: 1,
-                  fillWithRepeats: true
-              }),
-              DynamicBlockConfigSchema.parse({
-                  ...dynamicConfig,
-                  blockKey: 'hidden-block',
-                  minItems: 1,
-                  ifBelowMin: 'hide_block'
-              })
-          ]
-        : [];
+    const blocks = customBlocks
+        ? [...customBlocks]
+        : dynamic
+          ? [
+                DynamicBlockConfigSchema.parse({
+                    ...dynamicConfig,
+                    count: 2,
+                    minItems: 2,
+                    excludeRecentEditions: 1,
+                    fillWithRepeats: true
+                }),
+                DynamicBlockConfigSchema.parse({
+                    ...dynamicConfig,
+                    blockKey: 'hidden-block',
+                    minItems: 1,
+                    ifBelowMin: 'hide_block'
+                })
+            ]
+          : [];
     return writeSchedule({
         ctx: {},
         write: async (tx) => {
@@ -121,6 +127,7 @@ export async function scheduleFixture({
                             : NewsletterSoftCapPolicyEnum.IGNORE,
                     contentType: fixtureContentTypes.schedule,
                     enabledLocales: [...locales],
+                    segmentBy,
                     blocks,
                     bodies: locales.map((locale) => ({
                         locale,
@@ -194,12 +201,16 @@ export async function cleanupAudience() {
 /** Real campaign service with a fake listing port and acknowledged queue handoff. */
 export function tickDeps({
     ids = [],
-    gate
+    gate,
+    weeklyCap
 }: {
     readonly ids?: readonly string[];
     readonly gate?: () => Promise<void>;
+    readonly weeklyCap?: number;
 } = {}) {
-    const enqueueBatches = vi.fn(async () => ({ data: { jobsEnqueued: 1 } }));
+    const enqueueBatches = vi
+        .fn<ScheduleTickDeps['deliveryService']['enqueueBatches']>()
+        .mockResolvedValue({ data: { jobsEnqueued: 1 } });
     const deps: ScheduleTickDeps = {
         deliveryService: { enqueueBatches },
         port: {
@@ -215,6 +226,7 @@ export function tickDeps({
                 {},
                 {
                     now: () => now,
+                    weeklyCap,
                     dynamicSourcePort: port,
                     deliveryService: {
                         enqueueBatches,

@@ -36,7 +36,8 @@ import {
     NewsletterScheduleOptOutModel,
     newsletterCampaignDeliveries,
     newsletterCampaigns,
-    newsletterSubscribers
+    newsletterSubscribers,
+    WHATS_NEW_SCHEDULE_ID
 } from '@repo/db';
 import type { NewsletterContentTypeEnum, NewsletterEnqueueBatchesInput } from '@repo/schemas';
 import {
@@ -173,6 +174,7 @@ export type RenderCampaignEmailFn = (input: {
     bodyHtml: string;
     segments?: readonly string[];
     unsubscribeUrl: string;
+    firstEditionNotice?: { readonly text: string; readonly link: string };
     scheduleOptOut?: ReturnType<typeof buildScheduleOptOutLink>;
     isTest?: boolean;
     /**
@@ -278,6 +280,14 @@ export interface NewsletterDeliveryServiceOptions {
      * In tests: `vi.fn()`.
      */
     renderCampaignEmailFn?: RenderCampaignEmailFn;
+    /**
+     * Resolves the localized first-edition notice copy for a recipient locale.
+     * Injected by the host app (which owns `@repo/i18n`) so service-core never
+     * loads the i18n JSON locales at runtime. When undefined, no notice is sent.
+     */
+    firstEditionNoticeCopyFn?: (input: {
+        locale: string;
+    }) => { readonly text: string; readonly link: string } | undefined;
     /**
      * Campaign template → ReactElement builder for `sendTestEmail`.
      * In production: `NewsletterCampaign` from `@repo/notifications`.
@@ -436,6 +446,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
     private readonly renderTiptapEmailFn: RenderTiptapEmailFn;
     private readonly renderNewsletterEmailFn: RenderNewsletterEmailFn | undefined;
     private readonly renderCampaignEmailFn: RenderCampaignEmailFn;
+    private readonly firstEditionNoticeCopyFn: NewsletterDeliveryServiceOptions['firstEditionNoticeCopyFn'];
     private readonly buildCampaignReactElementFn: BuildCampaignReactElementFn | undefined;
     private readonly attributeCampaignHtmlFn: AttributeCampaignHtmlFn;
     private readonly apiKey: string;
@@ -453,6 +464,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
         this.renderTiptapEmailFn = options.renderTiptapEmailFn ?? DEFAULT_RENDER_TIPTAP;
         this.renderNewsletterEmailFn = options.renderNewsletterEmailFn;
         this.renderCampaignEmailFn = options.renderCampaignEmailFn ?? DEFAULT_RENDER_CAMPAIGN;
+        this.firstEditionNoticeCopyFn = options.firstEditionNoticeCopyFn;
         this.buildCampaignReactElementFn = options.buildCampaignReactElementFn;
         this.attributeCampaignHtmlFn =
             options.attributeCampaignHtmlFn ?? DEFAULT_ATTRIBUTE_CAMPAIGN_HTML;
@@ -807,6 +819,30 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 // of the map is pure (no shared state across iterations) so
                 // running renders concurrently with `Promise.all` is safe.
                 // ----------------------------------------------------------------
+                const bulkIds = new Set(
+                    campaign.scheduleId === WHATS_NEW_SCHEDULE_ID
+                        ? eligibleDeliveries
+                              .filter(
+                                  ({ subscriberId }) =>
+                                      activeSubscriberMap.get(subscriberId)?.source === 'migration'
+                              )
+                              .map(({ subscriberId }) => subscriberId)
+                        : []
+                );
+                // This read is not atomic across editions. If two editions render before
+                // either records delivery, both can show the notice. The weekly cadence
+                // makes overlapping renders unlikely; that residual risk is accepted.
+                const previousRecipients = new Set(
+                    bulkIds.size
+                        ? (
+                              await optOutModel.findPriorRecipients({
+                                  scheduleId: WHATS_NEW_SCHEDULE_ID,
+                                  campaignId: campaign.id,
+                                  subscriberIds: [...bulkIds]
+                              })
+                          ).map(({ subscriberId }) => subscriberId)
+                        : []
+                );
                 const recipientData = await Promise.all(
                     eligibleDeliveries.map(async (delivery) => {
                         const subscriber = activeSubscriberMap.get(delivery.subscriberId);
@@ -839,11 +875,20 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                                   }
                                 : {};
 
+                        const notice = this.firstEditionNoticeCopyFn?.({ locale });
+                        const noticeText = notice?.text;
+                        const noticeLink = notice?.link;
                         const recipientHtml = await this.renderCampaignEmailFn({
                             subject: campaign.subject,
                             ...renderedByLocale.get(locale),
                             bodyHtml: renderedByLocale.get(locale)?.bodyHtml ?? bodyHtml,
                             unsubscribeUrl,
+                            ...(noticeText &&
+                            noticeLink &&
+                            bulkIds.has(subscriberId) &&
+                            !previousRecipients.has(subscriberId)
+                                ? { firstEditionNotice: { text: noticeText, link: noticeLink } }
+                                : {}),
                             scheduleOptOut: buildScheduleOptOutLink({
                                 siteUrl: this.siteUrl,
                                 locale,

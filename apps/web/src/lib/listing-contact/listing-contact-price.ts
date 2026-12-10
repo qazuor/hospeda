@@ -39,8 +39,34 @@ export interface ListingContactPriceDisplay {
  * not be offered to any viewer kind (HOS-2671).
  */
 export function canOfferPriceAlert({ price }: { readonly price: ListingContactPrice }): boolean {
+    return hasListingPrice({ price });
+}
+
+/**
+ * The single answer to «does this listing have a price to show?» (HOS-2964).
+ * Missing, zero, non-finite or `onRequest` prices are not prices. Every surface
+ * (price card, sticky bar, mobile dock, price alert) derives from this, so a
+ * listing never shows a price next to a «Pedir precio» button, nor a «Consultar
+ * precio» label next to a «Consultar» button.
+ */
+export function hasListingPrice({ price }: { readonly price?: ListingContactPrice }): boolean {
     if (!price || price.onRequest) return false;
     return price.amount !== null && Number.isFinite(price.amount) && price.amount > 0;
+}
+
+/**
+ * Whether the price card has something to show as its price: a real amount or a
+ * venue price-range label. When it does not, the «Pedir precio» button is the
+ * card's only invitation to ask.
+ */
+export function hasPriceCardPrice({
+    price,
+    rangeLabel
+}: {
+    readonly price?: ListingContactPrice;
+    readonly rangeLabel?: string | null;
+}): boolean {
+    return Boolean(rangeLabel) || hasListingPrice({ price });
 }
 
 /** Formats the public nightly price using the same currency fallback as the sidebar. */
@@ -73,19 +99,17 @@ export function getListingPriceCardDisplay({
     price,
     locale,
     rangeLabel,
-    hostReply = false,
-    byEmail = false
+    hostReply = false
 }: {
     readonly price?: ListingContactPrice;
     readonly locale: SupportedLocale;
     readonly rangeLabel?: string | null;
     readonly hostReply?: boolean;
-    readonly byEmail?: boolean;
 }): { readonly title: string; readonly unit?: string; readonly note?: string } {
     const { t } = createTranslations(locale);
     if (rangeLabel) return { title: rangeLabel };
-    if (price?.amount != null && Number.isFinite(price.amount) && price.amount > 0) {
-        const display = getListingContactPrice({ price, locale });
+    if (hasListingPrice({ price })) {
+        const display = getListingContactPrice({ price: price ?? null, locale });
         if (display && !display.onRequest) {
             return {
                 title: t('accommodations.detail.listingContact.summary.fromPrice', undefined, {
@@ -97,10 +121,46 @@ export function getListingPriceCardDisplay({
     }
     return {
         title: t('accommodations.detail.listingContact.summary.priceOnRequest'),
-        note: byEmail
-            ? t('accommodations.detail.listingContact.summary.requestByEmail')
-            : hostReply
-              ? t('accommodations.detail.listingContact.summary.hostReply')
-              : undefined
+        note: hostReply ? t('accommodations.detail.listingContact.summary.hostReply') : undefined
     };
+}
+
+/** What the price card renders. A `null` title means no heading is drawn at all. */
+export interface PriceCardView {
+    readonly title: string | null;
+    readonly unit?: string;
+    readonly note?: string;
+}
+
+/**
+ * The price card's content (HOS-2964). With a price (or a venue range) it is the
+ * price. Without one the card never draws «Precio a consultar» next to the
+ * action, whatever the action is: the button (Pedir precio, Escribir un email,
+ * Llamar) is the single invitation, and no note repeats it (the accommodation reply expectation is not a repeat). Only a card with no
+ * channel at all keeps that text, so it is not empty.
+ */
+export function resolvePriceCardView({
+    price,
+    locale,
+    rangeLabel,
+    actionKind,
+    hostReply = false
+}: {
+    readonly price?: ListingContactPrice;
+    readonly locale: SupportedLocale;
+    readonly rangeLabel?: string | null;
+    readonly actionKind: string;
+    /** Accommodation: the host answers an inquiry with the price (CARD-026). */
+    readonly hostReply?: boolean;
+}): PriceCardView {
+    if (hasPriceCardPrice({ price, rangeLabel })) {
+        const { title, unit } = getListingPriceCardDisplay({ price, locale, rangeLabel });
+        return { title, unit };
+    }
+    if (actionKind === 'inquire' && hostReply) {
+        const { t } = createTranslations(locale);
+        return { title: null, note: t('accommodations.detail.listingContact.summary.hostReply') };
+    }
+    if (actionKind !== 'none') return { title: null };
+    return { title: getListingPriceCardDisplay({ price, locale }).title };
 }

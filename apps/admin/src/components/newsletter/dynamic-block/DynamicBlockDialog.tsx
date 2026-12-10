@@ -15,10 +15,12 @@ import type { DynamicBlockEditInput } from './dynamic-block.extension';
 export function DynamicBlockDialog({
     editor,
     selection,
+    allowWhatsNew,
     onClose
 }: {
     readonly editor: Editor;
     readonly selection: DynamicBlockEditInput;
+    readonly allowWhatsNew: boolean;
     readonly onClose: () => void;
 }) {
     const { t } = useTranslations();
@@ -48,6 +50,7 @@ export function DynamicBlockDialog({
                 </DialogHeader>
                 <DynamicBlockConfigPanel
                     selection={selection}
+                    allowWhatsNew={allowWhatsNew}
                     dynamicBlockCount={count}
                     onSave={(input) => {
                         if (!editor.isEditable) return;

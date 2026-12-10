@@ -303,7 +303,7 @@ function makeService(
         {},
         {
             batchSize: 2,
-            softCapDays: 7,
+            weeklyCap: 2,
             deliveryService: opts.deliveryService,
             subscriberService: opts.subscriberService as unknown as NewsletterSubscriberService,
             notifyCampaignClosedWithFailuresFn: opts.notifyCampaignClosedWithFailuresFn,
@@ -326,7 +326,9 @@ beforeEach(() => {
     txState.select.mockReset();
     txState.select.mockReturnValue({
         from: () => ({
-            where: () => ({ for: async () => [{ updatedAt: new Date('2026-05-01T00:00:00Z') }] })
+            where: () => ({
+                for: async () => [{ runId: null, updatedAt: new Date('2026-05-01T00:00:00Z') }]
+            })
         })
     });
     txState.execute.mockReset();
@@ -693,6 +695,26 @@ describe('NewsletterCampaignService.send', () => {
     }
 
     const ATTRIBUTION_SLUG = 'novedades-de-otono-aaaaaaaa';
+
+    it('records a manual bypass before handing the reserved deliveries to the queue', async () => {
+        const set = arrangeDispatch();
+        const deliveryService = makeDeliveryService();
+        const subscriberService = makeSubscriberService({
+            eligibleIds: [SUBSCRIBER_ID_1, SUBSCRIBER_ID_2],
+            softCappedCount: 0,
+            totalCandidates: 2
+        });
+        const svc = makeService({ deliveryService, subscriberService });
+
+        const result = await svc.send(makeAdminActor(), { id: CAMPAIGN_ID, ignoreSoftCap: true });
+
+        expect(result.data?.enqueued).toBe(2);
+        expect(
+            vi.mocked(subscriberService.getEligibleForCampaign).mock.calls[0]?.[0]
+        ).not.toHaveProperty('weeklyCap');
+        expect(set).toHaveBeenCalledWith(expect.objectContaining({ softCapIgnored: true }));
+        expect(set).toHaveBeenCalledBefore(vi.mocked(deliveryService.enqueueBatches));
+    });
 
     it('keeps the manual reservation successful when enqueue returns an error', async () => {
         const set = arrangeDispatch();
@@ -1391,10 +1413,9 @@ describe('NewsletterCampaignService.getAudienceEstimate', () => {
         expect(result.error).toBeUndefined();
         const args = subscriberSvc.getEligibleForCampaign.mock.calls[0]?.[0];
         if (policy === 'respect') {
-            expect(args).toMatchObject({ excludeScheduleId: CAMPAIGN_ID, softCapWindowDays: 7 });
+            expect(args).toMatchObject({ weeklyCap: 2 });
         } else {
-            expect(args).not.toHaveProperty('softCapWindowDays');
-            expect(args).not.toHaveProperty('excludeScheduleId');
+            expect(args).not.toHaveProperty('weeklyCap');
         }
     });
 
@@ -1433,7 +1454,7 @@ describe('NewsletterCampaignService.getAudienceEstimate', () => {
         expect(subscriberSvc.getEligibleForCampaign).toHaveBeenCalledWith(
             {
                 localeFilter: 'en',
-                softCapWindowDays: 7,
+                weeklyCap: 2,
                 contentType: NewsletterContentTypeEnum.OFFERS
             },
             undefined
@@ -1451,7 +1472,7 @@ describe('NewsletterCampaignService.getAudienceEstimate', () => {
 
         // Assert
         const arg = subscriberSvc.getEligibleForCampaign.mock.calls[0]?.[0];
-        expect(arg).not.toHaveProperty('softCapWindowDays');
+        expect(arg).not.toHaveProperty('weeklyCap');
         expect((arg as { contentType?: unknown }).contentType).toBeUndefined();
     });
 

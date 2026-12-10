@@ -132,54 +132,26 @@ describe('ListingContactBar', () => {
     it.each([
         { amount: null, onRequest: false },
         { amount: 155500, onRequest: true }
-    ])('shows a quote CTA for $amount / onRequest=$onRequest', (price) => {
-        render(
+    ])('HOS-2964: no price shows no price text, only the single «Consultar» button for $amount / onRequest=$onRequest', (price) => {
+        const { container } = render(
             <ListingContactBar
                 {...props}
                 price={{ ...props.price, ...price } as ListingContactBarProps['price']}
             />
         );
 
-        expect(screen.getByText('Consultar precio')).toBeInTheDocument();
+        expect(screen.queryByText(/Consultar precio|Pedir precio/)).not.toBeInTheDocument();
         expect(screen.queryByText(/155\.500|\/noche/)).not.toBeInTheDocument();
+        expect(container.querySelector('[data-price-state]')).toBeNull();
+        expect(screen.getAllByLabelText('Consultar')).toHaveLength(1);
     });
 
-    it('HOS-2607: «Consultar precio» is a light status label, never the bold amount', () => {
-        // Arrange
-        const { container } = render(
-            <ListingContactBar
-                {...props}
-                price={{ ...props.price, onRequest: true } as ListingContactBarProps['price']}
-            />
-        );
-        const css = readFileSync(
-            resolve(
-                __dirname,
-                '../../../src/components/listing/contact/ListingContactBar.module.css'
-            ),
-            'utf8'
-        );
-        const ruleOf = (cls: string): string =>
-            css.match(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    it('HOS-2964: a priced bar shows the amount and never «Pedir precio» nor «Consultar precio»', () => {
+        const { container } = render(<ListingContactBar {...props} />);
 
-        // Act
-        const line = container.querySelector('p');
-        const label = screen.getByText('Consultar precio');
-
-        // Assert: it is not the <strong> amount, and carries the on-request state.
-        expect(line).toHaveAttribute('data-price-state', 'on-request');
-        expect(line?.querySelector('strong')).toBeNull();
-        expect(label.tagName).toBe('SPAN');
-        expect(label.className).toMatch(/onRequest/);
-        // Lighter and smaller than the amount, on the amount's line box (same bar height).
-        const onRequest = ruleOf('onRequest');
-        const amount = ruleOf('amount');
-        expect(onRequest).toMatch(/font-size:\s*var\(--text-sm\)/);
-        expect(onRequest).toMatch(/font-weight:\s*600/);
-        expect(onRequest).toMatch(/color:\s*var\(--core-muted-foreground\)/);
-        expect(onRequest).toMatch(/line-height:\s*calc\(var\(--text-lg\)\s*\*\s*1\.1\)/);
-        expect(amount).toMatch(/font-size:\s*var\(--text-lg\)/);
-        expect(amount).toMatch(/line-height:\s*1\.1/);
+        expect(container.querySelector('[data-price-state="amount"] strong')).not.toBeNull();
+        expect(screen.queryByText(/Pedir precio|Consultar precio/)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/Pedir precio|Consultar precio/)).not.toBeInTheDocument();
     });
 
     it('HOS-2607: a priced line keeps the amount state', () => {

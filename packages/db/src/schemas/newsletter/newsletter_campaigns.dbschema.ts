@@ -1,11 +1,13 @@
 import { relations } from 'drizzle-orm';
 import {
+    boolean,
     foreignKey,
     index,
     integer,
     jsonb,
     pgTable,
     timestamp,
+    uniqueIndex,
     uuid,
     varchar
 } from 'drizzle-orm/pg-core';
@@ -82,6 +84,8 @@ export const newsletterCampaigns = pgTable(
             onDelete: 'restrict'
         }),
         runId: uuid('run_id'),
+        /** Hash of the visible item set; empty for unsegmented campaigns. */
+        segmentKey: varchar('segment_key', { length: 64 }).notNull().default(''),
 
         /**
          * Number of subscribers enqueued for delivery. Set at dispatch time
@@ -90,10 +94,12 @@ export const newsletterCampaigns = pgTable(
         totalRecipients: integer('total_recipients'),
 
         /**
-         * Number of subscribers excluded by the soft-cap window (1 newsletter
-         * per subscriber per HOSPEDA_NEWSLETTER_SOFTCAP_DAYS rolling days).
+         * Number of subscribers excluded by the rolling seven-day delivery cap.
          */
         totalSoftcapped: integer('total_softcapped').notNull().default(0),
+
+        /** Whether manual dispatch bypassed the weekly cap. Templates use their run version's policy. */
+        softCapIgnored: boolean('soft_cap_ignored').notNull().default(false),
 
         /** When the admin triggered dispatch. NULL while in DRAFT. */
         sentAt: timestamp('sent_at', { withTimezone: true }),
@@ -144,6 +150,10 @@ export const newsletterCampaigns = pgTable(
         newsletter_campaigns_schedule_idx: index('newsletter_campaigns_schedule_idx').on(
             table.scheduleId
         ),
+        // PostgreSQL treats NULL run IDs as distinct, so manual campaigns are unrestricted.
+        newsletter_campaigns_run_locale_segment_uniq: uniqueIndex(
+            'newsletter_campaigns_run_locale_segment_uniq'
+        ).on(table.runId, table.localeFilter, table.segmentKey),
         newsletter_campaigns_run_owner_fk: foreignKey({
             name: 'newsletter_campaigns_run_owner_fk',
             columns: [table.scheduleId, table.runId],

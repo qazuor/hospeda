@@ -26,6 +26,8 @@ export interface NewsletterCampaignProps {
      * unsubscribe CTA in the footer (not the EmailLayout placeholder).
      */
     unsubscribeUrl: string;
+    /** Localized notice for the first digest sent to a bulk-subscribed recipient. */
+    firstEditionNotice?: { readonly text: string; readonly link: string };
     /** Localized opt-out for the originating recurring template. */
     scheduleOptOut?: { readonly url: string; readonly label: string } | undefined;
     /** Optional preheader text (shown in inbox preview, separate from subject) */
@@ -76,6 +78,15 @@ export function NewsletterCampaign(props: NewsletterCampaignProps) {
             )}
 
             <Heading>{displaySubject}</Heading>
+
+            {props.firstEditionNotice && (
+                <Callout tone="warning">
+                    <Text>
+                        {props.firstEditionNotice.text}{' '}
+                        <Link href={unsubscribeUrl}>{props.firstEditionNotice.link}</Link>.
+                    </Text>
+                </Callout>
+            )}
 
             <div
                 style={styles.body}

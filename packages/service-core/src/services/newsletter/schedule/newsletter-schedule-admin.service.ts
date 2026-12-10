@@ -5,6 +5,7 @@ import {
     NewsletterScheduleHistoryQuerySchema,
     NewsletterScheduleLocaleSchema,
     NewsletterScheduleParamsSchema,
+    NewsletterScheduleRunDetailSchema,
     NewsletterScheduleRunParamsSchema,
     NewsletterScheduleRunsQuerySchema,
     NewsletterScheduleTestSendRequestSchema,
@@ -122,7 +123,7 @@ export class NewsletterScheduleAdminService extends NewsletterScheduleService {
         });
     }
 
-    /** Read a run with its report, grouped items and localized campaign IDs. */
+    /** Read a run with its report, grouped items and every localized campaign. */
     getRun(actor: Actor, input: z.input<typeof NewsletterScheduleRunParamsSchema>) {
         return this.runWithLoggingAndValidation({
             methodName: 'getRun',
@@ -139,14 +140,29 @@ export class NewsletterScheduleAdminService extends NewsletterScheduleService {
                     if (block) block.push(item);
                     else itemsByBlock.set(item.blockKey, [item]);
                 }
+                const representative = new Map<string, { id: string; acknowledged: boolean }>();
+                const campaigns = detail.runCampaigns.map(
+                    ({ locale, id, segmentKey, status, enqueuedAt }) => {
+                        const language = NewsletterScheduleLocaleSchema.parse(locale);
+                        const current = representative.get(language);
+                        const acknowledged = enqueuedAt !== null;
+                        if (!current || (acknowledged && !current.acknowledged)) {
+                            representative.set(language, { id, acknowledged });
+                        }
+                        return NewsletterScheduleRunDetailSchema.shape.campaigns.element.parse({
+                            locale: language,
+                            segmentKey,
+                            campaignId: id,
+                            status
+                        });
+                    }
+                );
                 return {
                     run: detail.run,
                     itemsByBlock: Object.fromEntries(itemsByBlock),
+                    campaigns,
                     campaignIdsByLocale: Object.fromEntries(
-                        detail.runCampaigns.flatMap(({ locale, id }) => {
-                            const parsed = NewsletterScheduleLocaleSchema.safeParse(locale);
-                            return parsed.success ? [[parsed.data, id]] : [];
-                        })
+                        Array.from(representative, ([locale, { id }]) => [locale, id])
                     )
                 };
             }
@@ -196,7 +212,7 @@ export class NewsletterScheduleAdminService extends NewsletterScheduleService {
         });
     }
 
-    /** Send one locale from the displayed simulation without resolving it again. */
+    /** Send the selected locale and segment from the pinned simulation. */
     testSendSimulation(actor: Actor, input: z.input<typeof testSendInput>) {
         return this.runWithLoggingAndValidation({
             methodName: 'testSendSimulation',
@@ -210,7 +226,10 @@ export class NewsletterScheduleAdminService extends NewsletterScheduleService {
                     );
                 }
             },
-            execute: async ({ scheduleId, simulationId, locale, toEmail }, actor) => {
+            execute: async (
+                { scheduleId, simulationId, locale, segmentKey = '', toEmail },
+                actor
+            ) => {
                 const schedule = await readSchedule({ scheduleId });
                 const pinned = this.pinned.get(simulationId);
                 if (
@@ -223,11 +242,13 @@ export class NewsletterScheduleAdminService extends NewsletterScheduleService {
                     throw scheduleError({ reason: 'SCHEDULE_SIMULATION_STALE' });
                 }
                 const { plan } = pinned.resolved;
-                const campaign = plan.campaigns.find((item) => item.locale === locale);
+                const campaign = plan.campaigns.find(
+                    (item) => item.locale === locale && item.segmentKey === segmentKey
+                );
                 if (!campaign)
                     throw new ServiceError(
                         ServiceErrorCode.VALIDATION_ERROR,
-                        'Simulation did not generate this locale',
+                        'Simulation did not generate this locale and segment',
                         undefined,
                         'SIMULATION_LOCALE_NOT_GENERATED'
                     );

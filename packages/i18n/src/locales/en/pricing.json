@@ -220,8 +220,8 @@
             "title": "Before you start",
             "1": {
                 "q": "What does Hospeda cost?",
-                "a_one": "Creating an account is free: you save up to 5 favourites, write reviews and can message hosts on WhatsApp when they have shared a number. The VIP plan adds unlimited favourites and price alerts, collections and the comparison tool, with a {{count}}-day trial.",
-                "a_other": "Creating an account is free: you save up to 5 favourites, write reviews and can message hosts on WhatsApp when they have shared a number. The VIP plan adds unlimited favourites and price alerts, collections and the comparison tool, with a {{count}}-day trial."
+                "a_one": "Creating an account is free: you save up to 5 favourites, compare accommodations, write reviews and can message hosts on WhatsApp when they have shared a number. The VIP plan adds unlimited favourites and price alerts, collections and a comparison tool with more capacity, with a {{count}}-day trial.",
+                "a_other": "Creating an account is free: you save up to 5 favourites, compare accommodations, write reviews and can message hosts on WhatsApp when they have shared a number. The VIP plan adds unlimited favourites and price alerts, collections and a comparison tool with more capacity, with a {{count}}-day trial."
             },
             "2": {
                 "q": "Do you charge a booking fee?",

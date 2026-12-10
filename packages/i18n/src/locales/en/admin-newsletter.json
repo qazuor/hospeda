@@ -3,6 +3,7 @@
         "insert": "Insert dynamic block",
         "description": "Content is resolved when the campaign is sent.",
         "comingSoon": "Coming soon",
+        "templateOnly": "Recurring templates only",
         "invalidField": "Check this value and its allowed limits.",
         "minItems": "Minimum items",
         "ifBelowMin": "When below minimum",
@@ -34,7 +35,8 @@
             "POST": "Articles",
             "EVENT": "Events",
             "EXPERIENCE": "Experiences",
-            "PARTNER": "Partners"
+            "PARTNER": "Partners",
+            "WHATS_NEW": "What's New"
         },
         "actions": {
             "send": "Send",
@@ -51,6 +53,7 @@
         "invalidConfig": "This block has an invalid configuration.",
         "sources": {
             "newest": "Newest",
+            "published_since_last_edition": "Published since last edition",
             "most_viewed": "Most viewed",
             "top_rated": "Top rated",
             "featured": "Featured"
@@ -97,7 +100,7 @@
         "confirmSendLocaleAll": "All",
         "confirmSendAudienceError": "Could not calculate the audience. You can retry by closing and reopening this dialog.",
         "ignoreSoftCapHint": "Send even to people who received an email recently.",
-        "ignoreSoftCapWarning": "Every eligible subscriber will receive this campaign, ignoring the 7-day frequency limit.",
+        "ignoreSoftCapWarning": "This campaign bypasses the 7-day frequency limit, and its deliveries will not count toward that limit.",
         "confirmSendCancel": "Cancel",
         "sendSuccessToast": "Campaign sent. {{count}} emails queued.",
         "sendUnknownError": "Unknown error while sending the campaign.",

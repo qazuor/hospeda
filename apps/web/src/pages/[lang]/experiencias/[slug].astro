@@ -346,14 +346,7 @@ const headerProps = buildExperienceHeader({
                         images={galleryImages}
                         locale={locale}
                         variant="detail"
-                        mobile={{
-                            share: { url: `${siteOrigin}${Astro.url.pathname}`, title: experience.name, campaign: 'experience' },
-                            favorite: {
-                                entityId: experience.id,
-                                entityType: 'EXPERIENCE',
-                                variant: 'standalone'
-                            }
-                        }}
+                        mobileTrack
                     />
                     <GalleryTapBridge />
                 </div>
