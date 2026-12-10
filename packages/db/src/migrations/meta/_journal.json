@@ -2003,6 +2003,13 @@
       "when": 1796832823567,
       "tag": "0285_hos2939_link_review_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1796832824567,
+      "tag": "0286_hos2938_advanced_stats_addons",
+      "breakpoints": true
     }
   ]
 }

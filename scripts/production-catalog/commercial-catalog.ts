@@ -172,7 +172,41 @@ const visibilityBoost = (input: {
     }
 });
 
-/** Production add-ons: ten migrated offers, two listing photo packs and the unpriced WhatsApp assistant. */
+/**
+ * HOS-2938: the recurring advanced-statistics add-on of one vertical. Grants
+ * `view_advanced_stats` over every listing the owner has in that vertical (scope
+ * `VERTICAL_SUBSCRIPTION`, the same reach the limit packs have), valid while the
+ * subscription lives, for Basico and Pro owners (Premium carries the key in its plan).
+ */
+const advancedStatsAddon = (input: {
+    readonly slug: string;
+    readonly name: string;
+    readonly noun: string;
+    readonly monthlyPesos: number;
+    readonly vertical: 'accommodation' | 'venue' | 'experience';
+}): AddonCatalogDefinition => ({
+    slug: input.slug,
+    name: input.name,
+    description: `See contact taps and favorites for every ${input.noun} listing you own. Renews monthly.`,
+    version: {
+        validity: 'WHILE_SUBSCRIPTION_ALIVE',
+        validityDays: null,
+        scopeType: 'VERTICAL_SUBSCRIPTION',
+        entitlements: ['view_advanced_stats'],
+        limits: []
+    },
+    product: {
+        price: ars({ pesos: input.monthlyPesos }),
+        chargeKind: 'PERIODICO',
+        cycle: 'monthly',
+        compatibleVerticals: [input.vertical]
+    }
+});
+
+/**
+ * Production add-ons: ten migrated offers, two listing photo packs, the unpriced WhatsApp
+ * assistant, the unpriced accommodation video upload and the three advanced-statistics packs.
+ */
 export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
     limitPack({
         slug: 'extra-accommodations-5',
@@ -318,5 +352,31 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
             limits: []
         },
         product: null
-    }
+    },
+    /*
+     * HOS-2938 (owner decision, 2026-12-09): advanced statistics as an add-on in each of the
+     * three listing verticals, ARS 8.000 a month, for Basico and Pro (Premium includes the key).
+     * It covers every listing of the owner in the vertical, never one listing.
+     */
+    advancedStatsAddon({
+        slug: 'advanced-stats-accommodation',
+        name: 'Advanced Statistics — Accommodation',
+        noun: 'accommodation',
+        monthlyPesos: 8_000,
+        vertical: 'accommodation'
+    }),
+    advancedStatsAddon({
+        slug: 'advanced-stats-venue',
+        name: 'Advanced Statistics — Comer y salir',
+        noun: 'Comer y salir',
+        monthlyPesos: 8_000,
+        vertical: 'venue'
+    }),
+    advancedStatsAddon({
+        slug: 'advanced-stats-experience',
+        name: 'Advanced Statistics — Experience',
+        noun: 'experience',
+        monthlyPesos: 8_000,
+        vertical: 'experience'
+    })
 ];

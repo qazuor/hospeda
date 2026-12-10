@@ -932,6 +932,18 @@
         "accommodation-video-upload": {
             "name": "Own video for your accommodation",
             "description": "Upload your own MP4 video to your accommodation. It shows with a cover image and plays only when a visitor chooses, once the team has reviewed it."
+        },
+        "advanced-stats-accommodation": {
+            "name": "Advanced stats for accommodations",
+            "description": "See how many times your contact channels were tapped and how many people saved each of your accommodations. Renews monthly."
+        },
+        "advanced-stats-venue": {
+            "name": "Advanced stats for venues",
+            "description": "See how many times your contact channels were tapped and how many people saved each of your venue listings. Renews monthly."
+        },
+        "advanced-stats-experience": {
+            "name": "Advanced stats for experiences",
+            "description": "See how many times your contact channels were tapped and how many people saved each of your experiences. Renews monthly."
         }
     },
     "addonPurchase": {
@@ -945,7 +957,10 @@
             "media": "Photos and media",
             "other": "Other"
         },
-        "group": { "packs": "Recurring packs", "boosts": "Listing boosts and extras" },
+        "group": {
+            "packs": "Recurring packs",
+            "boosts": "Listing boosts and extras"
+        },
         "title": "Buy add-ons",
         "noSubscription": {
             "title": "You need to subscribe to a plan first",
