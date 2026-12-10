@@ -316,8 +316,10 @@
 
 /* Mobile adjustments */
 @media (max-width: 767px) {
+    /* 16:10 photo, shared by every vertical's card on mobile. */
     .venue-card__image-area {
-        height: 200px;
+        height: auto;
+        aspect-ratio: 16 / 10;
     }
 
     .venue-card__content {
