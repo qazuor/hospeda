@@ -1079,32 +1079,33 @@
             "id": "T-035",
             "title": "Add UserBanInputSchema and UserBanResponseSchema",
             "description": "reason 1-500 chars, expiresAt optional future ISO; response {userId, banned, banExpires, revokedSessionCount}. Files: packages/schemas/src/entities/user/user.ban.schema.ts; packages/schemas/src/entities/user/index.ts. AC: AC-10. Tests: packages/schemas test: reason 1-500, expiresAt optional ISO future, response shape.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-036"],
             "subtasks": [
                 {
                     "title": "Implement: Add UserBanInputSchema and UserBanResponseSchema",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/schemas test: reason 1-500, expiresAt optional ISO future, response shape",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "schemas"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T06:42:41Z",
+                "completed": "2026-12-10T06:42:41Z"
+            },
+            "summary": "UserBanInputSchema (reason trimmed 1-500, expiresAt optional ISO datetime with offset, strictly future, strict object) and UserBanResponseSchema {userId, banned, banExpires: Date|null, revokedSessionCount int>=0} in user.ban.schema.ts; zodError.userBan.* keys added to es/en/pt validation.json and scripts/zod-keys-inventory.json regenerated (also picked up 6 pre-existing stale keys from other work)."
         },
         {
             "id": "T-036",
@@ -2746,9 +2747,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 54,
+        "pending": 53,
         "inProgress": 1,
-        "completed": 32,
+        "completed": 33,
         "blocked": 0,
         "averageComplexity": 2.1
     }
