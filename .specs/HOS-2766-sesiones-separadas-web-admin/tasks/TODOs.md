@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 25/87 tasks (28%)
+## Progress: 26/87 tasks (29%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -340,7 +340,7 @@
 
 #### PR2
 
-- [ ] **T-028** (complexity: 3, PR2) — Fail-closed test for ADMIN_AUTH_DISABLED_PATHS
+- [x] **T-028** (complexity: 3, PR2) — Fail-closed test for ADMIN_AUTH_DISABLED_PATHS
   - Files: apps/api/test/lib/auth-admin.disabled-paths.test.ts
   - AC: AC-3, R-6
   - Tests: enumerates getAdminAuth().api paths; every path outside the allowlist must be disabled or in the declared parametrised list

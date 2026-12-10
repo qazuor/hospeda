@@ -859,31 +859,31 @@
             "id": "T-028",
             "title": "Fail-closed test for ADMIN_AUTH_DISABLED_PATHS",
             "description": "Fails closed on a BA upgrade that adds an endpoint. Files: apps/api/test/lib/auth-admin.disabled-paths.test.ts. AC: AC-3, R-6. Tests: enumerates getAdminAuth().api paths; every path outside the allowlist must be disabled or in the declared parametrised list.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-027"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Fail-closed test for ADMIN_AUTH_DISABLED_PATHS",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: enumerates getAdminAuth().api paths; every path outside the allowlist must be disabled or in the declared parametrised list",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:17:50Z",
+                "completed": "2026-12-10T06:17:50Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 61,
+        "pending": 60,
         "inProgress": 1,
-        "completed": 25,
+        "completed": 26,
         "blocked": 0,
         "averageComplexity": 2.1
     }
