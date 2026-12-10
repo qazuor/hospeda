@@ -797,31 +797,31 @@
             "id": "T-026",
             "title": "Define ADMIN_AUTH_ALLOWED_PATHS and ADMIN_AUTH_DISABLED_PATHS",
             "description": "Allowlist /sign-in/email, /sign-out, /get-session, /ok, /error; disable list as in spec 6.3 incl. /list-sessions and /revoke-*. Also a declared list of parametrised paths (inert, documented blind spot). Files: apps/api/src/lib/auth-admin.ts. AC: AC-3, R-6. Tests: covered by the fail-closed test (p2_disabledtest).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-027"],
             "subtasks": [
                 {
                     "title": "Implement: Define ADMIN_AUTH_ALLOWED_PATHS and ADMIN_AUTH_DISABLED_PATHS",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: covered by the fail-closed test (p2_disabledtest)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:10:28Z",
+                "completed": "2026-12-10T06:10:28Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 63,
+        "pending": 62,
         "inProgress": 1,
-        "completed": 23,
+        "completed": 24,
         "blocked": 0,
         "averageComplexity": 2.1
     }
