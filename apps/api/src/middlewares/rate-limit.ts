@@ -5,6 +5,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { getConnInfo } from '@hono/node-server/conninfo';
+import { WEB_AUTH_BASE_PATH } from '@repo/config';
 import type { Context, Next } from 'hono';
 import { env, getRateLimitConfig as getBaseRateLimitConfig } from '../utils/env';
 import { apiLogger } from '../utils/logger';
@@ -609,7 +610,7 @@ export type RateLimitEndpointType =
  */
 const SESSION_READ_PATHS: ReadonlySet<string> = new Set([
     // Better Auth's own session lookup (the admin and the web both poll it).
-    '/api/auth/get-session',
+    `${WEB_AUTH_BASE_PATH}/get-session`,
     // The actor/roles/permissions snapshot every authenticated surface reads.
     '/api/v1/public/auth/me',
     // The lightweight "am I signed in?" probe.
@@ -648,13 +649,13 @@ export const isSessionReadRequest = ({
 
 /** Better Auth OAuth endpoints that machine clients (the AI assistants) call. */
 const OAUTH_TOKEN_PATHS: ReadonlySet<string> = new Set([
-    '/api/auth/oauth2/token',
-    '/api/auth/oauth2/revoke',
-    '/api/auth/oauth2/introspect'
+    `${WEB_AUTH_BASE_PATH}/oauth2/token`,
+    `${WEB_AUTH_BASE_PATH}/oauth2/revoke`,
+    `${WEB_AUTH_BASE_PATH}/oauth2/introspect`
 ]);
 
 /** Dynamic Client Registration endpoint. */
-const OAUTH_REGISTER_PATH = '/api/auth/oauth2/register';
+const OAUTH_REGISTER_PATH = `${WEB_AUTH_BASE_PATH}/oauth2/register`;
 
 /**
  * True for the MCP endpoint (`/mcp`, `/mcp/...`) and the root-level
@@ -755,7 +756,7 @@ export const getEndpointType = (path: string, method: string): RateLimitEndpoint
         return 'auth-session-read';
     }
     if (
-        path.startsWith('/api/auth/') ||
+        path.startsWith(`${WEB_AUTH_BASE_PATH}/`) ||
         path.startsWith('/api/v1/auth/') ||
         path.startsWith('/api/v1/public/auth/') ||
         path.startsWith('/api/v1/protected/auth/')

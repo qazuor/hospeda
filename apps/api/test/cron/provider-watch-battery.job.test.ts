@@ -213,11 +213,16 @@ describe('provider watch battery cron', () => {
                     return { status: 200, body: {} };
                 }
             });
-            const result = await createProviderWatchBatteryJob(d).handler(
-                context({ executionMode: 'manual' })
-            );
+            const ctx = context({ executionMode: 'manual' });
+            const result = await createProviderWatchBatteryJob(d).handler(ctx);
             expect(result.success).toBe(false);
             expect(result.details).toMatchObject({ outcome: 'refused' });
+            // By design (the owner authorizes each month): warn, never an error/Sentry event.
+            expect(ctx.logger.warn).toHaveBeenCalledWith(
+                expect.stringContaining('AUTHORIZATION_MISSING'),
+                expect.objectContaining({ outcome: 'refused' })
+            );
+            expect(ctx.logger.error).not.toHaveBeenCalled();
             expect(sent).toEqual([]);
             expect(started[0]?.consume).toBeUndefined();
             expect(pingWatchdog).not.toHaveBeenCalled();

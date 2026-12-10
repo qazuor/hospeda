@@ -307,6 +307,24 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         description: 'Email guests with conversation access tokens nearing expiry.'
     },
     {
+        name: 'db-timeouts-probe-budget',
+        displayName: 'Sonda de timeouts de BD: presupuesto de statement',
+        category: 'system',
+        schedule: '0 0 1 1 *',
+        scheduled: false,
+        description:
+            'Manual only (HOS-2950). Runs pg_sleep under a statement budget and expects SQLSTATE 57014, then an exhausted budget that refuses SQL. Touches no data.'
+    },
+    {
+        name: 'db-timeouts-probe-idle',
+        displayName: 'Sonda de timeouts de BD: idle en transacción',
+        category: 'system',
+        schedule: '0 0 1 1 *',
+        scheduled: false,
+        description:
+            'Manual only (HOS-2950). Holds a transaction idle for 35s on the API pool and expects the server to terminate it (SQLSTATE 25P03). Touches no data.'
+    },
+    {
         name: 'cron-run-purge',
         displayName: 'Purga del historial de crons',
         category: 'system',

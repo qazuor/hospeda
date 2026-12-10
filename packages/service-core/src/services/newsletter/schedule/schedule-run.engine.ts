@@ -58,6 +58,7 @@ export async function resolveRun({
             segmentKey: '',
             title,
             subject: body.subject,
+            publicName: body.publicName,
             bodyJson: materializeBody({
                 bodyJson: NewsletterDocumentSchema.parse(body.bodyJson),
                 blocks: version.blocks

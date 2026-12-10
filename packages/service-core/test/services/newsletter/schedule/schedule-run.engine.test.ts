@@ -55,6 +55,7 @@ describe('resolveRun', () => {
         expect(plan.campaigns[0]).toMatchObject({
             locale: 'es',
             segmentKey: '',
+            publicName: 'Public es',
             title: 'Digest · 2026-12-07',
             bodyJson: {
                 content: [{ attrs: { blockKey: block.blockKey, config: JSON.stringify(block) } }]
@@ -86,7 +87,14 @@ describe('resolveRun', () => {
             await expect(
                 resolveRun({
                     ...input,
-                    bodies: [{ locale: 'es', subject: 'es', bodyJson: { type: 'doc', content } }]
+                    bodies: [
+                        {
+                            locale: 'es',
+                            subject: 'es',
+                            publicName: 'Public es',
+                            bodyJson: { type: 'doc', content }
+                        }
+                    ]
                 })
             ).rejects.toThrow(/block/i);
         }

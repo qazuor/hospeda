@@ -152,6 +152,112 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5069
+    {
+        id: '2026-12-10-owner-stats-selector-no-purged',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'El selector de publicaciones ya no muestra fichas eliminadas',
+            en: 'The listing selector no longer shows deleted listings',
+            pt: 'O seletor de anúncios não mostra mais anúncios excluídos'
+        },
+        body: {
+            es: 'En **Contactos y favoritos**, el selector **Publicación** lista solo tus fichas vigentes, una sola vez cada una. Ya no vas a terminar en un panel todo en cero por elegir una ficha que eliminaste.',
+            en: 'In **Contacts and favorites**, the **Listing** selector now lists only your live listings, each one once. You will no longer land on an all-zero panel by picking a listing you deleted.',
+            pt: 'Em **Contatos e favoritos**, o seletor **Publicação** lista apenas seus anúncios ativos, cada um uma única vez. Você não vai mais cair em um painel zerado ao escolher um anúncio que excluiu.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4978
+    {
+        id: '2026-12-07-listing-contact-clicks-and-favorites',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Mirá cuántas veces tocaron tu WhatsApp, teléfono y web',
+            en: 'See how many times people tapped your WhatsApp, phone and website',
+            pt: 'Veja quantas vezes tocaram no seu WhatsApp, telefone e site'
+        },
+        body: {
+            es: 'En **Mis alojamientos**, el bloque **Contactos y favoritos** muestra cuántas veces tocaron cada medio de contacto de tu ficha y cuántas personas la guardaron en favoritos, por período. Si alguien toca varias veces seguidas, cuenta una. Disponible con las estadísticas avanzadas de tu plan.',
+            en: 'In **My accommodations**, the **Contacts and favorites** block shows how many times each contact channel of your listing was tapped and how many people saved it to their favorites, per period. Repeated taps in a row count once. Available with your plan’s advanced statistics.',
+            pt: 'Em **Minhas hospedagens**, o bloco **Contatos e favoritos** mostra quantas vezes cada meio de contato do seu anúncio foi tocado e quantas pessoas o salvaram nos favoritos, por período. Vários toques seguidos contam como um. Disponível com as estatísticas avançadas do seu plano.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4966
+    {
+        id: '2026-12-06-open-receipt-from-email',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Abrí tu recibo desde el mail, sin iniciar sesión',
+            en: 'Open your receipt from the email, without signing in',
+            pt: 'Abra seu recibo pelo e-mail, sem fazer login'
+        },
+        body: {
+            es: 'El botón **Ver recibo** del mail de pago ahora abre el PDF directo, sin pedirte que inicies sesión. El enlace sirve solo para ese recibo. Tus recibos siguen en **Mi suscripción**.',
+            en: 'The **View receipt** button in the payment email now opens the PDF directly, without asking you to sign in. The link works only for that receipt. Your receipts are still in **My subscription**.',
+            pt: 'O botão **Ver recibo** do e-mail de pagamento agora abre o PDF direto, sem pedir login. O link serve só para esse recibo. Seus recibos continuam em **Minha assinatura**.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4965
+    {
+        id: '2026-12-06-clearer-conversation-emails',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Los avisos de mensajes ahora dicen quién te escribió y a qué hora',
+            en: 'Message emails now say who wrote to you and when',
+            pt: 'Os avisos de mensagem agora dizem quem escreveu para você e a que horas'
+        },
+        body: {
+            es: 'Cuando recibís un mail por un mensaje nuevo, ahora nombra a quien escribió y muestra la hora de Argentina. Si pedís el enlace para volver a una consulta, el mail te lleva directo a la conversación.',
+            en: 'When you get an email about a new message, it now names who wrote it and shows the time in Argentina. If you ask for the link to get back to an inquiry, the email takes you straight to the conversation.',
+            pt: 'Quando você recebe um e-mail por uma mensagem nova, ele agora mostra quem escreveu e o horário da Argentina. Se você pedir o link para voltar a uma consulta, o e-mail leva direto à conversa.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4976
+    {
+        id: '2026-12-08-upload-your-own-mp4-video',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Subí tu propio video MP4 a tu alojamiento',
+            en: 'Upload your own MP4 video to your listing',
+            pt: 'Envie seu próprio vídeo MP4 para a sua hospedagem'
+        },
+        body: {
+            es: 'En **Fotos**, la sección **Video propio (MP4)** acepta un video de hasta 60 segundos y 50 MB desde el plan Profesional. Se publica cuando lo aprueba el equipo de Hospeda, y en tu ficha se carga recién cuando el turista le da play.',
+            en: 'In **Photos**, the **Own video (MP4)** section accepts a video of up to 60 seconds and 50 MB from the Professional plan. It is published once the Hospeda team approves it, and on your listing it only loads when the tourist presses play.',
+            pt: 'Em **Fotos**, a seção **Vídeo próprio (MP4)** aceita um vídeo de até 60 segundos e 50 MB a partir do plano Profissional. Ele é publicado quando a equipe da Hospeda o aprova, e na sua ficha só é carregado quando o turista aperta o play.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4973
+    {
+        id: '2026-12-07-export-your-calendar-as-ical',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Llevá tu calendario de Hospeda a Airbnb, Booking y Google',
+            en: 'Take your Hospeda calendar to Airbnb, Booking and Google',
+            pt: 'Leve seu calendário da Hospeda para o Airbnb, o Booking e o Google'
+        },
+        body: {
+            es: 'En **Calendario** → **Conectar calendarios externos** → **Exportar tu calendario**, generá un link iCal y pegalo en Airbnb, Booking o Google Calendar. Los días que bloqueás en Hospeda aparecen ahí como no disponibles. Disponible desde el plan Profesional.',
+            en: 'In **Calendar** → **Connect external calendars** → **Export your calendar**, generate an iCal link and paste it into Airbnb, Booking or Google Calendar. The days you block on Hospeda show up there as unavailable. Available from the Professional plan.',
+            pt: 'Em **Calendário** → **Conectar calendários externos** → **Exportar seu calendário**, gere um link iCal e cole no Airbnb, no Booking ou no Google Agenda. Os dias que você bloqueia na Hospeda aparecem lá como indisponíveis. Disponível a partir do plano Profissional.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4978
     {
         id: '2026-12-07-provider-contact-attempts-total',

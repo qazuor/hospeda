@@ -37,6 +37,26 @@
         "description": "Ya no recibirás emails de Hospeda.",
         "resubscribeLink": "Si fue un error, volver a suscribirme"
     },
+    "scheduleOptOut": {
+        "footer": "No recibir más «{name}»",
+        "title": "Dejar de recibir este resumen",
+        "description": "Esta baja solo afecta a este resumen. Seguirás recibiendo los demás correos a los que estás suscripto.",
+        "confirm": "Confirmar baja del resumen",
+        "confirmed": "Ya no recibirás «{name}».",
+        "profile": "Gestionar mis resúmenes",
+        "invalid": "Este enlace no es válido o el resumen ya no está disponible.",
+        "error": "No pudimos guardar el cambio. Intentá de nuevo.",
+        "loading": "Cargando…",
+        "saving": "Guardando…",
+        "listTitle": "Resúmenes que no recibís",
+        "empty": "No dejaste de recibir ningún resumen.",
+        "loadError": "No pudimos cargar tus resúmenes.",
+        "retry": "Reintentar",
+        "revert": "Volver a recibir",
+        "reverted": "Eliminaste la preferencia de no recibir «{name}».",
+        "revertedNotSubscribed": "Eliminaste la preferencia de «{name}». No estás suscrito al newsletter.",
+        "unnamed": "Resumen del newsletter"
+    },
     "unsubscribeConfirm": {
         "title": "¿Querés darte de baja del newsletter de Hospeda?",
         "description": "Dejarás de recibir nuestros emails. Podés volver a suscribirte cuando quieras.",

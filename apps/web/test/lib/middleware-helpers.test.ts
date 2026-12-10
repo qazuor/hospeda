@@ -791,6 +791,20 @@ describe('resolveSentryReportUri (Sentry prod hardening — dedicated hospeda-cs
         });
         expect(result).toBeNull();
     });
+
+    it('returns null when the response is not sampled, even with both configured', () => {
+        // Arrange
+        const params = {
+            sentryDsn: 'https://abc123@o456789.ingest.sentry.io/789',
+            dedicatedCspReportUri: 'https://o999.ingest.us.sentry.io/api/111/security/?sentry_key=x'
+        };
+
+        // Act + Assert
+        expect(resolveSentryReportUri({ ...params, sampled: false })).toBeNull();
+        expect(resolveSentryReportUri({ ...params, sampled: true })).toBe(
+            params.dedicatedCspReportUri
+        );
+    });
 });
 
 // ---------------------------------------------------------------------------

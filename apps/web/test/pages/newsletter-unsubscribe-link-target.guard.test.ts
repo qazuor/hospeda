@@ -11,7 +11,10 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { buildNewsletterUnsubscribePageUrl } from '@repo/utils';
+import {
+    buildNewsletterScheduleOptOutPageUrl,
+    buildNewsletterUnsubscribePageUrl
+} from '@repo/utils';
 import { describe, expect, it } from 'vitest';
 
 const WEB_ROOT = resolve(__dirname, '../..');
@@ -38,6 +41,19 @@ const walk = (dir: string): readonly string[] =>
     });
 
 describe('newsletter unsubscribe link target', () => {
+    it('the per-template URL lands on a real localized page and preserves its token', () => {
+        const token = 'scoped+test/!';
+        const url = new URL(
+            buildNewsletterScheduleOptOutPageUrl({
+                siteUrl: 'https://example.test/',
+                locale: 'pt',
+                token
+            })
+        );
+
+        expect(pageExists(url.pathname.replace(/^\/pt\/|\/$/g, ''))).toBe(true);
+        expect(url.searchParams.get('token')).toBe(token);
+    });
     it.each(['es', 'en', 'pt'])('builder URL for %s targets an existing web page', (locale) => {
         // Arrange
         const url = new URL(

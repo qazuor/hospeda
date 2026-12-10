@@ -9,7 +9,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { resolveSourcemapSetting } from '../../../src/lib/sentry/sourcemap-config.js';
+import {
+    failBuildOnSentryUploadError,
+    resolveSourcemapSetting
+} from '../../../src/lib/sentry/sourcemap-config.js';
 
 describe('resolveSourcemapSetting', () => {
     it('returns "hidden" in production when a Sentry auth token is present', () => {
@@ -33,5 +36,12 @@ describe('resolveSourcemapSetting', () => {
         expect(resolveSourcemapSetting({ authToken: 'test-token', isProduction: false })).toBe(
             true
         );
+    });
+});
+
+describe('failBuildOnSentryUploadError', () => {
+    it('re-throws the upload error so the build fails', () => {
+        const error = new Error('upload failed');
+        expect(() => failBuildOnSentryUploadError(error)).toThrow(error);
     });
 });

@@ -614,7 +614,7 @@
             "title": "Contatos e favoritos",
             "listing": "Anúncio",
             "error": "Não conseguimos carregar os números. Tente novamente mais tarde.",
-            "locked": "Com as estatísticas avançadas do seu plano você vê quantas vezes seus canais de contato foram tocados e quantas pessoas salvaram seu anúncio. Os números continuam sendo somados: ao melhorar o plano você também vê os anteriores.",
+            "locked": "Com as estatísticas avançadas você vê quantas vezes seus canais de contato foram tocados e quantas pessoas salvaram seu anúncio. Você pode adicioná-las com um complemento ou com um plano que as inclui. Os números continuam sendo somados: ao ativá-las você também vê os anteriores.",
             "seePlans": "Ver planos",
             "clicksTitle": "Toques nos seus canais de contato",
             "clicksTotal": "toques no total",
@@ -625,7 +625,9 @@
             "favoritesTitle": "Salvos como favoritos",
             "activeSaves": "salvos agora",
             "periodSaves": "pessoas que o salvaram no período",
-            "periodSavesHelp": "Conta cada pessoa uma vez, mesmo que depois a tenha removido dos favoritos."
+            "periodSavesHelp": "Conta cada pessoa uma vez, mesmo que depois a tenha removido dos favoritos.",
+            "upsellAddon": "Adicionar {{name}} por {{price}} por mês",
+            "upsellPlan": "Mudar para {{plan}}"
         }
     },
     "notices": {

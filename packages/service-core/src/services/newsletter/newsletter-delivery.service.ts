@@ -33,6 +33,7 @@
 
 import {
     getDb,
+    NewsletterScheduleOptOutModel,
     newsletterCampaignDeliveries,
     newsletterCampaigns,
     newsletterSubscribers
@@ -66,6 +67,10 @@ import {
 import { checkCanSendCampaign } from './newsletter-campaign.permissions.js';
 import type { INewsletterDeliveryService } from './newsletter-campaign.service.js';
 import { generateUnsubscribeToken } from './newsletter-token.helpers.js';
+import {
+    buildScheduleOptOutLink,
+    buildScheduleOptOutPreviewLink
+} from './schedule/schedule-optout-link.js';
 
 // ---------------------------------------------------------------------------
 // Minimal BullMQ Queue interface (avoids hard-dep on bullmq package)
@@ -168,6 +173,7 @@ export type RenderCampaignEmailFn = (input: {
     bodyHtml: string;
     segments?: readonly string[];
     unsubscribeUrl: string;
+    scheduleOptOut?: ReturnType<typeof buildScheduleOptOutLink>;
     isTest?: boolean;
     /**
      * Campaign attribution (HOS-2359): UTMs on own-origin links. The production
@@ -208,6 +214,7 @@ export type BuildCampaignReactElementFn = (input: {
     bodyHtml: string;
     segments?: readonly string[];
     unsubscribeUrl: string;
+    scheduleOptOut?: ReturnType<typeof buildScheduleOptOutLink>;
     isTest?: boolean;
 }) => OpaqueReactElement;
 
@@ -640,8 +647,28 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                         )
                     );
 
+                const optOutModel = new NewsletterScheduleOptOutModel();
+                const scheduleOptOuts = campaign.scheduleId
+                    ? await optOutModel.findForBatch({
+                          scheduleId: campaign.scheduleId,
+                          subscriberIds
+                      })
+                    : [];
+                const excludedSubscribers = new Set(
+                    scheduleOptOuts.map(({ subscriberId }) => subscriberId)
+                );
+                const scheduleOptOutDeliveryIds = pendingDeliveries
+                    .filter(({ subscriberId }) => excludedSubscribers.has(subscriberId))
+                    .map(({ id }) => id);
+                // Persist before rendering or transport: retry exhaustion may fail pending rows.
+                await optOutModel.skipPendingDeliveries({
+                    deliveryIds: scheduleOptOutDeliveryIds,
+                    db
+                });
                 const activeSubscriberMap = new Map(
-                    subscriberRows.filter((s) => s.status === 'active').map((s) => [s.id, s])
+                    subscriberRows
+                        .filter((s) => s.status === 'active' && !excludedSubscribers.has(s.id))
+                        .map((s) => [s.id, s])
                 );
 
                 const contentType = campaign.contentType as NewsletterContentTypeEnum | null;
@@ -656,7 +683,9 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                           .map(({ id }) => id)
                     : [];
                 const inactiveDeliveries = pendingDeliveries.filter(
-                    (d) => !activeSubscriberMap.has(d.subscriberId)
+                    ({ subscriberId }) =>
+                        !activeSubscriberMap.has(subscriberId) &&
+                        !excludedSubscribers.has(subscriberId)
                 );
                 const optedOut = new Set(optedOutIds);
                 const eligibleDeliveries = pendingDeliveries.filter(
@@ -679,6 +708,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 }
                 const skippedBeforeRender =
                     preSkippedCount +
+                    scheduleOptOutDeliveryIds.length +
                     optedOutIds.length +
                     inactiveDeliveries.length +
                     (validated.deliveryIds.length - deliveryRows.length);
@@ -706,6 +736,13 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 >();
                 const fixedLocale =
                     campaign.localeFilter === 'all' ? undefined : campaign.localeFilter;
+                const publicName =
+                    campaign.scheduleId && campaign.runId && fixedLocale
+                        ? await optOutModel.findRunPublicName({
+                              runId: campaign.runId,
+                              locale: fixedLocale
+                          })
+                        : undefined;
                 const localeFor = ({ subscriberId }: { readonly subscriberId: string }) =>
                     fixedLocale ?? activeSubscriberMap.get(subscriberId)?.locale ?? 'es';
                 try {
@@ -807,6 +844,14 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                             ...renderedByLocale.get(locale),
                             bodyHtml: renderedByLocale.get(locale)?.bodyHtml ?? bodyHtml,
                             unsubscribeUrl,
+                            scheduleOptOut: buildScheduleOptOutLink({
+                                siteUrl: this.siteUrl,
+                                locale,
+                                subscriberId,
+                                scheduleId: campaign.scheduleId,
+                                publicName,
+                                secret: this.hmacSecret
+                            }),
                             attribution
                         });
 
@@ -856,7 +901,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
 
                 // ----------------------------------------------------------------
                 // Step 7: Map Brevo response back; bulk-update delivery rows.
-                // DB writes happen ONLY after a successful Brevo response.
+                // Persist transport outcomes only after a successful Brevo response.
                 // ----------------------------------------------------------------
                 const now = new Date();
                 const deliveredIds: string[] = [];
@@ -1156,8 +1201,15 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
             ctx,
             execute: async (content) => {
                 checkCanSendCampaign(effectiveActor);
+                const scheduleOptOut = content.schedule
+                    ? buildScheduleOptOutPreviewLink({
+                          locale: content.locale,
+                          publicName: content.schedule.publicName
+                      })
+                    : undefined;
                 return sendContentTestEmail({
                     content,
+                    scheduleOptOut,
                     siteUrl: this.siteUrl,
                     emailTransport: this.emailTransport,
                     buildCampaignReactElementFn: this.buildCampaignReactElementFn,

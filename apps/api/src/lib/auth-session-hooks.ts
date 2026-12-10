@@ -1,0 +1,185 @@
+/**
+ * @file auth-session-hooks.ts
+ * @description Better Auth `databaseHooks.session.create` hooks, extracted
+ * from `auth.ts` (HOS-2766) so each Better Auth instance (one per surface)
+ * can share them. Hooks declared inline inside `betterAuth({...})` cannot be
+ * imported or unit tested, which is why they live here.
+ */
+
+import { AnalyticsEvents } from '@repo/analytics';
+import type { AuthSurface } from '@repo/config';
+import { asc, eq, getDb, sessions, userRole } from '@repo/db';
+import { createLogger } from '@repo/logger';
+import { RoleEnum } from '@repo/schemas';
+import { APIError } from 'better-auth/api';
+import { captureServerAnalyticsEvent } from './analytics-client';
+import { isUserSoftDeleted } from './auth-deleted-user-guard';
+import { resolveSignInVisitor, type SignupContextLike } from './auth-signup-analytics';
+import { resolveSessionAuthMethod } from './session-auth-method';
+
+const logger = createLogger('auth');
+
+/**
+ * Maximum number of concurrent active sessions per user.
+ *
+ * When a new session is created and the user already has this many active
+ * sessions, the oldest session (by `createdAt`) is deleted automatically
+ * (FIFO eviction). This prevents unbounded session accumulation from
+ * forgotten log-ins on multiple devices.
+ *
+ * Value chosen to accommodate legitimate multi-device usage (phone, tablet,
+ * desktop, work computer) while bounding the attack surface.
+ */
+export const MAX_SESSIONS_PER_USER = 10;
+
+/**
+ * Minimal structural shape of the Better Auth endpoint context the session
+ * hooks read. Loose on purpose so the real `GenericEndpointContext` is accepted.
+ */
+export interface SessionHookContext extends SignupContextLike {
+    readonly params?: Record<string, string | undefined>;
+}
+
+function resolveAnalyticsUserType(
+    roles: readonly (string | null | undefined)[]
+): 'staff' | 'owner' | 'tourist' {
+    if (
+        roles.includes(RoleEnum.ADMIN) ||
+        roles.includes(RoleEnum.CLIENT_MANAGER) ||
+        roles.includes(RoleEnum.SUPER_ADMIN) ||
+        roles.includes(RoleEnum.EDITOR)
+    ) {
+        return 'staff';
+    }
+    if (
+        roles.includes(RoleEnum.HOST) ||
+        roles.includes(RoleEnum.VENUE_OWNER) ||
+        roles.includes(RoleEnum.EXPERIENCE_OWNER)
+    ) {
+        return 'owner';
+    }
+    return 'tourist';
+}
+
+/**
+ * Input for {@link createSessionCreateBefore}. RO-RO.
+ */
+export interface CreateSessionCreateBeforeInput {
+    /**
+     * The surface the hook is built for. Accepted now so the factory has its
+     * final shape; the cap stays blind to it until the `surface` session
+     * column exists (HOS-2766 PR 2).
+     */
+    readonly surface: AuthSurface;
+}
+
+/**
+ * Builds the `session.create.before` hook.
+ *
+ * - H-163: refuses a deleted account BEFORE anything else. Deleting an account
+ *   writes `users.deleted_at` and leaves the credential row untouched, so the
+ *   password keeps verifying; this is the single choke point every credential
+ *   type (OAuth included) must pass. It runs before the eviction on purpose: a
+ *   refused sign-in must not cost a live session its slot.
+ * - Enforces the per-user concurrent session cap (FIFO eviction). Never blocks
+ *   session creation.
+ * - Records how the session was authenticated (`authMethod`).
+ *
+ * @param _input - {@link CreateSessionCreateBeforeInput}
+ * @returns The hook to install under `databaseHooks.session.create.before`.
+ */
+export function createSessionCreateBefore(_input: CreateSessionCreateBeforeInput) {
+    return async <TSession extends { readonly userId: string }>(
+        session: TSession,
+        context: SessionHookContext | null | undefined
+    ) => {
+        const db = getDb();
+        const userId = session.userId;
+
+        if (await isUserSoftDeleted({ userId })) {
+            logger.warn({ userId }, 'Refused session creation for a deleted account');
+            throw new APIError('FORBIDDEN', {
+                message: 'This account has been deleted.',
+                code: 'ACCOUNT_DELETED'
+            });
+        }
+
+        // Fetch all existing sessions for this user, oldest first
+        const existingSessions = await db
+            .select({ id: sessions.id, createdAt: sessions.createdAt })
+            .from(sessions)
+            .where(eq(sessions.userId, userId))
+            .orderBy(asc(sessions.createdAt));
+
+        if (existingSessions.length >= MAX_SESSIONS_PER_USER) {
+            // Delete the oldest session to make room (FIFO)
+            const oldest = existingSessions[0];
+            if (oldest) {
+                await db.delete(sessions).where(eq(sessions.id, oldest.id));
+
+                logger.info(
+                    {
+                        userId,
+                        evictedSessionId: oldest.id,
+                        sessionCount: existingSessions.length,
+                        limit: MAX_SESSIONS_PER_USER
+                    },
+                    'Oldest session evicted to enforce per-user session limit'
+                );
+            }
+        }
+
+        // Allow session creation to proceed
+        return {
+            data: {
+                ...session,
+                authMethod: resolveSessionAuthMethod({
+                    path: context?.path,
+                    providerId: context?.params?.providerId ?? context?.params?.id
+                })
+            }
+        };
+    };
+}
+
+/**
+ * `session.create.after` hook: captures the `sign_in_completed` analytics
+ * event. Non-blocking: a failure is logged and swallowed.
+ *
+ * @param session - The created session.
+ * @param context - The Better Auth endpoint context of the hook.
+ */
+export async function sessionCreateAfter(
+    session: { readonly userId: string } & Readonly<Record<string, unknown>>,
+    context: SessionHookContext | null | undefined
+): Promise<void> {
+    try {
+        const visitor = resolveSignInVisitor({ session, context });
+        const db = getDb();
+        const rows = await db
+            .select({ role: userRole.role })
+            .from(userRole)
+            .where(eq(userRole.userId, session.userId));
+
+        const roles = rows.map((row) => row.role);
+        const effectiveRoles = roles.length > 0 ? roles : [RoleEnum.USER];
+
+        captureServerAnalyticsEvent({
+            distinctId: session.userId,
+            name: AnalyticsEvents.signInCompleted,
+            properties: {
+                role: effectiveRoles.length === 1 ? effectiveRoles[0] : undefined,
+                user_type: resolveAnalyticsUserType(effectiveRoles)
+            },
+            ...(visitor ? { visitor } : {})
+        });
+    } catch (error) {
+        logger.warn(
+            {
+                userId: session.userId,
+                error: error instanceof Error ? error.message : String(error)
+            },
+            'Failed to capture sign_in_completed (non-blocking)'
+        );
+    }
+}

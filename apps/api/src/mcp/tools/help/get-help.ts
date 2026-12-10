@@ -46,6 +46,7 @@ import { env } from '../../../utils/env';
 import { apiLogger } from '../../../utils/logger';
 import { readMyListings } from '../listing/list-my-listings';
 import { defineTool, type ToolHandlerResult } from '../tool-definition';
+import { normalizeGetHelpAgentInput } from './get-help-agent-input';
 import {
     finishHelpTopic,
     type HelpTopicAnswer,
@@ -205,6 +206,7 @@ export const getHelpTool = defineTool({
     title: 'Ayuda para usar Hospeda',
     description: `Answers "how do I do X in Hospeda" for the people who run a listing or an account (accommodation, venue or experience owners, directory providers and Hospeda partners), from a curated Spanish help catalog. Send the user's question in "question" (up to ${GET_HELP_QUESTION_MAX_CHARS} characters), or a "topicId" from an earlier answer to fetch that topic directly, and optionally "audience" (host = accommodation owner, venue, experience, provider, partner) to keep only the topics and links that apply to them. It returns at most ${HELP_MAX_TOPICS} topics. Each has an id, a title, a one-sentence "summary", the ordered "steps" and the "links" to the portal pages where the steps are done; links to an editor section point at the user's own listings. The topic fetched by topicId, or the first topic of a question, also has "sections" (canDo: what the user can do; expect: what to expect; notExpect: what NOT to expect; troubleshooting: common problems; Markdown) and "related" topics ({id, title}); fetch the others with topicId when the user needs more. A text that says "(tema \`<id>\`)" names another topic you can fetch with that topicId. Relay the steps and links as they are, in Spanish: do not add, reorder or invent steps, buttons, prices, plan names or limits that are not in the result (plans and prices are never in the help: "el tope de tu plan" means the limit depends on the user's plan, so use the plan links or get_my_plan). If "topics" is empty there is no guide for that question: do not improvise an answer, tell the user so and give them the "fallbackLinks" (the FAQ and the contact page). It covers owners, providers and partners only; a traveler's question finds nothing. The question is only used to search the catalog.`,
     inputSchema: GetHelpInputSchema,
+    normalizeAgentInput: normalizeGetHelpAgentInput,
     isWrite: false,
     // Explains the assistant itself, so a refused owner can still read why (T-040).
     aiAccessExempt: true,

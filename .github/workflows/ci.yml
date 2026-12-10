@@ -440,6 +440,13 @@ jobs:
       # why (b). Its message names which predicate failed.
       - name: Check the fake provider lies only from its closed list (GUARD:G15)
         run: pnpm check:fake-lies
+      # GUARD:HOS-2766 (AC-17). Its own step, like every guard here: being listed in
+      # `pnpm check:guards` is NOT what makes a guard run in this job. `apps/api/src`
+      # never spells a Better Auth base path by hand (`/api/auth`, `/api/admin-auth`);
+      # it builds them from `@repo/config`, so a new middleware cannot cover only the
+      # web instance. Its header lists what it cannot see.
+      - name: Check no hand-written Better Auth base path in apps/api/src (GUARD:HOS-2766)
+        run: pnpm check:auth-base-path-literals
       # HOS-2801 (CI epic HOS-2799, T-0.3). Its own step, like every guard here. Every
       # vitest config sets its workers through `resolveTestWorkers`, so the local cap
       # and the HOSPEDA_TEST_MAX_WORKERS override reach it; a numeric `maxWorkers` fails.

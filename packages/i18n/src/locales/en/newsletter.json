@@ -37,6 +37,26 @@
         "description": "You will no longer receive emails from Hospeda.",
         "resubscribeLink": "If this was a mistake, resubscribe"
     },
+    "scheduleOptOut": {
+        "footer": "Stop receiving “{name}”",
+        "title": "Stop receiving this digest",
+        "description": "This only affects this digest. You'll still get the other emails you're subscribed to.",
+        "confirm": "Confirm digest opt-out",
+        "confirmed": "You'll no longer receive “{name}”.",
+        "profile": "Manage my digests",
+        "invalid": "This link is invalid or the digest is no longer available.",
+        "error": "We couldn't save the change. Please try again.",
+        "loading": "Loading…",
+        "saving": "Saving…",
+        "listTitle": "Digests you don't receive",
+        "empty": "You haven't opted out of any digests.",
+        "loadError": "We couldn't load your digests.",
+        "retry": "Try again",
+        "revert": "Resume delivery",
+        "reverted": "You removed your opt-out for “{name}”.",
+        "revertedNotSubscribed": "You removed your opt-out for “{name}”. You are not subscribed to the newsletter.",
+        "unnamed": "Newsletter digest"
+    },
     "unsubscribeConfirm": {
         "title": "Do you want to unsubscribe from the Hospeda newsletter?",
         "description": "You will stop receiving our emails. You can subscribe again whenever you like.",
