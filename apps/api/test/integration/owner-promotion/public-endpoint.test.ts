@@ -146,7 +146,7 @@ describe('Public OwnerPromotion list — AC-005-01', () => {
             });
 
             // Assert — validation layer must reject before reaching handler.
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
             expect(mockRef.search).not.toHaveBeenCalled();
         });
 

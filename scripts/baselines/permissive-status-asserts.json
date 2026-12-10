@@ -3,29 +3,11 @@
         "apps/api/test/integration/ai/vault-roundtrip.test.ts": {
             "count": 4
         },
-        "apps/api/test/integration/auth/audit-log-production.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/auth/signout-session.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/comments/protected-comments.test.ts": {
-            "count": 1
-        },
         "apps/api/test/integration/listing-location/location-exception-requests.test.ts": {
             "count": 2
         },
-        "apps/api/test/integration/owner-promotion/public-endpoint.test.ts": {
-            "count": 1
-        },
         "apps/api/test/integration/social/social-credential-vault-roundtrip.test.ts": {
             "count": 3
-        },
-        "apps/api/test/integration/trial/admin-extend.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/user/tour-progress.test.ts": {
-            "count": 1
         },
         "apps/api/test/middlewares/rate-limit.test.ts": {
             "count": 1,

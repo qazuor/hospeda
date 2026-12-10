@@ -261,8 +261,8 @@ describe('Audit log production integration tests [SPEC-026 T-012]', () => {
             }
         });
 
-        // Assert: should be forbidden (401 for unresolved auth or 403 for insufficient permissions)
-        expect([401, 403]).toContain(adminRes.status);
+        // Assert: authenticated but without admin access: 403 (not 401, the session resolves)
+        expect(adminRes.status).toBe(403);
 
         // Assert: auditLog was called with ACCESS_DENIED
         const deniedCall = auditLogSpy.mock.calls.find(
