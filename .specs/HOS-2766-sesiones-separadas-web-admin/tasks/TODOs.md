@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 22/87 tasks (25%)
+## Progress: 23/87 tasks (26%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -124,7 +124,7 @@
   - AC: AC-11
   - Tests: apps/api/test/lib/auth-rate-limit-storage.test.ts (window, max, retryAfter, two storages share nothing)
   - Blocked by: T-016 — Blocks: T-027
-- [ ] **T-025** (complexity: 3, PR2) — Create createSessionSurfaceGuard plugin
+- [x] **T-025** (complexity: 3, PR2) — Create createSessionSurfaceGuard plugin
   - Files: apps/api/src/lib/auth-session-surface-guard.ts
   - AC: AC-6
   - Tests: apps/api/test/lib/auth-session-surface-guard.test.ts (mismatch -> 401 SESSION_SURFACE_MISMATCH incl. get-session and sign-out; match passes)

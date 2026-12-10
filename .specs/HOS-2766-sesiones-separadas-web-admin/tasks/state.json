@@ -766,31 +766,31 @@
             "id": "T-025",
             "title": "Create createSessionSurfaceGuard plugin",
             "description": "Mold: createSandboxAccountAuthGuard. hooks.before + getSessionFromCtx; session.surface !== surface throws APIError UNAUTHORIZED code SESSION_SURFACE_MISMATCH. Files: apps/api/src/lib/auth-session-surface-guard.ts. AC: AC-6. Tests: apps/api/test/lib/auth-session-surface-guard.test.ts (mismatch -> 401 SESSION_SURFACE_MISMATCH incl. get-session and sign-out; match passes).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-023"],
             "blocks": ["T-027"],
             "subtasks": [
                 {
                     "title": "Implement: Create createSessionSurfaceGuard plugin",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-session-surface-guard.test.ts (mismatch -> 401 SESSION_SURFACE_MISMATCH incl. get-session and sign-out; match passes)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:10:04Z",
+                "completed": "2026-12-10T06:10:04Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 64,
+        "pending": 63,
         "inProgress": 1,
-        "completed": 22,
+        "completed": 23,
         "blocked": 0,
         "averageComplexity": 2.1
     }
