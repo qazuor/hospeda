@@ -73,10 +73,14 @@ vi.mock('@repo/service-core', async (importOriginal) => {
 // the user enrichment batch query.
 vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>();
+    // The unit config aliases `@repo/db` to the package source, whose entry does
+    // not re-export the `users` table the list handler queries; load it explicitly.
+    const userSchema = await import('../../../../../packages/db/src/schemas/user/user.dbschema.ts');
     const fromMock = vi.fn().mockReturnThis();
     const whereMock = vi.fn().mockResolvedValue([]);
     return {
         ...actual,
+        users: userSchema.users,
         getDb: () => ({
             select: () => ({ from: fromMock, where: whereMock }),
             from: fromMock,

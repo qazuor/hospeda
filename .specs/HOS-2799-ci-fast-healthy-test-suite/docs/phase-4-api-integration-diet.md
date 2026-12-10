@@ -432,6 +432,48 @@ venue-reviews/admin-list.test.ts M DB-free; 4 exact status assert(s), 7 other as
 
 </details>
 
+### T-4.4 moves
+
+17 of the 19 M files moved from `apps/api/test/integration/` to the unit suite with `git mv`
+(`security/csrf` and `security/soft-delete-access` stay for the nightly run). Each file was run
+alone with `vitest.config.ts`. Paths are relative to `apps/api/test/`.
+
+| Old path (`integration/`) | New path |
+|---|---|
+| `ai/chat-owner-metered.test.ts` | `routes/ai/chat-owner-metered.test.ts` |
+| `ai/chat-route.test.ts` | `routes/ai/chat-route.test.ts` |
+| `ai/quota-enforcement.test.ts` | `routes/ai/quota-enforcement.test.ts` |
+| `ai/translate-proper-name-prompt.test.ts` | `routes/ai/translate-proper-name-prompt.test.ts` |
+| `app.test.ts` | `routes/app.test.ts` |
+| `billing-routes.test.ts` | `routes/billing-routes.test.ts` |
+| `conversation-guest-idor.integration.test.ts` | `routes/conversations/conversation-guest-idor.integration.test.ts` |
+| `cross-cutting/lifecycle-public-endpoints.test.ts` | `routes/cross-cutting/lifecycle-public-endpoints.test.ts` |
+| `destination-review/admin-list.test.ts` | `routes/destination-reviews/admin-list.test.ts` |
+| `event/admin-search-filters.test.ts` | `routes/event/admin/admin-search-filters.test.ts` |
+| `middleware-interactions.test.ts` | `middlewares/middleware-interactions.test.ts` |
+| `middleware-rate-limit.test.ts` | `middlewares/middleware-rate-limit.test.ts` |
+| `middleware-stack.test.ts` | `middlewares/middleware-stack.test.ts` |
+| `owner-promotion/admin-list.test.ts` | `routes/owner-promotion/admin-list.test.ts` |
+| `reviews/permission-boundaries.test.ts` | `routes/reviews/permission-boundaries.test.ts` |
+| `sponsorship/admin-search-filters.test.ts` | `routes/sponsorship/admin-search-filters.test.ts` |
+| `venue-reviews/admin-list.test.ts` | `routes/venue-reviews/admin-list.test.ts` |
+
+What the move needed beyond the path:
+
+- The unit config resolves `@repo/service-core` and `@repo/service-core/types` to two copies of
+  `ServiceError`, so a refusal thrown by a handler failed `instanceof` and became a 500. The two
+  chat files now use the alignment mock already used in
+  `routes/listing-translations/listing-translation-routes.test.ts`.
+- The unit config's `@repo/db` entry does not re-export table objects, so the `@repo/db` mocks of
+  `chat-route` and `lifecycle-public-endpoints` load the tables they need from the schema files.
+- `event/admin-search-filters`: the admin actor lacked `ACCESS_PANEL_ADMIN` and `ACCESS_API_ADMIN`,
+  so every request answered 403 and the `if (res.status === 200)` bodies never ran. The permissive
+  `[200, 400, 401, 403]` lists are now exact: 200 for the three date-parsing cases, 400 for an
+  invalid date, 401 for a request with a user-agent and no actor. The year check uses
+  `getUTCFullYear` (it was timezone-dependent).
+- `scripts/guards/venue-retired-word.json`: one exemption key moved path and the ledger
+  fingerprint was regenerated.
+
 ## Deletion ledger
 
 | Deleted / merged (path > test) | Category | Justification | Mutation check | PR |

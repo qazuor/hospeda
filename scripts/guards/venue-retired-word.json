@@ -226,7 +226,7 @@
                 "packages/seed/test/poi-pipeline/emit.test.ts": 1,
                 "apps/admin/src/features/posts/components/ai-post-generate-panel.utils.ts": 1,
                 "apps/admin/src/features/posts/config/sections/basic-info.consolidated.ts": 1,
-                "apps/api/test/integration/cross-cutting/lifecycle-public-endpoints.test.ts": 1,
+                "apps/api/test/routes/cross-cutting/lifecycle-public-endpoints.test.ts": 1,
                 "apps/api/test/integration/destination-reviews/create.test.ts": 2,
                 "apps/api/test/routes/commercial-gates.tourist-reads.test.ts": 1,
                 "apps/api/test/routes/destination-reviews/create.security.test.ts": 1,
@@ -395,5 +395,5 @@
         }
     },
     "historyWordFiles": 9,
-    "ledgerFingerprint": "6675b75d94932785fc09ae02a9d047a9d21711f50fd8b5aa10513c87e495bbe8"
+    "ledgerFingerprint": "6ba5632115a5db362c6b3bb007b7c7b3a7a0b4cacfd5ef37c106251324ce30f8"
 }
