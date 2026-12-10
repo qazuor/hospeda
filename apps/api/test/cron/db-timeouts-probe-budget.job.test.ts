@@ -117,6 +117,28 @@ describe('db-timeouts-probe-budget job', () => {
         expect(result.details).toMatchObject({ firstAttempt: { sqlstate: null } });
     });
 
+    it('does not fail when the server words the message differently, SQLSTATE is the check', async () => {
+        executeFailingOnSleep(wrappedPgError({ code: '57014', message: 'canceling statement' }));
+
+        const result = await dbTimeoutsProbeBudgetJob.handler(createCtx());
+
+        expect(result.success).toBe(true);
+        expect(result.details).toMatchObject({ firstAttempt: { messageMatches: false } });
+    });
+
+    it('does not count a matching message with a different SQLSTATE', async () => {
+        executeFailingOnSleep(
+            wrappedPgError({
+                code: '40001',
+                message: 'canceling statement due to statement timeout'
+            })
+        );
+
+        const result = await dbTimeoutsProbeBudgetJob.handler(createCtx());
+
+        expect(result.success).toBe(false);
+    });
+
     it('reports success false when the statement fails with another SQLSTATE', async () => {
         executeFailingOnSleep(wrappedPgError({ code: '40001', message: 'could not serialize' }));
 

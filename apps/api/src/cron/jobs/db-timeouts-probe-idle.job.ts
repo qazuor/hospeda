@@ -9,15 +9,19 @@
  * Dispatch: `hops --target=staging cron-trigger db-timeouts-probe-idle --yes`
  * or `POST /api/v1/admin/cron/db-timeouts-probe-idle`.
  *
- * The server kills a CHECKED-OUT connection, which pg reports as an `error` event on
- * the client. `pool.on('error')` (utils/database.ts) only covers idle clients, so the
- * safety net is the process-level `uncaughtException` handler in `src/index.ts`, which
- * logs and does not exit. The outcome of this probe on staging is the evidence.
+ * The server kills a CHECKED-OUT connection while no query is in flight, so pg reports
+ * the FATAL 25P03 as an `error` event on the client, and the next query rejects with a
+ * generic "not queryable"/"terminated" error that carries no SQLSTATE. `pool.on('error')`
+ * only covers idle clients, so the probe checks the client out of the pool itself and
+ * listens to that event: the 25P03 seen there is the primary evidence. The generic
+ * rejection is only corroboration. The listener also keeps the event from reaching
+ * `uncaughtException`. The dead client is released with an error so the pool destroys it.
  *
  * @module cron/jobs/db-timeouts-probe-idle
  */
 
 import { sql, withTransaction } from '@repo/db';
+import { getDatabasePool } from '../../utils/database.js';
 import { apiLogger } from '../../utils/logger.js';
 import type { CronJobDefinition } from '../types.js';
 import { observeDbError } from './db-timeouts-probe-shared.js';
@@ -31,7 +35,10 @@ const IDLE_MS = 35_000;
 /** SQLSTATE of `idle_in_transaction_session_timeout`. */
 const EXPECTED_SQLSTATE = '25P03';
 
-/** Thrown inside the transaction when the run is aborted while it sleeps. */
+/** Generic rejections pg raises on a client the server already killed. */
+const GENERIC_DEAD_CLIENT = /not queryable|connection terminated|connection error/i;
+
+/** Thrown when the run is aborted while the probe sleeps. */
 class ProbeAbortedError extends Error {
     constructor() {
         super('Probe aborted by the cron runner');
@@ -73,6 +80,14 @@ export const dbTimeoutsProbeIdleJob: CronJobDefinition = {
     handler: async (ctx) => {
         const { startedAt, dryRun } = ctx;
         const elapsed = () => Date.now() - startedAt.getTime();
+        const fail = (message: string, details: Record<string, unknown> = {}) => ({
+            success: false,
+            message,
+            processed: 0,
+            errors: 1,
+            durationMs: elapsed(),
+            details
+        });
 
         if (dryRun) {
             return {
@@ -85,32 +100,70 @@ export const dbTimeoutsProbeIdleJob: CronJobDefinition = {
             };
         }
 
+        const pool = getDatabasePool();
+        if (!pool) return fail('Database pool is not initialized');
+
         const probeStartedAt = Date.now();
-        let sqlstate: string | null = null;
-        let message = 'connection was not terminated: the second statement completed';
-        let chain: readonly string[] = [];
+        const client = await pool.connect();
+        // Server-side kills of a checked-out client arrive here. The listener stays attached
+        // after release: a late event on the destroyed client must not go unhandled.
+        const clientEvents: { sqlstate: string | null; message: string }[] = [];
+        client.on('error', (error: unknown) => {
+            const observed = observeDbError({ error });
+            clientEvents.push({ sqlstate: observed.sqlstate, message: observed.message });
+        });
+
+        let queryError: unknown = null;
         let aborted = false;
+        try {
+            await client.query('BEGIN');
+            await client.query('select 1');
+            await sleep({ ms: IDLE_MS, signal: ctx.signal });
+            await client.query('select 1');
+        } catch (error) {
+            queryError = error;
+            aborted = error instanceof ProbeAbortedError;
+        }
+
+        const rejection = queryError && !aborted ? observeDbError({ error: queryError }) : null;
+        const eventSeen = clientEvents.some((event) => event.sqlstate === EXPECTED_SQLSTATE);
+        const rejectionSeen = rejection?.sqlstate === EXPECTED_SQLSTATE;
+        const genericRejection =
+            rejection?.chain.some((link) => GENERIC_DEAD_CLIENT.test(link)) ?? false;
+        const evidence = [
+            ...(eventSeen ? ['client-error-event-25P03'] : []),
+            ...(rejectionSeen ? ['query-rejection-25P03'] : []),
+            ...(genericRejection ? ['generic-not-queryable-rejection (corroboration only)'] : [])
+        ];
+        const terminated = !aborted && (eventSeen || rejectionSeen);
+
+        // Release: any error destroys the client, so a dead one never returns to the pool.
+        if (queryError || clientEvents.length > 0) {
+            client.release(queryError instanceof Error ? queryError : true);
+        } else {
+            try {
+                await client.query('ROLLBACK');
+                client.release();
+            } catch (error) {
+                client.release(error instanceof Error ? error : true);
+            }
+        }
+        const releasedWithError = Boolean(queryError) || clientEvents.length > 0;
+
+        // The pool must still serve requests through the normal path.
+        let poolHealthyAfter = false;
         try {
             await withTransaction(async (tx) => {
                 await tx.execute(sql`select 1`);
-                await sleep({ ms: IDLE_MS, signal: ctx.signal });
-                await tx.execute(sql`select 1`);
             });
-        } catch (error) {
-            const observed = observeDbError({ error });
-            sqlstate = observed.sqlstate;
-            message = observed.message;
-            chain = observed.chain;
-            aborted = chain.some((link) => link === 'Probe aborted by the cron runner');
+            poolHealthyAfter = true;
+        } catch {
+            poolHealthyAfter = false;
         }
+
         const elapsedMs = Date.now() - probeStartedAt;
-        const terminated =
-            !aborted &&
-            (sqlstate === EXPECTED_SQLSTATE ||
-                /idle-in-transaction timeout/i.test(message) ||
-                chain.some((link) => /idle-in-transaction timeout/i.test(link)));
         apiLogger.info(
-            `db-timeouts-probe-idle: terminated=${terminated} sqlstate=${sqlstate ?? 'none'} elapsedMs=${elapsedMs} idleMs=${IDLE_MS} aborted=${aborted} message="${message}"`,
+            `db-timeouts-probe-idle: terminated=${terminated} evidence=[${evidence.join(', ')}] eventSqlstates=[${clientEvents.map((e) => e.sqlstate ?? 'none').join(', ')}] elapsedMs=${elapsedMs} idleMs=${IDLE_MS} aborted=${aborted} releasedWithError=${releasedWithError} poolHealthyAfter=${poolHealthyAfter}`,
             'DB_TIMEOUTS_PROBE'
         );
 
@@ -120,7 +173,7 @@ export const dbTimeoutsProbeIdleJob: CronJobDefinition = {
                 ? 'Connection terminated by idle_in_transaction_session_timeout as expected'
                 : aborted
                   ? 'Probe aborted before the idle timeout could be observed'
-                  : 'Connection was NOT terminated as expected: see details',
+                  : 'Connection was NOT terminated with 25P03 as expected: see details',
             processed: 1,
             errors: terminated ? 0 : 1,
             durationMs: elapsed(),
@@ -129,10 +182,14 @@ export const dbTimeoutsProbeIdleJob: CronJobDefinition = {
                 idleMs: IDLE_MS,
                 terminated,
                 aborted,
-                sqlstate,
-                message,
-                elapsedMs,
-                chain
+                evidence,
+                clientErrorEvents: clientEvents,
+                queryRejection: rejection
+                    ? { sqlstate: rejection.sqlstate, message: rejection.message }
+                    : null,
+                releasedWithError,
+                poolHealthyAfter,
+                elapsedMs
             }
         };
     }

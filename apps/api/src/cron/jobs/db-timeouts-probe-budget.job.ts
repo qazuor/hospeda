@@ -79,10 +79,12 @@ export const dbTimeoutsProbeBudgetJob: CronJobDefinition = {
             firstChain = observed.chain;
         }
         const firstElapsedMs = Date.now() - firstStartedAt;
-        const firstOk =
-            firstSqlstate === EXPECTED_SQLSTATE && /statement timeout/i.test(firstMessage);
+        // The SQLSTATE is the check; the message is corroboration only, so a different
+        // server wording cannot produce a false failure.
+        const firstOk = firstSqlstate === EXPECTED_SQLSTATE;
+        const messageMatches = /statement timeout/i.test(firstMessage);
         apiLogger.info(
-            `db-timeouts-probe-budget first attempt: sqlstate=${firstSqlstate ?? 'none'} elapsedMs=${firstElapsedMs} budgetMs=${PROBE_BUDGET_MS} expected=${firstOk} message="${firstMessage}"`,
+            `db-timeouts-probe-budget first attempt: sqlstate=${firstSqlstate ?? 'none'} elapsedMs=${firstElapsedMs} budgetMs=${PROBE_BUDGET_MS} expected=${firstOk} messageMatches=${messageMatches} message="${firstMessage}"`,
             'DB_TIMEOUTS_PROBE'
         );
 
@@ -122,6 +124,7 @@ export const dbTimeoutsProbeBudgetJob: CronJobDefinition = {
                 firstAttempt: {
                     sqlstate: firstSqlstate,
                     message: firstMessage,
+                    messageMatches,
                     elapsedMs: firstElapsedMs,
                     budgetMs: PROBE_BUDGET_MS,
                     chain: firstChain
