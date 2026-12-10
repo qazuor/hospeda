@@ -53,6 +53,7 @@ export function runFixture() {
         bodies: ['es', 'pt'].map((locale) => ({
             locale,
             subject: locale,
+            publicName: `Public ${locale}`,
             bodyJson: {
                 type: 'doc',
                 content: [

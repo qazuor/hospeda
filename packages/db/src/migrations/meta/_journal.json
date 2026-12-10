@@ -2007,8 +2007,15 @@
     {
       "idx": 286,
       "version": "7",
-      "when": 1796832824567,
-      "tag": "0286_hos2957_video_upload_addon_product",
+      "when": 1796851416035,
+      "tag": "0286_hos2639_newsletter_schedule_optouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "7",
+      "when": 1796851417035,
+      "tag": "0287_hos2957_video_upload_addon_product",
       "breakpoints": true
     }
   ]

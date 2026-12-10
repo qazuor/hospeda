@@ -13,16 +13,20 @@
  */
 
 import { NewsletterUnsubscribeConfirm } from '@/components/newsletter/NewsletterUnsubscribeConfirm.client';
+import StripNewsletterToken from '@/components/newsletter/StripNewsletterToken.astro';
 import StatusPage from '@/components/shared/StatusPage.astro';
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { UNSUBSCRIBE_TOKEN_KEY } from '@/lib/newsletter-confirmation-token';
 import { MailIcon } from '@repo/icons';
 
 const lang = (Astro.params.lang ?? 'es') as SupportedLocale;
 const { t } = createTranslations(lang);
 
 const token = (Astro.url.searchParams.get('token') ?? '').trim();
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 
 const pageTitle = t('newsletter.unsubscribeConfirm.title');
 const pageDescription = t('newsletter.unsubscribeConfirm.description');
@@ -35,6 +39,7 @@ const keepLink = t('newsletter.unsubscribeConfirm.keepLink');
     description={pageDescription}
     noindex={true}
 >
+    <StripNewsletterToken slot="head-early" storageKey={UNSUBSCRIBE_TOKEN_KEY} />
     <StatusPage
         variant="info"
         Icon={MailIcon}

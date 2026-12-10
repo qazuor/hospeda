@@ -1,6 +1,9 @@
-import { ServiceErrorCode } from '@repo/schemas';
+import {
+    type SendTestEmailFromContent,
+    type SendTestEmailFromContentInput,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { buildNewsletterUnsubscribePageUrl } from '@repo/utils';
-import { z } from 'zod';
 import type { ServiceOutput } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
 import { buildCampaignTestSendAttribution } from '../newsletter-attribution.js';
@@ -13,21 +16,7 @@ import { resolveCampaignContent } from './campaign-content.js';
 import type { DynamicSourcePort } from './dynamic-source.port.js';
 import { type RenderNewsletterEmailFn, renderCampaignContent } from './render-campaign-content.js';
 
-/** Input boundary for a write-free preview using supplied campaign content. */
-export const SendTestEmailFromContentSchema = z.object({
-    campaign: z.object({
-        id: z.string().uuid(),
-        title: z.string(),
-        subject: z.string(),
-        bodyJson: z.unknown()
-    }),
-    toEmail: z.string().email(),
-    resolvedBodyJson: z.unknown().optional(),
-    locale: z.enum(['es', 'en', 'pt']).default('es')
-});
-
-/** Content-based preview input; never requires a database lookup. */
-export type SendTestEmailFromContentInput = z.input<typeof SendTestEmailFromContentSchema>;
+export { type SendTestEmailFromContentInput, SendTestEmailFromContentSchema } from '@repo/schemas';
 
 /** Resolve a campaign's current draft for preview, preserving the legacy static path. */
 export async function resolveAndSendCampaignTest(input: {
@@ -59,8 +48,9 @@ export async function resolveAndSendCampaignTest(input: {
 
 /** Render supplied content and send one preview, without any database access. */
 export async function sendContentTestEmail(input: {
-    readonly content: z.output<typeof SendTestEmailFromContentSchema>;
+    readonly content: SendTestEmailFromContent;
     readonly siteUrl: string;
+    readonly scheduleOptOut?: Parameters<BuildCampaignReactElementFn>[0]['scheduleOptOut'];
     readonly emailTransport?: SingleEmailTransport;
     readonly buildCampaignReactElementFn?: BuildCampaignReactElementFn;
     readonly renderNewsletterEmailFn?: RenderNewsletterEmailFn;
@@ -88,6 +78,7 @@ export async function sendContentTestEmail(input: {
         subject: campaign.subject,
         ...rendered,
         unsubscribeUrl: buildNewsletterUnsubscribePageUrl({ siteUrl: input.siteUrl, locale }),
+        scheduleOptOut: input.scheduleOptOut,
         isTest: true
     });
     await input.emailTransport.send({

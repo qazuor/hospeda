@@ -121,7 +121,7 @@ describe('NewsletterUnsubscribeConfirm', () => {
         });
     });
 
-    it('goes to invalid_token without calling the API when the link has no token', async () => {
+    it('shows the invalid-link state without a button or an API call when the link has no token', async () => {
         const fetchMock = vi.fn();
         vi.stubGlobal('fetch', fetchMock);
         render(
@@ -131,12 +131,10 @@ describe('NewsletterUnsubscribeConfirm', () => {
             />
         );
 
-        fireEvent.click(screen.getByRole('button'));
-
-        await waitFor(() => {
-            expect(assignMock).toHaveBeenCalledWith('/es/newsletter/error/?reason=invalid_token');
-        });
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
         expect(fetchMock).not.toHaveBeenCalled();
+        expect(assignMock).not.toHaveBeenCalled();
     });
 
     it('shows a retry message on a network failure and stays on the page', async () => {

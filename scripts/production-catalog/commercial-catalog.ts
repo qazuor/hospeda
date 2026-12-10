@@ -304,7 +304,7 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
      * an add-on for Basico (Pro and Premium carry the key in their plan versions). Scope
      * LISTING: the video belongs to one listing. Valid while the subscription lives. Shipped
      * WITHOUT a product by 0278; HOS-2957 (owner decision, 2026-12-09) prices it at ARS 7.000
-     * a month, and migration 0286 adds the product row.
+     * a month, and migration 0287 adds the product row.
      */
     {
         slug: 'accommodation-video-upload',
