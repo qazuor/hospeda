@@ -347,7 +347,7 @@ event/get-by-slug-success.test.ts D DB-free; 1 permissive status assert(s), 1 `i
 event/get-by-slug.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
 event/get-free.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
 event/get-summary.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded).
-event/get-upcoming.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: 200 needs a DB; invalid dates are event-public-upcoming-invalid-*.
+event/get-upcoming.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: none: 200 needs a DB; the date-parameter cases are event-public-upcoming-unknown-from-date-param, event-public-upcoming-unknown-to-date-param (fromDate/toDate are unknown query parameters there).
 event/hard-delete.test.ts D DB-free; 1 permissive status assert(s), 0 `if 2xx` guard(s), 0 exact. Table rows: event-public-hard-delete-not-mounted, event-admin-hard-delete-guest, event-admin-hard-delete-without-perm.
 event/headers-required.test.ts T One exact 400 (invalid uuid) plus one permissive list; both are table rows. Table rows: event-public-get-invalid-uuid, event-public-list-missing-user-agent.
 event/idempotency-delete-restore.test.ts D Permissive on routes that are not mounted on the public tier (really 404). Table rows: event-public-delete-not-mounted, event-public-restore-not-mounted.
@@ -432,6 +432,48 @@ venue-reviews/admin-list.test.ts M DB-free; 4 exact status assert(s), 7 other as
 
 </details>
 
+### T-4.4 moves
+
+17 of the 19 M files moved from `apps/api/test/integration/` to the unit suite with `git mv`
+(`security/csrf` and `security/soft-delete-access` stay for the nightly run). Each file was run
+alone with `vitest.config.ts`. Paths are relative to `apps/api/test/`.
+
+| Old path (`integration/`) | New path |
+|---|---|
+| `ai/chat-owner-metered.test.ts` | `routes/ai/chat-owner-metered.test.ts` |
+| `ai/chat-route.test.ts` | `routes/ai/chat-route.test.ts` |
+| `ai/quota-enforcement.test.ts` | `routes/ai/quota-enforcement.test.ts` |
+| `ai/translate-proper-name-prompt.test.ts` | `routes/ai/translate-proper-name-prompt.test.ts` |
+| `app.test.ts` | `routes/app.test.ts` |
+| `billing-routes.test.ts` | `routes/billing-routes.test.ts` |
+| `conversation-guest-idor.integration.test.ts` | `routes/conversations/conversation-guest-idor.integration.test.ts` |
+| `cross-cutting/lifecycle-public-endpoints.test.ts` | `routes/cross-cutting/lifecycle-public-endpoints.test.ts` |
+| `destination-review/admin-list.test.ts` | `routes/destination-reviews/admin-list.test.ts` |
+| `event/admin-search-filters.test.ts` | `routes/event/admin/admin-search-filters.test.ts` |
+| `middleware-interactions.test.ts` | `middlewares/middleware-interactions.test.ts` |
+| `middleware-rate-limit.test.ts` | `middlewares/middleware-rate-limit.test.ts` |
+| `middleware-stack.test.ts` | `middlewares/middleware-stack.test.ts` |
+| `owner-promotion/admin-list.test.ts` | `routes/owner-promotion/admin-list.test.ts` |
+| `reviews/permission-boundaries.test.ts` | `routes/reviews/permission-boundaries.test.ts` |
+| `sponsorship/admin-search-filters.test.ts` | `routes/sponsorship/admin-search-filters.test.ts` |
+| `venue-reviews/admin-list.test.ts` | `routes/venue-reviews/admin-list.test.ts` |
+
+What the move needed beyond the path:
+
+- The unit config resolves `@repo/service-core` and `@repo/service-core/types` to two copies of
+  `ServiceError`, so a refusal thrown by a handler failed `instanceof` and became a 500. The two
+  chat files now use the alignment mock already used in
+  `routes/listing-translations/listing-translation-routes.test.ts`.
+- The unit config's `@repo/db` entry does not re-export table objects, so the `@repo/db` mocks of
+  `chat-route` and `lifecycle-public-endpoints` load the tables they need from the schema files.
+- `event/admin-search-filters`: the admin actor lacked `ACCESS_PANEL_ADMIN` and `ACCESS_API_ADMIN`,
+  so every request answered 403 and the `if (res.status === 200)` bodies never ran. The permissive
+  `[200, 400, 401, 403]` lists are now exact: 200 for the three date-parsing cases, 400 for an
+  invalid date, 401 for a request with a user-agent and no actor. The year check uses
+  `getUTCFullYear` (it was timezone-dependent).
+- `scripts/guards/venue-retired-word.json`: one exemption key moved path and the ledger
+  fingerprint was regenerated.
+
 ## Deletion ledger
 
 | Deleted / merged (path > test) | Category | Justification | Mutation check | PR |
@@ -485,4 +527,45 @@ venue-reviews/admin-list.test.ts M DB-free; 4 exact status assert(s), 7 other as
 | apps/api/test/integration/post/update.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | post-admin-update-title-not-a-string-with-perm, post-admin-update-guest, post-admin-update-without-perm, post-public-update-not-mounted | |
 | apps/api/test/integration/post/validation-errors.test.ts (all) | T | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | post-admin-create-empty-body-with-perm, post-admin-update-title-not-a-string-with-perm, post-public-create-not-mounted, post-public-update-not-mounted | |
 | apps/api/test/integration/post/visibility-validation.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | post-public-featured-unknown-visibility-param | |
+| apps/api/test/integration/event/acceptance-scenarios.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/auth-permissions.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-admin-create-guest, event-admin-update-guest, event-public-create-not-mounted, event-public-update-not-mounted | |
+| apps/api/test/integration/event/cache-headers-others.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. no M file asserts cache-control on public routes (middleware-stack and middleware-interactions assert only x-cache MISS/HIT); the original asserts are `if header` so they covered nothing either. | n/a (vacuous) | |
+| apps/api/test/integration/event/cache-headers.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. no M file asserts cache-control on public routes (middleware-stack and middleware-interactions assert only x-cache MISS/HIT); the original asserts are `if header` so they covered nothing either. | n/a (vacuous) | |
+| apps/api/test/integration/event/category-validation.test.ts (all) | T | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-admin-create-guest, event-admin-create-without-perm, event-public-create-not-mounted | |
+| apps/api/test/integration/event/content-negotiation-variants.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-list-unsupported-accept | |
+| apps/api/test/integration/event/content-negotiation.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-list-unsupported-accept | |
+| apps/api/test/integration/event/create-wrong-content-type.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. wrong content-type is answered 400 before auth/permission (violation V1, not encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/create.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-admin-create-empty-body-with-perm, event-admin-create-guest, event-admin-create-without-perm, event-public-create-not-mounted | |
+| apps/api/test/integration/event/etag-conditional-requests.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. no file asserts etag / If-None-Match (the old 304 branch only ran on a 200, which needs a DB). If the contract matters it needs its own test. | n/a (vacuous) | |
+| apps/api/test/integration/event/filters-combinations.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/filters.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/get-by-author.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/get-by-category.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/get-by-id-success.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/get-by-id.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-get-invalid-uuid | |
+| apps/api/test/integration/event/get-by-location.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/get-by-organizer.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/get-by-slug-success.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/get-by-slug.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/get-free.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/get-summary.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/get-upcoming.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-upcoming-unknown-from-date-param, event-public-upcoming-unknown-to-date-param | |
+| apps/api/test/integration/event/hard-delete.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-hard-delete-not-mounted, event-admin-hard-delete-guest, event-admin-hard-delete-without-perm | |
+| apps/api/test/integration/event/headers-required.test.ts (all) | T | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-get-invalid-uuid, event-public-list-missing-user-agent | |
+| apps/api/test/integration/event/idempotency-delete-restore.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-delete-not-mounted, event-public-restore-not-mounted | |
+| apps/api/test/integration/event/json-malformed.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-admin-create-malformed-body-with-perm, event-admin-create-malformed-body-guest, event-admin-create-malformed-body-without-perm, event-public-create-not-mounted, event-public-update-not-mounted | |
+| apps/api/test/integration/event/list-enhanced.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/list-sorting-filters-combo.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/not-found-cases.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-delete-not-mounted, event-public-restore-not-mounted, event-public-hard-delete-not-mounted | |
+| apps/api/test/integration/event/openapi-docs.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. /docs answers 302 in unit; covered by no contract row (not a status contract). | n/a (vacuous) | |
+| apps/api/test/integration/event/pagination-bounds.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-list-page-zero, event-public-list-page-size-too-high, event-public-list-page-size-negative | |
+| apps/api/test/integration/event/performance-rate-limit.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. the 200 / 404-by-id case needs a DB (through the unit db mock it answers 500, never encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/restore.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-restore-not-mounted, event-admin-restore-guest, event-admin-restore-without-perm | |
+| apps/api/test/integration/event/security-headers.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. none for the route; the global middleware is covered by the M file middleware-stack.test.ts (nosniff, SAMEORIGIN, x-xss-protection, referrer-policy). | n/a (vacuous) | |
+| apps/api/test/integration/event/soft-delete.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-delete-not-mounted, event-admin-delete-guest, event-admin-delete-without-perm | |
+| apps/api/test/integration/event/sorting-variants.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-list-invalid-sort-order | |
+| apps/api/test/integration/event/upcoming-invalid-dates.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-upcoming-unknown-from-date-param, event-public-upcoming-unknown-to-date-param | |
+| apps/api/test/integration/event/update-wrong-content-type.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent) or need a DB for the 200 path; no deterministic contract without a DB. wrong content-type is answered 400 before auth/permission (violation V1, not encoded). | n/a (vacuous) | |
+| apps/api/test/integration/event/update.test.ts (all) | D | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-admin-update-invalid-uuid-with-perm, event-admin-update-name-not-a-string-with-perm, event-admin-update-guest, event-admin-update-without-perm, event-public-update-not-mounted | |
+| apps/api/test/integration/event/validation-errors.test.ts (all) | T | DB-free, permissive asserts that never reached the route (no user-agent, 400 from the header gate); real status contract pinned exactly in http-contract.table.test.ts | event-public-list-invalid-sort-order, event-public-get-invalid-uuid, event-admin-update-name-not-a-string-with-perm, event-public-update-not-mounted | |
 | | | | | |

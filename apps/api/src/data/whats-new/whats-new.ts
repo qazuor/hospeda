@@ -170,6 +170,24 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #5069
+    {
+        id: '2026-12-10-owner-stats-selector-no-purged',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'El selector de publicaciones ya no muestra fichas eliminadas',
+            en: 'The listing selector no longer shows deleted listings',
+            pt: 'O seletor de anúncios não mostra mais anúncios excluídos'
+        },
+        body: {
+            es: 'En **Contactos y favoritos**, el selector **Publicación** lista solo tus fichas vigentes, una sola vez cada una. Ya no vas a terminar en un panel todo en cero por elegir una ficha que eliminaste.',
+            en: 'In **Contacts and favorites**, the **Listing** selector now lists only your live listings, each one once. You will no longer land on an all-zero panel by picking a listing you deleted.',
+            pt: 'Em **Contatos e favoritos**, o seletor **Publicação** lista apenas seus anúncios ativos, cada um uma única vez. Você não vai mais cair em um painel zerado ao escolher um anúncio que excluiu.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4978
     {
         id: '2026-12-07-listing-contact-clicks-and-favorites',

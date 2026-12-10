@@ -15,10 +15,18 @@ import { z } from 'zod';
 import { ownerHasEntitlement } from '../../utils/listing-access/owner-has-entitlement';
 
 /**
- * HOS-2957: whether the owner's plan already grants everything a recurring, listing-scoped,
- * entitlement-only add-on would sell (the own-video upload: Pro and Premium carry the key,
- * Basico buys it). Selling it again would charge for a right the owner already has. Every
- * other add-on shape (limit packs, one-time boosts) is never hidden here. Fails open: an
+ * The scopes of a recurring entitlement-only add-on that a plan can make redundant: the own
+ * video of one listing (HOS-2957) and the advanced statistics of every listing of a vertical
+ * (HOS-2938). User-wide and global add-ons are never hidden here.
+ */
+const PLAN_REDUNDANT_SCOPES: ReadonlySet<string> = new Set(['LISTING', 'VERTICAL_SUBSCRIPTION']);
+
+/**
+ * HOS-2957, HOS-2938: whether the owner's plan already grants everything a recurring,
+ * listing- or vertical-scoped, entitlement-only add-on would sell (the own-video upload: Pro
+ * and Premium carry the key, Basico buys it; advanced statistics: Premium carries the key,
+ * Basico and Pro buy it). Selling it again would charge for a right the owner already has.
+ * Every other add-on shape (limit packs, one-time boosts) is never hidden here. Fails open: an
  * unknown vertical or an entitlement lookup error keeps the offer visible, so the owner is
  * never locked out of a purchase by a broken read.
  */
@@ -31,7 +39,7 @@ async function planAlreadyGrantsOffer(input: {
     readonly compatibleVerticals: readonly string[];
 }): Promise<boolean> {
     const { ownerId, chargeKind, scopeType, entitlementKeys, limitCount } = input;
-    if (chargeKind !== 'PERIODICO' || scopeType !== 'LISTING') return false;
+    if (chargeKind !== 'PERIODICO' || !PLAN_REDUNDANT_SCOPES.has(scopeType)) return false;
     if (entitlementKeys.length === 0 || limitCount > 0) return false;
     const verticals = input.compatibleVerticals.flatMap((vertical) => {
         const known = Object.values(VerticalEnum).find((value) => value === vertical);
