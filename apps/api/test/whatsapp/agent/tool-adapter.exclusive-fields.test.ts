@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { toSdkTools } from '../../../../../packages/ai-core/src/providers/adapter-mappers';
 import { GetHelpInputSchema, getHelpTool } from '../../../src/mcp/tools/help/get-help';
+import { listReviewsTool } from '../../../src/mcp/tools/review/list-reviews';
 import { getOwnerSummaryTool } from '../../../src/mcp/tools/summary/get-owner-summary';
 import { defineTool } from '../../../src/mcp/tools/tool-definition';
 import { buildWhatsAppToolContext } from '../../../src/whatsapp/agent/channel-context';
@@ -58,13 +59,30 @@ describe('buildAgentTools: tools with exclusive input fields', () => {
         expect(result.output).toEqual({ ok: true });
     });
 
-    it('should leave a tool without a normalizer on the strict schema', () => {
+    it('should keep a read tool without a normalizer strict about real values', () => {
         const tool = defineTool({
             name: 'fake_plain',
             title: 'Fake',
             description: 'x',
             inputSchema: z.object({ a: z.string() }).strict(),
             isWrite: false,
+            emailUnverifiedOperation: 'READ_OWN',
+            handler: async () => ({ data: {} })
+        });
+        const [built] = buildAgentTools({ ...channel, actor, context, definitions: [tool] });
+        expect(built!.inputSchema.safeParse({ a: 'x' }).success).toBe(true);
+        expect(built!.inputSchema.safeParse({ a: 'x', extra: 1 }).success).toBe(false);
+        expect(built!.inputSchema.safeParse({}).success).toBe(false);
+    });
+
+    it('should leave a write tool without a normalizer on the strict schema untouched', () => {
+        const tool = defineTool({
+            name: 'fake_write',
+            title: 'Fake',
+            description: 'x',
+            inputSchema: z.object({ text: z.string() }).strict(),
+            isWrite: true,
+            hints: { destructiveHint: false },
             emailUnverifiedOperation: 'READ_OWN',
             handler: async () => ({ data: {} })
         });
@@ -140,5 +158,91 @@ describe('buildAgentTools: tools with exclusive input fields', () => {
                 jsonOf(sdkOriginal[def.name]!.inputSchema)
             );
         }
+    });
+});
+
+describe('buildAgentTools: placeholder values the model invents for optional inputs', () => {
+    const NIL = '00000000-0000-0000-0000-000000000000';
+
+    it('should drop the filler of the list_reviews call seen in the staging smoke', () => {
+        // Arrange: the model filled EVERY optional field, listingId with the nil UUID
+        const [built] = buildAgentTools({
+            ...channel,
+            actor,
+            context,
+            definitions: [listReviewsTool]
+        });
+        const raw = {
+            page: 1,
+            since: '2020-01-01',
+            pageSize: 20,
+            vertical: 'accommodation',
+            listingId: NIL,
+            maxRating: 5,
+            minRating: 0,
+            unanswered: true,
+            moderationState: 'APPROVED'
+        };
+
+        // Act
+        const parsed = built!.inputSchema.safeParse(raw);
+
+        // Assert: no listingId reaches the handler, the real filters stay
+        expect(parsed.success).toBe(true);
+        expect(parsed.data).not.toHaveProperty('listingId');
+        expect(parsed.data).toMatchObject({ vertical: 'accommodation', unanswered: true });
+    });
+
+    it('should drop null, blank, "omit" and nil-UUID optionals on any read tool', () => {
+        const tool = defineTool({
+            name: 'fake_optionals',
+            title: 'Fake',
+            description: 'x',
+            inputSchema: z
+                .object({
+                    q: z.string().optional(),
+                    id: z.uuid().optional(),
+                    n: z.number().optional(),
+                    kind: z.enum(['a', 'b']).optional()
+                })
+                .strict(),
+            isWrite: false,
+            emailUnverifiedOperation: 'READ_OWN',
+            handler: async () => ({ data: {} })
+        });
+        const [built] = buildAgentTools({ ...channel, actor, context, definitions: [tool] });
+
+        const parsed = built!.inputSchema.safeParse({
+            q: '  ',
+            id: NIL,
+            n: null,
+            kind: 'Omit'
+        });
+
+        expect(parsed.success).toBe(true);
+        expect(parsed.data).toEqual({});
+    });
+
+    it('should keep real values and never touch a write tool input', () => {
+        const write = defineTool({
+            name: 'fake_write2',
+            title: 'Fake',
+            description: 'x',
+            inputSchema: z.object({ text: z.string() }).strict(),
+            isWrite: true,
+            hints: { destructiveHint: false },
+            emailUnverifiedOperation: 'READ_OWN',
+            handler: async () => ({ data: {} })
+        });
+        const [built] = buildAgentTools({ ...channel, actor, context, definitions: [write] });
+
+        // a write's own text, even "omit", is the user's content, not a placeholder
+        expect(built!.inputSchema.safeParse({ text: 'omit' }).data).toEqual({ text: 'omit' });
+    });
+
+    it('should leave the MCP list_reviews schema strict about the nil UUID', () => {
+        // MCP is unchanged: validation there still sees whatever the client sent
+        const parsed = listReviewsTool.inputSchema.safeParse({ listingId: NIL });
+        expect(parsed.success).toBe(false); // vertical missing, proves no preprocess runs
     });
 });
