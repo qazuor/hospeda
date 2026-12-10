@@ -360,3 +360,16 @@ export const PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS = [
     { vertical: 'accommodation', slug: 'owner-pro' },
     { vertical: 'accommodation', slug: 'owner-premium' }
 ] as const;
+
+/**
+ * HOS-2938 (owner decision, 2026-12-09): advanced statistics are a Premium perk in every
+ * listing vertical. Accommodation Premium already carries `view_advanced_stats` in the V2.4b
+ * baseline; this list adds the venue and experience Premium plans. Read by data-migration
+ * 0212, which grants the key to EVERY version of these plans through the bounded
+ * additive-grant lane, so live subscribers (pinned to their version) receive it too. Basico
+ * and Pro get it through the `advanced-stats-<vertical>` add-ons; the trial plans are absent.
+ */
+export const PRODUCTION_PLAN_ADVANCED_STATS_GRANTS = [
+    { vertical: 'venue', slug: 'venue-premium' },
+    { vertical: 'experience', slug: 'experience-premium' }
+] as const;

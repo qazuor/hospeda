@@ -932,6 +932,18 @@
         "accommodation-video-upload": {
             "name": "Video propio para tu alojamiento",
             "description": "Subí un video MP4 propio a tu alojamiento. Se muestra con una imagen de portada y lo reproduce quien quiera, después de que lo revise el equipo."
+        },
+        "advanced-stats-accommodation": {
+            "name": "Estadísticas avanzadas para alojamientos",
+            "description": "Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron cada uno de tus alojamientos. Se renueva cada mes."
+        },
+        "advanced-stats-venue": {
+            "name": "Estadísticas avanzadas para Comer y salir",
+            "description": "Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron cada una de tus fichas de Comer y salir. Se renueva cada mes."
+        },
+        "advanced-stats-experience": {
+            "name": "Estadísticas avanzadas para experiencias",
+            "description": "Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron cada una de tus experiencias. Se renueva cada mes."
         }
     },
     "addonPurchase": {
@@ -945,7 +957,10 @@
             "media": "Fotos y multimedia",
             "other": "Otros"
         },
-        "group": { "packs": "Packs recurrentes", "boosts": "Impulsos y extras para fichas" },
+        "group": {
+            "packs": "Packs recurrentes",
+            "boosts": "Impulsos y extras para fichas"
+        },
         "title": "Comprar complementos",
         "noSubscription": {
             "title": "Antes tenés que suscribirte a un plan",
