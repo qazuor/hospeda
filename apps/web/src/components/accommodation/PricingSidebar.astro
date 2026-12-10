@@ -9,7 +9,10 @@ import type { AccommodationDetailData } from '@/data/types';
 import ListingPriceCard from '@/components/listing/contact/ListingPriceCard.astro';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
-import { DEFAULT_ACCOMMODATION_CURRENCY } from '@/lib/listing-contact/listing-contact-price';
+import {
+  DEFAULT_ACCOMMODATION_CURRENCY,
+  hasListingPrice
+} from '@/lib/listing-contact/listing-contact-price';
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
 import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
 import { ListingContactActions } from '@/components/listing/contact/ListingContactActions';
@@ -30,7 +33,7 @@ interface Props {
 const { accommodationId, panelId, hasWhatsapp, price, contactPrice, extraInfo, policies, lang } = Astro.props;
 const { t, tPlural } = createTranslations(lang as SupportedLocale);
 
-const primary = resolvePriceCardAction({ canInquire: true });
+const primary = resolvePriceCardAction({ canInquire: true, hasPrice: hasListingPrice({ price: contactPrice }) });
 const currency = price?.currency ?? DEFAULT_ACCOMMODATION_CURRENCY;
 
 function formatPrice(amount: number): string {

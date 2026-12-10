@@ -3,7 +3,7 @@
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
-import { getListingPriceCardDisplay } from '@/lib/listing-contact/listing-contact-price';
+import { getListingPriceCardDisplay, hasPriceCardPrice } from '@/lib/listing-contact/listing-contact-price';
 import type { PriceCardAction } from '@/lib/listing-contact/price-card-action';
 
 interface Props {
@@ -20,16 +20,21 @@ interface Props {
 const { listingId, vertical, locale, price, rangeLabel, hostReply, action, stacked } = Astro.props;
 const { t } = createTranslations(locale);
 const display = getListingPriceCardDisplay({ price, locale, rangeLabel, hostReply, byEmail: action.kind === 'email' });
+// HOS-2964: with no price to show, the «Pedir precio» button is the only invitation,
+// so the «Precio a consultar» title (which says the same) is not rendered beside it.
+const showTitle = hasPriceCardPrice({ price, rangeLabel }) || action.kind !== 'inquire';
 const direct = 'href' in action ? action : undefined;
 ---
 
 <div class:list={['listing-price-card', { 'listing-price-card--stacked': stacked }]}>
     <div class="listing-price-card__facts">
         {rangeLabel && <p class="listing-price-card__note">{t('venue.detail.priceRangeLabel')}</p>}
-        <div class="listing-price-card__price">
-            <h2 class="listing-price-card__title">{display.title}</h2>
-            {display.unit && <span class="listing-price-card__note">{display.unit}</span>}
-        </div>
+        {showTitle && (
+            <div class="listing-price-card__price">
+                <h2 class="listing-price-card__title">{display.title}</h2>
+                {display.unit && <span class="listing-price-card__note">{display.unit}</span>}
+            </div>
+        )}
         {display.note && <p class="listing-price-card__note">{display.note}</p>}
         <slot name="facts" />
     </div>

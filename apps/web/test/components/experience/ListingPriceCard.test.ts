@@ -3,7 +3,11 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createTranslations } from '@/lib/i18n';
 import { buildExperienceContactPrice } from '@/lib/listing-contact/listing-channels';
-import { getListingPriceCardDisplay } from '@/lib/listing-contact/listing-contact-price';
+import {
+    getListingPriceCardDisplay,
+    hasListingPrice,
+    hasPriceCardPrice
+} from '@/lib/listing-contact/listing-contact-price';
 import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
 
 describe('ListingPriceCard', () => {
@@ -32,6 +36,36 @@ describe('ListingPriceCard', () => {
             title: 'Precio a consultar',
             note: 'El anfitrión te responderá con el precio.'
         });
+    });
+
+    it('HOS-2964: a priced listing offers «Contactar», never «Pedir precio»', () => {
+        const action = resolvePriceCardAction({ canInquire: true, hasPrice: true });
+        const { t } = createTranslations('es');
+
+        expect(action.kind === 'inquire' && t(action.labelKey)).toBe('Contactar');
+    });
+
+    it('HOS-2964: one source of «has a price» for card and range label', () => {
+        const priced = { amount: 5000, currency: 'ARS', unitLabelKey: null, onRequest: false };
+
+        expect(hasListingPrice({ price: priced })).toBe(true);
+        expect(hasListingPrice({ price: { ...priced, onRequest: true } })).toBe(false);
+        expect(hasListingPrice({ price: { ...priced, amount: 0 } })).toBe(false);
+        expect(hasListingPrice({ price: null })).toBe(false);
+        expect(hasPriceCardPrice({ price: null, rangeLabel: '$$' })).toBe(true);
+        expect(hasPriceCardPrice({ price: null, rangeLabel: null })).toBe(false);
+    });
+
+    it('HOS-2964: the card drops the «Precio a consultar» title only beside a «Pedir precio» button', () => {
+        const source = readFileSync(
+            resolve(__dirname, '../../../src/components/listing/contact/ListingPriceCard.astro'),
+            'utf8'
+        );
+
+        expect(source).toContain(
+            "const showTitle = hasPriceCardPrice({ price, rangeLabel }) || action.kind !== 'inquire';"
+        );
+        expect(source).toContain('{showTitle && (');
     });
 
     it('CARD-055 H-2: keeps a safe venue menu ahead of available direct contact', () => {

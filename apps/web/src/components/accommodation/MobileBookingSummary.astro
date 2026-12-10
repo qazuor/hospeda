@@ -4,6 +4,7 @@ import ListingPriceCard from '@/components/listing/contact/ListingPriceCard.astr
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
+import { hasListingPrice } from '@/lib/listing-contact/listing-contact-price';
 import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
 import { MobileBookingSummaryActions } from './MobileBookingSummaryActions.client';
 
@@ -19,7 +20,7 @@ interface Props {
 
 const { listingId, panelId, locale, price, minNights, maxNights, hasWhatsapp } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
-const primary = resolvePriceCardAction({ canInquire: true });
+const primary = resolvePriceCardAction({ canInquire: true, hasPrice: hasListingPrice({ price }) });
 ---
 
 <section class="booking-summary" aria-label={t('accommodations.detail.listingContact.summary.title')}>

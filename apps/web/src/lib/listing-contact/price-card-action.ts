@@ -35,12 +35,18 @@ export function resolvePriceCardAction({
     phoneHref,
     email,
     canInquire = false,
+    hasPrice = false,
     interactionKinds = {}
 }: {
     readonly menuHref?: string;
     readonly phoneHref?: string | null;
     readonly email?: string | null;
     readonly canInquire?: boolean;
+    /**
+     * The listing already shows a price (HOS-2964). The inquiry CTA then reads
+     * «Contactar»; «Pedir precio» is only for a listing with no price to show.
+     */
+    readonly hasPrice?: boolean;
     readonly interactionKinds?: Partial<Record<DirectPriceCardKind, EntityInteractionKind>>;
 }): PriceCardAction {
     const direct = (kind: DirectPriceCardKind, labelKey: string, href: string): PriceCardAction => {
@@ -58,6 +64,9 @@ export function resolvePriceCardAction({
         return direct('email', `${COPY}.summary.writeEmail`, `mailto:${recipient}`);
     }
     return canInquire
-        ? { kind: 'inquire', labelKey: `${COPY}.summary.requestPrice` }
+        ? {
+              kind: 'inquire',
+              labelKey: hasPrice ? `${COPY}.bar.contact` : `${COPY}.summary.requestPrice`
+          }
         : { kind: 'none' };
 }

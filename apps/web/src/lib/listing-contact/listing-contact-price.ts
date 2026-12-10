@@ -39,8 +39,34 @@ export interface ListingContactPriceDisplay {
  * not be offered to any viewer kind (HOS-2671).
  */
 export function canOfferPriceAlert({ price }: { readonly price: ListingContactPrice }): boolean {
+    return hasListingPrice({ price });
+}
+
+/**
+ * The single answer to «does this listing have a price to show?» (HOS-2964).
+ * Missing, zero, non-finite or `onRequest` prices are not prices. Every surface
+ * (price card, sticky bar, mobile dock, price alert) derives from this, so a
+ * listing never shows a price next to a «Pedir precio» button, nor a «Consultar
+ * precio» label next to a «Consultar» button.
+ */
+export function hasListingPrice({ price }: { readonly price?: ListingContactPrice }): boolean {
     if (!price || price.onRequest) return false;
     return price.amount !== null && Number.isFinite(price.amount) && price.amount > 0;
+}
+
+/**
+ * Whether the price card has something to show as its price: a real amount or a
+ * venue price-range label. When it does not, the «Pedir precio» button is the
+ * card's only invitation to ask.
+ */
+export function hasPriceCardPrice({
+    price,
+    rangeLabel
+}: {
+    readonly price?: ListingContactPrice;
+    readonly rangeLabel?: string | null;
+}): boolean {
+    return Boolean(rangeLabel) || hasListingPrice({ price });
 }
 
 /** Formats the public nightly price using the same currency fallback as the sidebar. */
@@ -84,8 +110,8 @@ export function getListingPriceCardDisplay({
 }): { readonly title: string; readonly unit?: string; readonly note?: string } {
     const { t } = createTranslations(locale);
     if (rangeLabel) return { title: rangeLabel };
-    if (price?.amount != null && Number.isFinite(price.amount) && price.amount > 0) {
-        const display = getListingContactPrice({ price, locale });
+    if (hasListingPrice({ price })) {
+        const display = getListingContactPrice({ price: price ?? null, locale });
         if (display && !display.onRequest) {
             return {
                 title: t('accommodations.detail.listingContact.summary.fromPrice', undefined, {
