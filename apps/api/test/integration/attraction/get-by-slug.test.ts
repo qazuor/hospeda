@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { attractions, getDb } from '@repo/db';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
@@ -16,11 +16,8 @@ describe('GET /attractions/slug/:slug', () => {
         app = initApp();
     });
 
-    afterEach(async () => {
-        await testDb.clean();
-    });
-
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 

@@ -65,13 +65,16 @@ async function trialsOf(userId: string) {
 beforeAll(async () => {
     process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
     await testDb.setup();
+    await testDb.clean();
     validateApiEnv();
 });
 beforeEach(async () => {
-    await testDb.clean();
     resetPublicationControls();
 });
-afterAll(async () => testDb.teardown());
+afterAll(async () => {
+    await testDb.clean();
+    await testDb.teardown();
+});
 
 describe.each(verticals)('PB1 route — %s (TEST:V6:2/3)', (vertical) => {
     beforeEach(async () => ensurePublicationCatalog(vertical));

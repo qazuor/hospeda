@@ -10,7 +10,7 @@ import {
     trials,
     users
 } from '@repo/db';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
@@ -124,10 +124,13 @@ function request(body: unknown, actorId?: string, role?: string) {
 beforeAll(async () => {
     process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
     await testDb.setup();
+    await testDb.clean();
     validateApiEnv();
 });
-beforeEach(async () => testDb.clean());
-afterAll(async () => testDb.teardown());
+afterAll(async () => {
+    await testDb.clean();
+    await testDb.teardown();
+});
 
 describe('TEST:V4:11 administrative trial extension', () => {
     it('SUPER_ADMIN passes the filled ceiling, records the origin, and does not redeem', async () => {
