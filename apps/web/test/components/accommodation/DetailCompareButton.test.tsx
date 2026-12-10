@@ -55,7 +55,11 @@ vi.mock('../../../src/lib/i18n', () => {
                     ? 'Sign up free and compare up to {{count}}'
                     : key === 'accommodations.comparison.gate.upgradeHint'
                       ? 'With {{plan}} up to {{count}}.'
-                      : (fallback ?? key),
+                      : key === 'accommodations.comparison.gate.upgradeHintUnlimited'
+                        ? 'With {{plan}} unlimited.'
+                        : key === 'accommodations.comparison.gate.signUpBenefitUnlimited'
+                          ? 'Sign up free and compare unlimited'
+                          : (fallback ?? key),
             params
         );
     const tPlural = (key: string, count: number, params?: Record<string, unknown>): string =>
@@ -125,7 +129,8 @@ vi.mock('../../../src/hooks/useMyEntitlements', () => ({
 const mockAccount = vi.hoisted(() => ({
     value: {
         user: { id: 'user-1' } as { readonly id: string } | null,
-        permissions: [] as readonly string[] | null
+        permissions: [] as readonly string[] | null,
+        isResolved: true
     }
 }));
 
@@ -135,8 +140,16 @@ vi.mock('../../../src/hooks/use-account-permissions', () => ({
 
 /** A resolved guest: no session, so no entitlement either. */
 function asGuest(): void {
-    mockAccount.value = { user: null, permissions: [] };
+    mockAccount.value = { user: null, permissions: [], isResolved: true };
     asFree();
+}
+
+/**
+ * What the button tells a screen reader about the comparison: the sr-only
+ * sentence inside it (part of the accessible name), without its leading «. ».
+ */
+function said(button: HTMLElement): string | undefined {
+    return button.querySelector('[data-compare-description]')?.textContent?.replace(/^\.\s*/, '');
 }
 
 /** Build a fake entitlements return for a plan with a given compare cap. */
@@ -181,7 +194,7 @@ function buildProps(overrides: Partial<DetailCompareButtonProps> = {}): DetailCo
 beforeEach(() => {
     vi.clearAllMocks();
     clearCompare();
-    mockAccount.value = { user: { id: 'user-1' }, permissions: [] };
+    mockAccount.value = { user: { id: 'user-1' }, permissions: [], isResolved: true };
     asPlan(2);
 });
 
@@ -194,13 +207,13 @@ it('shows the effective compare cap and updates visible usage after toggling', (
     asPlan(8);
     render(<DetailCompareButton {...buildProps()} />);
     const button = screen.getByRole('button');
-    expect(button).toHaveAttribute('aria-description', 'Comparás 0 de 8');
+    expect(said(button)).toBe('Comparás 0 de 8');
     expect(screen.getByText('0/8')).toBeVisible();
 
     fireEvent.click(button);
 
     expect(screen.getByText('1/8')).toBeVisible();
-    expect(button).toHaveAttribute('aria-description', 'Comparás 1 de 8');
+    expect(said(button)).toBe('Comparás 1 de 8');
 });
 
 // ---------------------------------------------------------------------------
@@ -226,7 +239,9 @@ describe('DetailCompareButton — render', () => {
         // Assert
         const button = screen.getByRole('button');
         expect(button).not.toHaveAttribute('aria-label');
-        expect(button).toHaveAccessibleName(/^Agregar a comparación\s*,\s*Cabaña del Río$/);
+        expect(button).toHaveAccessibleName(
+            /^Agregar a comparación\s*,\s*Cabaña del Río\s*\. Comparás 0 de 2$/
+        );
     });
 
     it('switches the accessible name to the "added" label once selected', () => {
@@ -238,7 +253,7 @@ describe('DetailCompareButton — render', () => {
 
         // Assert
         expect(screen.getByRole('button')).toHaveAccessibleName(
-            /^En comparación\s*,\s*Cabaña del Río$/
+            /^En comparación\s*,\s*Cabaña del Río\s*\. Comparás 1 de 2$/
         );
     });
 });
@@ -431,7 +446,7 @@ describe('DetailCompareButton — self-explaining chip (HOS-2761)', () => {
             />
         );
         const button = screen.getByRole('button');
-        expect(button).toHaveAttribute('aria-description', 'Sign up free and compare up to 3');
+        expect(said(button)).toBe('Sign up free and compare up to 3');
         expect(button).toContainElement(screen.getByText('Gratis'));
         expect(screen.queryByText('Explorer Plus')).not.toBeInTheDocument();
 
@@ -453,10 +468,7 @@ describe('DetailCompareButton — self-explaining chip (HOS-2761)', () => {
             />
         );
         const button = screen.getByRole('button');
-        expect(button).toHaveAttribute(
-            'aria-description',
-            'accommodations.comparison.gate.authMessage'
-        );
+        expect(said(button)).toBe('accommodations.comparison.gate.authMessage');
         expect(button.querySelector('[data-compare-chip]')).toBeNull();
         fireEvent.click(button);
         expect(screen.getByRole('dialog')).toHaveTextContent(
@@ -469,15 +481,11 @@ describe('DetailCompareButton — self-explaining chip (HOS-2761)', () => {
         render(
             <DetailCompareButton
                 {...buildProps()}
-                upgradeName="Explorer Plus"
-                upgradeCapacity={6}
+                upgrades={[{ name: 'Explorer Plus', capacity: 6 }]}
             />
         );
         const button = screen.getByRole('button');
-        expect(button).toHaveAttribute(
-            'aria-description',
-            'Comparás 0 de 2 With Explorer Plus up to 6.'
-        );
+        expect(said(button)).toBe('Comparás 0 de 2 With Explorer Plus up to 6.');
         const chip = button.querySelector('[data-compare-chip]');
         expect(chip).toHaveTextContent('0/2');
         expect(chip?.querySelector('[data-testid="crown-icon"]')).not.toBeNull();
@@ -488,12 +496,132 @@ describe('DetailCompareButton — self-explaining chip (HOS-2761)', () => {
         render(
             <DetailCompareButton
                 {...buildProps()}
-                upgradeName="Explorer Plus"
-                upgradeCapacity={6}
+                upgrades={[{ name: 'Explorer Plus', capacity: 6 }]}
             />
         );
         const button = screen.getByRole('button');
-        expect(button).toHaveAttribute('aria-description', 'Comparás 0 de 6');
+        expect(said(button)).toBe('Comparás 0 de 6');
         expect(button.querySelector('[data-testid="crown-icon"]')).toBeNull();
+    });
+});
+
+// ---------------------------------------------------------------------------
+// 6. Review fixes (HOS-2761, PR #5080)
+// ---------------------------------------------------------------------------
+
+describe('DetailCompareButton — unsettled session (HOS-2761 review)', () => {
+    it('never invites a signed-in visitor to sign up when /auth/me failed', () => {
+        // A failed fetch leaves user null with permissions [] but NOT resolved.
+        mockAccount.value = { user: null, permissions: [], isResolved: false };
+        asFree();
+        render(
+            <DetailCompareButton
+                {...buildProps()}
+                planName="Explorer Plus"
+                freeCapacity={3}
+            />
+        );
+        const button = screen.getByRole('button');
+
+        expect(said(button)).toBeUndefined();
+        expect(screen.queryByText('Gratis')).not.toBeInTheDocument();
+        fireEvent.click(button);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(button).not.toHaveAttribute('aria-expanded');
+    });
+
+    it('ignores a gated tap before the session settles, and opens nothing later', () => {
+        mockAccount.value = { user: null, permissions: null, isResolved: false };
+        asFree();
+        const { rerender } = render(
+            <DetailCompareButton
+                {...buildProps()}
+                planName="Explorer Plus"
+                planCapacity={7}
+            />
+        );
+        const button = screen.getByRole('button');
+        fireEvent.click(button);
+        expect(button).not.toHaveAttribute('aria-expanded', 'true');
+
+        mockAccount.value = { user: { id: 'user-1' }, permissions: [], isResolved: true };
+        rerender(
+            <DetailCompareButton
+                {...buildProps()}
+                planName="Explorer Plus"
+                planCapacity={7}
+            />
+        );
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+    });
+});
+
+describe('DetailCompareButton — upgrade chosen against the viewer cap (HOS-2761 review)', () => {
+    const upgrades = [
+        { name: 'Plus', capacity: 5 },
+        { name: 'VIP', capacity: 10 }
+    ] as const;
+
+    it.each([
+        [2, 'Comparás 0 de 2 With Plus up to 5.'],
+        [5, 'Comparás 0 de 5 With VIP up to 10.'],
+        [10, 'Comparás 0 de 10']
+    ])('a viewer who compares %i hears the next plan up', (cap, expected) => {
+        asPlan(cap);
+        render(
+            <DetailCompareButton
+                {...buildProps()}
+                upgrades={upgrades}
+            />
+        );
+        expect(said(screen.getByRole('button'))).toBe(expected);
+    });
+
+    it('says an unlimited upgrade in words, never the sentinel number', () => {
+        asPlan(5);
+        render(
+            <DetailCompareButton
+                {...buildProps()}
+                upgrades={[{ name: 'VIP', capacity: 'unlimited' }]}
+            />
+        );
+        const button = screen.getByRole('button');
+        expect(said(button)).toBe('Comparás 0 de 5 With VIP unlimited.');
+        expect(button).not.toHaveTextContent('2147483647');
+    });
+
+    it('shows no usage numbers for a viewer whose own cap is unlimited', () => {
+        asPlan(2147483647);
+        render(<DetailCompareButton {...buildProps()} />);
+        const button = screen.getByRole('button');
+        expect(button).not.toHaveTextContent('2147483647');
+        expect(button.querySelector('[data-compare-chip]')).toBeNull();
+    });
+
+    it('invites a guest to an unlimited free account without a number', () => {
+        asGuest();
+        render(
+            <DetailCompareButton
+                {...buildProps()}
+                freeCapacity="unlimited"
+            />
+        );
+        const button = screen.getByRole('button');
+        expect(said(button)).toBe('Sign up free and compare unlimited');
+        expect(button).toContainElement(screen.getByText('Gratis'));
+    });
+});
+
+describe('DetailCompareButton — screen readers (HOS-2761 review)', () => {
+    it('puts the usage in the accessible name, not in aria-description', () => {
+        asPlan(4);
+        render(<DetailCompareButton {...buildProps()} />);
+        const button = screen.getByRole('button');
+
+        expect(button).not.toHaveAttribute('aria-description');
+        expect(button).toHaveAccessibleName(/Comparás 0 de 4/);
+        expect(button.querySelector('[data-compare-description]')).toHaveClass('sr-only');
     });
 });

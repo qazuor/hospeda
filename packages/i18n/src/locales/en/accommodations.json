@@ -22,8 +22,10 @@
             "benefit_one": "Compare up to {{count}} accommodation side by side with {{plan}}.",
             "benefit_other": "Compare up to {{count}} accommodations side by side with {{plan}}.",
             "upsellCta": "View plans",
+            "signUpBenefitUnlimited": "Create a free account and compare unlimited accommodations.",
             "signUpBenefit_one": "Create a free account and compare up to {{count}} accommodation.",
             "signUpBenefit_other": "Create a free account and compare up to {{count}} accommodations.",
+            "upgradeHintUnlimited": "With {{plan}} you compare unlimited.",
             "upgradeHint_one": "With {{plan}} you compare up to {{count}}.",
             "upgradeHint_other": "With {{plan}} you compare up to {{count}}."
         },

@@ -6,8 +6,10 @@
  * account learns which plan compares more (and how many).
  */
 
+import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import { readComparePlan, resolveComparePlan } from '../../../src/lib/billing/compare-plan';
+import { pickCompareUpgrade } from '../../../src/lib/billing/compare-upgrade';
 import type { FetchPlansResult, PublicPlanData } from '../../../src/lib/billing/fetch-plans';
 
 const fetchPublicPlans = vi.hoisted(() => vi.fn());
@@ -60,13 +62,12 @@ describe('resolveComparePlan (HOS-2761)', () => {
         expect(facts).toEqual({
             planName: 'VIP',
             planCapacity: 5,
-            upgradeName: 'VIP',
-            upgradeCapacity: 5
+            upgrades: [{ name: 'VIP', capacity: 5 }]
         });
         expect(facts.freeCapacity).toBeUndefined();
     });
 
-    it('once the floor compares, it reports the free cap and the plan that compares more', () => {
+    it('once the floor compares, it reports the free cap and the plans that compare more', () => {
         const facts = resolveComparePlan({
             result: ok([
                 plan({ name: 'Free', floor: true, compare: 2 }),
@@ -78,12 +79,11 @@ describe('resolveComparePlan (HOS-2761)', () => {
             planName: null,
             planCapacity: undefined,
             freeCapacity: 2,
-            upgradeName: 'VIP',
-            upgradeCapacity: 5
+            upgrades: [{ name: 'VIP', capacity: 5 }]
         });
     });
 
-    it('skips a sellable plan that compares no more than the floor, in catalog order', () => {
+    it('lists every plan above the floor in catalog order, skipping one that compares no more', () => {
         const facts = resolveComparePlan({
             result: ok([
                 plan({ name: 'Free', floor: true, compare: 3 }),
@@ -93,11 +93,13 @@ describe('resolveComparePlan (HOS-2761)', () => {
             ])
         });
 
-        expect(facts.upgradeName).toBe('Pro');
-        expect(facts.upgradeCapacity).toBe(6);
+        expect(facts.upgrades).toEqual([
+            { name: 'Pro', capacity: 6 },
+            { name: 'Top', capacity: 8 }
+        ]);
     });
 
-    it.each([0, -1, 1.5, Number.POSITIVE_INFINITY])('advertises no cap of %s', (cap) => {
+    it.each([0, -1, 1.5, Number.NaN])('advertises no cap of %s', (cap) => {
         const facts = resolveComparePlan({
             result: ok([
                 plan({ name: 'Free', floor: true, compare: cap }),
@@ -106,8 +108,29 @@ describe('resolveComparePlan (HOS-2761)', () => {
         });
 
         expect(facts.freeCapacity).toBeUndefined();
-        expect(facts.upgradeName).toBeUndefined();
-        expect(facts.upgradeCapacity).toBeUndefined();
+        expect(facts.upgrades).toBeUndefined();
+    });
+
+    it.each([
+        UNLIMITED_LIMIT_VALUE,
+        Number.POSITIVE_INFINITY
+    ])('reads a limit of %s as unlimited, never as a number to render', (cap) => {
+        const paid = resolveComparePlan({
+            result: ok([plan({ name: 'Free', floor: true }), plan({ name: 'VIP', compare: cap })])
+        });
+        expect(paid.planName).toBe('VIP');
+        expect(paid.planCapacity).toBeUndefined();
+        expect(paid.upgrades).toEqual([{ name: 'VIP', capacity: 'unlimited' }]);
+
+        const free = resolveComparePlan({
+            result: ok([
+                plan({ name: 'Free', floor: true, compare: cap }),
+                plan({ name: 'VIP', compare: 10 })
+            ])
+        });
+        expect(free.freeCapacity).toBe('unlimited');
+        // Nothing compares more than an unlimited floor.
+        expect(free.upgrades).toBeUndefined();
     });
 
     it('advertises nothing when the catalog read failed', () => {
@@ -115,6 +138,27 @@ describe('resolveComparePlan (HOS-2761)', () => {
             planName: null,
             planCapacity: undefined
         });
+    });
+});
+
+describe('pickCompareUpgrade (HOS-2761)', () => {
+    const upgrades = [
+        { name: 'Plus', capacity: 5 },
+        { name: 'VIP', capacity: 10 },
+        { name: 'Max', capacity: 'unlimited' }
+    ] as const;
+
+    it.each([
+        [2, 'Plus'],
+        [5, 'VIP'],
+        [10, 'Max'],
+        ['unlimited', undefined]
+    ] as const)('a viewer capped at %s is offered %s', (current, expected) => {
+        expect(pickCompareUpgrade({ upgrades, current })?.name).toBe(expected);
+    });
+
+    it('offers nothing without candidates', () => {
+        expect(pickCompareUpgrade({ upgrades: undefined, current: 2 })).toBeUndefined();
     });
 });
 
@@ -126,8 +170,7 @@ describe('readComparePlan (HOS-2761)', () => {
 
         await expect(readComparePlan()).resolves.toMatchObject({
             freeCapacity: 2,
-            upgradeName: 'VIP',
-            upgradeCapacity: 5
+            upgrades: [{ name: 'VIP', capacity: 5 }]
         });
         expect(fetchPublicPlans).toHaveBeenCalledWith({ vertical: 'tourist' });
     });

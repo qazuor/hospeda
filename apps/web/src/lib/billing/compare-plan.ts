@@ -1,6 +1,10 @@
+import { isUnlimitedLimit } from '@repo/schemas';
+import { type CompareCapacity, type CompareUpgrade, comparesMore } from './compare-upgrade';
 import type { FetchPlansResult, PublicPlanData } from './fetch-plans';
 import { fetchPublicPlans } from './fetch-plans';
 import { resolvePlanBadge, touristBadgeCatalog } from './plan-badge';
+
+export type { CompareCapacity, CompareUpgrade } from './compare-upgrade';
 
 const COMPARE_ENTITLEMENT = 'can_compare_accommodations';
 const COMPARE_LIMIT = 'max_compare_items';
@@ -12,27 +16,30 @@ const COMPARE_LIMIT = 'max_compare_items';
  *
  * - `planName` / `planCapacity`: the first sellable plan that adds comparison
  *   over the free floor. `null` once the floor itself can compare.
+ *   `planCapacity` is absent for an unlimited plan (the copy then names no number).
  * - `freeCapacity`: how many listings a free account compares, when the floor
  *   carries the entitlement (absent otherwise). It tells a guest that signing up
  *   is enough to compare.
- * - `upgradeName` / `upgradeCapacity`: the first sellable plan that compares MORE
- *   than the floor (absent when no plan does).
+ * - `upgrades`: every sellable plan that compares MORE than the floor, in catalog
+ *   order. Which one to advertise depends on the viewer's own cap, which only the
+ *   client knows, so the choice is `pickCompareUpgrade`'s (`./compare-upgrade`), in the browser.
  */
 export interface ComparePlanFacts {
     readonly planName: string | null;
     readonly planCapacity?: number;
-    readonly freeCapacity?: number;
-    readonly upgradeName?: string;
-    readonly upgradeCapacity?: number;
+    readonly freeCapacity?: CompareCapacity;
+    readonly upgrades?: readonly CompareUpgrade[];
 }
 
-/** A positive safe integer, or `undefined` for a missing or invalid limit. */
-function validCapacity(value: number | undefined): number | undefined {
-    return value !== undefined && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+/** A positive capacity, `'unlimited'` for the sentinel, or `undefined` for a missing or invalid limit. */
+function validCapacity(value: number | undefined): CompareCapacity | undefined {
+    if (value === undefined || Number.isNaN(value)) return undefined;
+    if (isUnlimitedLimit({ value })) return 'unlimited';
+    return Number.isSafeInteger(value) && value > 0 ? value : undefined;
 }
 
 /** The comparison capacity a plan grants, `undefined` without the entitlement or a valid limit. */
-function compareCapacity(plan: PublicPlanData | undefined): number | undefined {
+function compareCapacity(plan: PublicPlanData | undefined): CompareCapacity | undefined {
     if (!plan?.entitlements.includes(COMPARE_ENTITLEMENT)) return undefined;
     return validCapacity(plan.limits[COMPARE_LIMIT]);
 }
@@ -51,20 +58,24 @@ export function resolveComparePlan({
 }): ComparePlanFacts {
     const { floor, plans } = touristBadgeCatalog({ result });
     const planName = resolvePlanBadge({ result, entitlement: COMPARE_ENTITLEMENT });
-    const planCapacity = planName
+    const gatingCapacity = planName
         ? compareCapacity(plans.find((plan) => plan.name === planName))
         : undefined;
+    const planCapacity = typeof gatingCapacity === 'number' ? gatingCapacity : undefined;
     const freeCapacity = compareCapacity(floor);
-    const upgrade = [...plans]
+    const upgrades = [...plans]
         .sort((a, b) => a.sortOrder - b.sortOrder)
-        .find((plan) => (compareCapacity(plan) ?? 0) > (freeCapacity ?? 0));
-    const upgradeCapacity = compareCapacity(upgrade);
+        .flatMap((plan): CompareUpgrade[] => {
+            const capacity = compareCapacity(plan);
+            return capacity !== undefined && comparesMore({ a: capacity, b: freeCapacity })
+                ? [{ name: plan.name, capacity }]
+                : [];
+        });
     return {
         planName,
         planCapacity,
         ...(freeCapacity !== undefined && { freeCapacity }),
-        ...(upgrade &&
-            upgradeCapacity !== undefined && { upgradeName: upgrade.name, upgradeCapacity })
+        ...(upgrades.length > 0 && { upgrades })
     };
 }
 

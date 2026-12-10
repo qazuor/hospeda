@@ -184,9 +184,7 @@ describe('ListingActionBarButtons: render rules', () => {
             expect(compare.querySelector('.compactUsage')).toHaveTextContent('2/4');
             expect(compare.querySelector('.compactBadge')).toBeNull();
         } else {
-            expect(compare.querySelector('.compactBadge')).toContainElement(
-                compare.querySelector('.sr-only:last-child')
-            );
+            expect(compare.querySelector('.compactBadge')).not.toBeNull();
             expect(compare).toHaveAccessibleName(/Plan del catálogo con nombre largo/);
             fireEvent.click(compare);
             expect(screen.getByRole('dialog')).toHaveTextContent(
@@ -200,10 +198,7 @@ describe('ListingActionBarButtons: render rules', () => {
 
         const compare = screen.getByRole('button', { name: /^Agregar a la comparación/ });
         await vi.waitFor(() =>
-            expect(compare).toHaveAttribute(
-                'aria-description',
-                'Iniciá sesión para comparar alojamientos.'
-            )
+            expect(compare).toHaveAccessibleName(/Iniciá sesión para comparar alojamientos\.$/)
         );
         expect(compare.querySelector('.compactBadge')).toBeNull();
         fireEvent.click(compare);

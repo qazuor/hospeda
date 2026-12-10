@@ -13,14 +13,19 @@
  * the listing button.
  *
  * HOS-2761: the button explains itself. A chip inside it carries the viewer's
- * comparison state, and its `title` / `aria-description` spell it out:
+ * comparison state, and a visually hidden sentence inside the button (plus the
+ * `title` tooltip) spells it out, so screen readers get it from the accessible
+ * name rather than the poorly supported `aria-description`:
  * - signed in with comparison: «n/max» (from `useCompareGuard`), plus a crown
- *   when the catalog sells a plan that compares more;
+ *   when the catalog sells a plan that compares more than the viewer's own cap;
  * - signed in without comparison: a crown and the catalog plan that adds it;
  * - guest: «Gratis» when a free account already compares, and a tap opens the
  *   sign-up prompt, never a plan upsell.
+ * Guest means a SETTLED session with no user (`isResolved`): a failed
+ * `/auth/me` is not a guest. Until the session settles, a gated tap is ignored.
  * No number is hard-coded: the viewer's cap comes from the entitlement hook and
- * the free and upgrade caps from the public catalog (`readComparePlan`).
+ * the free and upgrade caps from the public catalog (`readComparePlan`); an
+ * unlimited catalog cap is said in words, never as the sentinel number.
  *
  * Responsive note (HOS-85 post-review fix): the visible label collapses to
  * an icon-only circle below 768px (see DetailCompareButton.module.css) so it
@@ -34,12 +39,18 @@
  */
 
 import { CheckIcon, ColumnIcon, CrownIcon } from '@repo/icons';
+import { isUnlimitedLimit } from '@repo/schemas';
 import { type FC, type ReactNode, useRef, useState } from 'react';
 import { AuthRequiredPopover } from '@/components/auth/AuthRequiredPopover.client';
 import { CompareUpsellPopover } from '@/components/shared/compare/CompareUpsellPopover.client';
 import { comparisonBenefit } from '@/components/shared/compare/comparison-benefit';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { useCompareGuard } from '@/hooks/useCompareGuard';
+import {
+    type CompareCapacity,
+    type CompareUpgrade,
+    pickCompareUpgrade
+} from '@/lib/billing/compare-upgrade';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -65,10 +76,9 @@ export interface DetailCompareButtonProps {
     /** Catalog limit for the advertised plan. */
     readonly planCapacity?: number;
     /** HOS-2761: how many listings a free account compares (catalog floor), when it can. */
-    readonly freeCapacity?: number;
-    /** HOS-2761: catalog plan that compares more than the floor, and its cap. */
-    readonly upgradeName?: string;
-    readonly upgradeCapacity?: number;
+    readonly freeCapacity?: CompareCapacity;
+    /** HOS-2761: catalog plans that compare more than the floor, in catalog order. */
+    readonly upgrades?: readonly CompareUpgrade[];
     /** Additional CSS classes forwarded to the root button element. */
     readonly className?: string;
     /** Keep the badge and usage inside the dock's fixed-size button. */
@@ -113,40 +123,54 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
     planName = null,
     planCapacity,
     freeCapacity,
-    upgradeName,
-    upgradeCapacity,
+    upgrades,
     className,
     compact = false,
     labels
 }) => {
     const { t, tPlural } = createTranslations(locale);
     const { isInList, isLoading, maxItems, count, canCompare, toggle } = useCompareGuard();
-    // Same session source as the favorite heart next to it (`user === null` is a guest).
-    const { user, permissions } = useAccountPermissions();
-    const isGuest = permissions !== null && user === null;
+    // Same session source as the favorite heart next to it. `user === null` is a
+    // guest only once the session is settled: a failed `/auth/me` also leaves it
+    // null, and a signed-in VIP must never be invited to create an account.
+    const { user, isResolved } = useAccountPermissions();
+    const isGuest = isResolved && user === null;
     const buttonRef = useRef<HTMLButtonElement>(null);
     const [upsellOpen, setUpsellOpen] = useState(false);
     const [authOpen, setAuthOpen] = useState(false);
-    const hasUsage = !isLoading && canCompare && Number.isFinite(maxItems) && maxItems > 0;
+    const hasUsage =
+        !isLoading &&
+        canCompare &&
+        Number.isFinite(maxItems) &&
+        maxItems > 0 &&
+        !isUnlimitedLimit({ value: maxItems });
     const usage = hasUsage
         ? t('common.card.compareUsage', undefined, { count, max: maxItems })
         : undefined;
-    const upgrade =
-        hasUsage && upgradeName && upgradeCapacity !== undefined && upgradeCapacity > maxItems
-            ? tPlural('accommodations.comparison.gate.upgradeHint', upgradeCapacity, {
-                  plan: upgradeName
+    // The first catalog plan that beats the viewer's OWN cap (not the floor's).
+    const upgradePlan = hasUsage ? pickCompareUpgrade({ upgrades, current: maxItems }) : undefined;
+    const upgrade = upgradePlan
+        ? upgradePlan.capacity === 'unlimited'
+            ? t('accommodations.comparison.gate.upgradeHintUnlimited', undefined, {
+                  plan: upgradePlan.name
               })
-            : undefined;
+            : tPlural('accommodations.comparison.gate.upgradeHint', upgradePlan.capacity, {
+                  plan: upgradePlan.name
+              })
+        : undefined;
 
     const selected = isInList(accommodationId);
     const gated = !selected && !canCompare;
     const guestGate = gated && isGuest;
-    const planGate = gated && !isGuest && !isLoading && permissions !== null;
-    const guestMessage = freeCapacity
-        ? tPlural('accommodations.comparison.gate.signUpBenefit', freeCapacity)
-        : t('accommodations.comparison.gate.authMessage');
+    const planGate = gated && isResolved && user !== null && !isLoading;
+    const guestMessage =
+        freeCapacity === 'unlimited'
+            ? t('accommodations.comparison.gate.signUpBenefitUnlimited')
+            : freeCapacity
+              ? tPlural('accommodations.comparison.gate.signUpBenefit', freeCapacity)
+              : t('accommodations.comparison.gate.authMessage');
 
-    /** What the button says about the viewer's comparison, read by `title` and screen readers. */
+    /** What the button says about the viewer's comparison: the `title` and an sr-only sentence. */
     const description = usage
         ? [usage, upgrade].filter(Boolean).join(' ')
         : guestGate
@@ -203,6 +227,9 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
     const handleClick = (): void => {
         // Defer while entitlements are still loading (guard fails closed until known).
         if (!selected && isLoading) return;
+        // Gated before the session settles: nothing to show yet, so the tap is
+        // ignored rather than queued (it used to pop the upsell later, unasked).
+        if (gated && !guestGate && !planGate) return;
         if (guestGate) {
             // A guest is invited to sign up, never sold a plan (HOS-2761).
             setAuthOpen((open) => !open);
@@ -255,10 +282,9 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
                 type="button"
                 aria-pressed={selected}
                 aria-busy={!selected && isLoading}
-                aria-haspopup={gated ? 'dialog' : undefined}
-                aria-expanded={gated ? upsellOpen || authOpen : undefined}
+                aria-haspopup={guestGate || planGate ? 'dialog' : undefined}
+                aria-expanded={guestGate ? authOpen : planGate ? upsellOpen : undefined}
                 title={description}
-                aria-description={description}
                 data-selected={selected ? 'true' : undefined}
                 className={cn(styles.button, compact && styles.compact, className)}
                 onClick={handleClick}
@@ -278,6 +304,14 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
                 )}
                 <span className={styles.label}>{label}</span>
                 <span className="sr-only">, {accommodationName}</span>
+                {description && (
+                    <span
+                        className="sr-only"
+                        data-compare-description
+                    >
+                        . {description}
+                    </span>
+                )}
                 {!compact && chip && (
                     <span
                         className={styles.chip}
@@ -294,7 +328,6 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
                             weight="fill"
                             aria-hidden="true"
                         />
-                        <span className="sr-only">, {planName}</span>
                     </span>
                 )}
                 {compact && usage && (

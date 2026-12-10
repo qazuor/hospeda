@@ -22,8 +22,10 @@
             "benefit_one": "Compará hasta {{count}} alojamiento lado a lado con {{plan}}.",
             "benefit_other": "Compará hasta {{count}} alojamientos lado a lado con {{plan}}.",
             "upsellCta": "Ver planes",
+            "signUpBenefitUnlimited": "Creá tu cuenta gratis y compará alojamientos sin límite.",
             "signUpBenefit_one": "Creá tu cuenta gratis y compará hasta {{count}} alojamiento.",
             "signUpBenefit_other": "Creá tu cuenta gratis y compará hasta {{count}} alojamientos.",
+            "upgradeHintUnlimited": "Con {{plan}} comparás sin límite.",
             "upgradeHint_one": "Con {{plan}} comparás hasta {{count}}.",
             "upgradeHint_other": "Con {{plan}} comparás hasta {{count}}."
         },
