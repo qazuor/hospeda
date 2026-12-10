@@ -788,6 +788,12 @@ jobs:
       # skips sit in a frozen shrink-only allowlist, resolved by HOS-2804.
       - name: Check for disabled tests (.only/.skip) (HOS-2801)
         run: pnpm check:no-disabled-tests
+      # HOS-2805 (CI epic HOS-2799, T-4.5). Its own step, like every guard here. A shrink-only
+      # ratchet over permissive status assertions in apps/api/test (`toContain(res.status)`,
+      # `if (res.status === 200)`): a count may only fall, and a fall must shrink
+      # scripts/baselines/permissive-status-asserts.json in the same PR.
+      - name: Check permissive status assertions only decrease (HOS-2805)
+        run: pnpm check:permissive-status-asserts
       - name: Verify i18n key sync (GAP-010)
         run: npx tsx scripts/extract-zod-keys.ts --verify
       - name: Verify i18n locale parity (SPEC-096 T-065)
