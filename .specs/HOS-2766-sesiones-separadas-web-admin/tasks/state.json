@@ -1207,32 +1207,33 @@
             "id": "T-039",
             "title": "Generate the data-migration hos-2766-client-manager-no-user-block",
             "description": "pnpm db:seed:make hos-2766-client-manager-no-user-block (number is the next free at generation time, last known 0210). Delete the (CLIENT_MANAGER, user.block) role_permission row, idempotent. Mold: 0038-hos-374-cut-editor-panel-access.ts. Must land in the same diff as the baseline edit (check-seed-dual-write.sh). Files: packages/seed/src/data-migrations/NNNN-hos-2766-client-manager-no-user-block.ts. AC: AC-18. Tests: packages/seed/test/data-migrations/NNNN-hos-2766-client-manager-no-user-block.test.ts (next task).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-038"],
             "blocks": ["T-040"],
             "subtasks": [
                 {
                     "title": "Implement: Generate the data-migration hos-2766-client-manager-no-user-block",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/seed/test/data-migrations/NNNN-hos-2766-client-manager-no-user-block.test.ts (next task)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "seed", "dual-write"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T07:05:31Z",
+                "completed": "2026-12-10T07:05:31Z"
+            },
+            "summary": "Generated 0212-hos-2766-client-manager-no-user-block via pnpm db:seed:make (next free number was 0212, not 0211: 0211 already taken). Deletes (CLIENT_MANAGER, user.block) via RRolePermissionModel.hardDelete (mold 0038); idempotent; destructive:true like 0038/0010 (prod needs --allow-destructive). GRANT_TO_REMOVE exported for the test."
         },
         {
             "id": "T-040",
@@ -2750,9 +2751,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 50,
+        "pending": 49,
         "inProgress": 1,
-        "completed": 36,
+        "completed": 37,
         "blocked": 0,
         "averageComplexity": 2.1
     }
