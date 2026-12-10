@@ -193,4 +193,50 @@ test.describe('SEC-04: separate web and admin sessions @p0 @security @admin', ()
         await page.goto(`${ADMIN_URL}/dashboard`, { waitUntil: 'domcontentloaded' });
         await expectAdminPath(page, '/dashboard');
     });
+
+    test('AC-13: the admin sign-in page signs in, honours only relative redirects, and offers no social login', async ({
+        page
+    }) => {
+        const admin = await createPanelAdmin();
+        const passwordField = page.locator('#password');
+
+        // ── No social login, no sign-up link ───────────────────────────────
+        await page.goto(`${ADMIN_URL}/auth/signin?redirect=/accommodations`, {
+            waitUntil: 'domcontentloaded'
+        });
+        await expect(page.getByTestId('signin-card')).toBeVisible();
+        await expect(page.getByRole('button', { name: /google|facebook/i })).toHaveCount(0);
+        await expect(page.locator('a[href*="signup"], a[href*="sign-up"]')).toHaveCount(0);
+
+        // ── Wrong password → invalidCredentials, no admin session ──────────
+        await page.locator('#email').fill(admin.email);
+        await passwordField.fill(`${admin.password}-wrong`);
+        await page.getByRole('button', { name: /Iniciar sesión|Sign in/i }).click();
+        await expect(page.getByRole('alert')).toContainText(
+            /Email o contraseña incorrectos|Incorrect email or password/
+        );
+        expect(await whoIs({ request: page.request, surface: 'admin' })).toBeNull();
+
+        // ── Right password + relative redirect → lands there ───────────────
+        await passwordField.fill(admin.password);
+        await page.getByRole('button', { name: /Iniciar sesión|Sign in/i }).click();
+        await expectAdminPath(page, '/accommodations');
+        expect(await whoIs({ request: page.request, surface: 'admin' })).toBe(admin.id);
+        // The UI sign-in minted no web session.
+        expect(await whoIs({ request: page.request, surface: 'web' })).toBeNull();
+
+        // ── Already signed in → /auth/signin bounces to the panel ──────────
+        await page.goto(`${ADMIN_URL}/auth/signin`, { waitUntil: 'domcontentloaded' });
+        await expectAdminPath(page, '/dashboard');
+
+        // ── External redirect is dropped → /dashboard ──────────────────────
+        await page.context().clearCookies();
+        await page.goto(`${ADMIN_URL}/auth/signin?redirect=//evil.example`, {
+            waitUntil: 'domcontentloaded'
+        });
+        await page.locator('#email').fill(admin.email);
+        await passwordField.fill(admin.password);
+        await page.getByRole('button', { name: /Iniciar sesión|Sign in/i }).click();
+        await expectAdminPath(page, '/dashboard');
+    });
 });

@@ -2336,31 +2336,31 @@
             "id": "T-075",
             "title": "e2e: admin login through the UI (AC-13)",
             "description": "Add cases to the same spec file or a sibling. Files: apps/e2e/tests/security/sec-0N-separate-sessions.spec.ts. AC: AC-13. Tests: success with redirect, bad password, no social/signup.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-064", "T-065", "T-066"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: admin login through the UI (AC-13)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: success with redirect, bad password, no social/signup",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:09:49Z",
+                "completed": "2026-12-10T09:09:49Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 15,
+        "pending": 14,
         "inProgress": 0,
-        "completed": 77,
+        "completed": 78,
         "blocked": 0,
         "averageComplexity": 2.1
     }
