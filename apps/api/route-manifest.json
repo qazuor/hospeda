@@ -3867,6 +3867,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/newsletter/schedule-optouts"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/newsletter/schedule-optouts/:scheduleId"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/newsletter/status"
         },
         {
@@ -4792,6 +4800,10 @@
         {
             "method": "POST",
             "path": "/api/v1/public/newsletter/resend"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/newsletter/schedule-optout"
         },
         {
             "method": "POST",

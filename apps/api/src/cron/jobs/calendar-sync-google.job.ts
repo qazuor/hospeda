@@ -33,6 +33,14 @@
  * run while the previous promise is pending), an actual overlap is not
  * reachable in practice.
  *
+ * ## Terminal failures are not cron errors
+ *
+ * A `terminal` result (revoked / invalid refresh token) is counted under
+ * `needsReconnect`, not `errors`: it is recorded on the connection for the host
+ * UI to prompt a reconnect and cannot be fixed by retrying. The connection is
+ * still visited each run (no persisted "terminal" marker exists without a
+ * schema change), which is one cheap token call that fails fast.
+ *
  * ## Failure isolation
  *
  * `syncAccommodationCalendar` never throws for operational failures — it
@@ -88,6 +96,7 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
             let ok = 0;
             let errors = 0;
             let skipped = 0;
+            let needsReconnect = 0;
             let datesUpserted = 0;
             let datesRemoved = 0;
             const failures: string[] = [];
@@ -102,6 +111,13 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
                         ok += 1;
                         datesUpserted += result.datesUpserted;
                         datesRemoved += result.datesRemoved;
+                    } else if (result.status === 'error' && result.kind === 'terminal') {
+                        // The host revoked the grant (or the refresh token expired).
+                        // Nothing ops can fix: the sync service already persisted
+                        // ERROR + message on the connection, which the owner UI shows
+                        // with a "Reconectar" button. Counting it as an error made the
+                        // run a Sentry soft-failure every 6h until the host reconnects.
+                        needsReconnect += 1;
                     } else if (result.status === 'error') {
                         errors += 1;
                         failures.push(
@@ -135,6 +151,7 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
                 ok,
                 errors,
                 skipped,
+                needsReconnect,
                 datesUpserted,
                 datesRemoved,
                 durationMs
@@ -142,11 +159,19 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
 
             return {
                 success: errors === 0,
-                message: `Synced ${ok}/${connections.length} Google Calendar connection(s) (${errors} error(s), ${skipped} skipped)`,
+                message: `Synced ${ok}/${connections.length} Google Calendar connection(s) (${errors} error(s), ${skipped} skipped, ${needsReconnect} awaiting host reconnect)`,
                 processed: ok,
                 errors,
                 durationMs,
-                details: { ok, errors, skipped, datesUpserted, datesRemoved, failures }
+                details: {
+                    ok,
+                    errors,
+                    skipped,
+                    needsReconnect,
+                    datesUpserted,
+                    datesRemoved,
+                    failures
+                }
             };
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : String(error);

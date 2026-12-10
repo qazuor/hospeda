@@ -33,12 +33,27 @@ describe('HOS-2666 audit remainders', () => {
     it('CARD-011 H-7: mobile cards are compact and the chip row fades from first paint', () => {
         const css = read('src/components/shared/cards/AccommodationCard.css');
         const mobile = css.slice(css.lastIndexOf('@media (max-width: 767px)'));
-        expect(mobile).toMatch(/\.acc-card__image-area\s*\{\s*height: 120px;/);
         expect(mobile).toMatch(/\.acc-card__description\s*\{\s*-webkit-line-clamp: 1;/);
         const chips = read('src/components/shared/ui/FilterChips.astro');
         expect(chips).toMatch(
             /@media \(max-width: 767px\)\s*\{\s*\.filter-chips__list\s*\{\s*--filter-chips-fade-end: 64px;/
         );
+    });
+
+    it('every vertical card shows its mobile photo at 16:10, never a fixed strip', () => {
+        const cards = [
+            ['src/components/shared/cards/AccommodationCard.css', 'acc-card'],
+            ['src/components/venue/VenueCard.css', 'venue-card'],
+            ['src/components/experience/ExperienceCard.astro', 'exp-card']
+        ] as const;
+        for (const [path, block] of cards) {
+            const css = read(path);
+            const mobile = css.slice(css.lastIndexOf('@media (max-width: 767px)'));
+            const rule = mobile.match(new RegExp(`\\.${block}__image-area\\s*\\{([^}]*)\\}`));
+            expect(rule, path).not.toBeNull();
+            expect(rule?.[1], path).toMatch(/height:\s*auto;/);
+            expect(rule?.[1], path).toMatch(/aspect-ratio:\s*16 \/ 10;/);
+        }
     });
 
     it('CARD-023 H-3: the locked price alert explains what unlocks it', () => {

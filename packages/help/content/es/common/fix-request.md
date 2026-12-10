@@ -42,7 +42,7 @@ covers:
   - "enum:PublicationStatus.MODERATED"
   - "file:apps/web/src/lib/listing/listing-notices.ts"
 entryFor: []
-reviewedAt: "2026-12-06"
+reviewedAt: "2026-12-09"
 ---
 
 ## Qué podés hacer

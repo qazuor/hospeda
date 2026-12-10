@@ -277,4 +277,83 @@ describe('downloadMedia', () => {
             error: { code: 'http_error', status: 500 }
         });
     });
+
+    describe('when the global Response is not the one fetch returns', () => {
+        /**
+         * A response that is NOT `instanceof Response`, like the one a patched
+         * global (@hono/node-server) leaves in production.
+         */
+        class ForeignResponse {
+            readonly ok: boolean;
+            readonly headers: Headers;
+            readonly body: ReadableStream<Uint8Array> | null;
+            constructor(
+                readonly status: number,
+                bytes: Uint8Array,
+                headers: Record<string, string> = {}
+            ) {
+                this.ok = status >= 200 && status < 300;
+                this.headers = new Headers(headers);
+                this.body = new ReadableStream<Uint8Array>({
+                    start(controller) {
+                        controller.enqueue(bytes);
+                        controller.close();
+                    }
+                });
+            }
+        }
+        const asFetched = (value: ForeignResponse): Response => value as unknown as Response;
+
+        it('downloads the bytes instead of treating the response as an error', async () => {
+            // Arrange
+            const payload = new Uint8Array([1, 2, 3, 4]);
+            const foreign = new ForeignResponse(200, payload);
+            expect(foreign).not.toBeInstanceOf(Response);
+            const fetchImpl = vi.fn(async () => asFetched(foreign));
+            const client = createWhatsAppMediaClient({ ...CONFIG, fetchImpl });
+
+            // Act
+            const result = await client.downloadMedia({ url: MEDIA_URL, maxBytes: 1_000 });
+
+            // Assert
+            expect(result).toEqual({ ok: true, bytes: payload });
+        });
+
+        it('follows a redirect carried by such a response', async () => {
+            // Arrange
+            const fetchImpl = vi
+                .fn()
+                .mockResolvedValueOnce(
+                    asFetched(
+                        new ForeignResponse(302, new Uint8Array(), {
+                            Location: 'https://lookaside.fbsbx.com/other?mid=2'
+                        })
+                    )
+                )
+                .mockResolvedValueOnce(asFetched(new ForeignResponse(200, new Uint8Array([9]))));
+            const client = createWhatsAppMediaClient({ ...CONFIG, fetchImpl });
+
+            // Act
+            const result = await client.downloadMedia({ url: MEDIA_URL, maxBytes: 1_000 });
+
+            // Assert
+            expect(result).toEqual({ ok: true, bytes: new Uint8Array([9]) });
+            expect(fetchImpl).toHaveBeenCalledTimes(2);
+        });
+
+        it('still reports a typed error when fetch throws', async () => {
+            // Arrange
+            const fetchImpl = vi.fn(async () => {
+                throw new TypeError('network down');
+            });
+            const client = createWhatsAppMediaClient({ ...CONFIG, fetchImpl });
+
+            // Act
+            const result = await client.downloadMedia({ url: MEDIA_URL, maxBytes: 1_000 });
+
+            // Assert
+            expect(result.ok).toBe(false);
+            if (!result.ok) expect(typeof result.error.code).toBe('string');
+        });
+    });
 });

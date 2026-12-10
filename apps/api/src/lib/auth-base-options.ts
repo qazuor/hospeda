@@ -34,6 +34,7 @@ import {
 import { sendAppEmail } from '../utils/email-sender';
 import { env } from '../utils/env';
 import { resolveCookieDomain } from './auth-cookie-domain';
+import { logAuthEmailOutcome } from './auth-email-log';
 import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-review';
 import { createSessionCreateBefore, sessionCreateAfter } from './auth-session-hooks';
 import { parseTrustedOriginsFromConfig } from './auth-trusted-origins';
@@ -248,17 +249,13 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                                           templateKey: AUTH_EMAIL_KEYS.resetPassword
                                       })
                                   });
-                                  if (result.success) {
-                                      logger.info(
-                                          { userId: user.id },
-                                          'Password reset email dispatched to provider'
-                                      );
-                                  } else {
-                                      logger.warn(
-                                          { userId: user.id, error: result.error },
-                                          'Failed to send password reset email'
-                                      );
-                                  }
+                                  logAuthEmailOutcome({
+                                      logger,
+                                      result,
+                                      userId: user.id,
+                                      email: user.email,
+                                      label: 'Password reset'
+                                  });
                               } catch (error) {
                                   logger.warn(
                                       {

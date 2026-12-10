@@ -239,6 +239,7 @@ export class NewsletterScheduleAdminService extends NewsletterScheduleService {
                         subject: campaign.subject,
                         bodyJson: campaign.bodyJson
                     },
+                    schedule: { id: scheduleId, publicName: campaign.publicName },
                     toEmail: toEmail ?? (await this.deps.getActorEmail({ actor })),
                     locale,
                     resolvedBodyJson

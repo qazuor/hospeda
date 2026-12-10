@@ -115,6 +115,7 @@ export async function simulateRun({
             bodies.some((body) => body.locale === locale);
         const audience = await subscriberService.getEligibleForCampaign({
             localeFilter: locale,
+            excludeOptedOutOfScheduleId: schedule.id,
             contentType,
             ...(version.softCapPolicy === 'respect'
                 ? {

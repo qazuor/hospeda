@@ -96,6 +96,9 @@ function SchedulePage({ scheduleId }: Readonly<{ scheduleId: string }>) {
                                 {t(`${scheduleKey}.nextSlot`)}:{' '}
                                 {slotLabel({ instant: data.schedule.nextSlotAt, locale })}
                             </span>
+                            <span>
+                                {t(`${scheduleKey}.optOutCount`, { count: data.optOutCount })}
+                            </span>
                         </div>
                     </header>
                     {canManage && (

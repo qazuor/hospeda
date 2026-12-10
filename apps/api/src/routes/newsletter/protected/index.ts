@@ -5,6 +5,7 @@
 import { createRouter } from '../../../utils/create-app';
 import { newsletterPreferencesRoute } from './preferences';
 import { newsletterResendRoute } from './resend';
+import { listScheduleOptOutsRoute, revertScheduleOptOutRoute } from './schedule-optouts';
 import { newsletterStatusRoute } from './status';
 import { newsletterSubscribeRoute } from './subscribe';
 import { newsletterUnsubscribeRoute } from './unsubscribe';
@@ -14,7 +15,9 @@ export const newsletterProtectedRoutes = createRouter()
     .route('/', newsletterStatusRoute)
     .route('/', newsletterResendRoute)
     .route('/', newsletterUnsubscribeRoute)
-    .route('/', newsletterPreferencesRoute);
+    .route('/', newsletterPreferencesRoute)
+    .route('/', listScheduleOptOutsRoute)
+    .route('/', revertScheduleOptOutRoute);
 
 export { _resetNewsletterRouteSingletons } from './_singletons';
 export { type PreferencesBody, preferencesHandler } from './preferences';

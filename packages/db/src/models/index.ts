@@ -24,6 +24,7 @@ export * from './feature-flags/index.ts';
 export * from './hostTrade/index.ts';
 export * from './integration/index.ts';
 export * from './listing/index.ts';
+export * from './newsletter/newsletter-schedule-optout.model.ts';
 export * from './newsletter/newsletter-subscriber.model.ts';
 export * from './newsletter-schedule-admin.model.ts';
 export * from './newsletter-schedule-tick.model.ts';

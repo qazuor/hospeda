@@ -1192,16 +1192,25 @@ export { buildSentryReportUri };
  * per-app-DSN behavior keeps working exactly as before.
  *
  * @param params - Object with the app's own Sentry DSN and the optional
- *   dedicated CSP report-uri override.
- * @returns The report-uri target, or `null` when neither is configured.
+ *   dedicated CSP report-uri override, plus `sampled`: whether this response
+ *   reports at all. The middleware passes `isCspReportSampled()` so only a
+ *   fraction of responses report, since CSP reports share the org-wide Sentry
+ *   error quota with real errors. Defaults to `true`.
+ * @returns The report-uri target, or `null` when neither is configured or the
+ *   response is not sampled.
  */
 export function resolveSentryReportUri({
     sentryDsn,
-    dedicatedCspReportUri
+    dedicatedCspReportUri,
+    sampled = true
 }: {
     readonly sentryDsn: string | undefined;
     readonly dedicatedCspReportUri: string | undefined;
+    readonly sampled?: boolean;
 }): string | null {
+    if (!sampled) {
+        return null;
+    }
     if (dedicatedCspReportUri) {
         return dedicatedCspReportUri;
     }

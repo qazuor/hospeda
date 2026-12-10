@@ -29,6 +29,7 @@ import { sendAppEmail } from '../utils/email-sender';
 import { env } from '../utils/env';
 import { adminPluginRoles } from './auth-admin-access';
 import { buildBaseAuthOptions } from './auth-base-options';
+import { logAuthEmailOutcome } from './auth-email-log';
 import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { syncSignupNewsletter } from './auth-newsletter';
@@ -202,17 +203,13 @@ function buildAuth() {
                                 templateKey: AUTH_EMAIL_KEYS.verifyEmail
                             })
                         });
-                        if (result.success) {
-                            logger.info(
-                                { userId: user.id },
-                                'Verification email dispatched to provider'
-                            );
-                        } else {
-                            logger.warn(
-                                { userId: user.id, error: result.error },
-                                'Failed to send verification email'
-                            );
-                        }
+                        logAuthEmailOutcome({
+                            logger,
+                            result,
+                            userId: user.id,
+                            email: user.email,
+                            label: 'Verification'
+                        });
                     } catch (error) {
                         logger.warn(
                             {

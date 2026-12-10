@@ -85,7 +85,7 @@ describe('calendar-sync-google job', () => {
                 datesRemoved: 1,
                 fullSync: false
             })
-            .mockResolvedValueOnce({ status: 'error', kind: 'terminal', message: 'reconnect' })
+            .mockResolvedValueOnce({ status: 'error', kind: 'api', message: 'Google 500' })
             .mockResolvedValueOnce({ status: 'skipped', reason: 'inactive' });
 
         const result = await calendarSyncGoogleJob.handler(buildCtx());
@@ -101,6 +101,40 @@ describe('calendar-sync-google job', () => {
             datesUpserted: 4,
             datesRemoved: 1
         });
+    });
+
+    it('does not count a terminal (host must reconnect) failure as a cron error', async () => {
+        // Arrange: a revoked refresh token is the host's to fix and is already
+        // recorded on the connection (ERROR + Reconectar in the UI); it must not
+        // flag the run as a soft failure every 6h.
+        mockFindAllActiveByProvider.mockResolvedValue([
+            { accommodationId: 'acc-ok' },
+            { accommodationId: 'acc-revoked' }
+        ]);
+        mockSyncAccommodationCalendar
+            .mockResolvedValueOnce({
+                status: 'ok',
+                eventsProcessed: 1,
+                eventsExcluded: 0,
+                datesUpserted: 1,
+                datesRemoved: 0,
+                fullSync: true
+            })
+            .mockResolvedValueOnce({
+                status: 'error',
+                kind: 'terminal',
+                message: 'Google rejected the refresh token (invalid_grant)'
+            });
+        const ctx = buildCtx();
+
+        // Act
+        const result = await calendarSyncGoogleJob.handler(ctx);
+
+        // Assert
+        expect(result.success).toBe(true);
+        expect(result.errors).toBe(0);
+        expect(result.details).toMatchObject({ ok: 1, errors: 0, needsReconnect: 1 });
+        expect(ctx.logger.warn).not.toHaveBeenCalled();
     });
 
     it('reports success when every connection syncs OK', async () => {

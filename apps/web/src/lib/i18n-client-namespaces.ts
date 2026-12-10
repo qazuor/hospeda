@@ -394,6 +394,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'newsletter.error',
     'newsletter.errorMessage',
     'newsletter.errorPage',
+    'newsletter.scheduleOptOut',
     // HOS-2617: the unsubscribe confirmation island renders its button and states.
     'newsletter.unsubscribeConfirm',
     // Partner claim copy is read in the browser after consuming the link fragment.

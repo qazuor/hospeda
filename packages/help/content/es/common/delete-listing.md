@@ -40,7 +40,7 @@ covers:
   - "page:mi-cuenta/propiedades"
   - "enum:PublicationStatus.PURGED"
 entryFor: []
-reviewedAt: "2026-12-06"
+reviewedAt: "2026-12-09"
 ---
 
 ## Qué podés hacer

@@ -852,6 +852,9 @@ export class NewsletterCampaignService extends BaseService {
             {
                 localeFilter: campaign.localeFilter as 'all' | 'es' | 'en' | 'pt',
                 ...(campaign.runId ? { excludeRunId: campaign.runId } : {}),
+                ...(campaign.scheduleId
+                    ? { excludeOptedOutOfScheduleId: campaign.scheduleId }
+                    : {}),
                 // Omitting the window skips the soft-cap exclusion; a sentinel window would
                 // still exclude everyone mailed within it (HOS-2613).
                 ...(ignoreSoftCap

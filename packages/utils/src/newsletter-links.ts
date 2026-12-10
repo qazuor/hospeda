@@ -15,10 +15,22 @@
  */
 export const NEWSLETTER_UNSUBSCRIBE_PAGE_PATH = 'newsletter/unsubscribe' as const;
 
+/** Localized confirmation page for per-template opt-outs. */
+export const NEWSLETTER_SCHEDULE_OPTOUT_PAGE_PATH = 'newsletter/baja-resumen' as const;
+
 /** Path of the API endpoint that performs (POST) the unsubscribe. */
 export const NEWSLETTER_UNSUBSCRIBE_API_PATH = '/api/v1/public/newsletter/unsubscribe' as const;
 
 const stripTrailingSlash = (value: string): string => value.replace(/\/+$/, '');
+
+/** Build the per-template confirmation URL with its scoped bearer token. */
+export function buildNewsletterScheduleOptOutPageUrl({
+    siteUrl,
+    locale,
+    token
+}: Required<BuildNewsletterUnsubscribePageUrlInput>): string {
+    return `${stripTrailingSlash(siteUrl)}/${locale}/${NEWSLETTER_SCHEDULE_OPTOUT_PAGE_PATH}/?token=${encodeURIComponent(token ?? '')}`;
+}
 
 /** Input of {@link buildNewsletterUnsubscribePageUrl}. */
 export interface BuildNewsletterUnsubscribePageUrlInput {

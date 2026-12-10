@@ -15,7 +15,7 @@
 import crypto from 'node:crypto';
 import { ModerationCategoryEnum, PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentModerationTermService } from '../../../src/services/contentModeration/term.service';
+import { ContentModerationTermService } from '../../../src/services/contentModeration/term.service';
 import { createActor } from '../../factories/actorFactory';
 
 // ─── Hoisted mocks ─────────────────────────────────────────────────────────
@@ -77,8 +77,9 @@ vi.mock('../../../src/utils/transaction', () => ({
 
 // ─── Imports (after mocks) ─────────────────────────────────────────────────
 
-// Import dynamically after mocks so each test group sees a clean module
-let TermService: typeof ContentModerationTermService;
+// Static import (vi.mock is hoisted above it): the cold module graph is paid at
+// collection time, not inside the first test's 10 s timeout (HOS-2946).
+const TermService = ContentModerationTermService;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
@@ -150,7 +151,7 @@ function makeDbChain(rows: unknown[] = []) {
 // ─── Tests ────────────────────────────────────────────────────────────────
 
 describe('ContentModerationTermService — extended coverage', () => {
-    beforeEach(async () => {
+    beforeEach(() => {
         vi.clearAllMocks();
         // Isolate from any ambient value (CI sets these) and cross-test leakage
         // so each seedFromEnv test controls exactly what is present. Empty string
@@ -159,8 +160,6 @@ describe('ContentModerationTermService — extended coverage', () => {
         // literal string "undefined" — 1 item; the delete operator is lint-banned.)
         vi.stubEnv('HOSPEDA_MESSAGING_BLOCKED_WORDS', '');
         vi.stubEnv('HOSPEDA_MESSAGING_BLOCKED_DOMAINS', '');
-        const mod = await import('../../../src/services/contentModeration/term.service.js');
-        TermService = mod.ContentModerationTermService;
     });
 
     afterEach(() => {

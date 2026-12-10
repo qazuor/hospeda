@@ -26,6 +26,8 @@ export interface NewsletterCampaignProps {
      * unsubscribe CTA in the footer (not the EmailLayout placeholder).
      */
     unsubscribeUrl: string;
+    /** Localized opt-out for the originating recurring template. */
+    scheduleOptOut?: { readonly url: string; readonly label: string } | undefined;
     /** Optional preheader text (shown in inbox preview, separate from subject) */
     preheaderText?: string;
     /** When true, prefixes subject and shows a test banner at the top */
@@ -84,6 +86,16 @@ export function NewsletterCampaign(props: NewsletterCampaignProps) {
             <Hr style={styles.divider} />
 
             <Section style={styles.unsubscribeSection}>
+                {props.scheduleOptOut && (
+                    <Text style={styles.unsubscribeText}>
+                        <Link
+                            href={props.scheduleOptOut.url}
+                            style={styles.unsubscribeLink}
+                        >
+                            {props.scheduleOptOut.label}
+                        </Link>
+                    </Text>
+                )}
                 <Text style={styles.unsubscribeText}>
                     ¿No querés recibir más estos correos?{' '}
                     <Link
