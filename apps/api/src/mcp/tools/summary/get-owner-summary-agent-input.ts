@@ -86,7 +86,7 @@ export const GetOwnerSummaryAgentSchema = z
  * @param parsed - Output of {@link GetOwnerSummaryAgentSchema}
  * @returns `{}` (last 30 days) without a range, else exactly one range field
  */
-export function toGetOwnerSummaryInput(parsed: Record<string, unknown>): unknown {
+export function toGetOwnerSummaryInput(parsed: Record<string, unknown>): Record<string, unknown> {
     const { range } = parsed;
     if (typeof range !== 'string') {
         return {};

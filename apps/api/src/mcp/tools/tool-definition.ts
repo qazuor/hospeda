@@ -215,7 +215,7 @@ export interface ToolDefinitionBase<TSchema extends z.ZodObject = z.ZodObject, T
         /** Model-facing description; falls back to `description`. */
         readonly description?: string;
         /** Pure mapping from the parsed agent input to the real tool input. */
-        toToolInput(parsed: Record<string, unknown>): unknown;
+        toToolInput(parsed: Record<string, unknown>): Record<string, unknown>;
     };
     /**
      * The operation this tool performs in the email-verification allow-list

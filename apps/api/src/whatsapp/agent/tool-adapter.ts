@@ -152,7 +152,7 @@ function agentInputSchema(definition: ToolDefinition): ZodType<Record<string, un
         return z.pipe(
             z.preprocess(dropPlaceholderInputs, agent.schema),
             z.transform((parsed) => agent.toToolInput(parsed))
-        ) as unknown as ZodType<Record<string, unknown>>;
+        );
     }
     const own = definition.normalizeAgentInput?.bind(definition);
     if (definition.isWrite && own === undefined) {
