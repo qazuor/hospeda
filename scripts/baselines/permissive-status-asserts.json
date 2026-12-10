@@ -96,39 +96,6 @@
         "apps/api/test/middlewares/rate-limit.test.ts": {
             "count": 1
         },
-        "apps/api/test/routes/accommodation-external-reputation/protected.test.ts": {
-            "count": 7
-        },
-        "apps/api/test/routes/accommodation-external-reputation/public-admin.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/accommodation/admin/getById.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/accommodation/admin/getOccupancy.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/accommodation/admin/list.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/accommodation/admin/options.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/routes/accommodation/protected/calendar-ical.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/routes/accommodation/protected/contact.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/routes/accommodation/protected/getWhatsApp.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/accommodation/protected/occupancy.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/routes/accommodation/protected/updateOccupancyEvent.test.ts": {
-            "count": 1
-        },
         "apps/api/test/routes/admin/admin-list-routes.test.ts": {
             "count": 1
         },
