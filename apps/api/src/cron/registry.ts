@@ -24,6 +24,8 @@ import {
     conversationTokenCleanupJob,
     conversationTokenReminderJob,
     cronRunPurgeJob,
+    dbTimeoutsProbeBudgetJob,
+    dbTimeoutsProbeIdleJob,
     destinationWeatherFetchJob,
     emailOutboxSenderJob,
     entityViewsPurgeJob,
@@ -162,7 +164,10 @@ export const cronJobs: CronJobDefinition[] = [
     // HOS-2185 T-027: WhatsApp messages 30 days, spent link codes and pending actions 1 day.
     whatsappMessageRetentionJob,
     // HOS-2185 T-026: backstop for lost fire-and-forget WhatsApp processing (AC-4, R-6).
-    whatsappInboundRecoveryJob
+    whatsappInboundRecoveryJob,
+    // HOS-2950: manual-only probes of the DB timeouts (never scheduled, touch no data).
+    dbTimeoutsProbeBudgetJob,
+    dbTimeoutsProbeIdleJob
 ];
 
 /**

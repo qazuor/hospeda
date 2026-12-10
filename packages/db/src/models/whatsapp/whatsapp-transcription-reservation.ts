@@ -10,7 +10,7 @@
  * @module models/whatsapp/whatsapp-transcription-reservation
  */
 
-import { and, count, eq, gte, isNotNull, lt } from 'drizzle-orm';
+import { and, count, eq, gte, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import { whatsappInboundMessages } from '../../schemas/whatsapp/whatsapp-inbound-message.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -19,6 +19,14 @@ import { whatsappQuotaConsumptionModel } from './whatsapp-quota-consumption.mode
 
 /** Entity name in the model logs. */
 const ENTITY = 'whatsappInboundMessage';
+
+/**
+ * Matches a row that is the user's, or that nobody owns yet. The inbound
+ * processor never stamps `user_id` (it is NULL on every real row), so the
+ * reservation is what attributes the audio row to the user.
+ */
+const ownedByOrUnowned = (userId: string) =>
+    or(isNull(whatsappInboundMessages.userId), eq(whatsappInboundMessages.userId, userId));
 
 /** Input of {@link countTranscriptionReservations}. */
 export interface CountTranscriptionReservationsInput {
@@ -115,7 +123,7 @@ export async function reserveTranscription(input: ReserveTranscriptionInput): Pr
                     .where(
                         and(
                             eq(whatsappInboundMessages.id, input.id),
-                            eq(whatsappInboundMessages.userId, input.userId),
+                            ownedByOrUnowned(input.userId),
                             eq(whatsappInboundMessages.type, 'audio'),
                             isNotNull(whatsappInboundMessages.transcriptionReservedAt)
                         )
@@ -131,11 +139,16 @@ export async function reserveTranscription(input: ReserveTranscriptionInput): Pr
                 if (used >= input.limit) return false;
                 const rows = await tx
                     .update(whatsappInboundMessages)
-                    .set({ transcriptionReservedAt: input.now, updatedAt: input.now })
+                    .set({
+                        transcriptionReservedAt: input.now,
+                        // Attribute the row: the count above filters by user.
+                        userId: input.userId,
+                        updatedAt: input.now
+                    })
                     .where(
                         and(
                             eq(whatsappInboundMessages.id, input.id),
-                            eq(whatsappInboundMessages.userId, input.userId),
+                            ownedByOrUnowned(input.userId),
                             eq(whatsappInboundMessages.type, 'audio')
                         )
                     )

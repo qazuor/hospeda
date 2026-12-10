@@ -7,9 +7,11 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+    ADMIN_AUTH_COOKIE_PREFIX,
     DEFAULT_AUTH_COOKIE_PREFIX,
     getAuthSessionCookieNames,
     resolveAuthCookiePrefix,
+    STAGING_ADMIN_AUTH_COOKIE_PREFIX,
     STAGING_AUTH_COOKIE_PREFIX
 } from '../auth-session-cookie.js';
 
@@ -81,5 +83,56 @@ describe('getAuthSessionCookieNames', () => {
             '__Secure-hospeda-staging.session_token'
         ]);
         expect(staging.filter((name) => production.includes(name))).toEqual([]);
+    });
+});
+
+describe('admin surface (HOS-2766)', () => {
+    it.each([
+        ['preview', 'hospeda-staging-admin'],
+        ['prod', 'hospeda-admin'],
+        ['dev', 'hospeda-admin'],
+        ['test', 'hospeda-admin'],
+        [undefined, 'hospeda-admin']
+    ] as const)('resolves the admin prefix for deployEnv=%s', (deployEnv, expected) => {
+        // Arrange / Act
+        const prefix = resolveAuthCookiePrefix({ deployEnv, surface: 'admin' });
+
+        // Assert
+        expect(prefix).toBe(expected);
+    });
+
+    it('exposes the admin prefix constants', () => {
+        // Arrange / Act / Assert
+        expect(ADMIN_AUTH_COOKIE_PREFIX).toBe('hospeda-admin');
+        expect(STAGING_ADMIN_AUTH_COOKIE_PREFIX).toBe('hospeda-staging-admin');
+    });
+
+    it('treats an explicit web surface exactly like no surface', () => {
+        // Arrange / Act / Assert
+        for (const deployEnv of ['preview', 'prod', 'dev', 'test', undefined]) {
+            expect(resolveAuthCookiePrefix({ deployEnv, surface: 'web' })).toBe(
+                resolveAuthCookiePrefix({ deployEnv })
+            );
+            expect(getAuthSessionCookieNames({ deployEnv, surface: 'web' })).toEqual(
+                getAuthSessionCookieNames({ deployEnv })
+            );
+        }
+    });
+
+    it('returns the admin cookie names, disjoint from the web ones, for every deployEnv', () => {
+        // Arrange / Act / Assert
+        for (const deployEnv of ['preview', 'prod', 'dev', 'test', undefined]) {
+            const admin = getAuthSessionCookieNames({ deployEnv, surface: 'admin' });
+            const web = getAuthSessionCookieNames({ deployEnv, surface: 'web' });
+            expect(admin.filter((name) => web.includes(name))).toEqual([]);
+        }
+        expect(getAuthSessionCookieNames({ deployEnv: 'preview', surface: 'admin' })).toEqual([
+            'hospeda-staging-admin.session_token',
+            '__Secure-hospeda-staging-admin.session_token'
+        ]);
+        expect(getAuthSessionCookieNames({ deployEnv: 'prod', surface: 'admin' })).toEqual([
+            'hospeda-admin.session_token',
+            '__Secure-hospeda-admin.session_token'
+        ]);
     });
 });

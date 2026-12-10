@@ -12,6 +12,21 @@
  * limit guard so plan gating (upsell / limit toasts) behaves identically to
  * the listing button.
  *
+ * HOS-2761: the button explains itself. A chip inside it carries the viewer's
+ * comparison state, and a visually hidden sentence inside the button (plus the
+ * `title` tooltip) spells it out, so screen readers get it from the accessible
+ * name rather than the poorly supported `aria-description`:
+ * - signed in with comparison: «n/max» (from `useCompareGuard`), plus a crown
+ *   when the catalog sells a plan that compares more than the viewer's own cap;
+ * - signed in without comparison: a crown and the catalog plan that adds it;
+ * - guest: «Gratis» when a free account already compares, and a tap opens the
+ *   sign-up prompt, never a plan upsell.
+ * Guest means a SETTLED session with no user (`isResolved`): a failed
+ * `/auth/me` is not a guest. Until the session settles, a gated tap is ignored.
+ * No number is hard-coded: the viewer's cap comes from the entitlement hook and
+ * the free and upgrade caps from the public catalog (`readComparePlan`); an
+ * unlimited catalog cap is said in words, never as the sentinel number.
+ *
  * Responsive note (HOS-85 post-review fix): the visible label collapses to
  * an icon-only circle below 768px (see DetailCompareButton.module.css) so it
  * does not overflow the header next to the FavoriteButton on mobile. The
@@ -24,13 +39,18 @@
  */
 
 import { CheckIcon, ColumnIcon, CrownIcon } from '@repo/icons';
-import { type FC, useRef, useState } from 'react';
+import { isUnlimitedLimit } from '@repo/schemas';
+import { type FC, type ReactNode, useRef, useState } from 'react';
+import { AuthRequiredPopover } from '@/components/auth/AuthRequiredPopover.client';
 import { CompareUpsellPopover } from '@/components/shared/compare/CompareUpsellPopover.client';
 import { comparisonBenefit } from '@/components/shared/compare/comparison-benefit';
-import { PlanBadge } from '@/components/shared/ui/PlanBadge';
-import { UsageCounter } from '@/components/shared/ui/UsageCounter';
-import usageStyles from '@/components/shared/ui/UsageCounter.module.css';
+import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { useCompareGuard } from '@/hooks/useCompareGuard';
+import {
+    type CompareCapacity,
+    type CompareUpgrade,
+    pickCompareUpgrade
+} from '@/lib/billing/compare-upgrade';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -55,6 +75,10 @@ export interface DetailCompareButtonProps {
     readonly planName?: string | null;
     /** Catalog limit for the advertised plan. */
     readonly planCapacity?: number;
+    /** HOS-2761: how many listings a free account compares (catalog floor), when it can. */
+    readonly freeCapacity?: CompareCapacity;
+    /** HOS-2761: catalog plans that compare more than the floor, in catalog order. */
+    readonly upgrades?: readonly CompareUpgrade[];
     /** Additional CSS classes forwarded to the root button element. */
     readonly className?: string;
     /** Keep the badge and usage inside the dock's fixed-size button. */
@@ -98,21 +122,92 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
     locale = 'es',
     planName = null,
     planCapacity,
+    freeCapacity,
+    upgrades,
     className,
     compact = false,
     labels
 }) => {
     const { t, tPlural } = createTranslations(locale);
     const { isInList, isLoading, maxItems, count, canCompare, toggle } = useCompareGuard();
+    // Same session source as the favorite heart next to it. `user === null` is a
+    // guest only once the session is settled: a failed `/auth/me` also leaves it
+    // null, and a signed-in VIP must never be invited to create an account.
+    const { user, isResolved } = useAccountPermissions();
+    const isGuest = isResolved && user === null;
     const buttonRef = useRef<HTMLButtonElement>(null);
     const [upsellOpen, setUpsellOpen] = useState(false);
-    const usage =
-        !isLoading && canCompare && Number.isFinite(maxItems) && maxItems > 0
-            ? t('common.card.compareUsage', undefined, { count, max: maxItems })
-            : undefined;
+    const [authOpen, setAuthOpen] = useState(false);
+    const hasUsage =
+        !isLoading &&
+        canCompare &&
+        Number.isFinite(maxItems) &&
+        maxItems > 0 &&
+        !isUnlimitedLimit({ value: maxItems });
+    const usage = hasUsage
+        ? t('common.card.compareUsage', undefined, { count, max: maxItems })
+        : undefined;
+    // The first catalog plan that beats the viewer's OWN cap (not the floor's).
+    const upgradePlan = hasUsage ? pickCompareUpgrade({ upgrades, current: maxItems }) : undefined;
+    const upgrade = upgradePlan
+        ? upgradePlan.capacity === 'unlimited'
+            ? t('accommodations.comparison.gate.upgradeHintUnlimited', undefined, {
+                  plan: upgradePlan.name
+              })
+            : tPlural('accommodations.comparison.gate.upgradeHint', upgradePlan.capacity, {
+                  plan: upgradePlan.name
+              })
+        : undefined;
 
     const selected = isInList(accommodationId);
     const gated = !selected && !canCompare;
+    const guestGate = gated && isGuest;
+    const planGate = gated && isResolved && user !== null && !isLoading;
+    const guestMessage =
+        freeCapacity === 'unlimited'
+            ? t('accommodations.comparison.gate.signUpBenefitUnlimited')
+            : freeCapacity
+              ? tPlural('accommodations.comparison.gate.signUpBenefit', freeCapacity)
+              : t('accommodations.comparison.gate.authMessage');
+
+    /** What the button says about the viewer's comparison: the `title` and an sr-only sentence. */
+    const description = usage
+        ? [usage, upgrade].filter(Boolean).join(' ')
+        : guestGate
+          ? guestMessage
+          : planGate && planName
+            ? comparisonBenefit({ t, tPlural, planName, planCapacity })
+            : undefined;
+
+    /** The visible chip of the labeled (header) form. */
+    let chip: ReactNode = null;
+    if (usage) {
+        chip = (
+            <>
+                {count}/{maxItems}
+                {upgrade && (
+                    <CrownIcon
+                        size={12}
+                        weight="fill"
+                        aria-hidden="true"
+                    />
+                )}
+            </>
+        );
+    } else if (guestGate && freeCapacity) {
+        chip = t('accommodations.comparison.detail.free', 'Gratis');
+    } else if (planGate && planName) {
+        chip = (
+            <>
+                <CrownIcon
+                    size={12}
+                    weight="fill"
+                    aria-hidden="true"
+                />
+                {planName}
+            </>
+        );
+    }
 
     const comparePageHref = `/${locale}/alojamientos/comparar/`;
     // Compare is a tourist feature → tourist plans page, not owner plans (BETA-200).
@@ -120,6 +215,10 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
     // this template literal: it had gone stale twice already through two moves
     // of the same page, and a hand-written copy is what makes that possible.
     const pricingHref = `/${locale}/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`;
+    const returnUrl =
+        typeof window === 'undefined'
+            ? ''
+            : `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
     const label = selected
         ? (labels?.remove ?? t('accommodations.comparison.detail.added', 'En comparación'))
@@ -128,6 +227,14 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
     const handleClick = (): void => {
         // Defer while entitlements are still loading (guard fails closed until known).
         if (!selected && isLoading) return;
+        // Gated before the session settles: nothing to show yet, so the tap is
+        // ignored rather than queued (it used to pop the upsell later, unasked).
+        if (gated && !guestGate && !planGate) return;
+        if (guestGate) {
+            // A guest is invited to sign up, never sold a plan (HOS-2761).
+            setAuthOpen((open) => !open);
+            return;
+        }
         if (gated) {
             setUpsellOpen((open) => !open);
             return;
@@ -168,61 +275,71 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
         });
     };
 
-    const button = (
-        <button
-            ref={buttonRef}
-            type="button"
-            aria-pressed={selected}
-            aria-busy={!selected && isLoading}
-            aria-haspopup={gated ? 'dialog' : undefined}
-            aria-expanded={gated ? upsellOpen : undefined}
-            title={usage}
-            aria-description={usage}
-            data-selected={selected ? 'true' : undefined}
-            className={cn(styles.button, compact && styles.compact, className)}
-            onClick={handleClick}
-        >
-            {selected ? (
-                <CheckIcon
-                    size={18}
-                    weight="bold"
-                    aria-hidden="true"
-                />
-            ) : (
-                <ColumnIcon
-                    size={18}
-                    weight="regular"
-                    aria-hidden="true"
-                />
-            )}
-            <span className={styles.label}>{label}</span>
-            <span className="sr-only">, {accommodationName}</span>
-            {compact && planName && (
-                <span className={styles.compactBadge}>
-                    <CrownIcon
-                        size={12}
-                        weight="fill"
+    return (
+        <span className={styles.root}>
+            <button
+                ref={buttonRef}
+                type="button"
+                aria-pressed={selected}
+                aria-busy={!selected && isLoading}
+                aria-haspopup={guestGate || planGate ? 'dialog' : undefined}
+                aria-expanded={guestGate ? authOpen : planGate ? upsellOpen : undefined}
+                title={description}
+                data-selected={selected ? 'true' : undefined}
+                className={cn(styles.button, compact && styles.compact, className)}
+                onClick={handleClick}
+            >
+                {selected ? (
+                    <CheckIcon
+                        size={18}
+                        weight="bold"
                         aria-hidden="true"
                     />
-                    <span className="sr-only">, {planName}</span>
-                </span>
-            )}
-            {compact && usage && (
-                <span
-                    className={styles.compactUsage}
-                    aria-hidden="true"
-                >
-                    {count}/{maxItems}
-                </span>
-            )}
-        </button>
-    );
-    return (
-        <span className={!compact && usage ? usageStyles.group : undefined}>
-            {button}
-            {!compact && usage && <UsageCounter value={`${count}/${maxItems}`} />}
-            {!compact && <PlanBadge name={planName} />}
-            {upsellOpen && gated && !isLoading && (
+                ) : (
+                    <ColumnIcon
+                        size={18}
+                        weight="regular"
+                        aria-hidden="true"
+                    />
+                )}
+                <span className={styles.label}>{label}</span>
+                <span className="sr-only">, {accommodationName}</span>
+                {description && (
+                    <span
+                        className="sr-only"
+                        data-compare-description
+                    >
+                        . {description}
+                    </span>
+                )}
+                {!compact && chip && (
+                    <span
+                        className={styles.chip}
+                        aria-hidden="true"
+                        data-compare-chip
+                    >
+                        {chip}
+                    </span>
+                )}
+                {compact && planGate && planName && (
+                    <span className={styles.compactBadge}>
+                        <CrownIcon
+                            size={12}
+                            weight="fill"
+                            aria-hidden="true"
+                        />
+                    </span>
+                )}
+                {compact && usage && (
+                    <span
+                        className={styles.compactUsage}
+                        aria-hidden="true"
+                    >
+                        {count}/{maxItems}
+                    </span>
+                )}
+            </button>
+            {upsellOpen && planGate && (
                 <CompareUpsellPopover
                     anchorRef={buttonRef}
                     message={comparisonBenefit({ t, tPlural, planName, planCapacity })}
@@ -232,6 +349,26 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
                     dialogLabel={t('accommodations.comparison.upsell.title')}
                     closeLabel={t('common.auth.close')}
                     dismissLabel={t('common.vipGate.notNow')}
+                />
+            )}
+            {authOpen && guestGate && (
+                <AuthRequiredPopover
+                    anchorRef={buttonRef}
+                    message={guestMessage}
+                    onClose={() => setAuthOpen(false)}
+                    locale={locale}
+                    returnUrl={returnUrl}
+                    icon={
+                        <ColumnIcon
+                            size={16}
+                            weight="regular"
+                            aria-hidden="true"
+                        />
+                    }
+                    dialogLabel={t('common.auth.authRequired')}
+                    closeLabel={t('common.auth.close')}
+                    signInLabel={t('common.auth.signIn')}
+                    registerLabel={t('common.auth.createAccount')}
                 />
             )}
         </span>

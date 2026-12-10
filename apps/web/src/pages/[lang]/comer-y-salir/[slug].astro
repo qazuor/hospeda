@@ -567,14 +567,7 @@ const headerProps = buildVenueHeader({
                             images={galleryImages}
                             locale={locale}
                             variant="detail"
-                            mobile={{
-                                share: { url: `${siteOrigin}${Astro.url.pathname}`, title: venue.name, campaign: 'venue' },
-                                favorite: {
-                                    entityId: venue.id,
-                                    entityType: 'VENUE',
-                                    variant: 'standalone'
-                                }
-                            }}
+                            mobileTrack
                         />
                         <GalleryTapBridge />
                     </div>

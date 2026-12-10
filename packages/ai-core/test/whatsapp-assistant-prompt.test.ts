@@ -43,6 +43,13 @@ describe('WhatsApp assistant default prompt (T-037)', () => {
             expect(rules.toLowerCase()).toContain('never invent');
         });
 
+        it('tells the model not to fill optional tool parameters nobody asked for, in the rules an admin rewrite cannot wipe', () => {
+            // Assert
+            expect(DEFAULT_RULES[feature]).toContain('Never complete an optional parameter');
+            expect(DEFAULT_RULES[feature]).toContain('dejalos vacíos');
+            expect(composed(feature)).toContain('Never complete an optional parameter');
+        });
+
         it('states the Hospeda-only scope and refuses off-topic requests (AC-11)', () => {
             // Arrange
             const prompt = composed(feature);

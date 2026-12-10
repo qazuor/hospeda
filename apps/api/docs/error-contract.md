@@ -10,6 +10,7 @@ the three tiers themselves.
 ## The order is the contract
 
 ```
+0. transport headers     → 400   (content-type → accept → required headers)
 1. authentication        → 401
 2. account state         → 403 EMAIL_NOT_VERIFIED
 3. route permission      → 403
@@ -29,6 +30,25 @@ empty variable requests `/protected/events/undefined` and gets the same.
 
 The order also decides H-165: a permission check that runs before the session
 check answers 403 to someone the server never identified.
+
+### Step 0 — the transport-header gate runs before authentication (HOS-2805)
+
+`validationMiddleware` (`src/middlewares/validation.ts`) is mounted globally in
+`src/utils/create-app.ts`, ahead of `authMiddleware` and `actorMiddleware`. On
+every route outside its exempt paths it answers 400 before any identity check:
+
+- a disallowed `content-type` → `INVALID_CONTENT_TYPE`
+- an `accept` with neither `application/json`, `*/*` nor `text/event-stream` →
+  `INVALID_ACCEPT_HEADER`
+- a missing required header such as `user-agent` → `MISSING_REQUIRED_HEADER`
+
+So a guest who POSTs `text/plain` to an admin route gets 400, not 401. This is
+deliberate, and it does not break R2: the gate judges how the request is framed,
+never who sends it or which resource it names. It runs no query, and its answer
+is the same for every id, so it confirms nothing. Owner decision, 2026-12-10:
+keep the order and document it, rather than move the gate after auth.
+`test/routes/http-contract.table.test.ts` pins it
+(`destination-admin-create-wrong-content-type-*`).
 
 ## The table
 

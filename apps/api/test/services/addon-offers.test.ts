@@ -150,3 +150,70 @@ describe('readAddonOffers own-video add-on (HOS-2957)', () => {
         expect((await readAddonOffers({ ownerId })).items).toHaveLength(1);
     });
 });
+
+describe('readAddonOffers advanced-statistics add-on (HOS-2938)', () => {
+    const statsRow = () => ({
+        ...row(firstVersion, '123e4567-e89b-42d3-a456-426614174011'),
+        compatibleVerticals: ['venue']
+    });
+    const arrange = ({ scopeType, chargeKind }: { scopeType: string; chargeKind?: string }) => {
+        policy.mockResolvedValue({
+            addonId: 'addon',
+            scopeType,
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null
+        });
+        tx.select
+            .mockReturnValueOnce(query([{ ...statsRow(), chargeKind: chargeKind ?? 'PERIODICO' }]))
+            .mockReturnValueOnce(
+                query([{ addonVersionId: firstVersion, key: 'view_advanced_stats' }])
+            )
+            .mockReturnValueOnce(query([]));
+    };
+
+    it('offers the vertical-scoped add-on to a plan without the key (Basico, Pro)', async () => {
+        // Arrange
+        arrange({ scopeType: 'VERTICAL_SUBSCRIPTION' });
+        hasEntitlement.mockResolvedValue({ has: false });
+
+        // Act
+        const result = await readAddonOffers({ ownerId });
+
+        // Assert
+        expect(result.items).toHaveLength(1);
+        expect(hasEntitlement).toHaveBeenCalledWith({
+            ownerId,
+            vertical: 'venue',
+            key: 'view_advanced_stats'
+        });
+    });
+
+    it('hides the vertical-scoped add-on from a plan that carries the key (Premium)', async () => {
+        // Arrange
+        arrange({ scopeType: 'VERTICAL_SUBSCRIPTION' });
+        hasEntitlement.mockResolvedValue({ has: true });
+
+        // Act / Assert
+        expect((await readAddonOffers({ ownerId })).items).toEqual([]);
+    });
+
+    it('never hides a one-time add-on, even when the plan carries its key (visibility boosts)', async () => {
+        // Arrange
+        arrange({ scopeType: 'LISTING', chargeKind: 'UNA_VEZ' });
+        hasEntitlement.mockResolvedValue({ has: true });
+
+        // Act / Assert
+        expect((await readAddonOffers({ ownerId })).items).toHaveLength(1);
+        expect(hasEntitlement).not.toHaveBeenCalled();
+    });
+
+    it('never hides a user-wide add-on', async () => {
+        // Arrange
+        arrange({ scopeType: 'USER' });
+        hasEntitlement.mockResolvedValue({ has: true });
+
+        // Act / Assert
+        expect((await readAddonOffers({ ownerId })).items).toHaveLength(1);
+        expect(hasEntitlement).not.toHaveBeenCalled();
+    });
+});

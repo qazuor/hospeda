@@ -13,16 +13,18 @@
  * vertical's data to them.
  *
  * Compact behaviour comes from the shared `.wh-compact-*` utilities (contract in
- * `WaveHeader.astro`): `wh-compact-row` collapses the main stack to one line,
+ * `WaveHeader.astro`): `wh-compact-row` lays the main stack out as one row,
  * `wh-compact-title` shrinks the H1, `wh-compact-hide` drops the back row and
  * the rating, `wh-compact-demote` inlines the location, and
  * `wh-compact-hide-mobile` collapses the badges below 768px. The shared
  * `.listing-header-badge` contract (components.css) sizes every badge.
  *
- * Layout: a grid keeps the action cluster in a right column from 640px up
- * without changing the DOM order (title, then actions, then location, which
- * is also the tab order). With `hasMobileGalleryControls`, below 768px the
- * back row, favorite and share are hidden: the gallery overlay carries them.
+ * Layout (HOS-2761): badges, then the title on a row of its own (nothing steals
+ * its width), then one info line with the location, the rating and the action
+ * cluster right after them, so a short name never leaves the actions stranded
+ * at the far edge. DOM order is the reading and tab order: title, location,
+ * actions. Below 768px the actions are not rendered visible at all (the mobile
+ * dock carries them), and the compact band is a single line: the title.
  */
 import { FavoriteIcon } from '@repo/icons';
 import HeaderBackButton from '@/components/shared/ui/HeaderBackButton.astro';
@@ -31,6 +33,7 @@ import { createTranslations } from '@/lib/i18n';
 import ListingHeaderActions from './ListingHeaderActions.astro';
 import ListingHeaderBadges from './ListingHeaderBadges.astro';
 import ListingLocationLine from './ListingLocationLine.astro';
+import ListingOpenNowSlot from './ListingOpenNowSlot.astro';
 import type { ListingHeaderProps } from './listing-header.types';
 
 type Props = ListingHeaderProps;
@@ -52,6 +55,8 @@ const {
 const { t, tPlural } = createTranslations(locale);
 
 const showsRating = rating !== null && rating.count > 0;
+// Below 768px the open-now badge sits next to the location (HOS-2761).
+const openNow = badges.find((badge) => badge.kind === 'openNow');
 const showsMeta = showsRating || bookmarkCount !== undefined;
 ---
 
@@ -72,48 +77,61 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
 
             <h1 class="listing-header__title wh-compact-title">{title}</h1>
 
-            <ListingHeaderActions
-                vertical={vertical}
-                locale={locale}
-                entityId={entityId}
-                title={title}
-                share={share}
-                compare={compare}
-            />
-
-            {location && <ListingLocationLine location={location} />}
-
-            {showsMeta && (
-                <div class="listing-header__meta wh-compact-hide">
-                    {showsRating && rating && (
-                        <span class="listing-header__rating">
-                            <RatingStars rating={rating.average} size="sm" showValue />
-                            <span class="listing-header__reviews-count">
-                                ({tPlural('review.list.totalReviews', rating.count, { count: rating.count })})
-                            </span>
-                        </span>
-                    )}
-                    {bookmarkCount !== undefined && (
-                        <span
-                            class:list={[
-                                'listing-header__bookmark-count',
-                                { 'listing-header__bookmark-count--after-rating': showsRating }
-                            ]}
-                            data-testid="bookmark-count"
-                        >
-                            <FavoriteIcon
-                                size={14}
-                                weight="fill"
-                                color="var(--destructive)"
-                                aria-hidden="true"
+            <div class="listing-header__info">
+                {(location || openNow) && (
+                    <div class="listing-header__place">
+                        {location && <ListingLocationLine location={location} />}
+                        {openNow?.kind === 'openNow' && (
+                            <ListingOpenNowSlot
+                                placement="place"
+                                locale={locale}
+                                openingHours={openNow.openingHours}
                             />
-                            {bookmarkCount === 0
-                                ? t('accommodations.detail.bookmark_count_zero', 'Sé el primero en guardarlo')
-                                : tPlural('accommodations.detail.bookmark_count', bookmarkCount)}
-                        </span>
-                    )}
-                </div>
-            )}
+                        )}
+                    </div>
+                )}
+
+                {showsMeta && (
+                    <div class="listing-header__meta wh-compact-hide">
+                        {showsRating && rating && (
+                            <span class="listing-header__rating">
+                                <RatingStars rating={rating.average} size="sm" showValue />
+                                <span class="listing-header__reviews-count">
+                                    ({tPlural('review.list.totalReviews', rating.count, { count: rating.count })})
+                                </span>
+                            </span>
+                        )}
+                        {bookmarkCount !== undefined && (
+                            <span
+                                class:list={[
+                                    'listing-header__bookmark-count',
+                                    { 'listing-header__bookmark-count--after-rating': showsRating }
+                                ]}
+                                data-testid="bookmark-count"
+                            >
+                                <FavoriteIcon
+                                    size={14}
+                                    weight="fill"
+                                    color="var(--destructive)"
+                                    aria-hidden="true"
+                                />
+                                {bookmarkCount === 0
+                                    ? t('accommodations.detail.bookmark_count_zero', 'Sé el primero en guardarlo')
+                                    : tPlural('accommodations.detail.bookmark_count', bookmarkCount)}
+                            </span>
+                        )}
+                    </div>
+                )}
+
+                <ListingHeaderActions
+                    vertical={vertical}
+                    locale={locale}
+                    entityId={entityId}
+                    title={title}
+                    share={share}
+                    compare={compare}
+                />
+            </div>
         </div>
     </div>
 </header>
@@ -137,21 +155,16 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
             opacity 0.2s ease;
     }
 
-    /* The desktop action cluster stays top right without changing the DOM order. */
+    /* Badges, title and info line, stacked. The title owns its whole row. */
     .listing-header__main {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas:
-            "badges actions"
-            "title actions"
-            "location actions"
-            "meta meta";
-        gap: var(--space-2, 8px) var(--space-3, 12px);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2, 8px);
+        min-width: 0;
         transition: gap var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease);
     }
 
     .listing-header__title {
-        grid-area: title;
         font-family: var(--font-heading);
         font-size: clamp(1.5rem, 4vw, 2.5rem);
         font-weight: 700;
@@ -162,8 +175,32 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
         transition: font-size var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease);
     }
 
+    /* One line: location, rating + bookmarks, then the action cluster right
+       after them (not pushed to the far edge). It wraps as a whole. */
+    .listing-header__info {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2, 8px) var(--space-4, 16px);
+        min-width: 0;
+    }
+
+    /* Location and (phones) the open-now badge: one line that never wraps; the
+       place name shrinks and wraps inside its own box instead. */
+    .listing-header__place {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: var(--space-2, 8px);
+        min-width: 0;
+    }
+
+    .listing-header__place > :global(.listing-header__location) {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
     .listing-header__meta {
-        grid-area: meta;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -216,73 +253,97 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
         }
     }
 
-    /* Compact state: only the overrides the shared `.wh-compact-*` utilities
-       cannot express. */
-    :global(.wave-header--compact) .listing-header__main {
-        display: flex;
+    /* Desktop: the action cluster sits after the text of the info line, set
+       apart by a hairline so it reads as a toolbar, not as more metadata. */
+    @media (min-width: 768px) {
+        .listing-header__info > :global(.listing-header__actions) {
+            padding-inline-start: var(--space-4, 16px);
+            border-inline-start: 1px solid var(--border);
+        }
+
+        .listing-header__info > :global(.listing-header__actions:first-child) {
+            padding-inline-start: 0;
+            border-inline-start: 0;
+        }
     }
 
-    :global(.wave-header--compact) .listing-header__main > :global(.listing-header__actions) {
-        align-self: center;
-        order: 1;
-    }
-
+    /* ---- Compact band, desktop (>= 768px): ONE row. Badges, the title on one
+       ellipsised line, the location, and the actions at the far edge. The meta
+       leaves the row (`wh-compact-hide` alone would keep its width). */
     @media (min-width: 768px) {
         :global(.wave-header.wave-header--compact) .listing-header__main {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, max-content)) 1fr auto;
-            grid-template-areas:
-                "badges title location . actions"
-                "meta meta meta . actions";
-            row-gap: 0;
+            flex-wrap: nowrap;
+            gap: var(--space-3, 12px);
         }
 
-        :global(.wave-header--compact) .listing-header__main > :global(.listing-header__actions) {
-            align-self: start;
-            order: 0;
+        :global(.wave-header--compact) .listing-header__main > :global(.listing-header__badges) {
+            flex: none;
+            flex-wrap: nowrap;
+        }
+
+        :global(.wave-header--compact) .listing-header__title {
+            flex: 0 1 auto;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        :global(.wave-header--compact) .listing-header__info {
+            flex: 1 1 auto;
+            flex-wrap: nowrap;
+            min-width: 0;
+            gap: var(--space-3, 12px);
+        }
+
+        :global(.wave-header--compact) .listing-header__place {
+            flex: 0 1 auto;
+            white-space: nowrap;
+        }
+
+        :global(.wave-header--compact) .listing-header__place :global(.listing-header__location-link),
+        :global(.wave-header--compact) .listing-header__place :global(.listing-header__location-text) {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        :global(.wave-header--compact) .listing-header__meta {
+            display: none;
+        }
+
+        :global(.wave-header--compact) .listing-header__info > :global(.listing-header__actions) {
+            margin-inline-start: auto;
+            padding-inline-start: 0;
+            border-inline-start: 0;
         }
     }
 
+    /* ---- Below 768px: the dock carries the actions; the band is text only. */
     @media (max-width: 767px) {
         .listing-header--mobile-gallery .listing-header__back-row {
             display: none;
         }
 
-        /* Long titles wrap to 5 lines at the desktop-derived size; use the h3 step. */
-        .listing-header--mobile-gallery .listing-header__title {
-            font-size: var(--text-h3, 1.25rem);
+        .listing-header__main {
+            gap: var(--space-2, 8px);
         }
 
-        /* Compare (accommodation) stays beside the title, aligned with its first
-           line, in the expanded and the compact state alike. */
-        :global(.wave-header) .listing-header--mobile-gallery .listing-header__main {
-            grid-template-areas:
-                "badges badges"
-                "title actions"
-                "location location"
-                "meta meta";
-            align-items: center;
+        /* Mobile compact (owner smoke, HOS-2520; one row since HOS-2761): the
+           badges collapse, the info line leaves, and the title is one
+           ellipsised body-size line. */
+        :global(.wave-header.wave-header--compact) .listing-header__main {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0;
         }
 
-        :global(.wave-header) .listing-header--mobile-gallery .listing-header__main > :global(.listing-header__actions) {
-            align-self: start;
-            order: 0;
+        :global(.wave-header--compact) .listing-header__info {
+            display: none;
         }
 
-        :global(.wave-header--compact) .listing-header--mobile-gallery .listing-header__main {
-            display: grid;
-            row-gap: 2px;
-        }
-
-        /* The location already has its own row, even in compact mode. */
-        :global(.wave-header--compact) .listing-header--mobile-gallery :global(.wh-compact-demote)::before {
-            content: none;
-        }
-
-        /* Mobile compact (owner smoke, HOS-2520): the badges collapse, the
-           title drops to one ellipsised body-size line and the band tightens,
-           so the sticky strip reads as a condensed header, not a glitch. */
-        :global(.wave-header--compact) .listing-header--mobile-gallery .listing-header__title {
+        :global(.wave-header--compact) .listing-header--mobile-gallery .listing-header__title,
+        :global(.wave-header--compact) .listing-header__title {
             font-size: var(--text-body, 1rem);
             white-space: nowrap;
             overflow: hidden;
@@ -295,17 +356,17 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
         }
     }
 
+    /* ---- Phones (< 640px): one column; rating and bookmarks stack. */
     @media (width < 640px) {
-        /* Reserve the entire title row; compare must not squeeze long names. */
-        .listing-header__main,
-        :global(.wave-header) .listing-header--mobile-gallery .listing-header__main {
-            grid-template-columns: minmax(0, 1fr);
-            grid-template-areas:
-                "badges"
-                "title"
-                "actions"
-                "location"
-                "meta";
+        /* Long titles wrap to 5 lines at the desktop-derived size; use the h3 step. */
+        .listing-header--mobile-gallery .listing-header__title {
+            font-size: var(--text-h3, 1.25rem);
+        }
+
+        .listing-header__info {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--space-2, 8px);
         }
 
         .listing-header__meta {

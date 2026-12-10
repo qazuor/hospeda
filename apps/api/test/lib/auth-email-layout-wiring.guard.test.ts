@@ -15,14 +15,19 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AUTH_EMAIL_KEYS } from '../../src/utils/email-attribution';
 
-const AUTH_SOURCE = readFileSync(join(__dirname, '../../src/lib/auth.ts'), 'utf8');
+// HOS-2766: the reset mail lives in the shared base options, the verify mail in auth.ts.
+const AUTH_SOURCE = ['auth.ts', 'auth-base-options.ts']
+    .map((file) => readFileSync(join(__dirname, '../../src/lib', file), 'utf8'))
+    .join('\n');
 
 /** Every `sendAppEmail({ ... })` call, from its opening up to the closing `});`. */
 function sliceSendCalls(source: string): readonly string[] {
     const calls: string[] = [];
     let from = source.indexOf('sendAppEmail({');
     while (from !== -1) {
-        const end = source.indexOf('\n                        });', from);
+        const closing = /\n\s*\}\);/g;
+        closing.lastIndex = from;
+        const end = closing.exec(source)?.index ?? -1;
         // Whitespace collapsed, so a formatter re-wrap never breaks the match.
         calls.push(source.slice(from, end === -1 ? undefined : end).replace(/\s+/g, ' '));
         from = source.indexOf('sendAppEmail({', from + 1);
