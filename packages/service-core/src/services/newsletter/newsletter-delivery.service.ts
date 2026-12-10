@@ -39,7 +39,6 @@ import {
     newsletterSubscribers,
     WHATS_NEW_SCHEDULE_ID
 } from '@repo/db';
-import { trans } from '@repo/i18n';
 import type { NewsletterContentTypeEnum, NewsletterEnqueueBatchesInput } from '@repo/schemas';
 import {
     NewsletterEnqueueBatchesInputSchema,
@@ -282,6 +281,14 @@ export interface NewsletterDeliveryServiceOptions {
      */
     renderCampaignEmailFn?: RenderCampaignEmailFn;
     /**
+     * Resolves the localized first-edition notice copy for a recipient locale.
+     * Injected by the host app (which owns `@repo/i18n`) so service-core never
+     * loads the i18n JSON locales at runtime. When undefined, no notice is sent.
+     */
+    firstEditionNoticeCopyFn?: (input: {
+        locale: string;
+    }) => { readonly text: string; readonly link: string } | undefined;
+    /**
      * Campaign template → ReactElement builder for `sendTestEmail`.
      * In production: `NewsletterCampaign` from `@repo/notifications`.
      * In tests: `vi.fn()`.
@@ -439,6 +446,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
     private readonly renderTiptapEmailFn: RenderTiptapEmailFn;
     private readonly renderNewsletterEmailFn: RenderNewsletterEmailFn | undefined;
     private readonly renderCampaignEmailFn: RenderCampaignEmailFn;
+    private readonly firstEditionNoticeCopyFn: NewsletterDeliveryServiceOptions['firstEditionNoticeCopyFn'];
     private readonly buildCampaignReactElementFn: BuildCampaignReactElementFn | undefined;
     private readonly attributeCampaignHtmlFn: AttributeCampaignHtmlFn;
     private readonly apiKey: string;
@@ -456,6 +464,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
         this.renderTiptapEmailFn = options.renderTiptapEmailFn ?? DEFAULT_RENDER_TIPTAP;
         this.renderNewsletterEmailFn = options.renderNewsletterEmailFn;
         this.renderCampaignEmailFn = options.renderCampaignEmailFn ?? DEFAULT_RENDER_CAMPAIGN;
+        this.firstEditionNoticeCopyFn = options.firstEditionNoticeCopyFn;
         this.buildCampaignReactElementFn = options.buildCampaignReactElementFn;
         this.attributeCampaignHtmlFn =
             options.attributeCampaignHtmlFn ?? DEFAULT_ATTRIBUTE_CAMPAIGN_HTML;
@@ -866,10 +875,9 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                                   }
                                 : {};
 
-                        const noticeCopy =
-                            trans[locale === 'en' || locale === 'pt' ? locale : 'es'];
-                        const noticeText = noticeCopy['newsletter.firstEditionNotice.text'];
-                        const noticeLink = noticeCopy['newsletter.firstEditionNotice.link'];
+                        const notice = this.firstEditionNoticeCopyFn?.({ locale });
+                        const noticeText = notice?.text;
+                        const noticeLink = notice?.link;
                         const recipientHtml = await this.renderCampaignEmailFn({
                             subject: campaign.subject,
                             ...renderedByLocale.get(locale),

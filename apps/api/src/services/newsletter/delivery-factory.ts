@@ -41,6 +41,7 @@ import IORedis from 'ioredis';
 import { getEmailSender } from '../../utils/email-sender.js';
 import { env } from '../../utils/env.js';
 import { apiLogger } from '../../utils/logger.js';
+import { resolveFirstEditionNoticeCopy } from './first-edition-notice-copy.js';
 
 type CampaignRenderInput = Parameters<RenderCampaignEmailFn>[0];
 
@@ -211,6 +212,7 @@ export function getNewsletterDeliveryService(): NewsletterDeliveryService | null
             renderTiptapEmailFn: ({ content }) =>
                 renderTiptapEmailContent({ content: content as never }),
             renderCampaignEmailFn: renderAttributedCampaignEmail,
+            firstEditionNoticeCopyFn: resolveFirstEditionNoticeCopy,
             renderNewsletterEmailFn: renderNewsletterEmail,
             attributeCampaignHtmlFn: attributeCampaignHtml,
             buildCampaignReactElementFn: ({
