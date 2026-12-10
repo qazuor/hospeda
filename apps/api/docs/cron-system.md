@@ -947,6 +947,8 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `ai-listing-questions-retention` | system | `45 3 * * *` | `apps/api/src/cron/jobs/ai-listing-questions-retention.job.ts` |
 | `app-log-purge` | system | `0 5 * * *` | `apps/api/src/cron/jobs/app-log-purge.job.ts` |
 | `conversation-token-cleanup` | system | `0 3 * * *` | `apps/api/src/cron/jobs/conversation-token-cleanup.job.ts` |
+| `db-timeouts-probe-budget` | system | manual only (`scheduled: false`) | `apps/api/src/cron/jobs/db-timeouts-probe-budget.job.ts` (HOS-2950: runs `pg_sleep` under `withStatementBudget` and expects SQLSTATE 57014, then an exhausted budget that refuses SQL. Touches no data. Dispatch: `hops --target=staging cron-trigger db-timeouts-probe-budget --yes`) |
+| `db-timeouts-probe-idle` | system | manual only (`scheduled: false`) | `apps/api/src/cron/jobs/db-timeouts-probe-idle.job.ts` (HOS-2950: holds a transaction idle for 35s on the API pool and expects `idle_in_transaction_session_timeout` to terminate it, SQLSTATE 25P03. Touches no data. Dispatch: `hops --target=staging cron-trigger db-timeouts-probe-idle --yes`) |
 | `cron-run-purge` | system | `0 4 * * *` | `apps/api/src/cron/jobs/cron-run-purge.job.ts` |
 | `entity-views-purge` | system | `30 3 * * *` | `apps/api/src/cron/jobs/entity-views-purge.job.ts` |
 | `exchange-rate-fetch` | system | `0 */3 * * *` | `apps/api/src/cron/jobs/exchange-rate-fetch.job.ts` |
