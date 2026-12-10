@@ -1,5 +1,5 @@
 {
-  "id": "95cea9af-e479-4900-a118-e87ed715b847",
+  "id": "baaa099e-4ec5-491c-96d1-29ad01e06c23",
   "prevId": "7b616b4e-0549-46c3-8c11-b37f1f07ec14",
   "version": "7",
   "dialect": "postgresql",
@@ -29365,44 +29365,9 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "surface": {
-          "name": "surface",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'web'"
         }
       },
-      "indexes": {
-        "session_user_surface_created_idx": {
-          "name": "session_user_surface_created_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "surface",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "session_user_id_users_id_fk": {
           "name": "session_user_id_users_id_fk",
@@ -29429,12 +29394,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "session_surface_check": {
-          "name": "session_surface_check",
-          "value": "\"session\".\"surface\" IN ('web', 'admin')"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.users": {

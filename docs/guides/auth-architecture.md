@@ -99,7 +99,7 @@ admin secret is shorter than 32 characters (AC-8).
 - **Session cap per app (D-4)**: 10 sessions per user and surface. Opening an
   11th web session evicts the oldest web session and never an admin one, and
   the other way round. The `surface` column (migration
-  `0288_hos2766_session_surface.sql`, `NOT NULL DEFAULT 'web'`) is written by
+  `0289_hos2766_session_surface_and_user_block_privileged.sql`, `NOT NULL DEFAULT 'web'`) is written by
   `session.create.before` and cannot be set by a client.
 - **Rate limit**: the admin instance keeps its Better Auth rate-limit buckets
   in its own storage (`apps/api/src/lib/auth-rate-limit-storage.ts`), so
@@ -191,11 +191,11 @@ sessions in BOTH apps:
 
 - Routes: `POST /api/v1/admin/users/{id}/ban` and `POST /api/v1/admin/users/{id}/unban`
   (`apps/api/src/routes/user/admin/ban.ts`), gated by `USER_BLOCK`. Since D-7
-  `USER_BLOCK` belongs to SUPER_ADMIN and ADMIN only (data-migration `0212`
+  `USER_BLOCK` belongs to SUPER_ADMIN and ADMIN only (data-migration `0213`
   removed it from `CLIENT_MANAGER`). Banning an account that can itself ban
   (holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED`) also needs
   `USER_BLOCK_PRIVILEGED`, held by SUPER_ADMIN only (D-10, migration `0289`
-  plus data-migration `0213`).
+  plus data-migration `0214`).
 - Service: `UserService.banUser` / `unbanUser`
   (`packages/service-core/src/services/user/user.ban.ts`). The ban and the
   deletion of every `session` row of the user run in ONE transaction: if the
@@ -221,15 +221,15 @@ Order on each environment:
    different per environment and different from the web secret. The variable
    is required, so an API without it does not boot.
 2. Run the schema carril: `hops db-migrate --target=<env>` applies
-   `0288_hos2766_session_surface.sql` (the `session.surface` column) and
-   `0289_hos2766_user_block_privileged.sql` (the `user.block.privileged`
-   permission enum value). Both must exist before the data carril runs.
+   `0289_hos2766_session_surface_and_user_block_privileged.sql` (the
+   `session.surface` column and the `user.block.privileged` permission enum
+   value). It must be applied before the data carril runs.
 3. Run the extras carril (`db:apply-extras`) as usual, then the data carril
    (`db:seed:migrate`), which applies:
-   - `0212-hos-2766-client-manager-no-user-block` — **destructive** (it
+   - `0213-hos-2766-client-manager-no-user-block` — **destructive** (it
      deletes the `(CLIENT_MANAGER, user.block)` row), so it runs only with
      `--allow-destructive` (`HOSPEDA_ALLOW_DESTRUCTIVE_MIGRATION`);
-   - `0213-hos-2766-super-admin-user-block-privileged` — grants
+   - `0214-hos-2766-super-admin-user-block-privileged` — grants
      `user.block.privileged` to SUPER_ADMIN; it needs the enum value from
      `0289`.
 4. Deploy the API, admin and web.

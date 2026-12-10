@@ -2021,15 +2021,15 @@
     {
       "idx": 288,
       "version": "7",
-      "when": 1796882503396,
-      "tag": "0288_hos2766_session_surface",
+      "when": 1796851418035,
+      "tag": "0288_hos2938_advanced_stats_addons",
       "breakpoints": true
     },
     {
       "idx": 289,
       "version": "7",
-      "when": 1796890496490,
-      "tag": "0289_hos2766_user_block_privileged",
+      "when": 1796894973620,
+      "tag": "0289_hos2766_session_surface_and_user_block_privileged",
       "breakpoints": true
     }
   ]

@@ -1233,7 +1233,7 @@
                 "started": "2026-12-10T07:05:31Z",
                 "completed": "2026-12-10T07:05:31Z"
             },
-            "summary": "Generated 0212-hos-2766-client-manager-no-user-block via pnpm db:seed:make (next free number was 0212, not 0211: 0211 already taken). Deletes (CLIENT_MANAGER, user.block) via RRolePermissionModel.hardDelete (mold 0038); idempotent; destructive:true like 0038/0010 (prod needs --allow-destructive). GRANT_TO_REMOVE exported for the test."
+            "summary": "Generated 0213-hos-2766-client-manager-no-user-block via pnpm db:seed:make (next free number was 0212, not 0211: 0211 already taken). Deletes (CLIENT_MANAGER, user.block) via RRolePermissionModel.hardDelete (mold 0038); idempotent; destructive:true like 0038/0010 (prod needs --allow-destructive). GRANT_TO_REMOVE exported for the test."
         },
         {
             "id": "T-040",

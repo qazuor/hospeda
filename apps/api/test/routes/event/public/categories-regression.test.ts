@@ -94,7 +94,7 @@ function searchByCategoryOracle(query: { categories?: string[]; category?: strin
 // Module mocks — file-level override of the global EventService mock
 // (which has no `search` method at all). Mirrors the established pattern in
 // `apps/api/test/routes/post/admin-trend.test.ts` and
-// `apps/api/test/integration/event/admin-search-filters.test.ts`.
+// `apps/api/test/routes/event/admin/admin-search-filters.test.ts`.
 // ---------------------------------------------------------------------------
 
 vi.mock('@repo/service-core', async (importOriginal) => {

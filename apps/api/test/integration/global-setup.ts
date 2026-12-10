@@ -21,7 +21,7 @@
  * ## Why overriding `HOSPEDA_DATABASE_URL` here is load-bearing, not cosmetic
  *
  * `apps/api/test/e2e/setup/test-database.ts` (the `testDb` singleton used by
- * `test/integration/ai/quota-enforcement.test.ts` and
+ * `test/integration/ai/text-improve.test.ts` and
  * `test/integration/ai/vault-roundtrip.test.ts`) reads
  * `process.env.HOSPEDA_DATABASE_URL` exclusively — NOT
  * `HOSPEDA_TEST_DATABASE_URL` — and its `clean()` method runs
