@@ -890,31 +890,31 @@
             "id": "T-029",
             "title": "Implement resolveAuthSurface pure function",
             "description": "/api/v1/admin/ => admin (header ignored); header trimmed+lowercased === admin => admin; else web. Files: apps/api/src/lib/auth-surface.ts. AC: AC-1, AC-3. Tests: apps/api/test/lib/auth-surface.test.ts (full 6.6 table: admin path with web header, case/space, unknown value, no header).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-001"],
             "blocks": ["T-030"],
             "subtasks": [
                 {
                     "title": "Implement: Implement resolveAuthSurface pure function",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-surface.test.ts (full 6.6 table: admin path with web header, case/space, unknown value, no header)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:18:33Z",
+                "completed": "2026-12-10T06:18:33Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 60,
+        "pending": 59,
         "inProgress": 1,
-        "completed": 26,
+        "completed": 27,
         "blocked": 0,
         "averageComplexity": 2.1
     }
