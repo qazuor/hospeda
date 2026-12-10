@@ -8,8 +8,13 @@
  * @module whatsapp/agent/conversation-turn
  */
 
-import type { AiService, RecordAiUsageInput, RunAgentMeteringOptions } from '@repo/ai-core';
-import type { SelectWhatsappLink } from '@repo/db';
+import type {
+    AiService,
+    AiToolCallRecord,
+    RecordAiUsageInput,
+    RunAgentMeteringOptions
+} from '@repo/ai-core';
+import type { AiMessageToolCall, SelectWhatsappLink } from '@repo/db';
 import type { AiModelRate } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { apiLogger } from '../../utils/logger';
@@ -25,6 +30,7 @@ import type {
     getOrCreateConversation,
     loadRecentMessages
 } from './history-store';
+import type { WhatsAppPresencePort } from './presence';
 import type { buildAgentTools } from './tool-adapter';
 import type { TranscribeVoiceNote } from './voice-note';
 
@@ -118,6 +124,11 @@ export interface ConversationHandlerDeps {
             readonly text: string;
         }) => Promise<unknown>;
     };
+    /**
+     * Typing indicator and voice-note reaction (best effort, never awaited by
+     * the turn). Absent: no presence signal is sent.
+     */
+    readonly presence?: WhatsAppPresencePort;
 }
 
 /** Input of {@link handleLinkedMessage}. */
@@ -141,6 +152,30 @@ export interface Turn {
 /** A loggable message for any thrown value. */
 export const errorText = (error: unknown): string =>
     error instanceof Error ? error.message : String(error);
+
+/** Maps the run's tool calls to what the history stores (never raw tool output). */
+export function toStoredToolCalls(records: readonly AiToolCallRecord[]): AiMessageToolCall[] {
+    return records.map((record) => {
+        const input =
+            typeof record.input === 'object' && record.input !== null
+                ? (record.input as Record<string, unknown>)
+                : {};
+        const base = { toolName: record.toolName, stepIndex: record.stepIndex, input };
+        if (record.status === 'error') {
+            return { ...base, status: 'error', errorMessage: record.error };
+        }
+        // The adapter hands a refusal (not found, validation) to the model as data.
+        const refusal = record.output as { status?: unknown; message?: unknown } | null;
+        if (refusal?.status === 'error') {
+            return {
+                ...base,
+                status: 'error',
+                errorMessage: typeof refusal.message === 'string' ? refusal.message : 'refused'
+            };
+        }
+        return { ...base, status: 'ok' };
+    });
+}
 
 /**
  * Sends a reply that must not fail the row: a failure is logged only.
