@@ -46,3 +46,20 @@ export function bucketOwnerListings<T extends OwnerListingState>({
     for (const listing of listings) buckets[resolveOwnerListingBucket({ listing })].push(listing);
     return buckets;
 }
+
+/**
+ * Drop `PURGED` listings, keeping the rest in order and by identity.
+ *
+ * The owner indexes list purged rows on purpose (the «deleted» bucket carries
+ * their notice), but a surface that reads per-listing data (the contact and
+ * favorites panel selector) must offer only listings the owner still has: a
+ * purged one answers all zeros with no explanation (HOS-2948). Soft-deleted rows
+ * never reach the list endpoint, so the publication status is the only filter.
+ */
+export function excludePurgedOwnerListings<T extends OwnerListingState>({
+    listings
+}: {
+    readonly listings: readonly T[];
+}): readonly T[] {
+    return listings.filter((listing) => resolveOwnerListingBucket({ listing }) !== 'deleted');
+}

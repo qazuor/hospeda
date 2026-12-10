@@ -8,6 +8,7 @@
     "scripts": {
         "dev": "tsx watch src/index.ts",
         "build": "tsup",
+        "sentry:sourcemaps": "node scripts/sentry-sourcemaps.mjs",
         "generate:poi-allowlist": "tsx scripts/generate-poi-allowlist.ts",
         "start": "node dist/index.js",
         "clean": "rm -rf node_modules dist",
@@ -90,7 +91,7 @@
         "@better-auth/expo": "1.7.25",
         "@repo/test-clock": "workspace:*",
         "@repo/typescript-config": "workspace:*",
-        "@sentry/esbuild-plugin": "^5.4.0",
+        "@sentry/cli": "2.58.6",
         "@types/bcryptjs": "^3.0.0",
         "@types/lru-cache": "^7.10.10",
         "@types/node": "^26.6.6",

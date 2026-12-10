@@ -1,5 +1,5 @@
 {
-  "contentHash": "346a0eca2c988a5364d9cba907811fa6c8e05e27c4f08efb9e62c485e851f84f",
+  "contentHash": "34ed8e12d394934f515c755cd768d3bf1f86e65085563e175d08881cca8b4b90",
   "locales": {
     "es": [
       {
@@ -748,7 +748,7 @@
           "addons",
           "fix-request"
         ],
-        "reviewedAt": "2026-12-09",
+        "reviewedAt": "2026-12-10",
         "sections": {
           "canDo": "Eliminar una propiedad desde su tarjeta en {{link:list:accommodation|Mis alojamientos}}.\n\nPara un comercio o una experiencia, {{link:contact|escribinos}}.",
           "expect": "- Antes de confirmar ves los complementos que se pierden con la publicación, sin devolución (mirá {{article:addons|los complementos}}).\n- El borrado es definitivo: textos, fotos y preguntas se borran.",
@@ -1007,7 +1007,7 @@
           "delete-listing",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-09",
+        "reviewedAt": "2026-12-10",
         "sections": {
           "canDo": "Ver el aviso de arreglo o de moderación en {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}, corregir desde el editor y avisar a Hospeda.",
           "expect": "- Con un pedido de arreglo la publicación sigue a la vista mientras corregís.\n- «Ya lo corregí» avisa al equipo; el pedido lo cierra Hospeda.\n- Una publicación moderada se puede ver, exportar y editar, pero no publicar.",
@@ -1401,7 +1401,7 @@
           "ai-assistants",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-09",
+        "reviewedAt": "2026-12-10",
         "sections": {
           "canDo": "Ver cuántas personas visitaron tus fichas. En comercios y experiencias las visitas están en {{link:list:venue|Mi comercio}}; en alojamientos, en {{link:page:hostDashboard|Panel del anfitrión}}.\n\nTambién podés pedirle las visitas de una ficha a un asistente de IA conectado a tu cuenta.",
           "expect": "- Ves las visitas mientras tengas un plan o una prueba gratis en curso. Sin ninguno de los dos, el bloque aparece bloqueado y te muestra qué planes las traen.\n- «Contactos y favoritos» depende de las estadísticas avanzadas. Las incluyen algunos planes, o las sumás con un complemento mensual que cubre todas tus fichas de ese tipo. Sin ellas, el bloque te ofrece las dos opciones.\n- Si la misma persona vuelve a tu ficha en poco tiempo, cuenta una sola vez. Las visitas de robots no se cuentan.\n- Un toque en un canal de contacto no garantiza que la persona se haya comunicado.\n- El asistente lee las visitas de una ficha por período y las compara con el período anterior. También te dice cuántas reseñas tiene.",
@@ -1720,7 +1720,7 @@
           "addons",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-09",
+        "reviewedAt": "2026-12-10",
         "sections": {
           "canDo": "Despublicar una propiedad desde {{link:list:accommodation|Mis alojamientos}} y volver a publicarla cuando quieras.\n\nLas publicaciones de {{link:list:venue|Mis locales}} y {{link:list:experience|Mis experiencias}} se pausan y reanudan con un asistente de IA.",
           "expect": "- Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.\n- Podés despublicar o pausar aunque no tengas un plan vigente. Volver a publicar sí lo pide.\n- Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.\n- Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.",
@@ -1968,7 +1968,7 @@
           "change-plan",
           "fix-request"
         ],
-        "reviewedAt": "2026-12-09",
+        "reviewedAt": "2026-12-10",
         "sections": {
           "canDo": "Ver qué le falta a tu publicación y completarlo desde {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}.\n\nPedir una excepción a la regla de una dirección desde {{link:section:accommodation:ubicacion|Ubicación del alojamiento}} o {{link:section:venue:ubicacion|Ubicación del comercio}}.",
           "expect": "- El editor marca cada sección incompleta y la tarjeta de la publicación también.\n- Publicar pide un plan activo o la prueba gratis; si no te corresponde la prueba, te lleva a elegir un plan.\n- Un pedido de excepción lo revisa Hospeda y te responde por email.",

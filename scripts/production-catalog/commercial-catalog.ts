@@ -337,8 +337,8 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
      * HOS-2033 (owner decision, 2026-12-06): the own-MP4 upload of an accommodation, sold as
      * an add-on for Basico (Pro and Premium carry the key in their plan versions). Scope
      * LISTING: the video belongs to one listing. Valid while the subscription lives. Shipped
-     * WITHOUT a product: the owner sets the price in the catalog row (G7: never a constant
-     * here), which one later migration adds.
+     * WITHOUT a product by 0278; HOS-2957 (owner decision, 2026-12-09) prices it at ARS 7.000
+     * a month, and migration 0287 adds the product row.
      */
     {
         slug: 'accommodation-video-upload',
@@ -351,7 +351,12 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
             entitlements: ['can_upload_accommodation_video'],
             limits: []
         },
-        product: null
+        product: {
+            price: ars({ pesos: 7_000 }),
+            chargeKind: 'PERIODICO',
+            cycle: 'monthly',
+            compatibleVerticals: ['accommodation']
+        }
     },
     /*
      * HOS-2938 (owner decision, 2026-12-09): advanced statistics as an add-on in each of the

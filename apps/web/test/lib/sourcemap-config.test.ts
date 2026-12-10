@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+    failBuildOnSentryUploadError,
     resolveSentrySourcemapsOption,
     resolveSourcemapSetting
 } from '../../src/lib/sourcemap-config.js';
@@ -45,5 +46,12 @@ describe('resolveSentrySourcemapsOption', () => {
 
     it('disables source-map functionality when the auth token is an empty string', () => {
         expect(resolveSentrySourcemapsOption({ authToken: '' })).toEqual({ disable: true });
+    });
+});
+
+describe('failBuildOnSentryUploadError', () => {
+    it('re-throws the upload error so the build fails', () => {
+        const error = new Error('upload failed');
+        expect(() => failBuildOnSentryUploadError(error)).toThrow(error);
     });
 });

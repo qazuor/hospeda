@@ -9,7 +9,10 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, loadEnv } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { z } from 'zod';
-import { resolveSourcemapSetting } from './src/lib/sentry/sourcemap-config.ts';
+import {
+    failBuildOnSentryUploadError,
+    resolveSourcemapSetting
+} from './src/lib/sentry/sourcemap-config.ts';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -224,6 +227,9 @@ export default defineConfig({
                       org: 'qazuor',
                       project: process.env.VITE_SENTRY_PROJECT || 'hospeda-admin',
                       authToken: process.env.SENTRY_AUTH_TOKEN,
+                      // A failed release/upload must fail the build; the
+                      // plugin only logs it by default.
+                      errorHandler: failBuildOnSentryUploadError,
                       // BETA-66: delete the generated `.map` files from the
                       // output directory once they have been uploaded to
                       // Sentry, so they never ship to the client/CDN.

@@ -7,7 +7,7 @@
  * subscribers pinned to an older version receive it too. Publishing a new version instead
  * would leave every live subscriber without the panel. Accommodation Premium already carries
  * the key in the V2.4b baseline; Basico and Pro get it through the `advanced-stats-<vertical>`
- * add-ons (`0287_hos2938_advanced_stats_addons.sql`); the trial plans are deliberately absent
+ * add-ons (`0288_hos2938_advanced_stats_addons.sql`); the trial plans are deliberately absent
  * (owner decision 2026-12-09).
  *
  * The key is boolean: the entitlement row carries no plan quota and no trial quota.

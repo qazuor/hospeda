@@ -49,3 +49,18 @@ export const resolveSourcemapSetting = ({
     }
     return authToken ? 'hidden' : false;
 };
+
+/**
+ * Error handler for the Sentry bundler plugin that makes a failed release or
+ * source-map upload FAIL the build.
+ *
+ * By default the plugin only logs an upload error and lets the build succeed,
+ * which shipped bundles with no symbolicated stack traces without anyone
+ * noticing. Re-throwing is the documented way to stop the build.
+ *
+ * @param error - The error the plugin hit while creating a release or uploading.
+ * @throws Always re-throws `error`.
+ */
+export const failBuildOnSentryUploadError = (error: Error): never => {
+    throw error;
+};

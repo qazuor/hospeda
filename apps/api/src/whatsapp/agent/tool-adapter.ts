@@ -29,6 +29,7 @@
 
 import type { AiToolDefinition } from '@repo/ai-core';
 import type { Actor } from '@repo/service-core';
+import { type ZodType, z } from 'zod';
 import { MCP_TOOL_DEFINITIONS } from '../../mcp/tools/registry';
 import { parseToolInput, runTool } from '../../mcp/tools/run-tool';
 import type { ToolContext, ToolDefinition } from '../../mcp/tools/tool-definition';
@@ -37,6 +38,7 @@ import { isToolVisibleTo } from '../../mcp/tools/tool-visibility';
 import { UNTRUSTED_DATA_NOTICE } from '../../mcp/tools/untrusted-data';
 import { apiLogger } from '../../utils/logger';
 import { WHATSAPP_COPY } from '../copy';
+import { dropPlaceholderInputs } from './agent-input-placeholders';
 import {
     createPendingAction,
     type PendingActionStoreDeps,
@@ -131,6 +133,29 @@ function stripConfirmationToken(input: Record<string, unknown>): Record<string, 
     return rest;
 }
 
+/**
+ * The schema the model-facing SDK validates with. The SDK refuses a bad input
+ * before `execute` is ever reached, so repairs must run inside the schema, as a
+ * `z.preprocess` BEFORE validation. A READ tool always gets the generic
+ * placeholder drop ({@link dropPlaceholderInputs}: the model fills optional
+ * fields with filler such as a nil UUID), then the tool's own
+ * `normalizeAgentInput` when it declares one. Writes keep the strict schema
+ * unless they declare a normalizer: a write's text must never be altered.
+ * Zod's JSON-schema output for a preprocess is the inner schema's, so the model
+ * sees the same contract; `runTool` still validates with the strict original.
+ */
+function agentInputSchema(definition: ToolDefinition): ZodType<Record<string, unknown>> {
+    const own = definition.normalizeAgentInput?.bind(definition);
+    if (definition.isWrite && own === undefined) {
+        return definition.inputSchema;
+    }
+    const normalize = (raw: unknown): unknown => {
+        const cleaned = definition.isWrite ? raw : dropPlaceholderInputs(raw);
+        return own === undefined ? cleaned : own(cleaned);
+    };
+    return z.preprocess(normalize, definition.inputSchema) as ZodType<Record<string, unknown>>;
+}
+
 function buildReadTool(
     definition: ToolDefinition,
     input: BuildAgentToolsInput
@@ -138,7 +163,7 @@ function buildReadTool(
     return {
         name: definition.name,
         description: definition.description,
-        inputSchema: definition.inputSchema,
+        inputSchema: agentInputSchema(definition),
         untrustedOutput: definition.description.includes(UNTRUSTED_DATA_NOTICE),
         async execute({ input: raw }) {
             const outcome = await runTool({
@@ -159,7 +184,7 @@ function buildWriteTool(
     return {
         name: definition.name,
         description: definition.description,
-        inputSchema: definition.inputSchema,
+        inputSchema: agentInputSchema(definition),
         untrustedOutput: definition.description.includes(UNTRUSTED_DATA_NOTICE),
         async execute({ input: raw }) {
             const parsed = parseToolInput({

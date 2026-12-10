@@ -107,7 +107,7 @@ describe('production catalog prices (billing_option)', () => {
 });
 
 describe('production catalog add-ons', () => {
-    it('loads seventeen add-ons, fifteen of them sellable, and leaves the properties pack out', () => {
+    it('loads seventeen add-ons, sixteen of them sellable, and leaves the properties pack out', () => {
         const [addon, version, entitlement, limit, product] = buildAddonLoads();
         expect(addon.rows.map((row) => row[1])).toEqual([
             'extra-accommodations-5',
@@ -158,6 +158,7 @@ describe('production catalog add-ons', () => {
             '1500000 UNA_VEZ null {venue}',
             '500000 UNA_VEZ null {experience}',
             '1500000 UNA_VEZ null {experience}',
+            '700000 PERIODICO monthly {accommodation}',
             '800000 PERIODICO monthly {accommodation}',
             '800000 PERIODICO monthly {venue}',
             '800000 PERIODICO monthly {experience}'
@@ -229,6 +230,24 @@ describe('production catalog add-ons', () => {
         });
     });
 
+    it('sells the own-video upload add-on for ARS 7.000 a month, listing-scoped (HOS-2957)', () => {
+        const [addon, version, , , product] = buildAddonLoads();
+        const definition = PRODUCTION_ADDON_CATALOG.find(
+            ({ slug }) => slug === 'accommodation-video-upload'
+        );
+        const addonId = addon.rows.find((row) => row[1] === 'accommodation-video-upload')?.[0];
+
+        expect(definition?.product).toEqual({
+            price: 700_000,
+            chargeKind: 'PERIODICO',
+            cycle: 'monthly',
+            compatibleVerticals: ['accommodation']
+        });
+        expect(definition?.version.scopeType).toBe('LISTING');
+        expect(product.rows.filter((row) => row[1] === addonId)).toHaveLength(1);
+        expect(version.rows.some((row) => row[1] === addonId)).toBe(true);
+    });
+
     it('a periodic product never sells a fixed-days version (extras 046)', () => {
         const [, version, , , product] = buildAddonLoads();
         const validity = new Map(version.rows.map((row) => [row[0], row[2]]));
@@ -261,7 +280,7 @@ describe('migration 0176 and GUARD:G18', () => {
         const result = run();
         expect(result.exitCode, result.output).toBe(0);
         expect(result.output).toContain('billing_option 24 row(s)');
-        expect(result.output).toContain('addon_product 15 row(s)');
+        expect(result.output).toContain('addon_product 16 row(s)');
     });
 
     it('mutation: without 0176 G18 is red and names every sellable plan option', () => {

@@ -60,7 +60,11 @@ import { PageLoadError } from '@/components/account/PageLoadError.client';
 import PropertyCard from '@/components/host/PropertyCard.astro';
 import { ListingEngagementPanel } from '@/components/listing/engagement/ListingEngagementPanel.client';
 import OwnerListingsByState from '@/components/account/OwnerListingsByState.astro';
-import { bucketOwnerListings, type OwnerListingBucket } from '@/lib/listing/owner-listing-buckets';
+import {
+    bucketOwnerListings,
+    excludePurgedOwnerListings,
+    type OwnerListingBucket
+} from '@/lib/listing/owner-listing-buckets';
 import { AddIcon, BuildingIcon } from '@repo/icons';
 import { resolveUsageAlertTone } from '@/lib/listing/usage-alert-tone';
 import { fetchAudiencePlans } from '@/lib/billing/audience-plans';
@@ -389,7 +393,7 @@ const needsPlanCta = t('host.properties.list.needsPlanBanner.cta', 'Elegir plan 
             client:visible
             locale={locale}
             vertical="accommodation"
-            listings={properties.map((property) => ({ id: property.id, name: property.name }))}
+            listings={excludePurgedOwnerListings({ listings: properties }).map((property) => ({ id: property.id, name: property.name }))}
             pricingPath={PRICING_PAGE_PATH_BY_AUDIENCE.owner}
             unlockingPlanName={engagementUnlockingPlanName}
         />

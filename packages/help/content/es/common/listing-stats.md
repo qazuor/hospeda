@@ -46,7 +46,7 @@ covers:
   - "file:apps/web/src/components/listing/engagement/ListingEngagementPanel.client.tsx"
   - "file:apps/web/src/components/account/dashboard/OwnerListingDashboard.client.tsx"
 entryFor: []
-reviewedAt: "2026-12-09"
+reviewedAt: "2026-12-10"
 ---
 
 ## Qué podés hacer
