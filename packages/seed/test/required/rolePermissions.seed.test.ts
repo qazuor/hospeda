@@ -536,3 +536,22 @@ describe('ROLE_PERMISSIONS — ACCESS_PANEL_ADMIN restricted to staff roles (HOS
         }
     });
 });
+
+// ---------------------------------------------------------------------------
+// HOS-2766 D-7 — USER_BLOCK (the admin ban routes) is SUPER_ADMIN + ADMIN only
+// ---------------------------------------------------------------------------
+
+describe('ROLE_PERMISSIONS — USER_BLOCK leaves CLIENT_MANAGER (HOS-2766 D-7)', () => {
+    type RoleKey = keyof typeof ROLE_PERMISSIONS;
+    const USER_BLOCK = 'user.block' as const;
+    const permsOf = (role: string) =>
+        ROLE_PERMISSIONS[role as unknown as RoleKey] as readonly string[];
+
+    it('does NOT grant USER_BLOCK to CLIENT_MANAGER', () => {
+        expect(permsOf('CLIENT_MANAGER')).not.toContain(USER_BLOCK);
+    });
+
+    it.each(['SUPER_ADMIN', 'ADMIN'])('keeps USER_BLOCK on %s', (role) => {
+        expect(permsOf(role)).toContain(USER_BLOCK);
+    });
+});

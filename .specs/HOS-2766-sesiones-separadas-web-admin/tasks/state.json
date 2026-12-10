@@ -1175,32 +1175,33 @@
             "id": "T-038",
             "title": "Remove USER_BLOCK from CLIENT_MANAGER in the seed baseline",
             "description": "Delete the line at ~930. SUPER_ADMIN (173) and ADMIN (660) keep it. Files: packages/seed/src/required/rolePermissions.seed.ts. AC: AC-18. Tests: packages/seed/test/required/rolePermissions.seed.test.ts (CLIENT_MANAGER lacks USER_BLOCK; SUPER_ADMIN and ADMIN have it).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-016"],
             "blocks": ["T-039", "T-041"],
             "subtasks": [
                 {
                     "title": "Implement: Remove USER_BLOCK from CLIENT_MANAGER in the seed baseline",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/seed/test/required/rolePermissions.seed.test.ts (CLIENT_MANAGER lacks USER_BLOCK; SUPER_ADMIN and ADMIN have it)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "seed", "dual-write"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T07:02:50Z",
+                "completed": "2026-12-10T07:02:50Z"
+            },
+            "summary": "Removed PermissionEnum.USER_BLOCK from ROLE_PERMISSIONS[CLIENT_MANAGER] (comment points at the data-migration); SUPER_ADMIN and ADMIN keep it. rolePermissions.seed.test.ts asserts all three."
         },
         {
             "id": "T-039",
@@ -2749,9 +2750,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 51,
+        "pending": 50,
         "inProgress": 1,
-        "completed": 35,
+        "completed": 36,
         "blocked": 0,
         "averageComplexity": 2.1
     }

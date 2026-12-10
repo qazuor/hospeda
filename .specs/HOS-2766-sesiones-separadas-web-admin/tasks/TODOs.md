@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 35/87 tasks (40%)
+## Progress: 36/87 tasks (41%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -164,7 +164,7 @@
   - AC: AC-9, AC-10
   - Tests: packages/service-core/test/services/user/user.ban.test.ts (permission, self-ban, idempotent, rollback when revokeUserSessions fails, unban keeps sessions)
   - Blocked by: T-035 — Blocks: T-037
-- [ ] **T-038** (complexity: 1, PR2) — Remove USER_BLOCK from CLIENT_MANAGER in the seed baseline
+- [x] **T-038** (complexity: 1, PR2) — Remove USER_BLOCK from CLIENT_MANAGER in the seed baseline
   - Files: packages/seed/src/required/rolePermissions.seed.ts
   - AC: AC-18
   - Tests: packages/seed/test/required/rolePermissions.seed.test.ts (CLIENT_MANAGER lacks USER_BLOCK; SUPER_ADMIN and ADMIN have it)

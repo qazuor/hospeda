@@ -930,7 +930,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.USER_CREATE,
         PermissionEnum.USER_DELETE,
         PermissionEnum.USER_VIEW_PROFILE,
-        PermissionEnum.USER_BLOCK,
+        // USER_BLOCK removed (HOS-2766 D-7): banning is SUPER_ADMIN + ADMIN only.
+        // Delta for live envs: data-migration hos-2766-client-manager-no-user-block.
         PermissionEnum.USER_RESTORE,
         PermissionEnum.USER_SOFT_DELETE_VIEW,
         PermissionEnum.USER_ACTIVITY_LOG_VIEW,
