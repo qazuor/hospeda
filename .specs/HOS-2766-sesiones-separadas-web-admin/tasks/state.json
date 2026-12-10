@@ -2305,31 +2305,31 @@
             "id": "T-074",
             "title": "e2e: sec-0N-separate-sessions (AC-1, AC-2, AC-15 in one BrowserContext)",
             "description": "SUPER_ADMIN in the admin and another account in the web, same context; navigate both, sign out of one, verify the other. Files: apps/e2e/tests/security/sec-0N-separate-sessions.spec.ts. AC: AC-1, AC-2, AC-15. Tests: the spec itself.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-049", "T-055", "T-056", "T-067"],
             "blocks": ["T-076", "T-077"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: sec-0N-separate-sessions (AC-1, AC-2, AC-15 in one BrowserContext)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: the spec itself",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:09:46Z",
+                "completed": "2026-12-10T09:09:46Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 16,
+        "pending": 15,
         "inProgress": 0,
-        "completed": 76,
+        "completed": 77,
         "blocked": 0,
         "averageComplexity": 2.1
     }
