@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 71/92 tasks (77%)
+## Progress: 72/92 tasks (78%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -297,7 +297,7 @@
   - AC: AC-10, AC-18
   - Tests: apps/api/test/routes/user/admin/ban.test.ts (401, 403, 400, 404, 422 order per 6.12)
   - Blocked by: T-036, T-030, T-031 — Blocks: T-044, T-045
-- [ ] **T-048** (complexity: 2, PR2) — e2e: signInAdminSurface helper and prefix-agnostic extractSessionCookie/refreshSession
+- [x] **T-048** (complexity: 2, PR2) — e2e: signInAdminSurface helper and prefix-agnostic extractSessionCookie/refreshSession
   - Files: apps/e2e/fixtures/api-helpers.ts
   - AC: R-11
   - Tests: a scoped e2e check that admin-surface sign-in returns a hospeda-admin cookie

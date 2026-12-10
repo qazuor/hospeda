@@ -1489,31 +1489,31 @@
             "id": "T-048",
             "title": "e2e: signInAdminSurface helper and prefix-agnostic extractSessionCookie/refreshSession",
             "description": "signInAdminSurface({user}) POST /api/admin-auth/sign-in/email; extractSessionCookie (778+) and refreshSession (306) accept any prefix. Files: apps/e2e/fixtures/api-helpers.ts. AC: R-11. Tests: a scoped e2e check that admin-surface sign-in returns a hospeda-admin cookie.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-032"],
             "blocks": ["T-049"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: signInAdminSurface helper and prefix-agnostic extractSessionCookie/refreshSession",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: a scoped e2e check that admin-surface sign-in returns a hospeda-admin cookie",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:00:50Z",
+                "completed": "2026-12-10T09:00:50Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 21,
+        "pending": 20,
         "inProgress": 0,
-        "completed": 71,
+        "completed": 72,
         "blocked": 0,
         "averageComplexity": 2.1
     }
