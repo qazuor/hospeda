@@ -36,18 +36,6 @@
         "apps/api/test/integration/destination-reviews/list.test.ts": {
             "count": 1
         },
-        "apps/api/test/integration/destination/admin-faq-routes.test.ts": {
-            "count": 5
-        },
-        "apps/api/test/integration/destination/detail-includes-faqs.test.ts": {
-            "count": 5
-        },
-        "apps/api/test/integration/destination/detail-includes-points-of-interest.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/integration/destination/list-enhanced.test.ts": {
-            "count": 6
-        },
         "apps/api/test/integration/listing-location/location-exception-requests.test.ts": {
             "count": 2
         },

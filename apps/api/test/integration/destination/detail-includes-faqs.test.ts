@@ -82,7 +82,6 @@ describe('Public destination detail embeds faqs (SPEC-158)', () => {
     });
 
     const assertFaqsContract = (data: unknown) => {
-        if (data === null || data === undefined) return; // destination not found — tolerated
         const detail = data as { faqs?: unknown };
         expect(Array.isArray(detail.faqs)).toBe(true);
         const faqs = detail.faqs as Array<Record<string, unknown>>;
@@ -112,29 +111,24 @@ describe('Public destination detail embeds faqs (SPEC-158)', () => {
             const res = await app.request(`${base}/slug/${seedSlug}`, {
                 headers: { 'user-agent': 'vitest', Accept: 'application/json' }
             });
-            // 500 is NOT acceptable — DB is initialized and schema is present.
-            expect([200, 400, 404]).toContain(res.status);
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('success', true);
-                assertFaqsContract(body.data);
-                // With the seeded destination we must get exactly 2 FAQs in order.
-                const faqs = (body.data as { faqs?: unknown[] }).faqs ?? [];
-                expect(faqs.length).toBe(2);
-                const orders = faqs.map(
-                    (f) => (f as Record<string, unknown>).displayOrder as number
-                );
-                expect(orders[0]).toBe(5);
-                expect(orders[1]).toBe(20);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body).toHaveProperty('success', true);
+            assertFaqsContract(body.data);
+            // With the seeded destination we must get exactly 2 FAQs in order.
+            const faqs = (body.data as { faqs?: unknown[] }).faqs ?? [];
+            expect(faqs.length).toBe(2);
+            const orders = faqs.map((f) => (f as Record<string, unknown>).displayOrder as number);
+            expect(orders[0]).toBe(5);
+            expect(orders[1]).toBe(20);
         });
 
         it('returns 404 for a non-existent slug', async () => {
             const res = await app.request(`${base}/slug/this-destination-does-not-exist-xyz`, {
                 headers: { 'user-agent': 'vitest', Accept: 'application/json' }
             });
-            // 500 is NOT acceptable — a missing destination must 404, never crash the server.
-            expect([200, 400, 404]).toContain(res.status);
+            // A missing destination must 404, never crash the server.
+            expect(res.status).toBe(404);
         });
     });
 
@@ -143,13 +137,10 @@ describe('Public destination detail embeds faqs (SPEC-158)', () => {
             const res = await app.request(`${base}/by-path?path=${encodeURIComponent(seedPath)}`, {
                 headers: { 'user-agent': 'vitest', Accept: 'application/json' }
             });
-            // 500 is NOT acceptable — DB is initialized and schema is present.
-            expect([200, 400, 404]).toContain(res.status);
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('success', true);
-                assertFaqsContract(body.data);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body).toHaveProperty('success', true);
+            assertFaqsContract(body.data);
         });
     });
 });
