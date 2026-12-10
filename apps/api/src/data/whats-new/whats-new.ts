@@ -188,6 +188,23 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #5068
+    {
+        id: '2026-12-10-tourist-vip-card-copy',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'La tarjeta del plan Turista VIP ahora dice lo que realmente suma',
+            en: 'The Tourist VIP plan card now says what it actually adds',
+            pt: 'O cartão do plano Turista VIP agora diz o que ele realmente acrescenta'
+        },
+        body: {
+            es: 'La tarjeta del plan **Turista VIP** ahora está pensada para quien viaja seguido y quiere todos los beneficios. Contactar al anfitrión por WhatsApp no es parte del VIP: lo puede hacer cualquier viajero que haya iniciado sesión.',
+            en: 'The **Tourist VIP** plan card is now aimed at people who travel often and want all the benefits. Contacting the host on WhatsApp is not part of VIP: any signed-in traveller can do it.',
+            pt: 'O cartão do plano **Turista VIP** agora é pensado para quem viaja com frequência e quer todos os benefícios. Falar com o anfitrião pelo WhatsApp não faz parte do VIP: qualquer viajante com login pode fazer isso.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4978
     {
         id: '2026-12-07-listing-contact-clicks-and-favorites',
