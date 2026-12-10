@@ -33,7 +33,7 @@ interface Props {
 const { accommodationId, panelId, hasWhatsapp, price, contactPrice, extraInfo, policies, lang } = Astro.props;
 const { t, tPlural } = createTranslations(lang as SupportedLocale);
 
-const primary = resolvePriceCardAction({ canInquire: true, hasPrice: hasListingPrice({ price: contactPrice }) });
+const primary = resolvePriceCardAction({ canInquire: true, pricedLabelKey: 'accommodations.detail.listingContact.bar.inquire', hasPrice: hasListingPrice({ price: contactPrice }) });
 const currency = price?.currency ?? DEFAULT_ACCOMMODATION_CURRENCY;
 
 function formatPrice(amount: number): string {
@@ -123,7 +123,7 @@ const hasFees = feeEntries.length > 0;
 const hasDiscounts = discountEntries.length > 0;
 ---
 
-<div class="pricing-sidebar">
+<section class="pricing-sidebar" aria-label={t('accommodations.detail.listingContact.summary.title')}>
   <ListingPriceCard listingId={accommodationId} vertical="accommodation" locale={lang as SupportedLocale} price={contactPrice} action={primary} hostReply stacked>
     {primary.kind === 'inquire' && (
       <div class="pricing-sidebar__consult">
@@ -205,7 +205,7 @@ const hasDiscounts = discountEntries.length > 0;
       </div>
     </details>
   )}
-</div>
+</section>
 
 <style>
   @media (max-width: 1024px) {

@@ -147,8 +147,9 @@ describe('ListingContactBar', () => {
     });
 
     it('HOS-2964: a priced bar shows the amount and never «Pedir precio» nor «Consultar precio»', () => {
-        render(<ListingContactBar {...props} />);
+        const { container } = render(<ListingContactBar {...props} />);
 
+        expect(container.querySelector('[data-price-state="amount"] strong')).not.toBeNull();
         expect(screen.queryByText(/Pedir precio|Consultar precio/)).not.toBeInTheDocument();
         expect(screen.queryByLabelText(/Pedir precio|Consultar precio/)).not.toBeInTheDocument();
     });

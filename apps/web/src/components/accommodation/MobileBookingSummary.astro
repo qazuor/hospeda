@@ -20,7 +20,7 @@ interface Props {
 
 const { listingId, panelId, locale, price, minNights, maxNights, hasWhatsapp } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
-const primary = resolvePriceCardAction({ canInquire: true, hasPrice: hasListingPrice({ price }) });
+const primary = resolvePriceCardAction({ canInquire: true, pricedLabelKey: 'accommodations.detail.listingContact.bar.inquire', hasPrice: hasListingPrice({ price }) });
 ---
 
 <section class="booking-summary" aria-label={t('accommodations.detail.listingContact.summary.title')}>

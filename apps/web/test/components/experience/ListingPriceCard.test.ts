@@ -6,7 +6,8 @@ import { buildExperienceContactPrice } from '@/lib/listing-contact/listing-chann
 import {
     getListingPriceCardDisplay,
     hasListingPrice,
-    hasPriceCardPrice
+    hasPriceCardPrice,
+    resolvePriceCardView
 } from '@/lib/listing-contact/listing-contact-price';
 import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
 
@@ -17,7 +18,7 @@ describe('ListingPriceCard', () => {
             'utf8'
         );
 
-        expect(source.includes('<h2 class="listing-price-card__title">{display.title}</h2>')).toBe(
+        expect(source.includes('<h2 class="listing-price-card__title">{view.title}</h2>')).toBe(
             true
         );
         expect(/\.listing-price-card__title\s*\{[^}]*font: var\(--app-title\)/.test(source)).toBe(
@@ -25,17 +26,14 @@ describe('ListingPriceCard', () => {
         );
     });
 
-    it('CARD-025 H-2 / CARD-026 H-2: gives an unpriced stay a request CTA and reply expectation', () => {
+    it('CARD-025 H-2 / HOS-2964: an unpriced stay is one «Pedir precio» button and no title', () => {
         const action = resolvePriceCardAction({ canInquire: true });
-        const display = getListingPriceCardDisplay({ price: null, locale: 'es', hostReply: true });
+        const view = resolvePriceCardView({ price: null, locale: 'es', actionKind: action.kind });
 
         expect(action.kind === 'inquire' && createTranslations('es').t(action.labelKey)).toBe(
             'Pedir precio'
         );
-        expect(display).toEqual({
-            title: 'Precio a consultar',
-            note: 'El anfitrión te responderá con el precio.'
-        });
+        expect(view).toEqual({ title: null });
     });
 
     it('HOS-2964: a priced listing offers «Contactar», never «Pedir precio»', () => {
@@ -56,16 +54,78 @@ describe('ListingPriceCard', () => {
         expect(hasPriceCardPrice({ price: null, rangeLabel: null })).toBe(false);
     });
 
-    it('HOS-2964: the card drops the «Precio a consultar» title only beside a «Pedir precio» button', () => {
-        const source = readFileSync(
-            resolve(__dirname, '../../../src/components/listing/contact/ListingPriceCard.astro'),
-            'utf8'
-        );
+    const priced = { amount: 5000, currency: 'ARS', unitLabelKey: '', onRequest: false };
 
-        expect(source).toContain(
-            "const showTitle = hasPriceCardPrice({ price, rangeLabel }) || action.kind !== 'inquire';"
+    it('HOS-2964: with a price the card shows the price and a non-«Pedir precio» action', () => {
+        const action = resolvePriceCardAction({ canInquire: true, hasPrice: true });
+        const view = resolvePriceCardView({
+            price: { ...priced, unitLabelKey: null },
+            locale: 'es',
+            actionKind: action.kind
+        });
+        const { t } = createTranslations('es');
+        const texts = [view.title, view.note, action.kind === 'inquire' && t(action.labelKey)];
+
+        expect(view.title?.replace(/\s/g, '')).toBe('Desde$5.000');
+        expect(texts.join('|')).not.toMatch(/Pedir precio|Consultar precio|Precio a consultar/);
+    });
+
+    it('HOS-2964: with a price the action carries the key the vertical dock uses', () => {
+        const action = resolvePriceCardAction({
+            canInquire: true,
+            hasPrice: true,
+            pricedLabelKey: 'accommodations.detail.listingContact.bar.inquire'
+        });
+
+        expect(action.kind === 'inquire' && createTranslations('es').t(action.labelKey)).toBe(
+            'Consultar'
         );
-        expect(source).toContain('{showTitle && (');
+    });
+
+    it('HOS-2964: a venue price range counts as a price', () => {
+        const view = resolvePriceCardView({
+            price: null,
+            locale: 'es',
+            rangeLabel: '$$',
+            actionKind: 'inquire'
+        });
+
+        expect(view).toEqual({ title: '$$', unit: undefined });
+    });
+
+    it('CARD-026 H-2: an unpriced stay keeps the host reply expectation, still without a title', () => {
+        const view = resolvePriceCardView({
+            price: null,
+            locale: 'es',
+            actionKind: 'inquire',
+            hostReply: true
+        });
+
+        expect(view).toEqual({
+            title: null,
+            note: 'El anfitrión te responderá con el precio.'
+        });
+    });
+
+    it.each([
+        'inquire',
+        'email',
+        'phone',
+        'menu'
+    ])('HOS-2964: no price + %s action draws no title and no note, the button is the invitation', (actionKind) => {
+        const view = resolvePriceCardView({ price: null, locale: 'es', actionKind });
+
+        expect(view).toEqual({ title: null });
+    });
+
+    it.each([
+        ['es', 'Precio a consultar'],
+        ['en', 'Price on request'],
+        ['pt', 'Preço sob consulta']
+    ] as const)('HOS-2964: no price and no channel keeps one text in %s', (locale, title) => {
+        const view = resolvePriceCardView({ price: null, locale, actionKind: 'none' });
+
+        expect(view).toEqual({ title });
     });
 
     it('CARD-055 H-2: keeps a safe venue menu ahead of available direct contact', () => {
@@ -108,25 +168,21 @@ describe('ListingPriceCard', () => {
     });
 
     it.each([
-        ['es', 'Precio a consultar', 'Consultá el precio por email.', 'Escribir un email'],
-        ['en', 'Price on request', 'Ask for the price by email.', 'Send an email'],
-        ['pt', 'Preço sob consulta', 'Consulte o preço por e-mail.', 'Enviar um e-mail']
-    ] as const)('CARD-061 H-1: an email-only experience advertises the email route in %s', (locale, title, note, label) => {
+        ['es', 'Escribir un email'],
+        ['en', 'Send an email'],
+        ['pt', 'Enviar um e-mail']
+    ] as const)('CARD-061 H-1 / HOS-2964: an email-only unpriced experience is just the email button in %s', (locale, label) => {
         const price = buildExperienceContactPrice({
             priceFrom: 0,
             priceUnit: null,
             isPriceOnRequest: false
         });
         const action = resolvePriceCardAction({ phoneHref: 'tel:12', email: 'kayak@example.com' });
-        const display = getListingPriceCardDisplay({
-            price,
-            locale,
-            byEmail: action.kind === 'email'
-        });
+        const view = resolvePriceCardView({ price, locale, actionKind: action.kind });
 
         expect(action).toMatchObject({ kind: 'email', href: 'mailto:kayak@example.com' });
         expect('labelKey' in action && createTranslations(locale).t(action.labelKey)).toBe(label);
-        expect(display).toEqual({ title, note });
+        expect(view).toEqual({ title: null });
     });
 
     it('does not offer a CTA if no channel or inquiry flow is usable', () => {
@@ -138,5 +194,17 @@ describe('ListingPriceCard', () => {
         const action = resolvePriceCardAction(input);
 
         expect(action).toEqual({ kind: 'none' });
+    });
+
+    it.each([
+        ['accommodation/PricingSidebar.astro', 'hasListingPrice({ price: contactPrice })'],
+        ['accommodation/MobileBookingSummary.astro', 'hasListingPrice({ price })'],
+        ['experience/ExperienceSummary.astro', 'hasListingPrice({ price })'],
+        ['venue/VenueSummary.astro', 'hasPrice: Boolean(priceRangeLabel)']
+    ])('HOS-2964: %s derives hasPrice from the shared price source (Astro cannot be rendered in vitest)', (file, expression) => {
+        const source = readFileSync(resolve(__dirname, `../../../src/components/${file}`), 'utf8');
+
+        expect(source).toContain(expression);
+        expect(source).toContain('resolvePriceCardAction({');
     });
 });

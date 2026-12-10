@@ -36,6 +36,7 @@ export function resolvePriceCardAction({
     email,
     canInquire = false,
     hasPrice = false,
+    pricedLabelKey = `${COPY}.bar.contact`,
     interactionKinds = {}
 }: {
     readonly menuHref?: string;
@@ -47,6 +48,11 @@ export function resolvePriceCardAction({
      * «Contactar»; «Pedir precio» is only for a listing with no price to show.
      */
     readonly hasPrice?: boolean;
+    /**
+     * Label of the inquiry CTA when the listing has a price. It must be the key
+     * the vertical's dock and tabs use, so one action has one name on a page.
+     */
+    readonly pricedLabelKey?: string;
     readonly interactionKinds?: Partial<Record<DirectPriceCardKind, EntityInteractionKind>>;
 }): PriceCardAction {
     const direct = (kind: DirectPriceCardKind, labelKey: string, href: string): PriceCardAction => {
@@ -66,7 +72,7 @@ export function resolvePriceCardAction({
     return canInquire
         ? {
               kind: 'inquire',
-              labelKey: hasPrice ? `${COPY}.bar.contact` : `${COPY}.summary.requestPrice`
+              labelKey: hasPrice ? pricedLabelKey : `${COPY}.summary.requestPrice`
           }
         : { kind: 'none' };
 }

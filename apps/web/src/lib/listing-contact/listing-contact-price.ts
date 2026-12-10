@@ -99,14 +99,12 @@ export function getListingPriceCardDisplay({
     price,
     locale,
     rangeLabel,
-    hostReply = false,
-    byEmail = false
+    hostReply = false
 }: {
     readonly price?: ListingContactPrice;
     readonly locale: SupportedLocale;
     readonly rangeLabel?: string | null;
     readonly hostReply?: boolean;
-    readonly byEmail?: boolean;
 }): { readonly title: string; readonly unit?: string; readonly note?: string } {
     const { t } = createTranslations(locale);
     if (rangeLabel) return { title: rangeLabel };
@@ -123,10 +121,46 @@ export function getListingPriceCardDisplay({
     }
     return {
         title: t('accommodations.detail.listingContact.summary.priceOnRequest'),
-        note: byEmail
-            ? t('accommodations.detail.listingContact.summary.requestByEmail')
-            : hostReply
-              ? t('accommodations.detail.listingContact.summary.hostReply')
-              : undefined
+        note: hostReply ? t('accommodations.detail.listingContact.summary.hostReply') : undefined
     };
+}
+
+/** What the price card renders. A `null` title means no heading is drawn at all. */
+export interface PriceCardView {
+    readonly title: string | null;
+    readonly unit?: string;
+    readonly note?: string;
+}
+
+/**
+ * The price card's content (HOS-2964). With a price (or a venue range) it is the
+ * price. Without one the card never draws «Precio a consultar» next to the
+ * action, whatever the action is: the button (Pedir precio, Escribir un email,
+ * Llamar) is the single invitation, and no note repeats it (the accommodation reply expectation is not a repeat). Only a card with no
+ * channel at all keeps that text, so it is not empty.
+ */
+export function resolvePriceCardView({
+    price,
+    locale,
+    rangeLabel,
+    actionKind,
+    hostReply = false
+}: {
+    readonly price?: ListingContactPrice;
+    readonly locale: SupportedLocale;
+    readonly rangeLabel?: string | null;
+    readonly actionKind: string;
+    /** Accommodation: the host answers an inquiry with the price (CARD-026). */
+    readonly hostReply?: boolean;
+}): PriceCardView {
+    if (hasPriceCardPrice({ price, rangeLabel })) {
+        const { title, unit } = getListingPriceCardDisplay({ price, locale, rangeLabel });
+        return { title, unit };
+    }
+    if (actionKind === 'inquire' && hostReply) {
+        const { t } = createTranslations(locale);
+        return { title: null, note: t('accommodations.detail.listingContact.summary.hostReply') };
+    }
+    if (actionKind !== 'none') return { title: null };
+    return { title: getListingPriceCardDisplay({ price, locale }).title };
 }
