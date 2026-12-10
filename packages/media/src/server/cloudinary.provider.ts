@@ -4,14 +4,17 @@ import {
     ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS,
     ACCOMMODATION_VIDEO_RENDITION_HEIGHT
 } from '../video-limits.js';
+import { parseCloudinaryUsage } from './cloudinary-usage.js';
 import type {
     DeleteByPrefixOptions,
     DeleteOptions,
     DeleteResult,
     HealthCheckResult,
     ImageProvider,
+    MediaUsageReport,
     UploadOptions,
     UploadResult,
+    UsageReportProvider,
     VideoDelivery,
     VideoDeliveryProvider
 } from './types.js';
@@ -158,7 +161,9 @@ function isPermanent4xx(err: unknown): boolean {
  * });
  * ```
  */
-export class CloudinaryProvider implements ImageProvider, VideoDeliveryProvider {
+export class CloudinaryProvider
+    implements ImageProvider, VideoDeliveryProvider, UsageReportProvider
+{
     /**
      * Folder root prefix enforced on every upload.
      * Resolved from `CloudinaryProviderConfig.folderRoot` or {@link DEFAULT_FOLDER_ROOT}.
@@ -460,6 +465,30 @@ export class CloudinaryProvider implements ImageProvider, VideoDeliveryProvider 
             const suffix = typeof httpCode === 'number' ? ` (http_code=${httpCode})` : '';
             return { ok: false, message: `${message}${suffix}` };
         }
+    }
+
+    /**
+     * Reads the account credit usage through the Admin API `usage` endpoint (HOS-2952).
+     * Read-only and rate-limited like every Admin API call, so callers poll it at most hourly.
+     *
+     * @returns The normalised credit report.
+     * @throws {Error} With a sanitized message (no secrets) when the call fails or the
+     *   response is not a credit report.
+     */
+    async getUsage(): Promise<MediaUsageReport> {
+        let raw: unknown;
+        try {
+            raw = await cloudinary.api.usage();
+        } catch (err) {
+            // The SDK may reject with a plain `{ error: { message, http_code } }` object.
+            const inner = (err as { error?: { message?: unknown; http_code?: unknown } })?.error;
+            const message =
+                err instanceof Error ? err.message : String(inner?.message ?? 'unknown error');
+            const httpCode = (err as { http_code?: unknown })?.http_code ?? inner?.http_code;
+            const suffix = typeof httpCode === 'number' ? ` (http_code=${httpCode})` : '';
+            throw new Error(`Cloudinary usage request failed: ${message}${suffix}`);
+        }
+        return parseCloudinaryUsage({ raw });
     }
 
     /**
