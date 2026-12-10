@@ -243,30 +243,6 @@
         "apps/api/test/routes/event/public/destinationId-filter.test.ts": {
             "count": 3
         },
-        "apps/api/test/routes/exchange-rates-public-schema-enforcement.test.ts": {
-            "count": 7
-        },
-        "apps/api/test/routes/exchange-rates/convert.test.ts": {
-            "count": 16
-        },
-        "apps/api/test/routes/exchange-rates/create.test.ts": {
-            "count": 21
-        },
-        "apps/api/test/routes/exchange-rates/delete.test.ts": {
-            "count": 27
-        },
-        "apps/api/test/routes/exchange-rates/fetch-now.test.ts": {
-            "count": 11
-        },
-        "apps/api/test/routes/exchange-rates/history.test.ts": {
-            "count": 32
-        },
-        "apps/api/test/routes/exchange-rates/list.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/exchange-rates/update-config.test.ts": {
-            "count": 36
-        },
         "apps/api/test/routes/experience-faq-public-schema-enforcement.test.ts": {
             "count": 5
         },

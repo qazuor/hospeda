@@ -1,247 +1,193 @@
 /**
- * Tests for GET /api/v1/public/exchange-rates route
+ * Tests for GET /api/v1/public/exchange-rates
  *
- * NOTE: These tests expect a 404 until T-029 registers the routes.
- * Once T-029 is complete, update these tests to validate full functionality.
+ * Verifies the paginated response, the filter hand-off to the service, query
+ * validation (400) and the service-error mapping. The service is spied on the
+ * prototype, so no database is needed.
  */
 import { ExchangeRateSourceEnum, ExchangeRateTypeEnum, PriceCurrencyEnum } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { ExchangeRateService } from '@repo/service-core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app.js';
+import { clearCache } from '../../../src/middlewares/cache.js';
+import type { AppOpenAPI } from '../../../src/types.js';
+import {
+    installMethod,
+    makeRate,
+    restoreInstalledMethods,
+    serviceError,
+    UA_HEADERS
+} from './exchange-rate-route-fixtures.js';
+
+// Test-environment alignment: `handleRouteError` imports `ServiceError` from
+// `@repo/service-core/types` while the route imports it from `@repo/service-core`, and
+// the global mock in `test/setup.ts` makes those two different classes, so a refusal
+// thrown inside the handler fails `instanceof` and maps to 500. Same alignment as
+// `test/routes/ai/chat-route.test.ts`.
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError
+}));
 
 describe('GET /api/v1/public/exchange-rates', () => {
-    let app: ReturnType<typeof initApp>;
+    let app: AppOpenAPI;
+    const base = '/api/v1/public/exchange-rates';
+
+    const get = (path: string) => app.request(path, { method: 'GET', headers: UA_HEADERS });
+
+    const mockSearch = (items: readonly Record<string, unknown>[] = []) =>
+        installMethod({ proto: ExchangeRateService.prototype, name: 'search' }).mockResolvedValue({
+            data: { items, total: items.length }
+        });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    describe('Route availability', () => {
-        it('should have route defined (or 400/404 if not registered by T-029 yet)', async () => {
-            const res = await app.request('/api/v1/public/exchange-rates');
+    beforeEach(() => {
+        // The public list is behind the in-memory response cache; a hit would skip the route.
+        clearCache();
+    });
 
-            // Accept 200 (route works), 400 or 404 (route not registered yet by T-029)
-            expect([200, 400, 404]).toContain(res.status);
+    afterEach(() => {
+        vi.restoreAllMocks();
+        restoreInstalledMethods();
+    });
+
+    describe('Basic functionality', () => {
+        it('returns 200 with the paginated envelope and no filters', async () => {
+            const search = mockSearch();
+
+            const res = await get(base);
+
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.items).toEqual([]);
+            expect(body.data.pagination).toMatchObject({ page: 1, total: 0 });
+            expect(search).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({ page: 1 })
+            );
+        });
+
+        it('returns the rates the service found', async () => {
+            mockSearch([makeRate()]);
+
+            const res = await get(base);
+
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.items).toHaveLength(1);
+            expect(body.data.items[0].id).toBe(makeRate().id);
+            expect(body.data.pagination.total).toBe(1);
         });
     });
 
-    describe('Basic functionality (when route is registered)', () => {
-        it('should return exchange rates without filters', async () => {
-            const res = await app.request('/api/v1/public/exchange-rates');
+    describe('Filtering', () => {
+        it.each([
+            ['fromCurrency', `fromCurrency=${PriceCurrencyEnum.USD}`, { fromCurrency: 'USD' }],
+            ['toCurrency', `toCurrency=${PriceCurrencyEnum.ARS}`, { toCurrency: 'ARS' }],
+            [
+                'currency pair',
+                `fromCurrency=${PriceCurrencyEnum.USD}&toCurrency=${PriceCurrencyEnum.ARS}`,
+                { fromCurrency: 'USD', toCurrency: 'ARS' }
+            ],
+            ['rateType', `rateType=${ExchangeRateTypeEnum.OFICIAL}`, { rateType: 'oficial' }]
+        ])('forwards the %s filter to the service', async (_name, query, expected) => {
+            const search = mockSearch();
 
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
+            const res = await get(`${base}?${query}`);
 
             expect(res.status).toBe(200);
-
-            const body = await res.json();
-            expect(body.success).toBe(true);
-            expect(body.data).toBeDefined();
-            expect(Array.isArray(body.data)).toBe(true);
+            expect(search).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining(expected)
+            );
         });
 
-        it('should return 200 with empty array when no rates exist', async () => {
-            const res = await app.request('/api/v1/public/exchange-rates');
+        it('rejects the internal-only source filter with 400 (SPEC-210 tier leak)', async () => {
+            const search = mockSearch();
 
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
+            const res = await get(`${base}?source=${ExchangeRateSourceEnum.DOLARAPI}`);
+
+            expect(res.status).toBe(400);
+            expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+            expect(search).not.toHaveBeenCalled();
+        });
+
+        it('forwards combined filters to the service', async () => {
+            const search = mockSearch();
+
+            const res = await get(
+                `${base}?fromCurrency=USD&toCurrency=ARS&rateType=${ExchangeRateTypeEnum.BLUE}`
+            );
 
             expect(res.status).toBe(200);
-
-            const body = await res.json();
-            expect(body.success).toBe(true);
-            expect(Array.isArray(body.data)).toBe(true);
+            expect(search).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({
+                    fromCurrency: 'USD',
+                    toCurrency: 'ARS',
+                    rateType: 'blue'
+                })
+            );
         });
     });
 
-    describe('Filtering (when route is registered)', () => {
-        it('should filter by fromCurrency', async () => {
-            const res = await app.request(
-                `/api/v1/public/exchange-rates?fromCurrency=${PriceCurrencyEnum.USD}`
-            );
+    describe('Response format', () => {
+        it('serializes only the public fields of each rate', async () => {
+            mockSearch([makeRate()]);
 
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
+            const res = await get(base);
 
             expect(res.status).toBe(200);
-
-            const body = await res.json();
-            expect(body.success).toBe(true);
-            expect(Array.isArray(body.data)).toBe(true);
-        });
-
-        it('should filter by toCurrency', async () => {
-            const res = await app.request(
-                `/api/v1/public/exchange-rates?toCurrency=${PriceCurrencyEnum.ARS}`
-            );
-
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
+            const [rate] = (await res.json()).data.items;
+            for (const field of [
+                'id',
+                'fromCurrency',
+                'toCurrency',
+                'rate',
+                'inverseRate',
+                'rateType',
+                'fetchedAt'
+            ]) {
+                expect(rate).toHaveProperty(field);
             }
-
-            expect(res.status).toBe(200);
-
-            const body = await res.json();
-            expect(body.success).toBe(true);
-            expect(Array.isArray(body.data)).toBe(true);
-        });
-
-        it('should filter by currency pair', async () => {
-            const res = await app.request(
-                `/api/v1/public/exchange-rates?fromCurrency=${PriceCurrencyEnum.USD}&toCurrency=${PriceCurrencyEnum.ARS}`
-            );
-
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
-
-            expect(res.status).toBe(200);
-
-            const body = await res.json();
-            expect(body.success).toBe(true);
-            expect(Array.isArray(body.data)).toBe(true);
-        });
-
-        it('should filter by rateType', async () => {
-            const res = await app.request(
-                `/api/v1/public/exchange-rates?rateType=${ExchangeRateTypeEnum.OFICIAL}`
-            );
-
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
-
-            expect(res.status).toBe(200);
-
-            const body = await res.json();
-            expect(body.success).toBe(true);
-            expect(Array.isArray(body.data)).toBe(true);
-        });
-
-        it('should filter by source', async () => {
-            const res = await app.request(
-                `/api/v1/public/exchange-rates?source=${ExchangeRateSourceEnum.DOLARAPI}`
-            );
-
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
-
-            expect(res.status).toBe(200);
-
-            const body = await res.json();
-            expect(body.success).toBe(true);
-            expect(Array.isArray(body.data)).toBe(true);
-        });
-
-        it('should filter by multiple parameters', async () => {
-            const res = await app.request(
-                `/api/v1/public/exchange-rates?fromCurrency=${PriceCurrencyEnum.USD}&toCurrency=${PriceCurrencyEnum.ARS}&rateType=${ExchangeRateTypeEnum.BLUE}&source=${ExchangeRateSourceEnum.EXCHANGERATE_API}`
-            );
-
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
-
-            expect(res.status).toBe(200);
-
-            const body = await res.json();
-            expect(body.success).toBe(true);
-            expect(Array.isArray(body.data)).toBe(true);
+            expect(typeof rate.rate).toBe('number');
+            expect(typeof rate.inverseRate).toBe('number');
+            expect(rate).not.toHaveProperty('source');
+            expect(rate).not.toHaveProperty('isManualOverride');
         });
     });
 
-    describe('Response format (when route is registered)', () => {
-        it('should return rates with correct structure', async () => {
-            const res = await app.request('/api/v1/public/exchange-rates');
+    describe('Validation errors', () => {
+        it.each([
+            ['fromCurrency', 'fromCurrency=INVALID'],
+            ['toCurrency', 'toCurrency=INVALID'],
+            ['rateType', 'rateType=INVALID']
+        ])('returns 400 VALIDATION_ERROR for an invalid %s', async (_name, query) => {
+            const search = mockSearch();
 
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
+            const res = await get(`${base}?${query}`);
 
-            expect(res.status).toBe(200);
-
-            const body = await res.json();
-            expect(body.success).toBe(true);
-            expect(body.data).toBeDefined();
-
-            // If rates exist, validate structure
-            if (body.data.length > 0) {
-                const rate = body.data[0];
-
-                expect(rate).toHaveProperty('id');
-                expect(rate).toHaveProperty('fromCurrency');
-                expect(rate).toHaveProperty('toCurrency');
-                expect(rate).toHaveProperty('rate');
-                expect(rate).toHaveProperty('inverseRate');
-                expect(rate).toHaveProperty('rateType');
-                expect(rate).toHaveProperty('source');
-                expect(rate).toHaveProperty('isManualOverride');
-                expect(rate).toHaveProperty('fetchedAt');
-                expect(rate).toHaveProperty('createdAt');
-                expect(rate).toHaveProperty('updatedAt');
-
-                expect(typeof rate.rate).toBe('number');
-                expect(typeof rate.inverseRate).toBe('number');
-                expect(typeof rate.isManualOverride).toBe('boolean');
-            }
+            expect(res.status).toBe(400);
+            expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+            expect(search).not.toHaveBeenCalled();
         });
     });
 
-    describe('Validation errors (when route is registered)', () => {
-        it('should reject invalid fromCurrency', async () => {
-            const res = await app.request('/api/v1/public/exchange-rates?fromCurrency=INVALID');
+    describe('Service errors', () => {
+        it('maps a service FORBIDDEN refusal to 403', async () => {
+            installMethod({
+                proto: ExchangeRateService.prototype,
+                name: 'search'
+            }).mockResolvedValue(serviceError('FORBIDDEN'));
 
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
+            const res = await get(base);
 
-            expect(res.status).toBe(400);
-        });
-
-        it('should reject invalid toCurrency', async () => {
-            const res = await app.request('/api/v1/public/exchange-rates?toCurrency=INVALID');
-
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
-
-            expect(res.status).toBe(400);
-        });
-
-        it('should reject invalid rateType', async () => {
-            const res = await app.request('/api/v1/public/exchange-rates?rateType=INVALID');
-
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
-
-            expect(res.status).toBe(400);
-        });
-
-        it('should reject invalid source', async () => {
-            const res = await app.request('/api/v1/public/exchange-rates?source=INVALID');
-
-            if (res.status === 404 || res.status === 400) {
-                // Route not registered yet by T-029, skip test
-                return;
-            }
-
-            expect(res.status).toBe(400);
+            expect(res.status).toBe(403);
+            expect((await res.json()).error.code).toBe('FORBIDDEN');
         });
     });
 });
