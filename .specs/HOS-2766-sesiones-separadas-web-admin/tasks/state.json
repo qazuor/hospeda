@@ -1675,31 +1675,31 @@
             "id": "T-054",
             "title": "Create apps/admin/src/lib/api/admin-fetch.ts",
             "description": "adminFetch({url, init}) adds credentials include and [AUTH_SURFACE_HEADER]: admin. Files: apps/admin/src/lib/api/admin-fetch.ts. AC: AC-1, AC-17. Tests: apps/admin/test/lib/api/admin-fetch.test.ts (credentials include, x-hospeda-surface admin, caller headers preserved).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-032"],
             "blocks": ["T-055", "T-056", "T-059"],
             "subtasks": [
                 {
                     "title": "Implement: Create apps/admin/src/lib/api/admin-fetch.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/api/admin-fetch.test.ts (credentials include, x-hospeda-surface admin, caller headers preserved)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:14:43Z",
+                "completed": "2026-12-10T07:18:43Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 47,
+        "pending": 46,
         "inProgress": 0,
-        "completed": 40,
+        "completed": 41,
         "blocked": 0,
         "averageComplexity": 2.1
     }
