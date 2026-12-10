@@ -47,7 +47,7 @@ covers:
   - "page:mi-cuenta/complementos"
   - "tool:set_listing_publication"
 entryFor: []
-reviewedAt: "2026-12-06"
+reviewedAt: "2026-12-09"
 ---
 
 ## Qué podés hacer
