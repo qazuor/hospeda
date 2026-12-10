@@ -45,6 +45,7 @@ import type { EntityFormContextValue } from '@/components/entity-form/context/En
 import { EntityFormContext } from '@/components/entity-form/context/EntityFormContext';
 import { Button } from '@/components/ui-wrapped/Button';
 import { useTranslations } from '@/hooks/use-translations';
+import { adminFetch } from '@/lib/api/admin-fetch';
 import { initialPanelState, panelReducer } from './ai-post-generate-panel.state';
 import {
     getAiPostGenerateUrl,
@@ -173,12 +174,14 @@ export function AiPostGeneratePanel({ onDraftReady }: AiPostGeneratePanelProps) 
         abortRef.current = new AbortController();
 
         try {
-            const res = await fetch(getAiPostGenerateUrl(), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify(validation.data),
-                signal: abortRef.current.signal
+            const res = await adminFetch({
+                url: getAiPostGenerateUrl(),
+                init: {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(validation.data),
+                    signal: abortRef.current.signal
+                }
             });
 
             const json = await res.json();

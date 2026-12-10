@@ -1737,31 +1737,31 @@
             "id": "T-056",
             "title": "Move the six raw fetch calls onto adminFetch",
             "description": "The streaming call (stream-chat.ts) must keep streaming through adminFetch. Files: apps/admin/src/routes/auth/change-password.tsx; apps/admin/src/routes/_authed/account/security/change-password.tsx; apps/admin/src/routes/_authed/ai/-components/stream-chat.ts; apps/admin/src/features/accommodations/hooks/useAiTextImprove.ts; apps/admin/src/features/posts/components/AiPostGeneratePanel.tsx; apps/admin/src/hooks/use-media-upload.ts. AC: AC-1, AC-17. Tests: existing component/hook tests green; guard test next task.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-054"],
             "blocks": ["T-057", "T-074"],
             "subtasks": [
                 {
                     "title": "Implement: Move the six raw fetch calls onto adminFetch",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: existing component/hook tests green; guard test next task",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:21:15Z",
+                "completed": "2026-12-10T07:23:58Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 45,
+        "pending": 44,
         "inProgress": 0,
-        "completed": 42,
+        "completed": 43,
         "blocked": 0,
         "averageComplexity": 2.1
     }

@@ -32,6 +32,7 @@
  */
 import type { AiTextImprove, AiTextImproveFieldType, LanguageEnum } from '@repo/schemas';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { adminFetch } from '@/lib/api/admin-fetch';
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -327,18 +328,20 @@ export function useAiTextImprove(): UseAiTextImproveReturn {
 
             let response: Response;
             try {
-                response = await fetch(TEXT_IMPROVE_PATH, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'text/event-stream'
-                    },
-                    body: JSON.stringify(req),
-                    signal: controller.signal,
-                    // Send the admin session cookie. The protected middleware
-                    // on the server validates it; we do not need a Bearer
-                    // token in addition.
-                    credentials: 'include'
+                // adminFetch sends the admin session cookie plus the admin
+                // surface header (HOS-2766): this is a protected route, so the
+                // header is what makes the API read the ADMIN session.
+                response = await adminFetch({
+                    url: TEXT_IMPROVE_PATH,
+                    init: {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Accept: 'text/event-stream'
+                        },
+                        body: JSON.stringify(req),
+                        signal: controller.signal
+                    }
                 });
             } catch (err) {
                 // AbortError is expected when the user discards/aborts.
