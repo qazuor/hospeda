@@ -310,11 +310,11 @@
                 "iframe": "Prévia da newsletter: {{locale}}",
                 "segmentPreview_one": "{{locale}} — segmento {{index}} ({{count}} item)",
                 "segmentPreview_other": "{{locale}} — segmento {{index}} ({{count}} itens)",
-                "campaignSegment": "{{locale}} — segmento {{index}}",
+                "campaignSegment": "Segmento {{index}} ({{locale}})",
                 "campaignStatus": {
                     "draft": "Rascunho",
-                    "sending": "Enviando",
-                    "sent": "Enviada",
+                    "sending": "Em envio",
+                    "sent": "Concluída",
                     "cancelled": "Cancelada"
                 },
                 "excluded_one": "{{count}} assinante fica de fora porque não há uma edição disponível no seu idioma.",

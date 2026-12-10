@@ -190,6 +190,7 @@ export function DynamicBlockCards({ block, locale }: DynamicBlockCardsProps): Re
                                                             style={summaryStyle}
                                                             // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitize again at the email rendering boundary.
                                                             dangerouslySetInnerHTML={{
+                                                                // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- sanitised via sanitizeEmailHtml (allowlist) at the email rendering boundary
                                                                 __html: sanitizeEmailHtml(
                                                                     card.bodyHtml
                                                                 )
