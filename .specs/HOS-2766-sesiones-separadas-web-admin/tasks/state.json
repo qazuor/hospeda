@@ -1830,31 +1830,31 @@
             "id": "T-059",
             "title": "Read the admin session in SSR via admin get-session with surface header",
             "description": "resolveAuthSession (180-230): ADMIN_AUTH_BASE_PATH/get-session and /auth/me with the header plus the existing X-Internal-Request. Files: apps/admin/src/lib/auth-session.ts. AC: AC-1, AC-19. Tests: apps/admin/test/lib/auth-session.test.ts updated.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-054"],
             "blocks": ["T-068", "T-073"],
             "subtasks": [
                 {
                     "title": "Implement: Read the admin session in SSR via admin get-session with surface header",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/auth-session.test.ts updated",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:24:19Z",
+                "completed": "2026-12-10T07:26:28Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 44,
+        "pending": 43,
         "inProgress": 0,
-        "completed": 43,
+        "completed": 44,
         "blocked": 0,
         "averageComplexity": 2.1
     }
