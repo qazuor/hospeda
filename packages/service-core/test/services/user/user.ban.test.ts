@@ -11,6 +11,11 @@
  * - Self-ban is a business rule: 422-mapped `VALIDATION_ERROR`, reason
  *   `CANNOT_BAN_SELF`.
  * - Unban clears the three columns and never touches sessions.
+ * - D-10: a target who can block users (holds `USER_BLOCK` or
+ *   `USER_BLOCK_PRIVILEGED`) is banned or unbanned only by an actor holding
+ *   `USER_BLOCK_PRIVILEGED`: FORBIDDEN reason
+ *   `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`, after the self-ban rule. The
+ *   target's set comes from the caller's `readTargetPermissions` port.
  */
 
 import { UserModel } from '@repo/db';
@@ -64,10 +69,23 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
         roles: [RoleEnum.CLIENT_MANAGER],
         permissions: [PermissionEnum.USER_READ_ALL, PermissionEnum.USER_UPDATE_ANY]
     });
+    const superAdmin = createActor({
+        roles: [RoleEnum.SUPER_ADMIN],
+        permissions: [PermissionEnum.USER_BLOCK, PermissionEnum.USER_BLOCK_PRIVILEGED]
+    });
     const future = () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    /** Target permission sets, as the effective-permission resolver returns them. */
+    const PLAIN_TARGET: ReadonlySet<string> = new Set([PermissionEnum.USER_UPDATE_PROFILE]);
+    const ADMIN_TARGET: ReadonlySet<string> = new Set([
+        PermissionEnum.USER_READ_ALL,
+        PermissionEnum.USER_BLOCK
+    ]);
+    const SUPER_ADMIN_TARGET: ReadonlySet<string> = new Set(Object.values(PermissionEnum));
+    const readTargetPermissions = vi.fn();
 
     beforeEach(() => {
         vi.clearAllMocks();
+        readTargetPermissions.mockResolvedValue({ permissions: PLAIN_TARGET });
         revokeUserSessionsMock.mockResolvedValue({ revokedCount: 3 });
         userModelMock = createTypedModelMock(UserModel, ['findById', 'update']);
         asMock(userModelMock.findById).mockResolvedValue(
@@ -87,6 +105,7 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
 
             // Act
             const result = await service.banUser({
+                readTargetPermissions,
                 actor: blocker,
                 userId: targetId,
                 reason: 'Spam',
@@ -113,6 +132,7 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
         it('stores a permanent ban as banExpires null', async () => {
             // Act
             const result = await service.banUser({
+                readTargetPermissions,
                 actor: blocker,
                 userId: targetId,
                 reason: 'Spam'
@@ -137,6 +157,7 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
 
             // Act
             const result = await service.banUser({
+                readTargetPermissions,
                 actor: blocker,
                 userId: targetId,
                 reason: 'New reason'
@@ -159,6 +180,7 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
 
             // Act
             await service.banUser({
+                readTargetPermissions,
                 actor: blocker,
                 userId: targetId,
                 reason: 'Spam',
@@ -176,6 +198,7 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
 
             // Act
             const result = await service.banUser({
+                readTargetPermissions,
                 actor: blocker,
                 userId: targetId,
                 reason: 'Spam'
@@ -193,6 +216,7 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
         it('refuses an actor without USER_BLOCK with FORBIDDEN, before validating input', async () => {
             // Act: invalid body on purpose; the permission must win (403 before 400).
             const result = await service.banUser({
+                readTargetPermissions,
                 actor: clientManager,
                 userId: 'not-a-uuid',
                 reason: ''
@@ -213,7 +237,11 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
             ]
         ])('answers VALIDATION_ERROR for %s', async (_label, input) => {
             // Act
-            const result = await service.banUser({ actor: blocker, ...input });
+            const result = await service.banUser({
+                readTargetPermissions,
+                actor: blocker,
+                ...input
+            });
 
             // Assert
             expectValidationError(result);
@@ -230,6 +258,7 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
 
             // Act
             const result = await service.banUser({
+                readTargetPermissions,
                 actor: blocker,
                 userId: targetId,
                 reason: 'Spam'
@@ -248,6 +277,7 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
 
             // Act
             const result = await service.banUser({
+                readTargetPermissions,
                 actor: blocker,
                 userId: blocker.id,
                 reason: 'Oops'
@@ -270,7 +300,11 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
             );
 
             // Act
-            const result = await service.unbanUser({ actor: blocker, userId: targetId });
+            const result = await service.unbanUser({
+                readTargetPermissions,
+                actor: blocker,
+                userId: targetId
+            });
 
             // Assert
             expectSuccess(result);
@@ -290,7 +324,11 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
 
         it('refuses an actor without USER_BLOCK with FORBIDDEN', async () => {
             // Act
-            const result = await service.unbanUser({ actor: clientManager, userId: targetId });
+            const result = await service.unbanUser({
+                readTargetPermissions,
+                actor: clientManager,
+                userId: targetId
+            });
 
             // Assert
             expectForbiddenError(result);
@@ -299,7 +337,11 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
 
         it('answers VALIDATION_ERROR for a non-UUID id', async () => {
             // Act
-            const result = await service.unbanUser({ actor: blocker, userId: 'abc' });
+            const result = await service.unbanUser({
+                readTargetPermissions,
+                actor: blocker,
+                userId: 'abc'
+            });
 
             // Assert
             expectValidationError(result);
@@ -312,10 +354,167 @@ describe('UserService.banUser / unbanUser (HOS-2766)', () => {
             );
 
             // Act
-            const result = await service.unbanUser({ actor: blocker, userId: targetId });
+            const result = await service.unbanUser({
+                readTargetPermissions,
+                actor: blocker,
+                userId: targetId
+            });
 
             // Assert
             expectNotFoundError(result);
+            expect(asMock(userModelMock.update)).not.toHaveBeenCalled();
+        });
+    });
+    describe('privileged target (D-10)', () => {
+        it.each([
+            ['an ADMIN', ADMIN_TARGET],
+            ['a SUPER_ADMIN', SUPER_ADMIN_TARGET],
+            [
+                'a user granted USER_BLOCK_PRIVILEGED alone',
+                new Set([PermissionEnum.USER_BLOCK_PRIVILEGED])
+            ]
+        ])('refuses an actor without USER_BLOCK_PRIVILEGED banning %s', async (_label, target) => {
+            // Arrange
+            readTargetPermissions.mockResolvedValue({ permissions: target });
+
+            // Act
+            const result = await service.banUser({
+                readTargetPermissions,
+                actor: blocker,
+                userId: targetId,
+                reason: 'Spam'
+            });
+
+            // Assert
+            expectForbiddenError(result);
+            expect(result.error?.reason).toBe('TARGET_REQUIRES_USER_BLOCK_PRIVILEGED');
+            expect(readTargetPermissions).toHaveBeenCalledWith(
+                expect.objectContaining({ userId: targetId })
+            );
+            expect(asMock(userModelMock.update)).not.toHaveBeenCalled();
+            expect(revokeUserSessionsMock).not.toHaveBeenCalled();
+            expect(withServiceTransactionMock).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['an ADMIN', ADMIN_TARGET],
+            ['a SUPER_ADMIN', SUPER_ADMIN_TARGET]
+        ])('refuses an actor without USER_BLOCK_PRIVILEGED unbanning %s', async (_label, target) => {
+            // Arrange
+            readTargetPermissions.mockResolvedValue({ permissions: target });
+
+            // Act
+            const result = await service.unbanUser({
+                readTargetPermissions,
+                actor: blocker,
+                userId: targetId
+            });
+
+            // Assert
+            expectForbiddenError(result);
+            expect(result.error?.reason).toBe('TARGET_REQUIRES_USER_BLOCK_PRIVILEGED');
+            expect(asMock(userModelMock.update)).not.toHaveBeenCalled();
+        });
+
+        it('lets an actor holding USER_BLOCK_PRIVILEGED ban an ADMIN', async () => {
+            // Arrange
+            readTargetPermissions.mockResolvedValue({ permissions: ADMIN_TARGET });
+
+            // Act
+            const result = await service.banUser({
+                readTargetPermissions,
+                actor: superAdmin,
+                userId: targetId,
+                reason: 'Compromised account'
+            });
+
+            // Assert
+            expectSuccess(result);
+            expect(result.data?.banned).toBe(true);
+            expect(revokeUserSessionsMock).toHaveBeenCalledWith({ userId: targetId, tx: FAKE_TX });
+        });
+
+        it('lets an actor holding USER_BLOCK_PRIVILEGED unban an ADMIN', async () => {
+            // Arrange
+            readTargetPermissions.mockResolvedValue({ permissions: ADMIN_TARGET });
+
+            // Act
+            const result = await service.unbanUser({
+                readTargetPermissions,
+                actor: superAdmin,
+                userId: targetId
+            });
+
+            // Assert
+            expectSuccess(result);
+            expect(result.data?.banned).toBe(false);
+        });
+
+        it('lets a USER_BLOCK actor ban a plain user without USER_BLOCK_PRIVILEGED', async () => {
+            // Act
+            const result = await service.banUser({
+                readTargetPermissions,
+                actor: blocker,
+                userId: targetId,
+                reason: 'Spam'
+            });
+
+            // Assert
+            expectSuccess(result);
+            expect(readTargetPermissions).toHaveBeenCalledTimes(1);
+        });
+
+        it('checks the self-ban rule before the privileged-target rule', async () => {
+            // Arrange: the actor is privileged-looking and targets itself.
+            readTargetPermissions.mockResolvedValue({ permissions: ADMIN_TARGET });
+            asMock(userModelMock.findById).mockResolvedValue(
+                createUser({ id: blocker.id, deletedAt: null })
+            );
+
+            // Act
+            const result = await service.banUser({
+                readTargetPermissions,
+                actor: blocker,
+                userId: blocker.id,
+                reason: 'Oops'
+            });
+
+            // Assert
+            expect(result.error?.reason).toBe('CANNOT_BAN_SELF');
+            expect(readTargetPermissions).not.toHaveBeenCalled();
+        });
+
+        it('answers NOT_FOUND before reading the target permissions', async () => {
+            // Arrange
+            asMock(userModelMock.findById).mockResolvedValue(null);
+
+            // Act
+            const result = await service.banUser({
+                readTargetPermissions,
+                actor: blocker,
+                userId: targetId,
+                reason: 'Spam'
+            });
+
+            // Assert
+            expectNotFoundError(result);
+            expect(readTargetPermissions).not.toHaveBeenCalled();
+        });
+
+        it('fails closed when the target permission read fails', async () => {
+            // Arrange
+            readTargetPermissions.mockRejectedValue(new Error('db down'));
+
+            // Act
+            const result = await service.banUser({
+                readTargetPermissions,
+                actor: blocker,
+                userId: targetId,
+                reason: 'Spam'
+            });
+
+            // Assert
+            expectInternalError(result);
             expect(asMock(userModelMock.update)).not.toHaveBeenCalled();
         });
     });

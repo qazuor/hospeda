@@ -76,6 +76,7 @@ import {
     assertCanBlockUsers,
     executeBanUser,
     executeUnbanUser,
+    type ReadTargetPermissions,
     UserBanServiceInputSchema,
     UserUnbanServiceInputSchema
 } from './user.ban';
@@ -1789,9 +1790,10 @@ export class UserService extends BaseCrudService<
      *
      * Refusal order: FORBIDDEN (no `USER_BLOCK`) → VALIDATION_ERROR (bad id or
      * body) → NOT_FOUND (missing or deleted user) → VALIDATION_ERROR with
-     * reason `CANNOT_BAN_SELF`.
+     * reason `CANNOT_BAN_SELF` → FORBIDDEN with reason
+     * `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10).
      *
-     * @param params - `{ actor, userId, reason, expiresAt?, ctx? }`.
+     * @param params - `{ actor, userId, reason, expiresAt?, readTargetPermissions, ctx? }`.
      * @returns `{ userId, banned: true, banExpires, revokedSessionCount }`.
      */
     public async banUser(params: {
@@ -1799,9 +1801,11 @@ export class UserService extends BaseCrudService<
         readonly userId: string;
         readonly reason: string;
         readonly expiresAt?: string;
+        /** Reads the target's effective permissions (D-10 privileged-target rule). */
+        readonly readTargetPermissions: ReadTargetPermissions;
         readonly ctx?: ServiceContext;
     }): Promise<ServiceOutput<UserBanResponse>> {
-        const { actor, ctx, ...input } = params;
+        const { actor, ctx, readTargetPermissions, ...input } = params;
         return this.runWithLoggingAndValidation({
             methodName: 'banUser',
             input: { ...input, actor },
@@ -1813,6 +1817,7 @@ export class UserService extends BaseCrudService<
                     model: this.model,
                     actor: validatedActor,
                     input: validated,
+                    readTargetPermissions,
                     ctx: execCtx
                 })
         });
@@ -1821,23 +1826,31 @@ export class UserService extends BaseCrudService<
     /**
      * Lifts a ban. Clears the three ban columns and never touches sessions.
      *
-     * @param params - `{ actor, userId, ctx? }`.
+     * @param params - `{ actor, userId, readTargetPermissions, ctx? }`.
      * @returns `{ userId, banned: false, banExpires: null, revokedSessionCount: 0 }`.
      */
     public async unbanUser(params: {
         readonly actor: Actor;
         readonly userId: string;
+        /** Reads the target's effective permissions (D-10 privileged-target rule). */
+        readonly readTargetPermissions: ReadTargetPermissions;
         readonly ctx?: ServiceContext;
     }): Promise<ServiceOutput<UserBanResponse>> {
-        const { actor, ctx, ...input } = params;
+        const { actor, ctx, readTargetPermissions, ...input } = params;
         return this.runWithLoggingAndValidation({
             methodName: 'unbanUser',
             input: { ...input, actor },
             schema: UserUnbanServiceInputSchema,
             ctx,
             authorize: assertCanBlockUsers,
-            execute: async (validated, _validatedActor, execCtx) =>
-                executeUnbanUser({ model: this.model, input: validated, ctx: execCtx })
+            execute: async (validated, validatedActor, execCtx) =>
+                executeUnbanUser({
+                    model: this.model,
+                    actor: validatedActor,
+                    input: validated,
+                    readTargetPermissions,
+                    ctx: execCtx
+                })
         });
     }
 

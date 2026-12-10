@@ -17,6 +17,13 @@
  * gets an internal error. A row left behind would otherwise keep a banned
  * account signed in until it expires.
  *
+ * Owner decision D-10: an account that can block users itself (it holds
+ * `USER_BLOCK` or `USER_BLOCK_PRIVILEGED`) is banned or unbanned only by an
+ * actor holding `USER_BLOCK_PRIVILEGED`. The decision reads PERMISSIONS on both
+ * sides, never roles. The target's effective set comes from the caller through
+ * {@link ReadTargetPermissions}, so this package never re-implements the
+ * effective-permission algebra that lives with the actor resolver.
+ *
  * `UserService.banUser` / `unbanUser` wrap these functions with
  * `runWithLoggingAndValidation`; the logic lives here so `user.service.ts`
  * does not grow.
@@ -36,6 +43,25 @@ import { revokeUserSessions } from './user.session-revocation';
 
 /** Business-rule reason for an actor trying to ban their own account. */
 export const CANNOT_BAN_SELF = 'CANNOT_BAN_SELF';
+
+/** Business-rule reason for a privileged target banned without `USER_BLOCK_PRIVILEGED` (D-10). */
+export const TARGET_REQUIRES_USER_BLOCK_PRIVILEGED = 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED';
+
+/** Permissions that make a target privileged: banning it needs `USER_BLOCK_PRIVILEGED` (D-10). */
+const PRIVILEGED_TARGET_PERMISSIONS: readonly PermissionEnum[] = [
+    PermissionEnum.USER_BLOCK,
+    PermissionEnum.USER_BLOCK_PRIVILEGED
+];
+
+/**
+ * Port that reads another account's EFFECTIVE permission set (roles, overrides
+ * and the SUPER_ADMIN short-circuit already applied). Supplied by the caller.
+ * A failed read must throw: the ban then fails closed with an internal error.
+ */
+export type ReadTargetPermissions = (input: {
+    readonly userId: string;
+    readonly ctx?: ServiceContext;
+}) => Promise<{ readonly permissions: ReadonlySet<string> }>;
 
 /** Validation schema of `UserService.banUser` (route params + body). */
 export const UserBanServiceInputSchema = UserBanInputSchema.extend({
@@ -85,11 +111,46 @@ const findLiveUser = async ({
     }
 };
 
+/**
+ * Refuses (D-10) banning or unbanning a target who holds `USER_BLOCK` or
+ * `USER_BLOCK_PRIVILEGED` unless the actor holds `USER_BLOCK_PRIVILEGED`. The
+ * target is read only when the actor lacks the permission.
+ *
+ * @param params - `{ actor, userId, readTargetPermissions, ctx? }`
+ * @throws ServiceError FORBIDDEN, reason {@link TARGET_REQUIRES_USER_BLOCK_PRIVILEGED}.
+ */
+const assertCanBlockTarget = async ({
+    actor,
+    userId,
+    readTargetPermissions,
+    ctx
+}: {
+    readonly actor: Actor;
+    readonly userId: string;
+    readonly readTargetPermissions: ReadTargetPermissions;
+    readonly ctx?: ServiceContext;
+}): Promise<void> => {
+    if (hasPermission(actor, PermissionEnum.USER_BLOCK_PRIVILEGED)) {
+        return;
+    }
+    const { permissions } = await readTargetPermissions({ userId, ctx });
+    if (PRIVILEGED_TARGET_PERMISSIONS.some((permission) => permissions.has(permission))) {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'FORBIDDEN: Requires USER_BLOCK_PRIVILEGED to ban or unban a user who can block users',
+            { reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED },
+            TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
+        );
+    }
+};
+
 /** Input of {@link executeBanUser}. RO-RO. */
 export interface ExecuteBanUserInput {
     readonly model: UserModel;
     readonly actor: Actor;
     readonly input: UserBanServiceInput;
+    /** Reads the target's effective permissions (D-10). */
+    readonly readTargetPermissions: ReadTargetPermissions;
     /** Caller context; a supplied `tx` is joined instead of opening one. */
     readonly ctx?: ServiceContext;
 }
@@ -99,17 +160,20 @@ export interface ExecuteBanUserInput {
  *
  * Idempotent: banning an already banned user updates reason and expiry and
  * revokes again. Order of refusals after validation: NOT_FOUND (missing or
- * deleted user), then VALIDATION_ERROR reason {@link CANNOT_BAN_SELF}.
+ * deleted user), then VALIDATION_ERROR reason {@link CANNOT_BAN_SELF}, then
+ * FORBIDDEN reason {@link TARGET_REQUIRES_USER_BLOCK_PRIVILEGED}.
  *
  * @param params - {@link ExecuteBanUserInput}
  * @returns The ban state and how many session rows were deleted.
- * @throws ServiceError NOT_FOUND or VALIDATION_ERROR (`CANNOT_BAN_SELF`). Any
+ * @throws ServiceError NOT_FOUND, VALIDATION_ERROR (`CANNOT_BAN_SELF`) or
+ *   FORBIDDEN (`TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`). Any
  *   revocation failure propagates, rolling the transaction back.
  */
 export const executeBanUser = async ({
     model,
     actor,
     input,
+    readTargetPermissions,
     ctx
 }: ExecuteBanUserInput): Promise<UserBanResponse> => {
     const { userId, reason, expiresAt } = input;
@@ -122,6 +186,7 @@ export const executeBanUser = async ({
             CANNOT_BAN_SELF
         );
     }
+    await assertCanBlockTarget({ actor, userId, readTargetPermissions, ctx });
     const banExpires = expiresAt ? new Date(expiresAt) : null;
 
     const run = async (txCtx: ServiceContext): Promise<UserBanResponse> => {
@@ -140,7 +205,10 @@ export const executeBanUser = async ({
 /** Input of {@link executeUnbanUser}. RO-RO. */
 export interface ExecuteUnbanUserInput {
     readonly model: UserModel;
+    readonly actor: Actor;
     readonly input: UserUnbanServiceInput;
+    /** Reads the target's effective permissions (D-10). */
+    readonly readTargetPermissions: ReadTargetPermissions;
     readonly ctx?: ServiceContext;
 }
 
@@ -150,15 +218,19 @@ export interface ExecuteUnbanUserInput {
  *
  * @param params - {@link ExecuteUnbanUserInput}
  * @returns The cleared ban state, with `revokedSessionCount: 0`.
- * @throws ServiceError NOT_FOUND for a missing or deleted user.
+ * @throws ServiceError NOT_FOUND for a missing or deleted user, FORBIDDEN
+ *   (`TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`) for a privileged target.
  */
 export const executeUnbanUser = async ({
     model,
+    actor,
     input,
+    readTargetPermissions,
     ctx
 }: ExecuteUnbanUserInput): Promise<UserBanResponse> => {
     const { userId } = input;
     await findLiveUser({ model, userId, ctx });
+    await assertCanBlockTarget({ actor, userId, readTargetPermissions, ctx });
     await model.update(
         { id: userId },
         { banned: false, banReason: null, banExpires: null },
