@@ -53,7 +53,7 @@ async function seedUser(): Promise<string> {
 
 /** One audio row of the user, optionally already holding a slot at `reservedAt`. */
 async function seedAudio(input: {
-    readonly userId: string;
+    readonly userId: string | null;
     readonly reservedAt?: Date;
 }): Promise<string> {
     const [row] = await getTestDb()
@@ -138,5 +138,35 @@ describe('HOS-2923 — reserveTranscription', () => {
 
         // Act / Assert
         expect(await reserve({ id, userId, limit: 0 })).toBe(false);
+    });
+
+    it('reserves and counts rows whose user_id is NULL (real inbound shape)', async () => {
+        // Arrange: the processor never stamps user_id; limit 2, three notes.
+        const userId = await seedUser();
+        const [a, b, c] = await Promise.all([
+            seedAudio({ userId: null }),
+            seedAudio({ userId: null }),
+            seedAudio({ userId: null })
+        ]);
+
+        // Act
+        const first = await reserve({ id: a as string, userId, limit: 2 });
+        const second = await reserve({ id: b as string, userId, limit: 2 });
+        const third = await reserve({ id: c as string, userId, limit: 2 });
+
+        // Assert
+        expect([first, second, third]).toEqual([true, true, false]);
+        expect(await countTranscriptionReservations({ userId, from: FROM, to: TO })).toBe(2);
+        expect(await reserve({ id: a as string, userId, limit: 2 })).toBe(true); // retry
+    });
+
+    it("never takes a slot on another user's row", async () => {
+        // Arrange
+        const userId = await seedUser();
+        const otherUserId = await seedUser();
+        const id = await seedAudio({ userId: otherUserId });
+
+        // Act / Assert
+        expect(await reserve({ id, userId, limit: 5 })).toBe(false);
     });
 });
