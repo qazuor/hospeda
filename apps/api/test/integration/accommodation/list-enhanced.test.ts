@@ -362,7 +362,7 @@ describe('GET /accommodations (Enhanced List)', () => {
 
         it('should reject location filters that are not part of the query schema', async () => {
             // The list route refuses unknown query params instead of ignoring them.
-            const locationTests = [
+            const locationTests: Record<string, string>[] = [
                 { city: 'Miami' },
                 { country: 'USA' },
                 { state: 'Florida' },
@@ -431,7 +431,7 @@ describe('GET /accommodations (Enhanced List)', () => {
 
         it('should handle amenity and feature filters (UUID lists)', async () => {
             const [a, b] = [randomUUID(), randomUUID()];
-            const amenityFeatureTests = [
+            const amenityFeatureTests: Record<string, string>[] = [
                 { amenities: `${a},${b}` },
                 { amenities: a },
                 { features: `${a},${b}` },
@@ -453,12 +453,13 @@ describe('GET /accommodations (Enhanced List)', () => {
         });
 
         it('should reject amenity and feature filters that are not UUIDs', async () => {
-            for (const filters of [
+            const nonUuidFilters: Record<string, string>[] = [
                 { amenities: 'wifi,pool' },
                 { amenities: 'gym' },
                 { features: 'pet-friendly,spa' },
                 { features: 'business-center' }
-            ]) {
+            ];
+            for (const filters of nonUuidFilters) {
                 const queryParams = new URLSearchParams(filters).toString();
                 const response = await app.request(`${baseUrl}?${queryParams}`, { headers });
 
@@ -484,7 +485,7 @@ describe('GET /accommodations (Enhanced List)', () => {
         });
 
         it('should handle boolean filters', async () => {
-            const booleanTests = [
+            const booleanTests: Record<string, string>[] = [
                 { isFeatured: 'true' },
                 { isFeatured: 'false' },
                 { allowsPets: 'true' },
@@ -510,11 +511,12 @@ describe('GET /accommodations (Enhanced List)', () => {
         });
 
         it('should reject boolean filters that are not part of the query schema', async () => {
-            for (const filters of [
+            const unknownBooleanFilters: Record<string, string>[] = [
                 { isActive: 'true' },
                 { isPublished: 'true' },
                 { petFriendly: 'true' }
-            ]) {
+            ];
+            for (const filters of unknownBooleanFilters) {
                 const queryParams = new URLSearchParams(filters).toString();
                 const response = await app.request(`${baseUrl}?${queryParams}`, { headers });
 
