@@ -1,8 +1,5 @@
 {
     "files": {
-        "apps/api/test/integration/accommodation/list-enhanced.test.ts": {
-            "count": 24
-        },
         "apps/api/test/integration/ai/vault-roundtrip.test.ts": {
             "count": 4
         },
