@@ -15,14 +15,8 @@
         "apps/api/test/integration/listing-location/location-exception-requests.test.ts": {
             "count": 2
         },
-        "apps/api/test/integration/owner-promotion/admin-crud.test.ts": {
-            "count": 16
-        },
         "apps/api/test/integration/owner-promotion/public-endpoint.test.ts": {
             "count": 1
-        },
-        "apps/api/test/integration/post-sponsor/admin-crud.test.ts": {
-            "count": 18
         },
         "apps/api/test/integration/social/social-credential-vault-roundtrip.test.ts": {
             "count": 3
