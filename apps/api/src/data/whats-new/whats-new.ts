@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5073
+    {
+        id: '2026-12-10-own-video-addon-for-basico',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Sumá tu propio video al alojamiento con el plan Básico',
+            en: 'Add your own video to your listing on the Basic plan',
+            pt: 'Adicione seu próprio vídeo à hospedagem com o plano Básico'
+        },
+        body: {
+            es: 'Si tenés el plan Básico, en **Complementos** ahora aparece **Video propio para tu alojamiento**. Con ese complemento podés subir tu propio video en MP4 a tu ficha. Los planes Profesional y Premium ya incluyen la subida de video.',
+            en: 'If you are on the Basic plan, **Add-ons** now shows **Your own video for your listing**. With that add-on you can upload your own MP4 video to your listing. The Professional and Premium plans already include video upload.',
+            pt: 'Se você está no plano Básico, em **Complementos** agora aparece **Vídeo próprio para sua hospedagem**. Com esse complemento você pode enviar seu próprio vídeo em MP4 para o seu anúncio. Os planos Profissional e Premium já incluem o envio de vídeo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4978
     {
         id: '2026-12-07-listing-contact-clicks-and-favorites',
