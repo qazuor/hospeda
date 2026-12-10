@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 19/87 tasks (21%)
+## Progress: 20/87 tasks (22%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -46,7 +46,7 @@
   - AC: AC-5
   - Tests: packages/db schema test: default web, CHECK rejects other values, index exists
   - Blocked by: T-016 — Blocks: T-022, T-023
-- [ ] **T-022** (complexity: 1, PR2) — Generate and review the structural migration
+- [x] **T-022** (complexity: 1, PR2) — Generate and review the structural migration
   - Files: packages/db/src/migrations/*
   - AC: AC-5, AC-12
   - Tests: pnpm db:generate drift guard clean; migration on a scratch DB keeps existing rows as web
