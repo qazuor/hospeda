@@ -61,6 +61,10 @@ export interface ListingActionBarCompare {
     /** Public catalog names of the plans carrying the entitlement (HOS-2554). */
     readonly planName?: string | null;
     readonly planCapacity?: number;
+    /** Public catalog comparison facts (HOS-2761, `readComparePlan`). */
+    readonly freeCapacity?: number;
+    readonly upgradeName?: string;
+    readonly upgradeCapacity?: number;
 }
 
 /** Public, session-blind inputs of the action row. */
@@ -320,6 +324,9 @@ export function ListingActionBarButtons({
                         locale={locale}
                         planName={compare.planName}
                         planCapacity={compare.planCapacity}
+                        freeCapacity={compare.freeCapacity}
+                        upgradeName={compare.upgradeName}
+                        upgradeCapacity={compare.upgradeCapacity}
                         compact
                         labels={{
                             add: t('accommodations.detail.listingContact.bar.actions.compareAdd'),

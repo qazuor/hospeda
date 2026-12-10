@@ -51,7 +51,11 @@ vi.mock('../../../src/lib/i18n', () => {
                 ? 'Comparás {{count}} de {{max}}'
                 : key === 'accommodations.comparison.gate.benefit'
                   ? 'Compare up to {{count}} with {{plan}}'
-                  : (fallback ?? key),
+                  : key === 'accommodations.comparison.gate.signUpBenefit'
+                    ? 'Sign up free and compare up to {{count}}'
+                    : key === 'accommodations.comparison.gate.upgradeHint'
+                      ? 'With {{plan}} up to {{count}}.'
+                      : (fallback ?? key),
             params
         );
     const tPlural = (key: string, count: number, params?: Record<string, unknown>): string =>
@@ -73,7 +77,9 @@ vi.mock('../../../src/components/accommodation/DetailCompareButton.module.css', 
 }));
 
 vi.mock('@repo/icons', () => ({
-    CrownIcon: () => null,
+    CrownIcon: () => <svg data-testid="crown-icon" />,
+    FavoriteIcon: () => null,
+    UserIcon: () => null,
     ColumnIcon: ({ weight, size }: { weight?: string; size?: number }) => (
         <svg
             data-testid="compare-icon"
@@ -114,6 +120,24 @@ const mockEntitlements = vi.hoisted(() => ({
 vi.mock('../../../src/hooks/useMyEntitlements', () => ({
     useMyEntitlements: () => mockEntitlements.value
 }));
+
+// Session (HOS-2761): a resolved signed-in account by default; `asGuest()` flips it.
+const mockAccount = vi.hoisted(() => ({
+    value: {
+        user: { id: 'user-1' } as { readonly id: string } | null,
+        permissions: [] as readonly string[] | null
+    }
+}));
+
+vi.mock('../../../src/hooks/use-account-permissions', () => ({
+    useAccountPermissions: () => mockAccount.value
+}));
+
+/** A resolved guest: no session, so no entitlement either. */
+function asGuest(): void {
+    mockAccount.value = { user: null, permissions: [] };
+    asFree();
+}
 
 /** Build a fake entitlements return for a plan with a given compare cap. */
 function asPlan(maxItems: number): void {
@@ -157,6 +181,7 @@ function buildProps(overrides: Partial<DetailCompareButtonProps> = {}): DetailCo
 beforeEach(() => {
     vi.clearAllMocks();
     clearCompare();
+    mockAccount.value = { user: { id: 'user-1' }, permissions: [] };
     asPlan(2);
 });
 
@@ -280,7 +305,7 @@ describe('DetailCompareButton — guard outcomes', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('shows the catalog badge before opening a capacity-aware plans popover', () => {
+    it('shows the catalog plan inside the button, then opens a capacity-aware plans popover', () => {
         // Arrange
         asFree();
         render(
@@ -291,8 +316,8 @@ describe('DetailCompareButton — guard outcomes', () => {
             />
         );
 
-        // Act
-        expect(screen.getByText('Explorer Plus')).toBeVisible();
+        // Act — HOS-2761: no plan pill beside the button; the plan is its chip.
+        expect(screen.getByRole('button')).toContainElement(screen.getByText('Explorer Plus'));
         fireEvent.click(screen.getByRole('button'));
 
         // Assert
@@ -371,5 +396,104 @@ describe('DetailCompareButton.module.css — mobile collapse', () => {
     it('keeps the circular shape when combined with the sticky-scroll compact header', () => {
         const mobileBlock = cssSrc.split('@media (max-width: 767px)')[1];
         expect(mobileBlock).toMatch(/wave-header--compact[\s\S]*?\.button/);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// 5. The button explains itself (HOS-2761)
+// ---------------------------------------------------------------------------
+
+describe('DetailCompareButton — self-explaining chip (HOS-2761)', () => {
+    it('renders no plan pill outside the button', () => {
+        asFree();
+        const { container } = render(
+            <DetailCompareButton
+                {...buildProps()}
+                planName="Explorer Plus"
+                planCapacity={7}
+            />
+        );
+        const button = screen.getByRole('button');
+        const outside = [...container.querySelectorAll('*')].filter(
+            (node) => node !== button && !button.contains(node) && !node.contains(button)
+        );
+        expect(outside).toHaveLength(0);
+    });
+
+    it('invites a guest to sign up, never to a plan, with the free cap from the catalog', () => {
+        asGuest();
+        render(
+            <DetailCompareButton
+                {...buildProps()}
+                planName="Explorer Plus"
+                planCapacity={7}
+                freeCapacity={3}
+            />
+        );
+        const button = screen.getByRole('button');
+        expect(button).toHaveAttribute('aria-description', 'Sign up free and compare up to 3');
+        expect(button).toContainElement(screen.getByText('Gratis'));
+        expect(screen.queryByText('Explorer Plus')).not.toBeInTheDocument();
+
+        fireEvent.click(button);
+
+        const dialog = screen.getByRole('dialog');
+        expect(dialog).toHaveTextContent('Sign up free and compare up to 3');
+        expect(dialog).not.toHaveTextContent('Ver planes');
+        expect(screen.getByRole('link', { name: 'common.auth.createAccount' })).toBeInTheDocument();
+    });
+
+    it('asks a guest to sign in, with no chip, while a free account cannot compare', () => {
+        asGuest();
+        render(
+            <DetailCompareButton
+                {...buildProps()}
+                planName="Explorer Plus"
+                planCapacity={7}
+            />
+        );
+        const button = screen.getByRole('button');
+        expect(button).toHaveAttribute(
+            'aria-description',
+            'accommodations.comparison.gate.authMessage'
+        );
+        expect(button.querySelector('[data-compare-chip]')).toBeNull();
+        fireEvent.click(button);
+        expect(screen.getByRole('dialog')).toHaveTextContent(
+            'accommodations.comparison.gate.authMessage'
+        );
+    });
+
+    it('tells a capped account its usage and that a catalog plan compares more', () => {
+        asPlan(2);
+        render(
+            <DetailCompareButton
+                {...buildProps()}
+                upgradeName="Explorer Plus"
+                upgradeCapacity={6}
+            />
+        );
+        const button = screen.getByRole('button');
+        expect(button).toHaveAttribute(
+            'aria-description',
+            'Comparás 0 de 2 With Explorer Plus up to 6.'
+        );
+        const chip = button.querySelector('[data-compare-chip]');
+        expect(chip).toHaveTextContent('0/2');
+        expect(chip?.querySelector('[data-testid="crown-icon"]')).not.toBeNull();
+    });
+
+    it('drops the upgrade hint when the viewer already compares as many', () => {
+        asPlan(6);
+        render(
+            <DetailCompareButton
+                {...buildProps()}
+                upgradeName="Explorer Plus"
+                upgradeCapacity={6}
+            />
+        );
+        const button = screen.getByRole('button');
+        expect(button).toHaveAttribute('aria-description', 'Comparás 0 de 6');
+        expect(button.querySelector('[data-testid="crown-icon"]')).toBeNull();
     });
 });

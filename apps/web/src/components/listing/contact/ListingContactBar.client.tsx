@@ -58,7 +58,10 @@ const propsSchema = z
             .object({
                 thumbnailUrl: z.string().optional(),
                 planName: z.string().nullable().optional(),
-                planCapacity: z.number().int().positive().optional()
+                planCapacity: z.number().int().positive().optional(),
+                freeCapacity: z.number().int().positive().optional(),
+                upgradeName: z.string().optional(),
+                upgradeCapacity: z.number().int().positive().optional()
             })
             .readonly()
             .nullable()

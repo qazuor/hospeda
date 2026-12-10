@@ -170,24 +170,46 @@ describe('ListingActionBarButtons: render rules', () => {
         false,
         true
     ])('keeps compare metadata inside the 44px dock control (entitled: %s)', (entitled) => {
+        readCachedAuthMe.mockReturnValue(signedIn());
         compareState.entitled = entitled;
         const { container } = render(<ListingActionBarButtons {...accommodation} />);
 
-        const compare = screen.getByRole('button', { name: /Plan del catálogo con nombre largo/ });
+        const compare = screen.getByRole('button', { name: /^Agregar a la comparación/ });
         const island = container.querySelector('[data-action="compare"]');
         expect(island?.firstElementChild?.children).toHaveLength(1);
         expect(island?.firstElementChild?.firstElementChild).toBe(compare);
         expect(island?.lastElementChild).toHaveTextContent('Comparar');
-        expect(compare.querySelector('.compactBadge')).toContainElement(
-            compare.querySelector('.sr-only:last-child')
-        );
-        if (entitled) expect(compare.querySelector('.compactUsage')).toHaveTextContent('2/4');
-        else {
+        if (entitled) {
+            // HOS-2761: an account that already compares sees its usage, not a plan crown.
+            expect(compare.querySelector('.compactUsage')).toHaveTextContent('2/4');
+            expect(compare.querySelector('.compactBadge')).toBeNull();
+        } else {
+            expect(compare.querySelector('.compactBadge')).toContainElement(
+                compare.querySelector('.sr-only:last-child')
+            );
+            expect(compare).toHaveAccessibleName(/Plan del catálogo con nombre largo/);
             fireEvent.click(compare);
             expect(screen.getByRole('dialog')).toHaveTextContent(
                 /hasta 4 alojamientos.*Plan del catálogo con nombre largo/
             );
         }
+    });
+
+    it('invites a guest to sign up from the dock, with no plan crown (HOS-2761)', async () => {
+        render(<ListingActionBarButtons {...accommodation} />);
+
+        const compare = screen.getByRole('button', { name: /^Agregar a la comparación/ });
+        await vi.waitFor(() =>
+            expect(compare).toHaveAttribute(
+                'aria-description',
+                'Iniciá sesión para comparar alojamientos.'
+            )
+        );
+        expect(compare.querySelector('.compactBadge')).toBeNull();
+        fireEvent.click(compare);
+        const dialog = screen.getByRole('dialog');
+        expect(dialog).toHaveTextContent('Iniciá sesión para comparar alojamientos.');
+        expect(dialog).not.toHaveTextContent('Plan del catálogo con nombre largo');
     });
 
     it('links to an existing thread instead of opening the contact panel', () => {
