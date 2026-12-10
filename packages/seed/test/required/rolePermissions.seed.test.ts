@@ -555,3 +555,23 @@ describe('ROLE_PERMISSIONS — USER_BLOCK leaves CLIENT_MANAGER (HOS-2766 D-7)',
         expect(permsOf(role)).toContain(USER_BLOCK);
     });
 });
+
+// ---------------------------------------------------------------------------
+// HOS-2766 D-10 — USER_BLOCK_PRIVILEGED (ban a user who can ban) is SUPER_ADMIN only
+// ---------------------------------------------------------------------------
+
+describe('ROLE_PERMISSIONS — USER_BLOCK_PRIVILEGED is SUPER_ADMIN-only (HOS-2766 D-10)', () => {
+    const USER_BLOCK_PRIVILEGED = 'user.block.privileged' as const;
+
+    it('grants USER_BLOCK_PRIVILEGED to SUPER_ADMIN and to no other role', () => {
+        // Arrange / Act
+        const holders = Object.entries(ROLE_PERMISSIONS)
+            .filter(([, permissions]) =>
+                (permissions as readonly string[]).includes(USER_BLOCK_PRIVILEGED)
+            )
+            .map(([role]) => role);
+
+        // Assert
+        expect(holders).toEqual(['SUPER_ADMIN']);
+    });
+});

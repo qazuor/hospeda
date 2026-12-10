@@ -171,6 +171,9 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.USER_BOOKMARK_MANAGE,
         PermissionEnum.USER_VIEW_PROFILE,
         PermissionEnum.USER_BLOCK,
+        // HOS-2766 (D-10): ban or unban an account that can block users itself —
+        // SUPER_ADMIN-only, NOT granted to ADMIN. Live envs get it from data-migration 0213.
+        PermissionEnum.USER_BLOCK_PRIVILEGED,
         PermissionEnum.USER_RESTORE,
         PermissionEnum.USER_HARD_DELETE,
         PermissionEnum.USER_SOFT_DELETE_VIEW,
