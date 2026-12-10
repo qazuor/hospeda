@@ -33,6 +33,7 @@ import { buildMigrationContext } from '../../../../../packages/seed/src/data-mig
 import { seedWhatsNewNewsletter } from '../../../../../packages/seed/src/required/whatsNewNewsletter.seed';
 import { newsletterPublicRoutes } from '../../../src/routes/newsletter/public';
 import { renderAttributedCampaignEmail } from '../../../src/services/newsletter/delivery-factory';
+import { resolveFirstEditionNoticeCopy } from '../../../src/services/newsletter/first-edition-notice-copy';
 import { createWhatsNewSource } from '../../../src/services/newsletter/whats-new-source';
 import { testDb } from '../../e2e/setup/test-database';
 import { expectSegmentedRunDetail } from './schedule-run-detail.assertions';
@@ -244,6 +245,7 @@ it('dispatches localized role segments once and honors both unsubscribe links fr
             hmacSecret: secret,
             renderNewsletterEmailFn: renderNewsletterEmail,
             renderCampaignEmailFn: renderAttributedCampaignEmail,
+            firstEditionNoticeCopyFn: resolveFirstEditionNoticeCopy,
             sendBatchFn: async ({ payload }) => {
                 for (const message of payload.messageVersions)
                     messages.set(message.to.email, message);
