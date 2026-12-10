@@ -34,6 +34,10 @@ export type ListingHeaderBadge =
           readonly kind: 'type';
           readonly label: string;
           readonly accommodationType?: string;
+          /** Raw venue type (enum value): picks the per-type icon in the badge. */
+          readonly venueType?: string;
+          /** Raw experience type (enum value): picks the per-type icon in the badge. */
+          readonly experienceType?: string;
       }
     | { readonly kind: 'featured' | 'verified' | 'new'; readonly label: string }
     | {

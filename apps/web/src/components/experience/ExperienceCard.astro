@@ -17,6 +17,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { ExperienceCardData } from '@/data/types';
 import TypeBadge from '@/components/shared/ui/TypeBadge.astro';
+import { getExperienceTypeIcon } from '@/lib/experience-type-icons';
 import CardPriceFooter from '@/components/shared/cards/CardPriceFooter.astro';
 import { selectCardPhotoBadge } from '@/components/shared/cards/utils/card-photo-badge';
 import { resolveExperiencePriceDisplay } from '@/lib/experience/price-display';
@@ -41,6 +42,7 @@ const price = priceDisplay.kind === 'on-request' ? null : formatPrice({ amount: 
 const detailUrl = buildUrl({ locale, path: `experiencias/${data.slug}/` });
 
 /** Type label from i18n (e.g. 'KAYAK_RENTAL' → 'Alquiler de kayak'). */
+const TypeIcon = getExperienceTypeIcon({ type: data.type });
 const typeLabel = t(`experience.type.${data.type}`, data.type);
 
 const fullStars = Math.floor(data.averageRating);
@@ -128,7 +130,9 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
         <div class="exp-card__content">
             <!-- Type + Location row -->
             <div class="exp-card__category-row">
-                <TypeBadge label={typeLabel} />
+                <TypeBadge label={typeLabel}>
+                    <Fragment slot="icon"><TypeIcon size={12} weight="bold" aria-hidden="true" /></Fragment>
+                </TypeBadge>
                 <div class="exp-card__location-bar">
                     <LocationIcon size={12} weight="fill" aria-hidden="true" />
                     <span>{data.destinationName}</span>

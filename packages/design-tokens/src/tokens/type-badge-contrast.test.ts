@@ -71,12 +71,9 @@ const FEATURED = ruleBody('.featured-badge');
 const INFO = ruleBody('.featured-badge.featured-badge--info');
 const TYPE = ruleBody('.type-badge');
 const TYPE_SOLID = ruleBody('.type-badge.type-badge--solid');
-const NEW_BADGE = ruleBody('.listing-header-badges .listing-header-badge--new');
 
 const infoFill = mixOf(INFO, 'background-color');
 const infoText = varOf(INFO, 'color');
-const newFill = mixOf(NEW_BADGE, 'background-color');
-const newText = varOf(NEW_BADGE, 'color');
 
 const toRgb = converter('rgb');
 const toOklab = converter('oklab');
@@ -136,6 +133,16 @@ const ratioOf = (
 };
 
 describe('HOS-2962 restored colours (pre-branch values, pinned)', () => {
+    it('«Nuevo» in the listing header is exactly production (origin/main)', () => {
+        const colors = readFileSync(
+            resolve(__dirname, '../../../../apps/web/src/lib/colors.ts'),
+            'utf8'
+        );
+        expect(colors).toContain(
+            "case 'new':\n            return solidScheme({ bgToken: 'hospeda-forest', textToken: 'primary-foreground' });"
+        );
+    });
+
     it('«Destacado» is --primary-foreground on --brand-accent', () => {
         expect(varOf(FEATURED, 'background-color')).toBe('brand-accent');
         expect(varOf(FEATURED, 'color')).toBe('primary-foreground');
@@ -157,11 +164,6 @@ describe.each(THEMES)('HOS-2962 badge contrast — %s theme', (_name, theme) => 
     it('«Verificado» text on its mixed fill clears 4.5:1', () => {
         const fill = mixOklab(theme, infoFill.brand, infoFill.other, infoFill.share);
         expect(ratioOf(rgbOf(theme, infoText), fill)).toBeGreaterThanOrEqual(AA_TEXT);
-    });
-
-    it('«Nuevo» (listing header) text on its mixed fill clears 4.5:1', () => {
-        const fill = mixOklab(theme, newFill.brand, newFill.other, newFill.share);
-        expect(ratioOf(rgbOf(theme, newText), fill)).toBeGreaterThanOrEqual(AA_TEXT);
     });
 });
 

@@ -179,6 +179,19 @@
     white-space: nowrap;
 }
 
+/* Optical centring (HOS-2962, measured on the real page): the label's line box
+ * is font-metric tall (13px for 11px Roboto: 10 ascent + 3 descent), so cap-height
+ * ink sat 0.5px above the pill's centre while the icon sat exactly on it. Trimming
+ * the label box to cap-height..baseline makes `align-items: center` centre the
+ * letters themselves; the icon is already centred by the same rule. Engines
+ * without `text-box` keep the box-centred layout (<= 0.5px off). */
+@supports (text-box: trim-both cap alphabetic) {
+    .type-badge > span,
+    .featured-badge > span {
+        text-box: trim-both cap alphabetic;
+    }
+}
+
 .type-badge > svg,
 .featured-badge > svg {
     flex-shrink: 0;
@@ -241,15 +254,9 @@
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
     block-size: var(--listing-new-height);
     padding: 0 var(--listing-new-padding-inline);
-    border-radius: var(--radius-pill, 9999px);
-    background-color: color-mix(in oklab, var(--brand-accent-text) 80%, var(--core-foreground));
-    color: var(--primary-foreground);
-    font-family: var(--font-sans);
     font-size: var(--listing-new-font-size);
-    font-weight: 700;
     line-height: 1;
     white-space: nowrap;
     transition:

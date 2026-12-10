@@ -24,6 +24,9 @@
 import { CheckCircleIcon, StarIcon } from '@repo/icons';
 import AccommodationTypeBadge from '@/components/shared/ui/AccommodationTypeBadge.astro';
 import TypeBadge from '@/components/shared/ui/TypeBadge.astro';
+import { getBadgeStatusColor } from '@/lib/colors';
+import { getExperienceTypeIcon } from '@/lib/experience-type-icons';
+import { getVenueTypeIcon } from '@/lib/venue-type-icons';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { ListingHeaderBadge } from './listing-header.types';
 import ListingOpenNowSlot from './ListingOpenNowSlot.astro';
@@ -34,6 +37,11 @@ interface Props {
 }
 
 const { badges, locale } = Astro.props;
+
+// «Nuevo» is byte-for-byte what origin/main renders (HOS-2962 owner decision):
+// forest fill from `getBadgeStatusColor`, uppercase, no icon.
+const newColors = getBadgeStatusColor({ status: 'new' });
+const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill}; border-color: ${newColors.border};`;
 ---
 
 {badges.length > 0 && (
@@ -45,6 +53,11 @@ const { badges, locale } = Astro.props;
                 );
             }
             if (badge.kind === 'type') {
+                const TypeIcon = badge.venueType
+                    ? getVenueTypeIcon({ type: badge.venueType })
+                    : badge.experienceType
+                      ? getExperienceTypeIcon({ type: badge.experienceType })
+                      : null;
                 return badge.accommodationType ? (
                     <AccommodationTypeBadge
                         type={badge.accommodationType}
@@ -53,7 +66,13 @@ const { badges, locale } = Astro.props;
                         class="listing-header-badge"
                     />
                 ) : (
-                    <TypeBadge label={badge.label} class="listing-header-badge" />
+                    <TypeBadge label={badge.label} class="listing-header-badge">
+                        {TypeIcon && (
+                            <Fragment slot="icon">
+                                <TypeIcon size={12} weight="bold" aria-hidden="true" />
+                            </Fragment>
+                        )}
+                    </TypeBadge>
                 );
             }
             if (badge.kind === 'featured') {
@@ -73,7 +92,12 @@ const { badges, locale } = Astro.props;
                 );
             }
             return (
-                <span class="listing-header-badge listing-header-badge--new">{badge.label}</span>
+                <span
+                    class="listing-header__status-pill listing-header-badge listing-header-badge--new"
+                    style={newStyle}
+                >
+                    {badge.label}
+                </span>
             );
         })}
     </div>
@@ -88,6 +112,20 @@ const { badges, locale } = Astro.props;
         min-width: 0;
         max-width: 100%;
         transition: gap var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease);
+    }
+
+    /* «Nuevo»: colours from `getBadgeStatusColor`, applied inline. Exactly the
+     * production rule (origin/main); its size is the header «Nuevo» contract in
+     * components.css. */
+    .listing-header__status-pill {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid transparent;
+        border-radius: var(--radius-pill, 9999px);
+        font-family: var(--font-sans);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
     }
 
     :global(.wave-header--compact) .listing-header__badges {
@@ -108,7 +146,8 @@ const { badges, locale } = Astro.props;
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .listing-header__badges {
+        .listing-header__badges,
+        .listing-header__status-pill {
             transition: none;
         }
     }

@@ -277,12 +277,17 @@ describe('badges', () => {
         expect(BADGES).toContain(
             '<span class="featured-badge featured-badge--info listing-header-badge">'
         );
-        // HOS-2962: «Nuevo» keeps its own look and size (owner decision, HOS-2962).
+        // HOS-2962: «Nuevo» is exactly production: forest fill via getBadgeStatusColor, uppercase (HOS-2962).
         expect(BADGES).toContain(
-            '<span class="listing-header-badge listing-header-badge--new">{badge.label}</span>'
+            'class="listing-header__status-pill listing-header-badge listing-header-badge--new"'
         );
+        expect(BADGES).toContain('style={newStyle}');
         expect(BADGES).toMatch(/<AccommodationTypeBadge[\s\S]*?class="listing-header-badge"/);
-        expect(BADGES).toContain('<TypeBadge label={badge.label} class="listing-header-badge" />');
+        expect(BADGES).toContain('<TypeBadge label={badge.label} class="listing-header-badge">');
+        // The real per-type icon from @repo/icons rides in the badge (HOS-2962).
+        expect(BADGES).toContain('getVenueTypeIcon({ type: badge.venueType })');
+        expect(BADGES).toContain('getExperienceTypeIcon({ type: badge.experienceType })');
+        expect(BADGES).toContain('<Fragment slot="icon">');
     });
 
     it('shows open-now in the badge row from 768px, next to the location below (HOS-2761)', () => {

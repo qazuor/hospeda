@@ -53,7 +53,9 @@ describe.each(Object.entries(HEADERS))('%s detail header', (_vertical, src) => {
     it('marks the row and every badge with the shared classes', () => {
         expect(markup).toMatch(/class="[^"]*__badges listing-header-badges/);
         expect(markup).toMatch(/class="featured-badge[^"]*listing-header-badge"/);
-        expect(markup).toContain('listing-header-badge listing-header-badge--new');
+        expect(markup).toContain(
+            'listing-header__status-pill listing-header-badge listing-header-badge--new'
+        );
         expect(markup).not.toMatch(/badge[^"]*wh-compact-badge/);
     });
 

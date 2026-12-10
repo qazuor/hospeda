@@ -40,7 +40,7 @@ const BADGE_SELECTOR =
  * also out of scope for this ticket). Anything else that names a badge must stay look-free.
  */
 const OUT_OF_SCOPE =
-    /status-(?:corner|text)|promo-badge|promoBadge|card-promotion|overlay-badge|post-header__flag|a\.acc-type-badge/;
+    /status-(?:corner|text)|promo-badge|promoBadge|card-promotion|overlay-badge|post-header__flag|a\.acc-type-badge|listing-header__status-pill/;
 
 /** True when `source` carries `cls` as a whole class token (not as part of `x__cls`). */
 const hasClass = (source: string, cls: string): boolean =>
@@ -91,13 +91,13 @@ const SURFACES: readonly Surface[] = [
         name: 'VenueCard',
         file: 'components/venue/VenueCard.astro',
         css: ['components/venue/VenueCard.css'],
-        type: /<TypeBadge label=\{typeLabel\}/,
+        type: /<TypeBadge label=\{typeLabel\}>/,
         highlight: true
     },
     {
         name: 'ExperienceCard',
         file: 'components/experience/ExperienceCard.astro',
-        type: /<TypeBadge label=\{typeLabel\}/,
+        type: /<TypeBadge label=\{typeLabel\}>/,
         highlight: true
     },
     {
@@ -110,7 +110,7 @@ const SURFACES: readonly Surface[] = [
             featured: /<span class="featured-badge listing-header-badge">\s*<StarIcon/,
             verified:
                 /<span class="featured-badge featured-badge--info listing-header-badge">\s*<CheckCircleIcon/,
-            new: /<span class="listing-header-badge listing-header-badge--new">\{badge\.label\}<\/span>/
+            new: /class="listing-header__status-pill listing-header-badge listing-header-badge--new"/
         }
     },
     {
@@ -185,7 +185,7 @@ describe.each(SURFACES)('$name', (surface) => {
 
     it('no longer carries a bespoke type chip or pill class', () => {
         expect(source + styles).not.toMatch(
-            /(?:venue-card|exp-card)__type-badge|popupTypeChip|cardTypePill|listing-header__status-pill/
+            /(?:venue-card|exp-card)__type-badge|popupTypeChip|cardTypePill/
         );
     });
 });
@@ -218,6 +218,15 @@ describe('the shared geometry (components.css)', () => {
         expect(group).toContain('gap: var(--badge-gap)');
         expect(group).toContain('border-radius: var(--radius-pill');
         expect(group).toContain('text-transform: none');
+    });
+
+    it('centres content: inline-flex + align-items:center + unit line-height, labels trimmed to caps', () => {
+        expect(group).toContain('display: inline-flex');
+        expect(group).toContain('align-items: center');
+        expect(tokens).toContain('--badge-line-height: 1;');
+        expect(css).toMatch(
+            /@supports \(text-box: trim-both cap alphabetic\) \{\s*\.type-badge > span,\s*\.featured-badge > span \{\s*text-box: trim-both cap alphabetic;/
+        );
     });
 
     it('sizes the icon of both badges from the same token', () => {

@@ -62,7 +62,9 @@ describe('VenueCard.astro', () => {
         });
 
         it('renders the type label through the shared TypeBadge (HOS-2962)', () => {
-            expect(src).toContain('<TypeBadge label={typeLabel} />');
+            expect(src).toContain('<TypeBadge label={typeLabel}>');
+            expect(src).toContain('getVenueTypeIcon({ type: data.type })');
+            expect(src).toContain('<Fragment slot="icon">');
         });
     });
 
