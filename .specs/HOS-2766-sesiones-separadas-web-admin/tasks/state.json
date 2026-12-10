@@ -2109,31 +2109,31 @@
             "id": "T-068",
             "title": "forbidden.tsx: leave via /auth/signin and refresh docblocks",
             "description": "Update docblock (1-23); signOut handler (74-95) navigates to /auth/signin. Files: apps/admin/src/routes/auth/forbidden.tsx. AC: AC-19. Tests: component test: sign out calls the admin client and navigates to /auth/signin; shows the admin-session email.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-059", "T-061", "T-065"],
             "blocks": ["T-076"],
             "subtasks": [
                 {
                     "title": "Implement: forbidden.tsx: leave via /auth/signin and refresh docblocks",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: component test: sign out calls the admin client and navigates to /auth/signin; shows the admin-session email",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:55:44Z",
+                "completed": "2026-12-10T07:58:05Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 33,
+        "pending": 32,
         "inProgress": 0,
-        "completed": 54,
+        "completed": 55,
         "blocked": 0,
         "averageComplexity": 2.1
     }

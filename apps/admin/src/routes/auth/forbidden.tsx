@@ -1,24 +1,27 @@
 /**
  * Forbidden Route.
  *
- * Renders the "access denied" surface for the 13 route-level permission
- * guards that redirect here directly (billing, AI, newsletter, platform,
- * conversations, analytics, account billing — see each guard's own
- * `throw redirect({ to: '/auth/forbidden' })`) when an authenticated user
- * lacks the specific permission a route requires. None of them pass a
- * `reason` param, so this page only ever renders `reason=generic`.
+ * Renders the admin's "access denied" surface in two cases:
  *
- * The admin's blanket panel-access check (`_authed.tsx`'s `beforeLoad`) does
- * NOT use this page any more (HOS-609): an authenticated user without
- * `ACCESS_PANEL_ADMIN` — tourist, host, or any other non-panel role — is
- * redirected straight to the web app's own access-denied page instead. This
- * page's `reason` mechanism (and the zod enum below) is kept for future
- * per-route reason variants, but `'host-missing-permission'` — the one
- * `_authed.tsx` used to set for HOST accounts — was removed once nothing set
- * it any more.
+ * - The blanket panel-access check (`_authed.tsx`'s `beforeLoad`): since
+ *   HOS-2766 (D-8) an authenticated user without `ACCESS_PANEL_ADMIN` —
+ *   tourist, host, or any other non-panel role — lands HERE, no longer on the
+ *   web app's `/{lang}/acceso-denegado/` (which HOS-609 had used, and which the
+ *   web still uses for itself).
+ * - The route-level permission guards that redirect here directly (billing,
+ *   AI, newsletter, platform, conversations, analytics, account billing — see
+ *   each guard's own `throw redirect({ to: '/auth/forbidden' })`) when a user
+ *   lacks the specific permission a route requires.
  *
- * The user's email is always shown so people accidentally signed in with the
- * wrong account can spot it immediately.
+ * Nobody passes a `reason` param, so this page only ever renders
+ * `reason=generic`; the mechanism (and the zod enum below) is kept for future
+ * per-route variants.
+ *
+ * The email shown is the ADMIN session's (the loader's `fetchAuthSession`
+ * reads the admin Better Auth instance, HOS-2766), so people signed in to the
+ * admin with the wrong account spot it immediately. "Switch account" signs out
+ * of the admin session only and goes to the admin login; the web session of
+ * the same browser stays signed in.
  *
  * @module routes/auth/forbidden
  */
@@ -32,6 +35,7 @@ import { env } from '@/env';
 import { useTranslations } from '@/hooks/use-translations';
 import { signOut } from '@/lib/auth-client';
 import { type AuthState, fetchAuthSession } from '@/lib/auth-session';
+import { ADMIN_SIGNIN_PATH } from '@/lib/auth-signin-redirect';
 import { buildSupportMailto, type ForbiddenReason } from '@/lib/forbidden-mailto';
 import { type AuthBackgroundImage, getRandomAuthImage } from '../../utils/auth-images';
 
@@ -71,10 +75,9 @@ function ForbiddenPage(): React.JSX.Element {
 
     const handleSwitchAccount = async () => {
         setIsSigningOut(true);
-        // SPEC-182: after signing out, land on the admin root. The _authed
-        // guard redirects the now-unauthenticated user to the unified web
-        // signin (which carries the appropriate callbackUrl back into admin).
-        const signInTarget = '/';
+        // HOS-2766 D-8: after signing out of the ADMIN session, go straight to
+        // the admin login to enter with another account.
+        const signInTarget = ADMIN_SIGNIN_PATH;
 
         try {
             await signOut({
