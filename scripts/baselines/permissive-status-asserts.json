@@ -1,14 +1,5 @@
 {
     "files": {
-        "apps/api/test/integration/ai/vault-roundtrip.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/integration/listing-location/location-exception-requests.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/social/social-credential-vault-roundtrip.test.ts": {
-            "count": 3
-        },
         "apps/api/test/middlewares/rate-limit.test.ts": {
             "count": 1,
             "reason": "5 concurrent requests against a 3-request limiter on a lock-free in-memory store: how many are counted before the window fills is a genuine 200/429 race"
