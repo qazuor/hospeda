@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5091
+    {
+        id: '2026-12-10-db-timeout-probe-crons',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Dos crons manuales para comprobar los cortes de la base de datos',
+            en: 'Two manual crons to check the database cut-offs',
+            pt: 'Dois crons manuais para verificar os cortes do banco de dados'
+        },
+        body: {
+            es: 'En **Crons** ahora hay dos tareas manuales, `db-timeouts-probe-budget` y `db-timeouts-probe-idle`. Al dispararlas, comprueban que la base corta una consulta que se pasa de su presupuesto y una transacción que queda quieta más de 30 segundos, y muestran el resultado.',
+            en: '**Crons** now has two manual jobs, `db-timeouts-probe-budget` and `db-timeouts-probe-idle`. When you trigger them, they check that the database cuts off a query that exceeds its budget and a transaction left idle for more than 30 seconds, and they show the result.',
+            pt: 'Em **Crons** agora há duas tarefas manuais, `db-timeouts-probe-budget` e `db-timeouts-probe-idle`. Ao dispará-las, elas verificam que o banco corta uma consulta que excede seu orçamento e uma transação que fica parada por mais de 30 segundos, e mostram o resultado.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5072
     {
         id: '2026-12-10-favorites-stats-only-real-listings',
