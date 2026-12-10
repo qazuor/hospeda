@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 57/87 tasks (65%)
+## Progress: 58/87 tasks (66%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -254,7 +254,7 @@
   - AC: AC-14
   - Tests: apps/api/test/lib/auth.reset-password-mail.test.ts (link carries callbackUrl; unchanged when none)
   - Blocked by: T-069 — Blocks: T-082
-- [ ] **T-071** (complexity: 3, PR2) — Web forgot-password passes callbackUrl into redirectTo
+- [x] **T-071** (complexity: 3, PR2) — Web forgot-password passes callbackUrl into redirectTo
   - Files: apps/web/src/pages/[lang]/auth/forgot-password.astro; apps/web/src/components/auth/ForgotPassword.client.tsx
   - AC: AC-14
   - Tests: apps/web test: valid callback appended; foreign origin dropped (validateCallbackUrl)
