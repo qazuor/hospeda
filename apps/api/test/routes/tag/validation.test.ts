@@ -331,7 +331,13 @@ describe('Tag validation invariants (SPEC-086 T-042/T-043 AC-F01..F03)', () => {
                     type: 'USER',
                     ownerId: ACTOR_ID,
                     color: 'PURPLE',
-                    lifecycleState: 'ACTIVE'
+                    icon: null,
+                    description: null,
+                    lifecycleState: 'ACTIVE',
+                    createdAt: new Date('2025-09-01').toISOString(),
+                    updatedAt: new Date('2025-09-01').toISOString(),
+                    createdById: ACTOR_ID,
+                    updatedById: null
                 }
             });
 
@@ -343,10 +349,9 @@ describe('Tag validation invariants (SPEC-086 T-042/T-043 AC-F01..F03)', () => {
             });
 
             // Assert — should succeed
-            expect(res.status).not.toBe(403);
-            if (res.status < 400) {
-                expect([200, 201]).toContain(res.status);
-            }
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.data).toMatchObject({ name: 'My unique personal tag', type: 'USER' });
         });
     });
 });

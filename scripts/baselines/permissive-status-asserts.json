@@ -321,27 +321,6 @@
         "apps/api/test/routes/stats-public.test.ts": {
             "count": 12
         },
-        "apps/api/test/routes/tag/admin-entity-tags.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/routes/tag/admin-internal.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/tag/admin-own.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/tag/cascade.test.ts": {
-            "count": 12
-        },
-        "apps/api/test/routes/tag/post-tag.test.ts": {
-            "count": 12
-        },
-        "apps/api/test/routes/tag/quota.test.ts": {
-            "count": 8
-        },
-        "apps/api/test/routes/tag/validation.test.ts": {
-            "count": 1
-        },
         "apps/api/test/routes/user/admin/options.test.ts": {
             "count": 2
         },
