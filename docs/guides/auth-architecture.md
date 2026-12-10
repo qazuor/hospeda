@@ -122,8 +122,10 @@ honoured only for a relative admin path; anything else lands on `/dashboard`.
 
 "Forgot your password?" reuses the web flow (D-3): the link opens
 `{SITE_URL}/{locale}/auth/forgot-password/?callbackUrl={ADMIN_URL}/auth/signin`.
-The web validates `callbackUrl` (`validateCallbackUrl`), the API puts it in
-the reset email only when its origin is exactly the site or admin origin
+The web keeps `callbackUrl` only when its origin is exactly the site or admin
+origin (`apps/web/src/lib/auth-reset-callback.ts`; not the broader
+`validateCallbackUrl`, which trusts every `*.hospeda.com.ar` subdomain), the
+API applies the same rule before putting it in the reset email
 (`apps/api/src/lib/reset-password-callback.ts`), and after the reset the user
 lands on the admin login.
 
@@ -195,7 +197,10 @@ sessions in BOTH apps:
   removed it from `CLIENT_MANAGER`). Banning an account that can itself ban
   (holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED`) also needs
   `USER_BLOCK_PRIVILEGED`, held by SUPER_ADMIN only (D-10, migration `0289`
-  plus data-migration `0214`).
+  plus data-migration `0214`). It is in `SUPER_ADMIN_EXCLUSIVE_PERMISSIONS`
+  (`SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS`), so assigning it to any
+  role or user is refused and a stray `role_permission` / `user_permission`
+  row never makes it effective for a non-SUPER_ADMIN actor.
 - Service: `UserService.banUser` / `unbanUser`
   (`packages/service-core/src/services/user/user.ban.ts`). The ban and the
   deletion of every `session` row of the user run in ONE transaction: if the
@@ -232,7 +237,22 @@ Order on each environment:
    - `0214-hos-2766-super-admin-user-block-privileged` — grants
      `user.block.privileged` to SUPER_ADMIN; it needs the enum value from
      `0289`.
+
+   **Run `db:seed:migrate --allow-destructive` in the same deploy window as
+   the API deploy, on every environment.** A plain `db:seed:migrate` skips
+   `0213`, and until `0213` runs `CLIENT_MANAGER` still holds `user.block`
+   and CAN call the new ban and unban routes (they gate on `USER_BLOCK`).
+   The baseline seed already omits it, so only live databases are exposed.
 4. Deploy the API, admin and web.
+5. Smoke, per environment, after steps 3 and 4:
+   - signed in to the admin as a `CLIENT_MANAGER`, `POST
+     /api/v1/admin/users/{id}/ban` (and `/unban`) answers **403** and the
+     target stays unbanned. A 200 means `0213` did not run: rerun step 3
+     with `--allow-destructive`;
+   - `role_permission` holds no `(CLIENT_MANAGER, user.block)` row and does
+     hold `(SUPER_ADMIN, user.block.privileged)`;
+   - an ADMIN banning another ADMIN answers 403
+     `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`; a SUPER_ADMIN can.
 
 What users notice:
 
@@ -266,9 +286,9 @@ gate).
 - **HOS-2766** — this model: separate web and admin sessions, the admin
   login, per-app session cap, the ban path (D-1 to D-10).
 - **SPEC-182** — the previous unified model (one shared session, no admin
-  login). Its web→admin `callbackUrl` hand-off for sign-in is gone; the
-  `callbackUrl` validation it built is still used by the admin's
-  forgot-password flow.
+  login). Its web→admin `callbackUrl` hand-off for sign-in is gone. The
+  forgot-password flow does not reuse its `validateCallbackUrl`: it accepts
+  only the exact admin or site origin.
 - **SPEC-169** — HOST owner-scoping inside the admin
   (`ACCOMMODATION_VIEW_OWN`, forced server-side). Unchanged.
 - **SPEC-113** — profile-completion guard on the web (orthogonal).

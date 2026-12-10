@@ -356,9 +356,12 @@ surface: text('surface').$type<AuthSurface>().notNull().default('web'),
 })
 ```
 
-- Migración con `pnpm db:generate` (carril estructural). `ADD COLUMN … NOT NULL DEFAULT 'web'`
+- Migración con `pnpm db:generate` (carril estructural): quedó como
+  `0289_hos2766_session_surface_and_user_block_privileged.sql`, que además suma el valor
+  `user.block.privileged` al enum de permisos (D-10). `ADD COLUMN … NOT NULL DEFAULT 'web'`
   es aditivo: las filas vivas quedan `web`, que es lo que son. La columna no necesita
-  data-migration (la única de la spec es la de permisos de D-7, §6.10).
+  data-migration; las de la spec son las de permisos: `0213` (D-7, §6.10) y
+  `0214-hos-2766-super-admin-user-block-privileged` (D-10, grant a SUPER_ADMIN).
 - BA: `session.additionalFields.surface = { type: 'string', required: false, input: false, defaultValue: 'web' }`
   en `buildBaseAuthOptions`. `input: false` impide que un cliente lo mande. El valor real lo
   escribe `createSessionCreateBefore({ surface })` en el `return { data }`, igual que
@@ -512,8 +515,8 @@ como invitado y la ruta responde 401 (AC-3).
     `packages/seed/src/required/rolePermissions.seed.ts:930`. Quedan SUPER_ADMIN (173) y
     ADMIN (660).
   - Delta para entornos vivos: `pnpm db:seed:make hos-2766-client-manager-no-user-block` genera
-    `packages/seed/src/data-migrations/NNNN-hos-2766-client-manager-no-user-block.ts` (próximo
-    número libre al generarla; hoy el último es `0210`). Borra la fila de `role_permission`
+    `packages/seed/src/data-migrations/0213-hos-2766-client-manager-no-user-block.ts` (número
+    final tras renumerar contra staging; es **destructiva**, pide `--allow-destructive`). Borra la fila de `role_permission`
     `(role = 'CLIENT_MANAGER', permission = 'user.block')`. Es idempotente: cero filas
     también es éxito. Molde: `0038-hos-374-cut-editor-panel-access.ts`, que ya le quitó
     grants a `CLIENT_MANAGER`.
@@ -522,7 +525,7 @@ como invitado y la ruta responde 401 (AC-3).
   - Tests que cambian o se suman:
     - `packages/seed/test/required/rolePermissions.seed.test.ts`: aserción nueva de que
       `CLIENT_MANAGER` no tiene `USER_BLOCK` y SUPER_ADMIN/ADMIN sí.
-    - `packages/seed/test/data-migrations/NNNN-hos-2766-client-manager-no-user-block.test.ts`
+    - `packages/seed/test/data-migrations/0213-hos-2766-client-manager-no-user-block.test.ts`
       (nuevo): molde de `0123-hos1494-close-on-request-permission.test.ts`.
     - Revisados y **sin cambios**: `packages/seed/test/role-permission-audit.test.ts` (su
       allowlist de `CLIENT_MANAGER`, líneas 43-49, solo tiene grants «broad»; `USER_BLOCK`
@@ -587,7 +590,9 @@ como invitado y la ruta responde 401 (AC-3).
   la sesión web queda intacta (test 3 del spike).
 - **Olvidé mi contraseña (D-3)**: el link del form va a
   `{siteUrl}/{locale}/auth/forgot-password/?callbackUrl={adminUrl}/auth/signin`.
-  - Web, `forgot-password.astro`: lee `callbackUrl`, lo valida con `validateCallbackUrl` y,
+  - Web, `forgot-password.astro`: lee `callbackUrl`, lo acepta solo si su origen es
+    exactamente el de admin o el del sitio (`lib/auth-reset-callback.ts`, misma regla que la
+    API; NO `validateCallbackUrl`, que acepta cualquier `*.hospeda.com.ar`) y,
     si pasa, lo agrega como query a `resetPasswordUrl` (el `redirectTo`).
   - API, `sendResetPassword`: usa el `url` que BA le pasa
     (`${baseURL}/reset-password/${token}?callbackURL=${redirectTo}`,
@@ -597,7 +602,7 @@ como invitado y la ruta responde 401 (AC-3).
     origen es exactamente el de `HOSPEDA_ADMIN_URL` o `HOSPEDA_SITE_URL`. El link del mail
     pasa a `…/es/auth/reset-password?token=…&callbackUrl=…`. Sin callback válido, el link
     queda como hoy.
-  - Web, `reset-password.astro`: valida `callbackUrl` con `validateCallbackUrl` y lo pasa
+  - Web, `reset-password.astro`: valida `callbackUrl` con la misma regla de origen exacto y lo pasa
     como `signInUrl` a `ResetPassword.client.tsx` (que ya redirige ahí, línea 65).
 - **i18n** (es/en/pt, `packages/i18n/src/locales/*/admin-pages.json`): se reusan
   `admin-pages.auth.signin.{title,subtitle,emailLabel,emailPlaceholder,passwordLabel,passwordPlaceholder,submitButton,submittingButton}`;
@@ -722,6 +727,7 @@ entonces el admin le pide login (su cookie admin no existe), y su sesión web, l
 de mobile y los tokens del MCP siguen funcionando sin re-login.
 
 **AC-13. Login del admin.**
+
 - Credenciales correctas y `?redirect=/accommodations` → termina en `/accommodations`; sin
   `redirect` (o con uno externo como `//evil.com` o `https://…`) → `/dashboard`.
 - Contraseña incorrecta → mensaje `invalidCredentials`, sin sesión.
@@ -791,7 +797,7 @@ sesión admin de B, se llega a `/auth/signin` del admin, y la web sigue logueada
 - `apps/admin/test/lib/authed-guard.test.ts`: nueva forma de `redirect-signin` y
   `redirect-forbidden` (sin href a la web, AC-19); el `redirect` relativo se preserva.
 - Seed (AC-18): `packages/seed/test/required/rolePermissions.seed.test.ts` (aserción nueva) y
-  `packages/seed/test/data-migrations/NNNN-hos-2766-client-manager-no-user-block.test.ts`
+  `packages/seed/test/data-migrations/0213-hos-2766-client-manager-no-user-block.test.ts`
   (borra la fila, idempotente con cero filas, no toca SUPER_ADMIN/ADMIN).
 
 ### 9.2 Integración (convierte el spike en test real)
@@ -880,6 +886,7 @@ listan porque escriben el nombre a mano y hay que confirmarlo al correr.
 ## 11. Fases (2 PRs a `staging`, D-9)
 
 **PR 1. Refactor sin cambio de comportamiento.** `[HOS-2766] refactor(api): …`
+
 - `packages/config/src/auth-surface.ts` (nuevo), `auth-session-cookie.ts` (`surface`
   opcional), `index.ts`.
 - `apps/api/src/lib/auth.ts` partido en `auth-base-options.ts`, `auth-session-hooks.ts`,
@@ -892,6 +899,7 @@ listan porque escriben el nombre a mano y hay que confirmarlo al correr.
 - Tests: los actuales verdes sin cambios de expectativa, más unit de las constantes de `auth-surface` (`packages/config`).
 
 **PR 2. Instancia admin, `surface`, elección, rate limit, cache, ban, login del admin y docs.** `[HOS-2766] feat(api): …` (lleva `Closes HOS-2766`)
+
 - **Antes de mergear**: el owner setea `HOSPEDA_BETTER_AUTH_ADMIN_SECRET` en Coolify para
   `hospeda-api-staging` y `hospeda-api-prod` (valores distintos entre sí y del secreto web).
   Sin eso, el deploy de staging no arranca.
@@ -908,13 +916,14 @@ listan porque escriben el nombre a mano y hay que confirmarlo al correr.
   `apps/api/src/routes/user/admin/ban.ts` + `index.ts`.
 - Permisos (D-7, en el mismo PR que las rutas para que nunca exista una ruta de ban
   alcanzable por `CLIENT_MANAGER`): `packages/seed/src/required/rolePermissions.seed.ts`
-  (baseline) y `packages/seed/src/data-migrations/NNNN-hos-2766-client-manager-no-user-block.ts`
+  (baseline) y `packages/seed/src/data-migrations/0213-hos-2766-client-manager-no-user-block.ts`
   (generada con `pnpm db:seed:make`), más sus tests. El guard
   `scripts/check-seed-dual-write.sh` exige las dos piezas en el mismo diff.
 - `apps/e2e/fixtures/{api-helpers,admin-session}.ts` y los 26 specs del admin (R-11).
 - Tests de §9.1, §9.2 y §9.5 de la API.
 
 Incluye también, en el mismo PR 2 (D-9): login del admin, cliente, header, olvidé-contraseña y docs.
+
 - `apps/admin/src/lib/auth-client.ts`, `lib/api/admin-fetch.ts` (nuevo), `lib/api/client.ts`,
   `lib/auth-session.ts`, los 6 `fetch` crudos, `lib/authed-guard.ts`, `routes/_authed.tsx`,
   `routes/auth/signin.tsx` (nuevo), `routes/auth/index.tsx`, `routes/auth/forbidden.tsx`,

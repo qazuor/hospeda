@@ -157,7 +157,11 @@ The admin's auth client derives its endpoint from `VITE_API_URL` plus
   is pinned to `hospeda.com.ar` in `apps/api/src/lib/auth-cookie-domain.ts`,
   so a stray dev value can never break production sessions. Never set this
   variable in Coolify.
-- The web `callbackUrl` allowlist accepts `*.hospeda.local` in development
-  (`validateCallbackUrl`, SPEC-182 T-002), so the forgot-password round trip
-  works under this recipe.
+- The forgot-password round trip accepts a `callbackUrl` only when its origin
+  is exactly the configured admin or site origin (web:
+  `apps/web/src/lib/auth-reset-callback.ts`; API:
+  `apps/api/src/lib/reset-password-callback.ts`). It works under this recipe
+  because `PUBLIC_ADMIN_URL` / `HOSPEDA_ADMIN_URL` and `HOSPEDA_SITE_URL` point
+  at the `*.hospeda.local` hosts above; a host or port that differs from them
+  is dropped.
 - Never reuse the web secret as the admin secret, locally or anywhere else.
