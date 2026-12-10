@@ -611,7 +611,7 @@
             "id": "T-020",
             "title": "Add the variable to the api example/test env files and the six workflows",
             "description": "Safe placeholder distinct from the web value; set it in every workflow that sets HOSPEDA_BETTER_AUTH_SECRET. Files: apps/api/.env.example; apps/api/.env.test; .github/workflows/ci.yml; .github/workflows/e2e-pr.yml; .github/workflows/e2e-nightly.yml; .github/workflows/e2e-local.self-hosted.yml; .github/workflows/lighthouse.yml; .github/workflows/a11y-sweep.yml. AC: AC-8, R-10. Tests: pnpm env:check:registry; grep shows the var wherever the web secret is set in workflows.",
-            "status": "pending",
+            "status": "in-progress",
             "complexity": 2,
             "blockedBy": ["T-018"],
             "blocks": ["T-082"],
@@ -634,7 +634,7 @@
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
+                "started": "2026-12-10T05:59:59Z",
                 "completed": null
             }
         },
@@ -2743,8 +2743,8 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 69,
-        "inProgress": 0,
+        "pending": 68,
+        "inProgress": 1,
         "completed": 18,
         "blocked": 0,
         "averageComplexity": 2.1

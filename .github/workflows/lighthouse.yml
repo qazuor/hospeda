@@ -40,6 +40,7 @@ permissions:
 # so the web build does not abort on missing secrets.
 env:
   HOSPEDA_BETTER_AUTH_SECRET: ${{ secrets.HOSPEDA_BETTER_AUTH_SECRET || 'ci-placeholder-better-auth-secret-min-32-chars' }}
+  HOSPEDA_BETTER_AUTH_ADMIN_SECRET: ${{ secrets.HOSPEDA_BETTER_AUTH_ADMIN_SECRET || 'ci-placeholder-better-auth-ADMIN-secret-min-32-chars' }}
   HOSPEDA_API_URL: ${{ secrets.HOSPEDA_API_URL || 'https://example.invalid' }}
   HOSPEDA_SITE_URL: ${{ secrets.HOSPEDA_SITE_URL || 'https://example.invalid' }}
   HOSPEDA_ADMIN_URL: ${{ secrets.HOSPEDA_ADMIN_URL || 'https://example.invalid' }}
