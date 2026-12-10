@@ -9,6 +9,7 @@ import { newsletterSubscribers } from '../../schemas/newsletter/newsletter_subsc
 import { partners } from '../../schemas/partner/partner.dbschema.ts';
 import { users } from '../../schemas/user/user.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
+import { buildSoftCapCondition } from './newsletter-soft-cap.ts';
 
 const subscriber = newsletterSubscribers;
 
@@ -55,13 +56,73 @@ export type InsertNewsletterAccountConsentResult =
     | { readonly status: 'created'; readonly id: string }
     | { readonly status: 'skipped_existing' | 'skipped_ineligible' };
 
-/** Persistence for account consent and bulk candidate reads. */
+/** Persistence for newsletter subscribers, account consent and campaign eligibility. */
 export class NewsletterSubscriberModel extends BaseModelImpl<SelectNewsletterSubscriber> {
     protected table = newsletterSubscribers;
     readonly entityName = 'newsletterSubscriber';
 
     protected getTableName(): string {
         return 'newsletterSubscribers';
+    }
+
+    /** Read campaign eligibility inside the caller's reservation transaction, when provided. */
+    async findEligibleForCampaign({
+        audience,
+        tx
+    }: {
+        readonly audience: {
+            readonly localeFilter: 'all' | 'es' | 'en' | 'pt';
+            readonly contentType?: string;
+            readonly softCapWindowDays?: number;
+            readonly excludeScheduleId?: string;
+            readonly excludeOptedOutOfScheduleId?: string;
+            readonly excludeRunId?: string;
+            readonly deliveredReferenceAt?: Date;
+        };
+        readonly tx?: DrizzleClient;
+    }) {
+        const db = tx ?? getDb();
+        const locale =
+            audience.localeFilter === 'all' ? sql`TRUE` : sql`ns.locale = ${audience.localeFilter}`;
+        const preference = audience.contentType
+            ? sql`COALESCE((ns.preferences->>${audience.contentType})::boolean, TRUE)`
+            : sql`TRUE`;
+        const unreserved = audience.excludeRunId
+            ? sql`NOT EXISTS (
+            SELECT 1 FROM newsletter_campaign_deliveries d
+            JOIN newsletter_campaigns c ON c.id = d.campaign_id
+            WHERE d.subscriber_id = ns.id AND c.run_id = ${audience.excludeRunId}::uuid
+        )`
+            : sql`TRUE`;
+        const notOptedOut = audience.excludeOptedOutOfScheduleId
+            ? sql`NOT EXISTS (
+            SELECT 1 FROM newsletter_schedule_optouts o
+            WHERE o.subscriber_id = ns.id AND o.schedule_id = ${audience.excludeOptedOutOfScheduleId}::uuid
+        )`
+            : sql`TRUE`;
+        // Same-run reservations and template opt-outs are not counted as soft-capped.
+        const candidates = sql`FROM newsletter_subscribers ns
+            WHERE ns.status = 'active' AND ns.deleted_at IS NULL
+              AND ${locale} AND ${preference} AND ${unreserved} AND ${notOptedOut}`;
+        const softCap = buildSoftCapCondition({
+            windowDays: audience.softCapWindowDays,
+            excludeScheduleId: audience.excludeScheduleId,
+            deliveredReferenceAt: audience.deliveredReferenceAt,
+            pendingLookbackHours: 24
+        });
+        // Aggregate in one statement so a concurrent revert cannot split the snapshots.
+        const result = await db.execute<{ total: number; eligible_ids: string[] | null }>(
+            sql`SELECT COUNT(*)::int AS total,
+                       ARRAY_AGG(ns.id) FILTER (WHERE ${softCap}) AS eligible_ids
+                ${candidates}`
+        );
+        const totalCandidates = result.rows[0]?.total ?? 0;
+        const eligibleIds = result.rows[0]?.eligible_ids ?? [];
+        return {
+            eligibleIds,
+            softCappedCount: totalCandidates - eligibleIds.length,
+            totalCandidates
+        };
     }
 
     /** Whether a live account has neither saved onboarding consent nor subscriber history. */

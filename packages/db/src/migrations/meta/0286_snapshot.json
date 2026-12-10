@@ -1,5 +1,5 @@
 {
-  "id": "ac25f50d-464f-4b20-b8d8-2dc8d5358ebb",
+  "id": "8d77e563-dca7-41a8-92ae-f3b0878afb33",
   "prevId": "d5e77795-5bf7-4eac-91eb-3b3b6fdd62a4",
   "version": "7",
   "dialect": "postgresql",
@@ -17257,6 +17257,89 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.newsletter_schedule_optouts": {
+      "name": "newsletter_schedule_optouts",
+      "schema": "",
+      "columns": {
+        "subscriber_id": {
+          "name": "subscriber_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "schedule_id": {
+          "name": "schedule_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "newsletter_schedule_optouts_schedule_idx": {
+          "name": "newsletter_schedule_optouts_schedule_idx",
+          "columns": [
+            {
+              "expression": "schedule_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "newsletter_schedule_optouts_subscriber_id_newsletter_subscribers_id_fk": {
+          "name": "newsletter_schedule_optouts_subscriber_id_newsletter_subscribers_id_fk",
+          "tableFrom": "newsletter_schedule_optouts",
+          "tableTo": "newsletter_subscribers",
+          "columnsFrom": [
+            "subscriber_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "newsletter_schedule_optouts_schedule_id_newsletter_schedules_id_fk": {
+          "name": "newsletter_schedule_optouts_schedule_id_newsletter_schedules_id_fk",
+          "tableFrom": "newsletter_schedule_optouts",
+          "tableTo": "newsletter_schedules",
+          "columnsFrom": [
+            "schedule_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "newsletter_schedule_optouts_subscriber_id_schedule_id_pk": {
+          "name": "newsletter_schedule_optouts_subscriber_id_schedule_id_pk",
+          "columns": [
+            "subscriber_id",
+            "schedule_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -39525,6 +39608,210 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.whatsapp_link_review_request": {
+      "name": "whatsapp_link_review_request",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "phone_e164": {
+          "name": "phone_e164",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'PENDING'"
+        },
+        "requested_at": {
+          "name": "requested_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "requested_inbound_id": {
+          "name": "requested_inbound_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "requester_user_id": {
+          "name": "requester_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_link_id": {
+          "name": "target_link_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_by": {
+          "name": "resolved_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolution_reason": {
+          "name": "resolution_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "requester_notified_at": {
+          "name": "requester_notified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "whatsapp_link_review_pending_phone_unique": {
+          "name": "whatsapp_link_review_pending_phone_unique",
+          "columns": [
+            {
+              "expression": "phone_e164",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"whatsapp_link_review_request\".\"status\" = 'PENDING'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "whatsapp_link_review_phone_requested_idx": {
+          "name": "whatsapp_link_review_phone_requested_idx",
+          "columns": [
+            {
+              "expression": "phone_e164",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "requested_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "whatsapp_link_review_status_requested_idx": {
+          "name": "whatsapp_link_review_status_requested_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "requested_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "whatsapp_link_review_request_requester_user_id_users_id_fk": {
+          "name": "whatsapp_link_review_request_requester_user_id_users_id_fk",
+          "tableFrom": "whatsapp_link_review_request",
+          "tableTo": "users",
+          "columnsFrom": [
+            "requester_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "whatsapp_link_review_request_target_link_id_whatsapp_link_id_fk": {
+          "name": "whatsapp_link_review_request_target_link_id_whatsapp_link_id_fk",
+          "tableFrom": "whatsapp_link_review_request",
+          "tableTo": "whatsapp_link",
+          "columnsFrom": [
+            "target_link_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "whatsapp_link_review_request_resolved_by_users_id_fk": {
+          "name": "whatsapp_link_review_request_resolved_by_users_id_fk",
+          "tableFrom": "whatsapp_link_review_request",
+          "tableTo": "users",
+          "columnsFrom": [
+            "resolved_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "whatsapp_link_review_status_check": {
+          "name": "whatsapp_link_review_status_check",
+          "value": "\"whatsapp_link_review_request\".\"status\" IN ('PENDING', 'REVOKED', 'REJECTED', 'SUPERSEDED')"
+        },
+        "whatsapp_link_review_resolution_check": {
+          "name": "whatsapp_link_review_resolution_check",
+          "value": "\"whatsapp_link_review_request\".\"status\" NOT IN ('REVOKED', 'REJECTED') OR (\"whatsapp_link_review_request\".\"resolved_at\" IS NOT NULL AND \"whatsapp_link_review_request\".\"resolution_reason\" IS NOT NULL AND length(btrim(\"whatsapp_link_review_request\".\"resolution_reason\")) > 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.whatsapp_outbound_message": {
       "name": "whatsapp_outbound_message",
       "schema": "",
@@ -39999,210 +40286,6 @@
         "whatsapp_quota_consumption_vertical_check": {
           "name": "whatsapp_quota_consumption_vertical_check",
           "value": "(\"whatsapp_quota_consumption\".\"term_kind\" = 'trial') = (\"whatsapp_quota_consumption\".\"vertical\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.whatsapp_link_review_request": {
-      "name": "whatsapp_link_review_request",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "phone_e164": {
-          "name": "phone_e164",
-          "type": "varchar(20)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PENDING'"
-        },
-        "requested_at": {
-          "name": "requested_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "requested_inbound_id": {
-          "name": "requested_inbound_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "requester_user_id": {
-          "name": "requester_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "target_link_id": {
-          "name": "target_link_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolved_at": {
-          "name": "resolved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolved_by": {
-          "name": "resolved_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolution_reason": {
-          "name": "resolution_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "requester_notified_at": {
-          "name": "requester_notified_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "whatsapp_link_review_pending_phone_unique": {
-          "name": "whatsapp_link_review_pending_phone_unique",
-          "columns": [
-            {
-              "expression": "phone_e164",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"whatsapp_link_review_request\".\"status\" = 'PENDING'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "whatsapp_link_review_phone_requested_idx": {
-          "name": "whatsapp_link_review_phone_requested_idx",
-          "columns": [
-            {
-              "expression": "phone_e164",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "requested_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "whatsapp_link_review_status_requested_idx": {
-          "name": "whatsapp_link_review_status_requested_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "requested_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "whatsapp_link_review_request_requester_user_id_users_id_fk": {
-          "name": "whatsapp_link_review_request_requester_user_id_users_id_fk",
-          "tableFrom": "whatsapp_link_review_request",
-          "tableTo": "users",
-          "columnsFrom": [
-            "requester_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "whatsapp_link_review_request_target_link_id_whatsapp_link_id_fk": {
-          "name": "whatsapp_link_review_request_target_link_id_whatsapp_link_id_fk",
-          "tableFrom": "whatsapp_link_review_request",
-          "tableTo": "whatsapp_link",
-          "columnsFrom": [
-            "target_link_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "whatsapp_link_review_request_resolved_by_users_id_fk": {
-          "name": "whatsapp_link_review_request_resolved_by_users_id_fk",
-          "tableFrom": "whatsapp_link_review_request",
-          "tableTo": "users",
-          "columnsFrom": [
-            "resolved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "whatsapp_link_review_status_check": {
-          "name": "whatsapp_link_review_status_check",
-          "value": "\"whatsapp_link_review_request\".\"status\" IN ('PENDING', 'REVOKED', 'REJECTED', 'SUPERSEDED')"
-        },
-        "whatsapp_link_review_resolution_check": {
-          "name": "whatsapp_link_review_resolution_check",
-          "value": "\"whatsapp_link_review_request\".\"status\" NOT IN ('REVOKED', 'REJECTED') OR (\"whatsapp_link_review_request\".\"resolved_at\" IS NOT NULL AND \"whatsapp_link_review_request\".\"resolution_reason\" IS NOT NULL AND length(btrim(\"whatsapp_link_review_request\".\"resolution_reason\")) > 0)"
         }
       },
       "isRLSEnabled": false

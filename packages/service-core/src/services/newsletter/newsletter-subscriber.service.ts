@@ -80,7 +80,6 @@ import {
     type NewsletterAccountConsentResult,
     writeInitialNewsletterConsent
 } from './newsletter-account-consent.js';
-import { buildSoftCapCondition } from './newsletter-soft-cap.js';
 import { checkCanViewSubscribers, requireSelf } from './newsletter-subscriber.permissions.js';
 import {
     generateUnsubscribeToken,
@@ -1776,6 +1775,7 @@ export class NewsletterSubscriberService extends BaseService {
             localeFilter: 'all' | 'es' | 'en' | 'pt';
             softCapWindowDays?: number;
             excludeScheduleId?: string;
+            excludeOptedOutOfScheduleId?: string;
             excludeRunId?: string;
             deliveredReferenceAt?: Date;
             contentType?: NewsletterContentTypeEnum;
@@ -1791,72 +1791,8 @@ export class NewsletterSubscriberService extends BaseService {
             input: { actor: systemActor, ...input },
             schema: NewsletterEligibleAudienceInputSchema,
             ctx,
-            execute: async (validated, _actor, { tx }) => {
-                const db = tx ?? getDb();
-
-                // Build locale condition
-                const localeCondition =
-                    validated.localeFilter === 'all'
-                        ? sql`TRUE`
-                        : sql`ns.locale = ${validated.localeFilter}`;
-
-                // Build content-type condition: opt-in when the key is true OR
-                // when it's missing entirely (defensive default — matches the
-                // column-level default of all-true).
-                const contentTypeCondition = validated.contentType
-                    ? sql`COALESCE((ns.preferences->>${validated.contentType})::boolean, TRUE) = TRUE`
-                    : sql`TRUE`;
-
-                const unreservedInRun = validated.excludeRunId
-                    ? sql`NOT EXISTS (
-                        SELECT 1 FROM newsletter_campaign_deliveries d
-                        JOIN newsletter_campaigns c ON c.id = d.campaign_id
-                        WHERE d.subscriber_id = ns.id AND c.run_id = ${validated.excludeRunId}::uuid
-                    )`
-                    : sql`TRUE`;
-
-                // Same-run reservations are ineligible, not soft-capped.
-                const totalResult = await db.execute(sql`
-                    SELECT COUNT(*)::int AS total
-                    FROM newsletter_subscribers ns
-                    WHERE ns.status = ${NewsletterSubscriberStatusEnum.ACTIVE}
-                      AND ns.deleted_at IS NULL
-                      AND ${localeCondition}
-                      AND ${contentTypeCondition}
-                      AND ${unreservedInRun}
-                `);
-                const totalCandidates = Number(
-                    (totalResult.rows[0] as { total: number }).total ?? 0
-                );
-
-                if (totalCandidates === 0) {
-                    return { eligibleIds: [], softCappedCount: 0, totalCandidates: 0 };
-                }
-
-                // Eligible = candidates that have NOT received a delivery recently.
-                // NOT EXISTS subquery keeps this to a single SQL round-trip.
-                const softCapCondition = buildSoftCapCondition({
-                    windowDays: validated.softCapWindowDays,
-                    excludeScheduleId: validated.excludeScheduleId,
-                    deliveredReferenceAt: validated.deliveredReferenceAt,
-                    pendingLookbackHours: 24
-                });
-                const eligibleResult = await db.execute(sql`
-                    SELECT ns.id
-                    FROM newsletter_subscribers ns
-                    WHERE ns.status = ${NewsletterSubscriberStatusEnum.ACTIVE}
-                      AND ns.deleted_at IS NULL
-                      AND ${localeCondition}
-                      AND ${contentTypeCondition}
-                      AND ${unreservedInRun}
-                      AND ${softCapCondition}
-                `);
-
-                const eligibleIds = (eligibleResult.rows as { id: string }[]).map((r) => r.id);
-                const softCappedCount = totalCandidates - eligibleIds.length;
-
-                return { eligibleIds, softCappedCount, totalCandidates };
-            }
+            execute: (validated, _actor, { tx }) =>
+                new NewsletterSubscriberModel().findEligibleForCampaign({ audience: validated, tx })
         });
     }
 

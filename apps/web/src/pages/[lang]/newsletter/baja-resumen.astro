@@ -1,0 +1,29 @@
+---
+import { ScheduleOptOutConfirm } from '@/components/newsletter/ScheduleOptOutConfirm.client';
+import StripNewsletterToken from '@/components/newsletter/StripNewsletterToken.astro';
+import StatusPage from '@/components/shared/StatusPage.astro';
+import DefaultLayout from '@/layouts/DefaultLayout.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { SCHEDULE_OPTOUT_TOKEN_KEY } from '@/lib/newsletter-confirmation-token';
+import { MailIcon } from '@repo/icons';
+
+const locale = (Astro.params.lang ?? 'es') as SupportedLocale;
+const { t } = createTranslations(locale);
+const raw = (Astro.url.searchParams.get('token') ?? '').trim();
+const token = raw.length <= 1024 ? raw : '';
+const title = t('newsletter.scheduleOptOut.title');
+const description = t('newsletter.scheduleOptOut.description');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+---
+
+<DefaultLayout locale={locale} title={title} description={description} noindex={true}>
+    <StripNewsletterToken slot="head-early" storageKey={SCHEDULE_OPTOUT_TOKEN_KEY} />
+    <StatusPage variant="info" Icon={MailIcon} title={title} description={description} hideBlob>
+        <div slot="actions">
+            <ScheduleOptOutConfirm client:load token={token} locale={locale} />
+        </div>
+        <a slot="footer" href={`/${locale}/`}>{t('newsletter.unsubscribeConfirm.keepLink')}</a>
+    </StatusPage>
+</DefaultLayout>

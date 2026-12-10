@@ -200,6 +200,19 @@ describe('Newsletter Email Templates (SPEC-101)', () => {
     });
 
     describe('NewsletterCampaign', () => {
+        it('renders the scoped footer beside the global footer only when supplied', () => {
+            const label = 'No recibir más «Lo más visto de la semana»';
+            const url = 'https://example.com/es/newsletter/baja-resumen/?token=fixture';
+            const scheduled = renderToStaticMarkup(
+                NewsletterCampaign({ ...validProps, scheduleOptOut: { label, url } })
+            );
+            const manual = renderToStaticMarkup(NewsletterCampaign(validProps));
+
+            expect(scheduled).toContain(label);
+            expect(scheduled).toContain(`href="${url}"`);
+            expect(scheduled).toContain(`href="${validProps.unsubscribeUrl}"`);
+            expect(manual).not.toContain('newsletter/baja-resumen');
+        });
         const validProps: NewsletterCampaignProps = {
             subject: 'Novedades de febrero en el Litoral',
             bodyHtml:

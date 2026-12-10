@@ -52,11 +52,19 @@ type CampaignRenderInput = Parameters<RenderCampaignEmailFn>[0];
  * @returns The attributed HTML
  */
 export async function renderAttributedCampaignEmail(input: CampaignRenderInput): Promise<string> {
-    const { subject, bodyHtml, segments, unsubscribeUrl, isTest, attribution } = input;
+    const { subject, bodyHtml, segments, unsubscribeUrl, scheduleOptOut, isTest, attribution } =
+        input;
     // Async render through `@react-email/render` so the template gets the CSS
     // inlining + Tailwind passes that the sync `renderToStaticMarkup` path
     // skipped (SPEC-108 T-108-01).
-    const element = NewsletterCampaign({ subject, bodyHtml, segments, unsubscribeUrl, isTest });
+    const element = NewsletterCampaign({
+        subject,
+        bodyHtml,
+        segments,
+        unsubscribeUrl,
+        scheduleOptOut,
+        isTest
+    });
     return applyEmailAttribution({ html: await render(element), attribution }).html;
 }
 
@@ -201,6 +209,7 @@ export function getNewsletterDeliveryService(): NewsletterDeliveryService | null
                 bodyHtml,
                 segments,
                 unsubscribeUrl,
+                scheduleOptOut,
                 isTest
             }) =>
                 NewsletterCampaign({
@@ -208,6 +217,7 @@ export function getNewsletterDeliveryService(): NewsletterDeliveryService | null
                     bodyHtml,
                     segments,
                     unsubscribeUrl,
+                    scheduleOptOut,
                     isTest
                     // TYPE-WORKAROUND: service-core declares OpaqueReactElement (Record<string, unknown>) on its DI seam so it never has to import react; the runtime value IS a real React element.
                 }) as unknown as Record<string, unknown>,
