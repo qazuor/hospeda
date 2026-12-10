@@ -21,7 +21,8 @@ describe('forgot-password.astro callbackUrl (HOS-2766)', () => {
         expect(src).toMatch(/rawCallbackUrl: Astro\.url\.searchParams\.get\('callbackUrl'\)/);
         expect(src).toMatch(/siteUrl: getSiteUrl\(\)/);
         expect(src).toMatch(/adminUrl: getAdminUrl\(\)/);
-        expect(src).toMatch(/isProduction: isProduction\(\)/);
+        // Exact admin/site origins only: no environment switch reaches the helper.
+        expect(src).not.toMatch(/isProduction/);
     });
 
     it('hands the island the resulting reset URL', () => {
