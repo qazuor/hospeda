@@ -3,6 +3,10 @@
  *
  * The guard's decision logic is a pure function — this suite covers all the
  * branches without spinning up TanStack Router or mocking `redirect()`.
+ *
+ * HOS-2766: the admin has its own login (`/auth/signin`) and its own
+ * access-denied page (`/auth/forbidden`). No decision points at the web app
+ * any more: the guard returns relative, in-admin targets only.
  */
 
 import { PermissionEnum } from '@repo/schemas';
@@ -10,10 +14,7 @@ import { describe, expect, it } from 'vitest';
 import type { AuthState } from '@/lib/auth-session';
 import { decideAuthedGuard } from '../../src/lib/authed-guard';
 
-const SITE_URL = 'https://hospeda.com.ar';
-const ADMIN_URL = 'https://admin.hospeda.com.ar';
 const DEFAULT_PATH = '/dashboard';
-const DEFAULT_LOCALE = 'es';
 
 const baseAuthState = (overrides: Partial<AuthState>): AuthState => ({
     userId: 'user-123',
@@ -30,298 +31,113 @@ const baseAuthState = (overrides: Partial<AuthState>): AuthState => ({
     ...overrides
 });
 
-describe('decideAuthedGuard', () => {
-    it('redirects unauthenticated users to the web signin with an absolute admin callbackUrl (SPEC-182)', () => {
+const unauthenticated = (): AuthState =>
+    baseAuthState({ isAuthenticated: false, userId: null, roles: [] });
+
+describe('decideAuthedGuard — no session (HOS-2766 D-1)', () => {
+    it('redirects to the admin signin carrying the requested path', () => {
+        // Arrange / Act
         const decision = decideAuthedGuard({
-            authState: baseAuthState({ isAuthenticated: false, userId: null, roles: [] }),
-            pathname: '/admin/accommodations',
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
+            authState: unauthenticated(),
+            pathname: '/accommodations'
+        });
+
+        // Assert
+        expect(decision).toEqual({
+            kind: 'redirect-signin',
+            to: '/auth/signin',
+            search: { redirect: '/accommodations' }
+        });
+    });
+
+    it('preserves a deep admin path verbatim and relative', () => {
+        const decision = decideAuthedGuard({
+            authState: unauthenticated(),
+            pathname: '/accommodations/abc-123/edit'
         });
 
         expect(decision.kind).toBe('redirect-signin');
         if (decision.kind !== 'redirect-signin') return;
-
-        const url = new URL(decision.href);
-        // Lands on the web signin page, not the admin's own deleted signin.
-        expect(url.origin).toBe(SITE_URL);
-        expect(url.pathname).toBe('/es/auth/signin/');
-        // callbackUrl is the ABSOLUTE admin URL the user was trying to reach,
-        // so the web signin (validateCallbackUrl) accepts it post-login.
-        expect(url.searchParams.get('callbackUrl')).toBe(
-            'https://admin.hospeda.com.ar/admin/accommodations'
-        );
+        expect(decision.search.redirect).toBe('/accommodations/abc-123/edit');
+        expect(decision.search.redirect.startsWith('/')).toBe(true);
     });
 
-    it('builds the web signin callbackUrl with the preferred locale', () => {
+    it('never builds a web URL (no origin, no callbackUrl, no locale segment)', () => {
+        const decision = decideAuthedGuard({ authState: unauthenticated(), pathname: '/admin' });
+
+        const serialized = JSON.stringify(decision);
+        expect(serialized).not.toContain('http');
+        expect(serialized).not.toContain('callbackUrl');
+        expect(serialized).not.toContain('acceso-denegado');
+        expect(decision).not.toHaveProperty('href');
+    });
+
+    it('checks the session before panel access (a guest is never sent to forbidden)', () => {
         const decision = decideAuthedGuard({
-            authState: baseAuthState({ isAuthenticated: false, userId: null, roles: [] }),
-            pathname: '/dashboard',
-            preferredLocale: 'en',
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
+            authState: baseAuthState({ isAuthenticated: false, userId: null, permissions: [] }),
+            pathname: DEFAULT_PATH
         });
 
         expect(decision.kind).toBe('redirect-signin');
-        if (decision.kind !== 'redirect-signin') return;
-        expect(new URL(decision.href).pathname).toBe('/en/auth/signin/');
     });
+});
 
-    // HOS-609: every non-panel-access role now produces the SAME decision —
-    // an external redirect to the web app's own `/acceso-denegado/` page.
-    // This replaces two previously distinct outcomes: the "tourist funnel"
-    // (role=USER only, sent to `/publicar/?from=admin`) and the admin's own
-    // `/auth/forbidden?reason=host-missing-permission` (HOST without panel
-    // access). Both cases are covered below, alongside every other
-    // non-panel-access shape, to prove they all now converge.
+describe('decideAuthedGuard — no ACCESS_PANEL_ADMIN (HOS-2766 D-8)', () => {
+    // HOS-609 kept: every non-panel-access role produces the SAME decision,
+    // whatever hats the account wears. HOS-2766 only moved the destination
+    // from the web's `/acceso-denegado/` to the admin's own `/auth/forbidden`.
+    const shapes: ReadonlyArray<{ readonly name: string; readonly roles: readonly string[] }> = [
+        { name: 'a tourist (USER only)', roles: ['USER'] },
+        { name: 'a HOST', roles: ['HOST'] },
+        { name: 'USER + HOST', roles: ['USER', 'HOST'] },
+        { name: 'USER + a staff hat', roles: ['USER', 'EDITOR'] },
+        { name: 'ADMIN without the permission', roles: ['ADMIN'] },
+        { name: 'no roles at all', roles: [] }
+    ];
 
-    it('redirects a tourist (role=USER, no panel access) to the web access-denied page', () => {
+    for (const shape of shapes) {
+        it(`sends ${shape.name} to the admin forbidden page`, () => {
+            const decision = decideAuthedGuard({
+                authState: baseAuthState({ roles: [...shape.roles], permissions: [] }),
+                pathname: '/billing/plans'
+            });
+
+            expect(decision).toEqual({ kind: 'redirect-forbidden' });
+        });
+    }
+
+    it('wins over a pending password change', () => {
         const decision = decideAuthedGuard({
-            authState: baseAuthState({ roles: ['USER'], permissions: [] }),
-            pathname: DEFAULT_PATH,
-            preferredLocale: 'pt',
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
+            authState: baseAuthState({ permissions: [], passwordChangeRequired: true }),
+            pathname: DEFAULT_PATH
         });
 
-        expect(decision.kind).toBe('redirect-web-forbidden');
-        if (decision.kind !== 'redirect-web-forbidden') return;
-
-        const url = new URL(decision.href);
-        expect(url.origin).toBe(SITE_URL);
-        expect(url.pathname).toBe('/pt/acceso-denegado/');
-        // No original path is forwarded — the page has no consumer for it.
-        expect(url.search).toBe('');
+        expect(decision).toEqual({ kind: 'redirect-forbidden' });
     });
+});
 
-    it('encodes the locale into the redirect path verbatim', () => {
-        const decision = decideAuthedGuard({
-            authState: baseAuthState({ roles: ['USER'], permissions: [] }),
-            pathname: DEFAULT_PATH,
-            preferredLocale: 'en',
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
-        });
-
-        expect(decision.kind).toBe('redirect-web-forbidden');
-        if (decision.kind !== 'redirect-web-forbidden') return;
-        expect(new URL(decision.href).pathname).toBe('/en/acceso-denegado/');
-    });
-
-    it('redirects a HOST without panel access to the SAME web access-denied page as a tourist', () => {
-        const decision = decideAuthedGuard({
-            authState: baseAuthState({ roles: ['HOST'], permissions: [] }),
-            pathname: '/admin/accommodations/abc',
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
-        });
-
-        expect(decision).toEqual({
-            kind: 'redirect-web-forbidden',
-            href: `${SITE_URL}/${DEFAULT_LOCALE}/acceso-denegado/`
-        });
-    });
-
-    it('HOS-296: treats a user holding BOTH USER and HOST the same as either alone', () => {
-        const decision = decideAuthedGuard({
-            authState: baseAuthState({ roles: ['USER', 'HOST'], permissions: [] }),
-            pathname: '/admin/accommodations/abc',
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
-        });
-
-        expect(decision).toEqual({
-            kind: 'redirect-web-forbidden',
-            href: `${SITE_URL}/${DEFAULT_LOCALE}/acceso-denegado/`
-        });
-    });
-
-    it('HOS-296: also bounces a user holding USER plus a staff hat to the web access-denied page', () => {
-        const decision = decideAuthedGuard({
-            authState: baseAuthState({ roles: ['USER', 'EDITOR'], permissions: [] }),
-            pathname: '/admin/billing/plans',
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
-        });
-
-        expect(decision).toEqual({
-            kind: 'redirect-web-forbidden',
-            href: `${SITE_URL}/${DEFAULT_LOCALE}/acceso-denegado/`
-        });
-    });
-
-    it('redirects any other authenticated role (e.g. ADMIN without ACCESS_PANEL_ADMIN, exotic roles) to the web access-denied page', () => {
-        const decision = decideAuthedGuard({
-            authState: baseAuthState({ roles: ['ADMIN'], permissions: [] }),
-            pathname: '/admin/billing/plans',
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
-        });
-
-        expect(decision).toEqual({
-            kind: 'redirect-web-forbidden',
-            href: `${SITE_URL}/${DEFAULT_LOCALE}/acceso-denegado/`
-        });
-    });
-
-    it('redirects to change-password when access is granted but password change is required', () => {
+describe('decideAuthedGuard — panel access granted', () => {
+    it('redirects to change-password when a password change is required', () => {
         const decision = decideAuthedGuard({
             authState: baseAuthState({
                 roles: ['ADMIN'],
                 permissions: [PermissionEnum.ACCESS_PANEL_ADMIN],
                 passwordChangeRequired: true
             }),
-            pathname: DEFAULT_PATH,
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
+            pathname: DEFAULT_PATH
         });
 
         expect(decision).toEqual({ kind: 'redirect-change-password' });
     });
 
-    it('allows the request through when authenticated with ACCESS_PANEL_ADMIN', () => {
+    it('allows the request through', () => {
         const authState = baseAuthState({
             roles: ['ADMIN'],
             permissions: [PermissionEnum.ACCESS_PANEL_ADMIN]
         });
-        const decision = decideAuthedGuard({
-            authState,
-            pathname: DEFAULT_PATH,
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
-        });
+
+        const decision = decideAuthedGuard({ authState, pathname: DEFAULT_PATH });
 
         expect(decision).toEqual({ kind: 'allow', authState });
-    });
-
-    it('treats empty roles with empty permissions the same as any other non-panel-access shape', () => {
-        const decision = decideAuthedGuard({
-            authState: baseAuthState({ roles: [], permissions: [] }),
-            pathname: '/admin',
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
-        });
-
-        expect(decision).toEqual({
-            kind: 'redirect-web-forbidden',
-            href: `${SITE_URL}/${DEFAULT_LOCALE}/acceso-denegado/`
-        });
-    });
-
-    // The no-session branch is a separate guard clause (checked before panel
-    // access is even evaluated) and HOS-609 did not touch it — pinned here so
-    // a future edit to the non-panel-access branch cannot silently widen into
-    // this one.
-    it('does not touch the unauthenticated (no-session) branch', () => {
-        const decision = decideAuthedGuard({
-            authState: baseAuthState({ isAuthenticated: false, userId: null, roles: [] }),
-            pathname: '/admin',
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
-        });
-
-        expect(decision.kind).toBe('redirect-signin');
-        if (decision.kind !== 'redirect-signin') return;
-        const url = new URL(decision.href);
-        expect(url.pathname).toBe(`/${DEFAULT_LOCALE}/auth/signin/`);
-        expect(url.searchParams.get('callbackUrl')).toBe(`${ADMIN_URL}/admin`);
-    });
-});
-
-/**
- * Focused coverage of the SPEC-182 web-auth redirect shape (T-009). The
- * redirect-signin href must be a well-formed absolute web signin URL whose
- * callbackUrl is the percent-encoded ABSOLUTE admin URL the visitor requested,
- * so the web signin's allowlist (validateCallbackUrl) accepts it and returns
- * the user to admin after login.
- */
-describe('decideAuthedGuard — web-auth redirect shape (SPEC-182 T-009)', () => {
-    const signinHref = (pathname: string, locale = DEFAULT_LOCALE): string => {
-        const decision = decideAuthedGuard({
-            authState: baseAuthState({ isAuthenticated: false, userId: null, roles: [] }),
-            pathname,
-            preferredLocale: locale,
-            siteUrl: SITE_URL,
-            adminUrl: ADMIN_URL
-        });
-        if (decision.kind !== 'redirect-signin') {
-            throw new Error(`expected redirect-signin, got ${decision.kind}`);
-        }
-        return decision.href;
-    };
-
-    it('percent-encodes the callbackUrl inside the raw href (not left as raw URL chars)', () => {
-        const href = signinHref('/accommodations');
-        // The callbackUrl value must be escaped in the query string: its ':'
-        // and '/' appear as %3A / %2F, never as a second bare "https://".
-        expect(href).toContain('callbackUrl=https%3A%2F%2Fadmin.hospeda.com.ar%2Faccommodations');
-        expect(href.indexOf('https://')).toBe(href.lastIndexOf('https://'));
-    });
-
-    it('points the callbackUrl at the ADMIN origin, never the site origin', () => {
-        const callbackUrl = new URL(signinHref('/destinations')).searchParams.get('callbackUrl');
-        const cb = new URL(callbackUrl ?? '');
-        expect(cb.origin).toBe(ADMIN_URL);
-        expect(cb.origin).not.toBe(SITE_URL);
-        expect(cb.pathname).toBe('/destinations');
-    });
-
-    it('preserves a deep admin path verbatim in the callbackUrl', () => {
-        const callbackUrl = new URL(signinHref('/accommodations/abc-123/edit')).searchParams.get(
-            'callbackUrl'
-        );
-        expect(callbackUrl).toBe('https://admin.hospeda.com.ar/accommodations/abc-123/edit');
-    });
-
-    it('escapes special characters in the requested admin path', () => {
-        // A path segment with a space + ampersand must round-trip safely.
-        const raw = '/search/a b&c';
-        const callbackUrl = new URL(signinHref(raw)).searchParams.get('callbackUrl');
-        // Decoded callbackUrl resolves back to the same absolute admin URL.
-        expect(callbackUrl).toBe(new URL(raw, ADMIN_URL).toString());
-    });
-
-    it('does not double the slash when admin URL has a trailing slash', () => {
-        const decision = decideAuthedGuard({
-            authState: baseAuthState({ isAuthenticated: false, userId: null, roles: [] }),
-            pathname: '/dashboard',
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: SITE_URL,
-            adminUrl: 'https://admin.hospeda.com.ar/'
-        });
-        if (decision.kind !== 'redirect-signin') throw new Error('expected redirect-signin');
-        const callbackUrl = new URL(decision.href).searchParams.get('callbackUrl');
-        expect(callbackUrl).toBe('https://admin.hospeda.com.ar/dashboard');
-    });
-
-    it('builds the signin path with a trailing slash on every locale', () => {
-        for (const locale of ['es', 'en', 'pt']) {
-            expect(new URL(signinHref('/dashboard', locale)).pathname).toBe(
-                `/${locale}/auth/signin/`
-            );
-        }
-    });
-
-    it('works against localhost dev origins', () => {
-        const decision = decideAuthedGuard({
-            authState: baseAuthState({ isAuthenticated: false, userId: null, roles: [] }),
-            pathname: '/dashboard',
-            preferredLocale: DEFAULT_LOCALE,
-            siteUrl: 'http://localhost:4321',
-            adminUrl: 'http://localhost:3000'
-        });
-        if (decision.kind !== 'redirect-signin') throw new Error('expected redirect-signin');
-        const url = new URL(decision.href);
-        expect(url.origin).toBe('http://localhost:4321');
-        expect(url.searchParams.get('callbackUrl')).toBe('http://localhost:3000/dashboard');
     });
 });

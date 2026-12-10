@@ -83,20 +83,15 @@ export const Route = createFileRoute('/_authed')({
 
         const decision = decideAuthedGuard({
             authState,
-            pathname: location.pathname,
-            preferredLocale,
-            siteUrl: env.VITE_SITE_URL,
-            adminUrl: env.VITE_ADMIN_URL
+            pathname: location.pathname
         });
 
         switch (decision.kind) {
             case 'redirect-signin':
-                // SPEC-182: admin no longer hosts its own signin. Send
-                // unauthenticated users to the unified web auth surface; the
-                // guard already built the absolute web URL with an allowlisted
-                // callbackUrl back into admin.
-                throw redirect({ href: decision.href });
-            case 'redirect-web-forbidden':
+                // HOS-2766 D-1: the admin's own login, carrying the requested
+                // path so the signin returns there.
+                throw redirect({ to: decision.to, search: decision.search });
+            case 'redirect-forbidden':
                 // Telemetry: log the original path the visitor was trying to
                 // reach. We deliberately do NOT pass it to the access-denied
                 // page — the page doesn't need it, but we want to see it in
@@ -107,7 +102,7 @@ export const Route = createFileRoute('/_authed')({
                     originalPath: location.pathname,
                     locale: preferredLocale
                 });
-                throw redirect({ href: decision.href });
+                throw redirect({ to: '/auth/forbidden' });
             case 'redirect-change-password':
                 throw redirect({ to: '/auth/change-password' });
             case 'allow':

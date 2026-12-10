@@ -1861,31 +1861,31 @@
             "id": "T-060",
             "title": "Change decideAuthedGuard to redirect-signin and redirect-forbidden shapes",
             "description": "redirect-signin -> {to:/auth/signin, search:{redirect: pathname}}; redirect-web-forbidden -> redirect-forbidden. Delete buildWebSigninHref, buildWebForbiddenHref and the siteUrl/adminUrl args only they used; keep preferredLocale only if another branch uses it. Update docblock (1-21). Files: apps/admin/src/lib/authed-guard.ts. AC: AC-13, AC-19. Tests: apps/admin/test/lib/authed-guard.test.ts (new shapes; relative redirect preserved; no web href).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-032"],
             "blocks": ["T-061", "T-065", "T-073"],
             "subtasks": [
                 {
                     "title": "Implement: Change decideAuthedGuard to redirect-signin and redirect-forbidden shapes",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/authed-guard.test.ts (new shapes; relative redirect preserved; no web href)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass-after-T-065",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:32:44Z",
+                "completed": "2026-12-10T07:35:07Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 41,
+        "pending": 40,
         "inProgress": 0,
-        "completed": 46,
+        "completed": 47,
         "blocked": 0,
         "averageComplexity": 2.1
     }
