@@ -1,13 +1,16 @@
 /**
  * @file type-badge-contrast.test.ts
  * @description HOS-2962 — the shared `.type-badge` (tinted pill) paints
- * `--brand-primary-link` text over `--brand-primary` at 12% alpha composited on
- * the card surface. That composited pair must clear WCAG AA (4.5:1 text) in
+ * mixed brand-link text over the brand tint composited on the card and header
+ * surfaces. Token names and ratios are parsed from `apps/web/src/styles/components.css`,
+ * so a CSS change cannot leave this green. That composited pair must clear WCAG AA (4.5:1 text) in
  * light and dark. The highlight badge (`.featured-badge`: `--primary-foreground`
  * on `--brand-accent-text` mixed toward `--core-foreground`) is checked on the same terms.
  *
  * The ratio pipeline mirrors `app-tokens-contrast.test.ts` (8-bit quantised).
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { clampChroma, converter } from 'culori';
 import { describe, expect, it } from 'vitest';
 import type { Theme } from '../themes/types.js';
@@ -16,11 +19,58 @@ import { webLight } from '../themes/web-light.js';
 import type { OKLCH } from './colors.js';
 
 const AA_TEXT = 4.5;
-/** Share of the brand token kept in the `color-mix()` of `.type-badge` text. */
-const TYPE_TEXT_BRAND_SHARE = 0.75;
-/** Share of `--brand-accent-text` kept in the `.featured-badge` fill. */
-const HIGHLIGHT_FILL_BRAND_SHARE = 0.8;
-const TINT_ALPHA = 0.12;
+
+const CSS = readFileSync(
+    resolve(__dirname, '../../../../apps/web/src/styles/components.css'),
+    'utf8'
+);
+
+/** Declarations of the first rule whose selector is exactly `selector`. */
+const ruleBody = (selector: string): string => {
+    const start = CSS.indexOf(`\n${selector} {`);
+    if (start < 0) throw new Error(`components.css has no rule for ${selector}`);
+    return CSS.slice(start, CSS.indexOf('}', start));
+};
+
+/** A `property: var(--token)` declaration, as the token name. */
+const varOf = (body: string, property: string): string => {
+    const match = new RegExp(`\\n\\s*${property}:\\s*var\\(--([\\w-]+)\\)`).exec(body);
+    if (!match?.[1]) throw new Error(`no \`${property}: var(--token)\` in ${body}`);
+    return match[1];
+};
+
+interface Mix {
+    readonly brand: string;
+    readonly share: number;
+    readonly other: string;
+}
+
+/** A `property: color-mix(in oklab, var(--a) N%, var(--b))` declaration. */
+const mixOf = (body: string, property: string): Mix => {
+    const match = new RegExp(
+        `\\n\\s*${property}:\\s*color-mix\\(in oklab,\\s*var\\(--([\\w-]+)\\)\\s*(\\d+)%,\\s*var\\(--([\\w-]+)\\)\\)`
+    ).exec(body);
+    if (!match?.[1] || !match[2] || !match[3]) throw new Error(`no color-mix \`${property}\``);
+    return { brand: match[1], share: Number(match[2]) / 100, other: match[3] };
+};
+
+const TYPE = ruleBody('.type-badge');
+const HIGHLIGHT = ruleBody('.featured-badge');
+const INFO = ruleBody('.featured-badge.featured-badge--info');
+
+/** `--brand-primary-a12` means 12% alpha of `--brand-primary`. */
+const tint = (() => {
+    const token = varOf(TYPE, 'background-color');
+    const alpha = /^(.+)-a(\d+)$/.exec(token);
+    if (!alpha?.[1] || !alpha[2]) throw new Error(`${token} is not an alpha token`);
+    return { base: alpha[1], alpha: Number(alpha[2]) / 100 };
+})();
+const typeText = mixOf(TYPE, 'color');
+const highlightFill = mixOf(HIGHLIGHT, 'background-color');
+const highlightText = varOf(HIGHLIGHT, 'color');
+const infoFill = mixOf(INFO, 'background-color');
+const infoText = varOf(INFO, 'color');
+
 const toRgb = converter('rgb');
 const toOklab = converter('oklab');
 
@@ -92,22 +142,19 @@ describe.each(THEMES)('HOS-2962 badge contrast — %s theme', (_name, theme) => 
     it.each([
         'core-card',
         'surface-header'
-    ])('type badge text (brand-primary-link) over the 12%% tint on %s clears 4.5:1', (surface) => {
-        const background = over(rgbOf(theme, 'brand-primary'), rgbOf(theme, surface), TINT_ALPHA);
-        expect(
-            ratioOf(
-                mixOklab(theme, 'brand-primary-link', 'core-foreground', TYPE_TEXT_BRAND_SHARE),
-                background
-            )
-        ).toBeGreaterThanOrEqual(AA_TEXT);
+    ])('type badge text over the tint on %s clears 4.5:1 (values read from components.css)', (surface) => {
+        const background = over(rgbOf(theme, tint.base), rgbOf(theme, surface), tint.alpha);
+        const text = mixOklab(theme, typeText.brand, typeText.other, typeText.share);
+        expect(ratioOf(text, background)).toBeGreaterThanOrEqual(AA_TEXT);
     });
 
-    it('highlight badge text (primary-foreground) on its mixed accent fill clears 4.5:1', () => {
-        expect(
-            ratioOf(
-                rgbOf(theme, 'primary-foreground'),
-                mixOklab(theme, 'brand-accent-text', 'core-foreground', HIGHLIGHT_FILL_BRAND_SHARE)
-            )
-        ).toBeGreaterThanOrEqual(AA_TEXT);
+    it('highlight badge text on its mixed fill clears 4.5:1', () => {
+        const fill = mixOklab(theme, highlightFill.brand, highlightFill.other, highlightFill.share);
+        expect(ratioOf(rgbOf(theme, highlightText), fill)).toBeGreaterThanOrEqual(AA_TEXT);
+    });
+
+    it('info (Verificado) highlight text on its fill clears 4.5:1', () => {
+        const fill = mixOklab(theme, infoFill.brand, infoFill.other, infoFill.share);
+        expect(ratioOf(rgbOf(theme, infoText), fill)).toBeGreaterThanOrEqual(AA_TEXT);
     });
 });

@@ -87,6 +87,18 @@
     padding-right: 44px;
 }
 
+/* Layout only: the long type label shrinks with an ellipsis inside the
+ * overflow-hidden chips row. `display: block` is what makes text-overflow
+ * apply (an inline-flex container does not ellipsise its text). */
+.popupTypeBadge {
+    display: block;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .popupHeaderChips {
     display: flex;
     align-items: center;

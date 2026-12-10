@@ -34,7 +34,7 @@ describe('shared listing header badge contract (components.css)', () => {
         expect(rule).toContain('padding: 0 var(--listing-badge-padding-inline);');
         expect(rule).toContain('font-size: var(--listing-badge-font-size);');
         expect(rule).toContain('line-height: 1;');
-        expect(rule).toContain('--acc-type-font-size: var(--listing-badge-font-size);');
+        expect(rule).not.toContain('--acc-type-');
     });
 
     it('shrinks all of them together in the compact wave header, over wh-compact-badge', () => {

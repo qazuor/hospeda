@@ -166,7 +166,8 @@
 /* Modifier of `.featured-badge` for trust markers (e.g. "Verificado"): same
  * shape, size and casing, only the semantic token changes. */
 .featured-badge.featured-badge--info {
-    background-color: var(--info);
+    /* Same AA fix as `.featured-badge` (white on raw info was 3.5:1 in light). */
+    background-color: color-mix(in oklab, var(--info) 65%, var(--core-foreground));
     color: var(--info-foreground);
 }
 
@@ -236,9 +237,6 @@
     font-size: var(--listing-badge-font-size);
     line-height: 1;
     white-space: nowrap;
-    /* AccommodationTypeBadge sizes itself from these two props. */
-    --acc-type-padding: 0 var(--listing-badge-padding-inline);
-    --acc-type-font-size: var(--listing-badge-font-size);
     transition:
         block-size var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease),
         padding var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease),

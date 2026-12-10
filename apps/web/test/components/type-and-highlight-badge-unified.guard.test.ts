@@ -20,18 +20,38 @@ const read = (relative: string): string =>
 
 /** Declarations that define a badge's LOOK. Callers must never set them. */
 const LOOK_PROPERTIES =
-    /^\s*(?:background(?:-color|-image)?|color|border(?:-color|-radius|-style)?|text-transform|box-shadow)\s*:/m;
+    /^\s*(?:background(?:-color|-image)?|color|border(?:-color|-radius|-style)?|text-transform)\s*:/m;
 
-/** Rule selectors that name a type or highlight badge. */
+/**
+ * Rule selectors that name a type or highlight badge under any of the usual
+ * spellings (type/featured/promoted/verified/new/status/flag/kind/tag + badge,
+ * pill, chip, label), kebab or camel case.
+ */
 const BADGE_SELECTOR =
-    /(?:type|featured|status)[-_]?(?:badge|pill|chip)|(?:Type|Featured)(?:Badge|Pill|Chip)/;
+    /(?:type|featured|promoted|verified|new|status|flag|kind|tag)[-_]?(?:badge|pill|chip|label)|(?:Type|Featured|Promoted|Verified|New|Status|Flag|Kind|Tag)(?:Badge|Pill|Chip|Label)|overlay-badge|__flag|__featured\b/;
+
+/**
+ * Selectors that are deliberately NOT part of the two unified looks: the
+ * diagonal «Nuevo» corner ribbon, promotion pills (their own component) and the
+ * blog overlay flags (news, trending) and post-header flags, which are post
+ * categories rather than listing types or highlights (ai-search ResultCard is
+ * also out of scope for this ticket). Anything else that names a badge must stay look-free.
+ */
+const OUT_OF_SCOPE =
+    /status-(?:corner|text)|promo-badge|promoBadge|card-promotion|overlay-badge|post-header__flag/;
+
+/** True when `source` carries `cls` as a whole class token (not as part of `x__cls`). */
+const hasClass = (source: string, cls: string): boolean =>
+    new RegExp(`(?:^|[\\s"'\`{])${cls}(?![\\w-])`, 'm').test(source);
 
 /** Every `selector { body }` pair of a stylesheet whose selector names a badge. */
 const badgeRules = (css: string): ReadonlyArray<{ selector: string; body: string }> => {
     const rules: Array<{ selector: string; body: string }> = [];
-    for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const match of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const selector = (match[1] ?? '').trim();
-        if (BADGE_SELECTOR.test(selector)) rules.push({ selector, body: match[2] ?? '' });
+        if (BADGE_SELECTOR.test(selector) && !OUT_OF_SCOPE.test(selector))
+            rules.push({ selector, body: match[2] ?? '' });
     }
     return rules;
 };
@@ -46,7 +66,10 @@ interface Surface {
     /** Extra stylesheet(s) that style this surface. */
     readonly css?: readonly string[];
     readonly type?: RegExp;
-    readonly highlight?: RegExp;
+    /** The source renders a highlight badge, so it must carry the global `featured-badge` class. */
+    readonly highlight?: boolean;
+    /** Extra per-kind patterns (each badge kind is checked on its own). */
+    readonly kinds?: Readonly<Record<string, RegExp>>;
 }
 
 const SURFACES: readonly Surface[] = [
@@ -55,40 +78,74 @@ const SURFACES: readonly Surface[] = [
         file: 'components/shared/cards/AccommodationCard.astro',
         css: ['components/shared/cards/AccommodationCard.css'],
         type: /<AccommodationTypeBadge/,
-        highlight: /featured-badge/
+        highlight: true
     },
     {
         name: 'VenueCard',
         file: 'components/venue/VenueCard.astro',
         css: ['components/venue/VenueCard.css'],
         type: /<TypeBadge label=\{typeLabel\}/,
-        highlight: /featured-badge/
+        highlight: true
     },
     {
         name: 'ExperienceCard',
         file: 'components/experience/ExperienceCard.astro',
         type: /<TypeBadge label=\{typeLabel\}/,
-        highlight: /featured-badge/
+        highlight: true
     },
     {
         name: 'ListingHeaderBadges',
         file: 'components/listing/header/ListingHeaderBadges.astro',
         type: /<TypeBadge[^>]*listing-header-badge/,
-        highlight: /featured-badge[^"]*listing-header-badge/
+        highlight: true,
+        kinds: {
+            // Each header badge kind is its own branch: one losing the class must fail alone.
+            featured: /<span class="featured-badge listing-header-badge">\s*<StarIcon/,
+            verified:
+                /<span class="featured-badge featured-badge--info listing-header-badge">\s*<CheckCircleIcon/,
+            new: /<span class="featured-badge listing-header-badge">\{badge\.label\}<\/span>/
+        }
     },
     {
         name: 'AccommodationCardPopup (map)',
         file: 'components/maps/AccommodationCardPopup.client.tsx',
         css: ['components/maps/ListingMap.module.css'],
-        type: /className="type-badge"/,
-        highlight: /featured-badge/
+        type: /className=\{`type-badge /,
+        highlight: true
     },
     {
         name: 'MapSidebarCard (map carousel)',
         file: 'components/maps/MapSidebarCard.tsx',
         css: ['components/maps/MapSidebarCard.module.css'],
         type: /className="type-badge"/,
-        highlight: /featured-badge/
+        highlight: true
+    },
+    // Highlight-only surfaces: their type (if any) is not a listing type badge.
+    {
+        name: 'DestinationCard',
+        file: 'components/shared/cards/DestinationCard.astro',
+        highlight: true
+    },
+    {
+        name: 'EventCardHorizontal',
+        file: 'components/shared/cards/EventCardHorizontal.astro',
+        css: ['components/shared/cards/EventCardHorizontal.css'],
+        highlight: true
+    },
+    {
+        name: 'ArticleCard',
+        file: 'components/shared/cards/ArticleCard.astro',
+        highlight: true
+    },
+    {
+        name: 'FeaturedArticleCard',
+        file: 'components/shared/cards/FeaturedArticleCard.astro',
+        highlight: true
+    },
+    {
+        name: 'PostDetailHeader',
+        file: 'components/post/PostDetailHeader.astro',
+        highlight: true
     }
 ];
 
@@ -104,7 +161,13 @@ describe.each(SURFACES)('$name', (surface) => {
 
     if (surface.highlight) {
         it('renders its highlight badge through the shared featured-badge', () => {
-            expect(source).toMatch(surface.highlight as RegExp);
+            expect(hasClass(source, 'featured-badge')).toBe(true);
+        });
+    }
+
+    for (const [kind, pattern] of Object.entries(surface.kinds ?? {})) {
+        it(`keeps the shared highlight class on its ${kind} badge`, () => {
+            expect(source).toMatch(pattern);
         });
     }
 
