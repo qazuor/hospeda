@@ -18,6 +18,7 @@ import {
     CLOUDINARY_USAGE_WATCH_JOB_NAME,
     CloudinaryUsageReadingSchema,
     findLatestWatchState,
+    isLockSkippedRun,
     RECENT_RUNS_SCANNED
 } from '../../../cron/jobs/cloudinary-usage-watch.state.js';
 import { getActorFromContext } from '../../../utils/actor.js';
@@ -32,7 +33,8 @@ import { createAdminRoute } from '../../../utils/route-factory.js';
  *   the one the latest reading was judged against; they differ until the next run
  *   after a change.
  * - `alertState`: `unknown` until the cron has taken a first good reading.
- * - `lastRun`: latest non-dry run, which may be a failure newer than the reading.
+ * - `lastRun`: latest non-dry run that actually checked (lock skips are passed over),
+ *   which may be a failure newer than the reading.
  */
 export const CloudinaryUsageStatusSchema = z.object({
     thresholdPercent: z.number(),
@@ -93,7 +95,9 @@ export const adminCloudinaryUsageRoute = createAdminRoute({
 
         const runs = result.data?.items ?? [];
         const latest = findLatestWatchState({ runs });
-        const lastRun = runs.find((run) => !run.dryRun) ?? null;
+        // A lock skip checked nothing: report the latest run that actually checked.
+        const lastRun =
+            runs.find((run) => !run.dryRun && !isLockSkippedRun({ details: run.details })) ?? null;
 
         return {
             thresholdPercent: env.HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT,

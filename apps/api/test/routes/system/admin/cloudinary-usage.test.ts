@@ -143,6 +143,45 @@ describe('GET /admin/system/cloudinary-usage (HOS-2952)', () => {
         });
     });
 
+    it('passes over a lock-skipped run so it does not hide a newer partial run', async () => {
+        mockListRuns.mockResolvedValueOnce({
+            data: {
+                total: 2,
+                items: [
+                    {
+                        status: 'success',
+                        dryRun: false,
+                        startedAt: new Date('2026-12-10T12:17:30Z'),
+                        errorMessage: null,
+                        details: { skipped: true, reason: 'lock_not_acquired', holderRunId: 'x' }
+                    },
+                    {
+                        status: 'partial',
+                        dryRun: false,
+                        startedAt: new Date('2026-12-10T12:17:00Z'),
+                        errorMessage: null,
+                        details: {
+                            reading: READING,
+                            thresholdPercent: 10,
+                            alertState: 'alert',
+                            lastAlertEmailAt: null
+                        }
+                    }
+                ]
+            }
+        });
+
+        const res = await app.request(PATH, { headers: OPERATOR_HEADERS });
+        const body = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(body.data.lastRun).toStrictEqual({
+            status: 'partial',
+            startedAt: '2026-12-10T12:17:00.000Z',
+            errorMessage: null
+        });
+    });
+
     it('answers 200 with alertState unknown before the first reading', async () => {
         mockListRuns.mockResolvedValueOnce({ data: { total: 0, items: [] } });
 

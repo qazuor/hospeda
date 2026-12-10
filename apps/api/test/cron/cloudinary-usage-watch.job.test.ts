@@ -2,15 +2,21 @@
  * HOS-2952: cloudinary-usage-watch cron — happy path, alert fan-out with email
  * de-duplication across runs, and the Cloudinary failure path (reported, never thrown).
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CronLockDecision } from '../../src/cron/cron-lock';
 import {
     type AlertEmailDisposition,
     type CloudinaryUsageWatchDeps,
-    createCloudinaryUsageWatchJob,
-    type RunLockResult
+    cloudinaryUsageWatchJob,
+    createCloudinaryUsageWatchJob
 } from '../../src/cron/jobs/cloudinary-usage-watch.job';
 import type { RecordedWatchRun } from '../../src/cron/jobs/cloudinary-usage-watch.state';
 import type { CronJobContext } from '../../src/cron/types';
+
+const { mockWithCronLock } = vi.hoisted(() => ({ mockWithCronLock: vi.fn() }));
+vi.mock('../../src/cron/cron-lock', () => ({ withCronLock: mockWithCronLock }));
 
 const startedAt = new Date('2026-12-10T12:17:00Z');
 
@@ -20,6 +26,7 @@ function context(dryRun = false) {
         startedAt,
         runId: 'run',
         correlationId: 'corr',
+        executionMode: 'manual',
         dryRun
     } satisfies CronJobContext;
 }
@@ -34,9 +41,21 @@ function usage(usedPercent: number) {
     };
 }
 
-/** Lock stub that always acquires. */
-async function runUnlocked<T>(work: () => Promise<T>): Promise<RunLockResult<T>> {
-    return { acquired: true, value: await work() };
+/** `withCronLock` contract fake that acquires and runs the handler. */
+async function acquireLock<T>(args: {
+    readonly handler: () => Promise<T>;
+}): Promise<CronLockDecision<T>> {
+    return { acquired: true, completion: args.handler() };
+}
+
+/** `withCronLock` contract fake for a lock held by another run. */
+async function heldLock<T>(): Promise<CronLockDecision<T>> {
+    return {
+        acquired: false,
+        holderRunId: 'other-run',
+        holderStartedAt: null,
+        holderExecutionMode: 'scheduled'
+    };
 }
 
 function buildDeps(overrides: Partial<CloudinaryUsageWatchDeps> = {}) {
@@ -53,7 +72,7 @@ function buildDeps(overrides: Partial<CloudinaryUsageWatchDeps> = {}) {
         loadRecentRuns: vi.fn(async (): Promise<readonly RecordedWatchRun[]> => []),
         resolveRecipients: vi.fn(() => ['ops@hospeda.com.ar']),
         sendAlertEmail: vi.fn(async (): Promise<AlertEmailDisposition> => 'sent'),
-        withRunLock: vi.fn(runUnlocked) as CloudinaryUsageWatchDeps['withRunLock'],
+        withCronLock: vi.fn(acquireLock) as CloudinaryUsageWatchDeps['withCronLock'],
         getThresholdPercent: vi.fn(() => 80),
         getCloudName: vi.fn(() => 'hospeda'),
         ...overrides
@@ -249,21 +268,61 @@ describe('cloudinary-usage-watch cron (HOS-2952)', () => {
         });
     });
 
-    it('skips without reading Cloudinary when another run holds the advisory lock', async () => {
+    it('runs the check under withCronLock keyed by the job name', async () => {
+        const { deps } = buildDeps();
+
+        await createCloudinaryUsageWatchJob({ deps }).handler(context());
+
+        expect(deps.withCronLock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                name: 'cloudinary-usage-watch',
+                runId: 'run',
+                startedAt,
+                executionMode: 'manual'
+            })
+        );
+    });
+
+    it('returns early without reading Cloudinary when another run holds the lock', async () => {
         const { deps, getUsage } = buildDeps({
-            withRunLock: vi.fn(async () => ({
-                acquired: false as const
-            })) as CloudinaryUsageWatchDeps['withRunLock']
+            withCronLock: vi.fn(heldLock) as CloudinaryUsageWatchDeps['withCronLock']
         });
 
         const result = await createCloudinaryUsageWatchJob({ deps }).handler(context());
 
         expect(result).toMatchObject({
             success: true,
-            details: { skipped: true, reason: 'lock_not_acquired' }
+            errors: 0,
+            details: { skipped: true, reason: 'lock_not_acquired', holderRunId: 'other-run' }
         });
         expect(getUsage).not.toHaveBeenCalled();
+        expect(deps.loadRecentRuns).not.toHaveBeenCalled();
         expect(deps.sendAlertEmail).not.toHaveBeenCalled();
+    });
+
+    it('production wiring uses the real withCronLock with the job name', async () => {
+        mockWithCronLock.mockImplementationOnce(heldLock);
+
+        const result = await cloudinaryUsageWatchJob.handler(context());
+
+        expect(mockWithCronLock).toHaveBeenCalledWith(
+            expect.objectContaining({ name: 'cloudinary-usage-watch', runId: 'run' })
+        );
+        expect(result.details).toMatchObject({ reason: 'lock_not_acquired' });
+    });
+
+    it('keeps the external calls out of any transaction (HOS-112/HOS-129)', () => {
+        // A transaction around the Cloudinary call or the email sends is killed by
+        // idle_in_transaction_session_timeout (30s) inside the 60s job timeout.
+        const source = readFileSync(
+            join(__dirname, '../../src/cron/jobs/cloudinary-usage-watch.job.ts'),
+            'utf8'
+        );
+
+        expect(source).not.toMatch(/\bwithTransaction\b/);
+        expect(source).not.toMatch(/\.transaction\s*\(/);
+        expect(source).not.toMatch(/pg_try_advisory_xact_lock|pg_advisory_xact_lock/);
+        expect(source).toMatch(/deps\.withCronLock\(/);
     });
 
     it('does not crash when Cloudinary fails: records a failed run and reports it to Sentry', async () => {

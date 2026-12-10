@@ -83,6 +83,22 @@ export type CloudinaryUsageEpisodeState = Pick<
     'alertState' | 'lastAlertEmailAt' | 'lastAlertEmailSeverity' | 'notifiedSeverity'
 >;
 
+/** `details.reason` of a run skipped because another run held the cron lock. */
+export const LOCK_NOT_ACQUIRED_REASON = 'lock_not_acquired' as const;
+
+/**
+ * Whether a recorded run was skipped on the cron lock. Such a run checked nothing, so
+ * the admin page passes over it when it reports the outcome of the latest run.
+ *
+ * @param input.details - `cron_runs.details` of the run.
+ * @returns `true` for a lock skip.
+ */
+export function isLockSkippedRun({ details }: { readonly details?: unknown }): boolean {
+    if (typeof details !== 'object' || details === null) return false;
+    const record = details as Record<string, unknown>;
+    return record.skipped === true && record.reason === LOCK_NOT_ACQUIRED_REASON;
+}
+
 /** Minimal shape of a recorded run the state reader needs. */
 export interface RecordedWatchRun {
     readonly dryRun: boolean;

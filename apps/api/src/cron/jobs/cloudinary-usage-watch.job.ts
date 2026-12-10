@@ -13,9 +13,16 @@
  * 3. **Sentry**, captured on the crossing and on the escalation to critical.
  *
  * Overlap: a manual trigger racing a tick (or two containers during a Coolify rollout)
- * could both see "no alert yet" and alert twice. The run therefore holds the advisory
- * lock {@link ADVISORY_LOCK_KEY}; a run that cannot take it is skipped. `exclusive: true`
- * is NOT used: the cron stagger guard reserves it for Mercado Pago callers.
+ * could both see "no alert yet" and alert twice. The handler therefore runs under
+ * `withCronLock` (session advisory lock on a dedicated connection, key derived from the
+ * job name, NO open transaction: the Cloudinary call and the email sends must never sit
+ * inside a transaction, see HOS-112/HOS-129). A run that cannot take it returns at once.
+ * `exclusive: true` is NOT used: the cron stagger guard reserves it for Mercado Pago
+ * callers.
+ *
+ * Remaining narrow window (accepted, no claim mechanism): the runner records the run in
+ * `cron_runs` AFTER the handler returns, i.e. after the lock is released. A second run
+ * that takes the lock in that gap reads the previous state and may alert once more.
  *
  * Why 80: the Free plan only sends Cloudinary's own notices at 90 % and 100 %, and
  * custom thresholds are Enterprise-only.
@@ -27,7 +34,7 @@
  * @module cron/jobs/cloudinary-usage-watch
  */
 
-import { cronRunModel, sql, withTransaction } from '@repo/db';
+import { cronRunModel } from '@repo/db';
 import type { ImageProvider } from '@repo/media/server';
 import { supportsUsageReport } from '@repo/media/server';
 import { NotificationType } from '@repo/notifications';
@@ -38,6 +45,7 @@ import {
     trySendNotification
 } from '../../utils/notification-helper.js';
 import { resolveOpsRecipients } from '../../utils/ops-recipients.js';
+import { withCronLock } from '../cron-lock.js';
 import type { CronJobContext, CronJobDefinition, CronJobResult } from '../types.js';
 import {
     alertSeverityOf,
@@ -47,6 +55,7 @@ import {
     decideAlertActions,
     evaluateAlertState,
     findLatestWatchState,
+    LOCK_NOT_ACQUIRED_REASON,
     nextEpisodeState,
     RECENT_RUNS_SCANNED,
     type RecordedWatchRun
@@ -54,12 +63,6 @@ import {
 
 /** Admin page that shows the reading (linked from the alert email). */
 const ADMIN_PAGE_PATH = '/platform/ops/cloudinary';
-
-/**
- * Advisory lock key of this job. Continues the non-billing 4303x cron series; registered
- * in `apps/api/docs/advisory-locks.md`.
- */
-export const ADVISORY_LOCK_KEY = 43033;
 
 /** What the notification layer did with one alert email. */
 export type AlertEmailDisposition = NonNullable<NotificationSendOutcome['disposition']>;
@@ -74,11 +77,6 @@ const SETTLED_DISPOSITIONS: ReadonlySet<AlertEmailDisposition> = new Set([
     'send-failed',
     'skipped'
 ]);
-
-/** Result of running the work under the advisory lock. */
-export type RunLockResult<T> =
-    | { readonly acquired: false }
-    | { readonly acquired: true; readonly value: T };
 
 /** Input of the alert email sender. */
 export interface CloudinaryUsageAlertEmailInput {
@@ -102,8 +100,8 @@ export interface CloudinaryUsageWatchDeps {
     readonly sendAlertEmail: (
         input: CloudinaryUsageAlertEmailInput
     ) => Promise<AlertEmailDisposition>;
-    /** Runs the work holding the job's advisory lock; never runs it when the lock is held. */
-    readonly withRunLock: <T>(work: () => Promise<T>) => Promise<RunLockResult<T>>;
+    /** Runs the handler under the fleet-wide cron session lock (`withCronLock`). */
+    readonly withCronLock: typeof withCronLock;
     /** Current threshold, read per run so an env change applies on redeploy. */
     readonly getThresholdPercent: () => number;
     /** Cloud name reported alongside the reading (shared accounts show up here). */
@@ -154,17 +152,7 @@ const defaultDeps: CloudinaryUsageWatchDeps = {
         });
         return outcome.disposition ?? (outcome.delivered ? 'sent' : 'error');
     },
-    withRunLock: async <T>(work: () => Promise<T>): Promise<RunLockResult<T>> =>
-        withTransaction<RunLockResult<T>>(async (tx) => {
-            // Transaction-level try-lock: released on commit/rollback, safe under pooling.
-            const lockResult = await tx.execute(
-                sql`SELECT pg_try_advisory_xact_lock(${ADVISORY_LOCK_KEY}) AS acquired`
-            );
-            if (!lockResult.rows[0]?.acquired) {
-                return { acquired: false };
-            }
-            return { acquired: true, value: await work() };
-        }),
+    withCronLock,
     getThresholdPercent: () => env.HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT,
     getCloudName: () => env.HOSPEDA_CLOUDINARY_CLOUD_NAME ?? null
 };
@@ -188,16 +176,30 @@ export function createCloudinaryUsageWatchJob({
         enabled: true,
         timeoutMs: 60_000,
         handler: async (ctx): Promise<CronJobResult> => {
-            const locked = await deps.withRunLock(() => runWatch({ ctx, deps }));
-            if (locked.acquired) return locked.value;
-            ctx.logger.warn('Cloudinary usage watch skipped: another run holds the lock');
+            const lock = await deps.withCronLock({
+                name: CLOUDINARY_USAGE_WATCH_JOB_NAME,
+                runId: ctx.runId,
+                startedAt: ctx.startedAt,
+                executionMode: ctx.executionMode,
+                handler: () => runWatch({ ctx, deps })
+            });
+            if (lock.acquired) return lock.completion;
+            ctx.logger.warn('Cloudinary usage watch skipped: another run holds the lock', {
+                holderRunId: lock.holderRunId
+            });
+            // The admin page ignores runs with this marker (`isLockSkippedRun`), so a
+            // skip never hides a previous failed or partial run.
             return {
                 success: true,
                 message: 'Skipped: another run is in progress',
                 processed: 0,
                 errors: 0,
                 durationMs: elapsed(ctx),
-                details: { skipped: true, reason: 'lock_not_acquired' }
+                details: {
+                    skipped: true,
+                    reason: LOCK_NOT_ACQUIRED_REASON,
+                    holderRunId: lock.holderRunId
+                }
             };
         }
     };
