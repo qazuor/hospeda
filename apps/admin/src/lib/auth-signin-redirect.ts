@@ -16,13 +16,24 @@ export const DEFAULT_SIGNIN_REDIRECT = '/dashboard';
 /** Path of the admin login page, the target of the forgot-password callback. */
 export const ADMIN_SIGNIN_PATH = '/auth/signin';
 
+/** Control characters (stripped by browsers in URLs) and backslashes (read as `/`). */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point
+const UNSAFE_REDIRECT_CHARS = /[\u0000-\u001F\u007F\\]/;
+
+/** Fixed origin the redirect is resolved against; only the path part is kept. */
+const SANITIZE_BASE_ORIGIN = 'https://admin.invalid';
+
 /**
  * Returns the `redirect` search param when it is a relative admin path, else
  * {@link DEFAULT_SIGNIN_REDIRECT}.
  *
- * Accepted: starts with a single `/`. Rejected: absolute URLs, scheme URLs
- * (`javascript:`), bare words, and the protocol-relative forms `//host` and
- * `/\host` (browsers treat a backslash like a slash there).
+ * Accepted: starts with a single `/` and resolves to the same origin.
+ * Rejected: absolute URLs, scheme URLs (`javascript:`), bare words, the
+ * protocol-relative forms `//host` and `/\host`, any backslash, and any
+ * control character. Browsers strip tab/CR/LF from URLs and treat `\` like
+ * `/`, so `/\t/evil.com` would otherwise become `//evil.com` (open redirect).
+ * The survivor is resolved against a fixed origin and must stay on it; the
+ * returned value is that resolution's `pathname + search + hash`.
  *
  * @param params - RO: `{ redirect }` as parsed from the search params.
  * @returns A safe in-admin path.
@@ -31,6 +42,7 @@ export const ADMIN_SIGNIN_PATH = '/auth/signin';
  * ```ts
  * sanitizeSigninRedirect({ redirect: '/accommodations' }); // '/accommodations'
  * sanitizeSigninRedirect({ redirect: '//evil.com' }); // '/dashboard'
+ * sanitizeSigninRedirect({ redirect: '/\t/evil.com' }); // '/dashboard'
  * ```
  */
 export const sanitizeSigninRedirect = ({
@@ -38,10 +50,17 @@ export const sanitizeSigninRedirect = ({
 }: {
     readonly redirect: string | undefined;
 }): string => {
-    if (!redirect?.startsWith('/')) return DEFAULT_SIGNIN_REDIRECT;
-    const second = redirect.charAt(1);
-    if (second === '/' || second === '\\') return DEFAULT_SIGNIN_REDIRECT;
-    return redirect;
+    if (!redirect?.startsWith('/') || redirect.startsWith('//')) return DEFAULT_SIGNIN_REDIRECT;
+    if (UNSAFE_REDIRECT_CHARS.test(redirect)) return DEFAULT_SIGNIN_REDIRECT;
+    let resolved: URL;
+    try {
+        resolved = new URL(redirect, SANITIZE_BASE_ORIGIN);
+    } catch {
+        return DEFAULT_SIGNIN_REDIRECT;
+    }
+    if (resolved.origin !== SANITIZE_BASE_ORIGIN) return DEFAULT_SIGNIN_REDIRECT;
+    const path = `${resolved.pathname}${resolved.search}${resolved.hash}`;
+    return path.startsWith('//') ? DEFAULT_SIGNIN_REDIRECT : path;
 };
 
 /**

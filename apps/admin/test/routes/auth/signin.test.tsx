@@ -74,6 +74,42 @@ describe('sanitizeSigninRedirect', () => {
     });
 });
 
+describe('sanitizeSigninRedirect — browser URL normalisation (open-redirect hardening)', () => {
+    it('rejects control characters browsers strip (tab, LF, CR) that would make //host', () => {
+        for (const redirect of ['/\t/evil.com', '/\n/evil.com', '/\r/evil.com', '/\u0000/x']) {
+            expect(sanitizeSigninRedirect({ redirect }), JSON.stringify(redirect)).toBe(
+                DEFAULT_SIGNIN_REDIRECT
+            );
+        }
+    });
+
+    it('rejects a backslash anywhere', () => {
+        for (const redirect of ['/\\evil.com', '/a\\b', '/accommodations\\']) {
+            expect(sanitizeSigninRedirect({ redirect }), redirect).toBe(DEFAULT_SIGNIN_REDIRECT);
+        }
+    });
+
+    it('keeps an encoded tab as a same-origin path (it is not decoded into //host)', () => {
+        const result = sanitizeSigninRedirect({ redirect: '/%09/evil.com' });
+        expect(result.startsWith('/')).toBe(true);
+        expect(result.startsWith('//')).toBe(false);
+        const resolved = new URL(result, 'https://admin.example');
+        expect(resolved.origin).toBe('https://admin.example');
+    });
+
+    it('still rejects absolute and protocol-relative URLs', () => {
+        for (const redirect of ['https://evil.com', '//evil.com']) {
+            expect(sanitizeSigninRedirect({ redirect }), redirect).toBe(DEFAULT_SIGNIN_REDIRECT);
+        }
+    });
+
+    it('returns pathname, search and hash of a valid path', () => {
+        expect(sanitizeSigninRedirect({ redirect: '/accommodations?tab=2#photos' })).toBe(
+            '/accommodations?tab=2#photos'
+        );
+    });
+});
+
 describe('buildAdminForgotPasswordHref', () => {
     it('points at the web forgot-password page with a callback to the admin signin', () => {
         const href = buildAdminForgotPasswordHref({
