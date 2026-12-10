@@ -268,7 +268,7 @@ describe('listing photo packs after db:migrate from empty', () => {
         ]);
     });
 
-    it('ships the video upload add-on listing-scoped, with its grant and no product (HOS-2033)', async () => {
+    it('ships the video upload add-on listing-scoped, with its grant and its ARS 7.000 monthly product (HOS-2033, HOS-2957)', async () => {
         const { rows } = await scratch.query(`
             SELECT v.validity, v.scope_type,
                    (SELECT array_agg(e.key) FROM addon_version_entitlement e WHERE e.addon_version_id = v.id) AS entitlements,
@@ -278,12 +278,27 @@ describe('listing photo packs after db:migrate from empty', () => {
             WHERE a.slug = 'accommodation-video-upload'
         `);
 
+        const product = await scratch.query(`
+            SELECT p.price, p.currency, p.charge_kind, p.cycle, p.compatible_verticals
+            FROM addon_product p JOIN addon a ON a.id = p.addon_id
+            WHERE a.slug = 'accommodation-video-upload'
+        `);
+
+        expect(product.rows).toEqual([
+            {
+                price: 700000,
+                currency: 'ARS',
+                charge_kind: 'PERIODICO',
+                cycle: 'monthly',
+                compatible_verticals: ['accommodation']
+            }
+        ]);
         expect(rows).toEqual([
             {
                 validity: 'WHILE_SUBSCRIPTION_ALIVE',
                 scope_type: 'LISTING',
                 entitlements: ['can_upload_accommodation_video'],
-                products: 0
+                products: 1
             }
         ]);
     });
