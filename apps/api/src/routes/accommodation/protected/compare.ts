@@ -38,7 +38,7 @@ export const compareAccommodationsRoute = createProtectedRoute({
     summary: 'Compare accommodations side by side',
     description:
         'Returns the summary shape for each requested accommodation ordered to match the input IDs. ' +
-        'Requires the CAN_COMPARE_ACCOMMODATIONS entitlement (Plus / VIP plans). ' +
+        'Requires the CAN_COMPARE_ACCOMMODATIONS entitlement; the batch size is capped by the plan max_compare_items limit (catalog data). ' +
         'Non-viewable items are silently omitted. Returns 200 OK.',
     tags: ['Accommodations'],
     requestBody: AccommodationComparisonRequestSchema,
