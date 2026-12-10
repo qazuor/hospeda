@@ -17,9 +17,13 @@ import { AUTH_SURFACE_HEADER } from '@repo/config';
 import { RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
+import { getAuth } from '../../../src/lib/auth';
+import { buildAdminAuth, getAdminAuth } from '../../../src/lib/auth-admin';
+import { MAX_SESSIONS_PER_USER } from '../../../src/lib/auth-session-hooks';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
 import {
+    cookiePrefixOf,
     createDualInstanceHarness,
     type DualInstanceHarness,
     grantRole,
@@ -178,4 +182,139 @@ describe.each([
             actorId: null
         });
     });
+
+    it('AC-7: a web token renamed to the admin cookie gives no admin session (token, data, both)', async () => {
+        // Arrange
+        const owner = await harness.createVerifiedUser({ label: 'cross' });
+        const webJar = new Jar();
+        await harness.signIn({ jar: webJar, surface: 'web', email: owner.email });
+        const token = webJar.valueOf({ surface: 'web', suffix: 'session_token' });
+        const data = webJar.valueOf({ surface: 'web', suffix: 'session_data' });
+        expect(token).toBeDefined();
+        expect(data).toBeDefined();
+        const secure = useSecureCookies ? '__Secure-' : '';
+        const adminName = (suffix: string) =>
+            `${secure}${cookiePrefixOf({ surface: 'admin' })}.${suffix}`;
+        const variants = {
+            tokenOnly: `${adminName('session_token')}=${token}`,
+            dataOnly: `${adminName('session_data')}=${data}`,
+            both: `${adminName('session_token')}=${token}; ${adminName('session_data')}=${data}`
+        };
+
+        // Act / Assert
+        for (const [variant, cookie] of Object.entries(variants)) {
+            const result = await harness.getSession({ cookie, surface: 'admin' });
+            expect(result.body, variant).toBeNull();
+        }
+    });
+
+    it('AC-5: the cap evicts the oldest session of the same surface only', async () => {
+        // Arrange: 10 web + 1 admin.
+        const owner = await harness.createVerifiedUser({ label: 'cap' });
+        for (let i = 0; i < MAX_SESSIONS_PER_USER; i++) {
+            await harness.signIn({ jar: new Jar(), surface: 'web', email: owner.email });
+        }
+        await harness.signIn({ jar: new Jar(), surface: 'admin', email: owner.email });
+        const firstWeb = (await sessionRowsOf({ userId: owner.userId, surface: 'web' }))[0];
+        const [onlyAdmin] = await sessionRowsOf({ userId: owner.userId, surface: 'admin' });
+
+        // Act: one more web session.
+        await harness.signIn({ jar: new Jar(), surface: 'web', email: owner.email });
+
+        // Assert
+        const web = await sessionRowsOf({ userId: owner.userId, surface: 'web' });
+        const admin = await sessionRowsOf({ userId: owner.userId, surface: 'admin' });
+        expect(web).toHaveLength(MAX_SESSIONS_PER_USER);
+        expect(web.map((row) => row.id)).not.toContain(firstWeb?.id);
+        expect(admin.map((row) => row.id)).toEqual([onlyAdmin?.id]);
+
+        // Act: fill the admin surface up to the cap, then open one more.
+        for (let i = 1; i < MAX_SESSIONS_PER_USER; i++) {
+            await harness.signIn({ jar: new Jar(), surface: 'admin', email: owner.email });
+        }
+        const webBefore = (await sessionRowsOf({ userId: owner.userId, surface: 'web' })).map(
+            (row) => row.id
+        );
+        await harness.signIn({ jar: new Jar(), surface: 'admin', email: owner.email });
+
+        // Assert: the oldest admin row left, no web row did.
+        const adminAfter = await sessionRowsOf({ userId: owner.userId, surface: 'admin' });
+        expect(adminAfter).toHaveLength(MAX_SESSIONS_PER_USER);
+        expect(adminAfter.map((row) => row.id)).not.toContain(onlyAdmin?.id);
+        expect(
+            (await sessionRowsOf({ userId: owner.userId, surface: 'web' })).map((row) => row.id)
+        ).toEqual(webBefore);
+    });
+});
+
+describe('AC-11: the Better Auth rate limit of each instance is its own', () => {
+    /** Turns one instance's limiter on for the duration of `run`. */
+    const withLimiters = async (run: () => Promise<void>) => {
+        const contexts = [await getAuth().$context, await getAdminAuth().$context];
+        const previous = contexts.map((context) => context.rateLimit.enabled);
+        try {
+            for (const context of contexts) context.rateLimit.enabled = true;
+            await run();
+        } finally {
+            contexts.forEach((context, index) => {
+                context.rateLimit.enabled = previous[index] ?? false;
+            });
+        }
+    };
+
+    /** A failed sign-in with an unknown account (no lockout bucket is shared). */
+    const failedSignIn = (surface: 'web' | 'admin') =>
+        harness.signIn({
+            jar: new Jar(),
+            surface,
+            email: `nobody-${surface}-${Date.now()}-${Math.random()}@example.com`,
+            password: 'wrong-password-1A!'
+        });
+
+    beforeAll(() => {
+        rebuildAuthInstances({ useSecureCookies: false });
+    });
+
+    it('builds the admin instance with the limiter forced on and an isolated store', async () => {
+        // Act
+        const context = await buildAdminAuth({ rateLimitEnabled: true }).$context;
+
+        // Assert
+        expect(context.rateLimit.enabled).toBe(true);
+        expect(context.options.rateLimit?.customStorage).toBeDefined();
+    });
+
+    it('exhausting /sign-in/email on the web does not throttle the admin', async () => {
+        await withLimiters(async () => {
+            // Arrange: the special /sign-in rule allows 3 per 10 s.
+            const webStatuses: number[] = [];
+            for (let i = 0; i < 4; i++) webStatuses.push((await failedSignIn('web')).status);
+
+            // Act
+            const admin = await failedSignIn('admin');
+
+            // Assert
+            expect(webStatuses.at(-1)).toBe(429);
+            expect(admin.status).not.toBe(429);
+        });
+    });
+
+    it('exhausting /sign-in/email on the admin does not throttle the web', async () => {
+        // A fresh web instance: its default store is a module-level Map, so the
+        // previous case's web bucket would still be full for 10 s.
+        rebuildAuthInstances({ useSecureCookies: false });
+        await new Promise((resolve) => setTimeout(resolve, 10_500));
+        await withLimiters(async () => {
+            // Arrange
+            const adminStatuses: number[] = [];
+            for (let i = 0; i < 4; i++) adminStatuses.push((await failedSignIn('admin')).status);
+
+            // Act
+            const web = await failedSignIn('web');
+
+            // Assert
+            expect(adminStatuses.at(-1)).toBe(429);
+            expect(web.status).not.toBe(429);
+        });
+    }, 30_000);
 });
