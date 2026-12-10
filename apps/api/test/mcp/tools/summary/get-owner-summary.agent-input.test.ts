@@ -1,34 +1,56 @@
 import { describe, expect, it } from 'vitest';
 import { GetOwnerSummaryInputSchema } from '../../../../src/mcp/tools/summary/get-owner-summary';
-import { normalizeGetOwnerSummaryAgentInput } from '../../../../src/mcp/tools/summary/get-owner-summary-agent-input';
+import {
+    GetOwnerSummaryAgentSchema,
+    parseOwnerSummaryRange,
+    toGetOwnerSummaryInput
+} from '../../../../src/mcp/tools/summary/get-owner-summary-agent-input';
+import { OWNER_SUMMARY_MAX_DAYS } from '../../../../src/mcp/tools/summary/owner-summary-range';
 
-describe('normalizeGetOwnerSummaryAgentInput', () => {
-    it('should prefer preset over days over period', () => {
-        expect(
-            normalizeGetOwnerSummaryAgentInput({ days: 15, period: '7d', preset: 'this_month' })
-        ).toEqual({ preset: 'this_month' });
-        expect(normalizeGetOwnerSummaryAgentInput({ days: 15, period: '7d' })).toEqual({
-            days: 15
-        });
-        expect(normalizeGetOwnerSummaryAgentInput({ period: '30d' })).toEqual({ period: '30d' });
+describe('parseOwnerSummaryRange', () => {
+    it.each([
+        ['7d', { period: '7d' }],
+        ['30d', { period: '30d' }],
+        ['15d', { days: 15 }],
+        ['1d', { days: 1 }],
+        [`${OWNER_SUMMARY_MAX_DAYS}d`, { days: OWNER_SUMMARY_MAX_DAYS }],
+        ['this_month', { preset: 'this_month' }],
+        ['previous_month', { preset: 'previous_month' }],
+        ['last_month', { preset: 'previous_month' }],
+        [' 15D ', { days: 15 }]
+    ])('should map %j to exactly one real field', (range, expected) => {
+        const out = parseOwnerSummaryRange(range);
+        expect(out).toEqual({ ok: true, input: expected });
+        if (out.ok) {
+            expect(GetOwnerSummaryInputSchema.safeParse(out.input).success).toBe(true);
+        }
     });
 
-    it('should drop invalid values so junk never wins', () => {
-        expect(
-            normalizeGetOwnerSummaryAgentInput({ preset: 'omit', days: 0, period: '7d' })
-        ).toEqual({ period: '7d' });
-        expect(normalizeGetOwnerSummaryAgentInput({ days: 500, period: '30d' })).toEqual({
-            period: '30d'
-        });
-        expect(normalizeGetOwnerSummaryAgentInput({ days: 1.5, period: 'x' })).toEqual({});
+    it.each([
+        '0d',
+        `${OWNER_SUMMARY_MAX_DAYS + 1}d`,
+        'omit',
+        '',
+        'week',
+        '-3d',
+        '1.5d'
+    ])('should refuse %j with a message the model can retry on', (range) => {
+        const out = parseOwnerSummaryRange(range);
+        expect(out.ok).toBe(false);
+        if (!out.ok) {
+            expect(out.message).toContain('range');
+        }
+    });
+});
+
+describe('GetOwnerSummaryAgentSchema', () => {
+    it('should expose only range', () => {
+        expect(GetOwnerSummaryAgentSchema.safeParse({ days: 15 }).success).toBe(false);
+        expect(GetOwnerSummaryAgentSchema.safeParse({}).success).toBe(true);
+        expect(GetOwnerSummaryAgentSchema.safeParse({ range: 'nope' }).success).toBe(false);
     });
 
-    it('should produce an input the strict schema accepts', () => {
-        const out = normalizeGetOwnerSummaryAgentInput({ days: 3, period: '7d', preset: 'x' });
-        expect(GetOwnerSummaryInputSchema.safeParse(out).success).toBe(true);
-    });
-
-    it('should leave a non-object untouched', () => {
-        expect(normalizeGetOwnerSummaryAgentInput(null)).toBeNull();
+    it('should map no range to the default (empty) input', () => {
+        expect(toGetOwnerSummaryInput({})).toEqual({});
     });
 });
