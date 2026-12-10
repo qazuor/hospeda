@@ -145,9 +145,7 @@ describe('Admin OwnerPromotion List — lifecycleState filter (AC-001-01)', () =
             });
 
             // Assert — validation layer must reject before reaching handler.
-            // Accept either 400 (ResponseFactory.validationError) or 422
-            // (zValidator default) depending on middleware ordering.
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
             expect(mockRef.adminList).not.toHaveBeenCalled();
         });
 

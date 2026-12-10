@@ -282,18 +282,6 @@
         "apps/api/test/routes/media/routes-registration.test.ts": {
             "count": 5
         },
-        "apps/api/test/routes/owner-promotion/admin-list.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/owner-promotion/protected/create.test.ts": {
-            "count": 10
-        },
-        "apps/api/test/routes/owner-promotion/protected/get.test.ts": {
-            "count": 9
-        },
-        "apps/api/test/routes/owner-promotion/protected/list.test.ts": {
-            "count": 6
-        },
         "apps/api/test/routes/poi-category/route-registration.test.ts": {
             "count": 1
         },
