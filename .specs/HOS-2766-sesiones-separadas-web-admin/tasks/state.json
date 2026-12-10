@@ -952,31 +952,31 @@
             "id": "T-031",
             "title": "Extract isBanActive and add isUserAccessRefused",
             "description": "isBanActive with the predicate at active-user-lookup.ts:50; isUserAccessRefused is true for deleted, nonexistent or actively banned; authMiddleware uses it instead of isUserSoftDeleted (same PK read, two more columns). Files: apps/api/src/middlewares/active-user-lookup.ts; apps/api/src/lib/auth-deleted-user-guard.ts; apps/api/src/middlewares/auth.ts. AC: AC-9, R-8. Tests: apps/api/test/lib/auth-deleted-user-guard.test.ts (deleted, missing, active ban, expired ban, no ban); active-user-lookup tests green.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-037"],
             "subtasks": [
                 {
                     "title": "Implement: Extract isBanActive and add isUserAccessRefused",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-deleted-user-guard.test.ts (deleted, missing, active ban, expired ban, no ban); active-user-lookup tests green",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:28:46Z",
+                "completed": "2026-12-10T06:28:46Z"
             }
         },
         {
@@ -2743,9 +2743,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 58,
+        "pending": 57,
         "inProgress": 1,
-        "completed": 28,
+        "completed": 29,
         "blocked": 0,
         "averageComplexity": 2.1
     }

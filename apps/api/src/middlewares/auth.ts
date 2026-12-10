@@ -12,7 +12,7 @@ import { AUTH_SURFACE_HEADER, type AuthSurface } from '@repo/config';
 import { RoleEnum } from '@repo/schemas';
 import type { Context, Next } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { isUserSoftDeleted } from '../lib/auth-deleted-user-guard';
+import { isUserAccessRefused } from '../lib/auth-deleted-user-guard';
 import { getAuthForSurface } from '../lib/auth-instance';
 import { resolveAuthSurface } from '../lib/auth-surface';
 import { env } from '../utils/env';
@@ -166,7 +166,11 @@ export const authMiddleware = () => {
                 // A deleted account is left to fall through as a guest, which is
                 // the exact state a normal logout produces: /auth/me answers
                 // GUEST and protected routes answer 401.
-                if (await isUserSoftDeleted({ userId: sessionData.user.id })) {
+                //
+                // HOS-2766 §6.10: the same read also refuses an account under an
+                // active ban. A ban revokes the session rows, but the cookie
+                // cache can rebuild the session for five more minutes.
+                if (await isUserAccessRefused({ userId: sessionData.user.id })) {
                     await next();
                     return;
                 }

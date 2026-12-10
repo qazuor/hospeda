@@ -164,4 +164,31 @@ describe('authMiddleware — soft-deleted accounts (H-163)', () => {
         expect(body.hasUser).toBe(false);
         expect(body.hasSession).toBe(false);
     });
+
+    it('refuses a session whose account is under an active ban (HOS-2766 AC-9)', async () => {
+        // The cookie cache can rebuild a session for 5 minutes after the ban
+        // revoked its row; the request-time gate is what closes that window.
+        mockGetSession.mockResolvedValue(sessionFor({ userId: LIVE_USER_ID }));
+        limitMock.mockResolvedValue([{ deletedAt: null, banned: true, banExpires: null }]);
+
+        const app = await buildProbeApp();
+        const response = await app.request('/probe');
+        const body = await response.json();
+
+        expect(body.hasUser).toBe(false);
+        expect(body.hasSession).toBe(false);
+    });
+
+    it('authenticates an account whose ban has expired', async () => {
+        mockGetSession.mockResolvedValue(sessionFor({ userId: LIVE_USER_ID }));
+        limitMock.mockResolvedValue([
+            { deletedAt: null, banned: true, banExpires: new Date(Date.now() - 60_000) }
+        ]);
+
+        const app = await buildProbeApp();
+        const response = await app.request('/probe');
+        const body = await response.json();
+
+        expect(body.userId).toBe(LIVE_USER_ID);
+    });
 });
