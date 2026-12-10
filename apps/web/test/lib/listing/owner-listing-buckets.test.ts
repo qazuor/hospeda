@@ -2,6 +2,7 @@ import { PublicationStatusEnum as Publication } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
     bucketOwnerListings,
+    excludePurgedOwnerListings,
     resolveOwnerListingBucket
 } from '@/lib/listing/owner-listing-buckets';
 
@@ -35,5 +36,32 @@ describe('owner listing buckets (D6)', () => {
             archived: [],
             deleted: []
         });
+    });
+});
+
+describe('excludePurgedOwnerListings (HOS-2948)', () => {
+    it('keeps only listings the owner still has, preserving order and identity', () => {
+        // Arrange: one live listing next to purged ones sharing its display name
+        const live = Object.freeze({ id: 'live', publicationStatus: Publication.PUBLISHED });
+        const draft = Object.freeze({ id: 'draft', publicationStatus: Publication.DRAFT });
+        const listings = Object.freeze([
+            Object.freeze({ id: 'purged-a', publicationStatus: Publication.PURGED }),
+            live,
+            Object.freeze({ id: 'purged-b', publicationStatus: Publication.PURGED }),
+            draft
+        ]);
+
+        // Act
+        const result = excludePurgedOwnerListings({ listings });
+
+        // Assert
+        expect(result).toEqual([live, draft]);
+        expect(result[0]).toBe(live);
+        expect(listings).toHaveLength(4);
+    });
+
+    it('returns an empty list when every listing is purged', () => {
+        const listings = [{ id: 'p', publicationStatus: Publication.PURGED }];
+        expect(excludePurgedOwnerListings({ listings })).toEqual([]);
     });
 });
