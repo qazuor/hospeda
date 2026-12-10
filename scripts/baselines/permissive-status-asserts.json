@@ -321,30 +321,6 @@
         "apps/api/test/routes/stats-public.test.ts": {
             "count": 12
         },
-        "apps/api/test/routes/user/admin/options.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/routes/user/admin/permissions.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/routes/user/admin/roles.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/routes/user/protected/stats-plan-summary.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/routes/user/public/getAccommodations.test.ts": {
-            "count": 5
-        },
-        "apps/api/test/routes/user/public/getBySlug.test.ts": {
-            "count": 5
-        },
-        "apps/api/test/routes/user/reviews.test.ts": {
-            "count": 21
-        },
-        "apps/api/test/routes/user/stats.test.ts": {
-            "count": 9
-        },
         "apps/api/test/routes/venue-faq-public-schema-enforcement.test.ts": {
             "count": 5
         },

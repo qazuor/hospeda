@@ -49,6 +49,9 @@ describe('Admin user permission override routes (SPEC-170 gate + routing)', () =
         'x-mock-actor-permissions': JSON.stringify(['access.panelAdmin', ...perms])
     });
 
+    /** A guest still sends `user-agent`, or `validationMiddleware` answers 400 before auth. */
+    const guestHeaders: Record<string, string> = { 'user-agent': 'vitest' };
+
     const jsonHeaders = (perms: readonly string[]): Record<string, string> => ({
         ...headers(perms),
         'content-type': 'application/json'
@@ -79,7 +82,7 @@ describe('Admin user permission override routes (SPEC-170 gate + routing)', () =
 
     describe('GET /:id/permissions', () => {
         it('rejects an unauthenticated guest', async () => {
-            expect([400, 401, 403]).toContain(await statusOf('GET', base));
+            expect(await statusOf('GET', base, { headers: guestHeaders })).toBe(401);
         });
 
         it('blocks an admin without the permission trio (403)', async () => {
@@ -97,12 +100,12 @@ describe('Admin user permission override routes (SPEC-170 gate + routing)', () =
         const body = { permission: PERMISSION, effect: 'grant' };
 
         it('rejects an unauthenticated guest', async () => {
-            expect([400, 401, 403]).toContain(
+            expect(
                 await statusOf('POST', base, {
-                    headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+                    headers: { ...guestHeaders, 'content-type': 'application/json' },
                     body
                 })
-            );
+            ).toBe(401);
         });
 
         it('blocks an admin without the permission trio (403)', async () => {
@@ -123,7 +126,7 @@ describe('Admin user permission override routes (SPEC-170 gate + routing)', () =
         const path = `/api/v1/admin/users/${USER_ID}/trusted-editor`;
 
         it('rejects an unauthenticated guest', async () => {
-            expect([400, 401, 403]).toContain(await statusOf('PUT', path));
+            expect(await statusOf('PUT', path, { headers: guestHeaders })).toBe(401);
         });
 
         it('blocks an admin without the permission trio (403)', async () => {
@@ -176,7 +179,7 @@ describe('Admin user permission override routes (SPEC-170 gate + routing)', () =
 
     describe('DELETE /:id/permissions/:permission', () => {
         it('rejects an unauthenticated guest', async () => {
-            expect([400, 401, 403]).toContain(await statusOf('DELETE', deletePath));
+            expect(await statusOf('DELETE', deletePath, { headers: guestHeaders })).toBe(401);
         });
 
         it('blocks an admin without the permission trio (403)', async () => {
