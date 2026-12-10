@@ -190,10 +190,16 @@ describe('get_owner_summary — free periods (HOS-2371)', () => {
             const adapted = tools.find((tool) => tool.name === 'get_owner_summary');
 
             // Assert
-            // The agent wraps the schema in a preprocess (input repair); what the model sees is unchanged.
-            expect(z.toJSONSchema(adapted!.inputSchema, { io: 'input' })).toEqual(
-                z.toJSONSchema(getOwnerSummaryTool.inputSchema, { io: 'input' })
-            );
+            // The agent is shown ONE `range` field (a model fills all three exclusive fields);
+            // the MCP schema keeps the three.
+            const agentJson = z.toJSONSchema(adapted!.inputSchema, { io: 'input' }) as {
+                properties: Record<string, unknown>;
+            };
+            const mcpJson = z.toJSONSchema(getOwnerSummaryTool.inputSchema, { io: 'input' }) as {
+                properties: Record<string, unknown>;
+            };
+            expect(Object.keys(agentJson.properties)).toEqual(['range']);
+            expect(Object.keys(mcpJson.properties)).toEqual(['period', 'days', 'preset']);
         });
 
         it('says in the description which metrics follow the range (AC-10)', () => {

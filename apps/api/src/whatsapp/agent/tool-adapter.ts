@@ -145,6 +145,15 @@ function stripConfirmationToken(input: Record<string, unknown>): Record<string, 
  * sees the same contract; `runTool` still validates with the strict original.
  */
 function agentInputSchema(definition: ToolDefinition): ZodType<Record<string, unknown>> {
+    const agent = definition.agentInput;
+    if (agent !== undefined && !definition.isWrite) {
+        // The model sees `agent.schema` (a pipe's input side is what Zod publishes as
+        // JSON schema); `toToolInput` yields the real input, which `runTool` re-validates.
+        return z.pipe(
+            z.preprocess(dropPlaceholderInputs, agent.schema),
+            z.transform((parsed) => agent.toToolInput(parsed))
+        );
+    }
     const own = definition.normalizeAgentInput?.bind(definition);
     if (definition.isWrite && own === undefined) {
         return definition.inputSchema;
@@ -156,13 +165,18 @@ function agentInputSchema(definition: ToolDefinition): ZodType<Record<string, un
     return z.preprocess(normalize, definition.inputSchema) as ZodType<Record<string, unknown>>;
 }
 
+/** The description the model reads: the agent-specific one when the tool declares it. */
+function agentDescription(definition: ToolDefinition): string {
+    return definition.agentInput?.description ?? definition.description;
+}
+
 function buildReadTool(
     definition: ToolDefinition,
     input: BuildAgentToolsInput
 ): AiToolDefinition<Record<string, unknown>> {
     return {
         name: definition.name,
-        description: definition.description,
+        description: agentDescription(definition),
         inputSchema: agentInputSchema(definition),
         untrustedOutput: definition.description.includes(UNTRUSTED_DATA_NOTICE),
         async execute({ input: raw }) {
