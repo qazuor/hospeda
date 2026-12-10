@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5072
+    {
+        id: '2026-12-10-favorites-stats-only-real-listings',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Tus favoritos ahora cuentan solo guardados reales',
+            en: 'Your favorites now count only real saves',
+            pt: 'Seus favoritos agora contam só salvamentos reais'
+        },
+        body: {
+            es: 'En **Contactos y favoritos**, solo se suman los guardados de fichas que existen y están publicadas. Guardar una ficha que no existe o no está publicada se rechaza y ya no infla tus estadísticas.',
+            en: 'In **Contacts and favorites**, only saves of listings that exist and are published are counted. Saving a listing that does not exist or is not published is rejected and no longer inflates your stats.',
+            pt: 'Em **Contatos e favoritos**, só contam os salvamentos de anúncios que existem e estão publicados. Salvar um anúncio que não existe ou não está publicado é rejeitado e não infla mais suas estatísticas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4978
     {
         id: '2026-12-07-listing-contact-clicks-and-favorites',
