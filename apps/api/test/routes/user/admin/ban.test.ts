@@ -5,7 +5,9 @@
  * The refusal ORDER is the contract (apps/api/docs/error-contract.md):
  * 401 (no session) → 403 `FORBIDDEN` (no `USER_BLOCK`) → 400 `VALIDATION_ERROR`
  * (id not a UUID, invalid body) → 404 `NOT_FOUND` (missing or deleted user) →
- * 422 `VALIDATION_ERROR` with `reason: CANNOT_BAN_SELF`.
+ * 422 `VALIDATION_ERROR` with `reason: CANNOT_BAN_SELF` → 403 `FORBIDDEN` with
+ * `reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10: the target can block
+ * users and the actor lacks `USER_BLOCK_PRIVILEGED`).
  *
  * `UserService` is mocked so the assertions are about the ROUTE: the gate,
  * the validation, the forwarding and the status mapping. The service's own
@@ -36,6 +38,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
 });
 
 import { initApp } from '../../../../src/app.js';
+import { readBanTargetPermissions } from '../../../../src/routes/user/admin/ban-target-permissions.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
 describe('Admin user ban routes (HOS-2766)', () => {
@@ -46,6 +49,16 @@ describe('Admin user ban routes (HOS-2766)', () => {
     const banPath = (id: string) => `/api/v1/admin/users/${id}/ban`;
     const unbanPath = (id: string) => `/api/v1/admin/users/${id}/unban`;
     const BLOCKER_PERMS = ['access.panelAdmin', 'user.block'] as const;
+    const PRIVILEGED_PERMS = ['access.panelAdmin', 'user.block', 'user.block.privileged'] as const;
+    const privilegedTargetError = {
+        error: {
+            code: ServiceErrorCode.FORBIDDEN,
+            message:
+                'FORBIDDEN: Requires USER_BLOCK_PRIVILEGED to ban or unban a user who can block users',
+            details: { reason: 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED' },
+            reason: 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED'
+        }
+    };
 
     const headers = (perms: readonly string[]): Record<string, string> => ({
         authorization: 'Bearer mock-token',
@@ -215,6 +228,53 @@ describe('Admin user ban routes (HOS-2766)', () => {
             // Assert
             expect(status).toBe(500);
         });
+
+        it('hands the service the effective-permission reader of the target (D-10)', async () => {
+            // Act
+            await post(banPath(TARGET_ID), {
+                headers: headers(BLOCKER_PERMS),
+                body: { reason: 'Spam' }
+            });
+
+            // Assert
+            expect(mockBanUser).toHaveBeenCalledWith(
+                expect.objectContaining({ readTargetPermissions: readBanTargetPermissions })
+            );
+        });
+
+        it('403 FORBIDDEN reason TARGET_REQUIRES_USER_BLOCK_PRIVILEGED: the target can block users', async () => {
+            // Arrange
+            mockBanUser.mockResolvedValue(privilegedTargetError);
+
+            // Act
+            const { status, body } = await post(banPath(TARGET_ID), {
+                headers: headers(BLOCKER_PERMS),
+                body: { reason: 'Spam' }
+            });
+
+            // Assert
+            expect(status).toBe(403);
+            expect(errorOf(body)?.code).toBe(ServiceErrorCode.FORBIDDEN);
+            expect(errorOf(body)?.reason).toBe('TARGET_REQUIRES_USER_BLOCK_PRIVILEGED');
+            expect(errorOf(body)?.details).toEqual({
+                reason: 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED'
+            });
+        });
+
+        it('200: an actor with USER_BLOCK_PRIVILEGED bans a privileged target', async () => {
+            // Act
+            const { status } = await post(banPath(TARGET_ID), {
+                headers: headers(PRIVILEGED_PERMS),
+                body: { reason: 'Compromised account' }
+            });
+
+            // Assert
+            expect(status).toBe(200);
+            const forwarded = mockBanUser.mock.calls[0]?.[0] as {
+                actor: { permissions: readonly string[] };
+            };
+            expect(forwarded.actor.permissions).toContain('user.block.privileged');
+        });
     });
 
     describe('POST /{id}/unban', () => {
@@ -280,6 +340,40 @@ describe('Admin user ban routes (HOS-2766)', () => {
 
             // Assert
             expect(status).toBe(404);
+        });
+
+        it('hands the service the effective-permission reader of the target (D-10)', async () => {
+            // Act
+            await post(unbanPath(TARGET_ID), { headers: headers(BLOCKER_PERMS) });
+
+            // Assert
+            expect(mockUnbanUser).toHaveBeenCalledWith(
+                expect.objectContaining({ readTargetPermissions: readBanTargetPermissions })
+            );
+        });
+
+        it('403 FORBIDDEN reason TARGET_REQUIRES_USER_BLOCK_PRIVILEGED: the target can block users', async () => {
+            // Arrange
+            mockUnbanUser.mockResolvedValue(privilegedTargetError);
+
+            // Act
+            const { status, body } = await post(unbanPath(TARGET_ID), {
+                headers: headers(BLOCKER_PERMS)
+            });
+
+            // Assert
+            expect(status).toBe(403);
+            expect(errorOf(body)?.reason).toBe('TARGET_REQUIRES_USER_BLOCK_PRIVILEGED');
+        });
+
+        it('200: an actor with USER_BLOCK_PRIVILEGED unbans a privileged target', async () => {
+            // Act
+            const { status } = await post(unbanPath(TARGET_ID), {
+                headers: headers(PRIVILEGED_PERMS)
+            });
+
+            // Assert
+            expect(status).toBe(200);
         });
     });
 });

@@ -8,7 +8,10 @@
  * Error contract (apps/api/docs/error-contract.md), in this order:
  * 401 (no session) → 403 `FORBIDDEN` (no `USER_BLOCK`) → 400
  * `VALIDATION_ERROR` (id not a UUID, invalid body) → 404 `NOT_FOUND` (missing
- * or deleted user) → 422 `VALIDATION_ERROR` with `reason: CANNOT_BAN_SELF`.
+ * or deleted user) → 422 `VALIDATION_ERROR` with `reason: CANNOT_BAN_SELF` →
+ * 403 `FORBIDDEN` with `reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10:
+ * the target holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED` and the actor lacks
+ * `USER_BLOCK_PRIVILEGED`; read through {@link readBanTargetPermissions}).
  *
  * Both routes live on their own path, so each one's `USER_BLOCK` gate is not
  * shared with any other method (route middlewares are per path).
@@ -25,19 +28,26 @@ import {
     UserIdSchema
 } from '@repo/schemas';
 import type { ServiceOutput } from '@repo/service-core';
-import { CANNOT_BAN_SELF, ServiceError, UserService } from '@repo/service-core';
+import {
+    CANNOT_BAN_SELF,
+    ServiceError,
+    TARGET_REQUIRES_USER_BLOCK_PRIVILEGED,
+    UserService
+} from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
 import { apiLogger } from '../../../utils/logger';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
+import { readBanTargetPermissions } from './ban-target-permissions';
 
 const userService = new UserService({ logger: apiLogger });
 
 /**
  * Turns a service outcome into the route answer: the data on success, a 422
- * for the self-ban business rule, and the mapped status for anything else.
+ * for the self-ban business rule, a 403 carrying the reason for the D-10
+ * privileged-target rule, and the mapped status for anything else.
  */
 const toRouteResult = ({
     ctx,
@@ -57,6 +67,18 @@ const toRouteResult = ({
                 },
                 ctx,
                 422
+            );
+        }
+        if (result.error.reason === TARGET_REQUIRES_USER_BLOCK_PRIVILEGED) {
+            return createErrorResponse(
+                {
+                    code: ServiceErrorCode.FORBIDDEN,
+                    message: result.error.message,
+                    details: { reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED },
+                    reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
+                },
+                ctx,
+                403
             );
         }
         throw new ServiceError(result.error.code, result.error.message);
@@ -79,7 +101,8 @@ export const adminBanUserRoute = createAdminRoute({
         'Bans a user and deletes every session it holds (web and admin) in one transaction. ' +
         'reason is required (1-500 chars); expiresAt is an optional future ISO date-time, ' +
         'absent means permanent. Refused on the actor own account (422 CANNOT_BAN_SELF). ' +
-        'Requires USER_BLOCK.',
+        'Requires USER_BLOCK; banning a user who holds USER_BLOCK or USER_BLOCK_PRIVILEGED ' +
+        'also requires USER_BLOCK_PRIVILEGED (403 TARGET_REQUIRES_USER_BLOCK_PRIVILEGED).',
     tags: ['Users', 'Admin'],
     requiredPermissions: [PermissionEnum.USER_BLOCK],
     requestParams: { id: UserIdSchema },
@@ -94,7 +117,13 @@ export const adminBanUserRoute = createAdminRoute({
         const userId = params.id as string;
         const { reason, expiresAt } = UserBanInputSchema.parse(body);
 
-        const result = await userService.banUser({ actor, userId, reason, expiresAt });
+        const result = await userService.banUser({
+            actor,
+            userId,
+            reason,
+            expiresAt,
+            readTargetPermissions: readBanTargetPermissions
+        });
         if (!result.error) {
             auditLog({
                 auditEvent: AuditEventType.USER_ADMIN_MUTATION,
@@ -119,7 +148,8 @@ export const adminUnbanUserRoute = createAdminRoute({
     summary: 'Unban user',
     description:
         'Clears the ban of a user (banned, ban reason and expiry). Does not touch sessions. ' +
-        'Requires USER_BLOCK.',
+        'Requires USER_BLOCK; unbanning a user who holds USER_BLOCK or USER_BLOCK_PRIVILEGED ' +
+        'also requires USER_BLOCK_PRIVILEGED (403 TARGET_REQUIRES_USER_BLOCK_PRIVILEGED).',
     tags: ['Users', 'Admin'],
     requiredPermissions: [PermissionEnum.USER_BLOCK],
     requestParams: { id: UserIdSchema },
@@ -128,7 +158,11 @@ export const adminUnbanUserRoute = createAdminRoute({
         const actor = getActorFromContext(ctx);
         const userId = params.id as string;
 
-        const result = await userService.unbanUser({ actor, userId });
+        const result = await userService.unbanUser({
+            actor,
+            userId,
+            readTargetPermissions: readBanTargetPermissions
+        });
         if (!result.error) {
             auditLog({
                 auditEvent: AuditEventType.USER_ADMIN_MUTATION,
