@@ -50,11 +50,54 @@ describe('readOggOpusDurationSeconds', () => {
         expect(readOggOpusDurationSeconds({ bytes: oggClip(121) })).toBe(121);
     });
 
-    it('returns undefined without an end-of-stream page (truncated download)', () => {
-        // Arrange
-        const bytes = concat(head(), oggPage({ granule: 600_312n, packet: AUDIO }));
+    it('reads a WhatsApp-style note whose last page carries no end-of-stream flag', () => {
+        // Arrange: structure measured on a real Android voice note (BOS/OpusHead,
+        // OpusTags, two audio pages, the last one WITHOUT the EOS flag).
+        const frame = (): Uint8Array => new Uint8Array(40).fill(0x11).fill(0x78, 0, 1); // CELT 20 ms
+        const bytes = concat(
+            head(),
+            oggPage({ granule: 0n, packet: opusTags() }),
+            oggPacketsPage({
+                granule: 86_712n,
+                packets: Array.from({ length: 90 }, frame)
+            }),
+            oggPacketsPage({
+                granule: 115_512n,
+                packets: Array.from({ length: 30 }, frame)
+            })
+        );
+
+        // Act + Assert: (115512 - 312) / 48000 = 2.4 s
+        expect(readOggOpusDurationSeconds({ bytes })).toBeCloseTo(2.4, 5);
+    });
+
+    it('still refuses a missing-EOS stream whose last packet is left open (truncated download)', () => {
+        // Arrange: the last lacing value is 255, so the final packet never closes.
+        const bytes = concat(
+            head(),
+            oggPage({ granule: 0n, packet: opusTags() }),
+            oggRawPage({
+                granule: 600_312n,
+                segments: [255],
+                body: new Uint8Array(255).fill(7)
+            })
+        );
 
         // Act + Assert
+        expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
+    });
+
+    it('still refuses a missing-EOS stream cut inside its last page', () => {
+        const full = concat(
+            head(),
+            oggPage({ granule: 0n, packet: opusTags() }),
+            oggPacketsPage({ granule: 48_312n, packets: [new Uint8Array(40).fill(0x78)] })
+        );
+        expect(readOggOpusDurationSeconds({ bytes: full.slice(0, -1) })).toBeUndefined();
+    });
+
+    it('still refuses data after an end-of-stream page', () => {
+        const bytes = concat(oggClip(1), oggPage({ granule: 1n, packet: AUDIO }));
         expect(readOggOpusDurationSeconds({ bytes })).toBeUndefined();
     });
 
