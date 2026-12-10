@@ -38,7 +38,7 @@ export const sanitizeSigninRedirect = ({
 }: {
     readonly redirect: string | undefined;
 }): string => {
-    if (!redirect || !redirect.startsWith('/')) return DEFAULT_SIGNIN_REDIRECT;
+    if (!redirect?.startsWith('/')) return DEFAULT_SIGNIN_REDIRECT;
     const second = redirect.charAt(1);
     if (second === '/' || second === '\\') return DEFAULT_SIGNIN_REDIRECT;
     return redirect;
