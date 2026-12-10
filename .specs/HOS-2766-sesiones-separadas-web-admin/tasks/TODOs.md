@@ -1,6 +1,6 @@
 # HOS-2766: Sesiones separadas para la web y el panel de admin
 
-## Progress: 60/87 tasks (68%)
+## Progress: 60/92 tasks (65%)
 
 **Average Complexity:** 2.1/3 (max) | **Total complexity:** 186
 **Critical Path:** T-001 -> T-004 -> T-006 -> T-007 -> T-008 -> T-010 -> T-012 -> T-014 -> T-016 -> T-021 -> T-023 -> T-025 -> T-027 -> T-032 -> T-060 -> T-065 -> T-067 -> T-074 -> T-076 -> T-082 -> T-053 -> T-083 -> T-084 -> T-085 -> T-086 (25 steps, complexity 57)
@@ -485,3 +485,16 @@
   - AC: G-1
   - Tests: pnpm lint + rg checks: no references to buildWebSigninHref, buildWebForbiddenHref, orphan signin keys, unused isUserSoftDeleted import
   - Blocked by: T-083 — Blocks: none
+
+## Replan 2026-12-10 (owner decision D-10 and wave C leftovers)
+
+- [ ] **T-088** (complexity: 3, PR2) — Add PermissionEnum.USER_BLOCK_PRIVILEGED and update frozen permission guards [NEW]
+  - Blocked by: T-036 — Blocks: T-089, T-090
+- [ ] **T-089** (complexity: 2, PR2) — Grant USER_BLOCK_PRIVILEGED to SUPER_ADMIN: seed baseline + data-migration [NEW]
+  - Blocked by: T-088 — Blocks: T-090
+- [ ] **T-090** (complexity: 3, PR2) — Enforce USER_BLOCK_PRIVILEGED in UserService.banUser/unbanUser [NEW]
+  - Blocked by: T-088, T-089 — Blocks: T-091
+- [ ] **T-091** (complexity: 2, PR2) — Route test: 403 when banning a privileged target without USER_BLOCK_PRIVILEGED [NEW]
+  - Blocked by: T-090 — Blocks: T-082
+- [ ] **T-092** (complexity: 1, PR2) — Admin cleanup: AuthNotFound link to /auth/signin and drop unused fetchPreferredLocale [NEW]
+  - Blocked by: T-065 — Blocks: T-082
