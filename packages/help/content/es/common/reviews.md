@@ -34,7 +34,7 @@ covers:
   - "entitlement:respond_reviews"
 entryFor:
   - "page:mi-cuenta/resenas-recibidas"
-reviewedAt: "2026-12-09"
+reviewedAt: "2026-12-10"
 ---
 
 ## Qué podés hacer
