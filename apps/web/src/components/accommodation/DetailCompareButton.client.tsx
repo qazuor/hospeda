@@ -46,6 +46,7 @@ import { CompareUpsellPopover } from '@/components/shared/compare/CompareUpsellP
 import { comparisonBenefit } from '@/components/shared/compare/comparison-benefit';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { useCompareGuard } from '@/hooks/useCompareGuard';
+import { buildCompareLimitMessage, compareUpgradeHint } from '@/lib/billing/compare-limit-message';
 import {
     type CompareCapacity,
     type CompareUpgrade,
@@ -150,13 +151,7 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
     // The first catalog plan that beats the viewer's OWN cap (not the floor's).
     const upgradePlan = hasUsage ? pickCompareUpgrade({ upgrades, current: maxItems }) : undefined;
     const upgrade = upgradePlan
-        ? upgradePlan.capacity === 'unlimited'
-            ? t('accommodations.comparison.gate.upgradeHintUnlimited', undefined, {
-                  plan: upgradePlan.name
-              })
-            : tPlural('accommodations.comparison.gate.upgradeHint', upgradePlan.capacity, {
-                  plan: upgradePlan.name
-              })
+        ? compareUpgradeHint({ t, tPlural, upgrade: upgradePlan })
         : undefined;
 
     const selected = isInList(accommodationId);
@@ -269,10 +264,15 @@ export const DetailCompareButton: FC<DetailCompareButtonProps> = ({
         if (result.reason === 'upsell') return;
 
         // result.reason === 'limit'
-        addToast({
-            type: 'warning',
-            message: tPlural('accommodations.comparison.limit.message', maxItems, { max: maxItems })
+        // HOS-2961: names the bigger catalog plan, with a «Ver planes» action.
+        const { message, action } = buildCompareLimitMessage({
+            t,
+            tPlural,
+            maxItems,
+            upgrades,
+            pricingHref
         });
+        addToast({ type: 'warning', message, ...(action && { action }) });
     };
 
     return (

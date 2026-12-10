@@ -42,7 +42,11 @@ vi.mock('../../../../src/lib/i18n', () => {
         interpolate(
             key === 'accommodations.comparison.gate.benefit'
                 ? 'Compare up to {{count}} with {{plan}}'
-                : (fallback ?? key),
+                : key === 'accommodations.comparison.gate.upgradeHint'
+                  ? 'With {{plan}} you compare up to {{count}}.'
+                  : key === 'accommodations.comparison.gate.upgradeHintUnlimited'
+                    ? 'With {{plan}} you compare without limit.'
+                    : (fallback ?? key),
             params
         );
     const tPlural = (key: string, count: number, params?: Record<string, unknown>) =>
@@ -231,6 +235,58 @@ describe('ComparisonMatrix', () => {
 
         const cta = await screen.findByRole('link', { name: 'Ver planes' });
         expect(cta).toHaveAttribute('href', `/es/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`);
+    });
+});
+
+describe('ComparisonMatrix — limit reached (HOS-2961)', () => {
+    const limitError = { ok: false, error: { status: 403, code: 'LIMIT_REACHED' } };
+
+    it('names the bigger catalog plan and offers «Ver planes» at the limit', async () => {
+        setIds(['a', 'b']);
+        mockCompare.mockResolvedValue(limitError);
+
+        render(
+            <ComparisonMatrix
+                locale="es"
+                upgrades={[{ name: 'Plan Mayor', capacity: 9 }]}
+            />
+        );
+
+        expect(
+            await screen.findByText(/With Plan Mayor you compare up to 9\./)
+        ).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute(
+            'href',
+            `/es/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`
+        );
+    });
+
+    it('says an unlimited plan in words, never the sentinel', async () => {
+        setIds(['a', 'b']);
+        mockCompare.mockResolvedValue(limitError);
+
+        render(
+            <ComparisonMatrix
+                locale="es"
+                upgrades={[{ name: 'Plan Top', capacity: 'unlimited' }]}
+            />
+        );
+
+        expect(
+            await screen.findByText(/With Plan Top you compare without limit\./)
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/2147483647/)).toBeNull();
+    });
+
+    it('keeps the plain message and the retry button when no plan compares more', async () => {
+        setIds(['a', 'b']);
+        mockCompare.mockResolvedValue(limitError);
+
+        render(<ComparisonMatrix locale="es" />);
+
+        await screen.findByRole('button', { name: 'Reintentar' });
+        expect(screen.queryByRole('link', { name: 'Ver planes' })).toBeNull();
+        expect(screen.queryByText(/you compare/)).toBeNull();
     });
 });
 

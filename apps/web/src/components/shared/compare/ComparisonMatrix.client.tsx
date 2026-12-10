@@ -40,6 +40,8 @@ import type { AccommodationCardData } from '@/data/types';
 import { useCompareGuard } from '@/hooks/useCompareGuard';
 import { protectedAccommodationsApi } from '@/lib/api/endpoints-protected';
 import { toAccommodationCardProps } from '@/lib/api/transforms';
+import { buildCompareLimitMessage } from '@/lib/billing/compare-limit-message';
+import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import { resolvePlanGateMessage } from '@/lib/billing/plan-name-list';
 import { cn } from '@/lib/cn';
 import { getAccommodationTypeLabel } from '@/lib/colors';
@@ -74,6 +76,8 @@ export interface ComparisonMatrixProps {
     readonly gatePlanNames?: readonly string[];
     readonly planName?: string | null;
     readonly planCapacity?: number;
+    /** HOS-2961: catalog plans that compare more than the floor, to name in the limit panel. */
+    readonly upgrades?: readonly CompareUpgrade[];
     readonly suggestions?: readonly ComparisonSuggestion[];
 }
 
@@ -152,6 +156,7 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
     gatePlanNames = [],
     planName,
     planCapacity,
+    upgrades,
     suggestions = []
 }) => {
     const { t, tPlural } = createTranslations(locale);
@@ -246,6 +251,9 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
             : isLimit
               ? t('accommodations.comparison.limit.title', 'Llegaste al máximo')
               : t('accommodations.comparison.error.title', 'No pudimos cargar la comparación');
+        const limit = isLimit
+            ? buildCompareLimitMessage({ t, tPlural, maxItems, upgrades, pricingHref })
+            : undefined;
         const message = isUpsell
             ? resolvePlanGateMessage({
                   keyBase: 'accommodations.comparison.upsell.message',
@@ -255,7 +263,7 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
                   t
               })
             : isLimit
-              ? tPlural('accommodations.comparison.limit.message', maxItems, { max: maxItems })
+              ? (limit?.message ?? '')
               : t(
                     'accommodations.comparison.error.message',
                     'Ocurrió un error al cargar los alojamientos. Intentá de nuevo.'
@@ -268,12 +276,13 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
             >
                 <h2 className={styles.panelTitle}>{title}</h2>
                 <p className={styles.panelMessage}>{message}</p>
-                {isUpsell ? (
+                {isUpsell || limit?.action ? (
                     <a
                         href={pricingHref}
                         className={styles.panelCta}
                     >
-                        {t('accommodations.comparison.upsell.cta', 'Ver planes')}
+                        {limit?.action?.label ??
+                            t('accommodations.comparison.upsell.cta', 'Ver planes')}
                     </a>
                 ) : (
                     <button
