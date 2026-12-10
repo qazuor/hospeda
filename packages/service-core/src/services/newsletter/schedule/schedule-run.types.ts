@@ -13,11 +13,13 @@ import type {
 
 /** Immutable inputs for generation and dry reads of the same edition. */
 export interface ResolveRunInput {
-    readonly schedule: Pick<SelectNewsletterSchedule, 'id' | 'name' | 'createdBy'>;
+    readonly schedule: Pick<SelectNewsletterSchedule, 'id' | 'name' | 'createdBy'> &
+        Partial<Pick<SelectNewsletterSchedule, 'activatedAt'>>;
     readonly version: Pick<
         SelectNewsletterScheduleVersion,
         'id' | 'contentType' | 'sendMode' | 'softCapPolicy' | 'enabledLocales' | 'blocks'
-    >;
+    > &
+        Partial<Pick<SelectNewsletterScheduleVersion, 'segmentBy'>>;
     readonly bodies: readonly Pick<
         SelectNewsletterScheduleBody,
         'locale' | 'subject' | 'bodyJson' | 'publicName'
@@ -26,12 +28,15 @@ export interface ResolveRunInput {
     readonly now: Date;
     readonly history: readonly BlockHistoryEntry[];
     readonly port: DynamicSourcePort;
+    readonly weeklyCap?: number;
 }
 
 /** One locale/segment combination in an edition. */
 export interface PlannedCampaign {
     readonly locale: NewsletterScheduleBody['locale'];
-    readonly segmentKey: '';
+    readonly segmentKey: string;
+    readonly recipientIds?: readonly string[];
+    readonly audienceRoles?: readonly string[];
     readonly subject: string;
     readonly publicName: string;
     readonly title: string;

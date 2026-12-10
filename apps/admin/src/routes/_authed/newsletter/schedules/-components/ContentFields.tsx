@@ -282,6 +282,7 @@ export function ContentFields({
                                         }
                                         disabled={disabled}
                                         enableDynamicBlocks
+                                        allowWhatsNew
                                         ariaLabel={t(`${scheduleKey}.body`)}
                                     />
                                 ) : (

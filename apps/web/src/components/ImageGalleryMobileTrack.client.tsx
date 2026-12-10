@@ -1,8 +1,5 @@
-import type { ShareCampaign } from '@repo/analytics';
-import type { KeyboardEvent, RefObject } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import type { FavoriteButtonProps } from '@/components/shared/favorite/FavoriteButton.client';
-import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { GalleryCounter } from './gallery/GalleryCounter';
@@ -19,42 +16,23 @@ import {
 } from './gallery/gallery-preload';
 import type { GalleryImage } from './ImageGallery.client';
 import styles from './ImageGalleryMobileTrack.module.css';
-import { ShareButtons } from './ShareButtons.client';
 
 /**
- * Caller-supplied public action metadata for the mobile gallery. There is no back
- * control: the owner removed it from the photo (HOS-2520 smoke) because an arrow over
- * a photo did not read as "go back"; the browser's own back covers it.
+ * Props of the mobile swipe track. It carries no actions: share and favorite live
+ * only in the fixed bottom bar on phones (HOS-2761), and there is no back control
+ * either (owner, HOS-2520 smoke: an arrow over a photo did not read as "go back").
  */
-export interface MobileGalleryOptions {
-    readonly share?: {
-        readonly url: string;
-        readonly title: string;
-        /** Entity type shared, used as `utm_campaign` (HOS-2359). */
-        readonly campaign: ShareCampaign;
-    };
-    readonly favorite?: Pick<FavoriteButtonProps, 'entityId' | 'entityType' | 'variant'>;
-}
-
-interface Props extends MobileGalleryOptions {
+interface Props {
     readonly images: readonly GalleryImage[];
     readonly locale: SupportedLocale;
     readonly onOpen: (index: number) => void;
-    readonly mosaicTriggerRef: RefObject<HTMLButtonElement | null>;
 }
 
 const ACTIVE_THRESHOLD = 0.6;
 const MAX_DOTS = 8;
 
 /** Server-rendered, native scroll-snap gallery for the detail variant's mobile layout. */
-export function ImageGalleryMobileTrack({
-    images,
-    locale,
-    onOpen,
-    mosaicTriggerRef,
-    share,
-    favorite
-}: Props) {
+export function ImageGalleryMobileTrack({ images, locale, onOpen }: Props) {
     const { t } = createTranslations(locale);
     const [index, setIndex] = useState(0);
     const trackRef = useRef<HTMLElement>(null);
@@ -192,25 +170,6 @@ export function ImageGalleryMobileTrack({
                     );
                 })}
             </section>
-            {(share || favorite) && (
-                <div className={styles.actions}>
-                    {share && (
-                        <ShareButtons
-                            {...share}
-                            locale={locale}
-                            appearance="icon-overlay"
-                        />
-                    )}
-                    {favorite && (
-                        <FavoriteButton
-                            {...favorite}
-                            className={styles.favorite}
-                            locale={locale}
-                            guestPromptFallbackRef={mosaicTriggerRef}
-                        />
-                    )}
-                </div>
-            )}
             <GalleryCounter
                 className={styles.counter}
                 label={t('ui.accessibility.galleryCounter', '{{current}}/{{total}}', {

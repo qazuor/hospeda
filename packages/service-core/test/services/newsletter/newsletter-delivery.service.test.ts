@@ -88,7 +88,8 @@ import {
     getDb,
     inArray,
     NewsletterScheduleOptOutModel,
-    newsletterCampaignDeliveries
+    newsletterCampaignDeliveries,
+    WHATS_NEW_SCHEDULE_ID
 } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,6 +101,7 @@ import type {
     DeliveryBatchResult,
     NewsletterDeliveryServiceOptions,
     NewsletterQueue,
+    RenderCampaignEmailFn,
     SingleEmailTransport
 } from '../../../src/services/newsletter/newsletter-delivery.service.js';
 import { NewsletterDeliveryService } from '../../../src/services/newsletter/newsletter-delivery.service.js';
@@ -1267,5 +1269,88 @@ describe('unsubscribe links (HOS-2617)', () => {
         expect(buildCampaignReactElementFn.mock.calls[0]?.[0].unsubscribeUrl).toBe(
             'https://hospeda.com.ar/es/newsletter/unsubscribe/'
         );
+    });
+});
+
+describe('first-edition notice (HOS-2940)', () => {
+    const NOTICE = { text: 'First edition notice', link: 'unsubscribe here' } as const;
+
+    const arrange = async ({
+        scheduleId = WHATS_NEW_SCHEDULE_ID,
+        source = 'migration',
+        priorRecipients = [],
+        withCopyFn = true
+    }: {
+        readonly scheduleId?: string;
+        readonly source?: string;
+        readonly priorRecipients?: ReadonlyArray<{ readonly subscriberId: string }>;
+        readonly withCopyFn?: boolean;
+    } = {}) => {
+        vi.spyOn(NewsletterScheduleOptOutModel.prototype, 'findForBatch').mockResolvedValue([]);
+        vi.spyOn(
+            NewsletterScheduleOptOutModel.prototype,
+            'skipPendingDeliveries'
+        ).mockResolvedValue(undefined as never);
+        vi.spyOn(NewsletterScheduleOptOutModel.prototype, 'findPriorRecipients').mockResolvedValue([
+            ...priorRecipients
+        ]);
+        queryBuilderResponses = [
+            [makeCampaignRow({ scheduleId })],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [makeSubscriberRow(SUBSCRIBER_ID_1, { locale: 'en', source })],
+            [{ id: DELIVERY_ID_1 }],
+            []
+        ];
+        const email = `user-${DELIVERY_ID_1.slice(0, 8)}@example.com`;
+        const sendBatchFn = vi.fn(
+            async (_input: { payload: DeliveryBatchPayload; apiKey: string }) =>
+                makeBatchResult([email], ['brevo-msg-001'])
+        );
+        const renderCampaignEmailFn = vi.fn(
+            (_input: Parameters<RenderCampaignEmailFn>[0]) => '<p>campaign</p>'
+        );
+        const firstEditionNoticeCopyFn = vi.fn((_input: { locale: string }) => NOTICE);
+        const svc = makeService({
+            sendBatchFn,
+            renderCampaignEmailFn,
+            ...(withCopyFn ? { firstEditionNoticeCopyFn } : {})
+        });
+        await svc.processBatch({ campaignId: CAMPAIGN_ID, deliveryIds: [DELIVERY_ID_1] });
+        return { renderCampaignEmailFn, firstEditionNoticeCopyFn };
+    };
+
+    it("passes the injected copy to the render fn for a first What's New edition, resolved for the recipient locale", async () => {
+        const { renderCampaignEmailFn, firstEditionNoticeCopyFn } = await arrange();
+
+        expect(firstEditionNoticeCopyFn).toHaveBeenCalledWith({ locale: 'en' });
+        expect(renderCampaignEmailFn).toHaveBeenCalledTimes(1);
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toEqual(NOTICE);
+    });
+
+    it('passes no notice when no copy fn is injected', async () => {
+        const { renderCampaignEmailFn } = await arrange({ withCopyFn: false });
+
+        expect(renderCampaignEmailFn).toHaveBeenCalledTimes(1);
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toBeUndefined();
+    });
+
+    it('passes no notice for a campaign of another schedule even when the copy fn exists', async () => {
+        const { renderCampaignEmailFn } = await arrange({ scheduleId: randomUUID() });
+
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toBeUndefined();
+    });
+
+    it('passes no notice for a non-bulk (non-migration) subscriber', async () => {
+        const { renderCampaignEmailFn } = await arrange({ source: 'web_footer' });
+
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toBeUndefined();
+    });
+
+    it('passes no notice to a subscriber who already received an earlier edition', async () => {
+        const { renderCampaignEmailFn } = await arrange({
+            priorRecipients: [{ subscriberId: SUBSCRIBER_ID_1 }]
+        });
+
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toBeUndefined();
     });
 });

@@ -1,6 +1,7 @@
 import { Img } from '@react-email/components';
 import { EMAIL_TINTED_BOX_CLASS, emailPalette } from '@repo/email';
 import type { CSSProperties, ReactElement } from 'react';
+import { sanitizeEmailHtml } from '../../utils/tiptap-email-renderer.js';
 
 /** Supported newsletter card locales. */
 export type NewsletterCardLocale = 'es' | 'en' | 'pt';
@@ -9,6 +10,7 @@ export type NewsletterCardLocale = 'es' | 'en' | 'pt';
 export interface NewsletterDynamicCard {
     readonly name: string;
     readonly summary: string;
+    readonly bodyHtml?: string;
     readonly imageUrl: string | null;
     readonly url: string;
 }
@@ -183,9 +185,22 @@ export function DynamicBlockCards({ block, locale }: DynamicBlockCardsProps): Re
                                                     style={textCellStyle}
                                                 >
                                                     <h3 style={nameStyle}>{name}</h3>
-                                                    <p style={summaryStyle}>
-                                                        {truncateSummary({ text: summary })}
-                                                    </p>
+                                                    {card.bodyHtml ? (
+                                                        <div
+                                                            style={summaryStyle}
+                                                            // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitize again at the email rendering boundary.
+                                                            dangerouslySetInnerHTML={{
+                                                                // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- sanitised via sanitizeEmailHtml (allowlist) at the email rendering boundary
+                                                                __html: sanitizeEmailHtml(
+                                                                    card.bodyHtml
+                                                                )
+                                                            }}
+                                                        />
+                                                    ) : (
+                                                        <p style={summaryStyle}>
+                                                            {truncateSummary({ text: summary })}
+                                                        </p>
+                                                    )}
                                                     {hasLink && (
                                                         <a
                                                             href={card.url}

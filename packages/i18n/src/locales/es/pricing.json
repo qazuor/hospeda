@@ -220,8 +220,8 @@
             "title": "Antes de empezar",
             "1": {
                 "q": "¿Cuánto cuesta usar Hospeda?",
-                "a_one": "Crear tu cuenta es gratis: guardás hasta 5 favoritos, escribís reseñas y podés escribir por WhatsApp a quienes cargaron su número. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones y comparador, con {{count}} día de prueba.",
-                "a_other": "Crear tu cuenta es gratis: guardás hasta 5 favoritos, escribís reseñas y podés escribir por WhatsApp a quienes cargaron su número. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones y comparador, con {{count}} días de prueba."
+                "a_one": "Crear tu cuenta es gratis: guardás hasta 5 favoritos, comparás alojamientos, escribís reseñas y podés escribir por WhatsApp a quienes cargaron su número. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones y un comparador con más capacidad, con {{count}} día de prueba.",
+                "a_other": "Crear tu cuenta es gratis: guardás hasta 5 favoritos, comparás alojamientos, escribís reseñas y podés escribir por WhatsApp a quienes cargaron su número. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones y un comparador con más capacidad, con {{count}} días de prueba."
             },
             "2": {
                 "q": "¿Me cobran comisión por reservar?",

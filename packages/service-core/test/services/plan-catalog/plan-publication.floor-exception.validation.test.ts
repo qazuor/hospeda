@@ -35,7 +35,10 @@ const ALL_TEST_KEYS = [
     'max_favorites',
     'max_ai_search_per_month',
     'max_ai_chat_consumer_per_month',
-    'view_basic_stats'
+    'view_basic_stats',
+    'can_compare_accommodations',
+    'max_free_visible_promotions',
+    'max_compare_items'
 ];
 
 /** Build a keyClasses map from the catalog for a subset of keys. */
@@ -93,6 +96,7 @@ describe('TEST:V2:10 (a) Tourist floor accepts the DO list', () => {
                 { key: 'save_favorites' },
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                 { key: 'subscribe_to_plan' },
@@ -101,7 +105,9 @@ describe('TEST:V2:10 (a) Tourist floor accepts the DO list', () => {
             limits: [
                 { key: 'max_favorites', value: 5 },
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
@@ -117,6 +123,7 @@ describe('TEST:V2:10 (a) Tourist floor rejects missing DO keys', () => {
             entitlements: [
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                 { key: 'subscribe_to_plan' },
@@ -125,7 +132,9 @@ describe('TEST:V2:10 (a) Tourist floor rejects missing DO keys', () => {
             limits: [
                 { key: 'max_favorites', value: 5 },
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
@@ -142,6 +151,7 @@ describe('TEST:V2:10 (a) Tourist floor rejects missing DO keys', () => {
                 { key: 'save_favorites' },
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'subscribe_to_plan' },
                 { key: 'recover_own_listing' }
@@ -149,7 +159,9 @@ describe('TEST:V2:10 (a) Tourist floor rejects missing DO keys', () => {
             limits: [
                 { key: 'max_favorites', value: 5 },
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
@@ -166,6 +178,7 @@ describe('TEST:V2:10 (a) Tourist floor rejects missing DO keys', () => {
                 { key: 'save_favorites' },
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                 { key: 'subscribe_to_plan' },
@@ -173,12 +186,76 @@ describe('TEST:V2:10 (a) Tourist floor rejects missing DO keys', () => {
             ],
             limits: [
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
         expect(() => validatePublication({ context: ctx })).toThrow(
             'el piso de Turista debe otorgar exactamente la lista cerrada: falta max_favorites'
+        );
+    });
+});
+
+// HOS-2961 (owner decision, 2026-12-10): the free tourist compares two listings.
+describe('HOS-2961 Tourist floor carries comparison with a limit of 2', () => {
+    const entitlements: PlanVersionContentInput['entitlements'] = [
+        { key: 'save_favorites' },
+        { key: 'write_reviews' },
+        { key: 'read_reviews' },
+        { key: 'can_compare_accommodations' },
+        { key: 'ai_search', planQuota: 10, trialQuota: 10 },
+        { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
+        { key: 'subscribe_to_plan' },
+        { key: 'recover_own_listing' }
+    ];
+    const limits: PlanVersionContentInput['limits'] = [
+        { key: 'max_favorites', value: 5 },
+        { key: 'max_ai_search_per_month', value: 10 },
+        { key: 'max_ai_chat_consumer_per_month', value: 10 },
+        { key: 'max_free_visible_promotions', value: 3 },
+        { key: 'max_compare_items', value: 2 }
+    ];
+
+    it('sin can_compare_accommodations se rechaza', () => {
+        const ctx = contextOf({
+            vertical: 'tourist',
+            role: 'floor',
+            entitlements: entitlements.filter(({ key }) => key !== 'can_compare_accommodations'),
+            limits
+        });
+
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            'el piso de Turista debe otorgar exactamente la lista cerrada: falta can_compare_accommodations'
+        );
+    });
+
+    it('sin max_compare_items se rechaza', () => {
+        const ctx = contextOf({
+            vertical: 'tourist',
+            role: 'floor',
+            entitlements,
+            limits: limits.filter(({ key }) => key !== 'max_compare_items')
+        });
+
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            'el piso de Turista debe otorgar exactamente la lista cerrada: falta max_compare_items'
+        );
+    });
+
+    it('max_compare_items distinto de 2 se rechaza (el 5 es de VIP)', () => {
+        const ctx = contextOf({
+            vertical: 'tourist',
+            role: 'floor',
+            entitlements,
+            limits: limits.map((limit) =>
+                limit.key === 'max_compare_items' ? { ...limit, value: 5 } : limit
+            )
+        });
+
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            PLAN_PUBLICATION_REJECTIONS.extraKey
         );
     });
 });
@@ -192,6 +269,7 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
                 { key: 'save_favorites' },
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                 { key: 'view_basic_stats' },
@@ -201,7 +279,9 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
             limits: [
                 { key: 'max_favorites', value: 5 },
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
@@ -218,6 +298,7 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
                 { key: 'save_favorites' },
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                 { key: 'subscribe_to_plan' },
@@ -226,7 +307,9 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
             limits: [
                 { key: 'max_favorites', value: 6 },
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
@@ -243,6 +326,7 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
                 { key: 'save_favorites' },
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                 { key: 'subscribe_to_plan' },
@@ -251,7 +335,9 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
             limits: [
                 { key: 'max_favorites', value: 5 },
                 { key: 'max_ai_search_per_month', value: 11 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
@@ -268,6 +354,7 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
                 { key: 'save_favorites' },
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                 { key: 'subscribe_to_plan' },
@@ -276,7 +363,9 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
             limits: [
                 { key: 'max_favorites', value: 5 },
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 9 }
+                { key: 'max_ai_chat_consumer_per_month', value: 9 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
@@ -293,6 +382,7 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
                 { key: 'save_favorites' },
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 11, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                 { key: 'subscribe_to_plan' },
@@ -301,7 +391,9 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
             limits: [
                 { key: 'max_favorites', value: 5 },
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
@@ -318,6 +410,7 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
                 { key: 'save_favorites' },
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 5 },
                 { key: 'subscribe_to_plan' },
@@ -326,7 +419,9 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
             limits: [
                 { key: 'max_favorites', value: 5 },
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
@@ -344,6 +439,7 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
                 { key: 'save_favorites', planQuota: 5, trialQuota: 5 },
                 { key: 'write_reviews' },
                 { key: 'read_reviews' },
+                { key: 'can_compare_accommodations' },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                 { key: 'subscribe_to_plan' },
@@ -352,7 +448,9 @@ describe('TEST:V2:10 (a) Tourist floor rejects deviations from the DO list', () 
             limits: [
                 { key: 'max_favorites', value: 5 },
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ]
         });
 
@@ -379,6 +477,7 @@ const DO_ENTITLEMENT_SAMPLES: PlanVersionContentInput['entitlements'] = [
     { key: 'save_favorites' },
     { key: 'write_reviews' },
     { key: 'read_reviews' },
+    { key: 'can_compare_accommodations' },
     { key: 'ai_search', planQuota: 10, trialQuota: 10 },
     { key: 'ai_chat', planQuota: 10, trialQuota: 10 }
 ];
@@ -387,7 +486,9 @@ const DO_ENTITLEMENT_SAMPLES: PlanVersionContentInput['entitlements'] = [
 const DO_LIMIT_SAMPLES: PlanVersionContentInput['limits'] = [
     { key: 'max_favorites', value: 5 },
     { key: 'max_ai_search_per_month', value: 10 },
-    { key: 'max_ai_chat_consumer_per_month', value: 10 }
+    { key: 'max_ai_chat_consumer_per_month', value: 10 },
+    { key: 'max_free_visible_promotions', value: 3 },
+    { key: 'max_compare_items', value: 2 }
 ];
 
 describe.each(OTHER_FLOOR_CONTEXTS)('TEST:V2:10 (a) $label rechaza cada clave DO aislada', ({

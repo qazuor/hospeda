@@ -207,6 +207,14 @@ laptop-to-prod env push command in the repo by design: all prod env
 changes go through Coolify (CLI or UI), never through a generic
 "sync" script.
 
+### Newsletter frequency cap
+
+`HOSPEDA_NEWSLETTER_WEEKLY_CAP` is an API runtime positive integer, default `2`.
+It limits counted deliveries per subscriber per rolling seven days. Pending
+reservations count for 24 hours; deliveries and reservations from recurring
+editions with the `ignore` policy do not count. This replaces
+`HOSPEDA_NEWSLETTER_SOFTCAP_DAYS`, which can be removed on redeploy.
+
 ## Sentry environment tagging — required for every deploy
 
 Each app sets the Sentry `environment` tag via its own dedicated env var so

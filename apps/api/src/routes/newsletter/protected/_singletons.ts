@@ -63,7 +63,6 @@ export function getDefaultNewsletterService(): NewsletterSubscriberService {
             {
                 hmacSecret,
                 hmacSecretPrev: env.HOSPEDA_NEWSLETTER_HMAC_SECRET_PREV,
-                softCapDays: env.HOSPEDA_NEWSLETTER_SOFTCAP_DAYS,
                 notificationDispatcher: createNewsletterNotificationDispatcher()
             }
         );

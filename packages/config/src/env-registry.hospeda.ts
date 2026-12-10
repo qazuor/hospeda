@@ -788,22 +788,20 @@ export const HOSPEDA_ENV_VARS = [
             'Dashboard de Brevo → Transactional → Email → Settings → Webhook → creá un webhook y poné un "token" custom. Brevo va a enviar ese valor exacto en cada header X-Sib-Webhook-Token. Comparalo con timingSafeEqual del lado del receptor.'
     },
     {
-        name: 'HOSPEDA_NEWSLETTER_SOFTCAP_DAYS',
+        name: 'HOSPEDA_NEWSLETTER_WEEKLY_CAP',
         description:
-            'Rolling window (in days) for the per-subscriber send-frequency soft cap. A subscriber that received a campaign within this many days is excluded from the next dispatch unless the admin opts to bypass.',
+            'Maximum counted newsletter deliveries per subscriber in any rolling seven-day period.',
         descriptionEs:
-            'Ventana móvil (en días) para el soft cap de frecuencia por suscriptor. Un suscriptor que recibió una campaña dentro de esa ventana queda fuera del próximo dispatch salvo que el admin lo bypasee.',
+            'Máximo de entregas de boletines contabilizadas por suscriptor en una ventana móvil de siete días.',
         type: 'number',
         required: false,
         secret: false,
-        defaultValue: '7',
-        exampleValue: '7',
+        defaultValue: '2',
+        exampleValue: '2',
         apps: ['api'],
         category: 'newsletter',
-        howToObtain:
-            'Number of days (1-365). Default 7 means "do not email the same subscriber more than once per week". Increase to be more conservative; decrease for higher-cadence campaigns.',
-        howToObtainEs:
-            'Número de días (1-365). Default 7 = "no mandar más de un email por semana al mismo suscriptor". Subilo si querés ser más conservador, bajalo para campañas con cadencia más alta.'
+        howToObtain: 'Positive integer. Default: 2. Leave unset to use the default.',
+        howToObtainEs: 'Entero positivo. Valor predeterminado: 2.'
     },
     {
         name: 'HOSPEDA_NEWSLETTER_BATCH_SIZE',

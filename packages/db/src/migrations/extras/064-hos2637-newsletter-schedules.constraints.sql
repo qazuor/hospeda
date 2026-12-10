@@ -37,16 +37,25 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'newsletter_schedule_bodies'::regclass AND conname = 'newsletter_schedule_bodies_locale_check') THEN
         ALTER TABLE newsletter_schedule_bodies ADD CONSTRAINT newsletter_schedule_bodies_locale_check CHECK (locale IN ('es', 'en', 'pt'));
     END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'newsletter_schedule_versions'::regclass AND conname = 'newsletter_schedule_versions_segment_by_check') THEN
+        ALTER TABLE newsletter_schedule_versions ADD CONSTRAINT newsletter_schedule_versions_segment_by_check
+            CHECK (segment_by IS NULL OR segment_by = 'roles');
+    END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'newsletter_campaigns'::regclass AND conname = 'newsletter_campaigns_run_fields_check') THEN
         ALTER TABLE newsletter_campaigns ADD CONSTRAINT newsletter_campaigns_run_fields_check
             CHECK (run_id IS NULL OR (schedule_id IS NOT NULL AND content_type IS NOT NULL AND locale_filter IN ('es', 'en', 'pt')));
     END IF;
 END $$;
 
--- Future changes to this index must update this file: extras are reapplied.
+-- HOS-2940: retire the legacy partial index only after its replacement is valid.
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'newsletter_campaigns' AND indexname = 'newsletter_campaigns_run_locale_uniq') THEN
-        CREATE UNIQUE INDEX newsletter_campaigns_run_locale_uniq ON newsletter_campaigns (run_id, locale_filter) WHERE run_id IS NOT NULL;
+    IF EXISTS (
+        SELECT 1 FROM pg_index
+        WHERE indexrelid = to_regclass('newsletter_campaigns_run_locale_segment_uniq')
+          AND indrelid = 'newsletter_campaigns'::regclass
+          AND indisunique AND indisvalid
+    ) THEN
+        DROP INDEX IF EXISTS newsletter_campaigns_run_locale_uniq;
     END IF;
 END $$;

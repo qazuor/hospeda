@@ -1,5 +1,10 @@
 import type { DynamicBlockConfig } from '@repo/schemas';
-import { DynamicBlockConfigSchema } from '@repo/schemas';
+import {
+    DynamicBlockConfigSchema,
+    MAX_NEWSLETTER_ITEMS_PER_BLOCK,
+    NewsletterDynamicSourceEnum
+} from '@repo/schemas';
+import { serviceLogger } from '../../../utils/service-logger.js';
 import { DynamicResolutionError } from './dynamic-resolution.error.js';
 import type { DroppedItem } from './dynamic-source.port.js';
 import type {
@@ -14,6 +19,7 @@ export function historySelection(input: {
     readonly block: DynamicBlockConfig;
     readonly history: ResolveBlocksInput['history'];
 }) {
+    if (input.block.source === NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION) return [];
     const editions = input.history
         .filter((entry) => entry.blockKey === input.block.blockKey)
         .sort((a, b) => b.sentAt.getTime() - a.sentAt.getTime())
@@ -34,6 +40,8 @@ async function resolveOne(input: {
     readonly request: ResolveBlocksInput;
 }): Promise<{ readonly block: ResolvedBlock; readonly report: BlockResolutionReport }> {
     const { block, request } = input;
+    const isWhatsNew = block.source === NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION;
+    const limit = isWhatsNew ? MAX_NEWSLETTER_ITEMS_PER_BLOCK : block.count;
     const current = request.phase === 'send' ? request.current?.get(block.blockKey) : undefined;
     const manual = current?.manuallyEdited ?? false;
     const historyIds = historySelection({ block, history: request.history });
@@ -52,23 +60,33 @@ async function resolveOne(input: {
         const checked = await request.port.revalidate({ block, ids, now: request.now });
         const valid = new Set(checked.validIds);
         dropped.push(...checked.dropped);
+        let droppedCount = 0;
         // Keep source/manual order, even when an adapter returns valid IDs in DB order.
         for (const id of ids) {
-            if (valid.has(id) && (manual || selected.length < block.count)) {
-                selected.push(id);
-                if (input.repeat || historyIds.includes(id)) repeats.push(id);
+            if (!valid.has(id)) continue;
+            if (selected.length >= limit && (isWhatsNew || !manual)) {
+                droppedCount++;
+                continue;
             }
+            selected.push(id);
+            if (input.repeat || historyIds.includes(id)) repeats.push(id);
         }
+        if (isWhatsNew && droppedCount > 0)
+            serviceLogger.warn(
+                { blockKey: block.blockKey, droppedCount },
+                'What’s New backlog exceeded the dispatch limit; overflow remains eligible for a later edition (importance ordering: HOS-2951)'
+            );
     }
 
     if (current) await accept({ ids: current.itemIds, repeat: false });
     if (!manual) {
-        while (selected.length < block.count) {
+        while (selected.length < limit) {
             const fetched = await request.port.fetchCandidates({
                 block,
                 now: request.now,
                 excludeIds: [...new Set([...excluded, ...attempted])],
-                limit: block.count - selected.length
+                // Count overflow in the finite catalog, but never load or dispatch excess cards.
+                limit: isWhatsNew ? Number.POSITIVE_INFINITY : limit - selected.length
             });
             const fresh = fetched.filter((id) => !excluded.has(id) && !attempted.has(id));
             if (!fresh.length) break;
@@ -79,7 +97,11 @@ async function resolveOne(input: {
         }
     }
 
-    const loadedCards = await request.port.loadCards({ ids: selected, locales: request.locales });
+    const loadedCards = await request.port.loadCards({
+        ids: selected,
+        locales: request.locales,
+        entityType: block.entityType
+    });
     // A concurrent hard deletion must not make an empty card satisfy minItems.
     const itemIds = selected.filter((id) => {
         if (loadedCards.has(id)) return true;
