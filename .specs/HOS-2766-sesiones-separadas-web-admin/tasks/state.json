@@ -1239,32 +1239,33 @@
             "id": "T-040",
             "title": "Test the data-migration (deletes row, idempotent, spares other roles)",
             "description": "Mold: 0123-hos1494-close-on-request-permission.test.ts. Files: packages/seed/test/data-migrations/NNNN-hos-2766-client-manager-no-user-block.test.ts. AC: AC-18. Tests: deletes the row; second run with zero rows succeeds; SUPER_ADMIN and ADMIN rows untouched.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-039"],
             "blocks": ["T-045"],
             "subtasks": [
                 {
                     "title": "Implement: Test the data-migration (deletes row, idempotent, spares other roles)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: deletes the row; second run with zero rows succeeds; SUPER_ADMIN and ADMIN rows untouched",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "seed", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T07:07:14Z",
+                "completed": "2026-12-10T07:07:14Z"
+            },
+            "summary": "0212 test with an in-memory role_permission fake: deletes only (CLIENT_MANAGER,user.block), SUPER_ADMIN/ADMIN rows and other CLIENT_MANAGER rows survive, second run removed:0, never-existed row removed:0, meta + seed parity. Mutation (drop role from the where) turns 2 tests red."
         },
         {
             "id": "T-041",
@@ -2751,9 +2752,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 49,
+        "pending": 48,
         "inProgress": 1,
-        "completed": 37,
+        "completed": 38,
         "blocked": 0,
         "averageComplexity": 2.1
     }
