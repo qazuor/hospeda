@@ -278,6 +278,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         description: 'Weekly cleanup of E2E test assets uploaded to Cloudinary.'
     },
     {
+        name: 'cloudinary-usage-watch',
+        displayName: 'Vigilancia de uso de Cloudinary',
+        category: 'media',
+        schedule: '17 * * * *',
+        description:
+            'Hourly Cloudinary credit usage check; alerts on the admin page, by email and in Sentry at HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT (default 80) (HOS-2952).'
+    },
+    {
         name: 'conversation-notification',
         displayName: 'Aviso de mensajes',
         category: 'notifications',
