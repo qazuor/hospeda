@@ -1520,31 +1520,31 @@
             "id": "T-049",
             "title": "e2e: shared useAdminSession fixture",
             "description": "One fixture replacing the 15 local copies. Files: apps/e2e/fixtures/admin-session.ts. AC: R-11. Tests: used by the migrated specs (next two tasks).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-048"],
             "blocks": ["T-050", "T-051", "T-052", "T-074"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: shared useAdminSession fixture",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: used by the migrated specs (next two tasks)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:01:27Z",
+                "completed": "2026-12-10T09:01:27Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 20,
+        "pending": 19,
         "inProgress": 0,
-        "completed": 72,
+        "completed": 73,
         "blocked": 0,
         "averageComplexity": 2.1
     }
