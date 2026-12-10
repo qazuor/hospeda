@@ -89,13 +89,18 @@
 
 /* Layout only: the long type label shrinks with an ellipsis inside the
  * overflow-hidden chips row (the ellipsis lives on the inner label). */
-.popupTypeBadge {
+.popupTypeBadge.popupTypeBadge {
+    /* Doubled class: beats the global `.type-badge { flex-shrink: 0 }` whatever
+     * the load order. */
     flex-shrink: 1;
     min-width: 0;
     max-width: 100%;
 }
 
-.popupTypeBadgeLabel {
+.popupTypeBadgeLabel.popupTypeBadgeLabel {
+    /* `.type-badge > span` trims the label to cap height; overflow:hidden would
+     * then clip descenders (g, p, y, j). Restore the normal line box here. */
+    text-box: normal;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

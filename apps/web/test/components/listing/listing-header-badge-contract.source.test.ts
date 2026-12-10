@@ -21,6 +21,14 @@ const HEADERS = {
 describe('shared listing header badge contract (components.css)', () => {
     it('type, featured and info badges take the shared geometry (HOS-2962), not a header size', () => {
         expect(CSS).not.toContain('--listing-badge-height');
+        // No consumer may keep reading the removed token (it falls back silently).
+        for (const file of [
+            'components/listing/header/ListingHeaderBadges.astro',
+            'components/listing/header/ListingOpenNowSlot.astro',
+            'components/listing/header/ListingHeader.astro'
+        ]) {
+            expect(read(file)).not.toMatch(/--listing-badge-(?:height|font-size|padding-inline)/);
+        }
         expect(CSS).not.toMatch(/\.listing-header-badge\.listing-header-badge/);
     });
 

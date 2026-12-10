@@ -322,7 +322,7 @@ describe('badges', () => {
             /data-open-now-slot=\{placement\}\s*>\s*<VenueOpenNowBadge client:idle locale=\{locale\} openingHours=\{openingHours\} variant="inline" \/>/
         );
         expect(OPEN_NOW).toMatch(
-            /\.listing-header__open-now \{[^}]*min-height: var\(--listing-badge-height, 1\.75rem\);/
+            /\.listing-header__open-now \{[^}]*min-height: var\(--badge-block-size\);/
         );
         expect(OPEN_NOW).toMatch(/\.listing-header__open-now--row \{\s*min-width: 9\.5rem;/);
         expect(OPEN_NOW).toMatch(/\.listing-header__open-now--place \{\s*min-width: 7\.5rem;/);

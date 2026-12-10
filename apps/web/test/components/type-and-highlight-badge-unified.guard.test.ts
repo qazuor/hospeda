@@ -30,7 +30,7 @@ const GEOMETRY_PROPERTIES =
  * pill, chip, label), kebab or camel case.
  */
 const BADGE_SELECTOR =
-    /(?:type|featured|promoted|verified|new|status|flag|kind|tag)[-_]?(?:badge|pill|chip|label)|(?:Type|Featured|Promoted|Verified|New|Status|Flag|Kind|Tag)(?:Badge|Pill|Chip|Label)|overlay-badge|__flag|__featured\b/;
+    /(?:type|featured|promoted|verified|new|status|flag|kind|tag)[-_]?(?:badge|pill|chip|label)|(?:Type|Featured|Promoted|Verified|New|Status|Flag|Kind|Tag)(?:Badge|Pill|Chip|Label)|overlay-badge|__flag|__featured\b|\.listing-header-badge(?!--)|wh-compact-badge/;
 
 /**
  * Selectors that are deliberately NOT part of the two unified looks: the

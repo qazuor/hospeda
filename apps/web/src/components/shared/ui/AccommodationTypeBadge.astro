@@ -40,7 +40,10 @@ interface Props {
     readonly type: string;
     /** Active locale for the i18n label. */
     readonly locale: SupportedLocale;
-    /** Pill density. `xs` matches listing-card density, `sm` the detail header. */
+    /**
+     * @deprecated No effect since HOS-2962: every type badge shares one geometry.
+     * Kept so existing callers keep compiling; remove at the next cleanup.
+     */
     readonly size?: 'xs' | 'sm';
     /** When provided the badge renders as an `<a>` (tap target + hover lift). */
     readonly href?: string;
