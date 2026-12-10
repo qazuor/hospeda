@@ -2522,31 +2522,31 @@
             "id": "T-081",
             "title": "Docs: apps/admin/CLAUDE.md (admin has its own login again)",
             "description": "Commit docs separately from code per repo rule. Files: apps/admin/CLAUDE.md. AC: D-1. Tests: markdown lint.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-065"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Docs: apps/admin/CLAUDE.md (admin has its own login again)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: markdown lint",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "docs"],
             "phase": "docs",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:14:19Z",
+                "completed": "2026-12-10T09:14:19Z"
             }
         },
         {
@@ -2912,9 +2912,9 @@
     ],
     "summary": {
         "total": 92,
-        "pending": 10,
+        "pending": 9,
         "inProgress": 0,
-        "completed": 82,
+        "completed": 83,
         "blocked": 0,
         "averageComplexity": 2.1
     }
