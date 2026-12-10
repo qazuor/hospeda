@@ -19,6 +19,16 @@ import {
     makeMessage
 } from '../conversation-route-fixtures.js';
 
+// Test-environment alignment: in the unit vitest config `@repo/service-core/types`
+// (imported by `handleRouteError`) and `@repo/service-core` (imported by this route)
+// load two copies of `ServiceError`, so a refusal thrown inside the handler fails
+// `instanceof` and maps to 500. This mock makes the route throw the class the error
+// mapper checks (same pattern as test/routes/ai/chat-route.test.ts).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError
+}));
+
 describe('POST /api/v1/protected/conversations/initiate', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/protected/conversations/initiate';
@@ -102,5 +112,30 @@ describe('POST /api/v1/protected/conversations/initiate', () => {
         expect(res.status).toBe(400);
         expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
         expect(initiate).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 NOT_FOUND when the service cannot find the accommodation', async () => {
+        vi.spyOn(ConversationService.prototype, 'initiateAuthenticated').mockResolvedValue({
+            error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
+        } as never);
+
+        const res = await post(mockHeaders, {
+            accommodationId: '00000000-0000-4000-8000-000000000099',
+            message: 'Hello, is this place available?'
+        });
+
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.code).toBe('NOT_FOUND');
+    });
+
+    it('returns 409 ALREADY_EXISTS when the service reports a duplicate conversation', async () => {
+        vi.spyOn(ConversationService.prototype, 'initiateAuthenticated').mockResolvedValue({
+            error: { code: 'ALREADY_EXISTS', message: 'Conversation already exists' }
+        } as never);
+
+        const res = await post(mockHeaders, { accommodationId: ACCOMMODATION, message: 'Hello!' });
+
+        expect(res.status).toBe(409);
+        expect((await res.json()).error.code).toBe('ALREADY_EXISTS');
     });
 });
