@@ -45,7 +45,7 @@ export async function hearVoiceNote(turn: Turn): Promise<string | null> {
                 : outcome.kind === 'unavailable'
                   ? WHATSAPP_COPY.internalFailure
                   : outcome.kind === 'daily_limit'
-                    ? WHATSAPP_COPY.nonText
+                    ? WHATSAPP_COPY.audioDailyLimit
                     : WHATSAPP_COPY.audioNotUnderstood;
         await sendBestEffort({ turn, kind: 'reply', text });
         return null;

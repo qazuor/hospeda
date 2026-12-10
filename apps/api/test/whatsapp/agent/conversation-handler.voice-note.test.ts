@@ -186,7 +186,7 @@ describe('handleLinkedMessage: voice notes', () => {
 
         // Assert
         expect(h.sent).toEqual([
-            expect.objectContaining({ kind: 'reply', text: WHATSAPP_COPY.nonText })
+            expect.objectContaining({ kind: 'reply', text: WHATSAPP_COPY.audioDailyLimit })
         ]);
         expect(h.runAgent).not.toHaveBeenCalled();
         expect(interactionRows(h.usage)).toHaveLength(0);
