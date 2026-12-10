@@ -47,7 +47,7 @@ export function appendResetCallbackUrl({
     readonly rawCallbackUrl: string | null | undefined;
 }): string {
     const callbackUrl = validateCallbackUrl({
-        url: rawCallbackUrl ?? undefined,
+        url: rawCallbackUrl ?? '',
         siteUrl,
         adminUrl,
         isProduction
@@ -55,4 +55,33 @@ export function appendResetCallbackUrl({
     if (!callbackUrl) return resetPasswordUrl;
     const separator = resetPasswordUrl.includes('?') ? '&' : '?';
     return `${resetPasswordUrl}${separator}callbackUrl=${encodeURIComponent(callbackUrl)}`;
+}
+
+/**
+ * Picks the login the reset-password island sends the user to once the
+ * password changed: the validated `callbackUrl` (the admin signin when the
+ * reset started there), else the web's own signin.
+ *
+ * @param params - RO: the raw `callbackUrl` query value, the web signin URL to
+ *   fall back to, and the allowlist context.
+ * @returns The URL to land on after a successful reset.
+ */
+export function resolveResetSignInUrl({
+    rawCallbackUrl,
+    fallbackSignInUrl,
+    siteUrl,
+    adminUrl,
+    isProduction
+}: ResetCallbackContext & {
+    readonly rawCallbackUrl: string | null | undefined;
+    readonly fallbackSignInUrl: string;
+}): string {
+    return (
+        validateCallbackUrl({
+            url: rawCallbackUrl ?? '',
+            siteUrl,
+            adminUrl,
+            isProduction
+        }) ?? fallbackSignInUrl
+    );
 }

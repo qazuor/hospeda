@@ -2233,31 +2233,31 @@
             "id": "T-072",
             "title": "Web reset-password validates callbackUrl and passes it as signInUrl",
             "description": "ResetPassword.client.tsx already redirects to signInUrl (line 65). Files: apps/web/src/pages/[lang]/auth/reset-password.astro; apps/web/src/components/auth/ResetPassword.client.tsx. AC: AC-14. Tests: apps/web test: valid callback becomes signInUrl; foreign origin falls back to the web login.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Web reset-password validates callbackUrl and passes it as signInUrl",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/web test: valid callback becomes signInUrl; foreign origin falls back to the web login",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "web"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:03:46Z",
+                "completed": "2026-12-10T08:06:40Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 29,
+        "pending": 28,
         "inProgress": 0,
-        "completed": 58,
+        "completed": 59,
         "blocked": 0,
         "averageComplexity": 2.1
     }

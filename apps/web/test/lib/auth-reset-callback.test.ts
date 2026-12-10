@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { appendResetCallbackUrl } from '../../src/lib/auth-reset-callback';
+import { appendResetCallbackUrl, resolveResetSignInUrl } from '../../src/lib/auth-reset-callback';
 
 const CTX = {
     siteUrl: 'https://hospeda.com.ar',
@@ -62,5 +62,24 @@ describe('appendResetCallbackUrl (forgot-password redirectTo)', () => {
                 rawCallbackUrl: null
             })
         ).toBe('/es/auth/reset-password/');
+    });
+});
+
+describe('resolveResetSignInUrl (reset-password landing)', () => {
+    const fallbackSignInUrl = '/es/auth/signin/';
+
+    it('lands on the validated admin signin', () => {
+        expect(
+            resolveResetSignInUrl({ ...CTX, rawCallbackUrl: ADMIN_SIGNIN, fallbackSignInUrl })
+        ).toBe(ADMIN_SIGNIN);
+    });
+
+    it('falls back to the web signin for a foreign or missing callback', () => {
+        for (const raw of ['https://evil.com/auth/signin', '//evil.com', null, '']) {
+            expect(
+                resolveResetSignInUrl({ ...CTX, rawCallbackUrl: raw, fallbackSignInUrl }),
+                String(raw)
+            ).toBe(fallbackSignInUrl);
+        }
     });
 });
