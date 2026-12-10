@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CampaignResolutionReportSchema } from './newsletter-resolved-content.schema.js';
 import {
     NewsletterScheduleLocaleSchema,
+    NewsletterScheduleSegmentKeySchema,
     NewsletterScheduleVersionSchema
 } from './newsletter-schedule.schema.js';
 
@@ -14,6 +15,7 @@ export const NewsletterScheduleSimulationResponseSchema = z.object({
     perLocale: z.array(
         z.object({
             locale: NewsletterScheduleLocaleSchema,
+            segmentKey: NewsletterScheduleSegmentKeySchema.optional(),
             subject: z.string(),
             html: z.string(),
             itemsByBlock: z.record(z.string(), z.array(z.string()))

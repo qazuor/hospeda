@@ -1373,7 +1373,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7
+            weeklyCap: 2
         });
 
         expect(result.error).toBeUndefined();
@@ -1391,7 +1391,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'all',
-            softCapWindowDays: 7
+            weeklyCap: 2
         });
 
         expect(result.error).toBeUndefined();
@@ -1400,37 +1400,33 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
         expect(result.data?.totalCandidates).toBe(0);
     });
 
-    it('includes NOT EXISTS fragment in the SQL for soft-cap enforcement', async () => {
+    it('counts deliveries and pending reservations together', async () => {
         const { svc } = makeService();
 
         enqueueResponse([{ total: 2, eligible_ids: ['id-1', 'id-2'] }]);
 
         await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7
+            weeklyCap: 2
         });
 
         const eligibleSql = capturedSqlStrings[0] ?? '';
-        expect(eligibleSql.toLowerCase()).toContain('not exists');
+        expect(eligibleSql).toContain('SELECT count(*)');
         expect(eligibleSql).toContain("d.status = 'pending'");
         expect(eligibleSql).toContain('d.created_at >= statement_timestamp()');
-        expect(eligibleSql).not.toContain('IS DISTINCT FROM');
     });
 
-    it('excludes only the same schedule from the delivery lookback', async () => {
+    it('counts against the policy captured by the original run version', async () => {
         const { svc } = makeService();
         enqueueResponse([{ total: 1, eligible_ids: ['id-1'] }]);
-        const excludeScheduleId = '00000000-0000-4000-8000-000000000001';
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7,
-            excludeScheduleId
+            weeklyCap: 2
         });
 
         expect(result.error).toBeUndefined();
-        expect(capturedSqlStrings[0]).toContain('c.schedule_id IS DISTINCT FROM');
-        expect(capturedSqlStrings[0]).toContain(excludeScheduleId);
+        expect(capturedSqlStrings[0]).toContain("v.soft_cap_policy IS DISTINCT FROM 'ignore'");
     });
 
     it('adds a COALESCE-defaulted preferences JSONB filter when contentType is provided', async () => {
@@ -1440,7 +1436,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7,
+            weeklyCap: 2,
             contentType: 'offers' as never
         });
 
@@ -1458,7 +1454,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
 
         await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7
+            weeklyCap: 2
             // no contentType
         });
 
@@ -1471,7 +1467,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7,
+            weeklyCap: 2,
             contentType: 'unknown-content-type' as never
         });
 

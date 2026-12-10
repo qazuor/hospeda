@@ -11,21 +11,6 @@ function sentRuns({ scheduleId }: { readonly scheduleId: string }) {
     return and(eq(runs.scheduleId, scheduleId), eq(runs.status, 'sent'));
 }
 
-/** Last successfully sent slot, independent of the schedule's current recurrence. */
-export async function getLastSentSlotAt({
-    scheduleId
-}: {
-    readonly scheduleId: string;
-}): Promise<Date | null> {
-    const [last] = await getDb()
-        .select({ slotAt: runs.slotAt })
-        .from(runs)
-        .where(sentRuns({ scheduleId }))
-        .orderBy(desc(runs.slotAt))
-        .limit(1);
-    return last?.slotAt ?? null;
-}
-
 /** Load dedup history from the last N sent editions, including their empty blocks. */
 export async function loadBlockHistory({
     scheduleId,

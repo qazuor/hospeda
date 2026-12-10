@@ -46,6 +46,11 @@ describe('Dynamic block editor integration', () => {
             await screen.findByRole('button', { name: 'admin-newsletter.dynamicBlock.edit' })
         );
         expect(screen.getByRole('dialog')).toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('admin-newsletter.dynamicBlock.entityType'));
+        expect(
+            await screen.findByRole('option', { name: /dynamicBlock.entities.WHATS_NEW/ })
+        ).toHaveAttribute('aria-disabled', 'true');
+        fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
         fireEvent.change(screen.getByLabelText('admin-newsletter.dynamicBlock.count'), {
             target: { value: '6' }
         });

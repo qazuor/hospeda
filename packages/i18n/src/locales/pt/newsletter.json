@@ -32,6 +32,10 @@
         "invalidTokenTitle": "Link inválido",
         "invalidTokenDescription": "O link de confirmação não é válido."
     },
+    "firstEditionNotice": {
+        "text": "Incluímos você na newsletter de novidades da Hospeda. Se preferir não recebê-la, você pode",
+        "link": "cancelar sua inscrição aqui"
+    },
     "unsubscribePage": {
         "title": "Sua assinatura foi cancelada.",
         "description": "Você não receberá mais e-mails do Hospeda.",

@@ -22,6 +22,8 @@ export { type SendTestEmailFromContentInput, SendTestEmailFromContentSchema } fr
 export async function resolveAndSendCampaignTest(input: {
     readonly campaign: SendTestEmailFromContentInput['campaign'] & {
         readonly localeFilter: string;
+        readonly runId: string | null;
+        readonly resolvedBodyJson: unknown;
     };
     readonly toEmail: string;
     readonly port?: DynamicSourcePort;
@@ -31,6 +33,7 @@ export async function resolveAndSendCampaignTest(input: {
     const resolvedBodyJson = await resolveCampaignContent({
         doc: campaign.bodyJson,
         port,
+        runSnapshot: campaign.runId == null ? undefined : { bodyJson: campaign.resolvedBodyJson },
         now: new Date()
     });
     if (!resolvedBodyJson)

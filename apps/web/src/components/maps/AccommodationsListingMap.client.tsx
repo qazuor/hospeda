@@ -12,12 +12,13 @@
  * data), so this island composes the hook + the ListingMap entirely on the
  * client side.
  */
-import { useCallback, useMemo, useState } from 'react';
 
+import { useCallback, useMemo, useState } from 'react';
 import { resolveAmenityIcon } from '@/components/shared/cards/accommodation-card-icons';
 import type { AccommodationCardData } from '@/data/types';
 import { useViewportSearch } from '@/hooks/useViewportSearch';
 import { getAccommodationTypeIcon } from '@/lib/accommodation-type-icons';
+import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import type { SupportedLocale } from '@/lib/i18n';
 import { listingBounds } from '@/lib/maps/listing-bounds';
 import { buildImageEndpointUrl, isCloudinaryDeliveryUrl } from '@/lib/media';
@@ -133,6 +134,8 @@ interface AccommodationsListingMapProps {
      * catalog reader is server-only). Empty when it could not be read.
      */
     readonly gatePlanNames?: readonly string[];
+    /** HOS-2961: catalog plans that compare more than the floor, named in the compare limit toast. */
+    readonly upgrades?: readonly CompareUpgrade[];
 }
 
 /** Coordinates the accommodation map, viewport results and cards. */
@@ -162,7 +165,8 @@ export function AccommodationsListingMap({
     filteredLocatedCount,
     extraSearchParams,
     locale = 'es',
-    gatePlanNames = []
+    gatePlanNames = [],
+    upgrades
 }: AccommodationsListingMapProps) {
     const { items, isFetching, onBoundsChange } = useViewportSearch({
         initialItems,
@@ -390,6 +394,7 @@ export function AccommodationsListingMap({
                     onCardSelect={handleCardSelect}
                     locale={locale}
                     gatePlanNames={gatePlanNames}
+                    upgrades={upgrades}
                     isFetching={isFetching}
                     i18n={{
                         resultsHeading: sidebarI18n.resultsHeading,

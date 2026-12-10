@@ -2,6 +2,7 @@ import { GalleryIcon, LocationIcon, StarIcon } from '@repo/icons';
 import type { CSSProperties, ReactNode } from 'react';
 import { CompareButton } from '@/components/shared/compare/CompareButton.client';
 import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.client';
+import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { MapSidebarCardData } from './MapCardsSidebar.client';
@@ -71,7 +72,8 @@ export function MapSidebarCard({
     onCardHover,
     onCardSelect,
     locale,
-    gatePlanNames
+    gatePlanNames,
+    upgrades
 }: {
     readonly item: MapSidebarCardData;
     readonly isMobile: boolean;
@@ -80,6 +82,8 @@ export function MapSidebarCard({
     readonly onCardSelect?: (id: string) => void;
     readonly locale: SupportedLocale;
     readonly gatePlanNames: readonly string[];
+    /** HOS-2961: catalog plans that compare more than the floor, named in the compare limit toast. */
+    readonly upgrades?: readonly CompareUpgrade[];
 }) {
     const fullStars = Math.floor(item.averageRating ?? 0);
     const hasRating = typeof item.averageRating === 'number' && item.averageRating > 0;
@@ -307,6 +311,7 @@ export function MapSidebarCard({
                         variant="contextual"
                         locale={locale}
                         gatePlanNames={gatePlanNames}
+                        upgrades={upgrades}
                     />
 
                     {/* Price + CTA */}

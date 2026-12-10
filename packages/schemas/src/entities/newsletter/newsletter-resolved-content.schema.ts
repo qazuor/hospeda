@@ -38,6 +38,7 @@ export const NewsletterDocumentSchema = z.object({
 const cardSchema = z.object({
     name: z.string(),
     summary: z.string(),
+    bodyHtml: z.string().optional(),
     imageUrl: z.string().nullable(),
     url: z.string()
 });

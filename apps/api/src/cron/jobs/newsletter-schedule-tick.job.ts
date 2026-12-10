@@ -1,5 +1,6 @@
-import { DrizzleDynamicSource, executeTick, NewsletterCampaignService } from '@repo/service-core';
+import { executeTick, NewsletterCampaignService } from '@repo/service-core';
 import { getNewsletterDeliveryService } from '../../services/newsletter/delivery-factory.js';
+import { createNewsletterDynamicSource } from '../../services/newsletter/dynamic-source-factory';
 import { env } from '../../utils/env.js';
 import { apiLogger } from '../../utils/logger.js';
 import type { CronJobDefinition } from '../types.js';
@@ -38,17 +39,18 @@ export const newsletterScheduleTickJob: CronJobDefinition = {
                         durationMs: duration()
                     };
                 }
-                const port = new DrizzleDynamicSource({ siteUrl: env.HOSPEDA_SITE_URL });
+                const port = createNewsletterDynamicSource({ siteUrl: env.HOSPEDA_SITE_URL });
                 counts = await executeTick({
                     ...tick,
                     deps: {
                         port,
+                        weeklyCap: env.HOSPEDA_NEWSLETTER_WEEKLY_CAP,
                         deliveryService,
                         createCampaignService: ({ port, now }) =>
                             new NewsletterCampaignService(
                                 { logger: apiLogger },
                                 {
-                                    softCapDays: env.HOSPEDA_NEWSLETTER_SOFTCAP_DAYS,
+                                    weeklyCap: env.HOSPEDA_NEWSLETTER_WEEKLY_CAP,
                                     deliveryService,
                                     dynamicSourcePort: port,
                                     now: () => now

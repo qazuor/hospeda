@@ -17,12 +17,6 @@ const images = Array.from({ length: 10 }, (_, index) => ({
     url: `https://res.cloudinary.com/test/image/upload/photo-${index}.jpg`,
     alt: `Photo ${index + 1}`
 }));
-const share = {
-    url: 'https://example.com/en/alojamientos/suite/',
-    title: 'Suite',
-    campaign: 'accommodation'
-} as const;
-const mobile = {};
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -35,7 +29,7 @@ it('server-renders both detail presentations and hydrates without changing their
             variant="detail"
             images={images.slice(0, 2)}
             locale="en"
-            mobile={mobile}
+            mobileTrack
         />
     );
     const container = document.createElement('div');
@@ -76,7 +70,7 @@ it('renders no back control over the photo (owner decision, HOS-2520 smoke)', ()
         <ImageGallery
             images={images}
             locale="pt"
-            mobile={{ share }}
+            mobileTrack
         />
     );
 
@@ -103,7 +97,7 @@ it('keeps every slide but the first lazy until the page is idle, then preloads t
         <ImageGallery
             images={images.slice(0, 5)}
             locale="en"
-            mobile={mobile}
+            mobileTrack
         />
     );
 
@@ -132,7 +126,7 @@ it('moves the preload window forward as the visitor swipes, and never back', asy
         <ImageGallery
             images={images.slice(0, 7)}
             locale="en"
-            mobile={mobile}
+            mobileTrack
         />
     );
     const track = screen.getByRole('region', { name: 'Image gallery' });
@@ -172,7 +166,7 @@ it('preloads nothing ahead when the visitor asked to save data', async () => {
             <ImageGallery
                 images={images.slice(0, 4)}
                 locale="en"
-                mobile={mobile}
+                mobileTrack
             />
         );
         await act(async () => {});
@@ -187,7 +181,7 @@ it('retains the featured candidates but advertises a full viewport slot for ever
         <ImageGallery
             images={images}
             locale="en"
-            mobile={mobile}
+            mobileTrack
         />
     );
 
@@ -215,7 +209,7 @@ it('keeps a single dedicated photo-page link below the mobile track for five pho
         <ImageGallery
             images={images.slice(0, 5)}
             locale="en"
-            mobile={mobile}
+            mobileTrack
             viewAllHref={viewAllHref}
         />
     );
@@ -257,7 +251,7 @@ it('uses the legacy-compatible complement of the CSS mobile media query for ever
         <ImageGallery
             images={images}
             locale="en"
-            mobile={mobile}
+            mobileTrack
         />
     );
 
@@ -283,7 +277,7 @@ it('follows the snapped slide, limits dots, supports track arrows and opens the 
         <ImageGallery
             images={images}
             locale="en"
-            mobile={mobile}
+            mobileTrack
         />
     );
     const track = screen.getByRole('region', { name: 'Image gallery' });
@@ -333,7 +327,7 @@ it('navigates with arrows after dismissing the lightbox opened by a pointer-focu
         <ImageGallery
             images={images.slice(0, 3)}
             locale="en"
-            mobile={mobile}
+            mobileTrack
         />
     );
     const track = screen.getByRole('region', { name: 'Image gallery' });
@@ -361,63 +355,12 @@ it('navigates with arrows after dismissing the lightbox opened by a pointer-focu
     expect(track).toHaveFocus();
 });
 
-it('opens the real guest favorite prompt from the keyboard and restores focus on dismissal', async () => {
-    const user = userEvent.setup();
-    render(
-        <ImageGallery
-            images={images}
-            locale="en"
-            mobile={{
-                ...mobile,
-                share,
-                favorite: {
-                    entityId: 'suite-id',
-                    entityType: 'ACCOMMODATION',
-                    variant: 'standalone'
-                }
-            }}
-        />
-    );
-    const shareButton = screen.getByRole('button', { name: 'Share via device' });
-    fireEvent.click(shareButton);
-
-    expect(shareButton).toHaveTextContent(/^$/);
-    expect(shareButton).toHaveAttribute('aria-expanded', 'true');
-    await user.keyboard('{Escape}');
-    const heart = await screen.findByRole('button', { name: /add to favorites/i });
-    await user.tab();
-    expect(heart).toHaveFocus();
-
-    await user.keyboard('{Enter}');
-
-    const prompt = await screen.findByRole('dialog');
-    expect(await within(prompt).findByRole('button')).toHaveFocus();
-    await user.tab();
-    expect(within(prompt).getByRole('link', { name: /sign in/i })).toHaveFocus();
-    expect(heart).toHaveAttribute('aria-expanded', 'true');
-    expect(prompt.id).toBeTruthy();
-    expect(heart).toHaveAttribute('aria-controls', prompt.id);
-
-    await user.keyboard('{Escape}');
-    expect(prompt).not.toBeInTheDocument();
-    expect(heart).toHaveFocus();
-    expect(heart).toHaveAttribute('aria-expanded', 'false');
-
-    await user.keyboard(' ');
-    const reopened = await screen.findByRole('dialog');
-    const close = within(reopened).getByRole('button');
-    close.focus();
-    await user.keyboard('{Enter}');
-    expect(reopened).not.toBeInTheDocument();
-    expect(heart).toHaveFocus();
-});
-
 it('swipes the lightbox horizontally while ignoring a vertical drag', () => {
     render(
         <ImageGallery
             images={images.slice(0, 2)}
             locale="en"
-            mobile={mobile}
+            mobileTrack
         />
     );
     const track = screen.getByRole('region', { name: 'Image gallery' });
@@ -434,12 +377,18 @@ it('swipes the lightbox horizontally while ignoring a vertical drag', () => {
     expect(within(dialog).getByText('2/2')).toBeInTheDocument();
 });
 
-it('sizes the overlay favorite like the 44px share button', () => {
-    const css = readFileSync('src/components/ImageGalleryMobileTrack.module.css', 'utf8');
-    const tsx = readFileSync('src/components/ImageGalleryMobileTrack.client.tsx', 'utf8');
-
-    expect(css).toMatch(
-        /\.actions \.favorite\s*\{\s*width:\s*2\.75rem;\s*height:\s*2\.75rem;\s*border:\s*0;\s*box-shadow:\s*var\(--shadow-card\)/
+it('carries no share or favorite over the photo: the bottom bar does (HOS-2761)', () => {
+    render(
+        <ImageGallery
+            images={images}
+            locale="en"
+            mobileTrack
+        />
     );
-    expect(tsx).toContain('className={styles.favorite}');
+    const track = screen.getByRole('region', { name: 'Image gallery' });
+
+    expect(track.parentElement?.querySelector('[data-entity-type]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /share|favorit/i })).not.toBeInTheDocument();
+    const tsx = readFileSync('src/components/ImageGalleryMobileTrack.client.tsx', 'utf8');
+    expect(tsx).not.toMatch(/FavoriteButton|ShareButtons/);
 });

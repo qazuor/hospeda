@@ -35,7 +35,9 @@ export function extractSentItems({
     for (const { blockKey, itemIds, hidden } of resolved) {
         const config = byKey.get(blockKey);
         if (!config) throw new Error('Dispatched snapshot does not match its version');
-        if (hidden) continue;
+        // What’s New deduplicates from campaign snapshots. Catalog IDs are not
+        // relational run-item entities.
+        if (hidden || config.entityType === 'WHATS_NEW') continue;
         const entityType = EntityTypeEnum[config.entityType];
         const repeats = new Set(historySelection({ block: config, history }));
         for (const [position, entityId] of itemIds.entries()) {
@@ -56,6 +58,24 @@ export function extractSentItems({
             a.position - b.position
     );
     return { items, selection };
+}
+
+/** Union actual handoffs by block and entity; positions remain contiguous within each block. */
+export function mergeSentItems({
+    groups
+}: {
+    readonly groups: readonly (readonly InsertNewsletterScheduleRunItem[])[];
+}): InsertNewsletterScheduleRunItem[] {
+    const blocks = new Map<string, Map<string, InsertNewsletterScheduleRunItem>>();
+    for (const group of groups)
+        for (const item of group) {
+            const block =
+                blocks.get(item.blockKey) ?? new Map<string, InsertNewsletterScheduleRunItem>();
+            if (!block.has(item.entityId))
+                block.set(item.entityId, { ...item, position: block.size });
+            blocks.set(item.blockKey, block);
+        }
+    return [...blocks.values()].flatMap((block) => [...block.values()]);
 }
 
 /** Apply edition limits to the current locked schedule, preserving an existing end reason. */
@@ -139,6 +159,7 @@ export async function finalizeRun({
         readonly blocks: ResolveRunInput['version']['blocks'];
         readonly draftIds: readonly string[];
         readonly firstQueuedCampaignId?: string;
+        readonly segmented?: boolean;
     };
 }) {
     return writeSchedule({
@@ -196,6 +217,7 @@ export async function finalizeRun({
                 }
             }
             const sent = items !== undefined;
+            const acknowledged = failure?.firstQueuedCampaignId !== undefined;
             const status = failure ? 'failed' : sent ? 'sent' : 'skipped_empty';
             const { changed } = await transitionRunWithHistory({
                 id: runId,
@@ -203,7 +225,7 @@ export async function finalizeRun({
                 to: status,
                 tx,
                 now,
-                acknowledged: failure?.firstQueuedCampaignId !== undefined,
+                acknowledged,
                 items,
                 patch: {
                     statusReason: sent || failure ? null : 'no_audience',
@@ -216,7 +238,7 @@ export async function finalizeRun({
                 }
             });
             if (!changed) return { status: 'lost' as const };
-            if (status === 'sent' && schedule) {
+            if ((status === 'sent' || (failure?.segmented && acknowledged)) && schedule) {
                 await tx
                     .update(newsletterSchedules)
                     .set(sentEditionPatch({ schedule, now, slotAt }))

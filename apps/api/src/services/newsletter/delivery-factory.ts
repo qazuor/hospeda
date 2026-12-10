@@ -41,6 +41,7 @@ import IORedis from 'ioredis';
 import { getEmailSender } from '../../utils/email-sender.js';
 import { env } from '../../utils/env.js';
 import { apiLogger } from '../../utils/logger.js';
+import { resolveFirstEditionNoticeCopy } from './first-edition-notice-copy.js';
 
 type CampaignRenderInput = Parameters<RenderCampaignEmailFn>[0];
 
@@ -52,8 +53,16 @@ type CampaignRenderInput = Parameters<RenderCampaignEmailFn>[0];
  * @returns The attributed HTML
  */
 export async function renderAttributedCampaignEmail(input: CampaignRenderInput): Promise<string> {
-    const { subject, bodyHtml, segments, unsubscribeUrl, scheduleOptOut, isTest, attribution } =
-        input;
+    const {
+        subject,
+        bodyHtml,
+        segments,
+        unsubscribeUrl,
+        scheduleOptOut,
+        firstEditionNotice,
+        isTest,
+        attribution
+    } = input;
     // Async render through `@react-email/render` so the template gets the CSS
     // inlining + Tailwind passes that the sync `renderToStaticMarkup` path
     // skipped (SPEC-108 T-108-01).
@@ -62,6 +71,7 @@ export async function renderAttributedCampaignEmail(input: CampaignRenderInput):
         bodyHtml,
         segments,
         unsubscribeUrl,
+        firstEditionNotice,
         scheduleOptOut,
         isTest
     });
@@ -202,6 +212,7 @@ export function getNewsletterDeliveryService(): NewsletterDeliveryService | null
             renderTiptapEmailFn: ({ content }) =>
                 renderTiptapEmailContent({ content: content as never }),
             renderCampaignEmailFn: renderAttributedCampaignEmail,
+            firstEditionNoticeCopyFn: resolveFirstEditionNoticeCopy,
             renderNewsletterEmailFn: renderNewsletterEmail,
             attributeCampaignHtmlFn: attributeCampaignHtml,
             buildCampaignReactElementFn: ({

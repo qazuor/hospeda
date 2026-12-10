@@ -170,8 +170,6 @@ export interface NewsletterSubscriberServiceOptions {
     hmacSecretPrev?: string;
     /** Default verification TTL in hours (defaults to 72). */
     verificationTtlHours?: number;
-    /** Soft-cap rolling window in days (defaults to 7). */
-    softCapDays?: number;
     /**
      * Optional notification dispatcher (fire-and-forget).
      * Defaults to a no-op so unit tests don't have to inject.
@@ -1744,12 +1742,10 @@ export class NewsletterSubscriberService extends BaseService {
      * Returns subscriber IDs eligible for a campaign dispatch.
      *
      * Eligible = `status='active'`, `deleted_at IS NULL`, locale matches,
-     * (optionally) `preferences[contentType] = true`, AND no delivery row with
-     * `delivered_at >= now() - softCapWindowDays days`. When `softCapWindowDays` is
-     * omitted the soft-cap exclusion is skipped altogether (HOS-2613).
-     *
-     * The soft-cap exclusion is expressed as a single SQL `NOT EXISTS` subquery
-     * to avoid fetching all rows and filtering in JS (scales to 50k+ subscribers).
+     * (optionally) `preferences[contentType] = true`, and below `weeklyCap` if supplied.
+     * The database compares one combined count of deliveries from the last 168 hours
+     * and pending reservations from the last 24 hours. Ignore-policy campaigns do not
+     * contribute. Campaign callers default to two; omitting `weeklyCap` here bypasses it.
      *
      * The `contentType` filter uses
      * `COALESCE((ns.preferences->>contentType)::boolean, TRUE)` so a row whose
@@ -1757,7 +1753,7 @@ export class NewsletterSubscriberService extends BaseService {
      * was skipped) is treated as opted-in — the column default is all-true and
      * we don't want a stale row to silently mute deliveries.
      *
-     * @param input - Locale filter, soft-cap window, optional contentType filter.
+     * @param input - Locale filter, optional delivery cap and content-type filter.
      * @param ctx - Optional service context.
      * @returns Eligible IDs, soft-capped count, and total candidates.
      *
@@ -1765,7 +1761,7 @@ export class NewsletterSubscriberService extends BaseService {
      * ```ts
      * const result = await svc.getEligibleForCampaign({
      *   localeFilter: 'es',
-     *   softCapWindowDays: 7,
+     *   weeklyCap: 2,
      *   contentType: NewsletterContentTypeEnum.OFFERS
      * });
      * ```
@@ -1773,10 +1769,10 @@ export class NewsletterSubscriberService extends BaseService {
     public async getEligibleForCampaign(
         input: {
             localeFilter: 'all' | 'es' | 'en' | 'pt';
-            softCapWindowDays?: number;
-            excludeScheduleId?: string;
+            weeklyCap?: number;
             excludeOptedOutOfScheduleId?: string;
             excludeRunId?: string;
+            recipientIds?: readonly string[];
             deliveredReferenceAt?: Date;
             contentType?: NewsletterContentTypeEnum;
         },

@@ -1,7 +1,8 @@
-import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import {
     newsletterScheduleBodies as bodies,
+    newsletterCampaigns as campaigns,
     newsletterCampaignDeliveries as deliveries,
     newsletterScheduleOptouts as optouts,
     newsletterScheduleRuns as runs,
@@ -27,6 +28,26 @@ const currentPublicName = sql<string>`coalesce((
 
 /** Persistence for per-template subscriber preferences. */
 export class NewsletterScheduleOptOutModel {
+    /** Find subscribers who already received this template, regardless of version or segment. */
+    async findPriorRecipients(input: {
+        readonly scheduleId: string;
+        readonly campaignId: string;
+        readonly subscriberIds: readonly string[];
+    }) {
+        if (!input.subscriberIds.length) return [];
+        return getDb()
+            .selectDistinct({ subscriberId: deliveries.subscriberId })
+            .from(deliveries)
+            .innerJoin(campaigns, eq(campaigns.id, deliveries.campaignId))
+            .where(
+                and(
+                    eq(campaigns.scheduleId, input.scheduleId),
+                    ne(campaigns.id, input.campaignId),
+                    inArray(deliveries.subscriberId, [...input.subscriberIds]),
+                    isNotNull(deliveries.deliveredAt)
+                )
+            );
+    }
     /** Record a preference once, without changing global subscription state. */
     async record(input: {
         readonly subscriberId: string;

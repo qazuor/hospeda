@@ -82,8 +82,17 @@ export function registerRecoveryHandoffCases({
     });
 
     const locales = ['es', 'pt'] as const;
-    it('retains the acknowledged ES history when a restart leaves the PT draft unstarted', async () => {
-        const { schedule } = await scheduleFixture({ creatorId, locales, dynamic: true });
+    it.each([
+        undefined,
+        'roles'
+    ] as const)('retains the acknowledged ES history when a restart leaves the PT draft unstarted (%s)', async (segmentBy) => {
+        const { schedule } = await scheduleFixture({
+            creatorId,
+            locales,
+            dynamic: true,
+            segmentBy,
+            patch: { maxEditions: 1 }
+        });
         const ids = getItemIds();
         await audience({ es: 1, pt: 1 });
         const owner = tickDeps({ ids });
@@ -105,9 +114,16 @@ export function registerRecoveryHandoffCases({
                     createCampaignService: (input) => {
                         const service = owner.deps.createCampaignService(input);
                         const send = service.send.bind(service);
-                        vi.spyOn(service, 'send')
-                            .mockImplementationOnce(send)
-                            .mockRejectedValueOnce(new Error('Interrupted before PT dispatch'));
+                        vi.spyOn(service, 'send').mockImplementation(async (...args) => {
+                            const state = await saved({ scheduleId: schedule.id });
+                            if (
+                                state.campaigns.find(({ id }) => id === args[1].id)
+                                    ?.localeFilter === 'pt'
+                            ) {
+                                throw new Error('Interrupted before PT dispatch');
+                            }
+                            return send(...args);
+                        });
                         return service;
                     }
                 }
@@ -135,7 +151,7 @@ export function registerRecoveryHandoffCases({
         expect(repeated).toMatchObject({ claimed: 0, failed: 0 });
         expect(recovery.enqueueBatches).not.toHaveBeenCalled();
         expect(after).toMatchObject({
-            schedule: { editionsSent: 0 },
+            schedule: segmentBy ? { editionsSent: 1, state: 'ended' } : { editionsSent: 0 },
             runs: [{ status: 'failed', statusReason: 'stale_claim', sentAt: now }],
             campaigns: [
                 { localeFilter: 'es', status: 'sending', enqueuedAt: slotAt },
