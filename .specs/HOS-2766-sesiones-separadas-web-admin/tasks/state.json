@@ -1799,31 +1799,31 @@
             "id": "T-058",
             "title": "Point auth-client at ADMIN_AUTH_BASE_PATH and drop adminClient()",
             "description": "basePath ADMIN_AUTH_BASE_PATH; remove the adminClient plugin. Files: apps/admin/src/lib/auth-client.ts. AC: AC-1. Tests: apps/admin/test/lib/auth-client.test.ts updated.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-032"],
             "blocks": ["T-065", "T-067", "T-073"],
             "subtasks": [
                 {
                     "title": "Implement: Point auth-client at ADMIN_AUTH_BASE_PATH and drop adminClient()",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/auth-client.test.ts updated",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:29:15Z",
+                "completed": "2026-12-10T07:32:10Z"
             }
         },
         {
@@ -2753,9 +2753,9 @@
     ],
     "summary": {
         "total": 87,
-        "pending": 42,
+        "pending": 41,
         "inProgress": 0,
-        "completed": 45,
+        "completed": 46,
         "blocked": 0,
         "averageComplexity": 2.1
     }
