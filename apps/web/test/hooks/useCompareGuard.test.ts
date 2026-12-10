@@ -3,8 +3,9 @@
  * @description Tests for the compare entitlement + limit guard (SPEC-288 T-007).
  *
  * Two layers:
- * 1. {@link evaluateCompareAdd} — pure guard logic across free / Plus(2) /
- *    VIP(4) plus defensive handling of non-finite / non-positive limits.
+ * 1. {@link evaluateCompareAdd} — pure guard logic across no entitlement /
+ *    Turista Gratis(2, HOS-2961) / VIP(5) plus defensive handling of non-finite /
+ *    non-positive limits. The caps are catalog rows read through `limit()`.
  * 2. {@link useCompareGuard} — the hook wiring (store + entitlements) with
  *    `useMyEntitlements` mocked so no network is touched.
  */
@@ -162,8 +163,8 @@ describe('useCompareGuard', () => {
         expect(result.current.canCompare).toBe(false);
     });
 
-    it('Plus(2): adds two, blocks the third with limit, reports isFull', async () => {
-        // Arrange
+    it('Turista Gratis(2, HOS-2961): adds two, blocks the third with limit (not upsell)', async () => {
+        // Arrange — the free tourist floor grants the entitlement with a catalog cap of 2.
         asPlan(2);
         const { result } = renderHook(() => useCompareGuard());
 
@@ -185,30 +186,32 @@ describe('useCompareGuard', () => {
         expect(first?.action).toBe('added');
         expect(second?.action).toBe('added');
         expect(third).toEqual({ action: 'blocked', reason: 'limit' });
+        expect(result.current.canCompare).toBe(true);
+        expect(result.current.maxItems).toBe(2);
         expect(result.current.count).toBe(2);
         expect(result.current.isFull).toBe(true);
         expect(getSnapshot().ids).toEqual(['acc-1', 'acc-2']);
     });
 
-    it('VIP(4): allows four and blocks the fifth with limit', async () => {
+    it('VIP(5): allows five and blocks the sixth with limit', async () => {
         // Arrange
-        asPlan(4);
+        asPlan(5);
         const { result } = renderHook(() => useCompareGuard());
 
-        // Act — add four, one re-render per mutation so `count` stays fresh
-        for (const id of ['a', 'b', 'c', 'd']) {
+        // Act — add five, one re-render per mutation so `count` stays fresh
+        for (const id of ['a', 'b', 'c', 'd', 'e']) {
             await act(async () => {
                 result.current.toggle(id);
             });
         }
-        let fifth: ReturnType<typeof result.current.toggle> | undefined;
+        let sixth: ReturnType<typeof result.current.toggle> | undefined;
         await act(async () => {
-            fifth = result.current.toggle('e');
+            sixth = result.current.toggle('f');
         });
 
         // Assert
-        expect(result.current.count).toBe(4);
-        expect(fifth).toEqual({ action: 'blocked', reason: 'limit' });
+        expect(result.current.count).toBe(5);
+        expect(sixth).toEqual({ action: 'blocked', reason: 'limit' });
         expect(result.current.isFull).toBe(true);
     });
 

@@ -11,18 +11,17 @@
  * The row wraps on every width. The owner smoke (HOS-2520) rejected the
  * horizontal scroller because it drew a scrollbar under the row.
  *
- * The open-now badge (HOS-2257) is a client island: the page is edge-cached and
- * cannot know «today». Its wrapper is server-rendered EMPTY with the pill's
- * footprint reserved, so the late hydration paints into it without shifting
- * the title (CLS). It is last in the row (the builder puts it there) so no
- * sibling moves horizontally either.
+ * The open-now badge (HOS-2257) lives in `ListingOpenNowSlot` (a reserved,
+ * CLS-free island slot). Here it is the last badge of the row, from 768px up;
+ * below 768px the header shows it next to the location instead (HOS-2761), so
+ * a phone row never wraps it alone onto a second line.
  */
 import { CheckCircleIcon, StarIcon } from '@repo/icons';
 import AccommodationTypeBadge from '@/components/shared/ui/AccommodationTypeBadge.astro';
-import { VenueOpenNowBadge } from '@/components/venue/VenueOpenNowBadge.client';
 import { getBadgeStatusColor } from '@/lib/colors';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { ListingHeaderBadge } from './listing-header.types';
+import ListingOpenNowSlot from './ListingOpenNowSlot.astro';
 
 interface Props {
     readonly badges: readonly ListingHeaderBadge[];
@@ -40,14 +39,7 @@ const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill};
         {badges.map((badge) => {
             if (badge.kind === 'openNow') {
                 return (
-                    <span class="listing-header__open-now" data-open-now-slot>
-                        <VenueOpenNowBadge
-                            client:idle
-                            locale={locale}
-                            openingHours={badge.openingHours}
-                            variant="inline"
-                        />
-                    </span>
+                    <ListingOpenNowSlot placement="row" locale={locale} openingHours={badge.openingHours} />
                 );
             }
             if (badge.kind === 'type') {
@@ -91,7 +83,6 @@ const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill};
 
 <style>
     .listing-header__badges {
-        grid-area: badges;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -131,15 +122,6 @@ const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill};
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-    }
-
-    /* Reserved footprint of the open-now pill: the shared badge height, and the
-       widest label "Abre a las 23:00" fits ~9.5rem. */
-    .listing-header__open-now {
-        display: inline-flex;
-        align-items: center;
-        min-height: var(--listing-badge-height, 1.75rem);
-        min-width: 9.5rem;
     }
 
     :global(.wave-header--compact) .listing-header__badges {

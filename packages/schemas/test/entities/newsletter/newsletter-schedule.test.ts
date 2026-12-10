@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     CreateNewsletterScheduleRequestSchema,
     CreateNewsletterScheduleSchema,
+    CreateNewsletterScheduleVersionRequestSchema,
     createNewsletterScheduleVersionSchema,
     NewsletterScheduleAdminSearchSchema,
     NewsletterScheduleVersionSchema,
@@ -141,13 +142,60 @@ describe('newsletter schedule creation and versioning', () => {
         },
         {
             operation: 'replacement',
-            schema: createNewsletterScheduleVersionSchema({
-                frequency: NewsletterScheduleFrequencyEnum.WEEKLY
-            }),
-            wrap: (payload: unknown) => payload,
+            schema: CreateNewsletterScheduleVersionRequestSchema,
+            wrap: (payload: object) => ({ ...payload, expectedVersionId: crypto.randomUUID() }),
             path: []
         }
     ])('$operation validation', ({ schema, wrap, path }) => {
+        it.each([
+            undefined,
+            null
+        ])('requires role segmentation for What’s New (got %s)', (segmentBy) => {
+            const config = {
+                ...block,
+                entityType: 'WHATS_NEW',
+                source: 'published_since_last_edition',
+                ifBelowMin: 'skip_run'
+            };
+            const payload = {
+                ...version,
+                ...(segmentBy === undefined ? {} : { segmentBy }),
+                blocks: [config],
+                bodies: [
+                    {
+                        ...body,
+                        bodyJson: {
+                            type: 'doc',
+                            content: [
+                                {
+                                    type: 'dynamicBlock',
+                                    attrs: {
+                                        blockKey: config.blockKey,
+                                        config: JSON.stringify(config)
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            };
+
+            const result = schema.safeParse(wrap(payload));
+
+            if (segmentBy === undefined && path.length === 0) {
+                expect(result.success).toBe(true);
+                expect(result.data).not.toHaveProperty('segmentBy');
+                return;
+            }
+            expect(result.error?.issues).toContainEqual(
+                expect.objectContaining({
+                    path: [...path, 'segmentBy'],
+                    message: 'What’s New blocks require role segmentation'
+                })
+            );
+            expect(schema.safeParse(wrap({ ...payload, segmentBy: 'roles' })).success).toBe(true);
+        });
+
         it.each([
             { scenario: 'without version blocks', blocks: [], roots: [] },
             { scenario: 'alongside all required root keys', blocks: version.blocks, roots: nodes }

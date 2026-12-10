@@ -25,6 +25,7 @@ export type BodyDraft = Readonly<{
 
 /** Editable version data, including incomplete localized drafts. */
 export type ContentDraft = Readonly<{
+    segmentBy?: NewsletterScheduleVersion['segmentBy'];
     contentType: NewsletterContentTypeEnum | '';
     softCapPolicy: NewsletterSoftCapPolicyEnum;
     catchUp: string;
@@ -45,6 +46,7 @@ export function contentDraft({
 }>): ContentDraft {
     return {
         contentType: version?.contentType ?? '',
+        segmentBy: version?.segmentBy,
         softCapPolicy: version?.softCapPolicy ?? NewsletterSoftCapPolicyEnum.RESPECT,
         catchUp: String(version?.catchUpWindowHours ?? ''),
         enabledLocales: version?.enabledLocales ?? ['es'],
@@ -161,6 +163,7 @@ export function versionPayload({ value }: Readonly<{ value: ContentDraft }>) {
         sendMode: NewsletterScheduleSendModeEnum.AUTO,
         softCapPolicy: value.softCapPolicy,
         contentType: value.contentType,
+        segmentBy: value.segmentBy,
         enabledLocales: [...value.enabledLocales],
         catchUpWindowHours: value.catchUp ? Number(value.catchUp) : undefined,
         blocks,

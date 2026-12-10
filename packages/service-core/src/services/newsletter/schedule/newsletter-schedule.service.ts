@@ -211,11 +211,18 @@ export class NewsletterScheduleService extends NewsletterScheduleControls {
                         const { frequency } = readRecurrence({ schedule });
                         const parsed = createNewsletterScheduleVersionSchema({
                             frequency
-                        }).safeParse(version);
+                        }).safeParse({
+                            ...version,
+                            // Older editors omit the field; explicit null disables segmentation.
+                            segmentBy:
+                                version.segmentBy === undefined
+                                    ? current.segmentBy
+                                    : version.segmentBy
+                        });
                         if (!parsed.success)
                             throw new ServiceError(
                                 ServiceErrorCode.VALIDATION_ERROR,
-                                'Invalid schedule version',
+                                parsed.error.issues[0]?.message ?? 'Invalid schedule version',
                                 { issues: parsed.error.issues }
                             );
                         return writeVersion({
@@ -417,6 +424,7 @@ export class NewsletterScheduleService extends NewsletterScheduleControls {
                             sendMode: version.sendMode,
                             contentType: version.contentType,
                             softCapPolicy: version.softCapPolicy,
+                            segmentBy: version.segmentBy,
                             enabledLocales: version.enabledLocales,
                             blocks: version.blocks,
                             catchUpWindowHours: version.catchUpWindowHours,

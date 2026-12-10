@@ -4,5 +4,6 @@ export enum NewsletterDynamicSourceEnum {
     NEWEST = 'newest',
     TOP_RATED = 'top_rated',
     /** Reserved until featured listings are enabled for newsletters. */
-    FEATURED = 'featured'
+    FEATURED = 'featured',
+    PUBLISHED_SINCE_LAST_EDITION = 'published_since_last_edition'
 }

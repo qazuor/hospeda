@@ -36,3 +36,6 @@ export const SYSTEM_USER_ID = 'a0000000-0000-4000-8000-000000000001' as const;
  * Reference: SPEC-086 D-005
  */
 export const SYSTEM_USER_EMAIL = 'system@hospeda.internal' as const;
+
+/** Stable identity of the canonical What’s New newsletter template. */
+export const WHATS_NEW_SCHEDULE_ID = 'a0000000-0000-4000-8000-000000002940' as const;

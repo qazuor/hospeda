@@ -91,8 +91,10 @@ export interface ListingHeaderProps {
     /** Public bookmark count. `undefined` renders no counter. */
     readonly bookmarkCount?: number;
     /**
-     * Whether the gallery overlay already carries back, favorite and share on
-     * mobile. Below 768px the header then hides its own copies.
+     * Whether the page opens with a photo gallery on mobile. Below 768px the
+     * header then drops its back row (the breadcrumb above covers it) and uses
+     * the smaller title step. Favorite, share and compare are never in the
+     * mobile header: the dock carries them on every listing page (HOS-2761).
      */
     readonly hasMobileGalleryControls: boolean;
 }

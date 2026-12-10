@@ -27,12 +27,53 @@ export function hasDynamicBlocks({ doc }: { readonly doc: unknown }): boolean {
     );
 }
 
+function hasWhatsNew(doc: unknown): boolean {
+    if (!doc || typeof doc !== 'object') return false;
+    if ('type' in doc && doc.type === 'dynamicBlock' && 'attrs' in doc) {
+        const { attrs } = doc;
+        if (
+            attrs &&
+            typeof attrs === 'object' &&
+            'config' in attrs &&
+            typeof attrs.config === 'string'
+        ) {
+            try {
+                const config: unknown = JSON.parse(attrs.config);
+                if (
+                    config &&
+                    typeof config === 'object' &&
+                    'entityType' in config &&
+                    config.entityType === 'WHATS_NEW'
+                )
+                    return true;
+            } catch {
+                // Malformed configs retain the usual dynamic-content validation path.
+            }
+        }
+    }
+    return 'content' in doc && Array.isArray(doc.content) && doc.content.some(hasWhatsNew);
+}
+
+/** Reject template-only blocks before a manual campaign can be persisted or resolved. */
+export function assertManualCampaignContent({ doc }: { readonly doc: unknown }): void {
+    if (hasWhatsNew(doc)) {
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'What’s New is only available in recurring newsletter templates',
+            undefined,
+            'WHATS_NEW_TEMPLATE_ONLY'
+        );
+    }
+}
+
 /** Resolve a manual campaign without writes; callers own the persistence transaction. */
 export async function resolveCampaignContent(input: {
     readonly doc: unknown;
     readonly port?: DynamicSourcePort;
     readonly now: Date;
     readonly previewSelection?: NewsletterPreviewSelection;
+    readonly allowWhatsNew?: boolean;
+    readonly runSnapshot?: Readonly<{ bodyJson: unknown }>;
 }): Promise<ResolvedNewsletterContent | null> {
     return (await resolveCampaignContentWithReport(input)).content;
 }
@@ -44,10 +85,39 @@ export async function resolveCampaignContentWithReport(input: {
     readonly now: Date;
     readonly previewSelection?: NewsletterPreviewSelection;
     readonly history?: readonly BlockHistoryEntry[];
+    readonly allowWhatsNew?: boolean;
+    readonly runSnapshot?: Readonly<{ bodyJson: unknown }>;
+    readonly pinSelection?: boolean;
 }): Promise<{
     readonly content: ResolvedNewsletterContent | null;
     readonly report: ResolutionReport;
 }> {
+    // Run actions use the materialized edition; only engine dispatch may resolve a live run.
+    if (input.runSnapshot) {
+        if (input.runSnapshot.bodyJson == null) {
+            throw new ServiceError(
+                ServiceErrorCode.ALREADY_EXISTS,
+                'This run campaign does not have a frozen content snapshot',
+                undefined,
+                'RUN_CAMPAIGN_NOT_FROZEN'
+            );
+        }
+        const content = ResolvedNewsletterContentSchema.parse(input.runSnapshot.bodyJson);
+        return {
+            content,
+            report: {
+                blocks: content.blocks.map(({ blockKey, itemIds, hidden }) => ({
+                    blockKey,
+                    candidates: itemIds,
+                    dropped: [],
+                    repeatsUsed: 0,
+                    belowMin: hidden,
+                    action: hidden ? 'hide_block' : 'send'
+                }))
+            }
+        };
+    }
+    if (!input.allowWhatsNew) assertManualCampaignContent(input);
     if (!hasDynamicBlocks({ doc: input.doc })) return { content: null, report: { blocks: [] } };
     try {
         return await resolveDynamicContent(input);
@@ -75,6 +145,7 @@ async function resolveDynamicContent(input: {
     readonly now: Date;
     readonly previewSelection?: NewsletterPreviewSelection;
     readonly history?: readonly BlockHistoryEntry[];
+    readonly pinSelection?: boolean;
 }): Promise<{ readonly content: ResolvedNewsletterContent; readonly report: ResolutionReport }> {
     const doc = NewsletterDocumentSchema.parse(input.doc);
     const blocks = doc.content
@@ -118,6 +189,7 @@ async function resolveDynamicContent(input: {
         history: input.history ?? [],
         current: buildCurrentFromPreviewSelection({
             previewSelection: input.previewSelection,
+            pinSelection: input.pinSelection,
             blockKeys: blocks.map((block) => block.blockKey)
         }),
         locales: ['es', 'en', 'pt'],
@@ -130,6 +202,24 @@ async function resolveDynamicContent(input: {
             { statusCode: 422, report: result.report },
             'DYNAMIC_BLOCK_BELOW_MIN'
         );
+    }
+    if (input.pinSelection) {
+        const expected = new Map(
+            input.previewSelection?.map(({ blockKey, itemIds }) => [blockKey, itemIds])
+        );
+        if (
+            result.blocks.some(
+                ({ blockKey, hidden, itemIds }) =>
+                    JSON.stringify(hidden ? [] : itemIds) !== JSON.stringify(expected.get(blockKey))
+            )
+        ) {
+            throw new ServiceError(
+                ServiceErrorCode.ALREADY_EXISTS,
+                'The selected segment content is no longer eligible',
+                undefined,
+                'DYNAMIC_SELECTION_STALE'
+            );
+        }
     }
     const content = ResolvedNewsletterContentSchema.parse({
         version: 1,

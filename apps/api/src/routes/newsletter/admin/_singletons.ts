@@ -11,13 +11,13 @@
 import { renderNewsletterEmail, renderTiptapEmailContent } from '@repo/notifications';
 import { ServiceErrorCode } from '@repo/schemas';
 import {
-    DrizzleDynamicSource,
     NewsletterCampaignService,
     NewsletterScheduleAdminService,
     ServiceError
 } from '@repo/service-core';
 import type { INewsletterDeliveryService } from '@repo/service-core/services/newsletter/newsletter-campaign.service';
 import { getNewsletterDeliveryService } from '../../../services/newsletter/delivery-factory';
+import { createNewsletterDynamicSource } from '../../../services/newsletter/dynamic-source-factory';
 import { env } from '../../../utils/env';
 import { apiLogger } from '../../../utils/logger';
 import { getDefaultNewsletterService, getDefaultUserService } from '../protected/_singletons';
@@ -25,7 +25,7 @@ import { getDefaultNewsletterService, getDefaultUserService } from '../protected
 let cachedCampaignService: NewsletterCampaignService | null = null;
 let cachedScheduleService: NewsletterScheduleAdminService | null = null;
 let sharedDelivery: INewsletterDeliveryService | undefined;
-let sharedPort: DrizzleDynamicSource | undefined;
+let sharedPort: ReturnType<typeof createNewsletterDynamicSource> | undefined;
 
 /**
  * Stub delivery service used as the fallback when delivery prerequisites are missing.
@@ -114,7 +114,7 @@ export async function getDefaultCampaignService(): Promise<NewsletterCampaignSer
         { logger: apiLogger },
         {
             batchSize: env.HOSPEDA_NEWSLETTER_BATCH_SIZE,
-            softCapDays: env.HOSPEDA_NEWSLETTER_SOFTCAP_DAYS,
+            weeklyCap: env.HOSPEDA_NEWSLETTER_WEEKLY_CAP,
             subscriberService: getDefaultNewsletterService(),
             deliveryService: getSharedDelivery(),
             dynamicSourcePort: getSharedPort()
@@ -150,8 +150,8 @@ function getSharedDelivery(): INewsletterDeliveryService {
     return deliveryService;
 }
 
-function getSharedPort(): DrizzleDynamicSource {
-    sharedPort ??= new DrizzleDynamicSource({ siteUrl: env.HOSPEDA_SITE_URL });
+function getSharedPort() {
+    sharedPort ??= createNewsletterDynamicSource({ siteUrl: env.HOSPEDA_SITE_URL });
     return sharedPort;
 }
 
@@ -160,7 +160,7 @@ export function getDefaultScheduleService(): NewsletterScheduleAdminService {
     cachedScheduleService ??= new NewsletterScheduleAdminService(
         { logger: apiLogger },
         {
-            softCapDays: env.HOSPEDA_NEWSLETTER_SOFTCAP_DAYS,
+            weeklyCap: env.HOSPEDA_NEWSLETTER_WEEKLY_CAP,
             port: getSharedPort(),
             deliveryService: {
                 sendTestEmailFromContent: (input) =>

@@ -8,10 +8,17 @@
  * @module test/routes/media/routes-registration
  */
 import { PermissionEnum } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
 import type { AppOpenAPI } from '../../../src/types';
 import { createAuthenticatedRequest, createMockAdminActor } from '../../helpers/auth';
+
+// The 503 branch must not depend on whether the machine running the tests has
+// Cloudinary credentials (CI does, a laptop may not): pin "no provider".
+vi.mock('../../../src/services/media', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../src/services/media')>()),
+    getMediaProvider: () => null
+}));
 
 describe('Media routes registration (smoke)', () => {
     let app: AppOpenAPI;
