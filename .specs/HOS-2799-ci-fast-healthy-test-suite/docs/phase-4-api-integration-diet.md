@@ -119,7 +119,7 @@ Also make permissive status assertions strict, and add a ratchet so they cannot 
 - **Rule for a test that genuinely accepts several outcomes** (e.g. a race): it must use
   `expect.soft`-free explicit branching with a comment naming the reason. It stays in
   the baseline with a reason entry.
-- **Guard landed (2026-12-10).** The baseline holds 212 files and 1224 assertions. The
+- **Guard landed (2026-12-10).** The baseline holds 178 files and 1157 assertions (after the destination mirrors were deleted in #5093). The
   guard scans whole files (multi-line calls count) and counts `expect([<statuses>]).toContain(<any>)`,
   `toContain(<x>.status)`, `[<statuses>].includes(<x>.status)` and `if (<x>.status === 2xx)`. A count that FELL fails the guard, like a
   rise: run `pnpm check:permissive-status-asserts --update` in the same PR (it only

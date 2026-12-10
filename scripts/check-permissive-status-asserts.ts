@@ -394,7 +394,7 @@ export function run({
             );
         }
         console.error(
-            `\nERROR: permissive status assertions (toContain(res.status), if (res.status === 2xx)) may only decrease. Fix the test, then run: pnpm check:permissive-status-asserts --update`
+            `\nERROR: permissive status assertions (expect([...statuses]).toContain(...), toContain(res.status), [...statuses].includes(res.status), if (res.status === 2xx)) may only decrease. Fix the test, then run: pnpm check:permissive-status-asserts --update`
         );
         return 1;
     }

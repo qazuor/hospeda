@@ -42,38 +42,8 @@
         "apps/api/test/integration/destination-reviews/list.test.ts": {
             "count": 1
         },
-        "apps/api/test/integration/destination/accept-headers.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination/acceptance-scenarios.test.ts": {
-            "count": 3
-        },
         "apps/api/test/integration/destination/admin-faq-routes.test.ts": {
             "count": 5
-        },
-        "apps/api/test/integration/destination/auth-permissions.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination/cache-headers.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination/content-negotiation.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination/create-invalid-payload.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/integration/destination/create-max-lengths.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/integration/destination/create-wrong-content-type.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/create.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/delete-restore-success.test.ts": {
-            "count": 4
         },
         "apps/api/test/integration/destination/detail-includes-faqs.test.ts": {
             "count": 5
@@ -81,80 +51,8 @@
         "apps/api/test/integration/destination/detail-includes-points-of-interest.test.ts": {
             "count": 4
         },
-        "apps/api/test/integration/destination/etag-conditional-requests.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/integration/destination/filters.test.ts": {
-            "count": 3
-        },
-        "apps/api/test/integration/destination/get-accommodations.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/get-by-id-success.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination/get-by-id.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/get-by-slug-success.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination/get-by-slug.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/get-stats-schema.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination/get-stats.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/get-summary-schema.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination/get-summary.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/hard-delete.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/headers-required.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/idempotency-delete-restore.test.ts": {
-            "count": 4
-        },
-        "apps/api/test/integration/destination/json-malformed.test.ts": {
-            "count": 2
-        },
         "apps/api/test/integration/destination/list-enhanced.test.ts": {
             "count": 6
-        },
-        "apps/api/test/integration/destination/not-found-cases.test.ts": {
-            "count": 6
-        },
-        "apps/api/test/integration/destination/performance-rate-limit.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/restore.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/soft-delete.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/sorting-variants.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/update-invalid-payload.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination/update-max-lengths.test.ts": {
-            "count": 2
-        },
-        "apps/api/test/integration/destination/update-wrong-content-type.test.ts": {
-            "count": 1
-        },
-        "apps/api/test/integration/destination/update.test.ts": {
-            "count": 1
         },
         "apps/api/test/integration/event-location/get-by-id.test.ts": {
             "count": 3
