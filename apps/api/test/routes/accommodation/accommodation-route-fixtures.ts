@@ -85,7 +85,7 @@ export const listingAccessPortsFactory = ({
     readonly facts?: Readonly<Record<string, unknown>>;
     readonly entries?: ReadonlyArray<{
         readonly key: string;
-        readonly value: number | boolean;
+        readonly value: number;
         readonly strategy: 'MAX' | 'SUM';
     }>;
 } = {}) => ({

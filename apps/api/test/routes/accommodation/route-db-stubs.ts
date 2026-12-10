@@ -58,7 +58,7 @@ export const createSimilarDbStub = (state: SimilarDbState) => ({
 export const createEmptyReadDbStub = () => {
     // An empty array that also carries the chain methods: awaiting it yields no rows.
     const chain = (): unknown[] & Record<string, unknown> => {
-        const node: unknown[] & Record<string, unknown> = [];
+        const node = [] as unknown as unknown[] & Record<string, unknown>;
         for (const method of ['from', 'innerJoin', 'leftJoin', 'where', 'limit', 'orderBy']) {
             node[method] = () => node;
         }
