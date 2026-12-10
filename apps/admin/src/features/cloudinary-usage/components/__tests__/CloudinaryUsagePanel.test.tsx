@@ -88,6 +88,35 @@ describe('CloudinaryUsagePanel', () => {
         );
     });
 
+    it('shows the email-not-delivered notice, not the failed-check alert, on a partial run', () => {
+        mockState({
+            data: {
+                ...ALERT_STATUS,
+                lastRun: {
+                    status: 'partial',
+                    startedAt: '2026-12-10T12:17:00.000Z',
+                    errorMessage: null
+                }
+            }
+        });
+
+        render(<CloudinaryUsagePanel />);
+
+        expect(screen.getByTestId('cloudinary-email-not-delivered')).toHaveTextContent(
+            'admin-pages.cloudinaryUsage.emailNotDelivered'
+        );
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('shows neither notice after a successful run', () => {
+        mockState({ data: ALERT_STATUS });
+
+        render(<CloudinaryUsagePanel />);
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('cloudinary-email-not-delivered')).not.toBeInTheDocument();
+    });
+
     it('shows the empty state before the first reading', () => {
         mockState({
             data: {

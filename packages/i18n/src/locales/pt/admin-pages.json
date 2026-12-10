@@ -2557,6 +2557,7 @@
         "credits": "{{used}} de {{limit}} créditos",
         "empty": "Ainda não há leitura. Ela aparece após a primeira execução da tarefa cloudinary-usage-watch (ou dispare-a manualmente em Tarefas agendadas).",
         "lastRunFailed": "A última consulta ao Cloudinary falhou ({{at}}). Mostrando a leitura anterior.",
+        "emailNotDelivered": "O e-mail de alerta da última consulta ({{at}}) não chegou a todos os destinatários. A leitura está atualizada; se ninguém o recebeu, o envio é repetido na próxima hora.",
         "checkedAt": "Última leitura",
         "lastAlertEmailAt": "Último email de alerta",
         "plan": "Plano",

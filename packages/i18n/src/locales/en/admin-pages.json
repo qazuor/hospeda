@@ -2557,6 +2557,7 @@
         "credits": "{{used}} of {{limit}} credits",
         "empty": "No reading yet. It shows up after the first run of the cloudinary-usage-watch task (or trigger it by hand from Scheduled tasks).",
         "lastRunFailed": "The last Cloudinary check failed ({{at}}). Showing the previous reading.",
+        "emailNotDelivered": "The alert email of the last check ({{at}}) did not reach every recipient. The reading is current; the watcher retries the email next hour if nobody got it.",
         "checkedAt": "Last reading",
         "lastAlertEmailAt": "Last alert email",
         "plan": "Plan",

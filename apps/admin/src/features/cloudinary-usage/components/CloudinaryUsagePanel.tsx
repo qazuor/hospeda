@@ -53,7 +53,11 @@ function AlertStateBadge({ state }: { readonly state: CloudinaryUsageStatus['ale
 export function CloudinaryUsageView({ status }: { readonly status: CloudinaryUsageStatus }) {
     const { t } = useTranslations();
     const { reading, lastRun } = status;
-    const lastRunFailed = lastRun !== null && lastRun.status !== 'success';
+    // `partial` means the reading was taken but the alert email did not go out to every
+    // recipient; only `failed`/`timeout` mean the reading itself is stale.
+    const lastRunFailed =
+        lastRun !== null && (lastRun.status === 'failed' || lastRun.status === 'timeout');
+    const lastRunEmailNotDelivered = lastRun !== null && lastRun.status === 'partial';
 
     return (
         <Card>
@@ -109,6 +113,20 @@ export function CloudinaryUsageView({ status }: { readonly status: CloudinaryUsa
                         {lastRun.errorMessage && (
                             <p className="mt-1 text-muted-foreground">{lastRun.errorMessage}</p>
                         )}
+                    </div>
+                )}
+
+                {lastRunEmailNotDelivered && lastRun && (
+                    <div
+                        role="status"
+                        data-testid="cloudinary-email-not-delivered"
+                        className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-sm"
+                    >
+                        <p className="font-medium">
+                            {t('admin-pages.cloudinaryUsage.emailNotDelivered', {
+                                at: formatDateWithTime({ date: lastRun.startedAt })
+                            })}
+                        </p>
                     </div>
                 )}
 
