@@ -59,6 +59,7 @@ export function filterEntriesByRole({ entries, roles }: FilterEntriesByRoleInput
     if (!roles || roles.length === 0) return [];
 
     return entries.filter((entry) => {
+        // TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
         if (entry.section === 'provider') return roles.includes(WHATS_NEW_PROVIDER_AUDIENCE);
         // Absent or empty roles = universal broadcast
         if (!entry.roles || entry.roles.length === 0) return true;
