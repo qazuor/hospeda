@@ -6,6 +6,24 @@ const successorId = '123e4567-e89b-42d3-a456-426614172344';
 const checkoutUrl = 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=p-2344';
 let fetchMock: ReturnType<typeof vi.fn>;
 
+/** The page-reload delay `scheduleSubscriptionRefresh` uses by default. */
+const RELOAD_DELAY_MS = 2500;
+
+/**
+ * Spies on `window.setTimeout` without scheduling the page reload. A real 2.5 s
+ * reload timer outlives a short test file and fires after jsdom is torn down
+ * ("window is not defined"), which vitest counts as a failed run.
+ */
+const spyOnReloadTimer = () => {
+    const realSetTimeout = window.setTimeout.bind(window);
+    return vi
+        .spyOn(window, 'setTimeout')
+        .mockImplementation(((handler: TimerHandler, delay?: number, ...rest: unknown[]) =>
+            delay === RELOAD_DELAY_MS
+                ? 0
+                : realSetTimeout(handler, delay, ...rest)) as typeof window.setTimeout);
+};
+
 beforeEach(() => {
     vi.useRealTimers();
     fetchMock = vi.fn(async () => ({
@@ -54,7 +72,7 @@ describe('HOS-2344: PlanChangeCheckoutPending', () => {
     });
 
     it('cancels the successor through S40 and confirms it', async () => {
-        const timeout = vi.spyOn(window, 'setTimeout');
+        const timeout = spyOnReloadTimer();
         render(
             <PlanChangeCheckoutPending
                 successorId={successorId}
