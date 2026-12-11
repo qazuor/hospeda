@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { createAdjustableClock } from '@repo/test-clock';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import {
     type CreatedUser,
     createUser,
@@ -19,7 +20,6 @@ import { readSubscriptionRow } from '../../fixtures/cancellation-flow.ts';
 import { execSQL } from '../../fixtures/db-helpers.ts';
 import { startE2eFakeProvider } from '../../fixtures/fake-provider-server.ts';
 import { startE2eMailCapture } from '../../fixtures/mail-capture-server.ts';
-import { useAdminSession } from '../../fixtures/revocation-flow.ts';
 import {
     abandonPendingAttempt,
     cancelOwn,
@@ -156,7 +156,7 @@ test.describe('TEST:B12:12 AC:B12:11 la migración de un plan retirado, de punta
         const { card, planChanger, canceller, abandoner, paused, grace, manual } = cohort;
         const { applicationDay } = cohort;
 
-        await useAdminSession({ page, admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/billing/plan-migration`, { waitUntil: 'domcontentloaded' });
         await expect(page.getByTestId('plan-migration-screen')).toBeVisible();
         const sourceSelect = page.getByTestId('plan-migration-source');

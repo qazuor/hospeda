@@ -1,8 +1,8 @@
 /**
  * @file auth-session-hooks.test.ts
  * @description Unit tests for the Better Auth `session.create` hooks extracted
- * from `auth.ts` (HOS-2766 T-004). PR 1 is a pure refactor, so the FIFO cap
- * stays blind to the surface: it filters by `userId` only.
+ * from `auth.ts` (HOS-2766 T-004). Since T-023 the FIFO cap counts only the
+ * sessions of the hook's own surface, and the hook writes `surface` on the row.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ const calls = vi.hoisted(() => ({
     isUserSoftDeleted: vi.fn(),
     existing: [] as { id: string; createdAt: Date }[],
     deleted: [] as unknown[],
+    sessionWhere: [] as unknown[],
     select: vi.fn(),
     captureServerAnalyticsEvent: vi.fn(),
     roleRows: [] as { role: string }[]
@@ -19,9 +20,10 @@ const calls = vi.hoisted(() => ({
 
 vi.mock('@repo/db', () => {
     return {
-        sessions: { id: 'id', userId: 'userId', createdAt: 'createdAt' },
+        sessions: { id: 'id', userId: 'userId', createdAt: 'createdAt', surface: 'surface' },
         userRole: { role: 'role', userId: 'userId' },
         eq: (...args: unknown[]) => ({ eq: args }),
+        and: (...args: unknown[]) => ({ and: args }),
         asc: (...args: unknown[]) => ({ asc: args }),
         getDb: () => ({
             select: (...args: unknown[]) => {
@@ -29,11 +31,12 @@ vi.mock('@repo/db', () => {
                 const isSessionQuery = 'createdAt' in (args[0] as Record<string, unknown>);
                 return {
                     from: () => ({
-                        where: () =>
+                        where: (condition: unknown) =>
                             isSessionQuery
                                 ? {
                                       orderBy: async () => {
                                           calls.order.push('select-sessions');
+                                          calls.sessionWhere.push(condition);
                                           return calls.existing;
                                       }
                                   }
@@ -76,6 +79,7 @@ describe('createSessionCreateBefore', () => {
     beforeEach(() => {
         calls.order.length = 0;
         calls.deleted.length = 0;
+        calls.sessionWhere.length = 0;
         calls.existing = [];
         calls.isUserSoftDeleted.mockReset().mockResolvedValue(false);
     });
@@ -119,18 +123,24 @@ describe('createSessionCreateBefore', () => {
         expect(calls.order).not.toContain('delete-session');
     });
 
-    it('stays blind to the surface: the same cap applies whatever surface is configured', async () => {
+    it.each([
+        'web',
+        'admin'
+    ] as const)('counts only the %s sessions of the user toward the cap (AC-5)', async (surface) => {
         // Arrange
         calls.existing = makeSessions(MAX_SESSIONS_PER_USER);
 
         // Act
-        await createSessionCreateBefore({ surface: 'admin' })({ userId: 'u-1' }, null);
+        await createSessionCreateBefore({ surface })({ userId: 'u-1' }, null);
 
         // Assert
         expect(calls.order).toEqual(['deleted-guard', 'select-sessions', 'delete-session']);
+        expect(calls.sessionWhere).toEqual([
+            { and: [{ eq: ['userId', 'u-1'] }, { eq: ['surface', surface] }] }
+        ]);
     });
 
-    it('writes authMethod and keeps the original session fields', async () => {
+    it('writes authMethod and surface and keeps the original session fields', async () => {
         // Arrange
         const hook = createSessionCreateBefore({ surface: 'web' });
 
@@ -138,7 +148,31 @@ describe('createSessionCreateBefore', () => {
         const result = await hook({ userId: 'u-1', token: 't' }, { path: '/sign-in/email' });
 
         // Assert
-        expect(result).toEqual({ data: { userId: 'u-1', token: 't', authMethod: 'credential' } });
+        expect(result).toEqual({
+            data: { userId: 'u-1', token: 't', authMethod: 'credential', surface: 'web' }
+        });
+    });
+
+    it('writes the admin surface on a session minted by the admin instance', async () => {
+        // Arrange
+        const hook = createSessionCreateBefore({ surface: 'admin' });
+
+        // Act
+        const result = await hook({ userId: 'u-1' }, { path: '/sign-in/email' });
+
+        // Assert
+        expect(result.data.surface).toBe('admin');
+    });
+
+    it('overrides a surface already present on the incoming data', async () => {
+        // Arrange
+        const hook = createSessionCreateBefore({ surface: 'admin' });
+
+        // Act
+        const result = await hook({ userId: 'u-1', surface: 'web' }, null);
+
+        // Assert
+        expect(result.data.surface).toBe('admin');
     });
 });
 

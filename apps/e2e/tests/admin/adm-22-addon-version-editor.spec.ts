@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { FAKE_NOTICE_DELAY_MS, FakePaymentProvider } from '@repo/payments/fake';
 import { AddonPurchaseResponseSchema, PublicationStatusEnum } from '@repo/schemas';
 import { createAdjustableClock } from '@repo/test-clock';
@@ -9,6 +9,7 @@ import esBilling from '../../../../packages/i18n/src/locales/es/admin-billing.js
     type: 'json'
 };
 import { cleanupAddonPurchaseRows } from '../../fixtures/addon-purchase-flow.ts';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import {
     type CreatedUser,
     createAccommodation,
@@ -31,15 +32,6 @@ import { cleanupTestUsers } from '../../support/test-cleanup.ts';
 const ADMIN_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:18300';
 const copy = esBilling.addonCatalogEditor;
 const price = 250000;
-
-async function useAdminSession(page: Page, cookie: string): Promise<void> {
-    await page.context().addCookies(
-        cookie.split('; ').map((part) => {
-            const [name, ...value] = part.split('=');
-            return { name: name ?? '', value: value.join('='), url: ADMIN_URL };
-        })
-    );
-}
 
 /** TEST:B13b:3 drives the editor UI after a protected API purchase used as setup. */
 test.describe('TEST:B13b:3 AC:B13b:3 AC:B13b:4 the action 20 editor @p0 @admin @billing @clock', () => {
@@ -131,7 +123,7 @@ test.describe('TEST:B13b:3 AC:B13b:3 AC:B13b:4 the action 20 editor @p0 @admin @
         if (!key) throw new Error('Expected a seeded limit catalog key.');
         const slug = `b13b-editor-${namespace}`;
         const name = `E2E action 20 ${namespace.slice(0, 8)}`;
-        await useAdminSession(page, superAdmin.sessionCookie);
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/billing/addon-catalog`);
         await expect(page.getByTestId('addon-catalog-screen')).toBeVisible();
         await page.getByTestId('addon-catalog-create').click();
@@ -286,7 +278,7 @@ test.describe('TEST:B13b:3 AC:B13b:3 AC:B13b:4 the action 20 editor @p0 @admin @
 
     test('un admin sin SUPER_ADMIN no tiene el editor', async ({ page }) => {
         if (!admin) throw new Error('Expected case-local ADMIN.');
-        await useAdminSession(page, admin.sessionCookie);
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         // Which other billing links an ADMIN sees depends on the seeded role, so the
         // check is only that no navigation anywhere offers the editor once the page settles.
         await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'networkidle' });

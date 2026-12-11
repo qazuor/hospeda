@@ -84,6 +84,8 @@ jobs:
 
     env:
       HOSPEDA_BETTER_AUTH_SECRET: ${{ secrets.HOSPEDA_BETTER_AUTH_SECRET }}
+      # HOS-2766: CI-only placeholder, not a real secret (no GitHub secret exists for it).
+      HOSPEDA_BETTER_AUTH_ADMIN_SECRET: 'ci-placeholder-better-auth-ADMIN-secret-min-32-chars'
       HOSPEDA_REVALIDATION_SECRET: ci-placeholder-revalidation-secret-min-32-characters
       HOSPEDA_NEWSLETTER_HMAC_SECRET: ci-placeholder-newsletter-hmac-secret-min-32-chars
       PUBLIC_SENTRY_DSN: https://ci-placeholder.invalid

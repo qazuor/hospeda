@@ -39,6 +39,7 @@ import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-re
 import { createSessionCreateBefore, sessionCreateAfter } from './auth-session-hooks';
 import { parseTrustedOriginsFromConfig } from './auth-trusted-origins';
 import { userCreateAfter, userCreateBefore } from './auth-user-hooks';
+import { buildResetPasswordEmailUrl } from './reset-password-callback';
 
 const logger = createLogger('auth');
 
@@ -73,6 +74,12 @@ export interface BaseAuthOptionsInput {
      * on web). Merged after the four core tables.
      */
     readonly extraAdapterSchema?: Readonly<Record<string, unknown>>;
+    /**
+     * Replaces the default trusted origins (web + admin from env + extras +
+     * the Expo scheme) verbatim. The admin instance passes the admin origin
+     * alone (HOS-2766 I-2).
+     */
+    readonly trustedOrigins?: readonly string[];
 }
 
 /**
@@ -163,7 +170,13 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
 
         session: {
             additionalFields: {
-                authMethod: { type: 'string', required: false, input: false }
+                authMethod: { type: 'string', required: false, input: false },
+                /**
+                 * HOS-2766: which app minted the session. `input: false` keeps a
+                 * client from sending it; `createSessionCreateBefore` writes the
+                 * real value, and the admin surface guard reads it back.
+                 */
+                surface: { type: 'string', required: false, input: false, defaultValue: 'web' }
             },
             cookieCache: {
                 enabled: true,
@@ -207,7 +220,8 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                       },
                       sendResetPassword: async ({
                           user,
-                          token
+                          token,
+                          url
                       }: {
                           readonly user: {
                               readonly id: string;
@@ -215,6 +229,8 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                               readonly name: string;
                           };
                           readonly token: string;
+                          /** `${baseURL}/reset-password/${token}?callbackURL=${redirectTo}` */
+                          readonly url: string;
                       }) => {
                           // Fire-and-forget to prevent timing attacks (BA recommendation)
                           void (async () => {
@@ -231,9 +247,15 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                                   // The reset-password page is a SPA that consumes the token via
                                   // ?token= and calls the BA reset endpoint from the React island.
                                   // BA itself does not perform a redirect for reset, so we link
-                                  // straight to the web page.
-                                  const siteOrigin = env.HOSPEDA_SITE_URL.replace(/\/$/, '');
-                                  const resetUrl = `${siteOrigin}/es/auth/reset-password?token=${encodeURIComponent(token)}`;
+                                  // straight to the web page. HOS-2766: a `callbackUrl` nested in
+                                  // BA's `url` (reset asked from the admin login) rides along when
+                                  // its origin is exactly the admin's or the site's.
+                                  const resetUrl = buildResetPasswordEmailUrl({
+                                      token,
+                                      baResetUrl: url,
+                                      siteUrl: env.HOSPEDA_SITE_URL,
+                                      adminUrl: env.HOSPEDA_ADMIN_URL
+                                  });
                                   const result = await sendAppEmail({
                                       client,
                                       to: user.email,
@@ -354,8 +376,13 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
          * NOTE: Better Auth matches non-http(s) origins by PREFIX (`startsWith`), so
          * `hospeda://` trusts any `hospeda://...` deep link. http(s) origins (web/admin)
          * are matched by EXACT origin, so this entry cannot widen their trust.
+         *
+         * The admin instance overrides the whole list with the admin origin only
+         * (`input.trustedOrigins`, HOS-2766 I-2).
          */
-        trustedOrigins: [...parseTrustedOrigins(), 'hospeda://']
+        trustedOrigins: input.trustedOrigins
+            ? [...input.trustedOrigins]
+            : [...parseTrustedOrigins(), 'hospeda://']
     } satisfies BetterAuthOptions;
 }
 

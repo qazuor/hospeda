@@ -258,6 +258,23 @@ export const HOSPEDA_ENV_VARS = [
             'Generá un secreto aleatorio de 32+ chars en base64 con:  openssl rand -base64 32  — dejalo estable entre deploys (si lo rotás, invalidás todas las sesiones). Cada entorno (dev/preview/prod) DEBE tener el suyo propio.'
     },
     {
+        name: 'HOSPEDA_BETTER_AUTH_ADMIN_SECRET',
+        description:
+            'Better Auth signing secret for the ADMIN panel instance (HOS-2766). Min 32 chars, MUST differ from HOSPEDA_BETTER_AUTH_SECRET: with a shared secret the admin accepts a web session token renamed to the admin cookie.',
+        descriptionEs:
+            'Secreto de firma de Better Auth para la instancia del panel de admin (HOS-2766). Mínimo 32 caracteres y DISTINTO de HOSPEDA_BETTER_AUTH_SECRET: con el mismo secreto el admin acepta un token de la web renombrado a su cookie.',
+        type: 'string',
+        required: true,
+        secret: true,
+        exampleValue: 'GF78nnq9f2sDQCd6EQOD+PsSzCJHuwmHsR7khSKWdEk=',
+        apps: ['api'],
+        category: 'auth',
+        howToObtain:
+            'Generate a random 32+ char base64 secret with:  openssl rand -base64 32  — it MUST differ from HOSPEDA_BETTER_AUTH_SECRET (the API refuses to boot otherwise). Keep it stable across deploys (rotating it signs out every admin session). Each environment (dev/preview/prod) MUST have its own value.',
+        howToObtainEs:
+            'Generá un secreto aleatorio de 32+ chars en base64 con:  openssl rand -base64 32  — DEBE ser distinto de HOSPEDA_BETTER_AUTH_SECRET (si no, la API no arranca). Dejalo estable entre deploys (si lo rotás, se cierran todas las sesiones del admin). Cada entorno (dev/preview/prod) DEBE tener el suyo propio.'
+    },
+    {
         name: 'HOSPEDA_LOCATION_SALT',
         description:
             'Server-only salt for deterministic accommodation location obfuscation (privacy-aware approximate coordinates). Min 32 chars enforced by Zod. Rotating changes all approximate locations shown to public visitors.',

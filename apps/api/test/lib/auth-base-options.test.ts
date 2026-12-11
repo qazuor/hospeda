@@ -60,6 +60,13 @@ describe('buildBaseAuthOptions', () => {
             required: false,
             input: false
         });
+        // HOS-2766 T-023: clients can never send it; the hook writes the real value.
+        expect(session.additionalFields.surface).toEqual({
+            type: 'string',
+            required: false,
+            input: false,
+            defaultValue: 'web'
+        });
         expect(session.expiresIn).toBe(60 * 60 * 24 * 7);
         expect(session.updateAge).toBe(60 * 60 * 24);
         expect(session.cookieCache).toEqual({ enabled: true, maxAge: 300 });
@@ -123,6 +130,17 @@ describe('buildBaseAuthOptions', () => {
 
         // Assert
         expect(trustedOrigins).toContain('hospeda://');
+    });
+
+    it('uses an explicit trustedOrigins list verbatim instead of the default one', () => {
+        // Arrange / Act
+        const { trustedOrigins } = buildBaseAuthOptions({
+            ...webInput,
+            trustedOrigins: ['https://admin.example.test']
+        });
+
+        // Assert
+        expect(trustedOrigins).toEqual(['https://admin.example.test']);
     });
 
     it('registers the four core tables and merges any extra adapter schema after them', () => {

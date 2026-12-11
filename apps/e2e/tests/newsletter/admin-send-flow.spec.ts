@@ -29,6 +29,7 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import { createUser } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { cleanupTestUsers } from '../../support/test-cleanup.ts';
@@ -147,7 +148,7 @@ test.describe('NL-03: admin send + cancel newsletter campaign @p2 @admin @newsle
         expect(['sending', 'sent']).toContain(sendingRow[0]?.status);
 
         // ── 4. UI smoke: campaign detail page renders for the admin ────────
-        await page.context().addCookies(parseCookieForPlaywright(admin.sessionCookie, ADMIN_URL));
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/newsletter/campaigns/${campaignId}`);
         await expect(page).toHaveURL(new RegExp(`/newsletter/campaigns/${campaignId}`));
 
@@ -176,28 +177,3 @@ test.describe('NL-03: admin send + cancel newsletter campaign @p2 @admin @newsle
         }
     });
 });
-
-/**
- * Better Auth issues a single `set-cookie` header; for `page.context().addCookies`
- * we need a structured representation. The cookie name varies across dev/prod
- * (`better-auth.session_token` vs `__Secure-better-auth.session_token`), so we
- * split the raw value and re-shape it.
- */
-function parseCookieForPlaywright(
-    rawCookieHeader: string,
-    targetUrl: string
-): { name: string; value: string; url: string }[] {
-    const url = new URL(targetUrl);
-    return rawCookieHeader
-        .split(';')
-        .map((pair) => pair.trim())
-        .filter((pair) => pair.length > 0 && pair.includes('='))
-        .map((pair) => {
-            const eq = pair.indexOf('=');
-            return {
-                name: pair.slice(0, eq).trim(),
-                value: pair.slice(eq + 1).trim(),
-                url: `${url.protocol}//${url.host}`
-            };
-        });
-}

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import type { CreatedUser } from '../../fixtures/api-helpers.ts';
 import { createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { seedCookieConsent } from '../../fixtures/browser-helpers.ts';
@@ -37,12 +38,7 @@ test.describe('AC:V7:11 admin direct partner creation sends the claim notice wit
         await markAdminToursSeen({ userId: admin.id });
         await seedCookieConsent(page);
 
-        await page.context().addCookies(
-            admin.sessionCookie.split('; ').map((cookie) => {
-                const [name, ...value] = cookie.split('=');
-                return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-            })
-        );
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/partners/new`, { waitUntil: 'domcontentloaded' });
         // The form is in the SSR HTML; input typed before hydration is wiped (HOS-1889).
         // The slug auto-fills from the name only once React owns the form, so it proves hydration.

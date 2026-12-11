@@ -26,6 +26,7 @@ import {
 } from '@/features/user-profile/components/password-validation';
 import { useFlashyToast } from '@/hooks/use-flashy-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { adminFetch } from '@/lib/api/admin-fetch';
 
 export const Route = createFileRoute('/_authed/account/security/change-password')({
     component: ChangePasswordPage
@@ -90,11 +91,13 @@ function ChangePasswordPage() {
             try {
                 const apiUrl = env.VITE_API_URL;
 
-                const response = await fetch(`${apiUrl}/api/v1/protected/auth/change-password`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify({ currentPassword, newPassword })
+                const response = await adminFetch({
+                    url: `${apiUrl}/api/v1/protected/auth/change-password`,
+                    init: {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ currentPassword, newPassword })
+                    }
                 });
 
                 if (!response.ok) {

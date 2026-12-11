@@ -68,10 +68,6 @@ type AllowlistEntry = {
 
 export const HEADER_READER_ALLOWLIST: readonly AllowlistEntry[] = [
     {
-        file: 'apps/admin/src/lib/locale.ts',
-        reason: 'Admin server function reading the request header (HOS-609); resolution itself happens via matchAcceptLanguage/resolveDisplayLocale.'
-    },
-    {
         file: 'apps/api/src/utils/return-url-locale.ts',
         reason: 'resolveReturnUrlLocale reads the header as step 3 of the precedence rule (HOS-605), delegating the actual decision to resolveDisplayLocale. Relocated from routes/billing/checkout-return-urls.ts when HOS-1416 demolished the billing checkout builders; the locale resolver survived for the QR-sheet / brochure / certificate return links.'
     },

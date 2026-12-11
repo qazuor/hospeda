@@ -33,6 +33,58 @@ Authorization is applied per-route via the factory functions. Each factory injec
 
 Admin access is granted solely by permission, never by role: the actor must hold `PermissionEnum.ACCESS_PANEL_ADMIN` or `PermissionEnum.ACCESS_API_ADMIN` (`hasAdminAccess` in `apps/api/src/middlewares/authorization.ts`). `RoleEnum.SUPER_ADMIN` grants access indirectly, only because its role→permission mapping includes those permissions — the middleware never inspects `actor.roles` directly.
 
+### Which session a request reads (HOS-2766)
+
+The API runs two Better Auth instances over the same tables, one per app, and
+each request reads exactly one of their sessions. Full model:
+[`docs/guides/auth-architecture.md`](../../../docs/guides/auth-architecture.md).
+
+**Better Auth's own endpoints are routed by mount** (`routes/index.ts`, through
+`createBetterAuthRouter({ surface })` in `routes/auth/handler.ts`):
+
+| Mount | Instance | Consumer | Cookie prefix |
+|-------|----------|----------|---------------|
+| `/api/auth/*` (`WEB_AUTH_BASE_PATH`) | web | Web app, mobile, MCP OAuth (issuer unchanged) | `better-auth` / `hospeda-staging` |
+| `/api/admin-auth/*` (`ADMIN_AUTH_BASE_PATH`) | admin | Admin panel only | `hospeda-admin` / `hospeda-staging-admin` |
+
+The admin mount exposes only `/sign-in/email`, `/sign-out`, `/get-session`,
+`/ok` and `/error` (plus the `admin()` plugin routes, which answer 403); every
+other Better Auth path answers 404 (`ADMIN_AUTH_DISABLED_PATHS`,
+`lib/auth-admin.ts`). Both mounts share the lockout and rate-limit wiring of
+`routes/auth/handler.ts`. Never hand-write either base path in `apps/api/src`:
+use the `@repo/config` constants. `pnpm check:auth-base-path-literals` fails CI
+on a literal `'/api/auth/…'`.
+
+**Every `/api/v1/*` route picks the session with `resolveAuthSurface({ path,
+surfaceHeader })`** (`lib/auth-surface.ts`), called by `authMiddleware`. The
+first rule that matches wins:
+
+| # | Rule | Session read |
+|---|------|--------------|
+| 1 | Path starts with `/api/v1/admin/` | admin (the `x-hospeda-surface` header is ignored, even when it says `web`) |
+| 2 | Header `x-hospeda-surface` (`AUTH_SURFACE_HEADER`), trimmed and lowercased, is exactly `admin` | admin |
+| 3 | Anything else (no header, any other value) | web |
+
+The chosen surface is stored as `c.get('authSurface')`. What it means for a
+route author:
+
+- **The admin tier is admin-session only.** A web session on `/api/v1/admin/*`
+  resolves as a guest, so `adminAuthMiddleware` answers 401, not 403. A test
+  that calls the admin tier needs an admin-surface cookie (in e2e,
+  `signInAdminSurface` or a staff account from `createUser`).
+- **Public and protected routes serve both apps.** The admin calls them with
+  the header (its `adminFetch` adds it to every request), so the same route
+  reads the admin session for the admin and the web session for the web. With
+  the header and no admin session, the request is a guest: it never falls back
+  to the web session.
+- **A session whose `surface` differs from the resolved one is a guest**, on
+  both surfaces (defence in depth against a shared secret; the admin instance
+  additionally answers 401 `SESSION_SURFACE_MISMATCH` on its own endpoints).
+- **The header is part of CORS.** `X-Hospeda-Surface` is in the
+  `REQUIRED_HEADERS` the CORS config always allows
+  (`utils/env-config-helpers.ts`); removing it breaks every admin request at
+  the preflight.
+
 ### Machine tiers (API key, no session)
 
 Two more prefixes serve machine callers. They are NOT entity tiers: no session,

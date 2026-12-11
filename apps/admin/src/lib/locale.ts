@@ -8,18 +8,14 @@
  * request header (a TanStack Start server function), and reading the
  * admin's configured supported-locale list from its own env.
  *
- * The admin guard (`_authed.tsx`) combines this module's raw header with the
- * account's saved preference (from `fetchAuthSession`) via `@repo/i18n`'s
- * `resolveDisplayLocale` — the single product-wide precedence rule — to
- * decide which locale to embed in the web-app redirects it builds (signin,
- * tourist funnel).
+ * HOS-2766 removed the `fetchPreferredLocale` server function: its only caller,
+ * the admin guard (`_authed.tsx`), used it to pick the locale of the web-app
+ * redirects it built, and every guard redirect now stays inside the admin.
  *
  * @module locale
  */
 
 import { matchAcceptLanguage } from '@repo/i18n';
-import { createServerFn } from '@tanstack/react-start';
-import { getRequest } from '@tanstack/react-start/server';
 import { env } from '@/env';
 
 /**
@@ -71,36 +67,3 @@ export const getSupportedLocales = (): readonly string[] => {
         .map((locale) => locale.trim())
         .filter((locale) => locale.length > 0);
 };
-
-/**
- * Result of {@link fetchPreferredLocale}.
- */
-export interface FetchPreferredLocaleResult extends PickLocaleResult {
-    /**
-     * The raw `Accept-Language` header value, or `null` when absent. Exposed
-     * so callers that also know the account's saved preference (HOS-609)
-     * can combine both signals through `resolveDisplayLocale` instead of
-     * re-deriving the precedence themselves.
-     */
-    readonly header: string | null;
-}
-
-/**
- * Server function. Reads the current request's `Accept-Language` header and
- * returns both the header-only resolved locale (falling back to
- * `VITE_DEFAULT_LOCALE` when absent/unmatched) and the raw header value.
- */
-export const fetchPreferredLocale = createServerFn({ method: 'GET' }).handler(
-    async (): Promise<FetchPreferredLocaleResult> => {
-        const request = getRequest();
-        const header = request?.headers.get('accept-language') ?? null;
-
-        const { locale } = pickLocaleFromAcceptLanguage({
-            header,
-            supportedLocales: getSupportedLocales(),
-            defaultLocale: env.VITE_DEFAULT_LOCALE
-        });
-
-        return { locale, header };
-    }
-);

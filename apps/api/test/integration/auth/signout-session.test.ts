@@ -1,3 +1,4 @@
+import { resolveAuthCookiePrefix } from '@repo/config';
 import { eq, sessions } from '@repo/db';
 /**
  * Sign-out session integration tests
@@ -12,7 +13,7 @@ import { eq, sessions } from '@repo/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import type { AppOpenAPI } from '../../../src/types';
-import { validateApiEnv } from '../../../src/utils/env';
+import { env, validateApiEnv } from '../../../src/utils/env';
 import { forceVerifyEmail } from '../../e2e/helpers/auth-helpers';
 import { testDb } from '../../e2e/setup/test-database';
 
@@ -195,7 +196,14 @@ describe('Sign-out session integration tests', () => {
         // Assert - Better Auth must send a Set-Cookie header that clears the
         // session token by setting Max-Age=0 or an expired date
         const setCookie = signoutRes.headers.get('set-cookie') ?? '';
-        expect(setCookie).toContain('better-auth.session_token');
+        const webPrefix = resolveAuthCookiePrefix({ deployEnv: env.HOSPEDA_DEPLOY_ENV });
+        expect(setCookie).toContain(`${webPrefix}.session_token`);
+        // HOS-2766: the web sign-out never touches the admin panel's cookies.
+        const adminPrefix = resolveAuthCookiePrefix({
+            deployEnv: env.HOSPEDA_DEPLOY_ENV,
+            surface: 'admin'
+        });
+        expect(setCookie).not.toContain(`${adminPrefix}.`);
 
         const hasClearDirective =
             setCookie.includes('Max-Age=0') ||

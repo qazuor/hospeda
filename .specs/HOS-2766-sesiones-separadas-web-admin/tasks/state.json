@@ -549,69 +549,69 @@
             "id": "T-018",
             "title": "Register HOSPEDA_BETTER_AUTH_ADMIN_SECRET in the env registry",
             "description": "Full metadata (description, descriptionEs, type, required, secret, apps api, category auth, exampleValue 44-char base64, howToObtain/Es). Regenerate generated/env-registry.json. Files: packages/config/src/env-registry.hospeda.ts; packages/config/generated/env-registry.json. AC: AC-8. Tests: packages/config/src/__tests__/env-registry.test.ts (entry shape, secret, apps:[api]).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-019", "T-020"],
             "subtasks": [
                 {
                     "title": "Implement: Register HOSPEDA_BETTER_AUTH_ADMIN_SECRET in the env registry",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/config/src/__tests__/env-registry.test.ts (entry shape, secret, apps:[api])",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "config", "env"],
             "phase": "setup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T05:54:19Z",
+                "completed": "2026-12-10T05:54:28Z"
             }
         },
         {
             "id": "T-019",
             "title": "Validate the admin secret in env schemas (min 32, must differ from web)",
             "description": "z.string().min(32) next to the web secret, plus a superRefine error when equal. Mirror in packages/config/src/env.ts auth group. Error message tells how to generate it. Files: apps/api/src/utils/env-schema.ts; packages/config/src/env.ts. AC: AC-8. Tests: apps/api/test/utils/env-schema test: equal secrets, <32 chars, absent each fail naming the variable.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-018"],
             "blocks": ["T-027"],
             "subtasks": [
                 {
                     "title": "Implement: Validate the admin secret in env schemas (min 32, must differ from web)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/utils/env-schema test: equal secrets, <32 chars, absent each fail naming the variable",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "env"],
             "phase": "setup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T05:58:39Z",
+                "completed": "2026-12-10T05:58:39Z"
             }
         },
         {
             "id": "T-020",
             "title": "Add the variable to the api example/test env files and the six workflows",
             "description": "Safe placeholder distinct from the web value; set it in every workflow that sets HOSPEDA_BETTER_AUTH_SECRET. Files: apps/api/.env.example; apps/api/.env.test; .github/workflows/ci.yml; .github/workflows/e2e-pr.yml; .github/workflows/e2e-nightly.yml; .github/workflows/e2e-local.self-hosted.yml; .github/workflows/lighthouse.yml; .github/workflows/a11y-sweep.yml. AC: AC-8, R-10. Tests: pnpm env:check:registry; grep shows the var wherever the web secret is set in workflows.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-018"],
             "blocks": ["T-082"],
@@ -628,1006 +628,1016 @@
             "tags": ["PR2", "env", "ci"],
             "phase": "setup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T05:59:59Z",
+                "completed": "2026-12-10T07:11:09Z"
             }
         },
         {
             "id": "T-021",
             "title": "Add surface column, CHECK and index to session.dbschema",
             "description": "surface text NOT NULL default web typed AuthSurface; session_user_surface_created_idx (user_id, surface, created_at); session_surface_check IN (web, admin) following whatsapp-pending-action.dbschema.ts:44-47. Files: packages/db/src/schemas/user/session.dbschema.ts. AC: AC-5. Tests: packages/db schema test: default web, CHECK rejects other values, index exists.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-022", "T-023"],
             "subtasks": [
                 {
                     "title": "Implement: Add surface column, CHECK and index to session.dbschema",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/db schema test: default web, CHECK rejects other values, index exists",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "db"],
             "phase": "setup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:01:13Z",
+                "completed": "2026-12-10T06:01:13Z"
             }
         },
         {
             "id": "T-022",
             "title": "Generate and review the structural migration",
             "description": "pnpm db:generate (never db:push). ADD COLUMN NOT NULL DEFAULT web is additive, no data-migration needed. Files: packages/db/src/migrations/*. AC: AC-5, AC-12. Tests: pnpm db:generate drift guard clean; migration on a scratch DB keeps existing rows as web.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-021"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Generate and review the structural migration",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm db:generate drift guard clean; migration on a scratch DB keeps existing rows as web",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "db"],
             "phase": "setup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:03:26Z",
+                "completed": "2026-12-10T06:03:26Z"
             }
         },
         {
             "id": "T-023",
             "title": "Write surface in session hook, add BA additionalField, filter cap by surface",
             "description": "session.additionalFields.surface {type string, required false, input false, defaultValue web}; hook returns data with surface; cap query adds eq(sessions.surface, surface). Files: apps/api/src/lib/auth-session-hooks.ts; apps/api/src/lib/auth-base-options.ts. AC: AC-5. Tests: apps/api/test/lib/auth-session-hooks.test.ts (cap filters by surface; surface+authMethod written).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-004", "T-006", "T-021"],
             "blocks": ["T-025", "T-027", "T-046"],
             "subtasks": [
                 {
                     "title": "Implement: Write surface in session hook, add BA additionalField, filter cap by surface",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-session-hooks.test.ts (cap filters by surface; surface+authMethod written)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:06:44Z",
+                "completed": "2026-12-10T06:06:44Z"
             }
         },
         {
             "id": "T-024",
             "title": "Create createIsolatedRateLimitStorage in auth-rate-limit-storage.ts",
             "description": "Own Map implementing consume(key, rule) with fixed-window semantics equal to BA decideConsume. Web keeps the BA default store. Files: apps/api/src/lib/auth-rate-limit-storage.ts. AC: AC-11. Tests: apps/api/test/lib/auth-rate-limit-storage.test.ts (window, max, retryAfter, two storages share nothing).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-016"],
             "blocks": ["T-027"],
             "subtasks": [
                 {
                     "title": "Implement: Create createIsolatedRateLimitStorage in auth-rate-limit-storage.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-rate-limit-storage.test.ts (window, max, retryAfter, two storages share nothing)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:09:50Z",
+                "completed": "2026-12-10T06:09:50Z"
             }
         },
         {
             "id": "T-025",
             "title": "Create createSessionSurfaceGuard plugin",
             "description": "Mold: createSandboxAccountAuthGuard. hooks.before + getSessionFromCtx; session.surface !== surface throws APIError UNAUTHORIZED code SESSION_SURFACE_MISMATCH. Files: apps/api/src/lib/auth-session-surface-guard.ts. AC: AC-6. Tests: apps/api/test/lib/auth-session-surface-guard.test.ts (mismatch -> 401 SESSION_SURFACE_MISMATCH incl. get-session and sign-out; match passes).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-023"],
             "blocks": ["T-027"],
             "subtasks": [
                 {
                     "title": "Implement: Create createSessionSurfaceGuard plugin",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-session-surface-guard.test.ts (mismatch -> 401 SESSION_SURFACE_MISMATCH incl. get-session and sign-out; match passes)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:10:04Z",
+                "completed": "2026-12-10T06:10:04Z"
             }
         },
         {
             "id": "T-026",
             "title": "Define ADMIN_AUTH_ALLOWED_PATHS and ADMIN_AUTH_DISABLED_PATHS",
             "description": "Allowlist /sign-in/email, /sign-out, /get-session, /ok, /error; disable list as in spec 6.3 incl. /list-sessions and /revoke-*. Also a declared list of parametrised paths (inert, documented blind spot). Files: apps/api/src/lib/auth-admin.ts. AC: AC-3, R-6. Tests: covered by the fail-closed test (p2_disabledtest).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-027"],
             "subtasks": [
                 {
                     "title": "Implement: Define ADMIN_AUTH_ALLOWED_PATHS and ADMIN_AUTH_DISABLED_PATHS",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: covered by the fail-closed test (p2_disabledtest)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:10:28Z",
+                "completed": "2026-12-10T06:10:28Z"
             }
         },
         {
             "id": "T-027",
             "title": "Build buildAdminAuth/getAdminAuth/resetAdminAuth and wire getAuthForSurface admin",
             "description": "betterAuth({...buildBaseAuthOptions(surface admin, ADMIN secret, ADMIN_AUTH_BASE_PATH, admin cookie prefix, accountLifecycle false), emailAndPassword disableSignUp, disabledPaths, rateLimit.customStorage, plugins admin()+sandbox guard+surface guard}). Export AdminAuthInstance = ReturnType<typeof buildAdminAuth>. Accept rateLimitEnabled for tests. Files: apps/api/src/lib/auth-admin.ts; apps/api/src/lib/auth-instance.ts. AC: AC-3, AC-6, AC-7, AC-11. Tests: apps/api/test/lib/auth-admin.test.ts (builds without social/expo/MCP; disableSignUp; basePath; cookie prefix).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-019", "T-023", "T-024", "T-025", "T-026"],
             "blocks": ["T-028", "T-030", "T-032", "T-033", "T-034"],
             "subtasks": [
                 {
                     "title": "Implement: Build buildAdminAuth/getAdminAuth/resetAdminAuth and wire getAuthForSurface admin",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-admin.test.ts (builds without social/expo/MCP; disableSignUp; basePath; cookie prefix)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:16:22Z",
+                "completed": "2026-12-10T06:16:22Z"
             }
         },
         {
             "id": "T-028",
             "title": "Fail-closed test for ADMIN_AUTH_DISABLED_PATHS",
             "description": "Fails closed on a BA upgrade that adds an endpoint. Files: apps/api/test/lib/auth-admin.disabled-paths.test.ts. AC: AC-3, R-6. Tests: enumerates getAdminAuth().api paths; every path outside the allowlist must be disabled or in the declared parametrised list.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-027"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Fail-closed test for ADMIN_AUTH_DISABLED_PATHS",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: enumerates getAdminAuth().api paths; every path outside the allowlist must be disabled or in the declared parametrised list",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:17:50Z",
+                "completed": "2026-12-10T06:17:50Z"
             }
         },
         {
             "id": "T-029",
             "title": "Implement resolveAuthSurface pure function",
             "description": "/api/v1/admin/ => admin (header ignored); header trimmed+lowercased === admin => admin; else web. Files: apps/api/src/lib/auth-surface.ts. AC: AC-1, AC-3. Tests: apps/api/test/lib/auth-surface.test.ts (full 6.6 table: admin path with web header, case/space, unknown value, no header).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-001"],
             "blocks": ["T-030"],
             "subtasks": [
                 {
                     "title": "Implement: Implement resolveAuthSurface pure function",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-surface.test.ts (full 6.6 table: admin path with web header, case/space, unknown value, no header)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:18:33Z",
+                "completed": "2026-12-10T06:18:33Z"
             }
         },
         {
             "id": "T-030",
             "title": "Make authMiddleware surface-aware and add authSurface binding",
             "description": "getAuthForSurface({surface}).api.getSession; c.set(authSurface); a mismatched session.surface continues as guest. Files: apps/api/src/middlewares/auth.ts; apps/api/src/types.ts. AC: AC-1, AC-3, AC-6. Tests: apps/api/test/middlewares/auth.test.ts (admin path with web session -> guest; surface mismatch -> guest; header admin on protected route without admin session -> guest).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-027", "T-029"],
             "blocks": ["T-037", "T-042"],
             "subtasks": [
                 {
                     "title": "Implement: Make authMiddleware surface-aware and add authSurface binding",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/middlewares/auth.test.ts (admin path with web session -> guest; surface mismatch -> guest; header admin on protected route without admin session -> guest)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:23:48Z",
+                "completed": "2026-12-10T06:23:48Z"
             }
         },
         {
             "id": "T-031",
             "title": "Extract isBanActive and add isUserAccessRefused",
             "description": "isBanActive with the predicate at active-user-lookup.ts:50; isUserAccessRefused is true for deleted, nonexistent or actively banned; authMiddleware uses it instead of isUserSoftDeleted (same PK read, two more columns). Files: apps/api/src/middlewares/active-user-lookup.ts; apps/api/src/lib/auth-deleted-user-guard.ts; apps/api/src/middlewares/auth.ts. AC: AC-9, R-8. Tests: apps/api/test/lib/auth-deleted-user-guard.test.ts (deleted, missing, active ban, expired ban, no ban); active-user-lookup tests green.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-037"],
             "subtasks": [
                 {
                     "title": "Implement: Extract isBanActive and add isUserAccessRefused",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth-deleted-user-guard.test.ts (deleted, missing, active ban, expired ban, no ban); active-user-lookup tests green",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T06:28:46Z",
+                "completed": "2026-12-10T06:28:46Z"
             }
         },
         {
             "id": "T-032",
             "title": "Mount createBetterAuthRouter admin variant at /api/admin-auth",
             "description": "app.route(ADMIN_AUTH_BASE_PATH, createBetterAuthRouter({surface:admin})). Files: apps/api/src/routes/index.ts; apps/api/src/routes/auth/handler.ts. AC: AC-3, AC-13. Tests: apps/api/test/routes/auth/handler.test.ts (admin lockout works; sign-up route absent; web router unchanged).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-010", "T-027"],
             "blocks": ["T-042", "T-046", "T-048", "T-054", "T-058", "T-060"],
             "subtasks": [
                 {
                     "title": "Implement: Mount createBetterAuthRouter admin variant at /api/admin-auth",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/routes/auth/handler.test.ts (admin lockout works; sign-up route absent; web router unchanged)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T06:33:26Z",
+                "completed": "2026-12-10T06:33:26Z"
+            },
+            "summary": "Mounted createBetterAuthRouter({surface:'admin'}) at ADMIN_AUTH_BASE_PATH in routes/index.ts; handler.test.ts anchors both mounts (router behaviour per surface already covered by create-better-auth-router.test.ts)."
         },
         {
             "id": "T-033",
             "title": "Add admin entries to rate-limit.ts and sandbox-account-guard",
             "description": "SESSION_READ_PATHS add admin get-session; tier auth via AUTH_BASE_PATHS.some(startsWith); sandbox allowlist adds POST admin sign-in/email and sign-out. Files: apps/api/src/middlewares/rate-limit.ts; apps/api/src/middlewares/sandbox-account-guard.ts. AC: AC-11, AC-13. Tests: apps/api/test/middlewares/sandbox-account-guard.routes.test.ts (frozen list updated); rate-limit tests for AUTH_BASE_PATHS and admin get-session.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-011", "T-027"],
             "blocks": ["T-042", "T-046"],
             "subtasks": [
                 {
                     "title": "Implement: Add admin entries to rate-limit.ts and sandbox-account-guard",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/middlewares/sandbox-account-guard.routes.test.ts (frozen list updated); rate-limit tests for AUTH_BASE_PATHS and admin get-session",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T06:36:13Z",
+                "completed": "2026-12-10T06:36:13Z"
+            },
+            "summary": "SESSION_READ_PATHS adds admin get-session; new exported AUTH_BASE_PATHS drives the auth-tier prefix match; sandbox allowlist adds POST admin sign-in/email and sign-out. Tests: rate-limit-session-read guard (admin read + attempts), sandbox routes frozen list + admin BA mutations refused."
         },
         {
             "id": "T-034",
             "title": "Add admin cookie prefixes to cache.ts, admin path to NO_CACHE, X-Hospeda-Surface to CORS",
             "description": "AUTH_COOKIE_NAME_PREFIXES += hospeda-admin, hospeda-staging-admin; NO_CACHE_ENDPOINTS += ADMIN_AUTH_BASE_PATH; REQUIRED_HEADERS += X-Hospeda-Surface (a missing entry breaks every cross-origin mutation preflight). Files: apps/api/src/middlewares/cache.ts; apps/api/src/middlewares/cache.constants.ts; apps/api/src/utils/env-config-helpers.ts. AC: AC-1, R-3. Tests: apps/api/test/middlewares/cache.auth-cookie-names.test.ts (reads cookie names of both real instances); CORS preflight test allows X-Hospeda-Surface.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-011", "T-027"],
             "blocks": ["T-042", "T-046", "T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Add admin cookie prefixes to cache.ts, admin path to NO_CACHE, X-Hospeda-Surface to CORS",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/middlewares/cache.auth-cookie-names.test.ts (reads cookie names of both real instances); CORS preflight test allows X-Hospeda-Surface",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "cors", "cache"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T06:39:32Z",
+                "completed": "2026-12-10T06:39:32Z"
+            },
+            "summary": "AUTH_COOKIE_NAME_PREFIXES adds hospeda-admin and hospeda-staging-admin; NO_CACHE_ENDPOINTS adds ADMIN_AUTH_BASE_PATH; CORS REQUIRED_HEADERS adds X-Hospeda-Surface. cache.auth-cookie-names reads both real instances (web+admin x 4 deploy shapes) and asserts the prefix alone covers an unknown key; new admin-auth-no-cache.test.ts."
         },
         {
             "id": "T-035",
             "title": "Add UserBanInputSchema and UserBanResponseSchema",
             "description": "reason 1-500 chars, expiresAt optional future ISO; response {userId, banned, banExpires, revokedSessionCount}. Files: packages/schemas/src/entities/user/user.ban.schema.ts; packages/schemas/src/entities/user/index.ts. AC: AC-10. Tests: packages/schemas test: reason 1-500, expiresAt optional ISO future, response shape.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-036"],
             "subtasks": [
                 {
                     "title": "Implement: Add UserBanInputSchema and UserBanResponseSchema",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/schemas test: reason 1-500, expiresAt optional ISO future, response shape",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "schemas"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T06:42:41Z",
+                "completed": "2026-12-10T06:42:41Z"
+            },
+            "summary": "UserBanInputSchema (reason trimmed 1-500, expiresAt optional ISO datetime with offset, strictly future, strict object) and UserBanResponseSchema {userId, banned, banExpires: Date|null, revokedSessionCount int>=0} in user.ban.schema.ts; zodError.userBan.* keys added to es/en/pt validation.json and scripts/zod-keys-inventory.json regenerated (also picked up 6 pre-existing stale keys from other work)."
         },
         {
             "id": "T-036",
             "title": "Implement UserService.banUser / unbanUser in user.ban.ts",
             "description": "One transaction: UPDATE users banned/ban_reason/ban_expires + revokeUserSessions({userId, tx}); failure rolls the ban back. Permission USER_BLOCK, runWithLoggingAndValidation, CANNOT_BAN_SELF -> 422 VALIDATION_ERROR details.reason. unban clears columns and does not touch sessions. Files: packages/service-core/src/services/user/user.ban.ts; packages/service-core/src/services/user/user.service.ts. AC: AC-9, AC-10. Tests: packages/service-core/test/services/user/user.ban.test.ts (permission, self-ban, idempotent, rollback when revokeUserSessions fails, unban keeps sessions).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-035"],
-            "blocks": ["T-037"],
+            "blocks": ["T-037", "T-088"],
             "subtasks": [
                 {
                     "title": "Implement: Implement UserService.banUser / unbanUser in user.ban.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/service-core/test/services/user/user.ban.test.ts (permission, self-ban, idempotent, rollback when revokeUserSessions fails, unban keeps sessions)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "service-core", "ban"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T06:51:08Z",
+                "completed": "2026-12-10T06:51:08Z"
+            },
+            "summary": "UserService.banUser/unbanUser (RO-RO) delegate to user.ban.ts: authorize=USER_BLOCK before validation; 404 for missing/deleted; CANNOT_BAN_SELF VALIDATION_ERROR (details.reason + reason); ban = users UPDATE + revokeUserSessions in one withServiceTransaction (joins caller tx); unban clears columns, no session touch. Also fixed revokeUserSessions to read node-postgres rowCount (it always reported 0 in production), needed for revokedSessionCount."
         },
         {
             "id": "T-037",
             "title": "Add POST /admin/users/{id}/ban and /unban routes",
             "description": "createAdminRoute with requiredPermissions [USER_BLOCK]; error ordering 401 -> 403 -> 400 -> 404 -> 422. Files: apps/api/src/routes/user/admin/ban.ts; apps/api/src/routes/user/admin/index.ts. AC: AC-10, AC-18. Tests: apps/api/test/routes/user/admin/ban.test.ts (401, 403, 400, 404, 422 order per 6.12).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-030", "T-031", "T-036"],
             "blocks": ["T-044", "T-045"],
             "subtasks": [
                 {
                     "title": "Implement: Add POST /admin/users/{id}/ban and /unban routes",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/routes/user/admin/ban.test.ts (401, 403, 400, 404, 422 order per 6.12)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "ban"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T07:01:03Z",
+                "completed": "2026-12-10T07:01:03Z"
+            },
+            "summary": "POST /api/v1/admin/users/{id}/ban and /unban (createAdminRoute, requiredPermissions [USER_BLOCK], UserIdSchema params, UserBanInputSchema body, UserBanResponseSchema); CANNOT_BAN_SELF -> 422 VALIDATION_ERROR with reason+details.reason, others mapped via ServiceError; audit log operations ban/unban; CANNOT_BAN_SELF exported from service-core; route manifest regenerated."
         },
         {
             "id": "T-038",
             "title": "Remove USER_BLOCK from CLIENT_MANAGER in the seed baseline",
             "description": "Delete the line at ~930. SUPER_ADMIN (173) and ADMIN (660) keep it. Files: packages/seed/src/required/rolePermissions.seed.ts. AC: AC-18. Tests: packages/seed/test/required/rolePermissions.seed.test.ts (CLIENT_MANAGER lacks USER_BLOCK; SUPER_ADMIN and ADMIN have it).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-016"],
             "blocks": ["T-039", "T-041"],
             "subtasks": [
                 {
                     "title": "Implement: Remove USER_BLOCK from CLIENT_MANAGER in the seed baseline",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/seed/test/required/rolePermissions.seed.test.ts (CLIENT_MANAGER lacks USER_BLOCK; SUPER_ADMIN and ADMIN have it)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "seed", "dual-write"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T07:02:50Z",
+                "completed": "2026-12-10T07:02:50Z"
+            },
+            "summary": "Removed PermissionEnum.USER_BLOCK from ROLE_PERMISSIONS[CLIENT_MANAGER] (comment points at the data-migration); SUPER_ADMIN and ADMIN keep it. rolePermissions.seed.test.ts asserts all three."
         },
         {
             "id": "T-039",
             "title": "Generate the data-migration hos-2766-client-manager-no-user-block",
             "description": "pnpm db:seed:make hos-2766-client-manager-no-user-block (number is the next free at generation time, last known 0210). Delete the (CLIENT_MANAGER, user.block) role_permission row, idempotent. Mold: 0038-hos-374-cut-editor-panel-access.ts. Must land in the same diff as the baseline edit (check-seed-dual-write.sh). Files: packages/seed/src/data-migrations/NNNN-hos-2766-client-manager-no-user-block.ts. AC: AC-18. Tests: packages/seed/test/data-migrations/NNNN-hos-2766-client-manager-no-user-block.test.ts (next task).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-038"],
             "blocks": ["T-040"],
             "subtasks": [
                 {
                     "title": "Implement: Generate the data-migration hos-2766-client-manager-no-user-block",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/seed/test/data-migrations/NNNN-hos-2766-client-manager-no-user-block.test.ts (next task)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "seed", "dual-write"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T07:05:31Z",
+                "completed": "2026-12-10T07:05:31Z"
+            },
+            "summary": "Generated 0215-hos-2766-client-manager-no-user-block via pnpm db:seed:make (next free number was 0212, not 0211: 0211 already taken). Deletes (CLIENT_MANAGER, user.block) via RRolePermissionModel.hardDelete (mold 0038); idempotent; destructive:true like 0038/0010 (prod needs --allow-destructive). GRANT_TO_REMOVE exported for the test."
         },
         {
             "id": "T-040",
             "title": "Test the data-migration (deletes row, idempotent, spares other roles)",
             "description": "Mold: 0123-hos1494-close-on-request-permission.test.ts. Files: packages/seed/test/data-migrations/NNNN-hos-2766-client-manager-no-user-block.test.ts. AC: AC-18. Tests: deletes the row; second run with zero rows succeeds; SUPER_ADMIN and ADMIN rows untouched.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-039"],
             "blocks": ["T-045"],
             "subtasks": [
                 {
                     "title": "Implement: Test the data-migration (deletes row, idempotent, spares other roles)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: deletes the row; second run with zero rows succeeds; SUPER_ADMIN and ADMIN rows untouched",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "seed", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T07:07:14Z",
+                "completed": "2026-12-10T07:07:14Z"
+            },
+            "summary": "0212 test with an in-memory role_permission fake: deletes only (CLIENT_MANAGER,user.block), SUPER_ADMIN/ADMIN rows and other CLIENT_MANAGER rows survive, second run removed:0, never-existed row removed:0, meta + seed parity. Mutation (drop role from the where) turns 2 tests red."
         },
         {
             "id": "T-041",
             "title": "Confirm untouched seed tests and CLIENT_MANAGER actor tests",
             "description": "Spec says these need no change; confirm at run time. Files: packages/seed/test/role-permission-audit.test.ts; packages/schemas/test/enums/permission-naming-convention.guard.test.ts; apps/api/test/routes/user/admin/roles.test.ts; apps/api/test/helpers/auth.ts. AC: AC-18. Tests: run the four files via pnpm test:changed; expect no change.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-038"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Confirm untouched seed tests and CLIENT_MANAGER actor tests",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: run the four files via pnpm test:changed; expect no change",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
-            }
+                "started": "2026-12-10T07:07:50Z",
+                "completed": "2026-12-10T07:07:50Z"
+            },
+            "summary": "Confirmed no change needed: seed role-permission-audit (17), schemas permission-naming-convention guard (3), api roles.test + roles-super-admin.test (23) green; apps/api/test/helpers/auth.ts createMockClientManagerActor never listed USER_BLOCK."
         },
         {
             "id": "T-042",
             "title": "Integration harness (Jar, describe.each useSecureCookies) + AC-1/2/3",
             "description": "Mold: banned-user-signin.test.ts (HOSPEDA_DISABLE_AUTH=false, validateApiEnv, initApp, testDb.setup, real @repo/db). Reuse the spike Jar class. AC-1 alternating requests, AC-2 isolated sign-out (also against the DB), AC-3 web session on /api/v1/admin/* and admin get-session. Files: apps/api/test/integration/auth/dual-instance-sessions.test.ts. AC: AC-1, AC-2, AC-3. Tests: pnpm test:integration scoped to this file.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-030", "T-032", "T-033", "T-034"],
             "blocks": ["T-043"],
             "subtasks": [
                 {
                     "title": "Implement: Integration harness (Jar, describe.each useSecureCookies) + AC-1/2/3",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm test:integration scoped to this file",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test", "integration"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:40:00Z",
+                "completed": "2026-12-10T08:44:00Z"
             }
         },
         {
             "id": "T-043",
             "title": "Integration: AC-5 cap per surface, AC-7 cross acceptance, AC-11 rate limit isolation",
             "description": "AC-11 builds the admin instance with rateLimitEnabled true; AC-7 tries token only, session_data only and both. Files: apps/api/test/integration/auth/dual-instance-sessions.test.ts. AC: AC-5, AC-7, AC-11. Tests: same file, additional describe blocks.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-042"],
             "blocks": ["T-044"],
             "subtasks": [
                 {
                     "title": "Implement: Integration: AC-5 cap per surface, AC-7 cross acceptance, AC-11 rate limit isolation",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: same file, additional describe blocks",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test", "integration"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:40:00Z",
+                "completed": "2026-12-10T08:44:00Z"
             }
         },
         {
             "id": "T-044",
             "title": "Integration: AC-6 same-secret surface guard, AC-9 ban with cookie cache, AC-12 pre-deploy cookie",
             "description": "AC-6 builds two instances with the same secret via the exported builders. AC-9 asserts revokedSessionCount, no rows left, guest on /api/v1/* with live session_data, BANNED_USER on new logins in both instances. Files: apps/api/test/integration/auth/dual-instance-sessions.test.ts. AC: AC-6, AC-9, AC-12. Tests: same file, additional describe blocks.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-037", "T-043"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Integration: AC-6 same-secret surface guard, AC-9 ban with cookie cache, AC-12 pre-deploy cookie",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: same file, additional describe blocks",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test", "integration"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:40:00Z",
+                "completed": "2026-12-10T08:44:01Z"
             }
         },
         {
             "id": "T-045",
             "title": "Integration test for ban routes (AC-10, AC-18 with a real CLIENT_MANAGER actor)",
             "description": "Actor resolved from role_permission. CLIENT_MANAGER gets 403, users.banned unchanged, sessions kept. unban allows login and creates no session. Files: apps/api/test/integration/user/ban.test.ts. AC: AC-10, AC-18. Tests: pnpm test:integration scoped; run on a DB seeded from baseline and on one seeded from the old baseline plus db:seed:migrate.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-037", "T-040"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Integration test for ban routes (AC-10, AC-18 with a real CLIENT_MANAGER actor)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm test:integration scoped; run on a DB seeded from baseline and on one seeded from the old baseline plus db:seed:migrate",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test", "integration"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:50:00Z",
+                "completed": "2026-12-10T08:49:07Z"
             }
         },
         {
             "id": "T-046",
             "title": "Update existing API tests that name cookies or assume one shared session",
             "description": "Spec 9.5 API list. Only expectations tied to cookie names or the blind cap change. Files: apps/api/test/integration/auth/{banned-user-signin,signout-session,max-sessions,multi-session-signout}.test.ts; apps/api/test/integration/post/draft-cache-leak.test.ts; apps/api/test/lib/auth-mcp-flag-regression.test.ts; apps/api/test/lib/auth-cookie-prefix-wiring.guard.test.ts; apps/api/test/middlewares/{cache.credentials-bypass,visitor-id,sandbox-account-guard.routes}.test.ts. AC: AC-12, G-7. Tests: each listed file run via pnpm test:changed.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-023", "T-032", "T-033", "T-034"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Update existing API tests that name cookies or assume one shared session",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: each listed file run via pnpm test:changed",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:55:00Z",
+                "completed": "2026-12-10T08:53:06Z"
             }
         },
         {
             "id": "T-047",
             "title": "Confirm web and config tests that hardcode cookie names",
             "description": "Spec 9.5 web/config list: they write the cookie name by hand and must be confirmed. Files: apps/web/test/lib/middleware-helpers.test.ts; apps/web/test/middleware.test.ts; apps/web/test/middleware-receipt-capability.test.ts; apps/web/test/pages/hos2655-audit.test.ts; apps/web/test/lib/{account/receipt-direct,api/user-bookmarks-api,editor/resolve-editor-page,editor/resolve-listing-editor-page,listing/resolve-listing-qr-page}.test.ts; packages/config/src/__tests__/auth-session-cookie.test.ts. AC: G-7. Tests: run via pnpm test:changed; web expectations should not change.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-002"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Confirm web and config tests that hardcode cookie names",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: run via pnpm test:changed; web expectations should not change",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:58:00Z",
+                "completed": "2026-12-10T08:53:30Z"
             }
         },
         {
             "id": "T-048",
             "title": "e2e: signInAdminSurface helper and prefix-agnostic extractSessionCookie/refreshSession",
             "description": "signInAdminSurface({user}) POST /api/admin-auth/sign-in/email; extractSessionCookie (778+) and refreshSession (306) accept any prefix. Files: apps/e2e/fixtures/api-helpers.ts. AC: R-11. Tests: a scoped e2e check that admin-surface sign-in returns a hospeda-admin cookie.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-032"],
             "blocks": ["T-049"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: signInAdminSurface helper and prefix-agnostic extractSessionCookie/refreshSession",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: a scoped e2e check that admin-surface sign-in returns a hospeda-admin cookie",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:00:50Z",
+                "completed": "2026-12-10T09:00:50Z"
             }
         },
         {
             "id": "T-049",
             "title": "e2e: shared useAdminSession fixture",
             "description": "One fixture replacing the 15 local copies. Files: apps/e2e/fixtures/admin-session.ts. AC: R-11. Tests: used by the migrated specs (next two tasks).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-048"],
             "blocks": ["T-050", "T-051", "T-052", "T-074"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: shared useAdminSession fixture",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: used by the migrated specs (next two tasks)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:01:27Z",
+                "completed": "2026-12-10T09:01:27Z"
             }
         },
         {
             "id": "T-050",
             "title": "e2e: replace the 15 local useAdminSession copies in tests/admin",
             "description": "rg -l useAdminSession apps/e2e/tests lists them. Files: apps/e2e/tests/admin/**. AC: R-11. Tests: the 15 specs pass under a scoped e2e run.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-049"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: replace the 15 local useAdminSession copies in tests/admin",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: the 15 specs pass under a scoped e2e run",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:03:49Z",
+                "completed": "2026-12-10T09:03:49Z"
             }
         },
         {
             "id": "T-051",
             "title": "e2e: migrate the 11 other specs that inject a web cookie into the admin origin",
             "description": "Together with the previous task this is the 26 specs of spec 9.3. Files: apps/e2e/tests/** (those matching sessionCookie and adminBaseUrl); apps/e2e/tests/host/host-01-onboarding-handoff.spec.ts; apps/e2e/tests/listing-owner/listing-owner-0{1,2,3}-*.spec.ts; apps/e2e/tests/newsletter/admin-send-flow.spec.ts. AC: R-11. Tests: specs pass under a scoped e2e run.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-049"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: migrate the 11 other specs that inject a web cookie into the admin origin",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: specs pass under a scoped e2e run",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:05:37Z",
+                "completed": "2026-12-10T09:05:37Z"
             }
         },
         {
             "id": "T-052",
             "title": "e2e: review spec-096 e2e-05 and sec-02 for shared-session assumptions",
             "description": "Both assume the shared session. Files: apps/e2e/tests/spec-096/e2e-05-profile-edit-web-to-admin.spec.ts; apps/e2e/tests/security/sec-02-guest-no-admin.spec.ts. AC: AC-3. Tests: both specs green.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-049"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: review spec-096 e2e-05 and sec-02 for shared-session assumptions",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: both specs green",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:07:35Z",
+                "completed": "2026-12-10T09:07:35Z"
             }
         },
         {
@@ -1665,875 +1675,885 @@
             "id": "T-054",
             "title": "Create apps/admin/src/lib/api/admin-fetch.ts",
             "description": "adminFetch({url, init}) adds credentials include and [AUTH_SURFACE_HEADER]: admin. Files: apps/admin/src/lib/api/admin-fetch.ts. AC: AC-1, AC-17. Tests: apps/admin/test/lib/api/admin-fetch.test.ts (credentials include, x-hospeda-surface admin, caller headers preserved).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-032"],
             "blocks": ["T-055", "T-056", "T-059"],
             "subtasks": [
                 {
                     "title": "Implement: Create apps/admin/src/lib/api/admin-fetch.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/api/admin-fetch.test.ts (credentials include, x-hospeda-surface admin, caller headers preserved)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:14:43Z",
+                "completed": "2026-12-10T07:18:43Z"
             }
         },
         {
             "id": "T-055",
             "title": "Route fetchApi through adminFetch",
             "description": "fetchApi (54-64) delegates to adminFetch. Files: apps/admin/src/lib/api/client.ts. AC: AC-1. Tests: apps/admin/test/lib/api/client.test.ts.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-054"],
             "blocks": ["T-057", "T-074"],
             "subtasks": [
                 {
                     "title": "Implement: Route fetchApi through adminFetch",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/api/client.test.ts",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:18:59Z",
+                "completed": "2026-12-10T07:21:06Z"
             }
         },
         {
             "id": "T-056",
             "title": "Move the six raw fetch calls onto adminFetch",
             "description": "The streaming call (stream-chat.ts) must keep streaming through adminFetch. Files: apps/admin/src/routes/auth/change-password.tsx; apps/admin/src/routes/_authed/account/security/change-password.tsx; apps/admin/src/routes/_authed/ai/-components/stream-chat.ts; apps/admin/src/features/accommodations/hooks/useAiTextImprove.ts; apps/admin/src/features/posts/components/AiPostGeneratePanel.tsx; apps/admin/src/hooks/use-media-upload.ts. AC: AC-1, AC-17. Tests: existing component/hook tests green; guard test next task.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-054"],
             "blocks": ["T-057", "T-074"],
             "subtasks": [
                 {
                     "title": "Implement: Move the six raw fetch calls onto adminFetch",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: existing component/hook tests green; guard test next task",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:21:15Z",
+                "completed": "2026-12-10T07:23:58Z"
             }
         },
         {
             "id": "T-057",
             "title": "Admin guard test: no fetch( outside admin-fetch.ts",
             "description": "Blind spots: window.fetch, globalThis.fetch, alias, XMLHttpRequest, EventSource, third-party libs. Files: apps/admin/test/guards/admin-fetch-surface-header.guard.test.ts. AC: AC-17. Tests: fails when a fetch( is added elsewhere; blind spots documented in the header.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-055", "T-056"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Admin guard test: no fetch( outside admin-fetch.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: fails when a fetch( is added elsewhere; blind spots documented in the header",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin", "guard"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:26:45Z",
+                "completed": "2026-12-10T07:29:06Z"
             }
         },
         {
             "id": "T-058",
             "title": "Point auth-client at ADMIN_AUTH_BASE_PATH and drop adminClient()",
             "description": "basePath ADMIN_AUTH_BASE_PATH; remove the adminClient plugin. Files: apps/admin/src/lib/auth-client.ts. AC: AC-1. Tests: apps/admin/test/lib/auth-client.test.ts updated.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-032"],
             "blocks": ["T-065", "T-067", "T-073"],
             "subtasks": [
                 {
                     "title": "Implement: Point auth-client at ADMIN_AUTH_BASE_PATH and drop adminClient()",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/auth-client.test.ts updated",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:29:15Z",
+                "completed": "2026-12-10T07:32:10Z"
             }
         },
         {
             "id": "T-059",
             "title": "Read the admin session in SSR via admin get-session with surface header",
             "description": "resolveAuthSession (180-230): ADMIN_AUTH_BASE_PATH/get-session and /auth/me with the header plus the existing X-Internal-Request. Files: apps/admin/src/lib/auth-session.ts. AC: AC-1, AC-19. Tests: apps/admin/test/lib/auth-session.test.ts updated.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-054"],
             "blocks": ["T-068", "T-073"],
             "subtasks": [
                 {
                     "title": "Implement: Read the admin session in SSR via admin get-session with surface header",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/auth-session.test.ts updated",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:24:19Z",
+                "completed": "2026-12-10T07:26:28Z"
             }
         },
         {
             "id": "T-060",
             "title": "Change decideAuthedGuard to redirect-signin and redirect-forbidden shapes",
             "description": "redirect-signin -> {to:/auth/signin, search:{redirect: pathname}}; redirect-web-forbidden -> redirect-forbidden. Delete buildWebSigninHref, buildWebForbiddenHref and the siteUrl/adminUrl args only they used; keep preferredLocale only if another branch uses it. Update docblock (1-21). Files: apps/admin/src/lib/authed-guard.ts. AC: AC-13, AC-19. Tests: apps/admin/test/lib/authed-guard.test.ts (new shapes; relative redirect preserved; no web href).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-032"],
             "blocks": ["T-061", "T-065", "T-073"],
             "subtasks": [
                 {
                     "title": "Implement: Change decideAuthedGuard to redirect-signin and redirect-forbidden shapes",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/authed-guard.test.ts (new shapes; relative redirect preserved; no web href)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass-after-T-065",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:32:44Z",
+                "completed": "2026-12-10T07:35:07Z"
             }
         },
         {
             "id": "T-061",
             "title": "Translate redirect-forbidden in routes/_authed.tsx",
             "description": "throw redirect({to:/auth/forbidden}) at 99-110. Files: apps/admin/src/routes/_authed.tsx. AC: AC-19. Tests: covered by the authed-guard test and the AC-19 e2e.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-060"],
             "blocks": ["T-068", "T-076"],
             "subtasks": [
                 {
                     "title": "Implement: Translate redirect-forbidden in routes/_authed.tsx",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: covered by the authed-guard test and the AC-19 e2e",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass-after-T-065",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:35:15Z",
+                "completed": "2026-12-10T07:37:37Z"
             }
         },
         {
             "id": "T-062",
             "title": "Add forgotPasswordHref and resolveErrorMessage to SignInForm",
             "description": "Two optional props, no default behaviour change. Files: packages/auth-ui/src/sign-in-form.tsx. AC: AC-13, AC-14. Tests: packages/auth-ui test: link shown only with href; resolver output replaces raw message; backward compatible without props.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-016"],
             "blocks": ["T-065"],
             "subtasks": [
                 {
                     "title": "Implement: Add forgotPasswordHref and resolveErrorMessage to SignInForm",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: packages/auth-ui test: link shown only with href; resolver output replaces raw message; backward compatible without props",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "auth-ui"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:37:45Z",
+                "completed": "2026-12-10T07:39:12Z"
             }
         },
         {
             "id": "T-063",
             "title": "Admin sign-in error mapper (status/code -> i18n key)",
             "description": "INVALID_EMAIL_OR_PASSWORD, ACCOUNT_LOCKED (with minutes), 429 no code, BANNED_USER, EMAIL_NOT_VERIFIED, ACCOUNT_DELETED -> invalidCredentials, other -> generic. Files: apps/admin/src/lib/auth-signin-errors.ts. AC: AC-13. Tests: apps/admin/test/lib/auth-signin-errors.test.ts (all 7 rows of the 6.11 table).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-064"],
             "subtasks": [
                 {
                     "title": "Implement: Admin sign-in error mapper (status/code -> i18n key)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/lib/auth-signin-errors.test.ts (all 7 rows of the 6.11 table)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:39:28Z",
+                "completed": "2026-12-10T07:41:59Z"
             }
         },
         {
             "id": "T-064",
             "title": "i18n keys es/en/pt: add errors and forgotPassword, drop orphans",
             "description": "Add forgotPassword and errors.{invalidCredentials,accountLocked,rateLimited,banned,emailNotVerified,generic}; delete orSeparator, continueWithGoogle, noAccount, signUpLink and the auth.signup block only if check:i18n-keys proves nothing reads them. Guards see structure, not content: review translations by eye. Files: packages/i18n/src/locales/es/admin-pages.json; packages/i18n/src/locales/en/admin-pages.json; packages/i18n/src/locales/pt/admin-pages.json. AC: AC-13. Tests: pnpm check:i18n-keys; i18n guard tests.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-063"],
             "blocks": ["T-065", "T-075"],
             "subtasks": [
                 {
                     "title": "Implement: i18n keys es/en/pt: add errors and forgotPassword, drop orphans",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm check:i18n-keys; i18n guard tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "i18n"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
                 "started": null,
-                "completed": null
+                "completed": "2026-12-10T07:44:04Z"
             }
         },
         {
             "id": "T-065",
             "title": "Create routes/auth/signin.tsx",
             "description": "Zod search param redirect: z.string().optional().catch(undefined), accepted only if it starts with / and not //. SignInForm with showOAuth false, signIn={authClient.signIn}. Layout like forbidden.tsx. Forgot link: {siteUrl}/{locale}/auth/forgot-password/?callbackUrl={adminUrl}/auth/signin. Files: apps/admin/src/routes/auth/signin.tsx. AC: AC-13. Tests: apps/admin/test/routes/auth/signin.test.tsx (redirect sanitiser: /accommodations kept, //evil.com and https://... -> /dashboard; error messages; no social, no signup link).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-058", "T-060", "T-062", "T-064"],
-            "blocks": ["T-066", "T-067", "T-068", "T-075", "T-078", "T-079", "T-080", "T-081"],
+            "blocks": [
+                "T-066",
+                "T-067",
+                "T-068",
+                "T-075",
+                "T-078",
+                "T-079",
+                "T-080",
+                "T-081",
+                "T-092"
+            ],
             "subtasks": [
                 {
                     "title": "Implement: Create routes/auth/signin.tsx",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/routes/auth/signin.test.tsx (redirect sanitiser: /accommodations kept, //evil.com and https://... -> /dashboard; error messages; no social, no signup link)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:44:18Z",
+                "completed": "2026-12-10T07:49:57Z"
             }
         },
         {
             "id": "T-066",
             "title": "Redirect routes/auth/index.tsx to /auth/signin and verify auth.tsx exceptions",
             "description": "signin is not an exception in auth.tsx, so logged-in users land on /. Files: apps/admin/src/routes/auth/index.tsx; apps/admin/src/routes/auth.tsx. AC: AC-13. Tests: route test: /auth -> /auth/signin; logged-in /auth/signin -> /.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-065"],
             "blocks": ["T-075"],
             "subtasks": [
                 {
                     "title": "Implement: Redirect routes/auth/index.tsx to /auth/signin and verify auth.tsx exceptions",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: route test: /auth -> /auth/signin; logged-in /auth/signin -> /",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:50:34Z",
+                "completed": "2026-12-10T07:53:10Z"
             }
         },
         {
             "id": "T-067",
             "title": "Logout destinations: auth-context and header-user go to /auth/signin",
             "description": "handleSignOut (308-316) and header-user (90-98). Files: apps/admin/src/contexts/auth-context.tsx; apps/admin/src/integrations/clerk/header-user.tsx. AC: AC-15. Tests: apps/admin/test/contexts/auth-context.test.tsx updated.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-058", "T-065"],
             "blocks": ["T-073", "T-074"],
             "subtasks": [
                 {
                     "title": "Implement: Logout destinations: auth-context and header-user go to /auth/signin",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/admin/test/contexts/auth-context.test.tsx updated",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:53:18Z",
+                "completed": "2026-12-10T07:55:27Z"
             }
         },
         {
             "id": "T-068",
             "title": "forbidden.tsx: leave via /auth/signin and refresh docblocks",
             "description": "Update docblock (1-23); signOut handler (74-95) navigates to /auth/signin. Files: apps/admin/src/routes/auth/forbidden.tsx. AC: AC-19. Tests: component test: sign out calls the admin client and navigates to /auth/signin; shows the admin-session email.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-059", "T-061", "T-065"],
             "blocks": ["T-076"],
             "subtasks": [
                 {
                     "title": "Implement: forbidden.tsx: leave via /auth/signin and refresh docblocks",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: component test: sign out calls the admin client and navigates to /auth/signin; shows the admin-session email",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "admin"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:55:44Z",
+                "completed": "2026-12-10T07:58:05Z"
             }
         },
         {
             "id": "T-069",
             "title": "API: resolveResetEmailCallbackUrl pure function",
             "description": "Extract the nested callbackURL from baResetUrl; accept only the exact origin of HOSPEDA_ADMIN_URL or HOSPEDA_SITE_URL. Files: apps/api/src/lib/reset-password-callback.ts. AC: AC-14. Tests: apps/api/test/lib/reset-password-callback.test.ts (admin origin accepted, other origin dropped, malformed URL, no callback).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-070"],
             "subtasks": [
                 {
                     "title": "Implement: API: resolveResetEmailCallbackUrl pure function",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/reset-password-callback.test.ts (admin origin accepted, other origin dropped, malformed URL, no callback)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:58:24Z",
+                "completed": "2026-12-10T07:58:58Z"
             }
         },
         {
             "id": "T-070",
             "title": "API: sendResetPassword uses the BA url and appends callbackUrl",
             "description": "Link becomes .../es/auth/reset-password?token=...&callbackUrl=... only when valid. Keep auth.ts under 500 lines. Files: apps/api/src/lib/auth.ts; apps/api/src/lib/auth-base-options.ts. AC: AC-14. Tests: apps/api/test/lib/auth.reset-password-mail.test.ts (link carries callbackUrl; unchanged when none).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-069"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: API: sendResetPassword uses the BA url and appends callbackUrl",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/api/test/lib/auth.reset-password-mail.test.ts (link carries callbackUrl; unchanged when none)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "api", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T07:59:10Z",
+                "completed": "2026-12-10T08:02:21Z"
             }
         },
         {
             "id": "T-071",
             "title": "Web forgot-password passes callbackUrl into redirectTo",
             "description": "Read callbackUrl, validate with validateCallbackUrl, append to resetPasswordUrl. The page must stay session-blind (guard test). Files: apps/web/src/pages/[lang]/auth/forgot-password.astro; apps/web/src/components/auth/ForgotPassword.client.tsx. AC: AC-14. Tests: apps/web test: valid callback appended; foreign origin dropped (validateCallbackUrl).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-016"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Web forgot-password passes callbackUrl into redirectTo",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/web test: valid callback appended; foreign origin dropped (validateCallbackUrl)",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "web"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:02:34Z",
+                "completed": "2026-12-10T08:03:43Z"
             }
         },
         {
             "id": "T-072",
             "title": "Web reset-password validates callbackUrl and passes it as signInUrl",
             "description": "ResetPassword.client.tsx already redirects to signInUrl (line 65). Files: apps/web/src/pages/[lang]/auth/reset-password.astro; apps/web/src/components/auth/ResetPassword.client.tsx. AC: AC-14. Tests: apps/web test: valid callback becomes signInUrl; foreign origin falls back to the web login.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Web reset-password validates callbackUrl and passes it as signInUrl",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: apps/web test: valid callback becomes signInUrl; foreign origin falls back to the web login",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "web"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:03:46Z",
+                "completed": "2026-12-10T08:06:40Z"
             }
         },
         {
             "id": "T-073",
             "title": "Update existing admin tests for auth-client, auth-session, authed-guard, auth-context",
             "description": "Mechanical fallout from the new base path and guard shapes. Files: apps/admin/test/** (auth-client, auth-session, authed-guard, auth-context tests). AC: AC-13, AC-15. Tests: pnpm test:changed in apps/admin.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-058", "T-059", "T-060", "T-067"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Update existing admin tests for auth-client, auth-session, authed-guard, auth-context",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm test:changed in apps/admin",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "test"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T08:06:48Z",
+                "completed": "2026-12-10T08:09:39Z"
             }
         },
         {
             "id": "T-074",
             "title": "e2e: sec-0N-separate-sessions (AC-1, AC-2, AC-15 in one BrowserContext)",
             "description": "SUPER_ADMIN in the admin and another account in the web, same context; navigate both, sign out of one, verify the other. Files: apps/e2e/tests/security/sec-0N-separate-sessions.spec.ts. AC: AC-1, AC-2, AC-15. Tests: the spec itself.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-049", "T-055", "T-056", "T-067"],
             "blocks": ["T-076", "T-077"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: sec-0N-separate-sessions (AC-1, AC-2, AC-15 in one BrowserContext)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: the spec itself",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:09:46Z",
+                "completed": "2026-12-10T09:09:46Z"
             }
         },
         {
             "id": "T-075",
             "title": "e2e: admin login through the UI (AC-13)",
             "description": "Add cases to the same spec file or a sibling. Files: apps/e2e/tests/security/sec-0N-separate-sessions.spec.ts. AC: AC-13. Tests: success with redirect, bad password, no social/signup.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-064", "T-065", "T-066"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: admin login through the UI (AC-13)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: success with redirect, bad password, no social/signup",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:09:49Z",
+                "completed": "2026-12-10T09:09:49Z"
             }
         },
         {
             "id": "T-076",
             "title": "e2e: staff without ACCESS_PANEL_ADMIN (AC-19)",
             "description": "SUPER_ADMIN A in the web, account B without ACCESS_PANEL_ADMIN in the admin. Files: apps/e2e/tests/security/sec-0N-separate-sessions.spec.ts. AC: AC-19. Tests: forbidden shows the email of B, sign out keeps the web as A.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-061", "T-068", "T-074"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: e2e: staff without ACCESS_PANEL_ADMIN (AC-19)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: forbidden shows the email of B, sign out keeps the web as A",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "e2e"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:09:52Z",
+                "completed": "2026-12-10T09:09:52Z"
             }
         },
         {
             "id": "T-077",
             "title": "Local verification of AC-16 (web 4321, admin 3000, api 3001)",
             "description": "Use hops servers-up in a worktree, never db:fresh-dev inside a worktree. Files: n/a. AC: AC-16. Tests: manual: two accounts, distinct prefixes on localhost; needs the admin secret in apps/api local env.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-074"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Local verification of AC-16 (web 4321, admin 3000, api 3001)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: manual: two accounts, distinct prefixes on localhost; needs the admin secret in apps/api local env",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "manual"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:27:58Z",
+                "completed": "2026-12-10T09:27:58Z"
             }
         },
         {
             "id": "T-078",
             "title": "Docs: auth-architecture.md",
             "description": "Two instances, surfaces, header, cookies, secrets, ban path, cutover. Files: docs/guides/auth-architecture.md. AC: G-1. Tests: markdown lint via pnpm check.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-065"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Docs: auth-architecture.md",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: markdown lint via pnpm check",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "docs"],
             "phase": "docs",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:12:42Z",
+                "completed": "2026-12-10T09:12:42Z"
             }
         },
         {
             "id": "T-079",
             "title": "Docs: auth-local-dev.md (admin secret in the api local env)",
             "description": "Each dev adds HOSPEDA_BETTER_AUTH_ADMIN_SECRET or the API will not boot. Files: docs/guides/auth-local-dev.md. AC: AC-16, R-10. Tests: markdown lint.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-065"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Docs: auth-local-dev.md (admin secret in the api local env)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: markdown lint",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "docs"],
             "phase": "docs",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:11:26Z",
+                "completed": "2026-12-10T09:11:26Z"
             }
         },
         {
             "id": "T-080",
             "title": "Docs: apps/api/docs/route-architecture.md (mount and header rule)",
             "description": "/api/admin-auth mount and resolveAuthSurface precedence. Files: apps/api/docs/route-architecture.md. AC: G-2. Tests: markdown lint.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-065"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Docs: apps/api/docs/route-architecture.md (mount and header rule)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: markdown lint",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "docs"],
             "phase": "docs",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:13:27Z",
+                "completed": "2026-12-10T09:13:27Z"
             }
         },
         {
             "id": "T-081",
             "title": "Docs: apps/admin/CLAUDE.md (admin has its own login again)",
             "description": "Commit docs separately from code per repo rule. Files: apps/admin/CLAUDE.md. AC: D-1. Tests: markdown lint.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-065"],
             "blocks": ["T-082"],
             "subtasks": [
                 {
                     "title": "Implement: Docs: apps/admin/CLAUDE.md (admin has its own login again)",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: markdown lint",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "docs"],
             "phase": "docs",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:14:19Z",
+                "completed": "2026-12-10T09:14:19Z"
             }
         },
         {
             "id": "T-082",
             "title": "PR2 gate: lint, typecheck, scoped tests, guards, seed dual-write, migration drift, i18n; PR description with Closes HOS-2766",
             "description": "Single PR2 (D-9). Title [HOS-2766] feat(api): ... ; Closes HOS-2766 in the description (this is the completing PR). Body notes the cutover (staff re-enter the admin through its new login). Files: n/a. AC: AC-17. Tests: pnpm check, typecheck, check:guards (incl. check-seed-dual-write.sh, check-ci-guard-wiring), env:check:registry, check:i18n-keys, scoped tests.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": [
                 "T-020",
@@ -2559,30 +2579,33 @@
                 "T-078",
                 "T-079",
                 "T-080",
-                "T-081"
+                "T-081",
+                "T-091",
+                "T-092"
             ],
             "blocks": ["T-053", "T-083"],
             "subtasks": [
                 {
                     "title": "Implement: PR2 gate: lint, typecheck, scoped tests, guards, seed dual-write, migration drift, i18n; PR description with Closes HOS-2766",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests: pnpm check, typecheck, check:guards (incl. check-seed-dual-write.sh, check-ci-guard-wiring), env:check:registry, check:i18n-keys, scoped tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["PR2", "gate"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-09T12:00:00.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-10T09:58:00Z",
+                "completed": "2026-12-10T09:58:00Z",
+                "note": "Gate passed. PR description (title, Closes HOS-2766, cutover note) is written when the PR is opened."
             }
         },
         {
@@ -2739,13 +2762,187 @@
                 "started": null,
                 "completed": null
             }
+        },
+        {
+            "id": "T-088",
+            "title": "Add PermissionEnum.USER_BLOCK_PRIVILEGED and update frozen permission guards",
+            "description": "Owner decision D-10 (2026-12-10). New permission value `USER_BLOCK_PRIVILEGED` (dotted/camel convention per the enum family of USER_BLOCK). Update every frozen count/inventory/guard that a new enum value trips (schemas permission-naming-convention guard, permission-values.frozen.json, i18n permission labels es/en/pt if the admin lists permissions, api/seed role audits). Files: packages/schemas/src/enums/permission.enum.ts + guards found by searching for USER_BLOCK. Tests: the affected guard/inventory tests green.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-036"],
+            "blocks": ["T-089", "T-090"],
+            "subtasks": [
+                {
+                    "title": "Implement: add enum value",
+                    "completed": true
+                },
+                {
+                    "title": "Tests: frozen guards/inventories updated and green",
+                    "completed": true
+                }
+            ],
+            "tags": ["PR2", "schemas", "ban", "D-10"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-10T07:15:00Z",
+                "started": "2026-12-10T08:12:00Z",
+                "completed": "2026-12-10T08:15:50Z"
+            }
+        },
+        {
+            "id": "T-089",
+            "title": "Grant USER_BLOCK_PRIVILEGED to SUPER_ADMIN: seed baseline + data-migration",
+            "description": "D-10. Seed dual-write: add the grant to SUPER_ADMIN only in packages/seed/src/required/rolePermissions.seed.ts and add a data-migration via `pnpm db:seed:make hos-2766-super-admin-user-block-privileged` (idempotent insert, not destructive). Tests: rolePermissions.seed.test.ts, a data-migration test (inserts once, idempotent, only SUPER_ADMIN), check-seed-dual-write.sh passes.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-088"],
+            "blocks": ["T-090"],
+            "subtasks": [
+                {
+                    "title": "Implement: baseline + data-migration",
+                    "completed": true
+                },
+                {
+                    "title": "Tests: seed + migration tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["PR2", "seed", "ban", "D-10"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-10T07:15:00Z",
+                "started": "2026-12-10T08:16:00Z",
+                "completed": "2026-12-10T08:17:48Z"
+            }
+        },
+        {
+            "id": "T-090",
+            "title": "Enforce USER_BLOCK_PRIVILEGED in UserService.banUser/unbanUser",
+            "description": "D-10. After the self-ban check, load the target's effective permissions; if the target holds USER_BLOCK (or USER_BLOCK_PRIVILEGED) and the actor lacks USER_BLOCK_PRIVILEGED -> ServiceError FORBIDDEN (no role checks; must pass check-role-never-decides). Applies to ban and unban. Files: packages/service-core/src/services/user/user.ban.ts. Tests: user.ban.test.ts — ADMIN cannot ban/unban ADMIN or SUPER_ADMIN; SUPER_ADMIN can ban ADMIN; ADMIN can ban a plain user; order 403(permission) -> 400 -> 404 -> 422 self -> 403 privileged.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-088", "T-089"],
+            "blocks": ["T-091"],
+            "subtasks": [
+                {
+                    "title": "Implement: privileged-target check",
+                    "completed": true
+                },
+                {
+                    "title": "Tests: user.ban.test.ts cases",
+                    "completed": true
+                }
+            ],
+            "tags": ["PR2", "service-core", "ban", "D-10"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-10T07:15:00Z",
+                "started": "2026-12-10T08:19:00Z",
+                "completed": "2026-12-10T08:21:05Z"
+            }
+        },
+        {
+            "id": "T-091",
+            "title": "Route test: 403 when banning a privileged target without USER_BLOCK_PRIVILEGED",
+            "description": "D-10. Extend apps/api/test/routes/user/admin/ban.test.ts (and the ban integration test T-045 if present) with the privileged-target 403 for ban and unban, and the SUPER_ADMIN success case. Update OpenAPI response docs if the route documents 403 reasons.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-090"],
+            "blocks": ["T-082"],
+            "subtasks": [
+                {
+                    "title": "Tests: route 403 + success",
+                    "completed": true
+                }
+            ],
+            "tags": ["PR2", "api", "ban", "D-10"],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-10T07:15:00Z",
+                "started": "2026-12-10T08:24:00Z",
+                "completed": "2026-12-10T08:25:32Z"
+            }
+        },
+        {
+            "id": "T-092",
+            "title": "Admin cleanup: AuthNotFound link to /auth/signin and drop unused fetchPreferredLocale",
+            "description": "Wave C leftovers. apps/admin/src/routes/auth.tsx AuthNotFound \"Sign In\" link still points to /; point it to /auth/signin. fetchPreferredLocale lost its only caller in _authed (T-061): delete it and its tests if nothing else imports it. Tests: update the affected admin tests.",
+            "status": "completed",
+            "complexity": 1,
+            "blockedBy": ["T-065"],
+            "blocks": ["T-082"],
+            "subtasks": [
+                {
+                    "title": "Implement + tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["PR2", "admin", "cleanup"],
+            "phase": "cleanup",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-10T08:10:00Z",
+                "started": "2026-12-10T08:27:00Z",
+                "completed": "2026-12-10T08:27:48Z"
+            }
+        },
+        {
+            "id": "T-093",
+            "title": "Admin origin rule: web Origin cannot use the admin session (review I-2)",
+            "description": "Review finding I-2. The admin cookie is on the apex domain and CORS trusts the web origin with credentials, so a page on the web origin could use a staff admin session. authMiddleware serves a guest when the admin surface is resolved and Origin is not the HOSPEDA_ADMIN_URL origin; /api/admin-auth/* answers 403 to a foreign Origin; the admin instance trusts only the admin origin. No Origin header keeps working. Docs: auth-surface docblock, spec 6.6, auth-architecture.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-082"],
+            "blocks": [],
+            "subtasks": [
+                {
+                    "title": "Implement + tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["PR2", "api", "security"],
+            "phase": "review-fix",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-11T08:35:05Z",
+                "started": "2026-12-11T08:35:05Z",
+                "completed": "2026-12-11T08:35:05Z"
+            }
         }
     ],
     "summary": {
-        "total": 87,
-        "pending": 71,
+        "total": 93,
+        "pending": 7,
         "inProgress": 0,
-        "completed": 16,
+        "completed": 86,
         "blocked": 0,
         "averageComplexity": 2.1
     }

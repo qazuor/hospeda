@@ -35,6 +35,18 @@
         },
         {
             "method": "GET",
+            "path": "/api/admin-auth/*"
+        },
+        {
+            "method": "POST",
+            "path": "/api/admin-auth/*"
+        },
+        {
+            "method": "POST",
+            "path": "/api/admin-auth/sign-in/email"
+        },
+        {
+            "method": "GET",
             "path": "/api/auth/.well-known/openid-configuration"
         },
         {
@@ -2642,6 +2654,10 @@
             "path": "/api/v1/admin/users/:id"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/users/:id/ban"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/users/:id/close-on-request"
         },
@@ -2688,6 +2704,10 @@
         {
             "method": "PUT",
             "path": "/api/v1/admin/users/:id/trusted-editor"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/users/:id/unban"
         },
         {
             "method": "POST",

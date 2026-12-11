@@ -18,6 +18,7 @@
  */
 
 import type { AiSearchChatFiltersEvent } from '@repo/schemas';
+import { adminFetch } from '@/lib/api/admin-fetch';
 
 function getApiBaseUrl(): string {
     const url = (import.meta.env as Record<string, string | undefined>).VITE_API_URL;
@@ -104,12 +105,15 @@ export async function streamChat(params: {
     const { endpoint, body } = buildRequest(params);
 
     try {
-        const response = await fetch(`${baseUrl}${endpoint}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(body),
-            signal: params.signal
+        // adminFetch returns the raw Response, so `response.body` still streams.
+        const response = await adminFetch({
+            url: `${baseUrl}${endpoint}`,
+            init: {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+                signal: params.signal
+            }
         });
 
         if (!response.ok || !response.body) {

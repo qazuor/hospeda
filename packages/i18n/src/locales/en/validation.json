@@ -5220,6 +5220,17 @@
             "url": "Website URL is not valid"
         }
     },
+    "userBan": {
+        "reason": {
+            "required": "The ban reason is required",
+            "min": "The ban reason cannot be empty",
+            "max": "The ban reason cannot exceed {{max}} characters"
+        },
+        "expiresAt": {
+            "invalid": "The ban expiry date is not valid",
+            "future": "The ban expiry date must be in the future"
+        }
+    },
     "userBookmark": {
         "collectionId": {
             "invalidUuid": "El ID de colección debe ser un UUID válido"

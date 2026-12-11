@@ -94,6 +94,8 @@ jobs:
       # All three are min-32 per the API env schema; hardcoded (not repo secrets)
       # so the apps boot consistently and share one secret for cross-app auth.
       HOSPEDA_BETTER_AUTH_SECRET: e2e-better-auth-secret-deterministic-min-32-chars
+      # HOS-2766: admin instance secret, deterministic and distinct from the web one.
+      HOSPEDA_BETTER_AUTH_ADMIN_SECRET: e2e-better-auth-ADMIN-secret-deterministic-min-32
       HOSPEDA_LOCATION_SALT: e2e-location-salt-deterministic-min-32-characters
       HOSPEDA_VIEWS_HASH_SECRET: e2e-views-hash-secret-deterministic-min-32-chars
       HOSPEDA_REVALIDATION_SECRET: ci-placeholder-revalidation-secret-min-32-characters
