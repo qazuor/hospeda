@@ -82,6 +82,45 @@ describe('WhatsAppWebhookPayloadSchema', () => {
         });
     });
 
+    it('parses an interactive list reply with its row id (HOS-2971)', () => {
+        // Arrange
+        const payload = {
+            object: 'whatsapp_business_account',
+            entry: [
+                wrap({
+                    messages: [
+                        {
+                            from: '5491123456789',
+                            id: 'wamid.LIST',
+                            timestamp: '1733400002',
+                            type: 'interactive',
+                            interactive: {
+                                type: 'list_reply',
+                                list_reply: {
+                                    id: 'wa_menu:cat:reviews',
+                                    title: 'Reseñas',
+                                    description: 'Ver y responder reseñas'
+                                }
+                            }
+                        }
+                    ]
+                })
+            ]
+        };
+
+        // Act
+        const message =
+            WhatsAppWebhookPayloadSchema.parse(payload).entry[0]?.changes[0]?.value.messages?.[0];
+
+        // Assert
+        expect(message?.type === 'interactive' && message.interactive.list_reply).toEqual({
+            id: 'wa_menu:cat:reviews',
+            title: 'Reseñas',
+            description: 'Ver y responder reseñas'
+        });
+        expect(message?.type === 'interactive' && message.interactive.button_reply).toBeUndefined();
+    });
+
     it('parses a voice note as an audio message with its media id (HOS-2923)', () => {
         // Arrange
         const payload = {
