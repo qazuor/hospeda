@@ -87,6 +87,39 @@ export class HostTradeModel extends BaseModelImpl<HostTrade> {
     }
 
     /**
+     * Whether an account owns a live provider listing (HOS-2985).
+     *
+     * A provider has no role: it is an ordinary account that owns a
+     * `host_trades` row (provider routes authorise by row ownership). "Live"
+     * means not soft-deleted and not revoked; an inactive-but-unrevoked listing
+     * still counts, because the owner can reactivate it and still reads the
+     * provider announcements. One indexed EXISTS lookup per call, used by the
+     * What's New page to decide whether the account sees the `provider`
+     * section.
+     *
+     * @param input.userId - The account to check.
+     * @param input.tx - Optional transaction client.
+     * @returns `true` when the account owns at least one live provider listing.
+     */
+    async ownsLiveListing(input: {
+        readonly userId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<boolean> {
+        const [row] = await this.getClient(input.tx)
+            .select({ id: hostTrades.id })
+            .from(hostTrades)
+            .where(
+                and(
+                    eq(hostTrades.ownerUserId, input.userId),
+                    isNull(hostTrades.deletedAt),
+                    isNull(hostTrades.revokedAt)
+                )
+            )
+            .limit(1);
+        return row !== undefined;
+    }
+
+    /**
      * Builds the any-of category filter as a SQL condition for the
      * `additionalConditions` of `findAll` / `count` (HOS-919). The key-value
      * `where` map cannot express it.
