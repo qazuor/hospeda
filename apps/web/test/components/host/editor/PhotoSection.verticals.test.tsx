@@ -293,6 +293,8 @@ describe.each(['venue', 'experience'] as const)('PhotoSection for %s (HOS-2495)'
         );
 
         const input = document.querySelector('#gallery-image-input') as HTMLInputElement;
+        // The button and the input are gated by different flags: wait on the input itself.
+        await waitFor(() => expect(input).toBeEnabled());
         fireEvent.change(input, {
             target: { files: [new File(['img'], 'a.jpg', { type: 'image/jpeg' })] }
         });
@@ -335,6 +337,8 @@ describe.each(['venue', 'experience'] as const)('PhotoSection for %s (HOS-2495)'
         );
 
         const input = document.querySelector('#gallery-image-input') as HTMLInputElement;
+        // The button and the input are gated by different flags: wait on the input itself.
+        await waitFor(() => expect(input).toBeEnabled());
         fireEvent.change(input, {
             target: {
                 files: [

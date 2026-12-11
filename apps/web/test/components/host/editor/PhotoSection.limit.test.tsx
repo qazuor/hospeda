@@ -125,6 +125,8 @@ async function uploadOneGalleryPhoto() {
     await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
 
     const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+    // The input stays disabled until the media list resolves.
+    await waitFor(() => expect(galleryInput).toBeEnabled());
     const file = new File(['img'], 'photo.jpg', { type: 'image/jpeg' });
     fireEvent.change(galleryInput, { target: { files: [file] } });
 }
@@ -284,6 +286,8 @@ describe('HOS-724 — photo upload refused by the plan cap', () => {
         await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
 
         const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+        // The input stays disabled until the media list resolves.
+        await waitFor(() => expect(galleryInput).toBeEnabled());
         const files = [1, 2, 3].map(
             (n) => new File(['img'], `photo-${n}.jpg`, { type: 'image/jpeg' })
         );

@@ -257,7 +257,7 @@ export function arrangeSubscriptionAndTrial(): void {
                   startedAt: '2026-11-11T12:00:00.000Z',
                   endsAt: '2026-11-25T12:00:00.000Z',
                   totalDays: 14,
-                  origins: { base: 14, promo: 0, support: 0 }
+                  origins: { base: 14, promo: 0, support: 0, reopen: 0, uncovered: 0 }
               }
             : { status: 'NONE' }
     );

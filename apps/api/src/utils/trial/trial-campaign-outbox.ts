@@ -225,7 +225,7 @@ export function buildTrialCampaignOutbox(
                 recipientUserId: args.userId,
                 templates: Object.values(TRIAL_CAMPAIGN_TEMPLATES[args.campaign]),
                 vertical: args.vertical,
-                reason: 'trial-converted'
+                reason: args.reason ?? 'trial-converted'
             });
         }
     };

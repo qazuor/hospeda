@@ -162,8 +162,12 @@ export function AddonPurchase(input: {
     // to read again once this screen stops waiting (activated, closed or out of budget).
     const returnWaitEnded = view === 'ACTIVE' || view === 'CLOSED' || waitEnded;
     useEffect(() => {
-        if (input.returnOrderRequestId && returnWaitEnded) announceAddonPurchaseSettled();
-    }, [input.returnOrderRequestId, returnWaitEnded]);
+        if (!input.returnOrderRequestId || !returnWaitEnded) return;
+        announceAddonPurchaseSettled({
+            instanceId: poll.read?.instanceId ?? null,
+            outcome: view === 'ACTIVE' ? 'ACTIVE' : view === 'CLOSED' ? 'CLOSED' : 'TIMEOUT'
+        });
+    }, [input.returnOrderRequestId, returnWaitEnded, view, poll.read?.instanceId]);
 
     const selectOffer = async (selected: Offer) => {
         setOffer(selected);

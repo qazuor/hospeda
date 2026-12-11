@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildListingNoticeItems,
     buildTrialSummary,
+    computeUncoveredDays,
     isTrialRunning
 } from '../../../src/services/listing-notices/listing-notices.builder';
 
@@ -452,7 +453,13 @@ describe('TEST:V8a:7 row 2 and row 4 — the trial', () => {
         };
 
         // Act
-        const summary = buildTrialSummary({ trial, promoDays: 10, supportDays: 5 });
+        const summary = buildTrialSummary({
+            trial,
+            promoDays: 10,
+            supportDays: 5,
+            reopenDays: 0,
+            uncoveredDays: 0
+        });
 
         // Assert
         expect(summary).toEqual({
@@ -460,27 +467,132 @@ describe('TEST:V8a:7 row 2 and row 4 — the trial', () => {
             startedAt: '2026-10-01T00:00:00.000Z',
             endsAt: '2026-11-15T00:00:00.000Z',
             totalDays: 45,
-            origins: { base: 30, promo: 10, support: 5 }
+            origins: { base: 30, promo: 10, support: 5, reopen: 0, uncovered: 0 }
         });
+    });
+
+    it('HOS-2966 AC-9: reports reopen days under reopen, never as support', () => {
+        // Arrange: 30 base days, expired 10 days, then reopened with 60 days.
+        const trial = {
+            status: TrialStatusEnum.TRIAL_ACTIVE,
+            startedAt: new Date('2026-10-01T00:00:00.000Z'),
+            endsAt: new Date('2027-01-09T00:00:00.000Z')
+        };
+
+        // Act
+        const summary = buildTrialSummary({
+            trial,
+            promoDays: 0,
+            supportDays: 5,
+            reopenDays: 60,
+            uncoveredDays: 5
+        });
+
+        // Assert: the 5 uncovered days are not the plan's.
+        expect(summary).toMatchObject({
+            totalDays: 100,
+            origins: { base: 30, promo: 0, support: 5, reopen: 60, uncovered: 5 }
+        });
+    });
+
+    it('HOS-2966 regression: the expired gap is not plan days (30-day plan, ~40 days expired, 59-day reopen)', () => {
+        // Arrange: started 2026-10-01, plan ended 2026-10-31, reopened 2026-12-10 for 59 days.
+        const trial = {
+            status: TrialStatusEnum.TRIAL_ACTIVE,
+            startedAt: new Date('2026-10-01T00:00:00.000Z'),
+            endsAt: new Date('2027-02-07T00:00:00.000Z')
+        };
+        const { uncoveredDays } = computeUncoveredDays({
+            reopens: [
+                {
+                    previousEndsAt: new Date('2026-10-31T00:00:00.000Z'),
+                    reopenedAt: new Date('2026-12-10T00:00:00.000Z')
+                }
+            ]
+        });
+
+        // Act
+        const summary = buildTrialSummary({
+            trial,
+            promoDays: 0,
+            supportDays: 0,
+            reopenDays: 59,
+            uncoveredDays
+        });
+
+        // Assert
+        expect(summary).toMatchObject({
+            totalDays: 129,
+            origins: { base: 30, promo: 0, support: 0, reopen: 59, uncovered: 40 }
+        });
+    });
+
+    it('sums the gap of several reopens', () => {
+        // Act
+        const { uncoveredDays } = computeUncoveredDays({
+            reopens: [
+                {
+                    previousEndsAt: new Date('2026-10-31T00:00:00.000Z'),
+                    reopenedAt: new Date('2026-11-10T00:00:00.000Z')
+                },
+                {
+                    previousEndsAt: new Date('2026-12-10T00:00:00.000Z'),
+                    reopenedAt: new Date('2026-12-15T12:00:00.000Z')
+                }
+            ]
+        });
+
+        // Assert: 10 + 5.5 days, rounded once.
+        expect(uncoveredDays).toBe(16);
+        expect(computeUncoveredDays({ reopens: [] }).uncoveredDays).toBe(0);
+    });
+
+    it('reconciles: base + promo + support + reopen + uncovered equals the total span', () => {
+        // Arrange
+        const trial = {
+            status: TrialStatusEnum.TRIAL_ACTIVE,
+            startedAt: new Date('2026-10-01T00:00:00.000Z'),
+            endsAt: new Date('2027-03-01T00:00:00.000Z')
+        };
+        const input = { promoDays: 7, supportDays: 3, reopenDays: 59, uncoveredDays: 40 };
+
+        // Act
+        const summary = buildTrialSummary({ trial, ...input });
+
+        // Assert
+        if (summary.status === 'NONE') throw new Error('expected a trial');
+        const { base, promo, support, reopen, uncovered } = summary.origins;
+        expect(base + promo + support + reopen + uncovered).toBe(summary.totalDays);
+        expect(base).toBe(summary.totalDays - 7 - 3 - 59 - 40);
     });
 
     it('answers NONE without a trial row and zero days for a row born consumed', () => {
         // Act + Assert
-        expect(buildTrialSummary({ trial: null, promoDays: 0, supportDays: 0 })).toEqual({
+        expect(
+            buildTrialSummary({
+                trial: null,
+                promoDays: 0,
+                supportDays: 0,
+                reopenDays: 0,
+                uncoveredDays: 0
+            })
+        ).toEqual({
             status: 'NONE'
         });
         expect(
             buildTrialSummary({
                 trial: { status: 'TRIAL_EXPIRED', startedAt: null, endsAt: null },
                 promoDays: 0,
-                supportDays: 0
+                supportDays: 0,
+                reopenDays: 0,
+                uncoveredDays: 0
             })
         ).toEqual({
             status: 'TRIAL_EXPIRED',
             startedAt: null,
             endsAt: null,
             totalDays: 0,
-            origins: { base: 0, promo: 0, support: 0 }
+            origins: { base: 0, promo: 0, support: 0, reopen: 0, uncovered: 0 }
         });
     });
 });
