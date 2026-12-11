@@ -79,3 +79,4 @@ export * from './subscription-start.schema.js';
 export * from './subscription-status.schema.js';
 export * from './trial.schema.js';
 export * from './trial-admin-extend.schema.js';
+export * from './trial-admin-reopen.schema.js';
