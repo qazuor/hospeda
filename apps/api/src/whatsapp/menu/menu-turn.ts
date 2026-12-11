@@ -6,9 +6,11 @@
  * - The gate's pilot rule still applies: an account outside
  *   `HOSPEDA_WHATSAPP_PILOT_USER_IDS` (when set) gets silence, as everywhere.
  * - Every list (or its text twin) is rate-braked per number AND menu target
- *   (`deps.menuBrake`): the keyword and a category tap may each be answered
- *   once per window, so a loop stops getting replies while the two-level flow
- *   is never braked. A reply that did not leave hands its slot back.
+ *   (`deps.menuBrake`, 10 s): the keyword and each category tap may each be
+ *   answered once per 10 s, so a loop stops getting replies. Different steps
+ *   (keyword, then a category) never brake each other; repeating the SAME step
+ *   inside 10 s gets silence, after that it is answered again. A reply that did
+ *   not leave hands its slot back.
  *
  * - The keyword answers the level-1 list (the categories).
  * - A category tap answers its level-2 list (the actions).

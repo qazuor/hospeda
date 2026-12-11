@@ -30,19 +30,30 @@ export function createFixedReplyBrake(): ReleasableReplyWindowPort {
 
 /**
  * Minimum gap between two identical «menu» replies (HOS-2971) to the same
- * number: the same keyword, or a tap on the same category. Short on purpose so
- * a person going back to the menu is answered, while a loop is not.
+ * number: the same keyword, or a tap on the same category. Inside these 10 s a
+ * repeat of the same step gets no reply (that is what stops a loop); after
+ * them it is answered again. «menu», a category tap, then «menu» again within
+ * 10 s of the first «menu» is therefore NOT answered the second time; a few
+ * seconds later it is.
  */
-export const WHATSAPP_MENU_REPLY_INTERVAL_MS = 60_000;
+export const WHATSAPP_MENU_REPLY_INTERVAL_MS = 10_000;
+
+/** Key namespace of the «menu» brake; never shared with the fixed-reply brake. */
+export const WHATSAPP_MENU_REPLY_PREFIX = 'wa:menureply';
 
 /**
  * Builds the brake of the «menu» replies (HOS-2971). Its own namespace, so the
  * menu never spends the slot of a not-in-plan or limit reply. The caller keys
  * it by number AND menu target, so the two-level flow (keyword, then a
- * category) is never braked, but repeating one step is.
+ * category) is never braked, but repeating one step within
+ * {@link WHATSAPP_MENU_REPLY_INTERVAL_MS} is. A caller whose reply did not leave
+ * releases the slot.
  *
  * @returns A {@link ReleasableReplyWindowPort}.
  */
 export function createMenuReplyBrake(): ReleasableReplyWindowPort {
-    return createReplyWindow({ prefix: 'wa:menureply', windowMs: WHATSAPP_MENU_REPLY_INTERVAL_MS });
+    return createReplyWindow({
+        prefix: WHATSAPP_MENU_REPLY_PREFIX,
+        windowMs: WHATSAPP_MENU_REPLY_INTERVAL_MS
+    });
 }
