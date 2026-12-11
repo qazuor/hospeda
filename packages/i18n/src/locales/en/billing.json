@@ -948,7 +948,6 @@
     },
     "addonPurchase": {
         "addSectionTitle": "Add add-ons",
-        "verticalTitle": "Add-ons for {{vertical}}",
         "filterCategory": "Filter add-ons by category",
         "allCategories": "All",
         "category": {
@@ -1044,19 +1043,43 @@
             "viewSubscription": "View my subscription",
             "loadError": "We could not load your active add-ons.",
             "invalidListing": "The listing is invalid.",
-            "noListing": "No associated listing",
             "withdraw": "Withdraw",
             "confirmText": "Confirming stops charges and deactivates the add-on today. There is no refund. The provider may send a cancellation email.",
             "confirm": "Confirm withdrawal",
             "cancel": "Cancel",
             "withdrawn": "The add-on was withdrawn.",
-            "withdrawError": "We could not withdraw the add-on."
+            "withdrawError": "We could not withdraw the add-on.",
+            "destination": {
+                "subscription": "Your {{vertical}} subscription",
+                "subscriptions": "Your compatible subscriptions",
+                "account": "Your whole account",
+                "listingGone": "This add-on's listing no longer exists"
+            }
         },
         "steps": {
             "label": "Purchase steps",
             "offer": "Add-on",
             "target": "Target",
             "confirm": "Confirm"
+        },
+        "filterVertical": "Filter add-ons by vertical",
+        "allVerticals": "All verticals",
+        "scope": {
+            "listing": "Per listing",
+            "subscription": "Per subscription",
+            "account": "Per account"
+        },
+        "appliesTo": {
+            "all": "All verticals"
+        },
+        "autoSelected": {
+            "account": "Your account",
+            "subscription": "{{vertical}} · your {{plan}} subscription",
+            "listing": "{{name}} · {{vertical}}"
+        },
+        "renewal": {
+            "next": "Next renewal: {{date}}",
+            "withSubscription": "Renews with your subscription"
         }
     }
 }

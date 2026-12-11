@@ -948,7 +948,6 @@
     },
     "addonPurchase": {
         "addSectionTitle": "Agregar complementos",
-        "verticalTitle": "Complementos de {{vertical}}",
         "filterCategory": "Filtrar complementos por categoría",
         "allCategories": "Todos",
         "category": {
@@ -1044,19 +1043,43 @@
             "viewSubscription": "Ver mi suscripción",
             "loadError": "No pudimos cargar tus complementos activos.",
             "invalidListing": "La ficha indicada no es válida.",
-            "noListing": "Sin ficha asociada",
             "withdraw": "Dar de baja",
             "confirmText": "Al confirmar, se corta el cobro y el complemento se desactiva hoy. No hay reembolso. El proveedor puede enviarte un correo de cancelación.",
             "confirm": "Confirmar baja",
             "cancel": "Cancelar",
             "withdrawn": "El complemento fue dado de baja.",
-            "withdrawError": "No pudimos dar de baja el complemento."
+            "withdrawError": "No pudimos dar de baja el complemento.",
+            "destination": {
+                "subscription": "Tu suscripción de {{vertical}}",
+                "subscriptions": "Tus suscripciones compatibles",
+                "account": "Toda tu cuenta",
+                "listingGone": "La ficha de este complemento ya no existe"
+            }
         },
         "steps": {
             "label": "Pasos de la compra",
             "offer": "Complemento",
             "target": "Destino",
             "confirm": "Confirmar"
+        },
+        "filterVertical": "Filtrar complementos por vertical",
+        "allVerticals": "Todas",
+        "scope": {
+            "listing": "Por ficha",
+            "subscription": "Por suscripción",
+            "account": "Por cuenta"
+        },
+        "appliesTo": {
+            "all": "Todas las verticales"
+        },
+        "autoSelected": {
+            "account": "Tu cuenta",
+            "subscription": "{{vertical}} · tu suscripción {{plan}}",
+            "listing": "{{name}} · {{vertical}}"
+        },
+        "renewal": {
+            "next": "Próxima renovación: {{date}}",
+            "withSubscription": "Se renueva con tu suscripción"
         }
     }
 }
