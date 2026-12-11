@@ -191,6 +191,8 @@ describe('HOS-2939: request, revoke, link again', () => {
         graph.reset();
         await sendText(phone, data.code);
         expect((await findActiveLink(requester.userId))?.phoneE164).toBe(phone);
-        expect(graph.sent.map((m) => m.body)).toEqual([WHATSAPP_COPY.linkConfirmed]);
+        // HOS-2971: a fresh link is answered with the Hospedín welcome.
+        expect(graph.sent).toHaveLength(1);
+        expect(graph.sent[0]?.body).toContain(WHATSAPP_COPY.linkWelcomeIntro);
     }, 60_000);
 });

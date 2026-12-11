@@ -6,7 +6,8 @@
  *
  * - sender with an active link: not handled, the conversation takes it;
  * - sender without one that sends a link code: {@link bindFromInbound} and a
- *   reply per outcome. Past the attempt cap the reply is sent once per window,
+ *   reply per outcome. A fresh link is answered with the one-time Hospedín
+ *   welcome built from the account's tools (HOS-2971). Past the attempt cap the reply is sent once per window,
  *   so a brute-forcing sender gets no per-attempt oracle;
  * - sender without one that sends anything else (also a revoked number): an
  *   `unlinked_notice` with the panel URL to every message, behind the shared
@@ -45,7 +46,7 @@ import {
 } from '@repo/db';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
-import { sendWhatsAppMessage } from '../channel/outbound-sender';
+import type { OutboundKind } from '../channel/outbound-sender';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/phone';
 import {
     buildLinkReviewRejectedNotice,
@@ -54,13 +55,21 @@ import {
     WHATSAPP_COPY
 } from '../copy';
 import { createFixedReplyBrake, WHATSAPP_FIXED_REPLY_INTERVAL_MS } from '../gate/fixed-reply-brake';
+import {
+    type BuildLinkWelcomeText,
+    buildLinkWelcomeForUser,
+    buildLinkWelcomeOrFallback
+} from '../menu/link-welcome';
 import type {
     InboundProcessorDeps,
     InboundRow,
-    LinkingPort,
-    SendReplyResult
+    LinkingPort
 } from '../processing/inbound-processor';
 import { createLinkAttempts, type LinkAttemptsPort } from './link-attempts';
+import { defaultSendLinkButtons, type SendLinkButtons } from './link-buttons';
+
+export type { SendLinkButtons } from './link-buttons';
+
 import { requestLinkReview } from './link-review';
 import { createLinkReviewContext, type LinkReviewContextPort } from './link-review-context';
 import {
@@ -87,14 +96,6 @@ export const PANEL_PATH = '/es/mi-cuenta/asistentes-ia/';
 
 /** Path of the contact page, appended to the site URL (HOS-2939 rejected notice). */
 export const CONTACT_PATH = '/es/contacto/';
-
-/** Sends a buttons message to the sender (HOS-2939 phone conflict). */
-export type SendLinkButtons = (input: {
-    readonly toE164: string;
-    readonly inboundId: string;
-    readonly body: string;
-    readonly buttons: readonly { readonly id: string; readonly title: string }[];
-}) => Promise<SendReplyResult>;
 
 /** Everything the linking port depends on. */
 export interface LinkingPortDeps {
@@ -130,6 +131,8 @@ export interface LinkingPortDeps {
     /** Absolute URL of the contact page. */
     readonly contactUrl: () => string;
     readonly now: () => Date;
+    /** HOS-2971: the one-time welcome of a fresh link, derived from the account's tools. */
+    readonly buildWelcome: BuildLinkWelcomeText;
     /** Shared fixed-reply brake of the unlinked notice (10 min per number, HOS-2921). */
     readonly fixedReplyBrake?: ReleasableReplyWindowPort;
     /**
@@ -145,18 +148,6 @@ export interface LinkingPortDeps {
 const siteUrl = (): string => env.HOSPEDA_SITE_URL.replace(/\/+$/, '');
 const defaultPanelUrl = (): string => `${siteUrl()}${PANEL_PATH}`;
 const defaultContactUrl = (): string => `${siteUrl()}${CONTACT_PATH}`;
-
-/** The real buttons sender: a `reply` message with the 24 h window check. */
-const defaultSendButtons: SendLinkButtons = async (input) => {
-    const result = await sendWhatsAppMessage({
-        userId: null,
-        toE164: input.toE164,
-        kind: 'reply',
-        inboundId: input.inboundId,
-        content: { type: 'buttons', body: input.body, buttons: input.buttons }
-    });
-    return result.ok ? { ok: true } : { ok: false, code: result.error.code };
-};
 
 /**
  * Builds the linking port the inbound processor composes in.
@@ -176,10 +167,11 @@ export function createLinkingPort(
     const reviews = input.reviews ?? whatsappLinkReviewRequestModel;
     const reviewContext = input.reviewContext ?? createLinkReviewContext();
     const requestReview = input.requestReview ?? ((args) => requestLinkReview(args));
-    const sendButtons = input.sendButtons ?? defaultSendButtons;
+    const sendButtons = input.sendButtons ?? defaultSendLinkButtons;
     const panelUrl = input.panelUrl ?? defaultPanelUrl;
     const contactUrl = input.contactUrl ?? defaultContactUrl;
     const clock = input.now ?? (() => new Date());
+    const buildWelcome = input.buildWelcome ?? buildLinkWelcomeForUser;
     const fixedReplyBrake = input.fixedReplyBrake ?? createFixedReplyBrake();
     const reviewTapWindow =
         input.reviewTapWindow ??
@@ -196,13 +188,7 @@ export function createLinkingPort(
         readonly row: InboundRow;
         readonly toE164: string;
         readonly userId: string | null;
-        readonly kind:
-            | 'link_confirmed'
-            | 'unlinked_notice'
-            | 'reply'
-            | 'link_review_ack'
-            | 'link_review_resolved'
-            | 'link_review_rejected';
+        readonly kind: OutboundKind;
         readonly text: string;
     }): Promise<boolean> => {
         const sent = await sendReply({
@@ -381,11 +367,17 @@ export function createLinkingPort(
         const base = { row, toE164: phoneE164 };
         switch (result.status) {
             case 'linked':
+                // HOS-2971: the welcome replaces the bare confirmation, once per link.
                 return reply({
                     ...base,
                     userId: result.userId,
                     kind: 'link_confirmed',
-                    text: WHATSAPP_COPY.linkConfirmed
+                    text: await buildLinkWelcomeOrFallback({
+                        build: buildWelcome,
+                        userId: result.userId,
+                        toE164: phoneE164,
+                        inboundId: row.id
+                    })
                 });
             case 'conflict':
                 if (result.conflictsOn === 'phone') return replyPhoneConflict({ row, phoneE164 });
