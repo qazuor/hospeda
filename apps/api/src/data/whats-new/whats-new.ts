@@ -152,6 +152,40 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5074
+    {
+        id: '2026-12-10-weekly-whats-new-newsletter',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Las novedades de Hospeda, una vez por semana en tu mail',
+            en: 'Hospeda news, once a week in your inbox',
+            pt: 'As novidades do Hospeda, uma vez por semana no seu e-mail'
+        },
+        body: {
+            es: 'Cada semana te mandamos por mail las novedades de Hospeda que te sirven. Si no hay nada nuevo, no te escribimos. Podés darte de baja cuando quieras desde el mismo mail o desde Mi cuenta.',
+            en: 'Every week we email you the Hospeda news that matter to you. If there is nothing new, we do not write. You can unsubscribe at any time from the email itself or from My account.',
+            pt: 'Toda semana enviamos por e-mail as novidades do Hospeda que importam para você. Se não houver nada novo, não escrevemos. Você pode cancelar quando quiser pelo próprio e-mail ou em Minha conta.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5050
+    {
+        id: '2026-12-10-per-newsletter-unsubscribe',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Dejá de recibir un resumen sin darte de baja de todo',
+            en: 'Stop one digest without unsubscribing from everything',
+            pt: 'Pare de receber um resumo sem cancelar tudo'
+        },
+        body: {
+            es: 'Cada resumen que te llega por mail trae un link para dejar de recibir solo ese resumen. Los que dejaste de recibir aparecen en Mi cuenta → Newsletter por mail, y desde ahí podés volver a recibirlos.',
+            en: 'Every digest we email you has a link to stop receiving just that digest. The ones you stopped are listed in My account → Email newsletter, where you can turn them back on.',
+            pt: 'Cada resumo que chega por e-mail traz um link para deixar de receber só esse resumo. Os que você deixou de receber aparecem em Minha conta → Newsletter por e-mail, e de lá você pode voltar a recebê-los.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5092, #5108
     {
         id: '2026-12-10-cloudinary-usage-alert',
