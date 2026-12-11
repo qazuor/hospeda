@@ -42,6 +42,7 @@ import { getEmailSender } from '../../utils/email-sender.js';
 import { env } from '../../utils/env.js';
 import { apiLogger } from '../../utils/logger.js';
 import { resolveFirstEditionNoticeCopy } from './first-edition-notice-copy.js';
+import { resolveWhatsNewSeeAllLink } from './whats-new-see-all-link.js';
 
 type CampaignRenderInput = Parameters<RenderCampaignEmailFn>[0];
 
@@ -60,6 +61,7 @@ export async function renderAttributedCampaignEmail(input: CampaignRenderInput):
         unsubscribeUrl,
         scheduleOptOut,
         firstEditionNotice,
+        seeAllLink,
         isTest,
         attribution
     } = input;
@@ -72,6 +74,7 @@ export async function renderAttributedCampaignEmail(input: CampaignRenderInput):
         segments,
         unsubscribeUrl,
         firstEditionNotice,
+        seeAllLink,
         scheduleOptOut,
         isTest
     });
@@ -213,6 +216,7 @@ export function getNewsletterDeliveryService(): NewsletterDeliveryService | null
                 renderTiptapEmailContent({ content: content as never }),
             renderCampaignEmailFn: renderAttributedCampaignEmail,
             firstEditionNoticeCopyFn: resolveFirstEditionNoticeCopy,
+            whatsNewSeeAllLinkFn: resolveWhatsNewSeeAllLink,
             renderNewsletterEmailFn: renderNewsletterEmail,
             attributeCampaignHtmlFn: attributeCampaignHtml,
             buildCampaignReactElementFn: ({
