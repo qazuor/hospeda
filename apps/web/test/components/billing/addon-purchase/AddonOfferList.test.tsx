@@ -1,7 +1,7 @@
 import type { AddonOffersResponse } from '@repo/schemas';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AddonOfferList } from '@/components/billing/addon-purchase/AddonOfferList';
 import { formatPrice } from '@/lib/format-utils';
 import { createTranslations } from '@/lib/i18n';
@@ -94,5 +94,165 @@ describe('catalog offer cards', () => {
         expect(screen.getByText('Active').closest('button')).toBe(card);
         fireEvent.click(card);
         expect(onSelect).not.toHaveBeenCalled();
+    });
+});
+
+describe('HOS-2988 unified store', () => {
+    const accommodation = {
+        ...offer,
+        productId: 'acc-mid',
+        name: 'Accommodation mid',
+        price: 5000,
+        scopeType: 'LISTING' as const,
+        compatibleVerticals: ['accommodation']
+    };
+    const venue = {
+        ...offer,
+        productId: 'venue-cheap',
+        name: 'Venue cheap',
+        price: 1000,
+        scopeType: 'VERTICAL_SUBSCRIPTION' as const,
+        compatibleVerticals: ['venue']
+    };
+    const experience = {
+        ...offer,
+        productId: 'exp-dear',
+        name: 'Experience dear',
+        price: 9000,
+        scopeType: 'USER' as const,
+        compatibleVerticals: ['experience']
+    };
+    const multi = {
+        ...offer,
+        productId: 'multi',
+        name: 'Multi vertical',
+        price: 3000,
+        scopeType: 'LISTING' as const,
+        compatibleVerticals: ['accommodation', 'venue']
+    };
+    const offers = [experience, accommodation, multi, venue];
+    const cardIds = () =>
+        screen.getAllByTestId(/^addon-offer-/).map((el) => el.getAttribute('data-testid'));
+
+    afterEach(() => window.history.replaceState(null, '', '/'));
+
+    it('renders every offer in ONE list, a multi-vertical offer once, with its scope badge', () => {
+        render(
+            <AddonOfferList
+                offers={offers}
+                locale="en"
+                t={t}
+                onSelect={vi.fn()}
+            />
+        );
+        expect(screen.getAllByTestId('addon-offer-multi')).toHaveLength(1);
+        expect(screen.getAllByTestId(/^addon-offer-/)).toHaveLength(4);
+        expect(screen.getAllByTestId('addon-scope-badge')).toHaveLength(4);
+        const multiCard = screen.getByTestId('addon-offer-multi');
+        expect(within(multiCard).getByTestId('addon-scope-applies')).toHaveTextContent(
+            'Accommodation · Food & nightlife'
+        );
+        expect(within(multiCard).getByTestId('addon-scope-how')).toHaveTextContent('Per listing');
+        expect(screen.queryByText(/Add-ons for/)).toBeNull();
+    });
+
+    it('orders the account verticals first, then by ascending price (D-5)', () => {
+        render(
+            <AddonOfferList
+                offers={offers}
+                accountVerticals={['accommodation', 'venue']}
+                locale="en"
+                t={t}
+                onSelect={vi.fn()}
+            />
+        );
+        // Both groups are shown: packs first, then boosts; inside each, the D-5 order.
+        const order = cardIds();
+        expect(order.indexOf('addon-offer-venue-cheap')).toBeLessThan(
+            order.indexOf('addon-offer-acc-mid')
+        );
+        expect(order.indexOf('addon-offer-multi')).toBeLessThan(
+            order.indexOf('addon-offer-acc-mid')
+        );
+        expect(order.indexOf('addon-offer-exp-dear')).toBeGreaterThan(
+            order.indexOf('addon-offer-acc-mid')
+        );
+    });
+
+    it('filters by vertical with chips and restores all', () => {
+        render(
+            <AddonOfferList
+                offers={offers}
+                locale="en"
+                t={t}
+                onSelect={vi.fn()}
+            />
+        );
+        const chips = screen.getByRole('group', { name: 'Filter add-ons by vertical' });
+        expect(within(chips).getAllByRole('button')).toHaveLength(4);
+        fireEvent.click(within(chips).getByRole('button', { name: 'Food & nightlife' }));
+        expect(cardIds().sort()).toEqual(['addon-offer-multi', 'addon-offer-venue-cheap']);
+        fireEvent.click(within(chips).getByRole('button', { name: 'All verticals' }));
+        expect(cardIds()).toHaveLength(4);
+    });
+
+    it('shows no vertical chips when the store has a single vertical', () => {
+        render(
+            <AddonOfferList
+                offers={[accommodation]}
+                locale="en"
+                t={t}
+                onSelect={vi.fn()}
+            />
+        );
+        expect(screen.queryByRole('group', { name: 'Filter add-ons by vertical' })).toBeNull();
+    });
+
+    it('opens pre-filtered from ?vertical=<slug>', async () => {
+        window.history.replaceState(null, '', '/es/mi-cuenta/complementos/?vertical=experience');
+        render(
+            <AddonOfferList
+                offers={offers}
+                locale="en"
+                t={t}
+                onSelect={vi.fn()}
+            />
+        );
+        await waitFor(() => expect(cardIds()).toEqual(['addon-offer-exp-dear']));
+        expect(screen.getByRole('button', { name: 'Experiences' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+    });
+
+    it('opens pre-filtered from the legacy #addons-<slug> anchor of the cap links', async () => {
+        window.history.replaceState(null, '', '/es/mi-cuenta/complementos/#addons-venue');
+        render(
+            <AddonOfferList
+                offers={offers}
+                locale="en"
+                t={t}
+                onSelect={vi.fn()}
+            />
+        );
+        await waitFor(() =>
+            expect(cardIds().sort()).toEqual(['addon-offer-multi', 'addon-offer-venue-cheap'])
+        );
+    });
+
+    it('says what the add-on covers in the catalog, not what the account holds', () => {
+        render(
+            <AddonOfferList
+                offers={[{ ...multi, compatibleVerticals: ['venue'] }]}
+                catalogVerticals={{ multi: ['accommodation', 'venue'] }}
+                accountVerticals={['venue']}
+                locale="en"
+                t={t}
+                onSelect={vi.fn()}
+            />
+        );
+        expect(screen.getByTestId('addon-scope-applies')).toHaveTextContent(
+            'Accommodation · Food & nightlife'
+        );
     });
 });
