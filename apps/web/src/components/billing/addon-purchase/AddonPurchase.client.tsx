@@ -25,6 +25,7 @@ import {
     processingCopyKey,
     purchaseStateFrom
 } from '@/lib/billing/addon-purchase';
+import { announceAddonPurchaseSettled } from '@/lib/billing/addon-purchase-settled';
 import { useRememberedPayerEmail } from '@/lib/billing/use-remembered-payer-email';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
@@ -157,6 +158,12 @@ export function AddonPurchase(input: {
     }, [poll.read]);
     const waitingKind = poll.read?.chargeKind ?? offer?.chargeKind ?? null;
     const waitEnded = poll.exhausted || waitingElsewhere;
+    // HOS-2974: «Tus complementos activos» read the list before the activation landed; tell it
+    // to read again once this screen stops waiting (activated, closed or out of budget).
+    const returnWaitEnded = view === 'ACTIVE' || view === 'CLOSED' || waitEnded;
+    useEffect(() => {
+        if (input.returnOrderRequestId && returnWaitEnded) announceAddonPurchaseSettled();
+    }, [input.returnOrderRequestId, returnWaitEnded]);
 
     const selectOffer = async (selected: Offer) => {
         setOffer(selected);

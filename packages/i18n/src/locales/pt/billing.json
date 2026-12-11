@@ -1035,6 +1035,7 @@
         "recurringAddons": {
             "title": "Seus complementos ativos",
             "loading": "Carregando complementos ativos…",
+            "processing": "Estamos confirmando sua compra. Seu complemento aparece aqui assim que for ativado.",
             "empty": "Você não tem complementos ativos.",
             "viewSubscriptions": "Ver assinaturas e complementos",
             "emptyPurchaseBelow": "Você pode adicionar complementos logo abaixo.",
