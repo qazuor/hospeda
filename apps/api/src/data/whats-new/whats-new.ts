@@ -170,6 +170,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El complemento que pagaste aparece apenas volvés de Mercado Pago',
             en: 'The add-on you paid for shows up as soon as you return from Mercado Pago',
