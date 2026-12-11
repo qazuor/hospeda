@@ -71,7 +71,7 @@ it('drains published backlog by locale, including entries resolved by a later de
     );
     const old = entry({
         id: 'pre-activation',
-        publishedAt: new Date(+activatedAt - 1).toISOString()
+        publishedAt: new Date(+activatedAt - 8 * 24 * 60 * 60 * 1000).toISOString()
     });
     const deliveryService = {
         enqueueBatches: vi.fn(async () => ({ data: { jobsEnqueued: 1 } })),
