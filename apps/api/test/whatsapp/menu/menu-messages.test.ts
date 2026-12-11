@@ -5,7 +5,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { WHATSAPP_COPY } from '../../../src/whatsapp/copy';
-import { buildLinkWelcomeOrFallback } from '../../../src/whatsapp/menu/link-welcome';
+import { buildLinkWelcomeOrFallback } from '../../../src/whatsapp/menu/link-welcome-fallback';
 import { resolveAvailableMenu } from '../../../src/whatsapp/menu/menu-catalog';
 import {
     buildLinkWelcome,

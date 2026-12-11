@@ -31,6 +31,11 @@ export const WHATSAPP_COPY = {
      */
     linkConfirmed:
         '¡Listo! Vinculé este número con tu cuenta de Hospeda. Soy Hospedín, tu asistente. Escribime lo que necesites o mandame «menu» para ver las opciones.',
+    /**
+     * Link confirmation for an account outside the pilot allowlist (HOS-2971):
+     * the assistant stays silent for it, so this promises nothing more.
+     */
+    linkConfirmedOutsidePilot: '¡Listo! Vinculé este número con tu cuenta de Hospeda.',
     /** First paragraph of the link welcome (HOS-2971). */
     linkWelcomeIntro:
         '¡Listo! Vinculé este número con tu cuenta de Hospeda. Soy Hospedín, tu asistente por WhatsApp.',

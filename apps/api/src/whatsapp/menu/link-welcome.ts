@@ -3,67 +3,69 @@
  * account's actor exactly as the conversation does, builds the agent's tool
  * list for it, and turns that list into the welcome text.
  *
- * Kept out of `linking-port.ts` so the port's tests inject a fake and never
- * load the actor lookup or the tool registry.
+ * Never imported by `linking-port.ts`: the inbound processor injects it, so
+ * importing the port (even for `PANEL_PATH`) never loads the actor lookup or
+ * the tool registry.
  *
  * @module whatsapp/menu/link-welcome
  */
 
+import type { Actor } from '@repo/service-core';
+import type { ToolDefinition } from '../../mcp/tools/tool-definition';
 import { findActiveUserForActor } from '../../middlewares/active-user-lookup';
-import { buildActorForUser } from '../../middlewares/actor';
-import { apiLogger } from '../../utils/logger';
+import { type ActorSourceUser, buildActorForUser } from '../../middlewares/actor';
+import { env } from '../../utils/env';
 import { buildWhatsAppToolContext } from '../agent/channel-context';
 import { buildAgentTools } from '../agent/tool-adapter';
 import { WHATSAPP_COPY } from '../copy';
+import { isInWhatsAppPilot } from '../gate/pilot-allowlist';
+import type { BuildLinkWelcomeText } from './link-welcome-fallback';
 import { buildLinkWelcome } from './menu-messages';
 
-/** Builds the welcome text for a freshly linked account. */
-export type BuildLinkWelcomeText = (input: {
-    readonly userId: string;
-    readonly toE164: string;
-    readonly inboundId: string;
-}) => Promise<string>;
+export type { BuildLinkWelcomeText } from './link-welcome-fallback';
 
-/**
- * Welcome text for a freshly linked account, its capabilities derived from
- * the tools the agent would get. An account that may no longer act (banned or
- * soft-deleted) gets the plain confirmation, with no capability list.
- *
- * @param input - The linked user, its number and the inbound being answered.
- * @returns The welcome text.
- * @throws When the user or the tools cannot be read (the port falls back).
- */
-export const buildLinkWelcomeForUser: BuildLinkWelcomeText = async (input) => {
-    const user = await findActiveUserForActor({ userId: input.userId });
-    if (!user) return WHATSAPP_COPY.linkConfirmed;
-    const actor = await buildActorForUser({ user });
-    const tools = buildAgentTools({
-        actor,
-        context: buildWhatsAppToolContext({ locale: 'es' }),
-        reply: { toE164: input.toE164, inboundId: input.inboundId }
-    });
-    return buildLinkWelcome({ enabledTools: tools.map((tool) => tool.name) });
-};
-
-/**
- * Runs a welcome builder; when it throws, logs it and returns the plain
- * confirmation, so a fresh link is always confirmed.
- *
- * @param input - The builder and its input.
- * @returns The welcome text, or `WHATSAPP_COPY.linkConfirmed`.
- */
-export async function buildLinkWelcomeOrFallback(
-    input: Parameters<BuildLinkWelcomeText>[0] & { readonly build: BuildLinkWelcomeText }
-): Promise<string> {
-    const { build, ...args } = input;
-    try {
-        return await build(args);
-    } catch (error) {
-        apiLogger.warn({
-            message: 'WhatsApp link welcome not built; plain confirmation sent',
-            inboundId: args.inboundId,
-            error: error instanceof Error ? error.message : String(error)
-        });
-        return WHATSAPP_COPY.linkConfirmed;
-    }
+/** Ports of {@link createLinkWelcomeBuilder}; the real ones when omitted. */
+export interface LinkWelcomeBuilderDeps {
+    readonly findUser?: typeof findActiveUserForActor;
+    readonly buildActor?: (input: { readonly user: ActorSourceUser }) => Promise<Actor>;
+    /** Tool registry override (tests); the agent's real registry when omitted. */
+    readonly definitions?: readonly ToolDefinition[];
+    /** Pilot allowlist (`HOSPEDA_WHATSAPP_PILOT_USER_IDS`). */
+    readonly pilotUserIds?: () => readonly string[] | undefined;
 }
+
+/**
+ * Builds the welcome builder. Its capabilities come from the tools the agent
+ * would get for the account (`buildAgentTools`, permission-filtered). An account
+ * that may no longer act (banned or soft-deleted) gets the plain confirmation;
+ * one outside the pilot allowlist gets a confirmation that promises nothing
+ * (no Hospedín, no «menu»), because the assistant stays silent for it.
+ *
+ * @param deps - Optional ports.
+ * @returns A {@link BuildLinkWelcomeText}; it throws when the user or the tools
+ *   cannot be read (the port falls back).
+ */
+export function createLinkWelcomeBuilder(deps: LinkWelcomeBuilderDeps = {}): BuildLinkWelcomeText {
+    const findUser = deps.findUser ?? findActiveUserForActor;
+    const buildActor = deps.buildActor ?? ((args) => buildActorForUser(args));
+    // Read lazily: `env` is a live binding.
+    const pilotUserIds = deps.pilotUserIds ?? (() => env?.HOSPEDA_WHATSAPP_PILOT_USER_IDS);
+    return async (input) => {
+        if (!isInWhatsAppPilot({ userId: input.userId, pilotUserIds: pilotUserIds() })) {
+            return WHATSAPP_COPY.linkConfirmedOutsidePilot;
+        }
+        const user = await findUser({ userId: input.userId });
+        if (!user) return WHATSAPP_COPY.linkConfirmed;
+        const actor = await buildActor({ user });
+        const tools = buildAgentTools({
+            actor,
+            context: buildWhatsAppToolContext({ locale: 'es' }),
+            reply: { toE164: input.toE164, inboundId: input.inboundId },
+            ...(deps.definitions ? { definitions: deps.definitions } : {})
+        });
+        return buildLinkWelcome({ enabledTools: tools.map((tool) => tool.name) });
+    };
+}
+
+/** The real welcome builder of the linking port. */
+export const buildLinkWelcomeForUser: BuildLinkWelcomeText = createLinkWelcomeBuilder();
