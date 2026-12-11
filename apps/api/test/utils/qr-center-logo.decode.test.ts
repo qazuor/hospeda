@@ -78,6 +78,16 @@ const SIZES = [256, 512, 1024] as const;
  */
 const REPRESENTATIVE_SIZE = 512;
 
+/**
+ * Per-test cap for the tests that render and decode real PNGs. Decoding is pure
+ * CPU, and under the on-demand coverage run (instrumented code, five shards
+ * sharing a runner) the H-level corpus test took 31.4 s against the 30 s suite
+ * default (run 48840014829), while plain runs finish in a fraction of that.
+ * The cap is generous on purpose: a decode that never returns is a hang, not a
+ * slow test, and 120 s still catches it.
+ */
+const DECODE_TIMEOUT_MS = 120_000;
+
 const ALL_LEVELS = [
     QrCodeErrorCorrectionLevelEnum.L,
     QrCodeErrorCorrectionLevelEnum.M,
@@ -86,14 +96,20 @@ const ALL_LEVELS = [
 ] as const;
 
 describe('a code carrying the mark still scans', () => {
-    it('decodes without the mark, which is the control for everything below', async () => {
-        let checked = 0;
-        for (const size of SIZES) {
-            expect(await renderQrPng({ data: DATA, options: { size } }).then(decode)).toBe(DATA);
-            checked += 1;
-        }
-        expect(checked).toBe(SIZES.length);
-    });
+    it(
+        'decodes without the mark, which is the control for everything below',
+        async () => {
+            let checked = 0;
+            for (const size of SIZES) {
+                expect(await renderQrPng({ data: DATA, options: { size } }).then(decode)).toBe(
+                    DATA
+                );
+                checked += 1;
+            }
+            expect(checked).toBe(SIZES.length);
+        },
+        DECODE_TIMEOUT_MS
+    );
 
     it('the pinned allowed set is exactly what the real gate approves', () => {
         const approved = [
@@ -119,17 +135,19 @@ describe('a code carrying the mark still scans', () => {
         { label: 'the sweep corpus', urls: SWEEP_URLS },
         { label: 'HOLD-OUT urls the sweep never saw', urls: HOLDOUT_URLS }
     ])('over $label', ({ urls }) => {
-        it.each(
-            LEVELS_THE_GATE_ALLOWS
-        )('decodes with the mark at %s at its own largest disc', async (errorCorrectionLevel) => {
-            const checked = await expectDecodesWithMark({
-                errorCorrectionLevel,
-                urls,
-                sizes: [REPRESENTATIVE_SIZE],
-                expect
-            });
-            expect(checked).toBe(urls.length);
-        });
+        it.each(LEVELS_THE_GATE_ALLOWS)(
+            'decodes with the mark at %s at its own largest disc',
+            async (errorCorrectionLevel) => {
+                const checked = await expectDecodesWithMark({
+                    errorCorrectionLevel,
+                    urls,
+                    sizes: [REPRESENTATIVE_SIZE],
+                    expect
+                });
+                expect(checked).toBe(urls.length);
+            },
+            DECODE_TIMEOUT_MS
+        );
     });
 
     it('keeps the hold-out set disjoint from the sweep corpus, and rich in large symbols', () => {
@@ -156,21 +174,23 @@ describe('a code carrying the mark still scans', () => {
      * reader from concluding the gate is a decode check on the strength of a
      * screen test.
      */
-    it.each(
-        ALL_LEVELS
-    )('still decodes at %s on a pristine render — the gate is about MARGIN, not about this', async (errorCorrectionLevel) => {
-        const buffer = await renderQrPng({
-            data: DATA,
-            options: {
-                errorCorrectionLevel,
-                centerLogo: QrCodeCenterLogoEnum.HOSPEDA,
-                margin: MARGIN,
-                size: 1024
-            }
-        });
+    it.each(ALL_LEVELS)(
+        'still decodes at %s on a pristine render — the gate is about MARGIN, not about this',
+        async (errorCorrectionLevel) => {
+            const buffer = await renderQrPng({
+                data: DATA,
+                options: {
+                    errorCorrectionLevel,
+                    centerLogo: QrCodeCenterLogoEnum.HOSPEDA,
+                    margin: MARGIN,
+                    size: 1024
+                }
+            });
 
-        expect(decode(buffer)).toBe(DATA);
-    });
+            expect(decode(buffer)).toBe(DATA);
+        },
+        DECODE_TIMEOUT_MS
+    );
 });
 
 /**
@@ -188,47 +208,51 @@ describe('a code carrying the mark still scans', () => {
  * code and the reason the seam exists.
  */
 describe('the negative control: an oversized mark must STOP decoding', () => {
-    it('fails to decode once the disc covers a third of the symbol', async () => {
-        const errorCorrectionLevel = QrCodeErrorCorrectionLevelEnum.H;
-        const moduleCount = renderQrMatrix({ data: DATA, errorCorrectionLevel }).size;
+    it(
+        'fails to decode once the disc covers a third of the symbol',
+        async () => {
+            const errorCorrectionLevel = QrCodeErrorCorrectionLevelEnum.H;
+            const moduleCount = renderQrMatrix({ data: DATA, errorCorrectionLevel }).size;
 
-        const buffer = await renderQrPng({
-            data: DATA,
-            options: { errorCorrectionLevel, margin: MARGIN, size: 1024 }
-        });
-        const png = PNG.sync.read(buffer);
+            const buffer = await renderQrPng({
+                data: DATA,
+                options: { errorCorrectionLevel, margin: MARGIN, size: 1024 }
+            });
+            const png = PNG.sync.read(buffer);
 
-        // Sanity: the very same buffer decodes before it is damaged. Without
-        // this, a decode failure below could be a broken fixture rather than
-        // the damage doing its job.
-        expect(decode(PNG.sync.write(png))).toBe(DATA);
+            // Sanity: the very same buffer decodes before it is damaged. Without
+            // this, a decode failure below could be a broken fixture rather than
+            // the damage doing its job.
+            expect(decode(PNG.sync.write(png))).toBe(DATA);
 
-        // 0.6, not 0.5. The 2026-11-27 sweep showed the failure is GRADUAL (see
-        // `QR_CODE_ERROR_CORRECTION_DECODE_CEILING`), and at H a disc of 0.5 of
-        // the side sits at 21.9% of modules, inside the partial band where 6 of
-        // 35 sampled renders still decoded. A negative control parked on a band
-        // edge is a flake waiting for a different URL. 0.6 lands past 30%, well
-        // beyond the step where nothing survived at all (0.53).
-        const diameterRatio = 0.6;
-        paintCenterLogoOnPng({
-            png,
-            moduleCount,
-            margin: MARGIN,
-            backgroundColor: '#ffffff',
-            diameterRatio
-        });
+            // 0.6, not 0.5. The 2026-11-27 sweep showed the failure is GRADUAL (see
+            // `QR_CODE_ERROR_CORRECTION_DECODE_CEILING`), and at H a disc of 0.5 of
+            // the side sits at 21.9% of modules, inside the partial band where 6 of
+            // 35 sampled renders still decoded. A negative control parked on a band
+            // edge is a flake waiting for a different URL. 0.6 lands past 30%, well
+            // beyond the step where nothing survived at all (0.53).
+            const diameterRatio = 0.6;
+            paintCenterLogoOnPng({
+                png,
+                moduleCount,
+                margin: MARGIN,
+                backgroundColor: '#ffffff',
+                diameterRatio
+            });
 
-        const coverage = centerLogoCoverage({ moduleCount, diameterRatio });
-        expect(coverage).toBeGreaterThan(0.3);
+            const coverage = centerLogoCoverage({ moduleCount, diameterRatio });
+            expect(coverage).toBeGreaterThan(0.3);
 
-        expect(
-            decode(PNG.sync.write(png)),
-            `A disc covering ${(coverage * 100).toFixed(1)}% of the symbol still decoded. That ` +
-                'does not mean QR codes are indestructible — it means this test cannot tell a ' +
-                'readable code from an unreadable one, and every "it decodes" assertion in this ' +
-                'file is therefore worth nothing.'
-        ).toBeNull();
-    });
+            expect(
+                decode(PNG.sync.write(png)),
+                `A disc covering ${(coverage * 100).toFixed(1)}% of the symbol still decoded. That ` +
+                    'does not mean QR codes are indestructible — it means this test cannot tell a ' +
+                    'readable code from an unreadable one, and every "it decodes" assertion in this ' +
+                    'file is therefore worth nothing.'
+            ).toBeNull();
+        },
+        DECODE_TIMEOUT_MS
+    );
 
     /**
      * The shipped mark sits well below the point where damage starts to bite,
