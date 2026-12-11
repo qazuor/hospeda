@@ -1043,9 +1043,31 @@
                     "promo_one": "{{count}} por promociones",
                     "promo_other": "{{count}} por promociones",
                     "support_one": "{{count}} regalado por soporte",
-                    "support_other": "{{count}} regalados por soporte"
+                    "support_other": "{{count}} regalados por soporte",
+                    "reopen_one": "{{count}} por reapertura",
+                    "reopen_other": "{{count}} por reapertura"
                 },
-                "dates": "Del {{start}} al {{end}}"
+                "dates": "Del {{start}} al {{end}}",
+                "grantDays": {
+                    "button": "Dar días",
+                    "title": "Dar días de prueba",
+                    "descriptionActive": "La prueba está en curso: los días se suman a la fecha de fin actual.",
+                    "descriptionExpired": "La prueba está vencida: se reabre con los días contados desde hoy.",
+                    "daysLabel": "Días",
+                    "daysHint": "Un número entero entre 1 y 365.",
+                    "reasonLabel": "Motivo",
+                    "reasonHint": "Obligatorio. Queda en la auditoría (hasta 1000 caracteres).",
+                    "summaryExtend": "Se extiende la prueba: vence el {{current}} → {{next}}",
+                    "summaryReopen": "Se reabre la prueba vencida: queda activa hasta {{next}}. Las fichas dadas de baja por falta de plan se vuelven a publicar y el dueño recibe el aviso de republicación.",
+                    "invalidDays": "Los días tienen que ser un número entero entre 1 y 365.",
+                    "invalidReason": "Escribí el motivo (hasta 1000 caracteres).",
+                    "cancel": "Cancelar",
+                    "confirm": "Confirmar",
+                    "successTitle": "Días otorgados",
+                    "successMessage": "La prueba ahora vence el {{date}}.",
+                    "errorTitle": "No se pudieron dar los días",
+                    "conflict": "La prueba cambió de estado mientras tanto. Recargá la página y probá de nuevo."
+                }
             },
             "publications": {
                 "title": "Publicaciones del usuario",

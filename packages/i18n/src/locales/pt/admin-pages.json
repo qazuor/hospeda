@@ -1043,9 +1043,31 @@
                     "promo_one": "{{count}} por promoções",
                     "promo_other": "{{count}} por promoções",
                     "support_one": "{{count}} concedido pelo suporte",
-                    "support_other": "{{count}} concedidos pelo suporte"
+                    "support_other": "{{count}} concedidos pelo suporte",
+                    "reopen_one": "{{count}} por reabertura",
+                    "reopen_other": "{{count}} por reabertura"
                 },
-                "dates": "De {{start}} a {{end}}"
+                "dates": "De {{start}} a {{end}}",
+                "grantDays": {
+                    "button": "Dar dias",
+                    "title": "Dar dias de teste",
+                    "descriptionActive": "O teste está em andamento: os dias são somados à data de término atual.",
+                    "descriptionExpired": "O teste expirou: ele é reaberto com os dias contados a partir de hoje.",
+                    "daysLabel": "Dias",
+                    "daysHint": "Um número inteiro entre 1 e 365.",
+                    "reasonLabel": "Motivo",
+                    "reasonHint": "Obrigatório. Fica registrado na auditoria (até 1000 caracteres).",
+                    "summaryExtend": "O teste é estendido: termina em {{current}} → {{next}}",
+                    "summaryReopen": "O teste expirado é reaberto: fica ativo até {{next}}. Os anúncios despublicados por falta de plano voltam a ser publicados e o dono recebe o aviso de republicação.",
+                    "invalidDays": "Os dias devem ser um número inteiro entre 1 e 365.",
+                    "invalidReason": "Escreva o motivo (até 1000 caracteres).",
+                    "cancel": "Cancelar",
+                    "confirm": "Confirmar",
+                    "successTitle": "Dias concedidos",
+                    "successMessage": "O teste agora termina em {{date}}.",
+                    "errorTitle": "Não foi possível conceder os dias",
+                    "conflict": "O teste mudou de estado nesse meio-tempo. Recarregue a página e tente de novo."
+                }
             },
             "publications": {
                 "title": "Publicações do usuário",
