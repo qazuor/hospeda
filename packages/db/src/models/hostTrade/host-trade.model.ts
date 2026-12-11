@@ -97,6 +97,9 @@ export class HostTradeModel extends BaseModelImpl<HostTrade> {
      * What's New page to decide whether the account sees the `provider`
      * section.
      *
+     * TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
+     * This lookup exists only to feed that exception.
+     *
      * @param input.userId - The account to check.
      * @param input.tx - Optional transaction client.
      * @returns `true` when the account owns at least one live provider listing.
