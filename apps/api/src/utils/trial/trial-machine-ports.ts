@@ -151,6 +151,13 @@ function portOf(tx: DrizzleClient): TrialMachineTransaction {
                 .set({ endsAt, updatedAt: sql`now()` })
                 .where(eq(trials.id, trialId));
         },
+        /** T9 (HOS-2966): `started_at` and the floors stay as T3 left them, so `ck_trial_active_complete` holds. */
+        async reopen({ trialId, endsAt }) {
+            await tx
+                .update(trials)
+                .set({ status: 'TRIAL_ACTIVE', endsAt, updatedAt: sql`now()` })
+                .where(eq(trials.id, trialId));
+        },
         ...buildTrialCampaignOutbox({ tx, clock: getClock().clock }),
         async findRedemption({ redemptionKey }) {
             const [row] = await tx
@@ -190,6 +197,38 @@ function portOf(tx: DrizzleClient): TrialMachineTransaction {
                 reason,
                 correlationId: randomUUID(),
                 changes: [
+                    {
+                        field: 'endsAt',
+                        old: previousEndsAt.toISOString(),
+                        new: endsAt.toISOString()
+                    },
+                    { field: 'days', new: days },
+                    { field: 'origin', new: 'SUPER_ADMIN' }
+                ],
+                occurredAt,
+                tx
+            });
+        },
+        /** T9 audit (HOS-2966): its own event type so a reopen never reads as an extension. */
+        async recordAdminReopen({
+            trialId,
+            actorId,
+            reason,
+            days,
+            previousEndsAt,
+            endsAt,
+            occurredAt
+        }) {
+            await domainEventModel.insert({
+                eventType: 'trial.reopened',
+                entityType: 'trial',
+                entityId: trialId,
+                actorId,
+                actorType: 'admin',
+                reason,
+                correlationId: randomUUID(),
+                changes: [
+                    { field: 'status', old: 'TRIAL_EXPIRED', new: 'TRIAL_ACTIVE' },
                     {
                         field: 'endsAt',
                         old: previousEndsAt.toISOString(),

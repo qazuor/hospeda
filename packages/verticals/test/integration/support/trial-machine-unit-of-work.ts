@@ -27,6 +27,7 @@ type Campaign = {
     readonly milestones: readonly Date[];
 };
 type AdminExtension = Parameters<TrialMachineTransaction['recordAdminExtension']>[0];
+type AdminReopen = Parameters<TrialMachineTransaction['recordAdminReopen']>[0];
 
 const LISTING_VERTICAL_BY_VERTICAL: Readonly<Record<Vertical, ListingVertical | null>> = {
     [VerticalEnum.ACCOMMODATION]: VerticalEnum.ACCOMMODATION,
@@ -49,13 +50,15 @@ export function createTrialMachineAdapter(args: {
         readonly recoveryCampaigns: readonly Campaign[];
         readonly cancellations: readonly { userId: string; vertical: Vertical; campaign: string }[];
         readonly adminExtensions: readonly AdminExtension[];
+        readonly adminReopens: readonly AdminReopen[];
     };
 } {
     const stats = {
         expiryCampaigns: [] as Campaign[],
         recoveryCampaigns: [] as Campaign[],
         cancellations: [] as { userId: string; vertical: Vertical; campaign: string }[],
-        adminExtensions: [] as AdminExtension[]
+        adminExtensions: [] as AdminExtension[],
+        adminReopens: [] as AdminReopen[]
     };
 
     function transactionPortOf(tx: DrizzleClient): TrialMachineTransaction {
@@ -167,6 +170,12 @@ export function createTrialMachineAdapter(args: {
                     .set({ endsAt, updatedAt: sql`now()` })
                     .where(eq(trials.id, trialId));
             },
+            async reopen({ trialId, endsAt }) {
+                await tx
+                    .update(trials)
+                    .set({ status: 'TRIAL_ACTIVE', endsAt, updatedAt: sql`now()` })
+                    .where(eq(trials.id, trialId));
+            },
             async scheduleExpiryCampaign(campaign) {
                 stats.expiryCampaigns.push(campaign);
             },
@@ -204,6 +213,9 @@ export function createTrialMachineAdapter(args: {
                 if (args.failOn === 'recordAdminExtension')
                     throw new Error('recordAdminExtension failed on purpose');
                 stats.adminExtensions.push(extension);
+            },
+            async recordAdminReopen(reopen) {
+                stats.adminReopens.push(reopen);
             }
         };
     }

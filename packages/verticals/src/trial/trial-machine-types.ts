@@ -16,6 +16,9 @@ export interface TrialMachineRow {
 /** Campaigns maintained by trial transitions. */
 export type TrialCampaignKind = 'PRE_EXPIRY' | 'RECOVERY';
 
+/** Why a campaign is withdrawn; recorded as `cancelled:<reason>` on the outbox row. */
+export type TrialCampaignCancelReason = 'trial-converted' | 'trial-reopened';
+
 /** Transactional trial machine operations under the shared lock. */
 export interface TrialMachineTransaction
     extends Pick<TrialStartTransaction, 'scheduleExpiryCampaign'>,
@@ -35,6 +38,8 @@ export interface TrialMachineTransaction
         readonly deadlinesVersion: number;
     }): Promise<void>;
     moveEndsAt(args: { readonly trialId: string; readonly endsAt: Date }): Promise<void>;
+    /** T9 (HOS-2966): back to `TRIAL_ACTIVE` with a new `ends_at`; `started_at` is untouched. */
+    reopen(args: { readonly trialId: string; readonly endsAt: Date }): Promise<void>;
     scheduleRecoveryCampaign(args: {
         readonly userId: string;
         readonly vertical: Vertical;
@@ -46,6 +51,8 @@ export interface TrialMachineTransaction
         readonly userId: string;
         readonly vertical: Vertical;
         readonly campaign: TrialCampaignKind;
+        /** Defaults to `trial-converted` (T2/T5); T9 passes `trial-reopened`. */
+        readonly reason?: TrialCampaignCancelReason;
     }): Promise<void>;
     findRedemption(args: {
         readonly redemptionKey: string;
@@ -62,6 +69,18 @@ export interface TrialMachineTransaction
         readonly deadlinesVersion: number;
     }): Promise<number>;
     recordAdminExtension(args: {
+        readonly trialId: string;
+        readonly userId: string;
+        readonly vertical: Vertical;
+        readonly actorId: string;
+        readonly reason: string;
+        readonly days: number;
+        readonly previousEndsAt: Date;
+        readonly endsAt: Date;
+        readonly occurredAt: Date;
+    }): Promise<void>;
+    /** Writes the `trial.reopened` audit event of T9 (HOS-2966). */
+    recordAdminReopen(args: {
         readonly trialId: string;
         readonly userId: string;
         readonly vertical: Vertical;
