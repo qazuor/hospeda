@@ -45,12 +45,23 @@ export interface AdminSignInErrorInput extends SignInErrorBody {
     readonly error?: SignInErrorBody;
 }
 
-/** Result of {@link resolveAdminSignInError}. */
-export interface AdminSignInErrorMessage {
-    readonly key: AdminSignInErrorKey;
-    /** Interpolation params; only `accountLocked` carries `minutes`. */
-    readonly params?: { readonly minutes: number };
-}
+/** The lockout key: the only one that ships `_one`/`_other` plural forms. */
+type AdminSignInLockedKey = 'admin-pages.auth.signin.errors.accountLocked';
+
+/**
+ * Result of {@link resolveAdminSignInError}. Discriminated on `params`: only
+ * `accountLocked` carries `minutes`, and it must be rendered with `tPlural`
+ * (its locale entries are `accountLocked_one`/`accountLocked_other`).
+ */
+export type AdminSignInErrorMessage =
+    | {
+          readonly key: Exclude<AdminSignInErrorKey, AdminSignInLockedKey>;
+          readonly params?: undefined;
+      }
+    | {
+          readonly key: AdminSignInLockedKey;
+          readonly params: { readonly minutes: number };
+      };
 
 /** Matches the minutes in the lockout message ("…try again in 14 minutes…"). */
 const MINUTES_IN_MESSAGE = /(\d+)\s*minute/i;

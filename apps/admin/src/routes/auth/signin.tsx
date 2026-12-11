@@ -62,9 +62,11 @@ function SignInPage(): React.JSX.Element {
     });
 
     const resolveErrorMessage = (error: Parameters<typeof resolveAdminSignInError>[0]['error']) => {
-        const { key, params } = resolveAdminSignInError({ error });
+        const resolved = resolveAdminSignInError({ error });
         // `accountLocked` ships `_one`/`_other` forms keyed by the remaining minutes.
-        return params ? tPlural(key, params.minutes, params) : t(key);
+        return resolved.params
+            ? tPlural(resolved.key, resolved.params.minutes, resolved.params)
+            : t(resolved.key);
     };
 
     return (
