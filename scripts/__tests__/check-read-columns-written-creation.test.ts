@@ -156,7 +156,8 @@ describe('TEST:1667:2 AC:1667:2 — restored reads', () => {
             // 2026-11-19, HOS-2351: still 183 (S40 stops writing succeeded_by_id; reads unchanged).
             // 2026-11-27, HOS-2668: 181 (A8 reads addon_instance.status and complement_subscription_id).
             // 2026-11-27, HOS-2668 final round: 193 (A8 declares all eight reads; A9 adds six).
-            output: 'OK GUARD:G-R6: verified 193 read columns.'
+            // 2026-12-11, HOS-2966: 195 (T9 reads trial.status and trial.ends_at).
+            output: 'OK GUARD:G-R6: verified 195 read columns.'
         });
     });
 });

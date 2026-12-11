@@ -50,6 +50,8 @@ describe('TrialSummary.astro — row 4, the accumulated trial days', () => {
         expect(copy.origins.base_other).toBe('{{count}} del plan');
         expect(copy.origins.promo_other).toBe('{{count}} por promociones');
         expect(copy.origins.support_other).toBe('{{count}} regalados por soporte');
+        expect(copy.origins.reopen_other).toBe('{{count}} por reapertura');
+        expect(copy.origins.uncovered_other).toBe('{{count}} sin cobertura');
         expect(copy.dates).toBe('Del {{start}} al {{end}}');
         expect(SOURCE).toContain(
             "tPlural('account.subscription.trialSummary.total', state.totalDays"
@@ -64,7 +66,7 @@ describe('TrialSummary.astro — row 4, the accumulated trial days', () => {
             expect(copy.endedExpired).toContain('{{end}}');
             expect(copy.total_one).toContain('{{count}}');
             expect(copy.total_other).toContain('{{count}}');
-            for (const origin of ['base', 'promo', 'support']) {
+            for (const origin of ['base', 'promo', 'support', 'reopen', 'uncovered']) {
                 expect(copy.origins[`${origin}_one`]).toContain('{{count}}');
                 expect(copy.origins[`${origin}_other`]).toContain('{{count}}');
             }

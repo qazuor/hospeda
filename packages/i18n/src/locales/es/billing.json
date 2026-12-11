@@ -1036,6 +1036,7 @@
             "title": "Tus complementos activos",
             "loading": "Cargando complementos activos…",
             "processing": "Estamos confirmando tu compra. Tu complemento aparece acá en cuanto se active.",
+            "processingSlow": "Tu compra sigue en proceso y todavía no figura acá. Si en unos minutos no aparece, recargá la página; también te avisamos por mail cuando se active.",
             "empty": "No tenés complementos activos.",
             "viewSubscriptions": "Ver suscripciones y complementos",
             "emptyPurchaseBelow": "Podés agregar complementos acá abajo.",

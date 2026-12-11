@@ -51,7 +51,7 @@ describe('G-R6 (unitaria) - a read column that no transition writes', () => {
     it('requires at least one transition to write each read column', () => {
         const root = tempTree();
         const corpus = read(root);
-        for (const id of ['TRANS:V:T1', 'TRANS:V:T4'])
+        for (const id of ['TRANS:V:T1', 'TRANS:V:T4', 'TRANS:V:T9'])
             (
                 corpus.transitions.find((row) => row.id === id) as { writes: readonly string[] }
             ).writes = corpus.transitions
@@ -115,7 +115,9 @@ describe('HOS-1448 corrida 2b - exhaustive billing transition annotations', () =
         // addon_instance.status and addon_instance.complement_subscription_id).
         // 2026-11-27, HOS-2668 final round: 193 (A8 declares all eight reads of its decision; A9,
         // the declined-charge release, adds six).
-        expect(corpus.transitions.reduce((total, row) => total + row.reads.length, 0)).toBe(193);
+        // 2026-12-11, HOS-2966: 195 (T9, the admin reopen of an expired trial, reads
+        // trial.status and trial.ends_at).
+        expect(corpus.transitions.reduce((total, row) => total + row.reads.length, 0)).toBe(195);
     });
 });
 

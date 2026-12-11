@@ -2,7 +2,7 @@
 /** TEST:V8a:7 (panel, fila 4) — assertions read the real Spanish admin copy. */
 import esPages from '@repo/i18n/locales/es/admin-pages.json';
 import { PermissionEnum, SubscribeDestinationVerticalSchema } from '@repo/schemas';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserTrialSummaryCard } from '../UserTrialSummaryCard';
 
@@ -46,6 +46,12 @@ vi.mock('@/features/users/hooks/useUserTrialSummaries', () => ({
     }
 }));
 vi.mock('@/lib/api/client', () => ({ fetchApi: fetchMock }));
+const mutateAsync = vi.fn();
+const addToast = vi.fn();
+vi.mock('@/features/users/hooks/useGrantTrialDays', () => ({
+    useGrantTrialDaysMutation: () => ({ mutateAsync, isPending: false })
+}));
+vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast }) }));
 
 const verticals = SubscribeDestinationVerticalSchema.options;
 const dates = { startedAt: '2026-01-01T00:00:00.000Z', endsAt: '2026-02-15T00:00:00.000Z' };
@@ -54,7 +60,7 @@ const trial = {
         status: 'TRIAL_ACTIVE',
         ...dates,
         totalDays: 45,
-        origins: { base: 30, promo: 10, support: 5 }
+        origins: { base: 30, promo: 10, support: 5, reopen: 0, uncovered: 0 }
     },
     ceilingDays: 90
 };
@@ -73,6 +79,8 @@ beforeEach(() => {
     rows = makeRows();
     rowsMock.mockClear();
     fetchMock.mockReset();
+    mutateAsync.mockReset();
+    addToast.mockReset();
 });
 
 describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
@@ -103,7 +111,11 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
     it('omits zero origins and renders support only', () => {
         rows = makeRows({
             ...trial,
-            summary: { ...trial.summary, origins: { base: 0, promo: 0, support: 1 }, totalDays: 1 }
+            summary: {
+                ...trial.summary,
+                origins: { base: 0, promo: 0, support: 1, reopen: 0, uncovered: 0 },
+                totalDays: 1
+            }
         });
         renderCard();
         expect(screen.getAllByText('1 regalado por soporte')).toHaveLength(3);
@@ -137,7 +149,7 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
                 startedAt: null,
                 endsAt: null,
                 totalDays: 0,
-                origins: { base: 0, promo: 0, support: 0 }
+                origins: { base: 0, promo: 0, support: 0, reopen: 0, uncovered: 0 }
             },
             ceilingDays: null
         });
@@ -175,6 +187,34 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('does not count uncovered days toward the ceiling (HOS-2966)', () => {
+        // 120 days span, 50 of them uncovered: 70 granted days, under the 90 ceiling.
+        rows = makeRows({
+            ...trial,
+            summary: {
+                ...trial.summary,
+                totalDays: 120,
+                origins: { base: 30, promo: 10, support: 5, reopen: 25, uncovered: 50 }
+            }
+        });
+        const { rerender } = renderCard();
+        expect(screen.getByTestId('user-trial-summary-accommodation')).toHaveTextContent(
+            '70 de 90 días máx.'
+        );
+        expect(screen.queryByText(/Llegó al techo/)).not.toBeInTheDocument();
+        // Granted days at the ceiling still warn.
+        rows = makeRows({
+            ...trial,
+            summary: {
+                ...trial.summary,
+                totalDays: 140,
+                origins: { base: 30, promo: 10, support: 5, reopen: 45, uncovered: 50 }
+            }
+        });
+        rerender(<UserTrialSummaryCard userId="user-1" />);
+        expect(screen.getAllByText(/Llegó al techo de días de prueba/)).toHaveLength(3);
+    });
+
     it('shows server totals and ceiling and only warns at or above the ceiling', () => {
         rows = makeRows({
             ...trial,
@@ -202,5 +242,135 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
             '45 días de prueba en total'
         );
         expect(screen.queryByText(/días máx\./)).not.toBeInTheDocument();
+    });
+});
+
+describe('HOS-2966 AC-10 "Dar días" on the trial card', () => {
+    const extendAndInspect = [
+        PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
+        PermissionEnum.TRIAL_EXTEND
+    ];
+
+    it.each([
+        'TRIAL_ACTIVE',
+        'TRIAL_EXPIRED'
+    ])('shows the button on a %s trial to a TRIAL_EXTEND holder', (status) => {
+        permissionMock.mockReturnValue(extendAndInspect);
+        rows = makeRows({ ...trial, summary: { ...trial.summary, status } });
+        renderCard();
+        for (const vertical of verticals)
+            expect(screen.getByTestId(`grant-trial-days-${vertical}`)).toHaveTextContent(
+                'Dar días'
+            );
+    });
+
+    it('hides the button without TRIAL_EXTEND, on a converted trial and without a trial', () => {
+        rows = makeRows(trial);
+        const { rerender } = renderCard();
+        expect(screen.queryByText('Dar días')).not.toBeInTheDocument();
+        permissionMock.mockReturnValue(extendAndInspect);
+        rows = makeRows({ ...trial, summary: { ...trial.summary, status: 'TRIAL_CONVERTED' } });
+        rerender(<UserTrialSummaryCard userId="user-1" />);
+        expect(screen.queryByText('Dar días')).not.toBeInTheDocument();
+        rows = makeRows(none);
+        rerender(<UserTrialSummaryCard userId="user-1" />);
+        expect(screen.queryByText('Dar días')).not.toBeInTheDocument();
+    });
+
+    it('reports reopen days under their own origin', () => {
+        rows = makeRows({
+            ...trial,
+            summary: {
+                ...trial.summary,
+                totalDays: 110,
+                origins: { base: 35, promo: 0, support: 5, reopen: 60, uncovered: 10 }
+            }
+        });
+        renderCard();
+        expect(screen.getByTestId('user-trial-summary-accommodation')).toHaveTextContent(
+            '35 del plan, 5 regalados por soporte, 60 por reapertura, 10 sin cobertura'
+        );
+    });
+
+    it.each([
+        { status: 'TRIAL_ACTIVE', mode: 'extend', summary: /Se extiende la prueba: vence el/ },
+        { status: 'TRIAL_EXPIRED', mode: 'reopen', summary: /Se reabre la prueba vencida/ }
+    ])('$status opens the dialog in $mode mode and confirms with that mode', async ({
+        status,
+        mode,
+        summary
+    }) => {
+        // Arrange
+        permissionMock.mockReturnValue(extendAndInspect);
+        rows = makeRows({ ...trial, summary: { ...trial.summary, status } });
+        mutateAsync.mockResolvedValue({
+            previousEndsAt: dates.endsAt,
+            endsAt: '2026-04-16T00:00:00.000Z',
+            totalDays: 105
+        });
+        renderCard();
+        // Act
+        fireEvent.click(screen.getByTestId('grant-trial-days-venue'));
+        fireEvent.change(screen.getByLabelText('Días'), { target: { value: '60' } });
+        fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'bonus' } });
+        expect(screen.getByTestId('grant-trial-days-summary')).toHaveTextContent(summary);
+        fireEvent.click(screen.getByText('Confirmar'));
+        // Assert
+        await waitFor(() =>
+            expect(mutateAsync).toHaveBeenCalledWith({
+                userId: 'user-1',
+                vertical: 'venue',
+                mode,
+                days: 60,
+                reason: 'bonus'
+            })
+        );
+        await waitFor(() =>
+            expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }))
+        );
+    });
+
+    it.each([
+        {
+            days: '0',
+            reason: 'bonus',
+            message: 'Los días tienen que ser un número entero entre 1 y 365.'
+        },
+        {
+            days: '366',
+            reason: 'bonus',
+            message: 'Los días tienen que ser un número entero entre 1 y 365.'
+        },
+        { days: '10', reason: '   ', message: 'Escribí el motivo (hasta 1000 caracteres).' }
+    ])('does not call the API for days=$days reason=$reason', async ({ days, reason, message }) => {
+        permissionMock.mockReturnValue(extendAndInspect);
+        rows = makeRows({ ...trial, summary: { ...trial.summary, status: 'TRIAL_EXPIRED' } });
+        renderCard();
+        fireEvent.click(screen.getByTestId('grant-trial-days-accommodation'));
+        fireEvent.change(screen.getByLabelText('Días'), { target: { value: days } });
+        fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: reason } });
+        fireEvent.submit(screen.getByLabelText('Motivo').closest('form') as HTMLFormElement);
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(mutateAsync).not.toHaveBeenCalled();
+    });
+
+    it('asks to reload on a 409', async () => {
+        permissionMock.mockReturnValue(extendAndInspect);
+        rows = makeRows({ ...trial, summary: { ...trial.summary, status: 'TRIAL_EXPIRED' } });
+        const { ApiError } = await import('@/lib/errors');
+        mutateAsync.mockRejectedValue(new ApiError('Trial is not expired', { status: 409 }));
+        renderCard();
+        fireEvent.click(screen.getByTestId('grant-trial-days-accommodation'));
+        fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'bonus' } });
+        fireEvent.click(screen.getByText('Confirmar'));
+        await waitFor(() =>
+            expect(addToast).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    variant: 'error',
+                    message:
+                        'La prueba cambió de estado mientras tanto. Recargá la página y probá de nuevo.'
+                })
+            )
+        );
     });
 });

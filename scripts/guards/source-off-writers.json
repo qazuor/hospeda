@@ -40,6 +40,14 @@
         "reason": "Extending the trial preserves or increases coverage."
     },
     {
+        "file": "apps/api/src/utils/trial/trial-machine-ports.ts",
+        "symbol": "reopen",
+        "table": "trials",
+        "effect": "turns-on",
+        "via": null,
+        "reason": "T9 (HOS-2966) moves an expired trial back to TRIAL_ACTIVE with a later end: it restores coverage and never turns it off; the reopen emits coverage CHANGED after commit."
+    },
+    {
         "file": "packages/db/src/models/subscription/subscription.model.ts",
         "symbol": "activatePendingAuthorization",
         "table": "subscriptions",

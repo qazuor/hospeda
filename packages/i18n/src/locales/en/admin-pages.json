@@ -1029,9 +1029,33 @@
                     "promo_one": "{{count}} from promotions",
                     "promo_other": "{{count}} from promotions",
                     "support_one": "{{count}} granted by support",
-                    "support_other": "{{count}} granted by support"
+                    "support_other": "{{count}} granted by support",
+                    "reopen_one": "{{count}} from reopen",
+                    "reopen_other": "{{count}} from reopen",
+                    "uncovered_one": "{{count}} not covered",
+                    "uncovered_other": "{{count}} not covered"
                 },
-                "dates": "From {{start}} to {{end}}"
+                "dates": "From {{start}} to {{end}}",
+                "grantDays": {
+                    "button": "Grant days",
+                    "title": "Grant trial days",
+                    "descriptionActive": "The trial is running: the days are added to the current end date.",
+                    "descriptionExpired": "The trial has expired: it is reopened with the days counted from today.",
+                    "daysLabel": "Days",
+                    "daysHint": "A whole number between 1 and 365.",
+                    "reasonLabel": "Reason",
+                    "reasonHint": "Required. It is kept in the audit log (up to 1000 characters).",
+                    "summaryExtend": "The trial is extended: it ends on {{current}} → {{next}}",
+                    "summaryReopen": "The expired trial is reopened: it stays active until {{next}}. Listings unpublished for lack of a plan are published again and the owner gets the republication notice.",
+                    "invalidDays": "Days must be a whole number between 1 and 365.",
+                    "invalidReason": "Write the reason (up to 1000 characters).",
+                    "cancel": "Cancel",
+                    "confirm": "Confirm",
+                    "successTitle": "Days granted",
+                    "successMessage": "The trial now ends on {{date}}.",
+                    "errorTitle": "The days could not be granted",
+                    "conflict": "The trial changed state in the meantime. Reload the page and try again."
+                }
             },
             "publications": {
                 "title": "User publications",
