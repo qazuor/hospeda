@@ -2038,6 +2038,13 @@
       "when": 1796977525394,
       "tag": "0290_hos2766_session_surface_and_user_block_privileged",
       "breakpoints": true
+    },
+    {
+      "idx": 291,
+      "version": "7",
+      "when": 1797001933044,
+      "tag": "0291_hos2966_trial_reopened_event",
+      "breakpoints": true
     }
   ]
 }
