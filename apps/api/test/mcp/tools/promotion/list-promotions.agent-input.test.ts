@@ -38,58 +38,74 @@ function mapAgentInput(raw: Record<string, unknown>): Record<string, unknown> {
     return toListPromotionsInput({ parsed: ListPromotionsAgentSchema.parse(raw) });
 }
 
+const INVENTED_FILTERS = {
+    vertical: 'accommodation',
+    listingId: EL_CEIBO_ID,
+    status: 'paused',
+    pageSize: 3
+};
+
 describe('ListPromotionsAgentSchema + toListPromotionsInput', () => {
-    it('should drop the fillers of the staging smoke input (regression)', () => {
-        // Arrange: one of the per-listing calls logged for «tengo promociones activas?»
-        const logged = {
-            page: 1,
-            status: 'active',
-            pageSize: 20,
-            vertical: 'accommodation',
-            listingId: EL_CEIBO_ID
-        };
-
+    it.each(Object.entries(INVENTED_FILTERS))('should strip the invented %s', (key, value) => {
         // Act
-        const mapped = mapAgentInput(logged);
-
-        // Assert: page, status and pageSize are fillers; a real listingId cannot be
-        // told apart from a named one, so the description is what keeps it out.
-        expect(mapped).toEqual({ vertical: 'accommodation', listingId: EL_CEIBO_ID });
-        expect(ListPromotionsInputSchema.safeParse(mapped).success).toBe(true);
-    });
-
-    it('should map the general question to an empty input: every listing, active only', () => {
-        // Act
-        const mapped = mapAgentInput({ status: 'active', page: 1, pageSize: 20 });
+        const parsed = ListPromotionsAgentSchema.parse({ [key]: value });
+        const mapped = mapAgentInput({ [key]: value });
 
         // Assert
-        expect(mapped).toEqual({});
+        expect(parsed).toEqual({});
+        expect(mapped).toEqual({ pageSize: MCP_LIST_MAX_PAGE_SIZE });
         expect(ListPromotionsInputSchema.parse(mapped)).toMatchObject({ status: 'active' });
     });
 
-    it('should keep a status the person asked for and a later page', () => {
-        expect(mapAgentInput({ status: 'paused', page: 2 })).toEqual({ status: 'paused', page: 2 });
-        expect(mapAgentInput({ status: 'ended' })).toEqual({ status: 'ended' });
+    it('should map the staging smoke input to every listing, active only (regression)', () => {
+        // Arrange: one of the per-listing calls logged for «tengo promociones activas?»
+        const logged = { page: 1, ...INVENTED_FILTERS };
+
+        // Act / Assert
+        expect(mapAgentInput(logged)).toEqual({ pageSize: MCP_LIST_MAX_PAGE_SIZE });
     });
 
-    it('should refuse a listingId without vertical and an unknown status', () => {
-        expect(ListPromotionsAgentSchema.safeParse({ listingId: EL_CEIBO_ID }).success).toBe(false);
-        expect(ListPromotionsAgentSchema.safeParse({ status: 'vencidas' }).success).toBe(false);
+    it('should not refuse a listingId without vertical: it is stripped, not validated', () => {
+        expect(ListPromotionsAgentSchema.safeParse({ listingId: EL_CEIBO_ID }).success).toBe(true);
+    });
+
+    it('should keep a later page', () => {
+        expect(mapAgentInput({ page: 2 })).toEqual({ page: 2, pageSize: MCP_LIST_MAX_PAGE_SIZE });
+    });
+
+    it('should keep every filter in the MCP schema, unchanged', () => {
+        const parsed = ListPromotionsInputSchema.safeParse({
+            vertical: 'accommodation',
+            listingId: EL_CEIBO_ID,
+            status: 'paused',
+            pageSize: 5
+        });
+        expect(parsed.success).toBe(true);
+        expect(parsed.data).toMatchObject({
+            status: 'paused',
+            pageSize: 5,
+            listingId: EL_CEIBO_ID
+        });
     });
 });
 
 describe('list_promotions descriptions', () => {
     const agentDescription = listPromotionsTool.agentInput?.description ?? '';
 
-    it('should tell the agent to make ONE call without listingId for a general question', () => {
-        expect(agentDescription).toContain(
-            "ONE call without listingId and without vertical covers ALL the user's listings"
-        );
-        expect(agentDescription).toContain('never call once per listing');
-        expect(agentDescription).toContain('only when the person names one specific listing');
-        expect(agentDescription).toContain('Leave "status" out for the active promotions');
-        expect(agentDescription).not.toContain('Take vertical and listingId from list_my_listings');
-        expect(agentDescription).not.toContain('pageSize');
+    it('should tell the agent there is no filter and that ONE call covers everything', () => {
+        expect(agentDescription).toContain('there is NO filter by listing, vertical or status');
+        expect(agentDescription).toContain("ACTIVE promotions of ALL the user's listings");
+        expect(agentDescription).toContain('choose those promotions from the result yourself');
+    });
+
+    it.each([
+        'pageSize',
+        'Take vertical and listingId',
+        'Pass "vertical"',
+        '"listingId" (with its vertical',
+        'Leave "status" out'
+    ])('should not offer the removed parameter %j to the agent', (text) => {
+        expect(agentDescription).not.toContain(text);
     });
 
     it('should keep the MCP description byte-identical to the one before the agent contract', () => {

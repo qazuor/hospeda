@@ -43,9 +43,9 @@ function mcpSentences(): InputSentences {
  */
 function agentSentences(): InputSentences {
     return {
-        paging: `. Every input is optional: leave each one out unless the person asked for it. ONE call without listingId and without vertical covers ALL the user's listings of every vertical that has promotions (${describeScopeVerticals()}): use it for any general question (for example «tengo promociones activas?»), never call once per listing and never pick some listings yourself. Leave "status" out for the active promotions (the default); pass it only when the person asks for scheduled, paused, draft, ended or all of them. Use "countsByStatus" to say how many there are in each state. Pass "page" for the next page when "hasMore" is true.`,
+        paging: `. The only input is "page": there is NO filter by listing, vertical or status, so never try to pass one. ONE call returns the ACTIVE promotions of ALL the user's listings, of every vertical that has promotions (${describeScopeVerticals()}): use it for any question (for example «tengo promociones activas?»), never call it more than once for the same question and never pick some listings yourself. When the person asks about one listing or one vertical, choose those promotions from the result yourself (each one carries its vertical and "appliesTo"). Only the active promotions are returned; "countsByStatus" says how many there are in each state (scheduled, paused, draft, ended), so when the person asks about the others, say how many there are and that they can see them in the panel. Pass "page" for the next page when "hasMore" is true.`,
         filters:
-            ' Pass "vertical" only when the person names a vertical, and "listingId" (with its vertical, from list_my_listings) only when the person names one specific listing; it also includes the promotions that apply to all listings of its vertical.',
+            ' A promotion that applies to all the listings of its vertical says so in "appliesTo"; it also covers the listing the person names.',
         source: ''
     };
 }

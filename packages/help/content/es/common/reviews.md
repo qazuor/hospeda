@@ -34,12 +34,12 @@ covers:
   - "entitlement:respond_reviews"
 entryFor:
   - "page:mi-cuenta/resenas-recibidas"
-reviewedAt: "2026-12-10"
+reviewedAt: "2026-12-11"
 ---
 
 ## Qué podés hacer
 
-Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha, estado o «sin responder», y responder las de tus alojamientos desde el chat.
+Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), y responder las de tus alojamientos desde el chat. Con el asistente conectado desde el chat de la IA podés pedirlas filtradas por publicación, rubro, puntaje, fecha, estado o «sin responder». El asistente de WhatsApp, en cambio, trae todas tus reseñas (de todas tus publicaciones y rubros) y arma la respuesta con las que pediste; el único filtro propio es «sin responder».
 
 ## Cómo se hace
 
