@@ -156,7 +156,7 @@
             "events": ["trial_extension_requested"],
             "to": "TRIAL_ACTIVE",
             "guard": {},
-            "reads": ["trial.ends_at"],
+            "reads": ["trial.ends_at", "trial.started_at", "domain_event.changes"],
             "inputs": ["clock:now", "config:trial_extension_limit"],
             "writes": ["trial.ends_at", "canje_de_trial.redemption_key", "domain_event.changes"]
         },
