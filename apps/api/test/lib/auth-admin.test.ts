@@ -102,6 +102,14 @@ describe('admin Better Auth instance', () => {
         ]);
     });
 
+    it('trusts only the admin origin: neither the web origin nor the mobile deep link', () => {
+        // Arrange / Act
+        const options: BetterAuthOptions = getAdminAuth().options;
+
+        // Assert (HOS-2766 I-2)
+        expect(options.trustedOrigins).toEqual([new URL(env.HOSPEDA_ADMIN_URL).origin]);
+    });
+
     it('disables sign-up and carries no reset or verification mail', () => {
         // Arrange / Act
         const options: BetterAuthOptions = getAdminAuth().options;

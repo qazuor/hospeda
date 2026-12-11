@@ -397,6 +397,135 @@ describe('Auth Middleware', () => {
         });
     });
 
+    describe('authMiddleware admin origin rule (HOS-2766 I-2)', () => {
+        const ADMIN_ORIGIN = 'https://admin.hospeda.com.ar';
+        const WEB_ORIGIN = 'https://hospeda.com.ar';
+
+        const sessionOf = (surface: 'web' | 'admin', userId: string) => ({
+            session: {
+                id: `session-${surface}`,
+                userId,
+                expiresAt: new Date(),
+                token: `token-${surface}`,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                ipAddress: null,
+                userAgent: null,
+                surface
+            },
+            user: {
+                id: userId,
+                name: 'Test',
+                email: `${userId}@example.com`,
+                emailVerified: true,
+                image: null,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                banned: false,
+                banReason: null,
+                banExpires: null
+            }
+        });
+
+        const buildApp = async () => {
+            vi.resetModules();
+            const { authMiddleware } = await import('../../src/middlewares/auth');
+            const app = new Hono<AppBindings>();
+            app.use(authMiddleware());
+            app.get('*', (c) =>
+                c.json({ userId: c.get('user')?.id ?? null, authSurface: c.get('authSurface') })
+            );
+            return app;
+        };
+
+        beforeEach(() => {
+            mockEnvValues.HOSPEDA_DISABLE_AUTH = false;
+            mockEnvValues.HOSPEDA_ADMIN_URL = `${ADMIN_ORIGIN}/`;
+            mockGetSession.mockResolvedValue(sessionOf('web', 'web-user'));
+            mockAdminGetSession.mockResolvedValue(sessionOf('admin', 'admin-user'));
+        });
+
+        it('an admin route called from the web origin is a guest and never reads the session', async () => {
+            // Arrange
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/admin/users', {
+                headers: { origin: WEB_ORIGIN }
+            });
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: null, authSurface: 'admin' });
+            expect(mockAdminGetSession).not.toHaveBeenCalled();
+        });
+
+        it('the admin surface header from the web origin is a guest too', async () => {
+            // Arrange
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/public/auth/me', {
+                headers: { origin: WEB_ORIGIN, 'x-hospeda-surface': 'admin' }
+            });
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: null, authSurface: 'admin' });
+            expect(mockAdminGetSession).not.toHaveBeenCalled();
+        });
+
+        it('a null Origin is foreign', async () => {
+            // Arrange
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/admin/users', { headers: { origin: 'null' } });
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: null, authSurface: 'admin' });
+        });
+
+        it('an admin route called from the admin origin uses the admin session', async () => {
+            // Arrange
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/admin/users', {
+                headers: { origin: ADMIN_ORIGIN }
+            });
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: 'admin-user', authSurface: 'admin' });
+        });
+
+        it('an admin route called with no Origin (SSR, server to server) uses the admin session', async () => {
+            // Arrange
+            const app = await buildApp();
+
+            // Act
+            const res = await app.request('/api/v1/admin/users');
+
+            // Assert
+            expect(await res.json()).toEqual({ userId: 'admin-user', authSurface: 'admin' });
+        });
+
+        it('web routes are unaffected by the Origin header', async () => {
+            // Arrange
+            const app = await buildApp();
+
+            // Act
+            const fromWeb = await app.request('/api/v1/public/auth/me', {
+                headers: { origin: WEB_ORIGIN }
+            });
+            const fromAdmin = await app.request('/api/v1/public/auth/me', {
+                headers: { origin: ADMIN_ORIGIN }
+            });
+
+            // Assert
+            expect(await fromWeb.json()).toEqual({ userId: 'web-user', authSurface: 'web' });
+            expect(await fromAdmin.json()).toEqual({ userId: 'web-user', authSurface: 'web' });
+        });
+    });
+
     describe('requireAuth', () => {
         it('should throw 401 when no user in context', async () => {
             const { authMiddleware, requireAuth } = await import('../../src/middlewares/auth');

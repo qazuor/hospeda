@@ -132,6 +132,17 @@ describe('buildBaseAuthOptions', () => {
         expect(trustedOrigins).toContain('hospeda://');
     });
 
+    it('uses an explicit trustedOrigins list verbatim instead of the default one', () => {
+        // Arrange / Act
+        const { trustedOrigins } = buildBaseAuthOptions({
+            ...webInput,
+            trustedOrigins: ['https://admin.example.test']
+        });
+
+        // Assert
+        expect(trustedOrigins).toEqual(['https://admin.example.test']);
+    });
+
     it('registers the four core tables and merges any extra adapter schema after them', () => {
         // Arrange / Act
         buildBaseAuthOptions({ ...webInput, extraAdapterSchema: { jwks: { t: 'jwks' } } });

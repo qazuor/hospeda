@@ -18,6 +18,7 @@ import { RoleEnum } from '@repo/schemas';
 import { betterAuth } from 'better-auth';
 import { admin } from 'better-auth/plugins';
 import { env } from '../utils/env';
+import { resolveAdminOrigin } from './admin-origin-guard';
 import { adminPluginRoles } from './auth-admin-access';
 import { buildBaseAuthOptions } from './auth-base-options';
 import { createIsolatedRateLimitStorage } from './auth-rate-limit-storage';
@@ -136,8 +137,17 @@ export function buildAdminAuth({ rateLimitEnabled }: BuildAdminAuthInput = {}) {
         );
     }
 
+    // HOS-2766 I-2: the admin instance trusts the admin origin ONLY. The web
+    // origin and the mobile deep link would let a page there drive the admin
+    // instance with a staff member's cookie.
+    const adminOrigin = resolveAdminOrigin({ adminUrl: env.HOSPEDA_ADMIN_URL });
+    if (!adminOrigin) {
+        throw new Error('HOSPEDA_ADMIN_URL must be a valid http(s) URL to trust the admin origin.');
+    }
+
     const base = buildBaseAuthOptions({
         surface: 'admin',
+        trustedOrigins: [adminOrigin],
         secret,
         basePath: ADMIN_AUTH_BASE_PATH,
         cookiePrefix: resolveAuthCookiePrefix({

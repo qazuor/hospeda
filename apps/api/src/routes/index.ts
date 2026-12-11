@@ -9,6 +9,7 @@
 import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
 import { ApiInfoSchema } from '@repo/schemas';
 import { mountAccommodationCacheInvalidation } from '../middlewares/accommodation-cache-invalidation';
+import { adminAuthOriginGuard } from '../middlewares/admin-auth-origin-guard';
 import { mustChangePasswordGate } from '../middlewares/must-change-password';
 import { mountPartnerCacheInvalidation } from '../middlewares/partner-cache-invalidation';
 import { mountPublicCacheWriteRules } from '../middlewares/public-cache-strategy';
@@ -356,6 +357,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
     // ─── Auth routes ──────────────────────────────────────────────────────────
     // HOS-2766: each app has its own Better Auth instance, cookie and secret.
     app.route(WEB_AUTH_BASE_PATH, createBetterAuthRouter({ surface: 'web' }));
+    // HOS-2766 I-2: only the admin app's Origin (or none) may reach the admin
+    // Better Auth router; the admin cookie is also sent from the web origin.
+    app.use(`${ADMIN_AUTH_BASE_PATH}/*`, adminAuthOriginGuard());
     app.route(ADMIN_AUTH_BASE_PATH, createBetterAuthRouter({ surface: 'admin' }));
     app.route('/api/v1/public/auth', authRoutes);
 

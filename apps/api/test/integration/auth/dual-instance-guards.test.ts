@@ -13,6 +13,7 @@
  * Shares its harness with `dual-instance-sessions.test.ts`. Runs under
  * `vitest.config.integration.ts` (`pnpm test:integration`).
  */
+import { AUTH_SURFACE_HEADER } from '@repo/config';
 import { RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
@@ -25,17 +26,20 @@ import {
     type DualInstanceHarness,
     grantRole,
     Jar,
+    originOf,
     rebuildAuthInstances,
     sessionRowsOf
 } from './dual-instance.helpers';
 
 let harness: DualInstanceHarness;
+let app: ReturnType<typeof initApp>;
 const ORIGINAL_DISABLE_AUTH = process.env.HOSPEDA_DISABLE_AUTH;
 
 beforeAll(async () => {
     process.env.HOSPEDA_DISABLE_AUTH = 'false';
     validateApiEnv();
-    harness = createDualInstanceHarness({ app: initApp() });
+    app = initApp();
+    harness = createDualInstanceHarness({ app });
     await testDb.setup();
     rebuildAuthInstances({ useSecureCookies: false });
 });
@@ -191,5 +195,99 @@ describe('AC-9: banning closes every session of both apps', () => {
         expect((await harness.me({ jar: targetJar, surface: 'admin' })).isAuthenticated).toBe(
             false
         );
+    });
+});
+
+describe('I-2: a request from the web origin cannot use the admin session', () => {
+    const webOrigin = () => originOf({ surface: 'web' });
+
+    /** A SUPER_ADMIN signed in on the admin app. */
+    const signedInAdmin = async (label: string) => {
+        const owner = await harness.createVerifiedUser({ label });
+        await grantRole({ userId: owner.userId, role: RoleEnum.SUPER_ADMIN });
+        const jar = new Jar();
+        await harness.signIn({ jar, surface: 'admin', email: owner.email });
+        return { owner, jar };
+    };
+
+    it('answers 401 on /api/v1/admin/* with a valid admin cookie and the web Origin', async () => {
+        // Arrange
+        const { jar } = await signedInAdmin('i2-admin-route');
+
+        // Act
+        const foreign = await harness.adminApi({
+            jar,
+            path: '/api/v1/admin/users',
+            extraHeaders: { origin: webOrigin() }
+        });
+        const own = await harness.adminApi({ jar, path: '/api/v1/admin/users' });
+
+        // Assert
+        expect(foreign.status).toBe(401);
+        expect(own.status).not.toBe(401);
+    });
+
+    it('answers 401 on the admin surface header with the web Origin', async () => {
+        // Arrange
+        const { jar } = await signedInAdmin('i2-header');
+
+        // Act
+        const foreign = await harness.adminApi({
+            jar,
+            path: '/api/v1/public/auth/me',
+            extraHeaders: { origin: webOrigin(), [AUTH_SURFACE_HEADER]: 'admin' }
+        });
+        const body = (await foreign.json()) as { data?: { isAuthenticated?: boolean } };
+
+        // Assert
+        expect(body.data?.isAuthenticated).toBe(false);
+    });
+
+    it('refuses /api/admin-auth/get-session and sign-out from the web Origin and keeps the row', async () => {
+        // Arrange
+        const { owner, jar } = await signedInAdmin('i2-admin-auth');
+
+        // Act
+        const getSession = await harness.adminApi({
+            jar,
+            path: '/api/admin-auth/get-session',
+            extraHeaders: { origin: webOrigin() }
+        });
+        const signOut = await harness.adminApi({
+            jar,
+            path: '/api/admin-auth/sign-out',
+            method: 'POST',
+            body: {},
+            extraHeaders: { origin: webOrigin() }
+        });
+
+        // Assert
+        expect(getSession.status).toBe(403);
+        expect(signOut.status).toBe(403);
+        expect(await sessionRowsOf({ userId: owner.userId, surface: 'admin' })).toHaveLength(1);
+        const own = await harness.getSession({ cookie: jar.header(), surface: 'admin' });
+        expect(own.status).toBe(200);
+    });
+
+    it('still answers the CORS preflight of the admin origin on both admin entry points', async () => {
+        // Arrange
+        const adminOrigin = originOf({ surface: 'admin' });
+
+        for (const path of ['/api/admin-auth/get-session', '/api/v1/admin/users']) {
+            // Act
+            const response = await app.request(path, {
+                method: 'OPTIONS',
+                headers: {
+                    origin: adminOrigin,
+                    'access-control-request-method': 'GET',
+                    'access-control-request-headers': AUTH_SURFACE_HEADER
+                }
+            });
+
+            // Assert
+            expect(response.status, path).toBeLessThan(300);
+            expect(response.headers.get('access-control-allow-origin'), path).toBe(adminOrigin);
+            expect(response.headers.get('access-control-allow-credentials'), path).toBe('true');
+        }
     });
 });

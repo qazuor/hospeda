@@ -12,10 +12,12 @@ import { AUTH_SURFACE_HEADER, type AuthSurface } from '@repo/config';
 import { RoleEnum } from '@repo/schemas';
 import type { Context, Next } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import { isOriginRefusedForAdmin, resolveAdminOrigin } from '../lib/admin-origin-guard';
 import { isUserAccessRefused } from '../lib/auth-deleted-user-guard';
 import { getAuthForSurface } from '../lib/auth-instance';
 import { resolveAuthSurface } from '../lib/auth-surface';
 import { env } from '../utils/env';
+import { apiLogger } from '../utils/logger';
 
 /**
  * Check if mock authentication is allowed.
@@ -136,6 +138,26 @@ export const authMiddleware = () => {
             surfaceHeader: c.req.header(AUTH_SURFACE_HEADER)
         });
         c.set('authSurface', surface);
+
+        // HOS-2766 I-2: the admin cookie rides on the apex domain, so a page on
+        // the web origin can make the browser attach it. A request that would
+        // use the admin session and names any other origin continues as a guest.
+        if (surface === 'admin') {
+            const originHeader = c.req.header('origin');
+            if (
+                isOriginRefusedForAdmin({
+                    originHeader,
+                    adminOrigin: resolveAdminOrigin({ adminUrl: env.HOSPEDA_ADMIN_URL })
+                })
+            ) {
+                apiLogger.warn(
+                    { path: c.req.path, origin: originHeader },
+                    'Admin session ignored: request Origin is not the admin origin'
+                );
+                await next();
+                return;
+            }
+        }
 
         try {
             const auth = getAuthForSurface({ surface });

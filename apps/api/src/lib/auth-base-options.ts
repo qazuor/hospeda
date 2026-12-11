@@ -74,6 +74,12 @@ export interface BaseAuthOptionsInput {
      * on web). Merged after the four core tables.
      */
     readonly extraAdapterSchema?: Readonly<Record<string, unknown>>;
+    /**
+     * Replaces the default trusted origins (web + admin from env + extras +
+     * the Expo scheme) verbatim. The admin instance passes the admin origin
+     * alone (HOS-2766 I-2).
+     */
+    readonly trustedOrigins?: readonly string[];
 }
 
 /**
@@ -370,8 +376,13 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
          * NOTE: Better Auth matches non-http(s) origins by PREFIX (`startsWith`), so
          * `hospeda://` trusts any `hospeda://...` deep link. http(s) origins (web/admin)
          * are matched by EXACT origin, so this entry cannot widen their trust.
+         *
+         * The admin instance overrides the whole list with the admin origin only
+         * (`input.trustedOrigins`, HOS-2766 I-2).
          */
-        trustedOrigins: [...parseTrustedOrigins(), 'hospeda://']
+        trustedOrigins: input.trustedOrigins
+            ? [...input.trustedOrigins]
+            : [...parseTrustedOrigins(), 'hospeda://']
     } satisfies BetterAuthOptions;
 }
 
