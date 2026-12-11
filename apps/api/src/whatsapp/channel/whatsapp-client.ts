@@ -134,6 +134,14 @@ export interface WhatsAppClient {
         readonly wamid: string;
         readonly emoji: string;
     }) => Promise<WhatsAppSendResult>;
+    /**
+     * Removes the reaction this business put on a message (Cloud API: a reaction
+     * message with an empty `emoji`). Same send semantics as {@link sendReaction}.
+     */
+    readonly removeReaction: (input: {
+        readonly to: string;
+        readonly wamid: string;
+    }) => Promise<WhatsAppSendResult>;
 }
 
 /** Meta limit: characters in the body of an interactive reply-button message. */
@@ -166,6 +174,7 @@ const reactionSchema = z.object({
     wamid: z.string().min(1),
     emoji: z.string().min(1).max(16)
 });
+const removeReactionSchema = z.object({ to: toSchema, wamid: z.string().min(1) });
 
 const sendResponseSchema = z.object({
     messages: z.array(z.object({ id: z.string().min(1) })).min(1)
@@ -378,6 +387,22 @@ export function createWhatsAppClient(input: CreateWhatsAppClientInput): WhatsApp
                     to: parsed.data.to,
                     type: 'reaction',
                     reaction: { message_id: parsed.data.wamid, emoji: parsed.data.emoji }
+                },
+                false
+            );
+        },
+
+        async removeReaction(args) {
+            const parsed = removeReactionSchema.safeParse(args);
+            if (!parsed.success) return invalid(parsed.error);
+            return send(
+                {
+                    messaging_product: 'whatsapp',
+                    recipient_type: 'individual',
+                    to: parsed.data.to,
+                    type: 'reaction',
+                    // An empty emoji is how the Cloud API takes a reaction back.
+                    reaction: { message_id: parsed.data.wamid, emoji: '' }
                 },
                 false
             );

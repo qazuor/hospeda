@@ -16,7 +16,7 @@
  *    not called for either.
  *    A voice note is transcribed only past both (HOS-2923, `voice-note-turn.ts`).
  *    Past the gate the typing indicator shows until the first send, and a voice
- *    note whose transcription starts gets a 👀 reaction (best effort, `presence.ts`).
+ *    note gets a 👀 reaction first (removed if refused; best effort, `presence.ts`).
  * 4. The agent runs with the stored history and the tools the user may use.
  *    Every model step is metered (`whatsapp_assistant_step`).
  * 5. The answer is sent, the turn is stored, and ONE `ai_usage` row
@@ -72,7 +72,7 @@ import {
     toStoredToolCalls,
     WHATSAPP_STEP_FEATURE
 } from './conversation-turn';
-import { startTypingIndicator } from './presence';
+import { reactToVoiceNote, startTypingIndicator } from './presence';
 import { hearVoiceNote } from './voice-note-turn';
 
 export {
@@ -347,7 +347,9 @@ async function handleText(turn: Turn): Promise<void> {
         return;
     }
 
-    // From here the agent answers: show "typing" until the first send (best effort).
+    // From here the agent answers. A voice note gets its 👀 FIRST, then "typing"
+    // until the first send (both best effort).
+    if (isVoiceNote) reactToVoiceNote({ turn });
     const typing = startTypingIndicator({ turn });
     try {
         await answerWithAgent({ turn: typing.turn, gate, text, isVoiceNote });

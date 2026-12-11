@@ -9,7 +9,8 @@ function fakeClient(ok: boolean) {
     const failure = { ok: false as const, error: { code: 'unknown' as const, message: 'x' } };
     return {
         showTypingIndicator: vi.fn(async () => (ok ? { ok: true as const } : failure)),
-        sendReaction: vi.fn(async () => (ok ? { ok: true as const, wamid: 'wamid.R' } : failure))
+        sendReaction: vi.fn(async () => (ok ? { ok: true as const, wamid: 'wamid.R' } : failure)),
+        removeReaction: vi.fn(async () => (ok ? { ok: true as const, wamid: 'wamid.R' } : failure))
     };
 }
 
@@ -42,6 +43,31 @@ describe('createWhatsAppPresencePort', () => {
         });
     });
 
+    it('takes a reaction back on the Graph form of the recipient', async () => {
+        // Arrange
+        const client = fakeClient(true);
+        const port = createWhatsAppPresencePort({ getClient: () => client });
+
+        // Act
+        await port.unreact({ toE164: '+5493442123456', wamid: 'wamid.A' });
+
+        // Assert
+        expect(client.removeReaction).toHaveBeenCalledWith({
+            to: '5493442123456',
+            wamid: 'wamid.A'
+        });
+    });
+
+    it('rejects a refused removal with the error code only', async () => {
+        // Arrange
+        const port = createWhatsAppPresencePort({ getClient: () => fakeClient(false) });
+
+        // Act + Assert
+        await expect(port.unreact({ toE164: '+5493442123456', wamid: 'wamid.A' })).rejects.toThrow(
+            /^reaction removal refused: unknown$/
+        );
+    });
+
     it('rejects with the error code only, never the phone or Meta message', async () => {
         // Arrange
         const port = createWhatsAppPresencePort({ getClient: () => fakeClient(false) });
@@ -63,6 +89,9 @@ describe('createWhatsAppPresencePort', () => {
         await expect(port.showTyping({ wamid: 'wamid.A' })).resolves.toBeUndefined();
         await expect(
             port.react({ toE164: '+5493442123456', wamid: 'wamid.A', emoji: '👀' })
+        ).resolves.toBeUndefined();
+        await expect(
+            port.unreact({ toE164: '+5493442123456', wamid: 'wamid.A' })
         ).resolves.toBeUndefined();
     });
 });

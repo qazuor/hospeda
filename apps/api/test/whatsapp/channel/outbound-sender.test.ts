@@ -44,7 +44,8 @@ const setup = (input?: {
         sendReplyButtons: vi.fn(async () => next()),
         markAsRead: vi.fn(async () => ({ ok: true as const })),
         showTypingIndicator: vi.fn(async () => ({ ok: true as const })),
-        sendReaction: vi.fn(async () => next())
+        sendReaction: vi.fn(async () => next()),
+        removeReaction: vi.fn(async () => next())
     };
     const deps: OutboundSenderDeps = {
         outbound: {

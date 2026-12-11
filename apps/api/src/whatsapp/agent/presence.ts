@@ -1,6 +1,6 @@
 /**
  * Presence signals of the WhatsApp assistant: the typing indicator while a turn
- * runs, and the 👀 reaction on a voice note whose transcription started.
+ * runs, and the 👀 reaction on a voice note (put on at once, taken back if the audio is refused).
  *
  * Both are BEST EFFORT. They are fired and forgotten: the turn never awaits
  * them, so they add no latency to the reply, and a failure is logged (warn,
@@ -31,7 +31,7 @@ export const TYPING_REFRESH_MS = 20_000;
  */
 export const MAX_TYPING_REFRESHES = 4;
 
-/** Reaction put on a voice note when its transcription starts. */
+/** Reaction put on a voice note as soon as the turn is allowed to run. */
 export const VOICE_NOTE_REACTION_EMOJI = '👀';
 
 /** Presence port of the conversation handler. Both calls may reject; callers swallow it. */
@@ -44,6 +44,8 @@ export interface WhatsAppPresencePort {
         readonly wamid: string;
         readonly emoji: string;
     }) => Promise<void>;
+    /** Takes back the reaction this business put on the inbound message. */
+    readonly unreact: (input: { readonly toE164: string; readonly wamid: string }) => Promise<void>;
 }
 
 /** A running typing indicator. */
@@ -57,9 +59,9 @@ export interface TypingIndicator {
 /** Runs a presence call without awaiting it; a failure (sync or async) is logged only. */
 function fireAndForget(input: {
     readonly turn: Turn;
-    readonly signal: 'typing indicator' | 'voice-note reaction';
+    readonly signal: 'typing indicator' | 'voice-note reaction' | 'voice-note reaction removal';
     readonly run: () => Promise<void>;
-}): void {
+}): Promise<void> {
     const { turn, signal, run } = input;
     const log = (error: unknown): void => {
         apiLogger.warn({
@@ -69,9 +71,10 @@ function fireAndForget(input: {
         });
     };
     try {
-        run().catch(log);
+        return run().catch(log);
     } catch (error) {
         log(error);
+        return Promise.resolve();
     }
 }
 
@@ -89,12 +92,13 @@ export function startTypingIndicator(input: { readonly turn: Turn }): TypingIndi
     if (!presence) return { turn, stop: () => undefined };
 
     const wamid = turn.inbound.wamid;
-    const show = (): void =>
-        fireAndForget({
+    const show = (): void => {
+        void fireAndForget({
             turn,
             signal: 'typing indicator',
             run: () => presence.showTyping({ wamid })
         });
+    };
 
     let timer: ReturnType<typeof setInterval> | undefined;
     let refreshes = 0;
@@ -119,25 +123,58 @@ export function startTypingIndicator(input: { readonly turn: Turn }): TypingIndi
 }
 
 /**
+ * The in-flight 👀 reaction of each voice-note turn, so a removal can wait for
+ * it: both are separate POSTs and an early refusal would otherwise send the
+ * removal first, leaving the 👀 on a refused audio. Keyed by the inbound row.
+ */
+const pendingReactions = new WeakMap<object, Promise<void>>();
+
+/**
  * Reacts with {@link VOICE_NOTE_REACTION_EMOJI} to the turn's voice note.
  * Fire and forget; without a presence port it does nothing.
  *
- * @param input - `turn`: the voice-note turn whose transcription just started.
+ * @param input - `turn`: the voice-note turn, already past the window and the gate.
  */
 export function reactToVoiceNote(input: { readonly turn: Turn }): void {
     const { turn } = input;
     const presence = turn.deps.presence;
     if (!presence) return;
-    fireAndForget({
-        turn,
-        signal: 'voice-note reaction',
-        run: () =>
-            presence.react({
-                toE164: turn.toE164,
-                wamid: turn.inbound.wamid,
-                emoji: VOICE_NOTE_REACTION_EMOJI
-            })
-    });
+    pendingReactions.set(
+        turn.inbound,
+        fireAndForget({
+            turn,
+            signal: 'voice-note reaction',
+            run: () =>
+                presence.react({
+                    toE164: turn.toE164,
+                    wamid: turn.inbound.wamid,
+                    emoji: VOICE_NOTE_REACTION_EMOJI
+                })
+        })
+    );
+}
+
+/**
+ * Takes the 👀 back off a voice note that was refused after all (too long, too
+ * big, not understood, ...). Fire and forget; without a presence port it does
+ * nothing.
+ *
+ * @param input - `turn`: the voice-note turn that ended in a refusal.
+ */
+export function removeVoiceNoteReaction(input: { readonly turn: Turn }): void {
+    const { turn } = input;
+    const presence = turn.deps.presence;
+    if (!presence) return;
+    // Never ahead of the reaction it takes back (both settle without rejecting).
+    const reacted = pendingReactions.get(turn.inbound) ?? Promise.resolve();
+    pendingReactions.delete(turn.inbound);
+    void reacted.then(() =>
+        fireAndForget({
+            turn,
+            signal: 'voice-note reaction removal',
+            run: () => presence.unreact({ toE164: turn.toE164, wamid: turn.inbound.wamid })
+        })
+    );
 }
 
 /**
@@ -149,7 +186,10 @@ export function reactToVoiceNote(input: { readonly turn: Turn }): void {
  * @returns A {@link WhatsAppPresencePort}.
  */
 export function createWhatsAppPresencePort(input: {
-    readonly getClient: () => Pick<WhatsAppClient, 'showTypingIndicator' | 'sendReaction'> | null;
+    readonly getClient: () => Pick<
+        WhatsAppClient,
+        'showTypingIndicator' | 'sendReaction' | 'removeReaction'
+    > | null;
 }): WhatsAppPresencePort {
     return {
         async showTyping({ wamid }) {
@@ -167,6 +207,15 @@ export function createWhatsAppPresencePort(input: {
                 emoji
             });
             if (!result.ok) throw new Error(`reaction refused: ${result.error.code}`);
+        },
+        async unreact({ toE164, wamid }) {
+            const client = input.getClient();
+            if (!client) return;
+            const result = await client.removeReaction({
+                to: toGraphRecipient({ e164: toE164 }),
+                wamid
+            });
+            if (!result.ok) throw new Error(`reaction removal refused: ${result.error.code}`);
         }
     };
 }

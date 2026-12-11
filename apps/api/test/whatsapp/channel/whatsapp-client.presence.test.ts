@@ -138,4 +138,39 @@ describe('createWhatsAppClient presence calls', () => {
             expect(fetchImpl).not.toHaveBeenCalled();
         });
     });
+
+    describe('removeReaction', () => {
+        it('posts a reaction with an empty emoji to take it back', async () => {
+            // Arrange
+            const { client, fetchImpl } = setup([json({ messages: [{ id: 'wamid.R2' }] })]);
+
+            // Act
+            const result = await client.removeReaction({
+                to: '5493442123456',
+                wamid: 'wamid.IN1'
+            });
+
+            // Assert
+            expect(result).toEqual({ ok: true, wamid: 'wamid.R2' });
+            expect(bodyOf(fetchImpl.mock.calls[0] as unknown[])).toEqual({
+                messaging_product: 'whatsapp',
+                recipient_type: 'individual',
+                to: '5493442123456',
+                type: 'reaction',
+                reaction: { message_id: 'wamid.IN1', emoji: '' }
+            });
+        });
+
+        it('refuses a missing wamid without calling the API', async () => {
+            // Arrange
+            const { client, fetchImpl } = setup([]);
+
+            // Act
+            const result = await client.removeReaction({ to: '5493442123456', wamid: '' });
+
+            // Assert
+            expect(result).toMatchObject({ ok: false, error: { code: 'invalid_request' } });
+            expect(fetchImpl).not.toHaveBeenCalled();
+        });
+    });
 });
