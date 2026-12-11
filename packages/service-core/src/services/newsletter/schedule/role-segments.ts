@@ -60,9 +60,13 @@ export async function planRoleSegments(
     // HOS-2985: a provider has no role, so ownership of a live host-trade listing is
     // read from the data, once per batch, and joins the audience as a synthetic
     // marker. It splits segments exactly like a role would.
-    const providerIds = await model.findProviderSubscriberIds({
-        recipientIds: audiences.flatMap(({ eligibleIds }) => eligibleIds)
-    });
+    // Only What's New editions have a `provider` section to show, so every other
+    // newsletter skips the lookup.
+    const providerIds = version.blocks.some(({ entityType }) => entityType === 'WHATS_NEW')
+        ? await model.findProviderSubscriberIds({
+              recipientIds: audiences.flatMap(({ eligibleIds }) => eligibleIds)
+          })
+        : [];
     for (const subscriberId of providerIds) {
         const roles = bySubscriber.get(subscriberId) ?? ['USER'];
         roles.push(WHATS_NEW_PROVIDER_AUDIENCE);
