@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5092, #5108
+    {
+        id: '2026-12-10-cloudinary-usage-alert',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Aviso cuando Cloudinary se acerca al tope del plan',
+            en: 'An alert when Cloudinary nears the plan limit',
+            pt: 'Um aviso quando o Cloudinary se aproxima do limite do plano'
+        },
+        body: {
+            es: 'La nueva página **Uso de Cloudinary** muestra los créditos consumidos, medidos cada hora. Al llegar al 80 % te avisamos por email y en Sentry, una sola vez por día. Si se llega al tope, el runbook explica cómo pausar solo las subidas nuevas de video sin cortar las fotos.',
+            en: 'The new **Cloudinary usage** page shows the credits used, measured every hour. At 80 % we alert you by email and in Sentry, at most once a day. If the limit is reached, the runbook explains how to pause only new video uploads without cutting off photos.',
+            pt: 'A nova página **Uso do Cloudinary** mostra os créditos consumidos, medidos a cada hora. Ao chegar a 80 % avisamos você por email e no Sentry, uma única vez por dia. Se o limite for atingido, o runbook explica como pausar apenas os novos envios de vídeo sem cortar as fotos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5075
     {
         id: '2026-12-10-advanced-stats-venues-experiences',
