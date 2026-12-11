@@ -58,7 +58,7 @@ export function AddonOfferList(input: {
         () => storeVerticals({ verticalLists: ordered.map((offer) => offer.compatibleVerticals) }),
         [ordered]
     );
-    const chipKey = chipVerticals.join(',');
+    const chipKey = chipVerticals.join('|');
     // D-3: a link opens the store filtered; the browser only knows it after hydration.
     // biome-ignore lint/correctness/useExhaustiveDependencies: chipKey stands for chipVerticals
     useEffect(() => {

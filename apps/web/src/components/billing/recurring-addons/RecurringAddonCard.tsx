@@ -72,6 +72,7 @@ export function RecurringAddonCard(input: {
     return (
         <li
             className={styles.card}
+            data-row={item.addonInstanceId}
             data-testid={`recurring-addon-card-${item.addonInstanceId}`}
         >
             <IconTile size="md">

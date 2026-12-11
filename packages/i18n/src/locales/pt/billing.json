@@ -1062,8 +1062,8 @@
             "target": "Destino",
             "confirm": "Confirmar"
         },
-        "filterVertical": "Filtrar complementos por vertical",
-        "allVerticals": "Todas",
+        "filterVertical": "Filtrar complementos por segmento",
+        "allVerticals": "Todas as verticais",
         "scope": {
             "listing": "Por anúncio",
             "subscription": "Por assinatura",
