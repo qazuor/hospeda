@@ -28,4 +28,15 @@ describe('forgot-password.astro callbackUrl (HOS-2766)', () => {
     it('hands the island the resulting reset URL', () => {
         expect(src).toMatch(/<ForgotPassword[\s\S]*resetPasswordUrl=\{resetPasswordUrl\}/);
     });
+
+    it('skips the already-authenticated redirect when reached with a callbackUrl (admin flow)', () => {
+        const script = src.slice(src.indexOf('<script>'));
+        const guard = script.indexOf(
+            "new URLSearchParams(window.location.search).has('callbackUrl')"
+        );
+        const session = script.indexOf('/api/auth/get-session');
+        expect(guard).toBeGreaterThan(-1);
+        // The skip must come before the session probe and its redirect.
+        expect(guard).toBeLessThan(session);
+    });
 });
