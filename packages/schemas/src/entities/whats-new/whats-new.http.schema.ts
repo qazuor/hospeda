@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WhatsNewSectionSchema } from './whats-new.schema.js';
 
 /**
  * Request body for `PATCH /api/v1/protected/users/me/whats-new-seen`.
@@ -62,6 +63,9 @@ export const WhatsNewItemSchema = z.object({
      * The server picks the appropriate locale and falls back to `es`.
      */
     body: z.string().min(1),
+
+    /** What the entry is about (HOS-2985); drives the badge and filter chips. */
+    section: WhatsNewSectionSchema,
 
     /** Optional image URL. Present only if the entry defines one. */
     image: z.string().url().optional(),

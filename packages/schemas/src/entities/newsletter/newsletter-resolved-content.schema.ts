@@ -40,7 +40,18 @@ const cardSchema = z.object({
     summary: z.string(),
     bodyHtml: z.string().optional(),
     imageUrl: z.string().nullable(),
-    url: z.string()
+    url: z.string(),
+    /**
+     * Optional grouping heading (What's New, HOS-2985). Cards sharing a `key`
+     * render under one localized `title`, groups ordered by `rank`.
+     */
+    section: z
+        .object({
+            key: z.string().min(1),
+            rank: z.number().int().nonnegative(),
+            title: z.string().min(1)
+        })
+        .optional()
 });
 const blockSchema = z.object({
     blockKey: z.string().min(1),

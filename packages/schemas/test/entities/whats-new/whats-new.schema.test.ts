@@ -6,8 +6,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+    WHATS_NEW_SECTIONS,
     WhatsNewEntryI18nSchema,
-    WhatsNewEntrySchema
+    WhatsNewEntrySchema,
+    WhatsNewSectionSchema
 } from '../../../src/entities/whats-new/whats-new.schema.js';
 
 // ---------------------------------------------------------------------------
@@ -18,6 +20,7 @@ const VALID_ENTRY = {
     id: 'test-entry-001',
     publishedAt: '2026-05-29T00:00:00Z',
     highlight: true,
+    section: 'traveler',
     title: { es: 'Título de prueba', en: 'Test title', pt: 'Título de teste' },
     body: { es: 'Cuerpo de prueba', en: 'Test body' }
 } as const;
@@ -100,6 +103,7 @@ describe('WhatsNewEntrySchema', () => {
             const input = {
                 id: 'no-highlight',
                 publishedAt: '2026-05-29T00:00:00Z',
+                section: 'traveler',
                 title: { es: 'Sin highlight' },
                 body: { es: 'Cuerpo' }
             };
@@ -119,6 +123,7 @@ describe('WhatsNewEntrySchema', () => {
             const input = {
                 id: 'minimal-entry',
                 publishedAt: '2026-05-29T00:00:00Z',
+                section: 'traveler',
                 title: { es: 'Mínimo' },
                 body: { es: 'Cuerpo mínimo' }
             };
@@ -509,5 +514,67 @@ describe('WhatsNewEntrySchema', () => {
             // Assert
             expect(result.success).toBe(false);
         });
+    });
+});
+
+// ---------------------------------------------------------------------------
+// section (HOS-2985)
+// ---------------------------------------------------------------------------
+
+describe('WhatsNewEntrySchema section (HOS-2985)', () => {
+    it('should accept every declared section', () => {
+        for (const section of WHATS_NEW_SECTIONS) {
+            // Arrange / Act
+            const result = WhatsNewEntrySchema.safeParse({ ...VALID_ENTRY, section });
+
+            // Assert
+            expect(result.success).toBe(true);
+        }
+    });
+
+    it('should reject an entry without a section', () => {
+        // Arrange
+        const { section: _section, ...withoutSection } = VALID_ENTRY;
+
+        // Act
+        const result = WhatsNewEntrySchema.safeParse(withoutSection);
+
+        // Assert
+        expect(result.success).toBe(false);
+    });
+
+    it('should reject an unknown section', () => {
+        // Arrange / Act
+        const result = WhatsNewEntrySchema.safeParse({ ...VALID_ENTRY, section: 'hosts' });
+
+        // Assert
+        expect(result.success).toBe(false);
+    });
+
+    it('should keep the email order: verticals, all-owners, partner, provider, editor, traveler', () => {
+        // Arrange / Act / Assert
+        expect(WHATS_NEW_SECTIONS).toEqual([
+            'accommodation',
+            'venue',
+            'experience',
+            'all-owners',
+            'partner',
+            'provider',
+            'editor',
+            'traveler'
+        ]);
+        expect(WhatsNewSectionSchema.options).toEqual([...WHATS_NEW_SECTIONS]);
+    });
+
+    it('should not constrain roles: section and roles are independent', () => {
+        // Arrange / Act
+        const result = WhatsNewEntrySchema.safeParse({
+            ...VALID_ENTRY,
+            section: 'provider',
+            roles: ['HOST']
+        });
+
+        // Assert
+        expect(result.success).toBe(true);
     });
 });

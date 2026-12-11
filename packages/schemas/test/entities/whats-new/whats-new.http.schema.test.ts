@@ -87,6 +87,7 @@ describe('WhatsNewGetResponseSchema', () => {
         id: 'entry-001',
         publishedAt: '2026-05-29T00:00:00Z',
         highlight: false,
+        section: 'traveler',
         title: 'Test title',
         body: 'Test body',
         seen: false
@@ -203,6 +204,30 @@ describe('WhatsNewGetResponseSchema', () => {
 
             // Act
             const result = WhatsNewGetResponseSchema.safeParse(input);
+
+            // Assert
+            expect(result.success).toBe(false);
+        });
+    });
+
+    describe('section (HOS-2985)', () => {
+        it('should reject an item without a section', () => {
+            // Arrange
+            const { section: _section, ...item } = BASE_ITEM;
+
+            // Act
+            const result = WhatsNewGetResponseSchema.safeParse({ items: [item], unseenCount: 1 });
+
+            // Assert
+            expect(result.success).toBe(false);
+        });
+
+        it('should reject an item with an unknown section', () => {
+            // Arrange / Act
+            const result = WhatsNewGetResponseSchema.safeParse({
+                items: [{ ...BASE_ITEM, section: 'hosts' }],
+                unseenCount: 1
+            });
 
             // Assert
             expect(result.success).toBe(false);

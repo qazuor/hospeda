@@ -75,6 +75,51 @@ export const WhatsNewAudienceRoleSchema = z.enum([
 export type WhatsNewAudienceRole = z.infer<typeof WhatsNewAudienceRoleSchema>;
 
 /**
+ * What's New sections, in the order the weekly email and the page render them
+ * (HOS-2985).
+ *
+ * A section says what an entry is ABOUT, so the newsletter can group it under
+ * a heading and the web page can badge and filter it. It is independent of
+ * {@link WhatsNewAudienceRoleSchema}: `roles` keeps deciding who receives an
+ * entry, `section` only groups what a recipient already receives.
+ *
+ * - `accommodation`, `venue`, `experience`: one owner vertical.
+ * - `all-owners`: more than one owner vertical.
+ * - `partner`: sponsors / partners.
+ * - `provider`: host-trade service providers. A provider has no role; it is
+ *   an ordinary account that owns a host-trade listing, so visibility of
+ *   this section is decided by data (see `resolveWhatsNewProviderAudience` in
+ *   `apps/api`), never by `roles`.
+ * - `editor`: staff (EDITOR, ADMIN, SUPER_ADMIN).
+ * - `traveler`: everything addressed to travelers or to every account.
+ */
+export const WHATS_NEW_SECTIONS = [
+    'accommodation',
+    'venue',
+    'experience',
+    'all-owners',
+    'partner',
+    'provider',
+    'editor',
+    'traveler'
+] as const;
+
+/**
+ * Synthetic audience marker for a recipient who owns a host-trade listing
+ * (HOS-2985). It is NOT a `RoleEnum` value and never appears in `roles`: a
+ * provider has no role, so the API appends this marker to the recipient's
+ * audience list when the data says they own a live provider listing. Entries
+ * in the `provider` section are visible only to an audience carrying it.
+ */
+export const WHATS_NEW_PROVIDER_AUDIENCE = 'PROVIDER' as const;
+
+/** Zod schema for a What's New section. */
+export const WhatsNewSectionSchema = z.enum(WHATS_NEW_SECTIONS);
+
+/** Inferred type for {@link WhatsNewSectionSchema}. */
+export type WhatsNewSection = z.infer<typeof WhatsNewSectionSchema>;
+
+/**
  * Schema for a single curated What's New / release-notes entry.
  *
  * Entries are stored in a typed array in `apps/api/src/data/whats-new/whats-new.ts`
@@ -139,6 +184,15 @@ export const WhatsNewEntrySchema = z.object({
      * Refer to {@link WhatsNewAudienceRoleSchema} for the allowed values.
      */
     roles: z.array(WhatsNewAudienceRoleSchema).optional(),
+
+    /**
+     * What the entry is about (HOS-2985). Required: the catalog guard and the
+     * boot-time parse reject an entry without it. Groups the newsletter and
+     * drives the badge and filter chips on the web page; it never decides who
+     * receives the entry (that stays with `roles`, except for `provider`).
+     * See {@link WhatsNewSectionSchema}.
+     */
+    section: WhatsNewSectionSchema,
 
     /**
      * When `true`, the entry will auto-open the What's New modal once
