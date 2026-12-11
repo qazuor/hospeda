@@ -10,6 +10,21 @@ import {
     resolveEntryLocale
 } from '../../utils/whats-new/whats-new.helpers';
 
+/**
+ * How many days before a template's activation its first edition still looks back.
+ *
+ * Owner decision (2026-12-11, HOS-2979): the first What's New edition must also mail the
+ * entries published in the week before activation, which would otherwise never be sent.
+ * The window lower bound is `activatedAt - WHATS_NEW_ACTIVATION_LOOKBACK_DAYS`.
+ *
+ * It applies uniformly to every edition, which is safe: an entry already mailed by an
+ * earlier edition of the same schedule is excluded by acknowledgement dedup
+ * (`findAcknowledgedWhatsNewIds`), so the wider window never causes a resend.
+ */
+export const WHATS_NEW_ACTIVATION_LOOKBACK_DAYS = 7;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const ITEM_NAMESPACE = '601a381f-53f4-4b5e-9947-0977ebb0e644';
 
 /** Apply the digest audience rule, including the tourist audience for every recipient. */
@@ -38,10 +53,12 @@ export function createWhatsNewSource({
     const byId = new Map(entries.map((entry) => [itemId(entry), entry]));
     function publishedForEdition(edition: WhatsNewEdition | undefined) {
         if (!edition) return [];
+        const windowStart =
+            edition.activatedAt.getTime() - WHATS_NEW_ACTIVATION_LOOKBACK_DAYS * DAY_MS;
         return filterEntriesByPublishedAt({
             entries,
             now: edition.slotAt.toISOString()
-        }).filter(({ publishedAt }) => Date.parse(publishedAt) >= edition.activatedAt.getTime());
+        }).filter(({ publishedAt }) => Date.parse(publishedAt) >= windowStart);
     }
     return {
         async fetchCandidates({ whatsNewEdition, excludeIds, limit, audienceRoles = [] }) {
