@@ -207,6 +207,35 @@ describe('ListingContactBar', () => {
         );
     });
 
+    it('HOS-2972: the ai-chat button and the icon buttons lift by ONE variable the bar owns', () => {
+        // The icon buttons hang their labels below the circle (margin-block-end);
+        // the ai-chat button holds its label inside the circle. Unless both lift
+        // by the same room, the button sits 16px under the circles' centre.
+        const read = (rel: string): string =>
+            readFileSync(resolve(__dirname, '../../../src/components', rel), 'utf8').replace(
+                /\/\*[\s\S]*?\*\//g,
+                ''
+            );
+        const bar = read('listing/contact/ListingContactBar.module.css');
+        const buttons = read('listing/contact/ListingActionBarButtons.module.css');
+        const fab = read('accommodation/AiChatFab.module.css');
+
+        // Declared once, on the dock row that holds the bar (so only listing pages get it).
+        const owner = [...bar.matchAll(/([^{}]*mobile-dock__row[^{}]*)\{([^{}]*)\}/g)].find(
+            ([, , body]) => /--listing-bar-label-room:\s*var\(--space-4\)/.test(body ?? '')
+        );
+        expect(owner).toBeDefined();
+        expect(owner?.[1]).toMatch(/:has\(\.bar\)/);
+        // Read by the icon buttons' label room.
+        expect(buttons).toMatch(
+            /\.row > a\s*\{[^}]*margin-block-end:\s*var\(--listing-bar-label-room,\s*var\(--space-4\)\)/
+        );
+        // Read by the docked ai-chat button, defaulting to no lift without the bar.
+        expect(fab).toMatch(
+            /\[data-mobile-dock\]\)\s*\.fab\s*\{[^}]*margin-block-end:\s*var\(--listing-bar-label-room,\s*0px\)/
+        );
+    });
+
     it('server renders the nightly price and portals a measurable item into the contact slot', () => {
         const html = renderToString(<ListingContactBar {...props} />);
         const { container } = renderInDock(props);
