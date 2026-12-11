@@ -347,47 +347,40 @@ export function MyComponent() {
 
 ## Authentication (Better Auth)
 
-### Setup in Root
+**The admin has its own Better Auth session and its own login page
+(HOS-2766, D-1).** It is NOT the web's session any more: the API runs a
+second Better Auth instance for the admin at `/api/admin-auth`, with its own
+cookie prefix (`hospeda-admin`, `hospeda-staging-admin` on staging) and its
+own secret. One browser can be signed in as one account on the web and as
+another on the admin. Full model:
+[`docs/guides/auth-architecture.md`](../../docs/guides/auth-architecture.md).
 
-```tsx
-// routes/__root.tsx
-import { AuthProvider } from 'better-auth/react';
+| Piece | File | What to know |
+|-------|------|--------------|
+| Auth client | `src/lib/auth-client.ts` | `createAuthClient({ baseURL: VITE_API_URL, basePath: ADMIN_AUTH_BASE_PATH })`. No `adminClient()` plugin and no social providers: the admin instance only serves sign-in, sign-out and get-session. |
+| SSR session | `src/lib/auth-session.ts` | Reads `${apiUrl}/api/admin-auth/get-session` and `/api/v1/public/auth/me` with the `x-hospeda-surface: admin` header. |
+| Login page | `src/routes/auth/signin.tsx` | `SignInForm` from `@repo/auth-ui`, email + password only (D-2), no sign-up. `?redirect=` is honoured only for a relative admin path (`sanitizeSigninRedirect`), else `/dashboard`. Errors map to `admin-pages.auth.signin.errors.*` via `src/lib/auth-signin-errors.ts`. |
+| Forgot password | `src/lib/auth-signin-redirect.ts` | Reuses the web flow (D-3): `{VITE_SITE_URL}/{locale}/auth/forgot-password/?callbackUrl={VITE_ADMIN_URL}/auth/signin`. |
+| Guard | `src/lib/authed-guard.ts` + `src/routes/_authed.tsx` | No admin session → `/auth/signin?redirect={pathname}`. Authenticated without `ACCESS_PANEL_ADMIN` → the admin's `/auth/forbidden` (D-8). Every redirect stays inside the admin; nothing points at the web signin or `/{lang}/acceso-denegado/` any more. |
+| Sign-out | `src/contexts/auth-context.tsx`, `src/integrations/clerk/header-user.tsx`, `src/routes/auth/forbidden.tsx` | Signs out of the ADMIN session only and lands on `/auth/signin`; the web session in the same browser is untouched. |
 
-export const Route = createRootRoute({
-  component: RootComponent,
-});
+Rules:
 
-function RootComponent() {
-  return (
-    <AuthProvider baseURL={import.meta.env.VITE_BETTER_AUTH_URL}>
-      <Outlet />
-    </AuthProvider>
-  );
-}
-```
-
-### Using Auth Hooks
-
-```tsx
-import { useSession } from 'better-auth/react';
-
-export function UserProfile() {
-  const { data: session, isPending } = useSession();
-  
-
-  if (!session) {
-    return <div>Please sign in</div>;
-  }
-
-  return (
-    <div>
-      <p>User ID: {session.user.id}</p>
-      <p>Name: {session.user.name}</p>
-      <p>Email: {session.user.email}</p>
-    </div>
-  );
-}
-```
+- **Every API call goes through `adminFetch`** (`src/lib/api/admin-fetch.ts`),
+  which adds `credentials: 'include'` and `x-hospeda-surface: admin`. Routes
+  outside `/api/v1/admin/*` (`/api/v1/public/auth/me`, `/api/v1/protected/*`)
+  read the WEB session without that header, so a raw `fetch` shows the wrong
+  account. `test/guards/admin-fetch-surface-header.guard.test.ts` fails on a
+  `fetch(` anywhere else in `src/`. Its blind spots: `window.fetch`,
+  `globalThis.fetch`, aliases, `XMLHttpRequest`/`EventSource`, third-party
+  libraries.
+- `/api/v1/admin/*` reads the admin session by path, header or not: a web
+  session there is a guest (401).
+- Do not build links to the web signin or `callbackUrl` hand-offs for sign-in:
+  that SPEC-182 flow is gone.
+- Read the session with the existing helpers (`useAuthContext`,
+  `fetchAuthSession`); do not call Better Auth's `useSession` against another
+  base URL.
 
 ## API Endpoint Convention
 
@@ -426,7 +419,7 @@ const fetchAccommodations = async () => {
 
 ## API Client
 
-Uses `fetchApi` from `@/lib/api/fetch-api` with automatic auth token injection.
+Uses `fetchApi` from `@/lib/api/fetch-api`, which sends every request through `adminFetch` (session cookie + `x-hospeda-surface: admin`, see [Authentication](#authentication-better-auth)).
 
 ```ts
 import { fetchApi } from '@/lib/api/fetch-api';
@@ -551,8 +544,9 @@ See `apps/admin/.env.example` for a full list. Client-side variables use the `VI
 
 ```env
 # Client-side (VITE_ prefix - exposed to browser by Vite)
-VITE_BETTER_AUTH_URL=http://localhost:3001/api/auth
-VITE_API_URL=http://localhost:3001
+VITE_API_URL=http://localhost:3001   # the auth client appends /api/admin-auth
+VITE_SITE_URL=http://localhost:4321  # forgot-password link + "go to site"
+VITE_ADMIN_URL=http://localhost:3000 # forgot-password callbackUrl
 VITE_APP_NAME=Hospeda Admin
 ```
 

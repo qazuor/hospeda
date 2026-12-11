@@ -1,21 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { FakeProviderRequest } from '@repo/payments/fake-server';
-import type { CreatedUser } from './api-helpers.ts';
 import { execSQL } from './db-helpers.ts';
-
-/** Attach a subscriber's SUPER_ADMIN session cookie to the admin origin. */
-export async function useAdminSession(args: {
-    readonly page: Page;
-    readonly admin: CreatedUser;
-    readonly adminUrl: string;
-}): Promise<void> {
-    await args.page.context().addCookies(
-        args.admin.sessionCookie.split('; ').map((cookie) => {
-            const [name, ...value] = cookie.split('=');
-            return { name: (name ?? '').trim(), value: value.join('='), url: args.adminUrl };
-        })
-    );
-}
 
 /** Open the admin revocation route and wait until its preview is ready. */
 export async function openRevocationScreen(args: {

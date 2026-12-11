@@ -68,3 +68,66 @@ export const isUserSoftDeleted = async (params: { userId: string }): Promise<boo
 
     return row.deletedAt !== null && row.deletedAt !== undefined;
 };
+
+/**
+ * Input for {@link isBanActive}. RO-RO.
+ */
+export interface IsBanActiveInput {
+    /** `users.banned`. */
+    readonly banned: boolean | null | undefined;
+    /** `users.ban_expires`; `null` means the ban never expires. */
+    readonly banExpires: Date | null | undefined;
+    /** The instant to evaluate at. Defaults to now. */
+    readonly now?: Date;
+}
+
+/**
+ * Whether a ban is in force: the flag is set and it either never expires or
+ * expires after `now`. A ban whose `banExpires` passed is not active.
+ *
+ * The single predicate shared by {@link isUserAccessRefused} and
+ * `findActiveUserForActor` (HOS-2766, extracted from `active-user-lookup.ts`).
+ *
+ * @param input - {@link IsBanActiveInput}
+ * @returns `true` when the ban is active.
+ */
+export const isBanActive = ({ banned, banExpires, now = new Date() }: IsBanActiveInput): boolean =>
+    banned === true && (!banExpires || banExpires > now);
+
+/**
+ * Reports whether a session's account must be refused at request time
+ * (HOS-2766 §6.10): soft-deleted, missing, OR under an active ban.
+ *
+ * Banning revokes the account's session rows, but `session.cookieCache` can
+ * rebuild a session from a signed cookie for up to five minutes without
+ * reading them. Checking the ban here, from the database, closes that window
+ * for every `/api/v1/*` route. Same primary-key read as
+ * {@link isUserSoftDeleted}, with two more columns.
+ *
+ * @param params - Receive-object payload.
+ * @param params.userId - The account id carried by the session being validated.
+ * @returns `true` when the account is deleted, missing or actively banned.
+ * @throws Whatever the database driver raises; callers must fail closed.
+ */
+export const isUserAccessRefused = async (params: {
+    readonly userId: string;
+}): Promise<boolean> => {
+    const rows = await getDb()
+        .select({
+            deletedAt: users.deletedAt,
+            banned: users.banned,
+            banExpires: users.banExpires
+        })
+        .from(users)
+        .where(eq(users.id, params.userId))
+        .limit(1);
+
+    const row = rows[0];
+    if (!row) {
+        return true;
+    }
+    if (row.deletedAt !== null && row.deletedAt !== undefined) {
+        return true;
+    }
+    return isBanActive({ banned: row.banned, banExpires: row.banExpires });
+};

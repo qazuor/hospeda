@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { createAdjustableClock } from '@repo/test-clock';
@@ -9,6 +9,7 @@ import esAdmin from '../../../../packages/i18n/src/locales/es/admin-entities.jso
 import esBilling from '../../../../packages/i18n/src/locales/es/billing.json' with { type: 'json' };
 import esListing from '../../../../packages/i18n/src/locales/es/listing.json' with { type: 'json' };
 import { cleanupAddonPurchaseRows } from '../../fixtures/addon-purchase-flow.ts';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import {
     type CreatedUser,
     createAccommodation,
@@ -33,15 +34,6 @@ import { attachSession } from '../../fixtures/signup-checkout.ts';
 import { cleanupTestUsers } from '../../support/test-cleanup.ts';
 
 const ADMIN_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:18300';
-
-async function useAdminSession(page: Page, cookie: string): Promise<void> {
-    await page.context().addCookies(
-        cookie.split('; ').map((part) => {
-            const [name, ...value] = part.split('=');
-            return { name: name ?? '', value: value.join('='), url: ADMIN_URL };
-        })
-    );
-}
 
 /** TEST:B13b:1 starts from a real paid principal and a protected API add-on purchase. */
 test.describe('TEST:B13b:1 AC:B13b:1 AC:B13b:4 moderating a listing with a live recurring feature @p0 @admin @billing @clock', () => {
@@ -119,7 +111,7 @@ test.describe('TEST:B13b:1 AC:B13b:1 AC:B13b:4 moderating a listing with a live 
         const adminContext = await browser.newContext();
         try {
             const adminPage = await adminContext.newPage();
-            await useAdminSession(adminPage, admin.sessionCookie);
+            await useAdminSession({ page: adminPage, user: admin, adminUrl: ADMIN_URL });
             await adminPage.goto(`${ADMIN_URL}/accommodations/${live.listingId}`);
             const card = adminPage.getByTestId('listing-moderation');
             await expect(card.getByTestId('listing-moderation-action-TAKE_DOWN')).toBeVisible();
@@ -262,7 +254,7 @@ test.describe('TEST:B13b:1 AC:B13b:1 AC:B13b:4 moderating a listing with a live 
         const adminContext = await browser.newContext();
         try {
             const adminPage = await adminContext.newPage();
-            await useAdminSession(adminPage, admin.sessionCookie);
+            await useAdminSession({ page: adminPage, user: admin, adminUrl: ADMIN_URL });
             await adminPage.goto(`${ADMIN_URL}/accommodations/${listing.id}`);
             const card = adminPage.getByTestId('listing-moderation');
             await expect(card.getByTestId('listing-moderation-action-TAKE_DOWN')).toBeVisible();

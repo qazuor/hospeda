@@ -32,6 +32,12 @@
  * (c) `turbo.json` declares `VITEST_SHARD` and `VITEST_ARGS` in the `env` of `test`,
  *     `test:coverage`, `test:integration` and `test:integration:coverage`. Without
  *     them turbo's strict mode strips the variables and they silently do nothing.
+ * (d) In a script that predicate (a) inspects, a bare `--coverage` flag comes BEFORE
+ *     `$VITEST_ARGS`. vitest reads a later bare `--coverage` as `coverage: true` and
+ *     drops every `--coverage.*` flag before it. The CI coverage legs send
+ *     `--coverage.thresholds.*=0` in `VITEST_ARGS`, so with the wrong order each shard
+ *     was held to its package's full-suite threshold and every coverage run failed
+ *     (2026-12-11, `@repo/content-moderation`).
  *
  * Both expansions are matched as whole tokens: `$VITEST_ARGS_FOO` does not satisfy
  * `$VITEST_ARGS`. `$VITEST_ARGS` is expanded unquoted on purpose: sh splits it into separate flags.
@@ -82,6 +88,9 @@ export const SHARDED_INTEGRATION_SCRIPTS: Readonly<Record<string, readonly strin
 /** A whole-token `$VITEST_ARGS` (not `$VITEST_ARGS_FOO`, not an escaped `\$`). */
 const ARGS_TOKEN = /(?<![\w$\\])\$VITEST_ARGS(?![\w])/;
 
+/** A whole-token bare `--coverage` flag (not `--coverage.enabled`, not `--coverage=...`). */
+const BARE_COVERAGE_TOKEN = /(?<!\S)--coverage(?!\S)/;
+
 /** The integration scripts turbo runs (`:watch` and other variants are local-only). */
 const INTEGRATION_SCRIPT = /^test:integration(?::coverage)?$/;
 
@@ -94,7 +103,7 @@ const TURBO_TASKS_WITH_ENV = [
 
 /** One predicate failure. */
 export interface ShardEnvViolation {
-    readonly predicate: 'a' | 'b' | 'c';
+    readonly predicate: 'a' | 'b' | 'c' | 'd';
     readonly file: string;
     readonly detail: string;
 }
@@ -124,7 +133,7 @@ function passesThroughToTest({ line }: { readonly line: string }): boolean {
 }
 
 /**
- * Checks one package.json's scripts (predicate a).
+ * Checks one package.json's scripts (predicates a and d).
  *
  * @param input - The package.json path and its source text.
  * @returns The violations found and how many vitest scripts were inspected.
@@ -175,6 +184,15 @@ export function checkPackageScripts({
                 predicate: 'a',
                 file,
                 detail: `script "${name}" must contain ${ARGS_EXPANSION} (found: ${command})`
+            });
+        }
+        const coverageAt = command.search(BARE_COVERAGE_TOKEN);
+        const argsAt = command.search(ARGS_TOKEN);
+        if (coverageAt !== -1 && argsAt !== -1 && coverageAt > argsAt) {
+            violations.push({
+                predicate: 'd',
+                file,
+                detail: `script "${name}" must put --coverage before ${ARGS_EXPANSION}, or vitest drops the --coverage.* flags in it (found: ${command})`
             });
         }
     }

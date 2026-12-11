@@ -44,6 +44,8 @@ export {
     resetEmailAssets,
     resolveEmailAssetUrl,
     resolveEmailIsotipoUrl,
+    resolveEmailPreferencesUrl,
+    resolveEmailPublicFaqUrl,
     resolveEmailSiteOrigin
 } from './email-assets.js';
 // Recipient allowlist (HOS-2751)

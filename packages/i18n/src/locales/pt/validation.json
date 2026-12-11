@@ -5220,6 +5220,17 @@
             "url": "O site não é válido"
         }
     },
+    "userBan": {
+        "reason": {
+            "required": "O motivo do bloqueio é obrigatório",
+            "min": "O motivo do bloqueio não pode estar vazio",
+            "max": "O motivo do bloqueio não pode exceder {{max}} caracteres"
+        },
+        "expiresAt": {
+            "invalid": "A data de expiração do bloqueio não é válida",
+            "future": "A data de expiração do bloqueio deve ser futura"
+        }
+    },
     "userBookmark": {
         "collectionId": {
             "invalidUuid": "El ID de colección debe ser un UUID válido"

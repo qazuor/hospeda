@@ -19,7 +19,7 @@
         "test:watch": "vitest",
         "test:qr-sweep": "vitest run --config vitest.config.qr-sweep.ts",
         "test:file": "vitest run --passWithNoTests",
-        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --coverage --passWithNoTests",
+        "test:coverage": "vitest run --coverage ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:cache": "node test-cache.js",
         "test:integration": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --config vitest.config.integration.ts",
         "test:e2e": "pnpm run build:deps && vitest run --config vitest.config.e2e.ts",

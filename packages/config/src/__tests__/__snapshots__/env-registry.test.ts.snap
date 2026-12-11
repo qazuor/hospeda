@@ -4,7 +4,7 @@ exports[`ENV_REGISTRY > var count per category > should match expected distribut
 {
   "ai": 1,
   "api-config": 90,
-  "auth": 11,
+  "auth": 12,
   "billing": 10,
   "build": 5,
   "cache": 2,

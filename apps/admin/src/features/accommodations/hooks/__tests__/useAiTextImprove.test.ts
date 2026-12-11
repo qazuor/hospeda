@@ -208,6 +208,8 @@ describe('useAiTextImprove — improve() / loading', () => {
         expect(
             (lastFetchInit?.headers as Record<string, string> | undefined)?.['Content-Type']
         ).toBe('application/json');
+        // HOS-2766: protected route, so the admin session needs the surface header.
+        expect(new Headers(lastFetchInit?.headers).get('x-hospeda-surface')).toBe('admin');
         expect(lastFetchInit?.body).toBe(JSON.stringify(DEFAULT_REQUEST));
 
         sse.closeSse();

@@ -468,14 +468,26 @@ export const listPromotionsTool = defineTool({
         const firstListingId =
             listingId ?? (first?.target.kind === 'listing' ? first.target.id : undefined);
         const manageScope = first?.scope ?? verticalScopes[0];
+        const spansManyTargets =
+            vertical === undefined &&
+            listingId === undefined &&
+            new Set(
+                pageItems.map(
+                    ({ entry }) =>
+                        `${entry.scope.vertical}:${entry.target.kind === 'listing' ? entry.target.id : '*'}`
+                )
+            ).size > 1;
         const destination: PortalDestination = pausedByPlan
             ? { kind: 'subscription' }
-            : manageScope === undefined || (first === undefined && vertical === undefined)
-              ? // Nothing to open: no listing and no vertical. The account page lists them all.
-                manageScope === undefined
-                  ? { kind: 'page', page: 'promotions' }
-                  : accountPageDestination({ scope: manageScope })
-              : manageDestination({ scope: manageScope, listingId: firstListingId });
+            : spansManyTargets
+              ? // Mixed verticals or listings: one listing's editor would be the wrong link.
+                { kind: 'page', page: 'promotions' }
+              : manageScope === undefined || (first === undefined && vertical === undefined)
+                ? // Nothing to open: no listing and no vertical. The account page lists them all.
+                  manageScope === undefined
+                    ? { kind: 'page', page: 'promotions' }
+                    : accountPageDestination({ scope: manageScope })
+                : manageDestination({ scope: manageScope, listingId: firstListingId });
         const action = toAction({ destination, locale: context.locale });
 
         return {

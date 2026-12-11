@@ -28,7 +28,7 @@ export function DynamicBlockNodeView({ node, editor, onEdit }: DynamicBlockNodeV
                 <>
                     <dl className="my-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                         <dt>{t('admin-newsletter.dynamicBlock.entityType')}</dt>
-                        <dd>{t('admin-newsletter.dynamicBlock.accommodation')}</dd>
+                        <dd>{t(`admin-newsletter.dynamicBlock.entities.${config.entityType}`)}</dd>
                         <dt>{t('admin-newsletter.dynamicBlock.source')}</dt>
                         <dd>{t(`admin-newsletter.dynamicBlock.sources.${config.source}`)}</dd>
                         <dt>{t('admin-newsletter.dynamicBlock.count')}</dt>

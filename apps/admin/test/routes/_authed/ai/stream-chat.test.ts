@@ -76,8 +76,11 @@ describe('streamChat (playground SSE routing)', () => {
             });
 
             expect(fetchMock).toHaveBeenCalledTimes(1);
-            const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+            const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
             expect(url).toBe('http://localhost:3001/api/v1/protected/ai/search-chat');
+            // HOS-2766: the admin session is selected by the surface header.
+            expect(init.credentials).toBe('include');
+            expect(new Headers(init.headers).get('x-hospeda-surface')).toBe('admin');
         });
 
         it('sends a body with NO accommodationId, matching AiSearchChatRequestSchema shape', async () => {

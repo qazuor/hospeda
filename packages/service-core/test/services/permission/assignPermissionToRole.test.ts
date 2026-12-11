@@ -65,6 +65,16 @@ describe('PermissionService.assignPermissionToRole', () => {
         expect(rolePermissionModelMock.create).not.toHaveBeenCalled();
     });
 
+    it('HOS-2766 D-10: refuses granting user.block.privileged to ADMIN', async () => {
+        const result = await service.assignPermissionToRole(actor, {
+            role: RoleEnum.ADMIN,
+            permission: PermissionEnum.USER_BLOCK_PRIVILEGED
+        });
+        expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        expect(result.error?.reason).toBe(SUPER_ADMIN_ONLY_PERMISSION_REASON);
+        expect(rolePermissionModelMock.create).not.toHaveBeenCalled();
+    });
+
     it('should return FORBIDDEN if actor lacks permission', async () => {
         actor = createActor({ permissions: [] });
         const result = await service.assignPermissionToRole(actor, {

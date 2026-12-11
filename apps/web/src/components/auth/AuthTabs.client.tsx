@@ -443,13 +443,11 @@ export function AuthTabs({
                     />
                 )}
             </div>
-            {activeTab === 'signin' && (
-                <NewsletterSignupCheckbox
-                    locale={locale}
-                    checked={newsletterOptIn}
-                    onChange={setNewsletterOptIn}
-                />
-            )}
+            <NewsletterSignupCheckbox
+                locale={locale}
+                checked={newsletterOptIn}
+                onChange={setNewsletterOptIn}
+            />
             <AuthOAuthButtons
                 locale={locale}
                 loadingProvider={oauthLoading}

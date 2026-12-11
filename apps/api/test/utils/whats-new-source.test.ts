@@ -4,8 +4,11 @@ import { createAdjustableClock } from '@repo/test-clock';
 import { expect, it } from 'vitest';
 import {
     createWhatsNewSource,
-    isWhatsNewEntryVisible
+    isWhatsNewEntryVisible,
+    WHATS_NEW_ACTIVATION_LOOKBACK_DAYS
 } from '../../src/services/newsletter/whats-new-source';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const entry: WhatsNewEntry = {
     id: 'new',
@@ -17,12 +20,12 @@ const entry: WhatsNewEntry = {
     roles: ['USER']
 };
 
-it('includes the slot boundary, excludes pre-activation, future and on-promotion entries, and renders a localized safe card', async () => {
+it('includes the slot boundary, excludes entries older than the lookback, future and on-promotion entries, and renders a localized safe card', async () => {
     const clock = createAdjustableClock({ start: new Date(entry.publishedAt) });
     const activatedAt = new Date('2026-12-03T13:00:00Z');
     const entries: WhatsNewEntry[] = [
         entry,
-        { ...entry, id: 'old', publishedAt: new Date(+activatedAt - 1).toISOString() },
+        { ...entry, id: 'old', publishedAt: new Date(+activatedAt - DAY_MS * 7 - 1).toISOString() },
         { ...entry, id: 'promotion', publishedAt: 'on-promotion' },
         { ...entry, id: 'future', publishedAt: '2026-12-10T13:00:01Z' }
     ];
@@ -52,7 +55,10 @@ it('includes the slot boundary, excludes pre-activation, future and on-promotion
         block,
         ids,
         now: clock.now(),
-        whatsNewEdition: { ...whatsNewEdition, activatedAt: new Date(+clock.now() + 1) }
+        whatsNewEdition: {
+            ...whatsNewEdition,
+            activatedAt: new Date(+clock.now() + DAY_MS * 7 + 1)
+        }
     });
 
     expect(ids).toHaveLength(1);
@@ -120,4 +126,67 @@ it.each([
     expect([...cards.keys()]).toEqual(ids);
     expect(rechecked.validIds).toEqual(ids);
     expect(rechecked.dropped).toHaveLength(entries.length - expected.length);
+});
+
+const lookbackBlock = DynamicBlockConfigSchema.parse({
+    blockKey: 'news-block',
+    params: {},
+    entityType: 'WHATS_NEW',
+    source: 'published_since_last_edition',
+    count: 1,
+    minItems: 1,
+    ifBelowMin: 'skip_run',
+    excludeRecentEditions: 0,
+    fillWithRepeats: false
+});
+
+it('uses a 7 day activation lookback', () => {
+    expect(WHATS_NEW_ACTIVATION_LOOKBACK_DAYS).toBe(7);
+});
+
+it('includes entries from the week before activation and excludes older ones, in candidates and revalidation', async () => {
+    const activatedAt = new Date('2026-12-10T13:00:00Z');
+    const slotAt = new Date('2026-12-17T13:00:00Z');
+    const at = (offsetMs: number) => new Date(+activatedAt + offsetMs).toISOString();
+    const source = createWhatsNewSource({
+        entries: [
+            { ...entry, id: 'three-days-before', publishedAt: at(-3 * DAY_MS) },
+            { ...entry, id: 'seven-days-before', publishedAt: at(-7 * DAY_MS) },
+            { ...entry, id: 'eight-days-before', publishedAt: at(-8 * DAY_MS) }
+        ]
+    });
+    const query = {
+        block: lookbackBlock,
+        now: slotAt,
+        whatsNewEdition: { activatedAt, slotAt },
+        excludeIds: [],
+        limit: 10
+    };
+
+    const ids = await source.fetchCandidates(query);
+    const rechecked = await source.revalidate({ ...query, ids });
+
+    expect(ids).toHaveLength(2);
+    expect(rechecked.validIds).toEqual(ids);
+    expect(rechecked.dropped).toEqual([]);
+});
+
+it('does not resend an entry already acknowledged by an earlier edition', async () => {
+    const activatedAt = new Date('2026-12-10T13:00:00Z');
+    const slotAt = new Date('2026-12-17T13:00:00Z');
+    const source = createWhatsNewSource({
+        entries: [{ ...entry, id: 'prior', publishedAt: '2026-12-08T13:00:00Z' }]
+    });
+    const query = {
+        block: lookbackBlock,
+        now: slotAt,
+        whatsNewEdition: { activatedAt, slotAt },
+        limit: 10
+    };
+    const [first] = await source.fetchCandidates({ ...query, excludeIds: [] });
+
+    const second = await source.fetchCandidates({ ...query, excludeIds: [first as string] });
+
+    expect(first).toBeDefined();
+    expect(second).toEqual([]);
 });

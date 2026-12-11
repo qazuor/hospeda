@@ -666,6 +666,7 @@
     "ui.theme.edit",
     "user.activityLog.view",
     "user.block",
+    "user.block.privileged",
     "user.bookmark.manage",
     "user.closeOnRequest",
     "user.create",

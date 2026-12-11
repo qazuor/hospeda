@@ -9,12 +9,11 @@
  * them out did not work, and dropping only neutral values cannot stop an
  * invented real one.
  *
- * So the agent is shown only `page`. The tool lists the ACTIVE promotions (its
- * own default) of every listing of every vertical, and the model narrows the
- * result in its reply when the person asked about one listing or one vertical.
- * Any other key (`status`, `vertical`, `listingId`, `pageSize`) is stripped;
- * `status` is not shown because the default already is the active ones and
- * `countsByStatus` tells how many exist in the other states. The page size is
+ * So the agent is shown only `page`. The tool lists the promotions of EVERY
+ * status of every listing of every vertical (status `all`), and the model
+ * narrows the result in its reply when the person asked about one listing, one
+ * vertical or one state (active by default). Any other key (`status`,
+ * `vertical`, `listingId`, `pageSize`) is stripped. The page size is
  * always the largest the tool allows. The MCP schema is untouched and stays
  * strict; `runTool` still validates the mapped input against it.
  */
@@ -26,6 +25,12 @@ import { PROMOTION_STATUSES } from './promotion-status';
 
 /** The `status` the tool applies when the call does not say. */
 export const LIST_PROMOTIONS_DEFAULT_STATUS = 'active';
+
+/**
+ * The `status` the agent path always requests: every state, so each item carries
+ * its own status and the model narrows in its reply.
+ */
+export const LIST_PROMOTIONS_AGENT_STATUS = 'all';
 
 /** The `status` filter values of the real tool: every state, plus `all`. */
 export const LIST_PROMOTIONS_STATUS_FILTERS = [...PROMOTION_STATUSES, 'all'] as const;
@@ -53,7 +58,10 @@ export function toListPromotionsInput({
     readonly parsed: Record<string, unknown>;
 }): Record<string, unknown> {
     const { page } = parsed;
-    const out: Record<string, unknown> = { pageSize: MCP_LIST_MAX_PAGE_SIZE };
+    const out: Record<string, unknown> = {
+        status: LIST_PROMOTIONS_AGENT_STATUS,
+        pageSize: MCP_LIST_MAX_PAGE_SIZE
+    };
     if (typeof page === 'number' && page > 1) {
         out.page = page;
     }

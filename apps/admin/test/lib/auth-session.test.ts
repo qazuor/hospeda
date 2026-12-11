@@ -15,6 +15,7 @@
  * be invoked directly in a vitest/jsdom environment without booting the
  * TanStack Start server-function RPC machinery.
  */
+import { ADMIN_AUTH_BASE_PATH, AUTH_SURFACE_HEADER } from '@repo/config';
 import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../mocks/server';
@@ -36,7 +37,8 @@ const { fetchAuthSession, resolveAuthSession, resolveInternalRequestTarget } = a
 );
 
 const API = 'http://api.test';
-const SESSION_URL = `${API}/api/auth/get-session`;
+// HOS-2766: the admin reads its OWN Better Auth instance, never the web one.
+const SESSION_URL = `${API}${ADMIN_AUTH_BASE_PATH}/get-session`;
 const ME_URL = `${API}/api/v1/public/auth/me`;
 
 describe('resolveAuthSession (BETA-71 parallel fetch)', () => {
@@ -239,7 +241,7 @@ describe('resolveAuthSession (BETA-71 parallel fetch)', () => {
 describe('fetchAuthSession (HOS-33 T-004 — getWebRequest() -> getRequest() rename)', () => {
     // apps/admin/test/setup.tsx sets process.env.HOSPEDA_API_URL to this value.
     const ADMIN_API_URL = 'http://localhost:3001';
-    const ADMIN_SESSION_URL = `${ADMIN_API_URL}/api/auth/get-session`;
+    const ADMIN_SESSION_URL = `${ADMIN_API_URL}${ADMIN_AUTH_BASE_PATH}/get-session`;
     const ADMIN_ME_URL = `${ADMIN_API_URL}/api/v1/public/auth/me`;
 
     beforeEach(() => {
@@ -418,6 +420,62 @@ describe('resolveInternalRequestTarget (HOS-1153 internal-URL gate)', () => {
  * the API. These pin the header's presence, its absence when unconfigured, and
  * that it never displaces the cookie.
  */
+describe('resolveAuthSession admin surface (HOS-2766)', () => {
+    it('reads the admin get-session and sends the admin surface header on both calls', async () => {
+        // Arrange
+        const seen: Record<string, string | null> = {};
+        server.use(
+            http.get(`${API}/api/auth/get-session`, () =>
+                HttpResponse.json({ user: { id: 'web-user' } })
+            ),
+            http.get(SESSION_URL, ({ request }) => {
+                seen.session = request.headers.get(AUTH_SURFACE_HEADER);
+                return HttpResponse.json({ user: { id: 'admin-user' } });
+            }),
+            http.get(ME_URL, ({ request }) => {
+                seen.me = request.headers.get(AUTH_SURFACE_HEADER);
+                return HttpResponse.json({ success: true, data: { actor: { permissions: [] } } });
+            })
+        );
+
+        // Act
+        const result = await resolveAuthSession({ apiUrl: API, cookieHeader: 'session=valid' });
+
+        // Assert
+        expect(result.userId).toBe('admin-user');
+        expect(seen.session).toBe('admin');
+        expect(seen.me).toBe('admin');
+    });
+
+    it('keeps X-Internal-Request next to the surface header', async () => {
+        // Arrange
+        const seen: Record<string, string | null> = {};
+        server.use(
+            http.get(SESSION_URL, ({ request }) => {
+                seen.internal = request.headers.get('x-internal-request');
+                seen.surface = request.headers.get(AUTH_SURFACE_HEADER);
+                seen.cookie = request.headers.get('cookie');
+                return HttpResponse.json({ user: { id: 'u16' } });
+            }),
+            http.get(ME_URL, () =>
+                HttpResponse.json({ success: true, data: { actor: { permissions: [] } } })
+            )
+        );
+
+        // Act
+        await resolveAuthSession({
+            apiUrl: API,
+            cookieHeader: 'session=valid',
+            internalRequestSecret: 'a-shared-internal-request-secret-32ch'
+        });
+
+        // Assert
+        expect(seen.internal).toBe('a-shared-internal-request-secret-32ch');
+        expect(seen.surface).toBe('admin');
+        expect(seen.cookie).toContain('session=valid');
+    });
+});
+
 describe('resolveAuthSession internal-request header (HOS-1153)', () => {
     const SECRET = 'a-shared-internal-request-secret-32ch';
 

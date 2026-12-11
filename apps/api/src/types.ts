@@ -1,4 +1,5 @@
 import type { OpenAPIHono, RouteConfig, RouteHandler } from '@hono/zod-openapi';
+import type { AuthSurface } from '@repo/config';
 import type { SelectIntegrationClient } from '@repo/db';
 import type { BusinessLine, RoleEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
@@ -99,6 +100,11 @@ export interface AppBindings {
              */
             administrativeAction?: 'ACC_15' | 'ACC_27' | null;
         };
+        /**
+         * Which app's Better Auth session `authMiddleware` read for this
+         * request (HOS-2766 §6.6). For logs and tests.
+         */
+        authSurface?: AuthSurface;
         /** Better Auth session for the current request */
         session?: AuthSession;
         /** Better Auth user for the current request */

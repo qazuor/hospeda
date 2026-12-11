@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import type { CreatedUser } from '../../fixtures/api-helpers.ts';
 import { createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { seedCookieConsent } from '../../fixtures/browser-helpers.ts';
@@ -49,12 +50,7 @@ test.describe('TEST:V8b:7 AC:V8b:6 the action 25 confirmation names the Partner,
         if (!partnerId) throw new Error('Expected the seeded Partner row.');
         partnerIds.push(partnerId);
 
-        await page.context().addCookies(
-            admin.sessionCookie.split('; ').map((cookie) => {
-                const [name, ...value] = cookie.split('=');
-                return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-            })
-        );
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/partners/${partnerId}`, { waitUntil: 'domcontentloaded' });
         const card = page.getByTestId('partner-empty-presence');
         await expect(card.getByTestId('partner-empty-presence-open')).toBeVisible();

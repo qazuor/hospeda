@@ -294,10 +294,30 @@ export const commonEnvSchemas = {
     /**
      * Authentication configuration
      */
-    auth: z.object({
-        HOSPEDA_BETTER_AUTH_URL: z.string().min(1, 'Better Auth URL is required'),
-        HOSPEDA_BETTER_AUTH_SECRET: z.string().min(1, 'Better Auth secret is required')
-    }),
+    auth: z
+        .object({
+            HOSPEDA_BETTER_AUTH_URL: z.string().min(1, 'Better Auth URL is required'),
+            HOSPEDA_BETTER_AUTH_SECRET: z.string().min(1, 'Better Auth secret is required'),
+            /** Admin panel Better Auth secret (HOS-2766): min 32, distinct from the web one. */
+            HOSPEDA_BETTER_AUTH_ADMIN_SECRET: z
+                .string({
+                    error: 'HOSPEDA_BETTER_AUTH_ADMIN_SECRET is required (generate it with: openssl rand -base64 32)'
+                })
+                .min(
+                    32,
+                    'HOSPEDA_BETTER_AUTH_ADMIN_SECRET must be at least 32 characters (generate it with: openssl rand -base64 32)'
+                )
+        })
+        .superRefine((data, ctx) => {
+            if (data.HOSPEDA_BETTER_AUTH_ADMIN_SECRET === data.HOSPEDA_BETTER_AUTH_SECRET) {
+                ctx.addIssue({
+                    code: 'custom',
+                    path: ['HOSPEDA_BETTER_AUTH_ADMIN_SECRET'],
+                    message:
+                        'HOSPEDA_BETTER_AUTH_ADMIN_SECRET must differ from HOSPEDA_BETTER_AUTH_SECRET (generate a new one with: openssl rand -base64 32)'
+                });
+            }
+        }),
 
     /**
      * Internationalization configuration

@@ -1,5 +1,6 @@
 import {
     CONCESSION_ACTION_KEYS,
+    SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS,
     SUPER_ADMIN_EXCLUSIVE_PERMISSIONS,
     SUPER_ADMIN_ONLY_ACTION_KEYS
 } from '@repo/schemas';
@@ -14,13 +15,13 @@ type ActionKey = (typeof actionKeys)[number];
 type ActionRows = Record<ActionKey, { readonly permissions: readonly string[] }>;
 
 function findMissingExclusivePermissions(rows: ActionRows): string[] {
-    const exclusive = new Set<string>(SUPER_ADMIN_EXCLUSIVE_PERMISSIONS);
+    const exclusive = new Set<string>(SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS);
     return actionKeys.flatMap((action) =>
         rows[action].permissions
             .filter((permission) => !exclusive.has(permission))
             .map(
                 (permission) =>
-                    `${action}: ${permission} — sumalo a SUPER_ADMIN_EXCLUSIVE_PERMISSIONS`
+                    `${action}: ${permission} — sumalo a SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS`
             )
     );
 }
@@ -31,15 +32,21 @@ describe('SUPER_ADMIN-exclusive permission/action cross-check', () => {
         expect(failures).toEqual([]);
     });
 
-    it('requires every exclusive permission to belong to one of the nine rows', () => {
+    it('requires every action-row exclusive permission to belong to one of the nine rows', () => {
         const rowPermissions = new Set(
             actionKeys.flatMap((action) => ADMINISTRATIVE_ACTION_PERMISSIONS[action].permissions)
         );
-        for (const permission of SUPER_ADMIN_EXCLUSIVE_PERMISSIONS) {
+        for (const permission of SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS) {
             expect(
                 rowPermissions.has(permission),
                 `${permission} must belong to a listed action`
             ).toBe(true);
+        }
+    });
+
+    it('keeps the action-row list a subset of the full exclusive list', () => {
+        for (const permission of SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS) {
+            expect(SUPER_ADMIN_EXCLUSIVE_PERMISSIONS).toContain(permission);
         }
     });
 
@@ -56,7 +63,7 @@ describe('SUPER_ADMIN-exclusive permission/action cross-check', () => {
             }
         } as unknown as ActionRows;
         expect(findMissingExclusivePermissions(changedRows)).toEqual([
-            'ACC_19: ordinary.permission — sumalo a SUPER_ADMIN_EXCLUSIVE_PERMISSIONS'
+            'ACC_19: ordinary.permission — sumalo a SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS'
         ]);
     });
 });

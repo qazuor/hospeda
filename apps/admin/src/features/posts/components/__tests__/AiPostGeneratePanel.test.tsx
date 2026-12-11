@@ -180,6 +180,8 @@ describe('AiPostGeneratePanel', () => {
         expect(url).toMatch(/^https?:\/\/.+\/api\/v1\/admin\/ai\/post-generate$/);
         expect(init.method).toBe('POST');
         expect(init.credentials).toBe('include');
+        // HOS-2766: the admin session is selected by the surface header.
+        expect(new Headers(init.headers).get('x-hospeda-surface')).toBe('admin');
 
         const body = JSON.parse(init.body as string) as Record<string, unknown>;
         expect(body.topic).toBe('Carnaval 2024');

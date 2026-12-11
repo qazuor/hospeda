@@ -6,6 +6,7 @@ import {
     NewsletterDynamicEntityTypeEnum,
     NewsletterDynamicSourceEnum,
     NewsletterIfBelowMinEnum,
+    type NewsletterSchedule,
     NewsletterScheduleSendModeEnum,
     NewsletterSoftCapPolicyEnum as Policy
 } from '@repo/schemas';
@@ -207,6 +208,82 @@ describe('schedule components', () => {
         expect(CreateNewsletterScheduleVersionSchema.parse(payload)).toMatchObject({
             segmentBy: 'roles',
             bodies: [{ subject: 'Edited subject' }]
+        });
+    });
+
+    it('shows a stored What’s New version as stored and saves it unchanged (HOS-2976)', async () => {
+        const id = crypto.randomUUID();
+        const config = applyDynamicBlockDefaults({
+            config: {
+                blockKey: 'k-abcd1234',
+                entityType: NewsletterDynamicEntityTypeEnum.WHATS_NEW,
+                source: NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION,
+                count: 1,
+                ifBelowMin: NewsletterIfBelowMinEnum.SKIP_RUN
+            },
+            dynamicBlockCount: 1
+        });
+        const version = {
+            id,
+            scheduleId: id,
+            versionNumber: 1,
+            createdBy: id,
+            createdAt: new Date(),
+            sendMode: NewsletterScheduleSendModeEnum.AUTO,
+            contentType: NewsletterContentTypeEnum.PRODUCT_NEWS,
+            segmentBy: 'roles' as const,
+            softCapPolicy: Policy.IGNORE,
+            enabledLocales: ['es' as const],
+            catchUpWindowHours: 12,
+            reviewWindowHours: null,
+            blocks: [config]
+        };
+        const bodies = [
+            {
+                id,
+                versionId: id,
+                createdAt: new Date(),
+                locale: 'es' as const,
+                subject: 'Seeded subject',
+                publicName: 'What’s New',
+                bodyJson: {
+                    type: 'doc' as const,
+                    content: [
+                        {
+                            type: 'dynamicBlock',
+                            attrs: { blockKey: config.blockKey, config: JSON.stringify(config) }
+                        }
+                    ]
+                }
+            }
+        ];
+        const save = vi.fn().mockResolvedValue({ schedule: {}, version, bodies });
+        render(
+            <ScheduleEditor
+                mode="edit"
+                disabled={false}
+                schedule={{ frequency: Frequency.WEEKLY } as NewsletterSchedule}
+                version={version}
+                bodies={bodies}
+                save={save}
+            />
+        );
+
+        expect(screen.getByLabelText('contentTypeLabel')).toHaveValue(
+            NewsletterContentTypeEnum.PRODUCT_NEWS
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'saveVersion' }));
+
+        await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+        expect(save.mock.calls[0]?.[0]).toMatchObject({
+            contentType: NewsletterContentTypeEnum.PRODUCT_NEWS,
+            segmentBy: 'roles',
+            blocks: [
+                {
+                    entityType: NewsletterDynamicEntityTypeEnum.WHATS_NEW,
+                    source: NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
+                }
+            ]
         });
     });
 

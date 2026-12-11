@@ -114,7 +114,7 @@ interface UserAdminMutationEntry extends BaseAuditEntry {
     /** ID of the user being created, deleted, or restored. */
     readonly targetUserId: string;
     /** Operation performed on the target user. */
-    readonly operation: 'create' | 'soft_delete' | 'hard_delete' | 'restore';
+    readonly operation: 'create' | 'soft_delete' | 'hard_delete' | 'restore' | 'ban' | 'unban';
 }
 
 /**

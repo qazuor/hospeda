@@ -55,29 +55,15 @@
             "passwordPlaceholder": "Enter your password",
             "submitButton": "Sign in",
             "submittingButton": "Signing in...",
-            "orSeparator": "or",
-            "continueWithGoogle": "Continue with Google",
-            "noAccount": "Don't have an account?",
-            "signUpLink": "Sign up"
-        },
-        "signup": {
-            "checkingSession": "Checking session...",
-            "redirecting": "Redirecting...",
-            "alreadyAuthenticated": "You are already authenticated",
-            "joinUs": "Join us today",
-            "startManaging": "Start managing your accommodations",
-            "title": "Create account",
-            "subtitle": "Get started with your free account today",
-            "nameLabel": "Full Name",
-            "namePlaceholder": "John Doe",
-            "emailLabel": "Email",
-            "emailPlaceholder": "you@example.com",
-            "passwordLabel": "Password",
-            "passwordPlaceholder": "At least 8 characters",
-            "submitButton": "Create account",
-            "submittingButton": "Creating account...",
-            "hasAccount": "Already have an account?",
-            "signInLink": "Sign in"
+            "errors": {
+                "invalidCredentials": "Incorrect email or password.",
+                "accountLocked_one": "Too many failed attempts. Try again in 1 minute or reset your password.",
+                "accountLocked_other": "Too many failed attempts. Try again in {{count}} minutes or reset your password.",
+                "rateLimited": "Too many attempts. Wait a moment and try again.",
+                "banned": "This account is suspended. Contact the Hospeda team.",
+                "emailNotVerified": "Your email is not verified yet. Check your inbox or verify it on the Hospeda website.",
+                "generic": "We couldn't sign you in. Please try again."
+            }
         },
         "forbidden": {
             "title": "Access Denied",

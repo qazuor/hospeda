@@ -266,6 +266,38 @@ describe('AuthTabs — shared OAuth block', () => {
         expect(screen.getAllByRole('button', { name: /Continuar con Google/ })).toHaveLength(1);
     });
 
+    it('keeps the newsletter checkbox in the same DOM place on both tabs and preserves its state (HOS-2977)', () => {
+        renderAuthTabs({ initialTab: 'signin' });
+        const name = 'Quiero recibir novedades por email';
+        const placeOf = () => {
+            const box = screen.getByRole('checkbox', { name });
+            const google = screen.getByRole('button', { name: /Continuar con Google/ });
+            const panel = screen.getByRole('tabpanel');
+            return {
+                box,
+                insidePanel: panel.contains(box),
+                // the choice sits right before the OAuth block, in the same parent
+                parentIsOAuthParent:
+                    box.closest('label')?.parentElement === google.closest('div')?.parentElement ||
+                    box.closest('label')?.parentElement?.contains(google) === true
+            };
+        };
+
+        const onSignIn = placeOf();
+        expect(onSignIn.insidePanel).toBe(false);
+        expect(onSignIn.box).toBeChecked();
+
+        fireEvent.click(onSignIn.box);
+        fireEvent.click(screen.getByRole('tab', { name: 'Registrarse' }));
+
+        const onSignUp = placeOf();
+        expect(screen.getAllByRole('checkbox', { name })).toHaveLength(1);
+        expect(onSignUp.insidePanel).toBe(false);
+        expect(onSignUp.parentIsOAuthParent).toBe(onSignIn.parentIsOAuthParent);
+        expect(onSignUp.box).toBe(onSignIn.box);
+        expect(onSignUp.box).not.toBeChecked();
+    });
+
     it('forwards refusal across tabs to OAuth, which can also create an account', async () => {
         renderAuthTabs({ initialTab: 'signin' });
         const choice = screen.getByRole('checkbox', { name: 'Quiero recibir novedades por email' });

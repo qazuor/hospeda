@@ -23,7 +23,7 @@ function AuthNotFoundComponent() {
                 </p>
                 <div className="space-x-4">
                     <Link
-                        to="/"
+                        to="/auth/signin"
                         className="inline-flex items-center rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                         Sign In
@@ -47,8 +47,10 @@ function AuthNotFoundComponent() {
 
 /**
  * Auth Layout Route
- * Provides a minimal layout for authentication pages (signin, signup)
- * Redirects to dashboard if user is already authenticated
+ * Provides a minimal layout for authentication pages (signin, forbidden,
+ * change-password). Redirects to the dashboard (`/`) if the user already has an
+ * admin session — `/auth/signin` included on purpose (HOS-2766): it is NOT one
+ * of the exceptions below.
  */
 export const Route = createFileRoute('/auth')({
     beforeLoad: async ({ location }) => {

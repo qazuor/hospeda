@@ -227,6 +227,26 @@ describe('Actor permission resolution — deny overrides (SPEC-170)', () => {
         mockGetPermissionsForRoles.mockResolvedValue([SUPER_ADMIN_EXCLUSIVE_PERMISSIONS[0]]);
         expect(await resolvePermissions(createAuthUser())).toEqual([]);
     });
+
+    it('HOS-2766 D-10: a stray ADMIN role row for user.block.privileged is not effective', async () => {
+        mockGetUserRoles.mockResolvedValue([RoleEnum.ADMIN]);
+        mockGetPermissionsForRoles.mockResolvedValue([
+            PermissionEnum.USER_BLOCK,
+            PermissionEnum.USER_BLOCK_PRIVILEGED
+        ]);
+        mockGetUserPermissionsWithEffect.mockResolvedValue({
+            grants: [PermissionEnum.USER_BLOCK_PRIVILEGED],
+            denies: []
+        });
+        expect(await resolvePermissions(createAuthUser())).toEqual([PermissionEnum.USER_BLOCK]);
+    });
+
+    it('HOS-2766 D-10: SUPER_ADMIN still holds user.block.privileged', async () => {
+        mockGetUserRoles.mockResolvedValue([RoleEnum.SUPER_ADMIN]);
+        expect(await resolvePermissions(createAuthUser())).toContain(
+            PermissionEnum.USER_BLOCK_PRIVILEGED
+        );
+    });
 });
 
 describe('Actor permission resolution — multi-role union (HOS-296 AC-3)', () => {

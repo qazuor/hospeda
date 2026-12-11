@@ -159,6 +159,13 @@ export interface DeliveryBatchPayload {
  */
 export type RenderTiptapEmailFn = (input: { content: unknown }) => string;
 
+/** Localized "see all What's New" link appended to every What's New edition (HOS-2981). */
+export interface WhatsNewSeeAllLink {
+    readonly text: string;
+    readonly label: string;
+    readonly url: string;
+}
+
 /**
  * Injected function for rendering the campaign email template to an HTML string.
  *
@@ -175,6 +182,7 @@ export type RenderCampaignEmailFn = (input: {
     segments?: readonly string[];
     unsubscribeUrl: string;
     firstEditionNotice?: { readonly text: string; readonly link: string };
+    seeAllLink?: WhatsNewSeeAllLink;
     scheduleOptOut?: ReturnType<typeof buildScheduleOptOutLink>;
     isTest?: boolean;
     /**
@@ -288,6 +296,16 @@ export interface NewsletterDeliveryServiceOptions {
     firstEditionNoticeCopyFn?: (input: {
         locale: string;
     }) => { readonly text: string; readonly link: string } | undefined;
+    /**
+     * Resolves the "see all What's New" link for a recipient locale and the
+     * environment site URL (HOS-2981). Applied to every recipient of every
+     * What's New edition, never to other newsletters. Injected by the host app
+     * (owns `@repo/i18n` and `@repo/portal-routes`). When undefined, no link is added.
+     */
+    whatsNewSeeAllLinkFn?: (input: {
+        locale: string;
+        siteUrl: string;
+    }) => WhatsNewSeeAllLink | undefined;
     /**
      * Campaign template → ReactElement builder for `sendTestEmail`.
      * In production: `NewsletterCampaign` from `@repo/notifications`.
@@ -447,6 +465,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
     private readonly renderNewsletterEmailFn: RenderNewsletterEmailFn | undefined;
     private readonly renderCampaignEmailFn: RenderCampaignEmailFn;
     private readonly firstEditionNoticeCopyFn: NewsletterDeliveryServiceOptions['firstEditionNoticeCopyFn'];
+    private readonly whatsNewSeeAllLinkFn: NewsletterDeliveryServiceOptions['whatsNewSeeAllLinkFn'];
     private readonly buildCampaignReactElementFn: BuildCampaignReactElementFn | undefined;
     private readonly attributeCampaignHtmlFn: AttributeCampaignHtmlFn;
     private readonly apiKey: string;
@@ -465,6 +484,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
         this.renderNewsletterEmailFn = options.renderNewsletterEmailFn;
         this.renderCampaignEmailFn = options.renderCampaignEmailFn ?? DEFAULT_RENDER_CAMPAIGN;
         this.firstEditionNoticeCopyFn = options.firstEditionNoticeCopyFn;
+        this.whatsNewSeeAllLinkFn = options.whatsNewSeeAllLinkFn;
         this.buildCampaignReactElementFn = options.buildCampaignReactElementFn;
         this.attributeCampaignHtmlFn =
             options.attributeCampaignHtmlFn ?? DEFAULT_ATTRIBUTE_CAMPAIGN_HTML;
@@ -878,11 +898,16 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                         const notice = this.firstEditionNoticeCopyFn?.({ locale });
                         const noticeText = notice?.text;
                         const noticeLink = notice?.link;
+                        const seeAllLink =
+                            campaign.scheduleId === WHATS_NEW_SCHEDULE_ID
+                                ? this.whatsNewSeeAllLinkFn?.({ locale, siteUrl: this.siteUrl })
+                                : undefined;
                         const recipientHtml = await this.renderCampaignEmailFn({
                             subject: campaign.subject,
                             ...renderedByLocale.get(locale),
                             bodyHtml: renderedByLocale.get(locale)?.bodyHtml ?? bodyHtml,
                             unsubscribeUrl,
+                            ...(seeAllLink ? { seeAllLink } : {}),
                             ...(noticeText &&
                             noticeLink &&
                             bulkIds.has(subscriberId) &&

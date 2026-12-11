@@ -371,7 +371,7 @@ describe('EmailLayout (user variant, HOS-2565 PR-4)', () => {
             resetEmailAssets();
         });
 
-        it('should load every user image from the configured origin, links stay on production', async () => {
+        it('should load every user image and the footer links from the configured origin (HOS-2978)', async () => {
             // Arrange
             configureEmailAssets({ siteUrl: 'https://staging.hospeda.com.ar' });
 
@@ -384,7 +384,9 @@ describe('EmailLayout (user variant, HOS-2565 PR-4)', () => {
             for (const src of sources) {
                 expect(src).toMatch(/^https:\/\/staging\.hospeda\.com\.ar\/email\//);
             }
-            expect(html).toContain(`href="${EMAIL_PREFERENCES_URL}?utm_source=email`);
+            expect(html).toContain(
+                'href="https://staging.hospeda.com.ar/es/mi-cuenta/preferencias/?utm_source=email'
+            );
         });
     });
 });

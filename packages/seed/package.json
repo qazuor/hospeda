@@ -27,7 +27,7 @@
         "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.poi-pipeline.json",
         "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest --passWithNoTests",
-        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --coverage --passWithNoTests",
+        "test:coverage": "vitest run --coverage ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:integration": "vitest run $VITEST_ARGS --config vitest.integration.config.ts --passWithNoTests",
         "test:integration:watch": "vitest --config vitest.integration.config.ts --passWithNoTests",
         "migrate:accommodation-prices": "tsx --tsconfig ./tsconfig.json ./scripts/migrate-accommodation-prices.ts",

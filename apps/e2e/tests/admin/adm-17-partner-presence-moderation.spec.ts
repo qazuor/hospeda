@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import type { CreatedUser } from '../../fixtures/api-helpers.ts';
 import { createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { seedCookieConsent } from '../../fixtures/browser-helpers.ts';
@@ -41,12 +42,7 @@ test.describe('AC:V7:14 admin moderates and lifts a partner presence with a reas
         if (!partnerId) throw new Error('Expected seeded Partner row.');
         partnerIds.push(partnerId);
 
-        await page.context().addCookies(
-            admin.sessionCookie.split('; ').map((cookie) => {
-                const [name, ...value] = cookie.split('=');
-                return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-            })
-        );
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/partners/${partnerId}`, { waitUntil: 'domcontentloaded' });
         const card = page.getByTestId('partner-presence-moderation');
         await expect(card.getByRole('button', { name: 'Moderar presencia' })).toBeVisible();

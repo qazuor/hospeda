@@ -213,6 +213,28 @@ describe('Newsletter Email Templates (SPEC-101)', () => {
             expect(scheduled).toContain(`href="${validProps.unsubscribeUrl}"`);
             expect(manual).not.toContain('newsletter/baja-resumen');
         });
+        it('renders the see-all link after the body and before the footer only when supplied (HOS-2981)', () => {
+            const seeAllLink = {
+                text: '¿Querés ver todas las novedades?',
+                label: 'Miralas acá',
+                url: 'https://hospeda.com.ar/es/mi-cuenta/novedades/'
+            };
+            const withLink = renderToStaticMarkup(
+                NewsletterCampaign({ ...validProps, seeAllLink })
+            );
+            const without = renderToStaticMarkup(NewsletterCampaign(validProps));
+
+            expect(withLink).toContain(seeAllLink.text);
+            expect(withLink).toContain(`href="${seeAllLink.url}"`);
+            expect(withLink.indexOf(seeAllLink.url)).toBeGreaterThan(
+                withLink.indexOf('una novedad')
+            );
+            expect(withLink.indexOf(seeAllLink.url)).toBeLessThan(
+                withLink.indexOf(validProps.unsubscribeUrl)
+            );
+            expect(without).not.toContain('mi-cuenta/novedades');
+        });
+
         const validProps: NewsletterCampaignProps = {
             subject: 'Novedades de febrero en el Litoral',
             bodyHtml:

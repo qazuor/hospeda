@@ -55,29 +55,15 @@
             "passwordPlaceholder": "Ingresa tu contraseña",
             "submitButton": "Iniciar sesión",
             "submittingButton": "Iniciando sesión...",
-            "orSeparator": "o",
-            "continueWithGoogle": "Continuar con Google",
-            "noAccount": "¿No tienes cuenta?",
-            "signUpLink": "Registrarse"
-        },
-        "signup": {
-            "checkingSession": "Verificando sesión...",
-            "redirecting": "Redirigiendo...",
-            "alreadyAuthenticated": "Ya estás autenticado",
-            "joinUs": "Únete hoy",
-            "startManaging": "Comienza a gestionar tus alojamientos",
-            "title": "Crear cuenta",
-            "subtitle": "Comienza hoy con tu cuenta gratuita",
-            "nameLabel": "Nombre completo",
-            "namePlaceholder": "Juan García",
-            "emailLabel": "Email",
-            "emailPlaceholder": "tu@ejemplo.com",
-            "passwordLabel": "Contraseña",
-            "passwordPlaceholder": "Al menos 8 caracteres",
-            "submitButton": "Crear cuenta",
-            "submittingButton": "Creando cuenta...",
-            "hasAccount": "¿Ya tienes cuenta?",
-            "signInLink": "Iniciar sesión"
+            "errors": {
+                "invalidCredentials": "Email o contraseña incorrectos.",
+                "accountLocked_one": "Demasiados intentos fallidos. Intenta de nuevo en 1 minuto o restablece tu contraseña.",
+                "accountLocked_other": "Demasiados intentos fallidos. Intenta de nuevo en {{count}} minutos o restablece tu contraseña.",
+                "rateLimited": "Demasiados intentos. Espera un momento e intenta de nuevo.",
+                "banned": "Esta cuenta está suspendida. Contacta al equipo de Hospeda.",
+                "emailNotVerified": "Tu email todavía no está verificado. Revisa tu bandeja de entrada o verifícalo desde el sitio web de Hospeda.",
+                "generic": "No pudimos iniciar sesión. Intenta de nuevo."
+            }
         },
         "forbidden": {
             "title": "Acceso denegado",

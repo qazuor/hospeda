@@ -152,6 +152,76 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5074
+    {
+        id: '2026-12-10-weekly-whats-new-newsletter',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Las novedades de Hospeda, una vez por semana en tu mail',
+            en: 'Hospeda news, once a week in your inbox',
+            pt: 'As novidades do Hospeda, uma vez por semana no seu e-mail'
+        },
+        body: {
+            es: 'Cada semana te mandamos por mail las novedades de Hospeda que te sirven. Si no hay nada nuevo, no te escribimos. Podés darte de baja cuando quieras desde el mismo mail o desde Mi cuenta.',
+            en: 'Every week we email you the Hospeda news that matter to you. If there is nothing new, we do not write. You can unsubscribe at any time from the email itself or from My account.',
+            pt: 'Toda semana enviamos por e-mail as novidades do Hospeda que importam para você. Se não houver nada novo, não escrevemos. Você pode cancelar quando quiser pelo próprio e-mail ou em Minha conta.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5050
+    {
+        id: '2026-12-10-per-newsletter-unsubscribe',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Dejá de recibir un resumen sin darte de baja de todo',
+            en: 'Stop one digest without unsubscribing from everything',
+            pt: 'Pare de receber um resumo sem cancelar tudo'
+        },
+        body: {
+            es: 'Cada resumen que te llega por mail trae un link para dejar de recibir solo ese resumen. Los que dejaste de recibir aparecen en Mi cuenta → Newsletter por mail, y desde ahí podés volver a recibirlos.',
+            en: 'Every digest we email you has a link to stop receiving just that digest. The ones you stopped are listed in My account → Email newsletter, where you can turn them back on.',
+            pt: 'Cada resumo que chega por e-mail traz um link para deixar de receber só esse resumo. Os que você deixou de receber aparecem em Minha conta → Newsletter por e-mail, e de lá você pode voltar a recebê-los.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5092, #5108
+    {
+        id: '2026-12-10-cloudinary-usage-alert',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Aviso cuando Cloudinary se acerca al tope del plan',
+            en: 'An alert when Cloudinary nears the plan limit',
+            pt: 'Um aviso quando o Cloudinary se aproxima do limite do plano'
+        },
+        body: {
+            es: 'La nueva página **Uso de Cloudinary** muestra los créditos consumidos, medidos cada hora. Al llegar al 80 % te avisamos por email y en Sentry, una sola vez por día. Si se llega al tope, el runbook explica cómo pausar solo las subidas nuevas de video sin cortar las fotos.',
+            en: 'The new **Cloudinary usage** page shows the credits used, measured every hour. At 80 % we alert you by email and in Sentry, at most once a day. If the limit is reached, the runbook explains how to pause only new video uploads without cutting off photos.',
+            pt: 'A nova página **Uso do Cloudinary** mostra os créditos consumidos, medidos a cada hora. Ao chegar a 80 % avisamos você por email e no Sentry, uma única vez por dia. Se o limite for atingido, o runbook explica como pausar apenas os novos envios de vídeo sem cortar as fotos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5075
+    {
+        id: '2026-12-10-advanced-stats-venues-experiences',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Estadísticas avanzadas para locales y experiencias',
+            en: 'Advanced statistics for venues and experiences',
+            pt: 'Estatísticas avançadas para locais e experiências'
+        },
+        body: {
+            es: 'En **Contactos y favoritos** ahora podés ver cuántas veces tocaron el teléfono, la web y tus otros canales de contacto, y cuántas personas guardaron tu ficha. Vienen incluidas en el plan Premium de comer y salir y de experiencias, y con Básico o Profesional las podés sumar con el complemento mensual **Estadísticas avanzadas**, para todas tus fichas de esa vertical.',
+            en: 'In **Contacts and favorites** you can now see how many times people tapped your phone, website and other contact channels, and how many people saved your listing. They are included in the Premium plan for eat and go out and for experiences, and on Basic or Professional you can add them with the monthly **Advanced statistics** add-on, for all your listings in that vertical.',
+            pt: 'Em **Contatos e favoritos** agora você pode ver quantas vezes tocaram no telefone, no site e nos seus outros canais de contato, e quantas pessoas salvaram seu anúncio. Elas vêm incluídas no plano Premium de comer e sair e de experiências, e no Básico ou Profissional você pode adicioná-las com o complemento mensal **Estatísticas avançadas**, para todos os seus anúncios dessa vertical.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5080
     {
         id: '2026-12-10-listing-header-redesign',

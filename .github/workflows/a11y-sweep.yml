@@ -21,6 +21,7 @@ permissions:
 env:
   HOSPEDA_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5432/hospeda
   HOSPEDA_BETTER_AUTH_SECRET: ci-secret-min-32-characters-for-testing-only
+  HOSPEDA_BETTER_AUTH_ADMIN_SECRET: ci-ADMIN-secret-min-32-characters-for-testing-only
   HOSPEDA_BETTER_AUTH_URL: http://localhost:3001/api/auth
   HOSPEDA_API_URL: http://localhost:3001
   HOSPEDA_SITE_URL: http://localhost:4321

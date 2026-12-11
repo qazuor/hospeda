@@ -59,97 +59,28 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { markAdminToursSeen, setUserRole } from '../../fixtures/api-helpers.ts';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
+import { type CreatedUser, createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 
 const API_URL = process.env.HOSPEDA_E2E_API_URL ?? 'http://localhost:3001';
 const ADMIN_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:3000';
-const WEB_URL = process.env.HOSPEDA_E2E_WEB_URL ?? 'http://localhost:4321';
-
-interface BrowserCookie {
-    name: string;
-    value: string;
-    domain: string;
-    path: string;
-}
 
 /**
- * Creates a verified SUPER_ADMIN and returns its session cookies as
- * Playwright cookie objects.
+ * Creates a verified SUPER_ADMIN whose welcome tour is retired, and returns it.
  *
- * Better Auth is configured with `requireEmailVerification: true`, so sign-up
- * does NOT issue a session cookie. The working flow is: sign-up → verify email
- * (direct SQL) → promote role → sign-in (which DOES issue the session cookie).
- * State-changing auth routes enforce CSRF via the Origin header, so both
- * requests send a trusted Origin (the web base URL is in trustedOrigins).
+ * Without `markAdminToursSeen` every deep admin URL this session opens is
+ * redirected to /dashboard by D13 — see its JSDoc, which is the actual reason
+ * this spec spent months under a `test.fixme` blaming the permission guard.
+ *
+ * The admin session itself is planted by the shared `useAdminSession`: since
+ * HOS-2766 the admin has its own Better Auth instance, and the web session
+ * cookie this helper used to plant on localhost no longer signs anybody in.
  */
-async function createAdminSession(): Promise<{
-    userId: string;
-    cookies: BrowserCookie[];
-}> {
-    const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    const email = `e2e-spec172-${suffix}@hospeda-test.local`;
-    const password = `Test-${suffix}-Aa1!`;
-    const authHeaders = { 'content-type': 'application/json', origin: WEB_URL };
-
-    const signupRes = await fetch(`${API_URL}/api/auth/sign-up/email`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({ email, password, name: 'SPEC172 Admin' })
-    });
-    if (!signupRes.ok) {
-        throw new Error(`sign-up failed: ${signupRes.status} — ${await signupRes.text()}`);
-    }
-    const signupData = (await signupRes.json()) as { user?: { id?: string } };
-    const userId = signupData.user?.id;
-    if (!userId) {
-        throw new Error('sign-up response missing user id');
-    }
-
-    // Verify the email (Better Auth blocks sign-in for unverified accounts)
-    // and grant the SUPER_ADMIN hat. Email verification stays inline SQL
-    // (`email_verified` boolean) rather than the shared forceVerifyEmail
-    // fixture; the role goes through `setUserRole`, which since HOS-296 writes
-    // the `user_role` junction table — the `users.role` column this used to
-    // UPDATE no longer exists.
-    await execSQL('UPDATE users SET email_verified = true WHERE id = $1', [userId]);
-    await setUserRole(userId, 'SUPER_ADMIN');
-
-    // Retire the admin welcome tour for this account. Without it every deep
-    // admin URL this session opens is redirected to /dashboard by D13 — see
-    // `markAdminToursSeen`'s JSDoc, which is the actual reason this spec spent
-    // months under a `test.fixme` blaming the permission guard.
-    await markAdminToursSeen({ userId });
-
-    const signinRes = await fetch(`${API_URL}/api/auth/sign-in/email`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({ email, password })
-    });
-    if (!signinRes.ok) {
-        throw new Error(`sign-in failed: ${signinRes.status} — ${await signinRes.text()}`);
-    }
-
-    // undici exposes each Set-Cookie separately via getSetCookie(); take the
-    // `name=value` head of every better-auth cookie and attach it to localhost.
-    const setCookies = signinRes.headers.getSetCookie();
-    const cookies = setCookies
-        .map((raw) => raw.split(';')[0]?.trim() ?? '')
-        .filter((head) => head.startsWith('better-auth') && head.includes('='))
-        .map((head) => {
-            const eqIdx = head.indexOf('=');
-            return {
-                name: head.slice(0, eqIdx).trim(),
-                value: head.slice(eqIdx + 1).trim(),
-                domain: 'localhost',
-                path: '/'
-            };
-        });
-    if (cookies.length === 0) {
-        throw new Error('sign-in did not return a better-auth session cookie');
-    }
-
-    return { userId, cookies };
+async function createAdminAccount(): Promise<CreatedUser> {
+    const admin = await createUser({ role: 'SUPER_ADMIN' }, { apiBaseUrl: API_URL });
+    await markAdminToursSeen({ userId: admin.id });
+    return admin;
 }
 
 /** EntitySelectField trigger id for the amenities field (config id `amenityIds`). */
@@ -237,12 +168,11 @@ test.describe('SPEC-172: amenity & feature chips smoke @p1 @admin @spec172 @chip
         }
 
         // ── Arrange: a verified SUPER_ADMIN session ───────────────────────
-        const { userId, cookies } = await createAdminSession();
-        userIdsToCleanup.push(userId);
+        const admin = await createAdminAccount();
+        userIdsToCleanup.push(admin.id);
 
-        // Inject the session cookie(s) so the admin app (same localhost host)
-        // recognises the actor.
-        await page.context().addCookies(cookies);
+        // Sign the actor in on the admin surface (HOS-2766).
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
 
         // ── Act: open the edit page and expand the amenities section ───────
         // The edit form is a SectionAccordion; the amenities section is not
