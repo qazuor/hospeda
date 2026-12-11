@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildUrl } from '@/lib/urls';
 
 const { listMine, listRecurringAddons } = vi.hoisted(() => ({
@@ -10,6 +10,20 @@ vi.mock('@/lib/api/endpoints-protected', () => ({ billingSubscriptionApi: { list
 vi.mock('@/lib/api/endpoints-protected-addons', () => ({
     billingAddonApi: { listRecurringAddons }
 }));
+
+/**
+ * The tests below import these modules lazily, after `vi.resetModules()`. The first
+ * import transforms their whole dependency graph, which under v8 coverage took one
+ * test past its 15 s budget (CI run 48814101967). Loading them once up front, under
+ * its own explicit hook budget, leaves each test only the cheap re-evaluation.
+ */
+beforeAll(async () => {
+    await Promise.all([
+        import('@/lib/account-billing-presence'),
+        import('@/lib/billing/self-cancel'),
+        import('@/lib/billing/addon-purchase')
+    ]);
+}, 60_000);
 
 const source = readFileSync('src/pages/[lang]/mi-cuenta/complementos/index.astro', 'utf8');
 const frontmatter = source.split('---')[1] ?? '';
