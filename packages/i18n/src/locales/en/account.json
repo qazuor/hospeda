@@ -132,7 +132,19 @@
         "markAllRead": "Mark all as read",
         "seeEntry": "View",
         "showMore": "Show more updates",
-        "showingCount": "Showing {{shown}} of {{total}}"
+        "showingCount": "Showing {{shown}} of {{total}}",
+        "filterLabel": "Filter news by section",
+        "filterAll": "All",
+        "sections": {
+            "accommodation": "Accommodations",
+            "venue": "Venues",
+            "experience": "Experiences",
+            "all-owners": "All your listings",
+            "partner": "Partners",
+            "provider": "Providers",
+            "editor": "Editors",
+            "traveler": "Traveler"
+        }
     },
     "status": {
         "new": "New"
