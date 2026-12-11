@@ -415,10 +415,21 @@ describe('fidelity with CI', () => {
             jobBodyLines({ source, job })
                 .map((line) => /^ {4}timeout-minutes: (\d+)$/.exec(line)?.[1])
                 .filter((value) => value !== undefined);
-        const ci = [
-            ...timeout({ source: ciYml, job: 'test-unit' }),
-            ...timeout({ source: ciYml, job: 'test-integration' })
-        ];
+        // test-unit allows 50 min at the job level for its coverage path only; the
+        // everyday (no-coverage) cap an attempt mirrors is the step-level one.
+        const unitLines = jobBodyLines({ source: ciYml, job: 'test-unit' });
+        const stepAt = unitLines.findIndex((line) =>
+            /^ {6}- name: Run tests without coverage/.test(line)
+        );
+        const nextStep = unitLines.findIndex(
+            (line, index) => index > stepAt && /^ {6}- name:/.test(line)
+        );
+        const unitStepCap = unitLines
+            .slice(stepAt, nextStep === -1 ? undefined : nextStep)
+            .map((line) => /^ {8}timeout-minutes: (\d+)$/.exec(line)?.[1])
+            .filter((value) => value !== undefined);
+        expect(stepAt).toBeGreaterThan(-1);
+        const ci = [...unitStepCap, ...timeout({ source: ciYml, job: 'test-integration' })];
         expect(ci).toHaveLength(2);
         expect(new Set(ci).size).toBe(1);
         expect(timeout({ source: workflow, job: 'attempt' })).toEqual([ci[0]]);

@@ -990,7 +990,15 @@ jobs:
     # hash, not by duration, so shards are inherently uneven; if this keeps
     # creeping, rebalance the heaviest files (admin component + userEvent
     # suites) rather than just raising the cap again.
-    timeout-minutes: 30
+    #
+    # The job cap is 50 for the COVERAGE path only (pushes and PRs to `main`, and
+    # the on-demand dispatch): v8 instrumentation already took the slowest shard to
+    # 29 min on 2026-12-07 and past 30 on 2026-12-11, which cancelled shards and
+    # left every promotion PR red. The everyday path keeps its 30 min through the
+    # step-level cap on "Run tests without coverage" below. A job-level expression
+    # is not used because ci-timings.ts and the flake-hunt test read this value as
+    # a plain number. The durable fix is duration-based sharding (HOS-2799 F9).
+    timeout-minutes: 50
     needs: build
     # Workers on CI come from each config's `ci` value through resolveTestWorkers()
     # (vitest.shared.config.ts); HOSPEDA_TEST_MAX_WORKERS overrides it and reaches the
@@ -1089,6 +1097,9 @@ jobs:
         # path above instead — see HOS-613.
         # See coverage variant above for why --passWithNoTests is NOT
         # injected here from CI.
+        # The everyday cap: the job allows 50 for the coverage path (see the job's
+        # timeout-minutes), this step keeps the no-coverage run at 30.
+        timeout-minutes: 30
         shell: bash
         run: |
           pnpm turbo run test --concurrency=4 2>&1 | tee "$RUNNER_TEMP/turbo.log"
