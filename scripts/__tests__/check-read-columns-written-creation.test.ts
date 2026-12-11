@@ -157,7 +157,8 @@ describe('TEST:1667:2 AC:1667:2 — restored reads', () => {
             // 2026-11-27, HOS-2668: 181 (A8 reads addon_instance.status and complement_subscription_id).
             // 2026-11-27, HOS-2668 final round: 193 (A8 declares all eight reads; A9 adds six).
             // 2026-12-11, HOS-2966: 195 (T9 reads trial.status and trial.ends_at).
-            output: 'OK GUARD:G-R6: verified 195 read columns.'
+            // 2026-12-11, HOS-2966 T4 declared reads: 197 (T4 adds trial.started_at and domain_event.changes).
+            output: 'OK GUARD:G-R6: verified 197 read columns.'
         });
     });
 });
