@@ -56,6 +56,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     VIP: ['en', 'pt'],
     Promo: ['en', 'pt'],
     'Para todos': ['pt'],
+    // HOS-2985 What's New section heading and filter chip: identical spelling in Brazilian Portuguese.
+    'Para editores': ['pt'],
+    Todas: ['pt'],
     // HOS-2626 owner lists: identical spelling in Brazilian Portuguese.
     Publicadas: ['pt'],
     'Ver código QR': ['pt'],
