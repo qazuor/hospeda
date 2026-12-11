@@ -36,6 +36,10 @@
         "text": "Incluímos você na newsletter de novidades da Hospeda. Se preferir não recebê-la, você pode",
         "link": "cancelar sua inscrição aqui"
     },
+    "whatsNewSeeAll": {
+        "text": "Quer ver todas as novidades?",
+        "link": "Veja aqui"
+    },
     "unsubscribePage": {
         "title": "Sua assinatura foi cancelada.",
         "description": "Você não receberá mais e-mails do Hospeda.",

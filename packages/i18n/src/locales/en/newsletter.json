@@ -36,6 +36,10 @@
         "text": "We’ve added you to the Hospeda updates newsletter. If you’d rather not receive it, you can",
         "link": "unsubscribe here"
     },
+    "whatsNewSeeAll": {
+        "text": "Want to see all the news?",
+        "link": "See them here"
+    },
     "unsubscribePage": {
         "title": "Your subscription has been cancelled.",
         "description": "You will no longer receive emails from Hospeda.",
