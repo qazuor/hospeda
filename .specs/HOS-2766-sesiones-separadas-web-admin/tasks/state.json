@@ -2909,13 +2909,40 @@
                 "started": "2026-12-10T08:27:00Z",
                 "completed": "2026-12-10T08:27:48Z"
             }
+        },
+        {
+            "id": "T-093",
+            "title": "Admin origin rule: web Origin cannot use the admin session (review I-2)",
+            "description": "Review finding I-2. The admin cookie is on the apex domain and CORS trusts the web origin with credentials, so a page on the web origin could use a staff admin session. authMiddleware serves a guest when the admin surface is resolved and Origin is not the HOSPEDA_ADMIN_URL origin; /api/admin-auth/* answers 403 to a foreign Origin; the admin instance trusts only the admin origin. No Origin header keeps working. Docs: auth-surface docblock, spec 6.6, auth-architecture.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-082"],
+            "blocks": [],
+            "subtasks": [
+                {
+                    "title": "Implement + tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["PR2", "api", "security"],
+            "phase": "review-fix",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-11T08:35:05Z",
+                "started": "2026-12-11T08:35:05Z",
+                "completed": "2026-12-11T08:35:05Z"
+            }
         }
     ],
     "summary": {
-        "total": 92,
+        "total": 93,
         "pending": 7,
         "inProgress": 0,
-        "completed": 85,
+        "completed": 86,
         "blocked": 0,
         "averageComplexity": 2.1
     }

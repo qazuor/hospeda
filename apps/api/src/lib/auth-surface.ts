@@ -12,8 +12,14 @@
  * 3. Anything else (no header, an unknown value) → `web`.
  *
  * Forging the header only picks which of the browser's OWN cookies is read;
- * a foreign site cannot read them, and the non-simple header forces a CORS
- * preflight only trusted origins pass.
+ * a foreign site cannot read them. The header is NOT a cross-site boundary:
+ * the admin cookie lives on the apex domain and the global CORS policy trusts
+ * the web origin with credentials, so a page on the web origin passes the
+ * preflight and the browser attaches the admin cookie. That gap is closed
+ * elsewhere (HOS-2766 I-2, `admin-origin-guard.ts`): when the resolved surface
+ * is `admin` and the request carries an `Origin`, it must be the admin origin,
+ * or `authMiddleware` serves a guest. It relies on browsers sending `Origin`
+ * on cross-origin requests; a request with no `Origin` is not refused.
  *
  * Better Auth's own endpoints do not go through this rule: `/api/auth/*` is
  * served by the web instance and `/api/admin-auth/*` by the admin one.

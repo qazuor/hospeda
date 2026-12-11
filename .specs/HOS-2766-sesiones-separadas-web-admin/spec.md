@@ -406,9 +406,32 @@ tests). Los endpoints propios de BA no pasan por esta regla: `/api/auth/*` lo at
 instancia web y `/api/admin-auth/*` la admin (§6.8).
 
 Falsificar el header solo elige cuál de las cookies **del propio navegador** se lee. Un sitio
-ajeno no puede leerlas, y el header no simple obliga a un preflight CORS que solo pasan los
-orígenes de confianza. Consecuencia buscada: una sesión web en `/api/v1/admin/*` resuelve
+ajeno no puede leerlas. Consecuencia buscada: una sesión web en `/api/v1/admin/*` resuelve
 como invitado y la ruta responde 401 (AC-3).
+
+**Regla de origen (revisión I-2).** Lo anterior NO alcanza para aislar el admin de la web: la
+cookie admin va en el dominio apex (`crossSubDomainCookies`) y el CORS global confía en el
+origen web con credenciales, así que el preflight del header **lo pasa** una página del
+origen web, y el navegador adjunta la cookie admin. Un script inyectado en
+`hospeda.com.ar` podría llamar a `/api/v1/admin/*` y `/api/admin-auth/*` con la sesión de un
+miembro del staff. Por eso hay una regla propia (`lib/admin-origin-guard.ts`):
+
+- Cuando la superficie resuelta es `admin` y el request trae `Origin`, ese origen tiene que
+  ser el de `HOSPEDA_ADMIN_URL` (comparación exacta, sin minúsculas/mayúsculas). Si no (el
+  origen web, `null`, un deep link, un host parecido), `authMiddleware` no resuelve la sesión
+  admin: el request sigue como invitado y la ruta responde 401.
+- El router de Better Auth admin (`/api/admin-auth/*`) responde 403 `FORBIDDEN` ante un
+  `Origin` ajeno (`middlewares/admin-auth-origin-guard.ts`); `OPTIONS` pasa, lo contesta el CORS.
+- La instancia admin confía solo en el origen admin (`trustedOrigins`), sin el origen web ni
+  `hospeda://`. La instancia web no cambia.
+- Un request SIN `Origin` (SSR del admin, server a server, contextos de request de e2e) sigue
+  funcionando.
+
+Límite: la garantía depende de que el navegador mande `Origin` en los requests cross-origin
+(lo hace en todo `fetch`/XHR con credenciales). Un cliente que no es un navegador puede
+falsificarlo, pero entonces tiene sus propias cookies, no las de la víctima. Los alias de
+`HOSPEDA_EXTRA_TRUSTED_ORIGINS` (p. ej. `staging-admin`) no cuentan como origen admin: no se
+distinguen de los alias web.
 
 ### 6.7 Variable de entorno nueva
 

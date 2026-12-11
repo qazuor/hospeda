@@ -66,8 +66,25 @@ Every other route resolves the surface with the pure function
   fails on a raw `fetch(` elsewhere in `apps/admin/src`. The admin's Better
   Auth client needs no header: its base path already selects the instance.
 - Forging the header only chooses which of the browser's OWN cookies is
-  read. The header is not CORS-safelisted, so a foreign origin cannot send it
-  without passing the preflight, which only trusted origins pass.
+  read. It is NOT a cross-site boundary: the admin cookie is scoped to the
+  apex domain and the global CORS policy trusts the web origin with
+  credentials, so a page on the web origin passes the preflight and the
+  browser attaches the admin cookie.
+- **Origin rule (HOS-2766 I-2).** When the resolved surface is `admin` and the
+  request carries an `Origin` header, it must be the origin of
+  `HOSPEDA_ADMIN_URL` (`lib/admin-origin-guard.ts`). Otherwise (web origin,
+  `null`, a deep link, a look-alike host) `authMiddleware` does not resolve
+  the admin session: the request is a guest and the route answers 401.
+  `/api/admin-auth/*` answers 403 `FORBIDDEN` to a foreign `Origin`
+  (`middlewares/admin-auth-origin-guard.ts`; `OPTIONS` passes), and the admin
+  instance's `trustedOrigins` is the admin origin alone (no web origin, no
+  `hospeda://`). A request with no `Origin` (admin SSR, server to server, e2e
+  request contexts) keeps working.
+  Limit: it relies on browsers sending `Origin` on cross-origin requests
+  (every `fetch`/XHR with credentials does). A non-browser client can forge
+  it, but then it holds its own cookies, not a victim's. Aliases in
+  `HOSPEDA_EXTRA_TRUSTED_ORIGINS` are not admin origins, so an admin served
+  from an alias host needs `HOSPEDA_ADMIN_URL` pointing at it.
 
 ### Defence in depth: the surface guard
 

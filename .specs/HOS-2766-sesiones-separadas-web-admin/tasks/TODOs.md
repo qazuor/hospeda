@@ -498,3 +498,5 @@
   - Blocked by: T-090 — Blocks: T-082
 - [x] **T-092** (complexity: 1, PR2) — Admin cleanup: AuthNotFound link to /auth/signin and drop unused fetchPreferredLocale [NEW]
   - Blocked by: T-065 — Blocks: T-082
+- [x] **T-093** (complexity: 3, PR2) — Admin origin rule: a request from the web origin cannot use the admin session (review I-2) [NEW]
+  - Blocked by: T-082 — Blocks: none
