@@ -113,6 +113,13 @@ describe('list_promotions descriptions', () => {
         expect(agentDescription).toContain('choose those promotions from the result yourself');
     });
 
+    it('should tell the agent to fetch the next page when active ones are still missing (regression)', () => {
+        expect(agentDescription).toContain(
+            'If "countsByStatus.active" is greater than the number of active items you received and "hasMore" is true, call again with the next page before answering'
+        );
+        expect(listPromotionsTool.description).not.toContain('countsByStatus.active');
+    });
+
     it.each([
         'pageSize',
         'Take vertical and listingId',
