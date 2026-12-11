@@ -28,9 +28,8 @@ const audio = () =>
         Parameters<typeof inbound>[0]
     >);
 
-/** A transcriber that accepts the audio: it fires the start hook, then answers. */
-const acceptingTranscriber: TranscribeVoiceNote = async (input) => {
-    input.onTranscriptionStart?.();
+/** A transcriber that accepts the audio and answers with a transcript. */
+const acceptingTranscriber: TranscribeVoiceNote = async () => {
     return { kind: 'ok', text: '¿cuántas consultas tengo?' };
 };
 
@@ -122,6 +121,45 @@ describe('handleLinkedMessage: presence signals', () => {
 
         // Assert
         expect(order).toEqual(['react', 'typing']);
+    });
+
+    it('sends the removal only after the reaction settled (no race on an early refusal)', async () => {
+        // Arrange: the reaction POST is slow, the refusal is immediate.
+        let settleReact: () => void = () => undefined;
+        const reacting = new Promise<void>((resolve) => {
+            settleReact = resolve;
+        });
+        const presence = presenceSpies({ react: () => reacting });
+        const { deps } = setup({ voiceNote: { kind: 'daily_limit' } }, presence);
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: audio(), deps });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const before = presence.unreact.mock.calls.length;
+        settleReact();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        // Assert
+        expect(before).toBe(0);
+        expect(presence.unreact).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes the reaction back and rethrows when the transcriber throws', async () => {
+        // Arrange
+        const { deps, presence } = setup({
+            transcribe: async () => {
+                throw new Error('stt down');
+            }
+        });
+
+        // Act
+        const run = handleLinkedMessage({ link: LINK, inbound: audio(), deps });
+        await run.catch(() => undefined);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        // Assert
+        expect(presence.react).toHaveBeenCalledTimes(1);
+        expect(presence.unreact).toHaveBeenCalledTimes(1);
     });
 
     it('reacts before the audio is even transcribed (not on a transcription hook)', async () => {

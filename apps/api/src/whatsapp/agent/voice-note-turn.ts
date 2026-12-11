@@ -35,10 +35,17 @@ export async function hearVoiceNote(turn: Turn): Promise<string | null> {
     const stored = inbound.body?.trim() ?? '';
     if (stored.length > 0) return neutralizeSystemMarker({ text: stored });
 
-    const outcome = await deps.voiceNotes.transcribe({
-        inbound: { id: inbound.id, mediaId: inbound.mediaId },
-        userId
-    });
+    let outcome: Awaited<ReturnType<typeof deps.voiceNotes.transcribe>>;
+    try {
+        outcome = await deps.voiceNotes.transcribe({
+            inbound: { id: inbound.id, mediaId: inbound.mediaId },
+            userId
+        });
+    } catch (error) {
+        // The turn fails, so the 👀 must not stay on an audio that gets no answer.
+        removeVoiceNoteReaction({ turn });
+        throw error;
+    }
     if (outcome.kind !== 'ok') {
         // The 👀 went on when the turn was allowed; a refused audio takes it back.
         removeVoiceNoteReaction({ turn });

@@ -61,7 +61,7 @@ function fireAndForget(input: {
     readonly turn: Turn;
     readonly signal: 'typing indicator' | 'voice-note reaction' | 'voice-note reaction removal';
     readonly run: () => Promise<void>;
-}): void {
+}): Promise<void> {
     const { turn, signal, run } = input;
     const log = (error: unknown): void => {
         apiLogger.warn({
@@ -71,9 +71,10 @@ function fireAndForget(input: {
         });
     };
     try {
-        run().catch(log);
+        return run().catch(log);
     } catch (error) {
         log(error);
+        return Promise.resolve();
     }
 }
 
@@ -91,12 +92,13 @@ export function startTypingIndicator(input: { readonly turn: Turn }): TypingIndi
     if (!presence) return { turn, stop: () => undefined };
 
     const wamid = turn.inbound.wamid;
-    const show = (): void =>
-        fireAndForget({
+    const show = (): void => {
+        void fireAndForget({
             turn,
             signal: 'typing indicator',
             run: () => presence.showTyping({ wamid })
         });
+    };
 
     let timer: ReturnType<typeof setInterval> | undefined;
     let refreshes = 0;
@@ -121,6 +123,13 @@ export function startTypingIndicator(input: { readonly turn: Turn }): TypingIndi
 }
 
 /**
+ * The in-flight 👀 reaction of each voice-note turn, so a removal can wait for
+ * it: both are separate POSTs and an early refusal would otherwise send the
+ * removal first, leaving the 👀 on a refused audio. Keyed by the inbound row.
+ */
+const pendingReactions = new WeakMap<object, Promise<void>>();
+
+/**
  * Reacts with {@link VOICE_NOTE_REACTION_EMOJI} to the turn's voice note.
  * Fire and forget; without a presence port it does nothing.
  *
@@ -130,16 +139,19 @@ export function reactToVoiceNote(input: { readonly turn: Turn }): void {
     const { turn } = input;
     const presence = turn.deps.presence;
     if (!presence) return;
-    fireAndForget({
-        turn,
-        signal: 'voice-note reaction',
-        run: () =>
-            presence.react({
-                toE164: turn.toE164,
-                wamid: turn.inbound.wamid,
-                emoji: VOICE_NOTE_REACTION_EMOJI
-            })
-    });
+    pendingReactions.set(
+        turn.inbound,
+        fireAndForget({
+            turn,
+            signal: 'voice-note reaction',
+            run: () =>
+                presence.react({
+                    toE164: turn.toE164,
+                    wamid: turn.inbound.wamid,
+                    emoji: VOICE_NOTE_REACTION_EMOJI
+                })
+        })
+    );
 }
 
 /**
@@ -153,11 +165,16 @@ export function removeVoiceNoteReaction(input: { readonly turn: Turn }): void {
     const { turn } = input;
     const presence = turn.deps.presence;
     if (!presence) return;
-    fireAndForget({
-        turn,
-        signal: 'voice-note reaction removal',
-        run: () => presence.unreact({ toE164: turn.toE164, wamid: turn.inbound.wamid })
-    });
+    // Never ahead of the reaction it takes back (both settle without rejecting).
+    const reacted = pendingReactions.get(turn.inbound) ?? Promise.resolve();
+    pendingReactions.delete(turn.inbound);
+    void reacted.then(() =>
+        fireAndForget({
+            turn,
+            signal: 'voice-note reaction removal',
+            run: () => presence.unreact({ toE164: turn.toE164, wamid: turn.inbound.wamid })
+        })
+    );
 }
 
 /**
