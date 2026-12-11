@@ -40,7 +40,12 @@ function sectionHeading({
     return trans[locale][key] || trans.es[key] || entry.section;
 }
 
-/** Apply the digest audience rule, including the tourist audience for every recipient. */
+/**
+ * Apply the digest audience rule, including the tourist audience for every recipient.
+ *
+ * TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
+ * The `provider` section skips `roles` inside `filterEntriesByRole`.
+ */
 export function isWhatsNewEntryVisible({
     entry,
     recipientRoles
