@@ -8,9 +8,10 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { toSdkTools } from '../../../../../packages/ai-core/src/providers/adapter-mappers';
+import { MCP_LIST_MAX_PAGE_SIZE } from '../../../src/mcp/tools/response-budget';
 import {
     ListReviewsInputSchema,
     listReviewsTool
@@ -35,53 +36,44 @@ const keysOf = (json: unknown): string[] =>
     Object.keys((json as { properties: Record<string, unknown> }).properties);
 
 describe('buildAgentTools: list_reviews agent input', () => {
-    beforeEach(() => {
-        // 2026-12-10 10:00 in Argentina, for the range mapping.
-        vi.useFakeTimers({ toFake: ['Date'] });
-        vi.setSystemTime(new Date('2026-12-10T13:00:00.000Z'));
-    });
-
-    afterEach(() => {
-        vi.useRealTimers();
-    });
-
-    it('should publish a model-visible schema with no since, moderationState or pageSize', () => {
+    it('should publish only unanswered and page to the model, and keep the MCP schema strict', () => {
         // Act
         const agentKeys = keysOf(z.toJSONSchema(build().inputSchema, { io: 'input' }));
         const sdkKeys = keysOf(
             (toSdkTools({ tools: [build()] }).list_reviews!.inputSchema as { jsonSchema: unknown })
                 .jsonSchema
         );
-
-        // Assert
-        for (const keys of [agentKeys, sdkKeys]) {
-            expect(keys).not.toContain('since');
-            expect(keys).not.toContain('moderationState');
-            expect(keys).not.toContain('pageSize');
-            expect(keys).toEqual(
-                expect.arrayContaining(['unanswered', 'vertical', 'listingId', 'range', 'page'])
-            );
-        }
-    });
-
-    it('should keep the MCP schema strict, with every filter', () => {
-        // Act
         const mcpKeys = keysOf(z.toJSONSchema(listReviewsTool.inputSchema, { io: 'input' }));
 
         // Assert
-        expect(mcpKeys).toEqual(expect.arrayContaining(['since', 'moderationState', 'pageSize']));
+        for (const keys of [agentKeys, sdkKeys]) {
+            expect(keys.sort()).toEqual(['page', 'unanswered']);
+        }
+        expect(mcpKeys).toEqual(
+            expect.arrayContaining([
+                'vertical',
+                'listingId',
+                'since',
+                'minRating',
+                'maxRating',
+                'moderationState',
+                'pageSize'
+            ])
+        );
         expect(listReviewsTool.inputSchema.safeParse({ range: '7d' }).success).toBe(false);
     });
 
-    it('should not forward the fillers of the staging smoke input (regression)', () => {
-        // Arrange: the tool_calls logged for «qué reseñas no respondí?»
+    it('should strip every filter the model invented in the staging smoke (regression)', () => {
+        // Arrange
         const logged = {
             page: 1,
             since: '2024-01-01',
-            pageSize: 20,
+            range: '30d',
+            pageSize: 5,
             vertical: 'accommodation',
-            maxRating: 5,
-            minRating: 0,
+            listingId: 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+            maxRating: 4,
+            minRating: 2,
             unanswered: true,
             moderationState: 'APPROVED'
         };
@@ -91,42 +83,17 @@ describe('buildAgentTools: list_reviews agent input', () => {
 
         // Assert
         expect(parsed.success).toBe(true);
-        expect(parsed.data).toEqual({ unanswered: true, vertical: 'accommodation' });
+        expect(parsed.data).toEqual({ unanswered: true, pageSize: MCP_LIST_MAX_PAGE_SIZE });
         expect(ListReviewsInputSchema.safeParse(parsed.data).success).toBe(true);
     });
 
-    it('should forward nothing for an empty call, so the tool covers every vertical and state', () => {
-        // Act
-        const parsed = build().inputSchema.safeParse({});
-
-        // Assert
-        expect(parsed.data).toEqual({});
-    });
-
-    it('should translate a range into a since day and drop placeholders', () => {
-        // Act
-        const parsed = build().inputSchema.safeParse({
-            range: '7d',
-            vertical: 'omit',
-            listingId: '00000000-0000-0000-0000-000000000000'
+    it('should forward only the page size for an empty call, so every vertical and state is covered', () => {
+        expect(build().inputSchema.safeParse({}).data).toEqual({
+            pageSize: MCP_LIST_MAX_PAGE_SIZE
         });
-
-        // Assert
-        expect(parsed.success).toBe(true);
-        expect(parsed.data).toEqual({ since: '2026-12-04' });
-    });
-
-    it('should refuse an invalid range with a message the model can retry on', () => {
-        // Act
-        const parsed = build().inputSchema.safeParse({ range: 'previous_month' });
-
-        // Assert
-        expect(parsed.success).toBe(false);
-        expect(parsed.error?.issues[0]?.message).toContain('range');
     });
 
     it('should show the agent description, not the MCP one', () => {
-        // Assert
         expect(build().description).toBe(listReviewsTool.agentInput?.description);
         expect(build().description).not.toBe(listReviewsTool.description);
     });

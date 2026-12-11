@@ -14,6 +14,7 @@ import {
     ListPromotionsInputSchema,
     listPromotionsTool
 } from '../../../src/mcp/tools/promotion/list-promotions';
+import { MCP_LIST_MAX_PAGE_SIZE } from '../../../src/mcp/tools/response-budget';
 import { buildWhatsAppToolContext } from '../../../src/whatsapp/agent/channel-context';
 import { buildAgentTools } from '../../../src/whatsapp/agent/tool-adapter';
 
@@ -35,7 +36,7 @@ const keysOf = (json: unknown): string[] =>
     Object.keys((json as { properties: Record<string, unknown> }).properties);
 
 describe('buildAgentTools: list_promotions agent input', () => {
-    it('should publish a model-visible schema without pageSize, and keep the MCP one strict', () => {
+    it('should publish only page to the model, and keep the MCP schema with every filter', () => {
         // Act
         const agentKeys = keysOf(z.toJSONSchema(build().inputSchema, { io: 'input' }));
         const sdkKeys = keysOf(
@@ -49,18 +50,17 @@ describe('buildAgentTools: list_promotions agent input', () => {
 
         // Assert
         for (const keys of [agentKeys, sdkKeys]) {
-            expect(keys).not.toContain('pageSize');
-            expect(keys.sort()).toEqual(['listingId', 'page', 'status', 'vertical']);
+            expect(keys).toEqual(['page']);
         }
-        expect(mcpKeys).toContain('pageSize');
+        expect(mcpKeys.sort()).toEqual(['listingId', 'page', 'pageSize', 'status', 'vertical']);
     });
 
-    it('should not forward the fillers of the staging smoke input (regression)', () => {
-        // Arrange: the second per-listing call logged for «tengo promociones activas?»
+    it('should strip the filters the model invented in the staging smoke (regression)', () => {
+        // Arrange: invented values nobody asked for, one of them an all-f placeholder id
         const logged = {
             page: 1,
             status: 'active',
-            pageSize: 20,
+            pageSize: 5,
             vertical: 'venue',
             listingId: LISTING_ID
         };
@@ -68,30 +68,28 @@ describe('buildAgentTools: list_promotions agent input', () => {
         // Act
         const parsed = build().inputSchema.safeParse(logged);
 
-        // Assert
+        // Assert: nothing narrows the query; only the maximum page size is added
         expect(parsed.success).toBe(true);
-        expect(parsed.data).toEqual({ vertical: 'venue', listingId: LISTING_ID });
+        expect(parsed.data).toEqual({ pageSize: MCP_LIST_MAX_PAGE_SIZE });
         expect(ListPromotionsInputSchema.safeParse(parsed.data).success).toBe(true);
     });
 
-    it('should forward nothing for the general question, so every listing is covered', () => {
-        // Act
-        const parsed = build().inputSchema.safeParse({ status: 'active', page: 1 });
-
-        // Assert
-        expect(parsed.data).toEqual({});
-    });
-
-    it('should drop placeholder listing and vertical values', () => {
+    it('should strip an all-f listingId without needing a vertical', () => {
         // Act
         const parsed = build().inputSchema.safeParse({
-            vertical: 'omit',
-            listingId: '00000000-0000-0000-0000-000000000000',
-            status: 'paused'
+            listingId: 'ffffffff-ffff-ffff-ffff-ffffffffffff'
         });
 
         // Assert
-        expect(parsed.data).toEqual({ status: 'paused' });
+        expect(parsed.success).toBe(true);
+        expect(parsed.data).toEqual({ pageSize: MCP_LIST_MAX_PAGE_SIZE });
+    });
+
+    it('should forward only a later page', () => {
+        expect(build().inputSchema.safeParse({ page: 2 }).data).toEqual({
+            page: 2,
+            pageSize: MCP_LIST_MAX_PAGE_SIZE
+        });
     });
 
     it('should show the agent description, not the MCP one', () => {

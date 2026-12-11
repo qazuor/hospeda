@@ -387,9 +387,7 @@ function scopeOfListing({
     };
 }
 
-const DESCRIPTIONS = buildListReviewsDescriptions({
-    defaultPageSize: LIST_REVIEWS_DEFAULT_PAGE_SIZE
-});
+const DESCRIPTIONS = buildListReviewsDescriptions();
 
 /**
  * `list_reviews`: read-only, available to an unverified email exactly as the
