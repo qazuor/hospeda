@@ -169,6 +169,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-11-whats-new-newsletter-see-all-link',
         publishedAt: 'on-promotion',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El mail de novedades ahora te lleva a todas las novedades',
             en: 'The news email now takes you to all the news',
@@ -186,6 +187,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-11-signup-newsletter-checkbox',
         publishedAt: 'on-promotion',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Elegir si querés recibir novedades al registrarte es más claro',
             en: 'Choosing whether to get news when you sign up is clearer',
@@ -204,6 +206,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'Las plantillas recurrentes del newsletter muestran bien su contenido',
             en: 'Recurring newsletter templates now show their content correctly',
