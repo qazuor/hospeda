@@ -59,7 +59,10 @@ const activeOn = (targetId: string) => ({
     currency: 'ARS',
     status: 'ACTIVE',
     targetId,
-    targetName: null
+    targetName: null,
+    scopeType: 'VERTICAL_SUBSCRIPTION',
+    verticals: ['accommodation'],
+    nextRenewalAt: null
 });
 const mount = () =>
     render(
