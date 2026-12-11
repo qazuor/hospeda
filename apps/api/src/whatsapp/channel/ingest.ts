@@ -104,7 +104,9 @@ function toRowFields(message: WhatsAppInboundMessage): {
         return { type: 'audio', body: null, buttonPayload: null, mediaId: message.audio.id };
     }
     if (message.type === 'interactive') {
-        const reply = message.interactive.button_reply;
+        // A list reply (HOS-2971 «menu») is stored like a button reply: its
+        // row id is the payload, its title the body.
+        const reply = message.interactive.button_reply ?? message.interactive.list_reply;
         return {
             type: 'interactive',
             body: reply?.title ?? null,

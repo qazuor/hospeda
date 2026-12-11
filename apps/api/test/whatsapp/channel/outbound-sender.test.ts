@@ -42,6 +42,7 @@ const setup = (input?: {
     const client: WhatsAppClient = {
         sendText: vi.fn(async () => next()),
         sendReplyButtons: vi.fn(async () => next()),
+        sendList: vi.fn(async () => next()),
         markAsRead: vi.fn(async () => ({ ok: true as const })),
         showTypingIndicator: vi.fn(async () => ({ ok: true as const })),
         sendReaction: vi.fn(async () => next()),
@@ -189,6 +190,51 @@ describe('sendWhatsAppMessage', () => {
             body: '¿Confirmás?',
             buttons
         });
+    });
+
+    it('sends a list through sendList as one message (HOS-2971)', async () => {
+        const { deps, rows, client } = setup();
+        const list = {
+            body: '¿En qué te ayudo?',
+            buttonText: 'Ver temas',
+            sectionTitle: 'Temas',
+            rows: [{ id: 'wa_menu:cat:help', title: 'Ayuda', description: 'Dudas' }]
+        };
+
+        const result = await sendWhatsAppMessage({
+            ...base,
+            kind: 'reply',
+            content: { type: 'list', ...list },
+            deps
+        });
+
+        expect(result.ok).toBe(true);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.kind).toBe('reply');
+        expect(client.sendList).toHaveBeenCalledWith(
+            expect.objectContaining({ to: '5493442123456', ...list })
+        );
+        expect(client.sendText).not.toHaveBeenCalled();
+    });
+
+    it('refuses a list outside the 24 h window without calling the client (HOS-2971)', async () => {
+        const { deps, client } = setup({ receivedAt: new Date('2020-01-01T00:00:00Z') });
+
+        const result = await sendWhatsAppMessage({
+            ...base,
+            kind: 'reply',
+            content: {
+                type: 'list',
+                body: 'b',
+                buttonText: 'Ver',
+                sectionTitle: 'S',
+                rows: [{ id: 'r', title: 'R' }]
+            },
+            deps
+        });
+
+        expect(result).toMatchObject({ ok: false, error: { code: 'window_closed' } });
+        expect(client.sendList).not.toHaveBeenCalled();
     });
 
     it('splits 9000 characters into 3 rows with 2 pauses of at least 6 s', async () => {

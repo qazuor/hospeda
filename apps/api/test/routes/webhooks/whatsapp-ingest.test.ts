@@ -194,6 +194,35 @@ describe('WhatsApp webhook ingest', () => {
         expect(rows[1]).toMatchObject({ type: 'other', body: null, buttonPayload: null });
     });
 
+    it('stores a list reply like a button reply: row id as payload, title as body (HOS-2971)', async () => {
+        const { rows, post } = setup();
+
+        await post(
+            envelope([
+                {
+                    messages: [
+                        {
+                            from: '5493442123456',
+                            id: 'wamid.LIST',
+                            timestamp: '1764936000',
+                            type: 'interactive',
+                            interactive: {
+                                type: 'list_reply',
+                                list_reply: { id: 'wa_menu:cat:reviews', title: 'Reseñas' }
+                            }
+                        }
+                    ]
+                }
+            ])
+        );
+
+        expect(rows[0]).toMatchObject({
+            type: 'interactive',
+            body: 'Reseñas',
+            buttonPayload: 'wa_menu:cat:reviews'
+        });
+    });
+
     it('stores a voice note as an audio row with its media id and no body (HOS-2923 AC-1)', async () => {
         const { rows, dispatch, post } = setup();
 

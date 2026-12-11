@@ -16,6 +16,7 @@
 
 import { z } from 'zod';
 import { allowListRecipientVariants } from './phone';
+import { type WhatsAppListMessage, WhatsAppListMessageSchema } from './whatsapp-list';
 
 /** Maximum send attempts (the first call plus retries) on a rate limit. */
 const MAX_ATTEMPTS = 3;
@@ -114,6 +115,13 @@ export interface WhatsAppClient {
         readonly body: string;
         readonly buttons: readonly { readonly id: string; readonly title: string }[];
     }) => Promise<WhatsAppSendResult>;
+    /**
+     * Sends an interactive list message (HOS-2971 «menu»): a body, the button
+     * that opens the list and one section of up to 10 rows.
+     */
+    readonly sendList: (
+        input: WhatsAppListMessage & { readonly to: string }
+    ) => Promise<WhatsAppSendResult>;
     /** Marks an inbound message as read. */
     readonly markAsRead: (input: { readonly wamid: string }) => Promise<WhatsAppMarkReadResult>;
     /**
@@ -154,6 +162,7 @@ export const WHATSAPP_BUTTON_TITLE_LIMIT = 20;
 export const WHATSAPP_MAX_BUTTONS = 3;
 
 const toSchema = z.string().min(1);
+const sendListSchema = WhatsAppListMessageSchema.extend({ to: toSchema });
 const sendTextSchema = z.object({ to: toSchema, body: z.string().min(1).max(4096) });
 const sendButtonsSchema = z.object({
     to: toSchema,
@@ -346,6 +355,35 @@ export function createWhatsAppClient(input: CreateWhatsAppClientInput): WhatsApp
                             type: 'reply',
                             reply: { id: b.id, title: b.title }
                         }))
+                    }
+                }
+            });
+        },
+
+        async sendList(args) {
+            const parsed = sendListSchema.safeParse(args);
+            if (!parsed.success) return invalid(parsed.error);
+            const { to, body, buttonText, sectionTitle, rows } = parsed.data;
+            return send({
+                messaging_product: 'whatsapp',
+                recipient_type: 'individual',
+                to,
+                type: 'interactive',
+                interactive: {
+                    type: 'list',
+                    body: { text: body },
+                    action: {
+                        button: buttonText,
+                        sections: [
+                            {
+                                title: sectionTitle,
+                                rows: rows.map((row) => ({
+                                    id: row.id,
+                                    title: row.title,
+                                    ...(row.description ? { description: row.description } : {})
+                                }))
+                            }
+                        ]
                     }
                 }
             });
