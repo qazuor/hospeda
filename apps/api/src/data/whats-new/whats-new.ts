@@ -186,6 +186,42 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #5092, #5108
+    {
+        id: '2026-12-10-cloudinary-usage-alert',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Aviso cuando Cloudinary se acerca al tope del plan',
+            en: 'An alert when Cloudinary nears the plan limit',
+            pt: 'Um aviso quando o Cloudinary se aproxima do limite do plano'
+        },
+        body: {
+            es: 'La nueva página **Uso de Cloudinary** muestra los créditos consumidos, medidos cada hora. Al llegar al 80 % te avisamos por email y en Sentry, una sola vez por día. Si se llega al tope, el runbook explica cómo pausar solo las subidas nuevas de video sin cortar las fotos.',
+            en: 'The new **Cloudinary usage** page shows the credits used, measured every hour. At 80 % we alert you by email and in Sentry, at most once a day. If the limit is reached, the runbook explains how to pause only new video uploads without cutting off photos.',
+            pt: 'A nova página **Uso do Cloudinary** mostra os créditos consumidos, medidos a cada hora. Ao chegar a 80 % avisamos você por email e no Sentry, uma única vez por dia. Se o limite for atingido, o runbook explica como pausar apenas os novos envios de vídeo sem cortar as fotos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5075
+    {
+        id: '2026-12-10-advanced-stats-venues-experiences',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Estadísticas avanzadas para locales y experiencias',
+            en: 'Advanced statistics for venues and experiences',
+            pt: 'Estatísticas avançadas para locais e experiências'
+        },
+        body: {
+            es: 'En **Contactos y favoritos** ahora podés ver cuántas veces tocaron el teléfono, la web y tus otros canales de contacto, y cuántas personas guardaron tu ficha. Vienen incluidas en el plan Premium de comer y salir y de experiencias, y con Básico o Profesional las podés sumar con el complemento mensual **Estadísticas avanzadas**, para todas tus fichas de esa vertical.',
+            en: 'In **Contacts and favorites** you can now see how many times people tapped your phone, website and other contact channels, and how many people saved your listing. They are included in the Premium plan for eat and go out and for experiences, and on Basic or Professional you can add them with the monthly **Advanced statistics** add-on, for all your listings in that vertical.',
+            pt: 'Em **Contatos e favoritos** agora você pode ver quantas vezes tocaram no telefone, no site e nos seus outros canais de contato, e quantas pessoas salvaram seu anúncio. Elas vêm incluídas no plano Premium de comer e sair e de experiências, e no Básico ou Profissional você pode adicioná-las com o complemento mensal **Estatísticas avançadas**, para todos os seus anúncios dessa vertical.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5080
     {
         id: '2026-12-10-listing-header-redesign',

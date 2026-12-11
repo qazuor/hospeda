@@ -31,7 +31,11 @@ export const ENGAGEMENT_CLICK_KINDS_BY_VERTICAL = {
         EntityInteractionKindEnum.WEBSITE_CLICK,
         EntityInteractionKindEnum.WHATSAPP_CLICK
     ],
-    experience: [EntityInteractionKindEnum.PHONE_CLICK, EntityInteractionKindEnum.WEBSITE_CLICK],
+    experience: [
+        EntityInteractionKindEnum.PHONE_CLICK,
+        EntityInteractionKindEnum.WEBSITE_CLICK,
+        EntityInteractionKindEnum.WHATSAPP_CLICK
+    ],
     venue: [
         EntityInteractionKindEnum.PHONE_CLICK,
         EntityInteractionKindEnum.MAP_CLICK,
