@@ -60,7 +60,7 @@ const trial = {
         status: 'TRIAL_ACTIVE',
         ...dates,
         totalDays: 45,
-        origins: { base: 30, promo: 10, support: 5, reopen: 0 }
+        origins: { base: 30, promo: 10, support: 5, reopen: 0, uncovered: 0 }
     },
     ceilingDays: 90
 };
@@ -113,7 +113,7 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
             ...trial,
             summary: {
                 ...trial.summary,
-                origins: { base: 0, promo: 0, support: 1, reopen: 0 },
+                origins: { base: 0, promo: 0, support: 1, reopen: 0, uncovered: 0 },
                 totalDays: 1
             }
         });
@@ -149,7 +149,7 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
                 startedAt: null,
                 endsAt: null,
                 totalDays: 0,
-                origins: { base: 0, promo: 0, support: 0, reopen: 0 }
+                origins: { base: 0, promo: 0, support: 0, reopen: 0, uncovered: 0 }
             },
             ceilingDays: null
         });
@@ -254,13 +254,13 @@ describe('HOS-2966 AC-10 "Dar días" on the trial card', () => {
             ...trial,
             summary: {
                 ...trial.summary,
-                totalDays: 100,
-                origins: { base: 35, promo: 0, support: 5, reopen: 60 }
+                totalDays: 110,
+                origins: { base: 35, promo: 0, support: 5, reopen: 60, uncovered: 10 }
             }
         });
         renderCard();
         expect(screen.getByTestId('user-trial-summary-accommodation')).toHaveTextContent(
-            '35 del plan, 5 regalados por soporte, 60 por reapertura'
+            '35 del plan, 5 regalados por soporte, 60 por reapertura, 10 sin cobertura'
         );
     });
 

@@ -1045,7 +1045,9 @@
                     "support_one": "{{count}} concedido pelo suporte",
                     "support_other": "{{count}} concedidos pelo suporte",
                     "reopen_one": "{{count}} por reabertura",
-                    "reopen_other": "{{count}} por reabertura"
+                    "reopen_other": "{{count}} por reabertura",
+                    "uncovered_one": "{{count}} sem cobertura",
+                    "uncovered_other": "{{count}} sem cobertura"
                 },
                 "dates": "De {{start}} a {{end}}",
                 "grantDays": {

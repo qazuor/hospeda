@@ -1045,7 +1045,9 @@
                     "support_one": "{{count}} granted by support",
                     "support_other": "{{count}} granted by support",
                     "reopen_one": "{{count}} from reopen",
-                    "reopen_other": "{{count}} from reopen"
+                    "reopen_other": "{{count}} from reopen",
+                    "uncovered_one": "{{count}} not covered",
+                    "uncovered_other": "{{count}} not covered"
                 },
                 "dates": "From {{start}} to {{end}}",
                 "grantDays": {

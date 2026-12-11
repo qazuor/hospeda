@@ -154,7 +154,7 @@ export const TrialSummaryResponseSchema = z.union([
         endsAt: InstantSchema.nullable(),
         totalDays: z.number().int().nonnegative(),
         origins: z.object({
-            /** Days the trial plan granted at start (`totalDays - promo - support - reopen`). */
+            /** Days the trial plan granted at start (`totalDays - promo - support - reopen - uncovered`). */
             base: z.number().int(),
             /** Days added by promo redemptions (`canje_de_trial.applied_days`). */
             promo: z.number().int().nonnegative(),
@@ -162,9 +162,14 @@ export const TrialSummaryResponseSchema = z.union([
             support: z.number().int().nonnegative(),
             /**
              * Days granted by reopening the expired trial (`trial.reopened`, T9, HOS-2966).
-             * Counted from the reopen instant, so the expired gap before it stays in `base`.
+             * Counted from the reopen instant; the expired gap before it is `uncovered`.
              */
-            reopen: z.number().int().nonnegative()
+            reopen: z.number().int().nonnegative(),
+            /**
+             * Days the trial sat expired before being reopened (`trial.reopened`: reopen
+             * instant minus the replaced `ends_at`). Not granted days: nothing covered them.
+             */
+            uncovered: z.number().int().nonnegative()
         })
     })
 ]);

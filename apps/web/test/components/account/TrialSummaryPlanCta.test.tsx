@@ -9,7 +9,7 @@ const active: TrialSummaryResponse = {
     startedAt: '2026-10-20T03:00:00.000Z',
     endsAt: '2026-11-19T03:00:00.000Z',
     totalDays: 30,
-    origins: { base: 20, promo: 5, support: 5, reopen: 0 }
+    origins: { base: 20, promo: 5, support: 5, reopen: 0, uncovered: 0 }
 };
 
 function summary(status: TrialStatusEnum): TrialSummaryResponse {

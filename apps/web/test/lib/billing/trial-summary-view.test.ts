@@ -19,7 +19,7 @@ const activeSummary: TrialSummaryResponse = {
     startedAt: '2026-10-20T03:00:00.000Z',
     endsAt: '2026-11-19T03:00:00.000Z',
     totalDays: 30,
-    origins: { base: 20, promo: 5, support: 5, reopen: 0 }
+    origins: { base: 20, promo: 5, support: 5, reopen: 0, uncovered: 0 }
 };
 
 function summaryFor(
@@ -35,7 +35,7 @@ describe('resolveTrialSummaryView', () => {
             kind: 'running',
             canChoosePlan: false,
             totalDays: 30,
-            origins: { base: 20, promo: 5, support: 5, reopen: 0 },
+            origins: { base: 20, promo: 5, support: 5, reopen: 0, uncovered: 0 },
             startedAt: activeSummary.startedAt,
             endsAt: activeSummary.endsAt
         });
@@ -48,7 +48,7 @@ describe('resolveTrialSummaryView', () => {
                     totalDays: 0,
                     startedAt: null,
                     endsAt: null,
-                    origins: { base: 0, promo: 0, support: 0, reopen: 0 }
+                    origins: { base: 0, promo: 0, support: 0, reopen: 0, uncovered: 0 }
                 })
             })
         ).toEqual({ kind: 'hidden' });

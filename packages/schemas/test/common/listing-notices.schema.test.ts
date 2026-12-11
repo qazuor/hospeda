@@ -185,7 +185,7 @@ describe('TEST:V8a:7 trial summary contract (row 4, H3)', () => {
             startedAt: AT,
             endsAt: '2026-11-26T15:00:00.000Z',
             totalDays: 45,
-            origins: { base: 30, promo: 10, support: 5, reopen: 0 }
+            origins: { base: 30, promo: 10, support: 5, reopen: 0, uncovered: 0 }
         };
 
         // Act
@@ -202,7 +202,7 @@ describe('TEST:V8a:7 trial summary contract (row 4, H3)', () => {
             startedAt: null,
             endsAt: null,
             totalDays: 0,
-            origins: { base: 0, promo: 0, support: 0, reopen: 0 }
+            origins: { base: 0, promo: 0, support: 0, reopen: 0, uncovered: 0 }
         };
 
         // Act

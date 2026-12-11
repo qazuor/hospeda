@@ -294,8 +294,25 @@ export function isTrialRunning(input: {
 }
 
 /**
+ * The days a trial sat expired, summed over its reopens (T9, HOS-2966): each
+ * `trial.reopened` event records the `ends_at` it replaced and the instant of
+ * the reopen, and the span between them was covered by nothing. Rounded once
+ * over the sum so several reopens do not accumulate rounding error.
+ */
+export function computeUncoveredDays(input: {
+    readonly reopens: readonly { readonly previousEndsAt: Date; readonly reopenedAt: Date }[];
+}): { readonly uncoveredDays: number } {
+    const gapMs = input.reopens.reduce(
+        (total, { previousEndsAt, reopenedAt }) =>
+            total + Math.max(0, reopenedAt.getTime() - previousEndsAt.getTime()),
+        0
+    );
+    return { uncoveredDays: Math.round(gapMs / DAY_MS) };
+}
+
+/**
  * Row 4 (H3): the accumulated trial days and their origin. `base` is what is
- * left of the total once promo and support days are taken out.
+ * left of the total once promo, support, reopen and uncovered days are taken out.
  */
 export function buildTrialSummary(input: {
     readonly trial: TrialRowFacts | null;
@@ -303,6 +320,8 @@ export function buildTrialSummary(input: {
     readonly supportDays: number;
     /** Days granted by `trial.reopened` (T9, HOS-2966); never counted as support. */
     readonly reopenDays: number;
+    /** Days the trial sat expired before reopens (`computeUncoveredDays`); not granted days. */
+    readonly uncoveredDays: number;
 }): TrialSummaryResponse {
     const trial = input.trial;
     if (!trial) return { status: 'NONE' };
@@ -317,10 +336,16 @@ export function buildTrialSummary(input: {
         endsAt: trial.endsAt?.toISOString() ?? null,
         totalDays,
         origins: {
-            base: totalDays - input.promoDays - input.supportDays - input.reopenDays,
+            base:
+                totalDays -
+                input.promoDays -
+                input.supportDays -
+                input.reopenDays -
+                input.uncoveredDays,
             promo: input.promoDays,
             support: input.supportDays,
-            reopen: input.reopenDays
+            reopen: input.reopenDays,
+            uncovered: input.uncoveredDays
         }
     };
 }

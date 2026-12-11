@@ -42,6 +42,7 @@ import { enqueueFixReportedNotice } from './fix-reported-notice';
 import {
     buildListingNoticeItems,
     buildTrialSummary,
+    computeUncoveredDays,
     isTrialRunning,
     LIFT_NOTICE_WINDOW_DAYS,
     type TrialRowFacts
@@ -180,7 +181,11 @@ export async function readTrialSummary(input: {
                 )
             ),
         getDb()
-            .select({ eventType: domainEvent.eventType, changes: domainEvent.changes })
+            .select({
+                eventType: domainEvent.eventType,
+                changes: domainEvent.changes,
+                occurredAt: domainEvent.occurredAt
+            })
             .from(domainEvent)
             .where(
                 and(
@@ -198,11 +203,21 @@ export async function readTrialSummary(input: {
                 const days = event.changes.find((change) => change.field === 'days')?.new;
                 return total + (typeof days === 'number' ? days : 0);
             }, 0);
+    const reopens = events
+        .filter((event) => event.eventType === 'trial.reopened')
+        .flatMap((event) => {
+            const previous = event.changes.find((change) => change.field === 'endsAt')?.old;
+            const previousEndsAt = typeof previous === 'string' ? new Date(previous) : null;
+            return previousEndsAt && !Number.isNaN(previousEndsAt.getTime())
+                ? [{ previousEndsAt, reopenedAt: event.occurredAt }]
+                : [];
+        });
     return buildTrialSummary({
         trial,
         promoDays,
         supportDays: daysOf('trial.extended'),
-        reopenDays: daysOf('trial.reopened')
+        reopenDays: daysOf('trial.reopened'),
+        ...computeUncoveredDays({ reopens })
     });
 }
 

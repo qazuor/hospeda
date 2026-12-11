@@ -115,7 +115,8 @@ export function UserTrialSummaryCard({ userId }: { readonly userId: string }) {
                                                 ['base', data.summary.origins.base],
                                                 ['promo', data.summary.origins.promo],
                                                 ['support', data.summary.origins.support],
-                                                ['reopen', data.summary.origins.reopen]
+                                                ['reopen', data.summary.origins.reopen],
+                                                ['uncovered', data.summary.origins.uncovered]
                                             ] as const
                                         )
                                             .filter(([, count]) => count > 0)

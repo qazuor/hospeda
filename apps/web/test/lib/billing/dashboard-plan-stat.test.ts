@@ -78,7 +78,7 @@ describe('HOS-1996 dashboard trial stat resolver', () => {
         startedAt: '2026-11-02T17:48:40.000Z',
         endsAt,
         totalDays: 30,
-        origins: { base: 30, promo: 0, support: 0, reopen: 0 }
+        origins: { base: 30, promo: 0, support: 0, reopen: 0, uncovered: 0 }
     });
 
     it('reads an active trial with no paid subscription as a trial, not as free', () => {
@@ -125,7 +125,7 @@ describe('HOS-1996 dashboard free-branch decision', () => {
         startedAt: '2026-11-02T17:48:40.000Z',
         endsAt,
         totalDays: 30,
-        origins: { base: 30, promo: 0, support: 0, reopen: 0 }
+        origins: { base: 30, promo: 0, support: 0, reopen: 0, uncovered: 0 }
     });
 
     it('shows En prueba with the end date for an active trial', () => {

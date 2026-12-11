@@ -377,7 +377,7 @@ describe('get_my_plan', () => {
             startedAt: '2026-11-01T12:00:00.000Z',
             endsAt: '2026-11-15T12:00:00.000Z',
             totalDays: 14,
-            origins: { base: 14, promo: 0, support: 0, reopen: 0 }
+            origins: { base: 14, promo: 0, support: 0, reopen: 0, uncovered: 0 }
         });
 
         // Act
