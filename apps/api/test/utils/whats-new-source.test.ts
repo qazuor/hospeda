@@ -14,6 +14,7 @@ const entry: WhatsNewEntry = {
     id: 'new',
     publishedAt: '2026-12-10T13:00:00Z',
     highlight: false,
+    section: 'traveler',
     title: { es: 'Título', en: 'Title' },
     body: { es: '**Cuerpo**\n\n<script>ignored()</script>' },
     image: 'https://example.com/cover.png',
@@ -189,4 +190,64 @@ it('does not resend an entry already acknowledged by an earlier edition', async 
 
     expect(first).toBeDefined();
     expect(second).toEqual([]);
+});
+
+it('attaches the localized section heading and rank to every card (HOS-2985)', async () => {
+    const source = createWhatsNewSource({
+        entries: [
+            { ...entry, id: 'venue-entry', section: 'venue', roles: ['VENUE_OWNER'] },
+            { ...entry, id: 'traveler-entry', section: 'traveler' }
+        ]
+    });
+    const block = DynamicBlockConfigSchema.parse({
+        blockKey: 'news-block',
+        params: {},
+        entityType: 'WHATS_NEW',
+        source: 'published_since_last_edition',
+        count: 1,
+        minItems: 1,
+        ifBelowMin: 'skip_run',
+        excludeRecentEditions: 0,
+        fillWithRepeats: false
+    });
+    const slotAt = new Date('2026-12-10T13:00:00Z');
+    const ids = await source.fetchCandidates({
+        block,
+        now: slotAt,
+        whatsNewEdition: { activatedAt: new Date('2026-12-03T13:00:00Z'), slotAt },
+        excludeIds: [],
+        limit: 10,
+        audienceRoles: ['USER', 'VENUE_OWNER']
+    });
+
+    const cards = await source.loadCards({
+        ids,
+        locales: ['es', 'en', 'pt'],
+        audienceRoles: ['USER', 'VENUE_OWNER']
+    });
+
+    const sections = [...cards.values()].map((card) => ({
+        es: card.es?.section,
+        en: card.en?.section?.title,
+        pt: card.pt?.section?.title
+    }));
+    expect(sections).toContainEqual({
+        es: { key: 'venue', rank: 1, title: 'Para tus locales' },
+        en: 'For your venues',
+        pt: 'Para os seus estabelecimentos'
+    });
+    expect(sections.map(({ es }) => es?.key).sort()).toEqual(['traveler', 'venue']);
+});
+
+it('shows a provider entry only to a recipient flagged as provider (HOS-2985)', () => {
+    const providerEntry = {
+        ...entry,
+        section: 'provider',
+        roles: undefined
+    } satisfies WhatsNewEntry;
+
+    expect(isWhatsNewEntryVisible({ entry: providerEntry, recipientRoles: ['HOST'] })).toBe(false);
+    expect(isWhatsNewEntryVisible({ entry: providerEntry, recipientRoles: ['PROVIDER'] })).toBe(
+        true
+    );
 });

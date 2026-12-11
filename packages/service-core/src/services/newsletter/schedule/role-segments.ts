@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { NewsletterSubscriberModel } from '@repo/db';
-import { NewsletterScheduleLocaleSchema } from '@repo/schemas';
+import { NewsletterScheduleLocaleSchema, WHATS_NEW_PROVIDER_AUDIENCE } from '@repo/schemas';
 import type { DynamicSourcePort } from '../dynamic/dynamic-source.port.js';
 import { resolveBlocks } from '../dynamic/resolve-blocks.js';
 import { bindEditionPort } from './edition-port.js';
@@ -54,6 +54,22 @@ export async function planRoleSegments(
     for (const { subscriberId, role } of roleRows) {
         const roles = bySubscriber.get(subscriberId) ?? ['USER'];
         roles.push(role);
+        bySubscriber.set(subscriberId, roles);
+    }
+    // TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
+    // HOS-2985: a provider has no role, so ownership of a live host-trade listing is
+    // read from the data, once per batch, and joins the audience as a synthetic
+    // marker. It splits segments exactly like a role would.
+    // Only What's New editions have a `provider` section to show, so every other
+    // newsletter skips the lookup.
+    const providerIds = version.blocks.some(({ entityType }) => entityType === 'WHATS_NEW')
+        ? await model.findProviderSubscriberIds({
+              recipientIds: audiences.flatMap(({ eligibleIds }) => eligibleIds)
+          })
+        : [];
+    for (const subscriberId of providerIds) {
+        const roles = bySubscriber.get(subscriberId) ?? ['USER'];
+        roles.push(WHATS_NEW_PROVIDER_AUDIENCE);
         bySubscriber.set(subscriberId, roles);
     }
     return Promise.all(

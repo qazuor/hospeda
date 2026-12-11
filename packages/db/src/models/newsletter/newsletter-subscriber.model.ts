@@ -1,6 +1,7 @@
 import { and, eq, exists, gt, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { getDb } from '../../client.ts';
+import { hostTrades } from '../../schemas/host-trade/host_trade.dbschema.ts';
 import type {
     InsertNewsletterSubscriber,
     SelectNewsletterSubscriber
@@ -137,6 +138,39 @@ export class NewsletterSubscriberModel extends BaseModelImpl<SelectNewsletterSub
             .innerJoin(users, and(eq(users.id, subscriber.userId), isNull(users.deletedAt)))
             .innerJoin(userRole, eq(userRole.userId, users.id))
             .where(sql`${subscriber.id} = ANY(${`{${recipientIds.join(',')}}`}::uuid[])`);
+    }
+
+    /**
+     * Subscribers whose account owns a live provider listing (HOS-2985).
+     *
+     * One query for the whole batch, same shape as {@link findAudienceRoles}: a
+     * provider has no role, so the What's New audience adds a synthetic marker
+     * for these ids. "Live" means the `host_trades` row is neither soft-deleted
+     * nor revoked.
+     *
+     * TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
+     * This lookup exists only to feed that exception.
+     */
+    async findProviderSubscriberIds({
+        recipientIds
+    }: {
+        readonly recipientIds: readonly string[];
+    }): Promise<string[]> {
+        if (!recipientIds.length) return [];
+        const rows = await getDb()
+            .selectDistinct({ subscriberId: subscriber.id })
+            .from(subscriber)
+            .innerJoin(users, and(eq(users.id, subscriber.userId), isNull(users.deletedAt)))
+            .innerJoin(
+                hostTrades,
+                and(
+                    eq(hostTrades.ownerUserId, users.id),
+                    isNull(hostTrades.deletedAt),
+                    isNull(hostTrades.revokedAt)
+                )
+            )
+            .where(sql`${subscriber.id} = ANY(${`{${recipientIds.join(',')}}`}::uuid[])`);
+        return rows.map(({ subscriberId }) => subscriberId);
     }
 
     /** Whether a live account has neither saved onboarding consent nor subscriber history. */

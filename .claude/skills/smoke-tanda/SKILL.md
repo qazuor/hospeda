@@ -299,6 +299,35 @@ Everything below is derived. Nothing is asked.
   PR prints the audience of every pending entry precisely so that stays cheap to
   catch. Never infer the audience from the **paths the PR touched** — a file
   tree says who wrote the change, not who it is for.
+- **`section` (the grouping)** — **INFERRED, and REQUIRED** (HOS-2985). It says
+  what the entry is *about*, and it is independent of `roles`: `roles` keeps
+  deciding who receives the entry, `section` only decides the heading it appears
+  under in the weekly email and the badge and filter chip on
+  `/mi-cuenta/novedades/`. An entry without a valid `section` fails API boot and
+  `scripts/check-whats-new-catalog.sh`. The values are a closed set
+  (`WHATS_NEW_SECTIONS` in `@repo/schemas`). Infer it from the same evidence as
+  `roles`, by this table:
+
+  | `roles` you wrote | `section` |
+  |---|---|
+  | omitted, or `['USER']` | `'traveler'` |
+  | `['HOST']` | `'accommodation'` |
+  | `['VENUE_OWNER']` | `'venue'` |
+  | `['EXPERIENCE_OWNER']` | `'experience'` |
+  | more than one owner vertical (`HOST`, `VENUE_OWNER`, `EXPERIENCE_OWNER`) | `'all-owners'` |
+  | `['SPONSOR']` | `'partner'` |
+  | `EDITOR`, `ADMIN`, `SUPER_ADMIN` | `'editor'` |
+  | an entry about host-trade service providers (the provider's own surface) | `'provider'` |
+
+  Two cases the table cannot decide, read the `Observado` text: a mix such as
+  `['USER', 'HOST']` or `['USER', 'VENUE_OWNER']` takes the section of the
+  surface that was actually observed, and an entry with no `roles` that is
+  really about owners (a plans or billing screen) is still `'traveler'` unless
+  it names a vertical. **`'provider'` is special**: a provider has no role (it is
+  an ordinary account that owns a host-trade listing), so `roles` cannot aim an
+  entry at providers. A `'provider'` entry ignores `roles` and is shown only to
+  accounts that own a live provider listing; write it with no `roles` key.
+  Never infer `section` from the paths the PR touched.
 - **`highlight`** — always `false`. `true` auto-opens a modal for everyone who
   has not seen the entry, and a flow that writes on every `PASO` must not also
   interrupt on every `PASO`. The owner raises it at review if an entry deserves
@@ -333,6 +362,7 @@ Everything below is derived. Nothing is asked.
     publishedAt: 'on-promotion',
     highlight: false,
     roles: ['VENUE_OWNER'],
+    section: 'venue',
     title: { es: '…', en: '…', pt: '…' },
     body: { es: '…', en: '…', pt: '…' },
     translations: { en: 'machine', pt: 'machine' }

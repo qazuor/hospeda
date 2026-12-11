@@ -9,6 +9,7 @@
  * @see SPEC-175 §6.5, §6.7, §12.5
  */
 import type { WhatsNewAudienceRole, WhatsNewEntry, WhatsNewEntryI18n } from '@repo/schemas';
+import { WHATS_NEW_PROVIDER_AUDIENCE } from '@repo/schemas';
 
 // ---------------------------------------------------------------------------
 // Role filtering
@@ -33,6 +34,12 @@ export interface FilterEntriesByRoleInput {
  *
  * Audience-targeting rules (per SPEC-175 §6.4, D4):
  * - An entry with an absent or empty `roles` array is visible to **all** roles.
+ * - HOS-2985: an entry in the `provider` section ignores `roles` and is visible
+ *   only to an audience carrying {@link WHATS_NEW_PROVIDER_AUDIENCE}. A provider
+ *   has no role (it is an ordinary account that owns a host-trade listing), so
+ *   `roles` cannot target one; the caller appends the marker when the data says
+ *   the recipient owns a live provider listing. Every other section still
+ *   follows the `roles` rules below, and `section` never widens or narrows them.
  * - An entry with a non-empty `roles` array is visible to an actor holding
  *   **any** of those roles. HOS-296: a host who is also a venue or experience owner sees
  *   the union of both audiences rather than whichever hat happened to be the
@@ -52,6 +59,8 @@ export function filterEntriesByRole({ entries, roles }: FilterEntriesByRoleInput
     if (!roles || roles.length === 0) return [];
 
     return entries.filter((entry) => {
+        // TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
+        if (entry.section === 'provider') return roles.includes(WHATS_NEW_PROVIDER_AUDIENCE);
         // Absent or empty roles = universal broadcast
         if (!entry.roles || entry.roles.length === 0) return true;
         return roles.some((held) => entry.roles?.includes(held as WhatsNewAudienceRole));

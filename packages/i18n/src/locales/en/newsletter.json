@@ -40,6 +40,16 @@
         "text": "Want to see all the news?",
         "link": "See them here"
     },
+    "whatsNewSections": {
+        "accommodation": "For your accommodations",
+        "venue": "For your venues",
+        "experience": "For your experiences",
+        "all-owners": "For all your listings",
+        "partner": "For partners",
+        "provider": "For providers",
+        "editor": "For editors",
+        "traveler": "As a traveler"
+    },
     "unsubscribePage": {
         "title": "Your subscription has been cancelled.",
         "description": "You will no longer receive emails from Hospeda.",

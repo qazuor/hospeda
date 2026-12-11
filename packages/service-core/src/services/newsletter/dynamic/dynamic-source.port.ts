@@ -8,6 +8,12 @@ export interface DynamicCard {
     readonly bodyHtml?: string;
     readonly imageUrl: string | null;
     readonly url: string;
+    /**
+     * Optional grouping heading (What's New, HOS-2985). When a block's cards carry
+     * at least two distinct `key`s the renderer groups them under `title`,
+     * ordered by `rank`; with a single group no heading is shown.
+     */
+    readonly section?: { readonly key: string; readonly rank: number; readonly title: string };
 }
 
 /** Publication bounds for a recurring What’s New edition. */

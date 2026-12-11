@@ -78,6 +78,7 @@ const UNSEEN_HIGHLIGHT = {
     highlight: true,
     title: 'New highlight feature',
     body: 'Some **bold** content',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -87,6 +88,7 @@ const SECOND_UNSEEN_HIGHLIGHT = {
     highlight: true,
     title: 'Second highlight',
     body: 'Another feature',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -96,6 +98,7 @@ const SEEN_HIGHLIGHT = {
     highlight: true,
     title: 'Already seen highlight',
     body: 'Already seen',
+    section: 'traveler' as const,
     seen: true
 };
 
@@ -105,6 +108,7 @@ const NON_HIGHLIGHT = {
     highlight: false,
     title: 'Regular update',
     body: 'Regular body',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -114,6 +118,7 @@ const ENTRY_WITH_IMAGE = {
     highlight: true,
     title: 'Entry with image',
     body: 'Entry body',
+    section: 'traveler' as const,
     image: 'https://cdn.example.com/image.png',
     seen: false
 };

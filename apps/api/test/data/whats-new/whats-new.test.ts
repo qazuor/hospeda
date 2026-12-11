@@ -45,6 +45,7 @@ describe('whats-new data file', () => {
                 id: '2026-05-29-test-feature',
                 publishedAt: '2026-05-29T00:00:00Z',
                 highlight: true,
+                section: 'traveler',
                 title: { es: 'Nueva funcionalidad', en: 'New feature' },
                 body: { es: 'Descripción de la funcionalidad.' }
             };
@@ -59,6 +60,7 @@ describe('whats-new data file', () => {
                 id: '2026-05-01-bad-entry',
                 publishedAt: '2026-05-01T00:00:00Z',
                 highlight: false,
+                section: 'traveler',
                 title: { en: 'Title only in English' },
                 body: { es: 'Cuerpo válido' }
             };
@@ -73,6 +75,7 @@ describe('whats-new data file', () => {
                 id: '2026-05-02-bad-body',
                 publishedAt: '2026-05-02T00:00:00Z',
                 highlight: false,
+                section: 'traveler',
                 title: { es: 'Título válido' },
                 body: { en: 'Body only in English' }
             };
@@ -87,6 +90,7 @@ describe('whats-new data file', () => {
                 id: '2026-05-03-bad-date',
                 publishedAt: 'not-a-date',
                 highlight: false,
+                section: 'traveler',
                 title: { es: 'Título' },
                 body: { es: 'Cuerpo' }
             };
@@ -101,6 +105,7 @@ describe('whats-new data file', () => {
                 id: 'Entry_With_Underscores',
                 publishedAt: '2026-05-04T00:00:00Z',
                 highlight: false,
+                section: 'traveler',
                 title: { es: 'Título' },
                 body: { es: 'Cuerpo' }
             };
@@ -115,6 +120,7 @@ describe('whats-new data file', () => {
                 id: '2026-05-05-bad-role',
                 publishedAt: '2026-05-05T00:00:00Z',
                 highlight: false,
+                section: 'traveler',
                 title: { es: 'Título' },
                 body: { es: 'Cuerpo' },
                 roles: ['UNKNOWN_ROLE']
@@ -130,6 +136,7 @@ describe('whats-new data file', () => {
                 id: '2026-05-06-no-roles',
                 publishedAt: '2026-05-06T00:00:00Z',
                 highlight: false,
+                section: 'traveler',
                 title: { es: 'Para todos' },
                 body: { es: 'Visible para todos los roles.' }
             };

@@ -39,8 +39,13 @@
  *
  * @see SPEC-175 §6.5, §6.7, §10
  */
+import { HostTradeModel } from '@repo/db';
 import type { WhatsNewGetResponse, WhatsNewItem } from '@repo/schemas';
-import { LanguageEnumSchema, WhatsNewGetResponseSchema } from '@repo/schemas';
+import {
+    LanguageEnumSchema,
+    WHATS_NEW_PROVIDER_AUDIENCE,
+    WhatsNewGetResponseSchema
+} from '@repo/schemas';
 import { ServiceError, UserService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -58,16 +63,29 @@ import {
 const userService = new UserService({ logger: apiLogger });
 
 /**
+ * Whether the account owns a live provider listing (HOS-2985). A provider has no
+ * role, so this is read from the data: one indexed EXISTS lookup on
+ * `host_trades.owner_user_id` (no schema change, no per-user flag to keep in
+ * sync). Injectable for tests.
+ */
+export type OwnsProviderListing = (input: { readonly userId: string }) => Promise<boolean>;
+
+const defaultOwnsProviderListing: OwnsProviderListing = ({ userId }) =>
+    new HostTradeModel().ownsLiveListing({ userId });
+
+/**
  * Pure handler for the What's New GET route. Extracted for unit-testability
  * without requiring the full app to boot.
  *
  * @param ctx - Hono context (used to resolve the authenticated actor).
  * @param svc - UserService instance (injectable for tests).
+ * @param ownsProviderListing - Provider-ownership lookup (injectable for tests).
  * @returns Role-filtered, locale-resolved, newest-first entry list + unseenCount.
  */
 export const getWhatsNewHandler = async (
     ctx: Context,
-    svc: typeof userService = userService
+    svc: typeof userService = userService,
+    ownsProviderListing: OwnsProviderListing = defaultOwnsProviderListing
 ): Promise<WhatsNewGetResponse> => {
     const actor = getActorFromContext(ctx);
 
@@ -151,14 +169,24 @@ export const getWhatsNewHandler = async (
     // when it becomes visible, it does not reject future dates.
     const published = filterEntriesByPublishedAt({ entries: whatsNewEntries });
 
+    // HOS-2985: a provider has no role. Whether the account owns a live host-trade
+    // listing is read from the data (one EXISTS lookup, only when the catalog has a
+    // `provider` entry to show) and joins the audience as a synthetic marker, so the
+    // page shows "Para proveedores" entries and chip to providers only.
+    // TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
+    const hasProviderEntries = published.some((entry) => entry.section === 'provider');
+    const isProvider = hasProviderEntries ? await ownsProviderListing({ userId: actor.id }) : false;
+    const audience = isProvider ? [...actor.roles, WHATS_NEW_PROVIDER_AUDIENCE] : actor.roles;
+
     // Filter by audience role (D4 — content routing, not authorization).
-    const applicable = filterEntriesByRole({ entries: published, roles: actor.roles });
+    const applicable = filterEntriesByRole({ entries: published, roles: audience });
 
     // Map to response items with seen computation and locale resolution.
     const items: WhatsNewItem[] = applicable.map((entry) => ({
         id: entry.id,
         publishedAt: entry.publishedAt,
         highlight: entry.highlight,
+        section: entry.section,
         title: resolveEntryLocale({ field: entry.title, locale }),
         body: resolveEntryLocale({ field: entry.body, locale }),
         ...(entry.image === undefined ? {} : { image: entry.image }),

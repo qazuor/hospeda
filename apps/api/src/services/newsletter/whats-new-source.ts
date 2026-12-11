@@ -1,6 +1,7 @@
 import { compileMarkdown } from '@repo/help/markdown';
+import { type Locale, trans } from '@repo/i18n';
 import { sanitizeEmailHtml } from '@repo/notifications';
-import type { WhatsNewEntry } from '@repo/schemas';
+import { WHATS_NEW_SECTIONS, type WhatsNewEntry } from '@repo/schemas';
 import type { DynamicSourcePort, LocalizedCard, WhatsNewEdition } from '@repo/service-core';
 import { whatsNewEntries } from '../../data/whats-new/whats-new';
 import { uuidv5 } from '../../lib/analytics-event-uuid';
@@ -27,7 +28,24 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const ITEM_NAMESPACE = '601a381f-53f4-4b5e-9947-0977ebb0e644';
 
-/** Apply the digest audience rule, including the tourist audience for every recipient. */
+/**
+ * Heading shown above a What's New section in the email (HOS-2985).
+ * Falls back to `es` when a locale has no copy, so a heading is never empty.
+ */
+function sectionHeading({
+    entry,
+    locale
+}: Readonly<{ entry: WhatsNewEntry; locale: Locale }>): string {
+    const key = `newsletter.whatsNewSections.${entry.section}` as const;
+    return trans[locale][key] || trans.es[key] || entry.section;
+}
+
+/**
+ * Apply the digest audience rule, including the tourist audience for every recipient.
+ *
+ * TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
+ * The `provider` section skips `roles` inside `filterEntriesByRole`.
+ */
 export function isWhatsNewEntryVisible({
     entry,
     recipientRoles
@@ -116,7 +134,12 @@ export function createWhatsNewSource({
                                     })
                                 ),
                                 imageUrl: entry.image ?? null,
-                                url: ''
+                                url: '',
+                                section: {
+                                    key: entry.section,
+                                    rank: WHATS_NEW_SECTIONS.indexOf(entry.section),
+                                    title: sectionHeading({ entry, locale })
+                                }
                             }
                         ])
                     )

@@ -132,7 +132,19 @@
         "markAllRead": "Marcar tudo como lido",
         "seeEntry": "Ver",
         "showMore": "Ver mais novidades",
-        "showingCount": "Exibindo {{shown}} de {{total}}"
+        "showingCount": "Exibindo {{shown}} de {{total}}",
+        "filterLabel": "Filtrar novidades por seção",
+        "filterAll": "Todas",
+        "sections": {
+            "accommodation": "Hospedagens",
+            "venue": "Estabelecimentos",
+            "experience": "Experiências",
+            "all-owners": "Todos os seus anúncios",
+            "partner": "Parceiros",
+            "provider": "Prestadores",
+            "editor": "Editores",
+            "traveler": "Viajante"
+        }
     },
     "status": {
         "new": "Novo"

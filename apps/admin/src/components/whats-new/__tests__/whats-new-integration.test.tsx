@@ -98,6 +98,7 @@ const UNSEEN_HIGHLIGHT = {
     highlight: true,
     title: 'Integration highlight',
     body: 'Highlight **body**',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -107,6 +108,7 @@ const UNSEEN_REGULAR = {
     highlight: false,
     title: 'Regular unseen update',
     body: 'Regular body',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -116,6 +118,7 @@ const SEEN_ENTRY = {
     highlight: false,
     title: 'Already seen entry',
     body: 'Seen body',
+    section: 'traveler' as const,
     seen: true
 };
 

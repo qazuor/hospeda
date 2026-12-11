@@ -226,6 +226,7 @@ it('dispatches localized role segments once and honors both unsubscribe links fr
         return localized.slice(week === 2 ? 1 : 0).map(({ roles, ...row }) => ({
             ...row,
             roles,
+            section: 'traveler' as const,
             publishedAt,
             highlight: false,
             body: { es: 'Detalle' }

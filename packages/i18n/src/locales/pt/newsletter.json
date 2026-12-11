@@ -40,6 +40,16 @@
         "text": "Quer ver todas as novidades?",
         "link": "Veja aqui"
     },
+    "whatsNewSections": {
+        "accommodation": "Para as suas hospedagens",
+        "venue": "Para os seus estabelecimentos",
+        "experience": "Para as suas experiências",
+        "all-owners": "Para todos os seus anúncios",
+        "partner": "Para parceiros",
+        "provider": "Para prestadores",
+        "editor": "Para editores",
+        "traveler": "Como viajante"
+    },
     "unsubscribePage": {
         "title": "Sua assinatura foi cancelada.",
         "description": "Você não receberá mais e-mails do Hospeda.",

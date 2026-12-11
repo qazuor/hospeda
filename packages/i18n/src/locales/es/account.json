@@ -132,7 +132,19 @@
         "markAllRead": "Marcar todo como leído",
         "seeEntry": "Ver",
         "showMore": "Ver más novedades",
-        "showingCount": "Mostrando {{shown}} de {{total}}"
+        "showingCount": "Mostrando {{shown}} de {{total}}",
+        "filterLabel": "Filtrar novedades por sección",
+        "filterAll": "Todas",
+        "sections": {
+            "accommodation": "Alojamientos",
+            "venue": "Locales",
+            "experience": "Experiencias",
+            "all-owners": "Todos tus avisos",
+            "partner": "Partners",
+            "provider": "Proveedores",
+            "editor": "Editores",
+            "traveler": "Viajero"
+        }
     },
     "status": {
         "new": "Nuevo"
