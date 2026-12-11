@@ -301,6 +301,8 @@ export function buildTrialSummary(input: {
     readonly trial: TrialRowFacts | null;
     readonly promoDays: number;
     readonly supportDays: number;
+    /** Days granted by `trial.reopened` (T9, HOS-2966); never counted as support. */
+    readonly reopenDays: number;
 }): TrialSummaryResponse {
     const trial = input.trial;
     if (!trial) return { status: 'NONE' };
@@ -315,9 +317,10 @@ export function buildTrialSummary(input: {
         endsAt: trial.endsAt?.toISOString() ?? null,
         totalDays,
         origins: {
-            base: totalDays - input.promoDays - input.supportDays,
+            base: totalDays - input.promoDays - input.supportDays - input.reopenDays,
             promo: input.promoDays,
-            support: input.supportDays
+            support: input.supportDays,
+            reopen: input.reopenDays
         }
     };
 }

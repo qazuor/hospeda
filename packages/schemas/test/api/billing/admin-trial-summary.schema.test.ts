@@ -30,7 +30,7 @@ describe('TEST:V8a:7 (panel, fila 4) admin trial summary schema', () => {
                     startedAt: '2026-01-01T00:00:00.000Z',
                     endsAt: '2026-01-31T00:00:00.000Z',
                     totalDays: 30,
-                    origins: { base: 30, promo: 0, support: 0 }
+                    origins: { base: 30, promo: 0, support: 0, reopen: 0 }
                 },
                 ceilingDays: 90
             }).success

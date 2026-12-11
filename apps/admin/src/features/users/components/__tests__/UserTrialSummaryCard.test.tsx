@@ -54,7 +54,7 @@ const trial = {
         status: 'TRIAL_ACTIVE',
         ...dates,
         totalDays: 45,
-        origins: { base: 30, promo: 10, support: 5 }
+        origins: { base: 30, promo: 10, support: 5, reopen: 0 }
     },
     ceilingDays: 90
 };
@@ -103,7 +103,11 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
     it('omits zero origins and renders support only', () => {
         rows = makeRows({
             ...trial,
-            summary: { ...trial.summary, origins: { base: 0, promo: 0, support: 1 }, totalDays: 1 }
+            summary: {
+                ...trial.summary,
+                origins: { base: 0, promo: 0, support: 1, reopen: 0 },
+                totalDays: 1
+            }
         });
         renderCard();
         expect(screen.getAllByText('1 regalado por soporte')).toHaveLength(3);
@@ -137,7 +141,7 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
                 startedAt: null,
                 endsAt: null,
                 totalDays: 0,
-                origins: { base: 0, promo: 0, support: 0 }
+                origins: { base: 0, promo: 0, support: 0, reopen: 0 }
             },
             ceilingDays: null
         });

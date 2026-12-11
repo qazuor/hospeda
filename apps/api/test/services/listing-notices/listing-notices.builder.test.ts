@@ -452,7 +452,7 @@ describe('TEST:V8a:7 row 2 and row 4 — the trial', () => {
         };
 
         // Act
-        const summary = buildTrialSummary({ trial, promoDays: 10, supportDays: 5 });
+        const summary = buildTrialSummary({ trial, promoDays: 10, supportDays: 5, reopenDays: 0 });
 
         // Assert
         expect(summary).toEqual({
@@ -460,27 +460,48 @@ describe('TEST:V8a:7 row 2 and row 4 — the trial', () => {
             startedAt: '2026-10-01T00:00:00.000Z',
             endsAt: '2026-11-15T00:00:00.000Z',
             totalDays: 45,
-            origins: { base: 30, promo: 10, support: 5 }
+            origins: { base: 30, promo: 10, support: 5, reopen: 0 }
+        });
+    });
+
+    it('HOS-2966 AC-9: reports reopen days under reopen, never as support', () => {
+        // Arrange: 30 base days, then reopened 10 days after expiry with 60 days.
+        const trial = {
+            status: TrialStatusEnum.TRIAL_ACTIVE,
+            startedAt: new Date('2026-10-01T00:00:00.000Z'),
+            endsAt: new Date('2027-01-09T00:00:00.000Z')
+        };
+
+        // Act
+        const summary = buildTrialSummary({ trial, promoDays: 0, supportDays: 5, reopenDays: 60 });
+
+        // Assert
+        expect(summary).toMatchObject({
+            totalDays: 100,
+            origins: { base: 35, promo: 0, support: 5, reopen: 60 }
         });
     });
 
     it('answers NONE without a trial row and zero days for a row born consumed', () => {
         // Act + Assert
-        expect(buildTrialSummary({ trial: null, promoDays: 0, supportDays: 0 })).toEqual({
+        expect(
+            buildTrialSummary({ trial: null, promoDays: 0, supportDays: 0, reopenDays: 0 })
+        ).toEqual({
             status: 'NONE'
         });
         expect(
             buildTrialSummary({
                 trial: { status: 'TRIAL_EXPIRED', startedAt: null, endsAt: null },
                 promoDays: 0,
-                supportDays: 0
+                supportDays: 0,
+                reopenDays: 0
             })
         ).toEqual({
             status: 'TRIAL_EXPIRED',
             startedAt: null,
             endsAt: null,
             totalDays: 0,
-            origins: { base: 0, promo: 0, support: 0 }
+            origins: { base: 0, promo: 0, support: 0, reopen: 0 }
         });
     });
 });

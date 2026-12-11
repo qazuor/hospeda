@@ -147,7 +147,7 @@ describe('HostPlanStatCard (HOS-2664)', () => {
                               startedAt: null,
                               endsAt,
                               totalDays: 14,
-                              origins: { base: 14, promo: 0, support: 0 }
+                              origins: { base: 14, promo: 0, support: 0, reopen: 0 }
                           }
                       }
                     : { ok: false }
