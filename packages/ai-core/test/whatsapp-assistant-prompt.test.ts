@@ -210,6 +210,17 @@ describe('WhatsApp assistant default prompt (T-037)', () => {
             expect(DEFAULT_RULES[feature]).toContain('link that no tool returned');
         });
 
+        it('names the assistant Hospedín in the rules, without making it introduce itself every time (HOS-2971)', () => {
+            // Arrange
+            const rules = DEFAULT_RULES[feature];
+
+            // Assert
+            expect(rules).toContain('Your name is Hospedín');
+            expect(rules).toContain('Soy Hospedín, el asistente de Hospeda');
+            expect(rules).toContain('Do NOT introduce yourself');
+            expect(composed(feature)).toContain('Your name is Hospedín');
+        });
+
         it('asks for short, WhatsApp-friendly answers', () => {
             // Arrange
             const prompt = composed(feature).toLowerCase();
