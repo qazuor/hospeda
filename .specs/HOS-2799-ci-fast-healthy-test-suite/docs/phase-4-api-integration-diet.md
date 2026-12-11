@@ -258,6 +258,31 @@ slowest median, 1401 s, is above the slowest integration leg, 1171 s. The run's 
 dropped from about 1520 s to about 1400 s, not to 1171 s. Further integration savings
 will not shorten CI until the unit shards shrink or are rebalanced.
 
+**AC-F4-7: met.** The ledger is complete: every row has a PR. The on-demand coverage run
+[48862401068](https://github.com/qazuor/hospeda/actions/runs/48862401068) on `staging`
+`e85fe18a7d` passed, and `apps/api` lines went from **77.12%** (F0 baseline, run
+47762261432) to **80.53%** (+3.41). Deleting mirrors removed duplicate coverage, not
+unique coverage, and the files moved into the unit config still count.
+
+That run took six fixes to go green. Each earlier attempt failed for a reason the slower
+coverage path exposed, and none of the failures came from F4's deletions:
+
+| PR | Fix |
+|---|---|
+| #5126 | Flag order (`--coverage` first). Guarded by predicate (d) of `check-vitest-shard-env`. |
+| #5127 | Unit job cap raised to 50 min on the coverage path; a jsdom reload timer that leaked past teardown. |
+| #5130 | A cold lazy import in `mi-cuenta-complementos`. |
+| #5131 | The PhotoSection input-ready race. |
+| #5136 | An explicit 120 s cap on the CPU-bound QR decode tests. |
+
+**Outside F4: one package fails G-11.** `packages/media` fell from 95.44% to 94.30%
+(−1.14 pt), past the 0.5 pt band. No media test was deleted since F0
+(`7b86736f50..e85fe18a7d`). About 1.4k lines of new source landed instead:
+HOS-2033 (MP4 video upload) and `c2f266a14c` (Cloudinary credit usage). The floor still
+holds, because the Coverage Threshold job passed. This does not block F4, but it does block
+AC-G3 at the end of the epic unless media coverage recovers. The other 16 packages are
+within 0.5 pt of their baseline or above it.
+
 ### T-4.1 classification (2026-12-09, PR 1)
 
 Classifier: one-off script, pasted collapsed in the PR description, not committed.
