@@ -167,6 +167,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             es: 'Cuando alguien toca «Escribir por WhatsApp» en la ficha de tu experiencia, el toque aparece como canal en «Contactos y favoritos» de tu panel, junto al teléfono y el sitio web, y también en el asistente de IA.',
             en: 'When someone taps “Write on WhatsApp” on your experience’s page, the tap shows up as a channel in “Contacts and favorites” on your dashboard, next to phone and website, and in the AI assistant too.',
             pt: 'Quando alguém toca em “Escrever pelo WhatsApp” na página da sua experiência, o toque aparece como canal em “Contatos e favoritos” no seu painel, junto com telefone e site, e também no assistente de IA.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5121, #5123, #5124
     {
         id: '2026-12-11-whats-new-newsletter-see-all-link',
