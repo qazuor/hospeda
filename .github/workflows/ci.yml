@@ -68,9 +68,9 @@ permissions:
 env:
   HOSPEDA_DATABASE_URL: ${{ secrets.HOSPEDA_DATABASE_URL }}
   HOSPEDA_BETTER_AUTH_SECRET: ${{ secrets.HOSPEDA_BETTER_AUTH_SECRET }}
-  # HOS-2766: admin Better Auth instance secret. Must differ from the web one;
-  # the placeholder covers runs without the repo secret (Dependabot, forks).
-  HOSPEDA_BETTER_AUTH_ADMIN_SECRET: ${{ secrets.HOSPEDA_BETTER_AUTH_ADMIN_SECRET || 'ci-placeholder-better-auth-ADMIN-secret-min-32-chars' }}
+  # HOS-2766: admin Better Auth instance secret. Must differ from the web one.
+  # CI-only placeholder, not a real secret (no GitHub secret exists for it).
+  HOSPEDA_BETTER_AUTH_ADMIN_SECRET: 'ci-placeholder-better-auth-ADMIN-secret-min-32-chars'
   # URL vars below feed build-time env validation (apps/admin runs Zod
   # z.string().url() during `vite build`; apps/web validates PUBLIC_* in its
   # Astro build). Dependabot-triggered workflow runs execute WITHOUT access to
