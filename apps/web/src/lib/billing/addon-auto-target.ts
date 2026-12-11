@@ -1,0 +1,97 @@
+/**
+ * Step 2 of the add-on purchase when there is nothing to choose (HOS-2988, D-2/D-4): the single
+ * eligible destination is picked for the owner, and the stepper says what was picked. Pure
+ * decisions, so the screen only wires them.
+ *
+ * @module lib/billing/addon-auto-target
+ */
+
+import {
+    type ActiveAddonInstance,
+    type AddonSubscriptionTarget,
+    isAddonActiveOnTarget
+} from './addon-purchase';
+import type { AddonScopeType } from './addon-scope';
+
+/** The destination the owner did not have to choose. */
+export type ResolvedAutoTarget<TListing extends { readonly listingId: string }> =
+    | {
+          readonly auto: true;
+          readonly kind: 'subscription';
+          readonly target: AddonSubscriptionTarget;
+      }
+    | { readonly auto: true; readonly kind: 'listing'; readonly target: TListing }
+    | { readonly auto: true; readonly kind: 'account' };
+
+/** The answer of {@link resolveAutoSelectedTarget}: a resolved destination, or `auto: false`. */
+export type AutoSelectedTarget<TListing extends { readonly listingId: string }> =
+    | ResolvedAutoTarget<TListing>
+    | { readonly auto: false };
+
+/**
+ * Decide whether step 2 resolves on its own. A subscription-scoped or listing-scoped add-on
+ * auto-selects when exactly one destination is eligible and the add-on is not already active on
+ * it (an active one stays visible in the picker, as before); an account-scoped add-on has no
+ * destination to choose and always resolves to the account.
+ *
+ * @param input.scopeType - The offer scope.
+ * @param input.slug - The offer slug (to detect an add-on already active on the destination).
+ * @param input.subscriptionTargets - Eligible subscriptions (`VERTICAL_SUBSCRIPTION`).
+ * @param input.listingTargets - Eligible listings (`LISTING`).
+ * @param input.activeInstances - What the owner already holds.
+ * @returns The resolved destination, or `{ auto: false }` when the owner must choose.
+ */
+export function resolveAutoSelectedTarget<TListing extends { readonly listingId: string }>(input: {
+    readonly scopeType: AddonScopeType;
+    readonly slug: string;
+    readonly subscriptionTargets: readonly AddonSubscriptionTarget[];
+    readonly listingTargets: readonly TListing[];
+    readonly activeInstances: readonly ActiveAddonInstance[];
+}): AutoSelectedTarget<TListing> {
+    if (input.scopeType === 'USER' || input.scopeType === 'GLOBAL')
+        return { auto: true, kind: 'account' };
+    const notActive = (targetId: string) =>
+        !isAddonActiveOnTarget({ active: input.activeInstances, slug: input.slug, targetId });
+    if (input.scopeType === 'VERTICAL_SUBSCRIPTION') {
+        const [only] = input.subscriptionTargets;
+        return input.subscriptionTargets.length === 1 && only && notActive(only.id)
+            ? { auto: true, kind: 'subscription', target: only }
+            : { auto: false };
+    }
+    const [only] = input.listingTargets;
+    return input.listingTargets.length === 1 && only && notActive(only.listingId)
+        ? { auto: true, kind: 'listing', target: only }
+        : { auto: false };
+}
+
+/** What the stepper's step 2 says about an auto-selected destination (copy keys + values). */
+export type AutoTargetLabel =
+    | { readonly kind: 'account' }
+    | { readonly kind: 'subscription'; readonly vertical: string; readonly planName: string }
+    | { readonly kind: 'listing'; readonly name: string; readonly vertical: string };
+
+/**
+ * The facts the step-2 label shows for the destination that was chosen automatically. The plan
+ * name comes from the subscription read (the catalog), never from code.
+ *
+ * @param input.selected - The resolved destination (must be `auto: true`).
+ */
+export function describeAutoTarget(input: {
+    readonly selected:
+        | { readonly kind: 'account' }
+        | { readonly kind: 'subscription'; readonly target: AddonSubscriptionTarget }
+        | {
+              readonly kind: 'listing';
+              readonly target: { readonly name: string; readonly vertical: string };
+          };
+}): AutoTargetLabel {
+    const { selected } = input;
+    if (selected.kind === 'account') return { kind: 'account' };
+    if (selected.kind === 'subscription')
+        return {
+            kind: 'subscription',
+            vertical: selected.target.vertical,
+            planName: selected.target.planName
+        };
+    return { kind: 'listing', name: selected.target.name, vertical: selected.target.vertical };
+}
