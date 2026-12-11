@@ -145,7 +145,9 @@ describe('TEST:HOS-2974 active add-ons list after the checkout return', () => {
         for (let i = 0; i <= SETTLED_REREAD_MAX_ATTEMPTS + 1; i++)
             await act(() => vi.advanceTimersByTimeAsync(SETTLED_REREAD_INTERVAL_MS));
 
-        expect(await screen.findByTestId('recurring-addons-processing-slow')).toBeTruthy();
+        expect(await screen.findByTestId('recurring-addons-processing-slow')).toHaveTextContent(
+            'Tu compra sigue en proceso'
+        );
         expect(screen.queryByText('No tenés complementos activos.')).toBeNull();
         expect(listRecurringAddons).toHaveBeenCalledTimes(SETTLED_REREAD_MAX_ATTEMPTS + 2);
     });
