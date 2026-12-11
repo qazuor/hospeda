@@ -69,6 +69,7 @@ const UNSEEN_ENTRY = {
     highlight: true,
     title: 'Unseen entry',
     body: 'Unseen body',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -78,6 +79,7 @@ const SEEN_ENTRY = {
     highlight: false,
     title: 'Seen entry',
     body: 'Seen body',
+    section: 'traveler' as const,
     seen: true
 };
 

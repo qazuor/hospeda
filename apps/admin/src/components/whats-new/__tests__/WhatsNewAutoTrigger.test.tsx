@@ -71,6 +71,7 @@ const UNSEEN_HIGHLIGHT = {
     highlight: true,
     title: 'Highlight',
     body: 'Body',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -80,6 +81,7 @@ const SEEN_HIGHLIGHT = {
     highlight: true,
     title: 'Already seen',
     body: 'Body',
+    section: 'traveler' as const,
     seen: true
 };
 
@@ -89,6 +91,7 @@ const NON_HIGHLIGHT = {
     highlight: false,
     title: 'Regular',
     body: 'Body',
+    section: 'traveler' as const,
     seen: false
 };
 
