@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5075
+    {
+        id: '2026-12-10-advanced-stats-venues-experiences',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Estadísticas avanzadas para locales y experiencias',
+            en: 'Advanced statistics for venues and experiences',
+            pt: 'Estatísticas avançadas para locais e experiências'
+        },
+        body: {
+            es: 'En **Contactos y favoritos** ahora podés ver cuántas veces tocaron el teléfono, la web y tus otros canales de contacto, y cuántas personas guardaron tu ficha. Vienen incluidas en el plan Premium de comer y salir y de experiencias, y con Básico o Profesional las podés sumar con el complemento mensual **Estadísticas avanzadas**, para todas tus fichas de esa vertical.',
+            en: 'In **Contacts and favorites** you can now see how many times people tapped your phone, website and other contact channels, and how many people saved your listing. They are included in the Premium plan for eat and go out and for experiences, and on Basic or Professional you can add them with the monthly **Advanced statistics** add-on, for all your listings in that vertical.',
+            pt: 'Em **Contatos e favoritos** agora você pode ver quantas vezes tocaram no telefone, no site e nos seus outros canais de contato, e quantas pessoas salvaram seu anúncio. Elas vêm incluídas no plano Premium de comer e sair e de experiências, e no Básico ou Profissional você pode adicioná-las com o complemento mensal **Estatísticas avançadas**, para todos os seus anúncios dessa vertical.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5080
     {
         id: '2026-12-10-listing-header-redesign',
