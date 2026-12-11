@@ -22,7 +22,10 @@
  *   chips on `/mi-cuenta/novedades/`. It is independent of `roles`, which keeps
  *   deciding who receives the entry; the one exception is `provider`, which is
  *   decided by data (the recipient owns a live host-trade listing) because a
- *   provider has no role. `scripts/check-whats-new-catalog.sh` fails an entry
+ *   provider has no role.
+ *   TODO(HOS-2986): this is a temporary exception to "roles decides visibility,
+ *   section only groups"; HOS-2986 replaces it with a provider role or marker,
+ *   or computed audiences. `scripts/check-whats-new-catalog.sh` fails an entry
  *   without a valid `section`.
  * - **ids**: ids are stable — never reuse a retired id. User settings may still
  *   reference it; a collision would silently mark a new entry as already seen.
