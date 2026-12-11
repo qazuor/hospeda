@@ -85,7 +85,7 @@ describe('TEST:HOS-1588-3B trial machine ceiling port', () => {
     it('reads the reopen gaps of one trial from its trial.reopened events (HOS-2966)', async () => {
         const trialId = randomUUID();
         const reopenedAt = new Date('2026-10-10T00:00:00.000Z');
-        const insertEvent = (entityId: string, eventType: string) =>
+        const insertEvent = (entityId: string, eventType: 'trial.reopened' | 'trial.extended') =>
             domainEventModel.insert({
                 eventType,
                 entityType: 'trial',
