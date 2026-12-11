@@ -1,5 +1,5 @@
 {
-  "contentHash": "c8766024a44d76ff25012c6c01edfdd8387df32ba87ff6e954e6130e18593076",
+  "contentHash": "b0dfee1eb5b8c35eed8aecc77abf74ec0be0c4000362bb8c4d37d90af24f0f93",
   "locales": {
     "es": [
       {
@@ -1561,7 +1561,7 @@
           "change-plan",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-10",
+        "reviewedAt": "2026-12-11",
         "sections": {
           "canDo": "Crear promociones para tus alojamientos en {{link:page:promotions|Mis promociones}} y para tu comercio en {{link:section:venue:promociones|las promociones de tu comercio}}. En cada promoción elegís quién la ve: «Para todos» o «Solo VIP».",
           "expect": "- Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.\n- «Solo VIP» también depende de tu plan. Si tu plan no la incluye, la opción aparece con un candado y un enlace a los planes.\n- Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.\n- En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.\n- Los turistas suscriptos reciben una vez por semana un correo con las promociones nuevas de esa semana, de los dos tipos.\n\n### Ejemplo {#ejemplo}\n\nTenés tres promociones «Para todos» y una «Solo VIP». Un turista suscripto ve las cuatro. Un turista con el plan gratis ve algunas de las tres «Para todos», distintas en cada visita, y la «Solo VIP» borrosa.",

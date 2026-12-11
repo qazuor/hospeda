@@ -70,7 +70,7 @@ describe('buildAgentTools: list_promotions agent input', () => {
 
         // Assert: nothing narrows the query; only the maximum page size is added
         expect(parsed.success).toBe(true);
-        expect(parsed.data).toEqual({ pageSize: MCP_LIST_MAX_PAGE_SIZE });
+        expect(parsed.data).toEqual({ status: 'all', pageSize: MCP_LIST_MAX_PAGE_SIZE });
         expect(ListPromotionsInputSchema.safeParse(parsed.data).success).toBe(true);
     });
 
@@ -82,11 +82,12 @@ describe('buildAgentTools: list_promotions agent input', () => {
 
         // Assert
         expect(parsed.success).toBe(true);
-        expect(parsed.data).toEqual({ pageSize: MCP_LIST_MAX_PAGE_SIZE });
+        expect(parsed.data).toEqual({ status: 'all', pageSize: MCP_LIST_MAX_PAGE_SIZE });
     });
 
     it('should forward only a later page', () => {
         expect(build().inputSchema.safeParse({ page: 2 }).data).toEqual({
+            status: 'all',
             page: 2,
             pageSize: MCP_LIST_MAX_PAGE_SIZE
         });
