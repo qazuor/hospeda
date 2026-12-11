@@ -34,6 +34,7 @@ import { applyCacheHeaders } from '@/lib/cache/response-cache';
 import { EntitlementKeyEnum } from '@repo/schemas';
 import { buildAccommodationMapFilters, buildAccommodationMapLabels } from '@/lib/maps/accommodation-map-view-model';
 import { getGatePlanNames } from '@/lib/billing/gate-plan-names';
+import { readComparePlan } from '@/lib/billing/compare-plan';
 
 const locale = Astro.locals.locale as SupportedLocale;
 // HOS-2554: the compare upsell on the map cards names the catalog plans that carry
@@ -41,6 +42,8 @@ const locale = Astro.locals.locale as SupportedLocale;
 const compareGatePlanNames = await getGatePlanNames({
 	entitlement: EntitlementKeyEnum.CAN_COMPARE_ACCOMMODATIONS
 });
+// HOS-2961: the limit toast names the bigger catalog plan.
+const { upgrades: compareUpgrades } = await readComparePlan();
 const { t, tPlural } = createTranslations(locale);
 const priceConsultLabel = t('home.accommodations.price.consult', 'Precio a consultar');
 const consultAvailabilityLabel = t(
@@ -308,6 +311,7 @@ const { typeLabels, detailHrefById, reviewsLabelById, photosLabelById, priceLabe
 				showSidebar={true}
 				locale={locale}
 				gatePlanNames={compareGatePlanNames}
+				upgrades={compareUpgrades}
 				sidebarI18n={{
 					resultsHeading: t('maps.sidebar.resultsHeading', 'Resultados en el mapa'),
 					resultsCountOne: t('maps.sidebar.resultsCount_one', '{{count}} alojamiento'),

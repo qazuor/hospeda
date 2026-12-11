@@ -1,0 +1,77 @@
+---
+/**
+ * @file ListingOpenNowSlot.astro
+ * @description The reserved, CLS-free slot of the venue open-now badge
+ * (HOS-2257) in the shared listing header.
+ *
+ * The badge is a client island: the page is edge-cached and cannot know
+ * «today». The slot is server-rendered EMPTY with the pill's footprint
+ * reserved, so the late hydration paints into it without shifting anything.
+ *
+ * Two placements (HOS-2761), each shown on one side of 768px only:
+ * - `row`: the last badge of the badge row, from 768px up. Its width reserve
+ *   fits the widest label («Abre a las 23:00»); in the compact band the
+ *   reserve goes, because its empty tail was the gap before the venue title.
+ * - `place`: right after the location, below 768px. On a phone the badge row
+ *   has no room left for it and it wrapped alone onto a second line; next to
+ *   a short place name it always fits, and it never wraps (the location
+ *   shrinks instead).
+ *
+ * A placement that is `display: none` is not in the accessibility tree, so the
+ * status is announced once.
+ */
+import { VenueOpenNowBadge } from '@/components/venue/VenueOpenNowBadge.client';
+import type { VenueOpeningHoursEntry } from '@/data/types';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    readonly placement: 'row' | 'place';
+    readonly locale: SupportedLocale;
+    readonly openingHours: Readonly<Record<string, VenueOpeningHoursEntry>>;
+}
+
+const { placement, locale, openingHours } = Astro.props;
+---
+
+<span
+    class:list={['listing-header__open-now', `listing-header__open-now--${placement}`]}
+    data-open-now-slot={placement}
+>
+    <VenueOpenNowBadge client:idle locale={locale} openingHours={openingHours} variant="inline" />
+</span>
+
+<style>
+    .listing-header__open-now {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        min-height: var(--badge-block-size);
+        white-space: nowrap;
+    }
+
+    /* Badge row: the widest label "Abre a las 23:00" fits ~9.5rem. */
+    .listing-header__open-now--row {
+        min-width: 9.5rem;
+    }
+
+    :global(.wave-header--compact) .listing-header__open-now--row {
+        min-width: 0;
+    }
+
+    /* Next to the location: the same widest label at the phone badge size. */
+    .listing-header__open-now--place {
+        min-width: 7.5rem;
+    }
+
+    @media (max-width: 767px) {
+        .listing-header__open-now--row {
+            display: none;
+        }
+    }
+
+    @media (min-width: 768px) {
+        .listing-header__open-now--place {
+            display: none;
+        }
+    }
+</style>

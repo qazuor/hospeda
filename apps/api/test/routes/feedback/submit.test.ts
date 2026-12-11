@@ -496,12 +496,12 @@ describe('POST /api/v1/public/feedback', () => {
         expect(body.error.message).toContain('Tipo de archivo no permitido');
     });
 
-    it('returns 400 when attachment exceeds 10MB', async () => {
+    it('returns 413 when attachment exceeds 10MB', async () => {
         // Use a file slightly over the per-file limit (10MB) but under the global bodyLimit.
         // The global bodyLimit middleware (10MB) may intercept
         // very large payloads before formData() can parse them. We use a ~10.1MB file
         // which exceeds FEEDBACK_CONFIG.maxFileSize (10_485_760 bytes) when the bodyLimit
-        // does not block it first. Either way the response must be 400.
+        // does not block it first.
         const slightlyOverLimit = 10 * 1024 * 1024 + 1;
         const fd = buildFormData(validFeedbackData);
         fd.append('attachments', mockFile('huge.png', 'image/png', slightlyOverLimit));
@@ -511,8 +511,8 @@ describe('POST /api/v1/public/feedback', () => {
             headers: TEST_HEADERS
         });
 
-        // Both the bodyLimit middleware (413) and the per-file check (400) result in an error
-        expect([400, 413]).toContain(res.status);
+        // The global bodyLimit middleware answers 413 before the per-file check can answer 400.
+        expect(res.status).toBe(413);
         const body = await res.json();
         expect(body.success).toBe(false);
     });

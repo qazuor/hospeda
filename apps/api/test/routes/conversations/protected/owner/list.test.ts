@@ -1,140 +1,161 @@
 /**
  * Tests for GET /api/v1/protected/conversations/owner
  *
- * Verifies route registration, auth enforcement, owner accommodation scoping,
- * and response shape for the owner conversation inbox endpoint.
+ * Verifies auth enforcement (401), permission checks (403), filter validation
+ * (400), the empty-inbox short circuit and the paginated service response.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { getDb, MessageModel } from '@repo/db';
+import { ConversationService } from '@repo/service-core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../../src/types.js';
+import {
+    ACCOMMODATION_ID,
+    ACTOR_ID,
+    actorHeaders,
+    defineModelMethod,
+    UA_HEADERS
+} from '../../conversation-route-fixtures.js';
 
 describe('GET /api/v1/protected/conversations/owner', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/protected/conversations/owner';
 
-    const MOCK_OWNER_ID = '22222222-2222-4222-8222-222222222222';
+    const ownerHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['conversation.view.own', 'conversation.reply.own']
+    });
 
-    const ownerHeaders = {
-        'x-mock-actor-id': MOCK_OWNER_ID,
-        'x-mock-actor-role': 'USER',
-        'x-mock-actor-permissions': JSON.stringify([
-            'conversation.view.own',
-            'conversation.reply.own'
-        ])
-    };
+    const insufficientHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['accommodation.create']
+    });
 
-    const _insufficientHeaders = {
-        'x-mock-actor-id': MOCK_OWNER_ID,
-        'x-mock-actor-role': 'USER',
-        'x-mock-actor-permissions': JSON.stringify(['accommodation.create'])
-    };
+    const get = (path: string, headers: Record<string, string> = ownerHeaders) =>
+        app.request(path, { method: 'GET', headers });
+
+    /** Makes the owner's accommodation lookup return one listing. */
+    const ownerHasAccommodation = () =>
+        vi.mocked(getDb).mockReturnValueOnce({
+            select: () => ({
+                from: () => ({ where: async () => [{ id: ACCOMMODATION_ID }] })
+            })
+        } as never);
+
+    const restores: Array<() => void> = [];
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        try {
-            const res = await app.request(base, { method: 'GET' });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    beforeEach(() => {
+        // The `@repo/db` stub has no message enrichment methods.
+        restores.push(
+            defineModelMethod({
+                proto: MessageModel.prototype,
+                name: 'getLastMessagePreviews',
+                impl: async () => new Map()
+            }),
+            defineModelMethod({
+                proto: MessageModel.prototype,
+                name: 'countUnreadForOwnerByConversation',
+                impl: async () => new Map()
+            })
+        );
     });
 
-    it('route is registered and reachable (not 404 on route lookup)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: ownerHeaders
-            });
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    afterEach(() => {
+        vi.restoreAllMocks();
+        for (const restore of restores.splice(0)) restore();
     });
 
-    it('returns paginated response shape with data array and pagination', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: ownerHeaders
-            });
+    it('returns 401 UNAUTHORIZED when no auth headers are provided', async () => {
+        const res = await get(base, UA_HEADERS);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-                expect(Array.isArray(body.data)).toBe(true);
-                expect(body).toHaveProperty('pagination');
-                expect(body.pagination).toHaveProperty('page');
-                expect(body.pagination).toHaveProperty('pageSize');
-                expect(body.pagination).toHaveProperty('total');
-            } else {
-                expect([400, 401, 403, 500, 503]).toContain(res.status);
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
     });
 
-    it('accepts valid pagination query params', async () => {
-        try {
-            const res = await app.request(`${base}?page=1&pageSize=10`, {
-                method: 'GET',
-                headers: ownerHeaders
-            });
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 403 FORBIDDEN when the actor lacks conversation view permission', async () => {
+        const listForOwner = vi.spyOn(ConversationService.prototype, 'listForOwner');
+
+        const res = await get(base, insufficientHeaders);
+
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.code).toBe('FORBIDDEN');
+        expect(listForOwner).not.toHaveBeenCalled();
     });
 
-    it('returns empty data when owner has no accommodations', async () => {
-        try {
-            // Use a mock owner ID that has no accommodations in the DB
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: {
-                    ...ownerHeaders,
-                    'x-mock-actor-id': '99999999-9999-4999-8999-999999999999'
-                }
-            });
+    it('returns the paginated shape with the service page for an owner with listings', async () => {
+        ownerHasAccommodation();
+        const listForOwner = vi
+            .spyOn(ConversationService.prototype, 'listForOwner')
+            .mockResolvedValue({ data: { items: [], page: 1, pageSize: 20, total: 0 } } as never);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.data).toEqual([]);
-                expect(body.pagination.total).toBe(0);
-            } else {
-                expect([400, 401, 403, 500, 503]).toContain(res.status);
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+        const res = await get(base);
+
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data.items).toEqual([]);
+        expect(body.data.pagination).toMatchObject({ page: 1, pageSize: 20, total: 0 });
+        expect(listForOwner).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+                userId: ACTOR_ID,
+                accommodationIds: [ACCOMMODATION_ID],
+                page: 1,
+                pageSize: 20
+            })
+        );
+    });
+
+    it('forwards valid pagination query params to the service', async () => {
+        ownerHasAccommodation();
+        const listForOwner = vi
+            .spyOn(ConversationService.prototype, 'listForOwner')
+            .mockResolvedValue({ data: { items: [], page: 1, pageSize: 10, total: 0 } } as never);
+
+        const res = await get(`${base}?page=1&pageSize=10`);
+
+        expect(res.status).toBe(200);
+        expect(listForOwner).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ page: 1, pageSize: 10 })
+        );
+    });
+
+    it('returns 400 VALIDATION_ERROR for an unknown status filter', async () => {
+        const listForOwner = vi.spyOn(ConversationService.prototype, 'listForOwner');
+
+        const res = await get(`${base}?status=NOPE`);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(listForOwner).not.toHaveBeenCalled();
+    });
+
+    it('returns an empty page without calling the service when the owner has no accommodations', async () => {
+        const listForOwner = vi.spyOn(ConversationService.prototype, 'listForOwner');
+
+        const res = await get(base);
+
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data.items).toEqual([]);
+        expect(body.data.pagination.total).toBe(0);
+        expect(listForOwner).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when the service rejects the listing', async () => {
+        ownerHasAccommodation();
+        vi.spyOn(ConversationService.prototype, 'listForOwner').mockResolvedValue({
+            error: { code: 'VALIDATION_ERROR', message: 'bad' }
+        } as never);
+
+        const res = await get(base);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
     });
 });

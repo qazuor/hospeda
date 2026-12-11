@@ -621,8 +621,8 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_NEWSLETTER_HMAC_SECRET_PREV: z.string().min(32).optional(),
     /** Static secret Brevo echoes in X-Sib-Webhook-Token. Min 10 bytes. */
     HOSPEDA_BREVO_WEBHOOK_SECRET: z.string().min(10).optional(),
-    /** Rolling window (days) for the per-subscriber send frequency soft cap. */
-    HOSPEDA_NEWSLETTER_SOFTCAP_DAYS: z.coerce.number().int().min(1).max(365).default(7),
+    /** Maximum counted newsletter deliveries per subscriber in seven rolling days. */
+    HOSPEDA_NEWSLETTER_WEEKLY_CAP: z.coerce.number().int().min(1).default(2),
     /** Recipients per Brevo `messageVersions` batch call (Brevo limit 100). */
     HOSPEDA_NEWSLETTER_BATCH_SIZE: z.coerce.number().int().min(1).max(100).default(100),
     /** BullMQ worker concurrency for the newsletter dispatch queue. */
@@ -683,6 +683,17 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_CLOUDINARY_API_KEY: z.string().optional(),
     /** Cloudinary API secret */
     HOSPEDA_CLOUDINARY_API_SECRET: z.string().optional(),
+    /**
+     * Percentage of the Cloudinary credit limit that raises the usage alert of the
+     * `cloudinary-usage-watch` cron (HOS-2952). Integer 1-100, default 80. Staging sets
+     * it low to rehearse the alert while real usage is far from the cap.
+     */
+    HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .default(80),
     /**
      * Maximum size in MB of a single entity photo (default: 10).
      *

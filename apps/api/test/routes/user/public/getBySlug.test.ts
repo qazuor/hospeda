@@ -20,7 +20,7 @@
  */
 
 import { UserSchema } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { initApp } from '../../../../src/app.js';
 import { UserAuthorPublicResponseSchema } from '../../../../src/routes/user/public/getBySlug.js';
@@ -29,6 +29,18 @@ import {
     AUTHOR_SLUG_MALFORMED_AVATAR,
     AUTHOR_SLUG_OPTED_OUT
 } from '../../../helpers/mocks/user-services.js';
+
+// Test-environment alignment (same note as ai/chat-route.test.ts): in the unit vitest config
+// `@repo/service-core/types` (imported by the error mapper) and `@repo/service-core` (imported
+// by the route) load two copies of `ServiceError`, so a NOT_FOUND thrown by the route would
+// fail `instanceof` and map to 500. The route must throw the class the mapper checks, and the
+// mocked `UserService` from `test/setup.ts` has to be re-installed because a file-level
+// `vi.mock` replaces the setup one.
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    UserService: (await import('../../../helpers/mocks/user-services.js')).UserService
+}));
 
 const BASE = '/api/v1/public/users/by-slug';
 
@@ -61,10 +73,11 @@ describe('GET /api/v1/public/users/by-slug/:slug', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            // Route must be wired up. Without a real DB the service may return
-            // 404 (not found) or 500 (DB unreachable), but NEVER a framework-level
-            // 404 meaning "no matching route".
-            expect([200, 404, 500]).toContain(res.status);
+            // The route is wired up: an unknown slug reaches the service (mocked, answers
+            // null) and the route turns that into NOT_FOUND, not a router-level miss.
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe('NOT_FOUND');
         });
     });
 
@@ -80,13 +93,12 @@ describe('GET /api/v1/public/users/by-slug/:slug', () => {
         // page 403'd. The gate is exercised against an actual row in
         // `packages/service-core/test/services/user/getPublicProfileBySlug.test.ts`;
         // do not treat a green run here as proof the endpoint is reachable.
-        it('should not require authentication (no 401 or 403)', async () => {
-            const res = await app.request(`${BASE}/${NONEXISTENT_SLUG}`, {
+        it('should not require authentication: an existing author answers 200', async () => {
+            const res = await app.request(`${BASE}/${AUTHOR_SLUG_OPTED_OUT}`, {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect(res.status).not.toBe(401);
-            expect(res.status).not.toBe(403);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -100,9 +112,8 @@ describe('GET /api/v1/public/users/by-slug/:slug', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            // 404 (not found) or 500 (DB unavailable in unit mode).
-            // Never 200 — a missing slug must not return success.
-            expect([404, 500]).toContain(res.status);
+            // A missing slug must not return success.
+            expect(res.status).toBe(404);
         });
 
         it('should include an error message in the 404 response', async () => {
@@ -110,12 +121,11 @@ describe('GET /api/v1/public/users/by-slug/:slug', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            if (res.status === 404) {
-                const body = await res.json();
-                expect(body).toHaveProperty('success', false);
-                // The error object must contain a human-readable message
-                expect(body.error).toBeDefined();
-            }
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body).toHaveProperty('success', false);
+            // The error object must contain a human-readable message
+            expect(body.error.message).toEqual(expect.any(String));
         });
     });
 
@@ -129,8 +139,9 @@ describe('GET /api/v1/public/users/by-slug/:slug', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
+            expect(res.status).toBe(404);
             const body = await res.json();
-            expect(body).toHaveProperty('success');
+            expect(body).toHaveProperty('success', false);
         });
 
         it('should expose only the public author fields when a user is found', async () => {
@@ -220,8 +231,9 @@ describe('GET /api/v1/public/users/by-slug/:slug', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            // Valid slug format — should not be rejected by validation
-            expect(res.status).not.toBe(400);
+            // Valid slug format passes validation and reaches the service, which finds no
+            // such author (the mock only knows the seeded slugs).
+            expect(res.status).toBe(404);
         });
 
         it('should accept a single-word slug without 400', async () => {
@@ -229,7 +241,7 @@ describe('GET /api/v1/public/users/by-slug/:slug', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect(res.status).not.toBe(400);
+            expect(res.status).toBe(404);
         });
 
         it('should reject an uppercase slug with 400', async () => {
@@ -240,12 +252,12 @@ describe('GET /api/v1/public/users/by-slug/:slug', () => {
             expect(res.status).toBe(400);
         });
 
-        it('should return 400 or 404 for an empty slug segment', async () => {
+        it('should return 400 for an empty slug segment (resolves to /:id with id "by-slug")', async () => {
             const res = await app.request(`${BASE}/${INVALID_SLUG_EMPTY}`, {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect([400, 404]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
 
         it('should return 400 for a slug with spaces (URL-encoded)', async () => {
@@ -263,7 +275,7 @@ describe('GET /api/v1/public/users/by-slug/:slug', () => {
     // -----------------------------------------------------------------------
 
     describe('HTTP method restrictions', () => {
-        it('should reject POST requests with 404 or 405', async () => {
+        it('should answer 404 to POST (no POST route on this path)', async () => {
             const res = await app.request(`${BASE}/${NONEXISTENT_SLUG}`, {
                 method: 'POST',
                 headers: {
@@ -273,15 +285,15 @@ describe('GET /api/v1/public/users/by-slug/:slug', () => {
                 },
                 body: JSON.stringify({})
             });
-            expect([404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
         });
 
-        it('should reject DELETE requests with 404 or 405', async () => {
+        it('should answer 404 to DELETE (no DELETE route on this path)', async () => {
             const res = await app.request(`${BASE}/${NONEXISTENT_SLUG}`, {
                 method: 'DELETE',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect([404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
         });
     });
 });

@@ -98,6 +98,8 @@
         "PRICE_ALERT_NO_PRICE": "Esta ficha no tiene precio publicado, así que no podés crear una alerta.",
         "ALREADY_EXISTS": "Ese recurso ya existe.",
         "CAMPAIGN_OWNED_BY_SCHEDULE": "La campaña se administra desde su programación.",
+        "WHATS_NEW_TEMPLATE_ONLY": "Las novedades solo están disponibles en plantillas de boletines recurrentes.",
+        "RUN_CAMPAIGN_NOT_FROZEN": "La campaña no tiene contenido guardado de esta edición. No se puede previsualizar ni enviar una prueba.",
         "SEND_MODE_NOT_AVAILABLE": "Seleccioná el envío automático. Los otros modos de envío aún no están disponibles.",
         "SCHEDULE_ENDED": "Esta programación terminó y no se puede reanudar. Duplicala para crear una nueva.",
         "SCHEDULE_NOT_ACTIVE": "Solo se puede pausar una programación activa.",

@@ -47,11 +47,11 @@ describe('DELETE /admin/event-locations/:id/hard (hard delete)', () => {
     });
 
     afterEach(async () => {
-        await testDb.clean();
         clearCache();
     });
 
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 

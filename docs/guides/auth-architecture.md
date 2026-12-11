@@ -99,7 +99,7 @@ admin secret is shorter than 32 characters (AC-8).
 - **Session cap per app (D-4)**: 10 sessions per user and surface. Opening an
   11th web session evicts the oldest web session and never an admin one, and
   the other way round. The `surface` column (migration
-  `0289_hos2766_session_surface_and_user_block_privileged.sql`, `NOT NULL DEFAULT 'web'`) is written by
+  `0290_hos2766_session_surface_and_user_block_privileged.sql`, `NOT NULL DEFAULT 'web'`) is written by
   `session.create.before` and cannot be set by a client.
 - **Rate limit**: the admin instance keeps its Better Auth rate-limit buckets
   in its own storage (`apps/api/src/lib/auth-rate-limit-storage.ts`), so
@@ -193,11 +193,11 @@ sessions in BOTH apps:
 
 - Routes: `POST /api/v1/admin/users/{id}/ban` and `POST /api/v1/admin/users/{id}/unban`
   (`apps/api/src/routes/user/admin/ban.ts`), gated by `USER_BLOCK`. Since D-7
-  `USER_BLOCK` belongs to SUPER_ADMIN and ADMIN only (data-migration `0213`
+  `USER_BLOCK` belongs to SUPER_ADMIN and ADMIN only (data-migration `0215`
   removed it from `CLIENT_MANAGER`). Banning an account that can itself ban
   (holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED`) also needs
-  `USER_BLOCK_PRIVILEGED`, held by SUPER_ADMIN only (D-10, migration `0289`
-  plus data-migration `0214`). It is in `SUPER_ADMIN_EXCLUSIVE_PERMISSIONS`
+  `USER_BLOCK_PRIVILEGED`, held by SUPER_ADMIN only (D-10, migration `0290`
+  plus data-migration `0216`). It is in `SUPER_ADMIN_EXCLUSIVE_PERMISSIONS`
   (`SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS`), so assigning it to any
   role or user is refused and a stray `role_permission` / `user_permission`
   row never makes it effective for a non-SUPER_ADMIN actor.
@@ -226,28 +226,28 @@ Order on each environment:
    different per environment and different from the web secret. The variable
    is required, so an API without it does not boot.
 2. Run the schema carril: `hops db-migrate --target=<env>` applies
-   `0289_hos2766_session_surface_and_user_block_privileged.sql` (the
+   `0290_hos2766_session_surface_and_user_block_privileged.sql` (the
    `session.surface` column and the `user.block.privileged` permission enum
    value). It must be applied before the data carril runs.
 3. Run the extras carril (`db:apply-extras`) as usual, then the data carril
    (`db:seed:migrate`), which applies:
-   - `0213-hos-2766-client-manager-no-user-block` — **destructive** (it
+   - `0215-hos-2766-client-manager-no-user-block` — **destructive** (it
      deletes the `(CLIENT_MANAGER, user.block)` row), so it runs only with
      `--allow-destructive` (`HOSPEDA_ALLOW_DESTRUCTIVE_MIGRATION`);
-   - `0214-hos-2766-super-admin-user-block-privileged` — grants
+   - `0216-hos-2766-super-admin-user-block-privileged` — grants
      `user.block.privileged` to SUPER_ADMIN; it needs the enum value from
-     `0289`.
+     `0290`.
 
    **Run `db:seed:migrate --allow-destructive` in the same deploy window as
    the API deploy, on every environment.** A plain `db:seed:migrate` skips
-   `0213`, and until `0213` runs `CLIENT_MANAGER` still holds `user.block`
+   `0215`, and until `0215` runs `CLIENT_MANAGER` still holds `user.block`
    and CAN call the new ban and unban routes (they gate on `USER_BLOCK`).
    The baseline seed already omits it, so only live databases are exposed.
 4. Deploy the API, admin and web.
 5. Smoke, per environment, after steps 3 and 4:
    - signed in to the admin as a `CLIENT_MANAGER`, `POST
      /api/v1/admin/users/{id}/ban` (and `/unban`) answers **403** and the
-     target stays unbanned. A 200 means `0213` did not run: rerun step 3
+     target stays unbanned. A 200 means `0215` did not run: rerun step 3
      with `--allow-destructive`;
    - `role_permission` holds no `(CLIENT_MANAGER, user.block)` row and does
      hold `(SUPER_ADMIN, user.block.privileged)`;

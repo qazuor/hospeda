@@ -2,7 +2,8 @@
  * WhatsApp Cloud API client (HOS-2185 T-020, spec §6.8).
  *
  * A thin wrapper over the Graph API `messages` endpoint: send text, send
- * interactive reply buttons and mark an inbound message as read. Native
+ * interactive reply buttons, mark an inbound message as read, show the typing
+ * indicator and react to an inbound message with an emoji. Native
  * `fetch` only; `fetch`, `sleep` and the config are injected so the client is
  * testable without a network. The access token is only ever placed in the
  * `Authorization` header: it is never logged and never part of a returned
@@ -78,6 +79,9 @@ export type WhatsAppMarkReadResult =
     | { readonly ok: true }
     | { readonly ok: false; readonly error: WhatsAppClientError };
 
+/** Result of {@link WhatsAppClient.showTypingIndicator}. */
+export type WhatsAppTypingResult = WhatsAppMarkReadResult;
+
 /** Minimal `fetch` shape the client needs. */
 export type WhatsAppFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -112,6 +116,32 @@ export interface WhatsAppClient {
     }) => Promise<WhatsAppSendResult>;
     /** Marks an inbound message as read. */
     readonly markAsRead: (input: { readonly wamid: string }) => Promise<WhatsAppMarkReadResult>;
+    /**
+     * Marks an inbound message as read AND shows the typing indicator to its
+     * sender. Meta hides the indicator when the next message is sent or after
+     * about 25 s, whichever comes first. One attempt only (no rate-limit
+     * retry): a late indicator after the reply would be worse than none.
+     */
+    readonly showTypingIndicator: (input: {
+        readonly wamid: string;
+    }) => Promise<WhatsAppTypingResult>;
+    /**
+     * Reacts to a message with one emoji. No rate-limit retry; the test-number
+     * allow-list variants are still tried, as for any send.
+     */
+    readonly sendReaction: (input: {
+        readonly to: string;
+        readonly wamid: string;
+        readonly emoji: string;
+    }) => Promise<WhatsAppSendResult>;
+    /**
+     * Removes the reaction this business put on a message (Cloud API: a reaction
+     * message with an empty `emoji`). Same send semantics as {@link sendReaction}.
+     */
+    readonly removeReaction: (input: {
+        readonly to: string;
+        readonly wamid: string;
+    }) => Promise<WhatsAppSendResult>;
 }
 
 /** Meta limit: characters in the body of an interactive reply-button message. */
@@ -139,6 +169,12 @@ const sendButtonsSchema = z.object({
         .max(WHATSAPP_MAX_BUTTONS)
 });
 const markReadSchema = z.object({ wamid: z.string().min(1) });
+const reactionSchema = z.object({
+    to: toSchema,
+    wamid: z.string().min(1),
+    emoji: z.string().min(1).max(16)
+});
+const removeReactionSchema = z.object({ to: toSchema, wamid: z.string().min(1) });
 
 const sendResponseSchema = z.object({
     messages: z.array(z.object({ id: z.string().min(1) })).min(1)
@@ -193,9 +229,13 @@ export function createWhatsAppClient(input: CreateWhatsAppClientInput): WhatsApp
     const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const url = `${GRAPH_HOST}/${input.graphVersion}/${input.phoneNumberId}/messages`;
 
-    /** POSTs a payload, retrying only on rate limits. Returns the parsed body or a typed error. */
+    /**
+     * POSTs a payload, retrying only on rate limits (unless `retry` is false).
+     * Returns the parsed body or a typed error.
+     */
     const post = async (
-        payload: Record<string, unknown>
+        payload: Record<string, unknown>,
+        retry = true
     ): Promise<
         | { readonly ok: true; readonly json: unknown }
         | { readonly ok: false; readonly error: WhatsAppClientError }
@@ -228,7 +268,7 @@ export function createWhatsAppClient(input: CreateWhatsAppClientInput): WhatsApp
             const message = (parsed.success && parsed.data.error.message) || 'WhatsApp API error';
             const error = classifyError({ status: response.status, metaCode, message });
 
-            if (error.code === 'rate_limited' && attempt < MAX_ATTEMPTS) {
+            if (retry && error.code === 'rate_limited' && attempt < MAX_ATTEMPTS) {
                 await sleep(BACKOFF_BASE_SECONDS ** attempt * 1000);
                 continue;
             }
@@ -241,8 +281,11 @@ export function createWhatsAppClient(input: CreateWhatsAppClientInput): WhatsApp
         error: { code: 'invalid_request', message: error.issues[0]?.message ?? 'Invalid request' }
     });
 
-    const sendOnce = async (payload: Record<string, unknown>): Promise<WhatsAppSendResult> => {
-        const result = await post(payload);
+    const sendOnce = async (
+        payload: Record<string, unknown>,
+        retry = true
+    ): Promise<WhatsAppSendResult> => {
+        const result = await post(payload, retry);
         if (!result.ok) return result;
         const parsed = sendResponseSchema.safeParse(result.json);
         if (!parsed.success) {
@@ -262,12 +305,13 @@ export function createWhatsAppClient(input: CreateWhatsAppClientInput): WhatsApp
      * variant gets through, the first failure is returned unchanged.
      */
     const send = async (
-        payload: Record<string, unknown> & { readonly to: string }
+        payload: Record<string, unknown> & { readonly to: string },
+        retryOnRateLimit = true
     ): Promise<WhatsAppSendResult> => {
-        const first = await sendOnce(payload);
+        const first = await sendOnce(payload, retryOnRateLimit);
         if (!isAllowListMiss(first)) return first;
         for (const to of allowListRecipientVariants({ recipient: payload.to })) {
-            const retry = await sendOnce({ ...payload, to });
+            const retry = await sendOnce({ ...payload, to }, retryOnRateLimit);
             if (retry.ok || retry.error.code !== 'invalid_recipient') return retry;
         }
         return first;
@@ -316,6 +360,52 @@ export function createWhatsAppClient(input: CreateWhatsAppClientInput): WhatsApp
                 message_id: parsed.data.wamid
             });
             return result.ok ? { ok: true } : result;
+        },
+
+        async showTypingIndicator(args) {
+            const parsed = markReadSchema.safeParse(args);
+            if (!parsed.success) return invalid(parsed.error);
+            const result = await post(
+                {
+                    messaging_product: 'whatsapp',
+                    status: 'read',
+                    message_id: parsed.data.wamid,
+                    typing_indicator: { type: 'text' }
+                },
+                false
+            );
+            return result.ok ? { ok: true } : result;
+        },
+
+        async sendReaction(args) {
+            const parsed = reactionSchema.safeParse(args);
+            if (!parsed.success) return invalid(parsed.error);
+            return send(
+                {
+                    messaging_product: 'whatsapp',
+                    recipient_type: 'individual',
+                    to: parsed.data.to,
+                    type: 'reaction',
+                    reaction: { message_id: parsed.data.wamid, emoji: parsed.data.emoji }
+                },
+                false
+            );
+        },
+
+        async removeReaction(args) {
+            const parsed = removeReactionSchema.safeParse(args);
+            if (!parsed.success) return invalid(parsed.error);
+            return send(
+                {
+                    messaging_product: 'whatsapp',
+                    recipient_type: 'individual',
+                    to: parsed.data.to,
+                    type: 'reaction',
+                    // An empty emoji is how the Cloud API takes a reaction back.
+                    reaction: { message_id: parsed.data.wamid, emoji: '' }
+                },
+                false
+            );
         }
     };
 }

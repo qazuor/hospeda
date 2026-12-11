@@ -107,8 +107,12 @@ export interface GraphOutbound {
 export interface GraphFake {
     /** Everything sent to `graph.facebook.com/.../messages`, in order. */
     readonly sent: GraphOutbound[];
-    /** Mark-as-read calls (message ids). */
+    /** Plain mark-as-read calls (message ids). */
     readonly reads: string[];
+    /** Mark-as-read calls that also show the typing indicator (message ids). */
+    readonly typings: string[];
+    /** Reactions (`<message id> <emoji>`). */
+    readonly reactions: string[];
     /** Any request to a host other than the Graph API (must stay empty). */
     readonly strays: string[];
     readonly reset: () => void;
@@ -124,6 +128,8 @@ export interface GraphFake {
 export function installGraphFake(): GraphFake {
     const sent: GraphOutbound[] = [];
     const reads: string[] = [];
+    const typings: string[] = [];
+    const reactions: string[] = [];
     const strays: string[] = [];
     let counter = 0;
 
@@ -136,12 +142,15 @@ export function installGraphFake(): GraphFake {
         }
         const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
         if (payload.status === 'read') {
-            reads.push(String(payload.message_id));
+            (payload.typing_indicator ? typings : reads).push(String(payload.message_id));
             return Response.json({ success: true });
         }
         counter += 1;
         const wamid = `wamid.OUT.${counter}`;
-        if (payload.type === 'interactive') {
+        if (payload.type === 'reaction') {
+            const reaction = payload.reaction as { message_id: string; emoji: string };
+            reactions.push(`${reaction.message_id} ${reaction.emoji}`);
+        } else if (payload.type === 'interactive') {
             const interactive = payload.interactive as {
                 body: { text: string };
                 action: { buttons: { reply: { id: string; title: string } }[] };
@@ -169,10 +178,14 @@ export function installGraphFake(): GraphFake {
     return {
         sent,
         reads,
+        typings,
+        reactions,
         strays,
         reset: () => {
             sent.length = 0;
             reads.length = 0;
+            typings.length = 0;
+            reactions.length = 0;
             strays.length = 0;
         },
         uninstall: () => vi.unstubAllGlobals()

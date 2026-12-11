@@ -14,8 +14,28 @@
  */
 
 import { FeaturePublicSchema } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockSearch, mockForAccommodation } = vi.hoisted(() => ({
+    mockSearch: vi.fn(),
+    mockForAccommodation: vi.fn()
+}));
+
+// A FeatureService stand-in that answers the two reads the routes make, so each response goes
+// through the route's response schema. `ServiceError` alignment: the suite-wide service-core mock
+// loads a different class than the one the error mapper checks with `instanceof`
+// (same alignment as `routes/ai/chat-route.test.ts`).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    FeatureService: class {
+        search = mockSearch;
+        getFeaturesForAccommodation = mockForAccommodation;
+    }
+}));
+
 import { initApp } from '../../src/app.js';
+import { clearCache } from '../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../src/types.js';
 
 // ---------------------------------------------------------------------------
@@ -134,138 +154,96 @@ describe('FeaturePublicSchema — unit tests (no DB, always run) (SPEC-210)', ()
 // Route-level regression tests (may be skipped if DB unavailable)
 // ---------------------------------------------------------------------------
 
+const HEADERS = { 'user-agent': 'vitest', accept: 'application/json' };
+
+/** Asserts a serialized feature item carries no internal field and every public one. */
+const expectPublicShape = (item: Record<string, unknown>): void => {
+    for (const field of FORBIDDEN_FIELDS) {
+        expect(item, `field "${field}" must be absent`).not.toHaveProperty(field);
+    }
+    for (const field of REQUIRED_PUBLIC_FIELDS) {
+        expect(item, `field "${field}" must be present`).toHaveProperty(field);
+    }
+};
+
 describe('GET /api/v1/public/features — schema enforcement (SPEC-210)', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/public/features';
 
-    beforeAll(async () => {
+    beforeEach(() => {
+        mockSearch.mockReset();
+        mockSearch.mockResolvedValue({
+            data: { items: [RAW_FEATURE_WITH_FORBIDDEN_FIELDS], total: 1 }
+        });
+        clearCache();
         app = initApp();
     });
 
-    it('should be registered and reachable (not 404)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).not.toBe(404);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('answers 200 without authentication', async () => {
+        const res = await app.request(base, { method: 'GET', headers: HEADERS });
+
+        expect(res.status).toBe(200);
+        expect(mockSearch).toHaveBeenCalledOnce();
     });
 
-    it('should not require authentication', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).not.toBe(401);
-            expect(res.status).not.toBe(403);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
-    });
+    it('does NOT include lifecycleState, createdAt, updatedAt, or audit fields in any list item', async () => {
+        const res = await app.request(base, { method: 'GET', headers: HEADERS });
 
-    it('should NOT include lifecycleState, createdAt, updatedAt, or audit fields in any list item', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-
-            if (res.status === 200) {
-                const body = await res.json();
-                const items: unknown[] = Array.isArray(body?.data?.items)
-                    ? body.data.items
-                    : Array.isArray(body?.items)
-                      ? body.items
-                      : Array.isArray(body?.data)
-                        ? body.data
-                        : [];
-
-                for (const item of items) {
-                    const record = item as Record<string, unknown>;
-                    for (const field of FORBIDDEN_FIELDS) {
-                        expect(record, `field "${field}" must be absent`).not.toHaveProperty(field);
-                    }
-                }
-            }
-
-            expect(res.status).not.toBe(404);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data.items).toHaveLength(1);
+        expectPublicShape(body.data.items[0]);
     });
 });
 
 describe('GET /api/v1/public/features/accommodation/:id — schema enforcement (SPEC-210)', () => {
     let app: AppOpenAPI;
-    const base = '/api/v1/public/features/accommodation/123e4567-e89b-12d3-a456-426614174000';
+    const base = '/api/v1/public/features/accommodation/123e4567-e89b-42d3-a456-426614174000';
 
-    beforeAll(async () => {
+    beforeEach(() => {
+        mockForAccommodation.mockReset();
+        mockForAccommodation.mockResolvedValue({
+            data: { features: [RAW_FEATURE_WITH_FORBIDDEN_FIELDS] }
+        });
+        clearCache();
         app = initApp();
     });
 
-    it('should be registered and reachable (not 404 at the route level)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            // 422/400 means route matched but validation failed — still registered
-            expect([200, 400, 422, 401, 403, 500]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('answers 200 without authentication', async () => {
+        const res = await app.request(base, { method: 'GET', headers: HEADERS });
+
+        expect(res.status).toBe(200);
+        expect(mockForAccommodation).toHaveBeenCalledOnce();
     });
 
-    it('should NOT include lifecycleState or audit fields in any feature item when items are returned', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
+    it('does NOT include lifecycleState or audit fields in any feature item', async () => {
+        const res = await app.request(base, { method: 'GET', headers: HEADERS });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                const items: unknown[] = Array.isArray(body?.data?.items)
-                    ? body.data.items
-                    : Array.isArray(body?.items)
-                      ? body.items
-                      : [];
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data.items).toHaveLength(1);
+        expectPublicShape(body.data.items[0]);
+    });
 
-                for (const item of items) {
-                    const record = item as Record<string, unknown>;
-                    for (const field of FORBIDDEN_FIELDS) {
-                        expect(record, `field "${field}" must be absent`).not.toHaveProperty(field);
-                    }
-                }
-            }
+    it('answers 404 NOT_FOUND when the service reports the accommodation missing', async () => {
+        mockForAccommodation.mockResolvedValue({
+            error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
+        });
 
-            expect(res.status).not.toBe(404);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        const res = await app.request(base, { method: 'GET', headers: HEADERS });
+
+        expect(res.status).toBe(404);
+        const body = await res.json();
+        expect(body.error.code).toBe('NOT_FOUND');
+    });
+
+    it('answers 400 for a non-UUID accommodation id without reaching the service', async () => {
+        const res = await app.request('/api/v1/public/features/accommodation/not-a-uuid', {
+            method: 'GET',
+            headers: HEADERS
+        });
+
+        expect(res.status).toBe(400);
+        expect(mockForAccommodation).not.toHaveBeenCalled();
     });
 });

@@ -21,7 +21,6 @@
  * - Error: `subscription_required` (403 FORBIDDEN) is passed through
  *   unmodified — the trial-already-consumed-in-this-vertical case
  * - Error: accommodation not found returns 4xx
- * - Route registration: path does not return 404
  *
  * Testing strategy: mock `@repo/service-core` so no DB is needed. Actor is a
  * HOST owner with UPDATE_OWN + panelProtected access; `getById` (used by the
@@ -82,20 +81,7 @@ vi.mock('../../src/utils/listing-access/ports', () => ({
     })
 }));
 
-// Actor: HOST owner — ownerId will match actor.id in the accommodation stub.
 const ACTOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const mockActor = {
-    id: ACTOR_ID,
-    roles: ['HOST'],
-    permissions: ['accommodation.update.own', 'access.panelProtected']
-};
-vi.mock('../../src/utils/actor.js', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../src/utils/actor.js')>();
-    return {
-        ...actual,
-        getActorFromContext: () => mockActor
-    };
-});
 
 vi.mock('../../src/utils/logger.js', () => ({
     apiLogger: {
@@ -111,6 +97,10 @@ vi.mock('../../src/utils/logger.js', () => ({
 // ---------------------------------------------------------------------------
 import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
+import { actorHeaders } from './accommodation/accommodation-route-fixtures';
+
+/** The HOST owner of the stubbed accommodation. */
+const AUTH_HEADERS = actorHeaders({ role: 'HOST', permissions: ['accommodation.update.own'] });
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -171,8 +161,13 @@ describe('POST /api/v1/protected/accommodations/:id/publish — publish (HOS-110
 
     describe('Authentication', () => {
         it('should return 401/403 when no Authorization header is provided', async () => {
-            const res = await app.request(BASE_URL, { method: 'POST' });
-            expect([400, 401, 403]).toContain(res.status);
+            const res = await app.request(BASE_URL, {
+                method: 'POST',
+                headers: { 'user-agent': 'vitest' }
+            });
+
+            expect(res.status).toBe(401);
+            expect(mockPublish).not.toHaveBeenCalled();
         });
     });
 
@@ -186,7 +181,7 @@ describe('POST /api/v1/protected/accommodations/:id/publish — publish (HOS-110
             // reaches the publish path at all.
             await app.request(BASE_URL, {
                 method: 'POST',
-                headers: { Authorization: 'Bearer test-protected-token', 'User-Agent': 'vitest' }
+                headers: AUTH_HEADERS
             });
 
             expect(mockPublish).toHaveBeenCalledTimes(1);
@@ -196,23 +191,17 @@ describe('POST /api/v1/protected/accommodations/:id/publish — publish (HOS-110
             });
         });
 
-        it('should return 200 with the published accommodation when the schema is satisfied', async () => {
+        it('should return 201 with the published accommodation (POST factory default)', async () => {
             const res = await app.request(BASE_URL, {
                 method: 'POST',
-                headers: { Authorization: 'Bearer test-protected-token', 'User-Agent': 'vitest' }
+                headers: AUTH_HEADERS
             });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data.id).toBe(ACCOMMODATION_ID);
-                expect(body.data.publicationStatus).toBe('PUBLISHED');
-            } else {
-                // Response-schema strictness is orthogonal to this regression
-                // test's purpose — the route MUST be registered and MUST have
-                // called the service (asserted above), not 404.
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.id).toBe(ACCOMMODATION_ID);
+            expect(body.data.publicationStatus).toBe('PUBLISHED');
         });
     });
 
@@ -226,7 +215,7 @@ describe('POST /api/v1/protected/accommodations/:id/publish — publish (HOS-110
 
             const res = await app.request(BASE_URL, {
                 method: 'POST',
-                headers: { Authorization: 'Bearer test-protected-token', 'User-Agent': 'vitest' }
+                headers: AUTH_HEADERS
             });
 
             expect(res.status).toBe(403);
@@ -255,7 +244,7 @@ describe('POST /api/v1/protected/accommodations/:id/publish — publish (HOS-110
 
             const res = await app.request(BASE_URL, {
                 method: 'POST',
-                headers: { Authorization: 'Bearer test-protected-token', 'User-Agent': 'vitest' }
+                headers: AUTH_HEADERS
             });
 
             expect(res.status).toBe(status);
@@ -268,7 +257,7 @@ describe('POST /api/v1/protected/accommodations/:id/publish — publish (HOS-110
         it('returns 400 VALIDATION_ERROR before ownership when the id is malformed', async () => {
             const res = await app.request('/api/v1/protected/accommodations/not-a-uuid/publish', {
                 method: 'POST',
-                headers: { Authorization: 'Bearer test-protected-token', 'User-Agent': 'vitest' }
+                headers: AUTH_HEADERS
             });
             expect(res.status).toBe(400);
             const body = await res.json();
@@ -280,30 +269,18 @@ describe('POST /api/v1/protected/accommodations/:id/publish — publish (HOS-110
     // ── Error handling ────────────────────────────────────────────────────
 
     describe('Error handling', () => {
-        it('should return 4xx when accommodation is not found', async () => {
+        it('should return 404 when accommodation is not found', async () => {
             mockPublish.mockRejectedValue(
                 new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found')
             );
 
             const res = await app.request(BASE_URL, {
                 method: 'POST',
-                headers: { Authorization: 'Bearer test-protected-token', 'User-Agent': 'vitest' }
+                headers: AUTH_HEADERS
             });
 
-            expect(res.status).not.toBe(200);
+            expect(res.status).toBe(404);
             expect(mockPublish).toHaveBeenCalledTimes(1);
-        });
-    });
-
-    // ── Route registration sanity ────────────────────────────────────────
-
-    describe('Route registration', () => {
-        it('should be registered (POST to the path does not return 404)', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'POST',
-                headers: { Authorization: 'Bearer test-protected-token', 'User-Agent': 'vitest' }
-            });
-            expect(res.status).not.toBe(404);
         });
     });
 });

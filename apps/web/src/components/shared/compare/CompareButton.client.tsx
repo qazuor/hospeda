@@ -26,6 +26,8 @@
 import { ColumnIcon } from '@repo/icons';
 import type { FC, MouseEvent } from 'react';
 import { useCompareGuard } from '@/hooks/useCompareGuard';
+import { buildCompareLimitMessage } from '@/lib/billing/compare-limit-message';
+import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import { resolvePlanGateMessage } from '@/lib/billing/plan-name-list';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -62,6 +64,8 @@ export interface CompareButtonProps {
      * handed down (the catalog reader is server-only). Empty when it could not be read.
      */
     readonly gatePlanNames?: readonly string[];
+    /** HOS-2961: catalog plans that compare more than the floor, to name in the limit toast. */
+    readonly upgrades?: readonly CompareUpgrade[];
     /** Additional CSS classes forwarded to the root button element. */
     readonly className?: string;
 }
@@ -94,6 +98,7 @@ export const CompareButton: FC<CompareButtonProps> = ({
     variant = 'standalone',
     locale = 'es',
     gatePlanNames = [],
+    upgrades,
     className
 }) => {
     const { t, tPlural } = createTranslations(locale);
@@ -170,10 +175,14 @@ export const CompareButton: FC<CompareButtonProps> = ({
         }
 
         // result.reason === 'limit'
-        addToast({
-            type: 'warning',
-            message: tPlural('accommodations.comparison.limit.message', maxItems, { max: maxItems })
+        const { message, action } = buildCompareLimitMessage({
+            t,
+            tPlural,
+            maxItems,
+            upgrades,
+            pricingHref
         });
+        addToast({ type: 'warning', message, ...(action && { action }) });
     };
 
     // The contextual variant only exists while compare mode is active. It

@@ -43,11 +43,11 @@ describe('DELETE /protected/accommodations/:id/faqs/:faqId', () => {
     });
 
     afterEach(async () => {
-        await testDb.clean();
         clearCache();
     });
 
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 

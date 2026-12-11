@@ -18,7 +18,7 @@
  * @module test/routes/accommodation-protected-add-media
  */
 
-import { ModerationStatusEnum } from '@repo/schemas';
+import { ModerationStatusEnum, ServiceErrorCode } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -55,16 +55,10 @@ vi.mock('@repo/db', async () => {
     };
 });
 
-// Actor: HOST owner — ownerId will match actor.id in the accommodation stub.
-const ACTOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const mockActor = {
-    id: ACTOR_ID,
-    roles: ['HOST'],
-    permissions: ['accommodation.update.own', 'access.panelProtected']
-};
-vi.mock('../../src/utils/actor.js', () => ({
-    getActorFromContext: () => mockActor
-}));
+// The listing and the plan come from the listing-access ports, never the database.
+vi.mock('../../src/utils/listing-access/ports', async () =>
+    (await import('./accommodation/accommodation-route-fixtures')).listingAccessPortsFactory()
+);
 
 vi.mock('../../src/utils/logger.js', () => ({
     apiLogger: {
@@ -80,12 +74,24 @@ vi.mock('../../src/utils/logger.js', () => ({
 // ---------------------------------------------------------------------------
 import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
+import {
+    ACCOMMODATION_ID,
+    ACTOR_ID,
+    actorHeaders,
+    MEDIA_ID,
+    UA_HEADERS
+} from './accommodation/accommodation-route-fixtures';
+
+/** The HOST owner of the stubbed accommodation. */
+const OWNER_HEADERS = actorHeaders({
+    role: 'HOST',
+    permissions: ['accommodation.update.own'],
+    json: true
+});
 
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
-const ACCOMMODATION_ID = '00000000-0000-0000-0000-000000000001';
-const MEDIA_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const BASE_URL = `/api/v1/protected/accommodations/${ACCOMMODATION_ID}/media`;
 
 const VALID_BODY = {
@@ -132,112 +138,75 @@ describe('POST /api/v1/protected/accommodations/:id/media — addMedia (SPEC-204
         vi.clearAllMocks();
         app = initApp();
 
-        // Default stubs: accommodation exists, 2 photos already, cap allows, addMedia succeeds.
         mockGetById.mockResolvedValue({ data: ACCOMMODATION_STUB, error: undefined });
         mockFindByAccommodation.mockResolvedValue({ items: [], total: 2 });
         mockAddMedia.mockResolvedValue({ data: { media: CREATED_MEDIA_ROW }, error: undefined });
     });
 
-    // ── Authentication ─────────────────────────────────────────────────────────
+    const post = (headers: Record<string, string>, url = BASE_URL) =>
+        app.request(url, { method: 'POST', headers, body: JSON.stringify(VALID_BODY) });
 
     describe('Authentication', () => {
-        it('should return 401/403 when no Authorization header is provided', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(VALID_BODY)
-            });
-            expect([400, 401, 403]).toContain(res.status);
+        it('should return 401 for a guest (no actor)', async () => {
+            const res = await post({ ...UA_HEADERS, 'content-type': 'application/json' });
+
+            expect(res.status).toBe(401);
+            expect(mockAddMedia).not.toHaveBeenCalled();
         });
     });
-
-    // ── Happy path ────────────────────────────────────────────────────────────
 
     describe('Happy path', () => {
         it('should return 201 with the created media row', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
-                body: JSON.stringify(VALID_BODY)
-            });
+            const res = await post(OWNER_HEADERS);
 
-            // The route factory uses POST → 201 by default.
-            if (res.status === 201) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data).toBeDefined();
-                expect(body.data.media).toBeDefined();
-                expect(body.data.media.id).toBe(MEDIA_ID);
-                expect(body.data.media.accommodationId).toBe(ACCOMMODATION_ID);
-                expect(body.data.media.url).toBe(VALID_BODY.url);
-                expect(body.data.media.state).toBe('visible');
-                expect(body.data.media.isFeatured).toBe(false);
-            } else {
-                // Auth or entitlement rejection is acceptable in test env —
-                // but the route MUST be registered (not 404).
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.media.id).toBe(MEDIA_ID);
+            expect(body.data.media.accommodationId).toBe(ACCOMMODATION_ID);
+            expect(body.data.media.url).toBe(VALID_BODY.url);
+            expect(body.data.media.state).toBe('visible');
+            expect(body.data.media.isFeatured).toBe(false);
         });
 
         it('should call service.addMedia with accommodationId from URL param', async () => {
-            await app.request(BASE_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
-                body: JSON.stringify(VALID_BODY)
-            });
+            const res = await post(OWNER_HEADERS);
 
-            if (mockAddMedia.mock.calls.length > 0) {
-                const firstCall = mockAddMedia.mock.calls[0] as [
-                    unknown,
-                    { accommodationId: string; media: { url: string } }
-                ];
-                expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
-                expect(firstCall[1].media.url).toBe(VALID_BODY.url);
-            }
+            expect(res.status).toBe(201);
+            expect(mockAddMedia).toHaveBeenCalledTimes(1);
+            const firstCall = mockAddMedia.mock.calls[0] as [
+                unknown,
+                { accommodationId: string; media: { url: string } }
+            ];
+            expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
+            expect(firstCall[1].media.url).toBe(VALID_BODY.url);
         });
     });
 
-    // ── Service error mapping ──────────────────────────────────────────────────
-
     describe('Error handling', () => {
-        it('should return 4xx when accommodation is not found', async () => {
+        it('should return 404 NOT_FOUND when the accommodation is not found', async () => {
             mockGetById.mockResolvedValue({
                 data: undefined,
                 error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
             });
 
-            const res = await app.request(BASE_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
-                body: JSON.stringify(VALID_BODY)
-            });
+            const res = await post(OWNER_HEADERS);
 
-            expect(res.status).not.toBe(201);
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.NOT_FOUND);
+            expect(mockAddMedia).not.toHaveBeenCalled();
         });
-    });
 
-    // ── Route registration sanity ─────────────────────────────────────────────
-
-    describe('Route registration', () => {
-        it('should be registered (POST to the path does not return 404)', async () => {
+        it('should return 400 when the body is not a valid media payload', async () => {
             const res = await app.request(BASE_URL, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-protected-token'
-                },
-                body: JSON.stringify(VALID_BODY)
+                headers: OWNER_HEADERS,
+                body: JSON.stringify({ url: 'not-a-url' })
             });
-            expect(res.status).not.toBe(404);
+
+            expect(res.status).toBe(400);
+            expect(mockAddMedia).not.toHaveBeenCalled();
         });
     });
 });

@@ -172,15 +172,11 @@ describe('Sign-out session integration tests', () => {
             }
         });
 
-        // Assert - session is no longer valid; the user is treated as a guest
-        // (the endpoint may return 200 with isAuthenticated: false, or 401)
-        if (meRes.status === 200) {
-            const meBody = await meRes.json();
-            // If the endpoint accepts guests it must indicate unauthenticated state
-            expect(meBody?.data?.isAuthenticated ?? meBody?.isAuthenticated ?? false).toBe(false);
-        } else {
-            expect(meRes.status).toBe(401);
-        }
+        // Assert - the session is no longer valid, so `/auth/me` (which skips auth) serves
+        // the caller as a guest: 200 with isAuthenticated false.
+        expect(meRes.status).toBe(200);
+        const meBody = await meRes.json();
+        expect(meBody.data.isAuthenticated).toBe(false);
     });
 
     it('should clear cookie on signout', async () => {

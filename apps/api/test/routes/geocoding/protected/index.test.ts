@@ -47,7 +47,9 @@ const AUTH_HEADERS = {
     'user-agent': 'vitest',
     accept: 'application/json',
     'x-mock-actor-role': 'USER',
-    'x-mock-actor-id': 'test-user-1'
+    'x-mock-actor-id': '11111111-1111-4111-8111-111111111111',
+    // Without this header the mock actor is ignored and the request stays a guest (401).
+    'x-mock-actor-permissions': '[]'
 };
 
 describe('Protected Geocoding Routes', () => {
@@ -107,21 +109,20 @@ describe('Protected Geocoding Routes', () => {
             expect(res.status).toBe(401);
         });
 
-        it('should NOT return 404 for autocomplete (route must be registered)', async () => {
+        it('should answer 401, not 404, for autocomplete without a session', async () => {
             const res = await app.request(`${BASE}/autocomplete?q=Belgrano`, {
                 method: 'GET',
                 headers: GUEST_HEADERS
             });
-            // Without auth we get 401, not 404 (route exists)
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(401);
         });
 
-        it('should NOT return 404 for reverse (route must be registered)', async () => {
+        it('should answer 401, not 404, for reverse without a session', async () => {
             const res = await app.request(`${BASE}/reverse?lat=-32.4825&lng=-58.2372`, {
                 method: 'GET',
                 headers: GUEST_HEADERS
             });
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(401);
         });
     });
 
@@ -129,7 +130,7 @@ describe('Protected Geocoding Routes', () => {
     // Autocomplete — authenticated actor
     // -----------------------------------------------------------------------
     describe('GET /api/v1/protected/geocoding/autocomplete (authenticated)', () => {
-        it('should accept mock actor headers and not return 404 (route is reachable)', async () => {
+        it('should answer 200 with the normalized suggestions for an authenticated actor', async () => {
             mockAutocomplete.mockResolvedValueOnce([
                 {
                     label: 'Av. Belgrano 123, Concepción del Uruguay',
@@ -148,25 +149,18 @@ describe('Protected Geocoding Routes', () => {
                 headers: AUTH_HEADERS
             });
 
-            // Route is registered (not 404). Whether mock auth is recognized
-            // (200) or not (401) is an env concern — what matters is the route
-            // exists and enforces auth (not 404, 400 on a valid request).
-            expect(res.status).not.toBe(404);
-            // 200 or 401 — never 400 for a well-formed request
-            expect([200, 401]).toContain(res.status);
-            if (res.status === 200) {
-                const body = (await res.json()) as {
-                    data: { suggestions: Array<{ label: string; lat: number; lng: number }> };
-                };
-                expect(body.data.suggestions).toHaveLength(1);
-                const first = body.data.suggestions[0];
-                expect(first?.label).toBe('Av. Belgrano 123, Concepción del Uruguay');
-                expect(first?.lat).toBe(-32.4825);
-                expect(first?.lng).toBe(-58.2372);
-            }
+            expect(res.status).toBe(200);
+            const body = (await res.json()) as {
+                data: { suggestions: Array<{ label: string; lat: number; lng: number }> };
+            };
+            expect(body.data.suggestions).toHaveLength(1);
+            const first = body.data.suggestions[0];
+            expect(first?.label).toBe('Av. Belgrano 123, Concepción del Uruguay');
+            expect(first?.lat).toBe(-32.4825);
+            expect(first?.lng).toBe(-58.2372);
         });
 
-        it('should return 200 or 401 for short query (route handles it, not 404)', async () => {
+        it('should return 200 with no suggestions for a short query', async () => {
             mockAutocomplete.mockResolvedValueOnce([]);
 
             const res = await app.request(`${BASE}/autocomplete?q=Be`, {
@@ -174,25 +168,21 @@ describe('Protected Geocoding Routes', () => {
                 headers: AUTH_HEADERS
             });
 
-            expect(res.status).not.toBe(404);
-            expect([200, 401]).toContain(res.status);
-            if (res.status === 200) {
-                const body = (await res.json()) as {
-                    data: { suggestions: unknown[] };
-                };
-                expect(body.data.suggestions).toHaveLength(0);
-            }
+            expect(res.status).toBe(200);
+            const body = (await res.json()) as {
+                data: { suggestions: unknown[] };
+            };
+            expect(body.data.suggestions).toHaveLength(0);
         });
 
-        it('should return 400 when q parameter is missing (or 401 if mock not recognized)', async () => {
+        it('should return 400 when q parameter is missing', async () => {
             const res = await app.request(`${BASE}/autocomplete`, {
                 method: 'GET',
                 headers: AUTH_HEADERS
             });
 
-            // Either 400 (authenticated, validation fails) or 401 (mock not recognized)
-            // but NEVER 200 with no q
-            expect([400, 401]).toContain(res.status);
+            expect(res.status).toBe(400);
+            expect(mockAutocomplete).not.toHaveBeenCalled();
         });
     });
 
@@ -200,7 +190,7 @@ describe('Protected Geocoding Routes', () => {
     // Reverse — authenticated actor
     // -----------------------------------------------------------------------
     describe('GET /api/v1/protected/geocoding/reverse (authenticated)', () => {
-        it('should accept mock actor headers and not return 404 (route is reachable)', async () => {
+        it('should answer 200 with the normalized suggestions for an authenticated actor', async () => {
             mockReverse.mockResolvedValueOnce({
                 label: 'Av. Belgrano, Concepción del Uruguay, Entre Ríos',
                 lat: -32.4825,
@@ -216,19 +206,16 @@ describe('Protected Geocoding Routes', () => {
                 headers: AUTH_HEADERS
             });
 
-            expect(res.status).not.toBe(404);
-            expect([200, 401]).toContain(res.status);
-            if (res.status === 200) {
-                const body = (await res.json()) as {
-                    data: { suggestion: { label: string; lat: number; lng: number } };
-                };
-                expect(body.data.suggestion).not.toBeNull();
-                expect(body.data.suggestion.lat).toBe(-32.4825);
-                expect(body.data.suggestion.lng).toBe(-58.2372);
-            }
+            expect(res.status).toBe(200);
+            const body = (await res.json()) as {
+                data: { suggestion: { label: string; lat: number; lng: number } };
+            };
+            expect(body.data.suggestion).not.toBeNull();
+            expect(body.data.suggestion.lat).toBe(-32.4825);
+            expect(body.data.suggestion.lng).toBe(-58.2372);
         });
 
-        it('should return 200 or 401 for valid coords when reverse finds nothing', async () => {
+        it('should return 200 with a null suggestion for valid coords when reverse finds nothing', async () => {
             mockReverse.mockResolvedValueOnce(null);
 
             const res = await app.request(`${BASE}/reverse?lat=0&lng=0`, {
@@ -236,34 +223,31 @@ describe('Protected Geocoding Routes', () => {
                 headers: AUTH_HEADERS
             });
 
-            expect(res.status).not.toBe(404);
-            expect([200, 401]).toContain(res.status);
-            if (res.status === 200) {
-                const body = (await res.json()) as {
-                    data: { suggestion: null };
-                };
-                expect(body.data.suggestion).toBeNull();
-            }
+            expect(res.status).toBe(200);
+            const body = (await res.json()) as {
+                data: { suggestion: null };
+            };
+            expect(body.data.suggestion).toBeNull();
         });
 
-        it('should return 400 or 401 for invalid lat parameter (never 200)', async () => {
+        it('should return 400 for invalid lat parameter', async () => {
             const res = await app.request(`${BASE}/reverse?lat=abc&lng=-58.2372`, {
                 method: 'GET',
                 headers: AUTH_HEADERS
             });
 
-            expect([400, 401]).toContain(res.status);
-            expect(res.status).not.toBe(200);
+            expect(res.status).toBe(400);
+            expect(mockReverse).not.toHaveBeenCalled();
         });
 
-        it('should return 400 or 401 for lat out of range (never 200)', async () => {
+        it('should return 400 for lat out of range', async () => {
             const res = await app.request(`${BASE}/reverse?lat=91&lng=-58.2372`, {
                 method: 'GET',
                 headers: AUTH_HEADERS
             });
 
-            expect([400, 401]).toContain(res.status);
-            expect(res.status).not.toBe(200);
+            expect(res.status).toBe(400);
+            expect(mockReverse).not.toHaveBeenCalled();
         });
     });
 });

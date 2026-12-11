@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
 import { NewsletterScheduleRunStatusEnum } from '../../enums/newsletter-schedule-run-status.enum.js';
+import { NewsletterCampaignSchema } from './newsletter-campaign.schema.js';
 import {
     CreateNewsletterScheduleSchema,
     CreateNewsletterScheduleVersionSchema
@@ -10,6 +11,7 @@ import {
     NewsletterScheduleLimitsSchema,
     NewsletterScheduleLocaleSchema,
     NewsletterScheduleSchema,
+    NewsletterScheduleSegmentKeySchema,
     NewsletterScheduleVersionSchema,
     RecurrenceSchema
 } from './newsletter-schedule.schema.js';
@@ -116,13 +118,23 @@ export type NewsletterScheduleRunHistory = z.infer<typeof NewsletterScheduleRunH
 export const NewsletterScheduleRunDetailSchema = z.object({
     run: NewsletterScheduleRunHistorySchema,
     itemsByBlock: z.record(z.string(), z.array(NewsletterScheduleRunItemSchema)),
+    campaigns: z.array(
+        z.object({
+            locale: NewsletterScheduleLocaleSchema,
+            segmentKey: NewsletterScheduleSegmentKeySchema,
+            campaignId: z.uuid(),
+            status: NewsletterCampaignSchema.shape.status
+        })
+    ),
+    /** @deprecated Use campaigns to see every segment. */
     campaignIdsByLocale: z.partialRecord(NewsletterScheduleLocaleSchema, z.uuid())
 });
 
-/** Request one simulated locale email without writing a campaign. */
+/** Request a specific simulated campaign email without writing a campaign. */
 export const NewsletterScheduleTestSendRequestSchema = z.strictObject({
     simulationId: z.uuid(),
     locale: NewsletterScheduleLocaleSchema,
+    segmentKey: NewsletterScheduleSegmentKeySchema.optional(),
     toEmail: z.email().optional()
 });
 
@@ -134,5 +146,7 @@ export const NewsletterScheduleTestSendResponseSchema = z.object({
 
 /** Settings needed by the schedule form. */
 export const NewsletterScheduleConfigSchema = z.object({
+    weeklyCap: z.number().int().positive().optional(),
+    /** @deprecated Use weeklyCap, the delivery limit over a rolling seven-day window. */
     softCapDays: z.number().int().nonnegative()
 });

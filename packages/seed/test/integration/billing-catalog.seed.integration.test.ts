@@ -7,7 +7,9 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
     catalogId,
-    PRODUCTION_PLAN_CATALOG
+    PRODUCTION_PLAN_CATALOG,
+    PRODUCTION_PLAN_FREE_TOURIST_COMPARE_GRANT,
+    PRODUCTION_PLAN_FREE_VISIBLE_PROMOTIONS_LIMIT
 } from '../../../../scripts/production-catalog/catalog.js';
 import {
     protectScratchPool,
@@ -46,6 +48,35 @@ const TABLES = [
 ] as const;
 
 let emptyPool: Pool;
+
+type LoadedEffects = Awaited<ReturnType<typeof loadEffects>>;
+
+/**
+ * The Tourist floor's version 1 is the immutable V2.4b baseline. Data-migration 0191
+ * (HOS-2589) and 0214 (HOS-2961) moved the floor past it, and the Tourist floor DO list
+ * now requires their keys on any publication, so the floor is validated as it stands
+ * after those migrations. Keys already present (0191 ran on this database) are kept once.
+ */
+function withPostBaselineFloorEffects(
+    plan: (typeof PRODUCTION_PLAN_CATALOG)[number],
+    effects: LoadedEffects
+): Pick<LoadedEffects, 'entitlements' | 'limits'> {
+    if (plan.vertical !== 'tourist' || plan.role !== 'floor') return effects;
+    const grant = PRODUCTION_PLAN_FREE_TOURIST_COMPARE_GRANT;
+    const extraLimits = [PRODUCTION_PLAN_FREE_VISIBLE_PROMOTIONS_LIMIT.limit, grant.limit];
+    return {
+        entitlements: [
+            ...effects.entitlements.filter((item) => item.key !== grant.entitlement.key),
+            { key: grant.entitlement.key, planQuota: null, trialQuota: null }
+        ],
+        limits: [
+            ...effects.limits.filter(
+                (item) => !extraLimits.some((extra) => extra.key === item.key)
+            ),
+            ...extraLimits.map((limit) => ({ ...limit }))
+        ]
+    };
+}
 
 async function counts(pool: Pool): Promise<Record<string, string>> {
     const result: Record<string, string> = {};
@@ -100,7 +131,10 @@ describe('AC:V2:8 support — migrated catalog satisfies action 18 validation', 
         for (const plan of PRODUCTION_PLAN_CATALOG) {
             const planId = catalogId(`plan:${plan.vertical}:${plan.slug}`);
             const versionId = catalogId(`plan:${plan.vertical}:${plan.slug}:version:1`);
-            const effects = await loadEffects({ client: migratedDb, versionId });
+            const effects = withPostBaselineFloorEffects(
+                plan,
+                await loadEffects({ client: migratedDb, versionId })
+            );
             const content = {
                 rank: plan.version.rank,
                 sellable: plan.version.sellable,

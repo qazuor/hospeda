@@ -230,10 +230,11 @@ describe('buildAgentTools: placeholder values the model invents for optional inp
         // Act
         const parsed = built!.inputSchema.safeParse(raw);
 
-        // Assert: no listingId reaches the handler, the real filters stay
+        // Assert: the agent sees no filter but unanswered, so the invented ones are gone
         expect(parsed.success).toBe(true);
         expect(parsed.data).not.toHaveProperty('listingId');
-        expect(parsed.data).toMatchObject({ vertical: 'accommodation', unanswered: true });
+        expect(parsed.data).not.toHaveProperty('vertical');
+        expect(parsed.data).toMatchObject({ unanswered: true });
     });
 
     it('should drop null, blank, "omit" and nil-UUID optionals on any read tool', () => {
@@ -261,6 +262,28 @@ describe('buildAgentTools: placeholder values the model invents for optional inp
             n: null,
             kind: 'Omit'
         });
+
+        expect(parsed.success).toBe(true);
+        expect(parsed.data).toEqual({});
+    });
+
+    it.each([
+        'ffffffff-ffff-ffff-ffff-ffffffffffff',
+        'FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF',
+        '  ffffffff-ffff-ffff-ffff-ffffffffffff  '
+    ])('should drop the all-f UUID %j like the nil one', (value) => {
+        const tool = defineTool({
+            name: 'fake_max_uuid',
+            title: 'Fake',
+            description: 'x',
+            inputSchema: z.object({ id: z.uuid().optional() }).strict(),
+            isWrite: false,
+            emailUnverifiedOperation: 'READ_OWN',
+            handler: async () => ({ data: {} })
+        });
+        const [built] = buildAgentTools({ ...channel, actor, context, definitions: [tool] });
+
+        const parsed = built!.inputSchema.safeParse({ id: value });
 
         expect(parsed.success).toBe(true);
         expect(parsed.data).toEqual({});

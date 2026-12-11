@@ -200,58 +200,30 @@ describe('Post public list routes — schema enforcement (SPEC-210)', () => {
     for (const { label, path } of POST_LIST_ROUTES) {
         describe(label, () => {
             it('should be registered and reachable (not 404)', async () => {
-                try {
-                    const res = await app.request(path, {
-                        method: 'GET',
-                        headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                    });
-                    expect(res.status).not.toBe(404);
-                } catch (error: unknown) {
-                    if (error && typeof error === 'object' && 'status' in error) {
-                        expect([401, 403]).toContain((error as { status: number }).status);
-                    } else {
-                        throw error;
-                    }
-                }
+                const res = await app.request(path, {
+                    method: 'GET',
+                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                });
+                expect(res.status).toBe(200);
             });
 
             it('should not require authentication', async () => {
-                try {
-                    const res = await app.request(path, {
-                        method: 'GET',
-                        headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                    });
-                    expect(res.status).not.toBe(401);
-                    expect(res.status).not.toBe(403);
-                } catch (error: unknown) {
-                    if (error && typeof error === 'object' && 'status' in error) {
-                        expect([401, 403]).toContain((error as { status: number }).status);
-                    } else {
-                        throw error;
-                    }
-                }
+                const res = await app.request(path, {
+                    method: 'GET',
+                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                });
+                expect(res.status).toBe(200);
             });
 
             it('should NOT include lifecycleState or audit/admin fields in list items', async () => {
-                try {
-                    const res = await app.request(path, {
-                        method: 'GET',
-                        headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                    });
+                const res = await app.request(path, {
+                    method: 'GET',
+                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
+                });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        assertNoForbiddenFields(body);
-                    }
-
-                    expect(res.status).not.toBe(404);
-                } catch (error: unknown) {
-                    if (error && typeof error === 'object' && 'status' in error) {
-                        expect([401, 403, 500]).toContain((error as { status: number }).status);
-                    } else {
-                        throw error;
-                    }
-                }
+                expect(res.status).toBe(200);
+                const body = await res.json();
+                assertNoForbiddenFields(body);
             });
         });
     }

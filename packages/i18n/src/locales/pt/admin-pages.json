@@ -248,8 +248,8 @@
                 "catchUp": "Janela de recuperação (horas)",
                 "softCap": "Limite de frequência de envio",
                 "configError": "Não foi possível consultar o limite de frequência de envio.",
-                "softCapWarning_one": "Este modelo é executado com mais frequência que o limite de envio de {{count}} dia. Outras newsletters podem reduzir o público elegível.",
-                "softCapWarning_other": "Este modelo é executado com mais frequência que o limite de envio de {{count}} dias. Outras newsletters podem reduzir o público elegível.",
+                "softCapWarning_one": "Esta programação pode ultrapassar o limite de {{count}} entrega de newsletter por assinante em uma janela móvel de 7 dias.",
+                "softCapWarning_other": "Esta programação pode ultrapassar o limite de {{count}} entregas de newsletters por assinante em uma janela móvel de 7 dias.",
                 "locales": "Idiomas da edição",
                 "subject": "Assunto",
                 "publicName": "Nome público",
@@ -293,6 +293,15 @@
                 "wouldSkip": "Esta edição seria pulada",
                 "noPreview": "Não há edições para visualizar.",
                 "iframe": "Prévia da newsletter: {{locale}}",
+                "segmentPreview_one": "{{locale}} — segmento {{index}} ({{count}} item)",
+                "segmentPreview_other": "{{locale}} — segmento {{index}} ({{count}} itens)",
+                "campaignSegment": "Segmento {{index}} ({{locale}})",
+                "campaignStatus": {
+                    "draft": "Rascunho",
+                    "sending": "Em envio",
+                    "sent": "Concluída",
+                    "cancelled": "Cancelada"
+                },
                 "excluded_one": "{{count}} assinante fica de fora porque não há uma edição disponível no seu idioma.",
                 "excluded_other": "{{count}} assinantes ficam de fora porque não há uma edição disponível no seu idioma.",
                 "lastSavedAudience": "Última versão salva (v{{number}})",
@@ -2532,6 +2541,28 @@
             "alerts": "Alertas",
             "contact-feedback": "Contato e feedback",
             "ai": "Inteligência artificial"
+        }
+    },
+    "cloudinaryUsage": {
+        "title": "Uso do Cloudinary",
+        "description": "Créditos do Cloudinary consumidos, medidos a cada hora pela tarefa agendada cloudinary-usage-watch. Ao atingir o limite, um alerta é enviado por email e ao Sentry.",
+        "cardTitle": "Créditos consumidos",
+        "threshold": "Limite de alerta: {{threshold}} %",
+        "credits": "{{used}} de {{limit}} créditos",
+        "empty": "Ainda não há leitura. Ela aparece após a primeira execução da tarefa cloudinary-usage-watch (ou dispare-a manualmente em Tarefas agendadas).",
+        "lastRunFailed": "A última consulta ao Cloudinary falhou ({{at}}). Mostrando a leitura anterior.",
+        "emailNotDelivered": "O e-mail de alerta da última consulta ({{at}}) não chegou a todos os destinatários. A leitura está atualizada; se ninguém o recebeu, o envio é repetido na próxima hora.",
+        "checkedAt": "Última leitura",
+        "lastAlertEmailAt": "Último email de alerta",
+        "plan": "Plano",
+        "cloudName": "Conta (cloud name)",
+        "evaluatedThreshold": "Limite aplicado a esta leitura",
+        "footnote": "O Cloudinary conta os créditos em uma janela móvel de 30 dias. Se staging e produção compartilham a conta, ambos veem os mesmos créditos.",
+        "loadError": "Não foi possível carregar o uso do Cloudinary.",
+        "alertState": {
+            "ok": "Normal",
+            "alert": "Em alerta",
+            "unknown": "Sem dados"
         }
     }
 }

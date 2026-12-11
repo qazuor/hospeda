@@ -1,5 +1,5 @@
 {
-  "id": "6b3a15fc-f49c-4f68-b35c-2c0178854e81",
+  "id": "f9e54a72-17a0-4ec8-84b9-dd69e69a6bf6",
   "prevId": "baaa099e-4ec5-491c-96d1-29ad01e06c23",
   "version": "7",
   "dialect": "postgresql",
@@ -17003,6 +17003,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "segment_key": {
+          "name": "segment_key",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
         "total_recipients": {
           "name": "total_recipients",
           "type": "integer",
@@ -17015,6 +17022,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "soft_cap_ignored": {
+          "name": "soft_cap_ignored",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "sent_at": {
           "name": "sent_at",
@@ -17115,6 +17129,33 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "newsletter_campaigns_run_locale_segment_uniq": {
+          "name": "newsletter_campaigns_run_locale_segment_uniq",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "locale_filter",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "segment_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -17757,6 +17798,12 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
+        },
+        "segment_by": {
+          "name": "segment_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "enabled_locales": {
           "name": "enabled_locales",
@@ -29365,44 +29412,9 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "surface": {
-          "name": "surface",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'web'"
         }
       },
-      "indexes": {
-        "session_user_surface_created_idx": {
-          "name": "session_user_surface_created_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "surface",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "session_user_id_users_id_fk": {
           "name": "session_user_id_users_id_fk",
@@ -29429,12 +29441,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "session_surface_check": {
-          "name": "session_surface_check",
-          "value": "\"session\".\"surface\" IN ('web', 'admin')"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.users": {
@@ -41172,7 +41179,6 @@
         "user.bookmark.manage",
         "user.view.profile",
         "user.block",
-        "user.block.privileged",
         "user.restore",
         "user.hardDelete",
         "user.softDelete.view",

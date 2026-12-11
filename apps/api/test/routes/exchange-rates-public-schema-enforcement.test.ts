@@ -5,62 +5,66 @@
  * through `ExchangeRatePublicSchema` and NEVER leaks the internal-only fields
  * `source`, `isManualOverride`, and `expiresAt`.
  *
- * These tests run without a real database. The route is exercised through the
- * Hono app instance (`initApp()`) using the standard try-catch pattern used by
- * all API route tests in this project.
+ * These tests run without a real database. The service is stubbed to return a full
+ * entity row, and the route is exercised through the Hono app instance (`initApp()`).
  *
  * Endpoint: GET /api/v1/public/exchange-rates
  */
 
 import { ExchangeRatePublicSchema } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { ExchangeRateService } from '@repo/service-core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../src/app.js';
+import { clearCache } from '../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../src/types.js';
+import {
+    installMethod,
+    makeRate,
+    restoreInstalledMethods
+} from './exchange-rates/exchange-rate-route-fixtures.js';
 
 describe('GET /api/v1/public/exchange-rates — schema enforcement (SPEC-210)', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/public/exchange-rates';
+    const headers = { 'user-agent': 'vitest', accept: 'application/json' };
+
+    /** Stubs the service so the route serializes a FULL entity row (internal fields included). */
+    const stubSearchWithFullRow = () =>
+        installMethod({ proto: ExchangeRateService.prototype, name: 'search' }).mockResolvedValue({
+            data: { items: [makeRate({ expiresAt: '2026-02-01T00:00:00.000Z' })], total: 1 }
+        });
 
     beforeAll(async () => {
         app = initApp();
     });
 
+    beforeEach(() => {
+        // The public list is behind the in-memory response cache; a hit would skip the route.
+        clearCache();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+        restoreInstalledMethods();
+    });
+
     describe('Route Registration', () => {
-        it('should be registered and reachable (not return 404)', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
-                expect(res.status).not.toBe(404);
-                expect([200, 400, 401, 403, 500]).toContain(res.status);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+        it('is registered and answers 200', async () => {
+            stubSearchWithFullRow();
+
+            const res = await app.request(base, { method: 'GET', headers });
+
+            expect(res.status).toBe(200);
         });
     });
 
     describe('Public Access', () => {
-        it('should not require authentication', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
-                expect(res.status).not.toBe(401);
-                expect(res.status).not.toBe(403);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    // Accept if middleware blocks in test env — route is still registered
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+        it('does not require authentication (no 401/403 without credentials)', async () => {
+            stubSearchWithFullRow();
+
+            const res = await app.request(base, { method: 'GET', headers });
+
+            expect(res.status).toBe(200);
         });
     });
 
@@ -69,85 +73,39 @@ describe('GET /api/v1/public/exchange-rates — schema enforcement (SPEC-210)', 
          * REGRESSION: before SPEC-210, the route used ExchangeRateSchema
          * (full entity) which includes `source`, `isManualOverride`, and
          * `expiresAt`. The fix wires ExchangeRatePublicSchema which omits them.
-         *
-         * When the route returns a 200 the response items MUST NOT contain
-         * those three fields. When the route cannot reach the DB (test env)
-         * it returns non-200 — we accept that gracefully.
          */
-        it('should NOT include source, isManualOverride, or expiresAt in any list item', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
+        it('does NOT include source, isManualOverride, or expiresAt in any list item', async () => {
+            stubSearchWithFullRow();
 
-                if (res.status === 200) {
-                    const body = await res.json();
-                    // Standard paginated envelope: { success, data: { items: [...], pagination: {...} } }
-                    const items: unknown[] = Array.isArray(body?.data?.items)
-                        ? body.data.items
-                        : Array.isArray(body?.items)
-                          ? body.items
-                          : Array.isArray(body?.data)
-                            ? body.data
-                            : [];
+            const res = await app.request(base, { method: 'GET', headers });
 
-                    for (const item of items) {
-                        const record = item as Record<string, unknown>;
-                        // These three fields MUST be absent — they are internal-only
-                        expect(record).not.toHaveProperty('source');
-                        expect(record).not.toHaveProperty('isManualOverride');
-                        expect(record).not.toHaveProperty('expiresAt');
-                    }
-                }
-
-                // In test env without DB the route may return non-200; that is fine
-                expect(res.status).not.toBe(404);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403, 500]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            // Standard paginated envelope: { success, data: { items: [...], pagination: {...} } }
+            expect(body.data.items).toHaveLength(1);
+            for (const item of body.data.items as Record<string, unknown>[]) {
+                expect(item).not.toHaveProperty('source');
+                expect(item).not.toHaveProperty('isManualOverride');
+                expect(item).not.toHaveProperty('expiresAt');
             }
         });
 
-        it('should include the expected public fields (id, fromCurrency, toCurrency, rate, inverseRate, rateType, fetchedAt) when items are present', async () => {
-            try {
-                const res = await app.request(base, {
-                    method: 'GET',
-                    headers: { 'user-agent': 'vitest', accept: 'application/json' }
-                });
+        it('includes the expected public fields (id, fromCurrency, toCurrency, rate, inverseRate, rateType, fetchedAt)', async () => {
+            stubSearchWithFullRow();
 
-                if (res.status === 200) {
-                    const body = await res.json();
-                    const items: unknown[] = Array.isArray(body?.data?.items)
-                        ? body.data.items
-                        : Array.isArray(body?.items)
-                          ? body.items
-                          : Array.isArray(body?.data)
-                            ? body.data
-                            : [];
+            const res = await app.request(base, { method: 'GET', headers });
 
-                    for (const item of items) {
-                        const record = item as Record<string, unknown>;
-                        expect(record).toHaveProperty('id');
-                        expect(record).toHaveProperty('fromCurrency');
-                        expect(record).toHaveProperty('toCurrency');
-                        expect(record).toHaveProperty('rate');
-                        expect(record).toHaveProperty('inverseRate');
-                        expect(record).toHaveProperty('rateType');
-                        expect(record).toHaveProperty('fetchedAt');
-                    }
-                }
-
-                expect(res.status).not.toBe(404);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403, 500]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.items).toHaveLength(1);
+            for (const item of body.data.items as Record<string, unknown>[]) {
+                expect(item).toHaveProperty('id');
+                expect(item).toHaveProperty('fromCurrency');
+                expect(item).toHaveProperty('toCurrency');
+                expect(item).toHaveProperty('rate');
+                expect(item).toHaveProperty('inverseRate');
+                expect(item).toHaveProperty('rateType');
+                expect(item).toHaveProperty('fetchedAt');
             }
         });
     });

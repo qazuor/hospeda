@@ -940,6 +940,19 @@ const plataformaSidebar: SidebarInput = {
                     route: '/platform/ops/logs',
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
                     onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'platform-cloudinary-usage',
+                    label: {
+                        es: 'Uso de Cloudinary',
+                        en: 'Cloudinary usage',
+                        pt: 'Uso do Cloudinary'
+                    },
+                    icon: 'MetricsIcon',
+                    route: '/platform/ops/cloudinary',
+                    permissions: ['SYSTEM_MAINTENANCE_MODE'],
+                    onMissing: 'hide'
                 }
             ]
         },

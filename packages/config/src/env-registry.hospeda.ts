@@ -805,22 +805,20 @@ export const HOSPEDA_ENV_VARS = [
             'Dashboard de Brevo → Transactional → Email → Settings → Webhook → creá un webhook y poné un "token" custom. Brevo va a enviar ese valor exacto en cada header X-Sib-Webhook-Token. Comparalo con timingSafeEqual del lado del receptor.'
     },
     {
-        name: 'HOSPEDA_NEWSLETTER_SOFTCAP_DAYS',
+        name: 'HOSPEDA_NEWSLETTER_WEEKLY_CAP',
         description:
-            'Rolling window (in days) for the per-subscriber send-frequency soft cap. A subscriber that received a campaign within this many days is excluded from the next dispatch unless the admin opts to bypass.',
+            'Maximum counted newsletter deliveries per subscriber in any rolling seven-day period.',
         descriptionEs:
-            'Ventana móvil (en días) para el soft cap de frecuencia por suscriptor. Un suscriptor que recibió una campaña dentro de esa ventana queda fuera del próximo dispatch salvo que el admin lo bypasee.',
+            'Máximo de entregas de boletines contabilizadas por suscriptor en una ventana móvil de siete días.',
         type: 'number',
         required: false,
         secret: false,
-        defaultValue: '7',
-        exampleValue: '7',
+        defaultValue: '2',
+        exampleValue: '2',
         apps: ['api'],
         category: 'newsletter',
-        howToObtain:
-            'Number of days (1-365). Default 7 means "do not email the same subscriber more than once per week". Increase to be more conservative; decrease for higher-cadence campaigns.',
-        howToObtainEs:
-            'Número de días (1-365). Default 7 = "no mandar más de un email por semana al mismo suscriptor". Subilo si querés ser más conservador, bajalo para campañas con cadencia más alta.'
+        howToObtain: 'Positive integer. Default: 2. Leave unset to use the default.',
+        howToObtainEs: 'Entero positivo. Valor predeterminado: 2.'
     },
     {
         name: 'HOSPEDA_NEWSLETTER_BATCH_SIZE',
@@ -1253,6 +1251,24 @@ export const HOSPEDA_ENV_VARS = [
             'Cloudinary Console → Settings → API Keys → click "Reveal" next to the API Secret → copy. Server-only — never expose to the browser.',
         howToObtainEs:
             'Consola de Cloudinary → Settings → API Keys → clickeá "Reveal" al lado del API Secret → copiá. Solo del lado servidor; nunca lo expongas al navegador.'
+    },
+    {
+        name: 'HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT',
+        description:
+            'Percentage of the Cloudinary credit limit at which the cloudinary-usage-watch cron raises the usage alert (HOS-2952): Sentry event on crossing, email to HOSPEDA_ADMIN_NOTIFICATION_EMAILS (once on crossing, then at most once per 24h while above), and the alert state on the admin page Operations → Cloudinary. Integer 1-100. Default 80.',
+        descriptionEs:
+            'Porcentaje del límite de créditos de Cloudinary a partir del cual el cron cloudinary-usage-watch levanta la alerta de uso (HOS-2952): evento en Sentry al cruzarlo, email a HOSPEDA_ADMIN_NOTIFICATION_EMAILS (una vez al cruzar y después como mucho una vez cada 24 h mientras siga arriba) y el estado de alerta en la página del admin Operaciones → Cloudinary. Entero de 1 a 100. Por defecto 80.',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '80',
+        exampleValue: '80',
+        apps: ['api'],
+        category: 'integrations',
+        howToObtain:
+            'Leave unset in production (80, because the Free plan only sends its own notices at 90 % and 100 %). To rehearse the alert on staging while real usage is low, set it below the current usage (e.g. 10) and trigger the cron with `hops cron-trigger cloudinary-usage-watch`; put it back afterwards.',
+        howToObtainEs:
+            'Dejala sin setear en producción (80, porque el plan Free solo manda sus propios avisos al 90 % y al 100 %). Para ensayar la alerta en staging con el uso real todavía bajo, setéala por debajo del uso actual (ej: 10) y dispará el cron con `hops cron-trigger cloudinary-usage-watch`; después volvela a su valor.'
     },
     {
         name: 'HOSPEDA_ALLOW_PROD_CLEANUP',

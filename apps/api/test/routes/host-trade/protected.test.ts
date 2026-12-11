@@ -196,11 +196,10 @@ describe('GET /protected/host-trades', () => {
         expect(res.status).toBe(403);
     });
 
-    it('returns 401 or 403 when no actor is set (guest request)', async () => {
+    it('returns 401 when no actor is set (guest request)', async () => {
         const app = buildUnauthenticatedApp();
         const res = await app.request('/', { method: 'GET' });
-        // The route factory rejects unauthenticated requests with 401 or 403.
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 });
 

@@ -9,51 +9,37 @@
  */
 
 import { ServiceErrorCode } from '@repo/schemas';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
+import { clearCache } from '../../../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
 const BASE = '/api/v1/public/posts/slug';
 
-// ---------------------------------------------------------------------------
-// HOS-117 T-022 — GONE (410) regression. Only the service layer is mocked,
-// and only for a single magic slug — every other slug delegates to the real
-// (unmocked) implementation so the rest of this file's assertions (which
-// rely on real DB-backed behavior) are unaffected. The real route +
-// error-handling middleware (handleRouteError / ERROR_CODE_TO_HTTP) still
-// runs, so this asserts the real GONE -> 410 wiring, not just the
-// service-level throw.
-// ---------------------------------------------------------------------------
+const { mockGetBySlug } = vi.hoisted(() => ({ mockGetBySlug: vi.fn() }));
+
+// HOS-117 T-022 — the route builds its own `PostService`; this stand-in answers `getBySlug`, so
+// the real route + error-handling middleware (handleRouteError / ERROR_CODE_TO_HTTP) still run and
+// the GONE -> 410 wiring is asserted for real, not just the service-level throw.
+// `ServiceError` alignment: the suite-wide service-core mock loads a different class than the one
+// the error mapper checks with `instanceof` (same alignment as `routes/ai/chat-route.test.ts`).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    PostService: class {
+        getBySlug = mockGetBySlug;
+    }
+}));
+
 const GONE_SLUG = 'hos-117-soft-deleted-post';
-
-vi.mock('@repo/service-core', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@repo/service-core')>();
-    return {
-        ...actual,
-        PostService: class MockPostService extends actual.PostService {
-            // biome-ignore lint/complexity/noUselessConstructor: need to call super
-            constructor(...args: ConstructorParameters<typeof actual.PostService>) {
-                super(...args);
-            }
-
-            override async getBySlug(
-                ...args: Parameters<typeof actual.PostService.prototype.getBySlug>
-            ): ReturnType<typeof actual.PostService.prototype.getBySlug> {
-                if (args[1] === GONE_SLUG) {
-                    return {
-                        error: { code: ServiceErrorCode.GONE, message: 'Post is gone' }
-                    } as Awaited<ReturnType<typeof actual.PostService.prototype.getBySlug>>;
-                }
-                return super.getBySlug(...args);
-            }
-        }
-    };
-});
 
 describe('GET /api/v1/public/posts/slug/:slug', () => {
     let app: AppOpenAPI;
 
-    beforeAll(() => {
+    beforeEach(() => {
+        clearCache();
+        mockGetBySlug.mockReset();
+        mockGetBySlug.mockResolvedValue({ data: null });
         app = initApp();
     });
 
@@ -62,13 +48,15 @@ describe('GET /api/v1/public/posts/slug/:slug', () => {
     // -------------------------------------------------------------------------
 
     describe('Route Registration', () => {
-        it('should be registered and reachable (not 404)', async () => {
+        it('answers 200 with null data when no post is publicly visible', async () => {
             const res = await app.request(`${BASE}/some-test-slug`, {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 500]).toContain(res.status);
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data).toBeNull();
+            expect(mockGetBySlug).toHaveBeenCalledWith(expect.anything(), 'some-test-slug');
         });
     });
 
@@ -82,8 +70,7 @@ describe('GET /api/v1/public/posts/slug/:slug', () => {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect(res.status).not.toBe(401);
-            expect(res.status).not.toBe(403);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -112,7 +99,7 @@ describe('GET /api/v1/public/posts/slug/:slug', () => {
                 method: 'POST',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect([404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
         });
 
         it('should reject DELETE requests', async () => {
@@ -120,7 +107,7 @@ describe('GET /api/v1/public/posts/slug/:slug', () => {
                 method: 'DELETE',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
-            expect([404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
         });
     });
 
@@ -130,6 +117,10 @@ describe('GET /api/v1/public/posts/slug/:slug', () => {
 
     describe('Soft-deleted post (GONE)', () => {
         it('returns 410 when the service reports GONE for a soft-deleted slug', async () => {
+            mockGetBySlug.mockResolvedValue({
+                error: { code: ServiceErrorCode.GONE, message: 'Post is gone' }
+            });
+
             const res = await app.request(`${BASE}/${GONE_SLUG}`, {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }

@@ -12,6 +12,8 @@ This runbook provides troubleshooting procedures for incidents affecting Hospeda
 | Bad / rotated credentials   | High       | [Credential Rotation](#3-credential-rotation)          |
 | Cloudinary account suspended| Critical   | [Account Suspension](#4-account-suspension)            |
 | Quota exceeded (bandwidth/storage/transformations) | High | [Quota Exceeded](#5-quota-exceeded) |
+| Usage alert (80 %) fired     | Medium     | [Our 80 % alert](#54-our-80--alert-the-cloudinary-usage-watch-cron-hos-2952) |
+| Credit cap reached, pause videos | High   | [Pause new video uploads](#55-at-the-cap-pause-only-new-video-uploads) |
 | Asset still visible after delete | Low   | [Soft-Delete + Restore Note](#6-soft-delete--restore-note) |
 | GDPR erasure request         | High      | [GDPR Erasure Reference](#7-gdpr-erasure-reference)     |
 
@@ -252,11 +254,44 @@ Cloudinary enforces three independent quotas:
 | **Bandwidth**     | Bytes served from CDN per month             | Image delivery throttled or paused      |
 | **Transformations** | Distinct transformation operations / month | New transformation URLs return errors  |
 
+> **Credit plans (Free, Plus).** Our account is on a credit plan: storage, bandwidth and
+> transformations all draw from ONE pool of credits over a rolling 30-day window (on
+> 2026-12-08 the account was on Free, using 4.24 of 25 credits). The cap that matters is
+> the credit total, which is what the watcher below measures.
+
 ### 5.1 Where to see quotas
 
-Cloudinary dashboard → **Reports → Usage**. Alerts can be configured at 50%, 75%, and 90% thresholds; check that they are enabled.
+- **Hospeda admin → System operations → Cloudinary usage** (`/platform/ops/cloudinary`):
+  credits used / limit, percentage, alert state, last reading, last alert email. Fed by
+  the `cloudinary-usage-watch` cron (section 5.4).
+- Cloudinary dashboard → **Reports → Usage** (or **Settings → Billing & Usage**).
 
-> TODO: confirm with team whether an alert is wired to `#ops` or to email.
+> **Correction (HOS-2952).** An earlier version of this runbook said alerts "can be
+> configured at 50 %, 75 % and 90 %". That does not match our plan: on Free, Cloudinary
+> only sends its own usage notices at **90 % and 100 %**, and custom thresholds are an
+> Enterprise feature. The 80 % alert is ours (section 5.4). The 50/75 % figures were
+> never verified against the account; do not rely on them.
+
+### 5.1.a Verify who receives Cloudinary's own 90 % / 100 % notices
+
+Cloudinary's native notices go to the account's users by email, not to an address we
+configure in Hospeda. To check who gets them:
+
+1. Sign in to <https://console.cloudinary.com> with an account admin.
+2. **Settings → Users** (account-level, not product environment): list every user and
+   their role. Notices go to the account owner/admins, so the pilot operator must be one
+   of them with a mailbox somebody reads.
+3. Open your own user's **Notifications** / email preferences (user menu → *Profile* or
+   *Settings → Account → Notifications*, depending on the console version) and confirm
+   usage/billing notifications are not switched off.
+4. Search the operator mailbox for past mail from `@cloudinary.com` (including spam).
+   Add `cloudinary.com` to the safe-senders list.
+5. Record the result (who, date, which mailbox) on the Linear issue. Repeat whenever the
+   operator or the account owner changes.
+
+> The exact menu labels move between console versions; if a step does not match,
+> Cloudinary support (`support@cloudinary.com`) can confirm which users receive usage
+> notices for the cloud.
 
 ### 5.2 What to do at >90% usage
 
@@ -274,6 +309,103 @@ Cloudinary dashboard → **Reports → Usage**. Alerts can be configured at 50%,
 
 - If the bandwidth quota is breached on a specific asset (hotlinking, scrape), contact Cloudinary support to enable referrer restrictions or signed URLs.
 - Cloudinary status page: <https://status.cloudinary.com>.
+
+### 5.4 Our 80 % alert: the `cloudinary-usage-watch` cron (HOS-2952)
+
+Every hour (`17 * * * *`) the API reads the account credits through the Admin API
+`usage` endpoint (read-only) and compares them with
+`HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT` (default **80**). At or above it the
+alert reaches three channels:
+
+| Channel | When | Where |
+| --- | --- | --- |
+| Admin page | Always shows the latest reading and state | System operations → Cloudinary usage |
+| Email (`ADMIN_SYSTEM_EVENT`) | Once on crossing, then at most once per 24 h while above | `HOSPEDA_ADMIN_NOTIFICATION_EMAILS` |
+| Sentry | On crossing | Event "Cloudinary usage crossed the alert threshold" |
+
+- The state lives in `cron_runs.details` of the job; there is no table of its own.
+  Dropping back under the threshold resets it, so the next crossing alerts at once.
+- A failed Cloudinary call does not crash the job: the run is recorded as `failed` with
+  the reason, reported to Sentry, and the admin page shows the previous reading with a
+  "last check failed" note.
+- An undelivered email (provider down, or every recipient filtered) records the run as
+  `partial` and is retried next hour.
+- **Staging and production.** Each environment runs its own watcher with its own run
+  history. If both point at the same Cloudinary cloud (compare
+  `HOSPEDA_CLOUDINARY_CLOUD_NAME` with `hops --target=staging env-list api` and
+  `hops --target=prod env-list api`), both read the same credits and both alert. The
+  admin page shows the cloud name so this is visible. Staging mail only reaches
+  addresses in `HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST`.
+
+Manual run (also the rehearsal):
+
+```bash
+hops --target=staging cron-trigger cloudinary-usage-watch
+```
+
+**Rehearse on staging while usage is low.** Set
+`HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT=10` on `hospeda-api-staging`, redeploy
+(env vars only apply on redeploy, and a redeploy needs the owner's OK), trigger the cron,
+then check the three channels: the admin page shows "Alert", the email arrives (the
+recipient must be in the staging allowlist), and Sentry has the event. Trigger it again:
+no second email. Put the variable back (unset = 80) and redeploy.
+
+### 5.5 At the cap: pause only NEW video uploads
+
+There is no switch in the application, and rotating or revoking the Cloudinary
+credentials would also stop photo uploads and break delivery. The narrow cut is a
+Cloudflare WAF custom rule that blocks the one route that creates own-MP4 videos:
+
+```
+POST /api/v1/protected/accommodations/{id}/videos/uploads
+```
+
+(Defined in `apps/api/src/routes/accommodation/protected/videoUploads.ts`, mounted at
+`/api/v1/protected/accommodations`.) Everything else keeps working: photos, playback of
+existing videos, the closed-list `GET` and the `DELETE /{id}/videos/uploads/{assetId}`
+that removes a video (deleting frees credits, so it must stay open).
+
+**Create the rule** (Cloudflare dashboard → zone `hospeda.com.ar` → Security → WAF →
+Custom rules → Create rule):
+
+- Name: `pause-new-video-uploads (Cloudinary cap)`
+- Expression (Edit expression). The zone is on the **Free** plan, which has no regex
+  (`matches`) in custom rules, so use this one:
+
+  ```
+  (http.host eq "api.hospeda.com.ar"
+   and http.request.method eq "POST"
+   and starts_with(http.request.uri.path, "/api/v1/protected/accommodations/")
+   and (ends_with(http.request.uri.path, "/videos/uploads")
+        or ends_with(http.request.uri.path, "/videos/uploads/")))
+  ```
+
+  Keep **both** `ends_with` branches. The API also accepts the upload with a trailing
+  slash (`POST .../videos/uploads/` reaches the handler and validates the file), so a
+  rule that only matches `/videos/uploads` leaves uploads open. The staging rehearsal of
+  2026-12-10 (HOS-2952) measured exactly that gap. On a plan with regex, the equivalent
+  is `http.request.uri.path matches "^/api/v1/protected/accommodations/[^/]+/videos/uploads/?$"`.
+
+  For a staging rehearsal, use `staging-api.hospeda.com.ar` as the host.
+- Action: **Block** (the Free plan answers Cloudflare's own 403 page; a browser sees it as
+  a failed `fetch` because the block page carries no CORS headers). If the plan offers a
+  custom response, answer `503` with a JSON body
+  such as `{"success":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"Video uploads are paused"}}`.
+- Deploy.
+
+**Verify**: a `POST` to that path (an owner uploading a video from the web) is blocked,
+while a photo upload and video playback still work. From a terminal, without a session:
+`curl -s -o /dev/null -w "%{http_code}" -X POST https://<api-host>/api/v1/protected/accommodations/<id>/videos/uploads`
+answers `403` (the edge) for both `/videos/uploads` and `/videos/uploads/`. The same
+request to any other path answers `401`, which shows it reached the API. A `DELETE` on
+`.../videos/uploads/{assetId}` still answers (its path has an extra segment, so the
+expression does not match it).
+
+**Lift it** once credits are back under the cap (new 30-day window, cleanup or plan
+upgrade): disable or delete the rule. Note the dates on the Linear issue.
+
+> Rehearse this on staging once (create, verify, delete) so the at-the-cap moment is a
+> known procedure, not an improvisation.
 
 ---
 
@@ -397,6 +529,9 @@ If the incident is customer-facing, post an update to the Hospeda status page (T
 | Cloudinary provider implementation   | `packages/media/src/server/cloudinary.provider.ts`                  |
 | Provider construction / DI           | `apps/api/src/services/media.ts`                                    |
 | Health endpoint                       | `apps/api/src/routes/health/media.ts` (T-052)                        |
+| Usage watcher cron (80 % alert)      | `apps/api/src/cron/jobs/cloudinary-usage-watch.job.ts` (HOS-2952)   |
+| Usage admin endpoint                 | `apps/api/src/routes/system/admin/cloudinary-usage.ts` (HOS-2952)   |
+| Own-MP4 upload route (WAF pause)     | `apps/api/src/routes/accommodation/protected/videoUploads.ts`       |
 | Preview-deploy startup warn          | `apps/api/src/utils/cloudinary-preview-warn.ts` (T-051)             |
 | Env var registry                     | `packages/config/src/env-registry.hospeda.ts` (lines ~400-440)      |
 | Production cleanup gate              | `HOSPEDA_ALLOW_PROD_CLEANUP` (T-009)                                |

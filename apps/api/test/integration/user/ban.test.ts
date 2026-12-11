@@ -9,10 +9,10 @@
  * - `baseline`: `role_permission` as the current seed baseline writes it
  *   (CLIENT_MANAGER without `user.block`);
  * - `old baseline + data-migration`: CLIENT_MANAGER still holding
- *   `user.block`, then the real data-migration 0213 run twice, as
+ *   `user.block`, then the real data-migration 0215 run twice, as
  *   `db:seed:migrate` would on staging and prod.
- * Both states also run data-migration 0214, which grants
- * `user.block.privileged` to SUPER_ADMIN (D-10) and proves migration 0289
+ * Both states also run data-migration 0216, which grants
+ * `user.block.privileged` to SUPER_ADMIN (D-10) and proves migration 0290
  * added the enum value.
  *
  * Only the permissions this suite needs are planted; the full baseline lives in
@@ -23,8 +23,8 @@
 import { and, eq, RRolePermissionModel, rolePermission, users } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import * as clientManagerNoUserBlock from '../../../../../packages/seed/src/data-migrations/0213-hos-2766-client-manager-no-user-block';
-import * as superAdminUserBlockPrivileged from '../../../../../packages/seed/src/data-migrations/0214-hos-2766-super-admin-user-block-privileged';
+import * as clientManagerNoUserBlock from '../../../../../packages/seed/src/data-migrations/0215-hos-2766-client-manager-no-user-block';
+import * as superAdminUserBlockPrivileged from '../../../../../packages/seed/src/data-migrations/0216-hos-2766-super-admin-user-block-privileged';
 import type { SeedMigrationCtx } from '../../../../../packages/seed/src/data-migrations/types';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';

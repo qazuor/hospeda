@@ -346,7 +346,7 @@ describe('PATCH /api/v1/protected/venues/:id', () => {
                 },
                 body: JSON.stringify({ priceRange: 'MID' })
             });
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 });

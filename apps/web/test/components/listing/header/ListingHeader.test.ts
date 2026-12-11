@@ -22,10 +22,14 @@ const HEADER = read('components/listing/header/ListingHeader.astro');
 const BADGES = read('components/listing/header/ListingHeaderBadges.astro');
 const ACTIONS = read('components/listing/header/ListingHeaderActions.astro');
 const LOCATION = read('components/listing/header/ListingLocationLine.astro');
+const OPEN_NOW = read('components/listing/header/ListingOpenNowSlot.astro');
 /** Template only: after the frontmatter fence, before `<style>`. */
 const markup = (src: string): string => (src.split('\n---\n')[1] ?? '').split('<style>')[0] ?? '';
+/** Every `@media (max-width: 767px)` block of a component's `<style>`, joined. */
 const mobileStyles = (src: string): string =>
-    src.match(/@media \(max-width: 767px\)[\s\S]*?(?=@media \(prefers|<\/style>)/)?.[0] ?? '';
+    (src.match(/@media \(max-width: 767px\) \{[\s\S]*?\n {4}\}/g) ?? []).join('\n');
+const phoneStyles = (src: string): string =>
+    src.match(/@media \(width < 640px\)[\s\S]*?(?=@media|<\/style>)/)?.[0] ?? '';
 
 const PAGES = {
     accommodation: read('pages/[lang]/alojamientos/[slug].astro'),
@@ -92,24 +96,64 @@ describe('ListingHeader frame', () => {
         );
     });
 
-    it('uses the h3 step for the mobile title and an ellipsised body line in compact', () => {
-        expect(mobileStyles(HEADER)).toMatch(
+    it('uses the h3 step for the phone title and an ellipsised body line in compact', () => {
+        expect(phoneStyles(HEADER)).toMatch(
             /\.listing-header--mobile-gallery \.listing-header__title\s*\{\s*font-size: var\(--text-h3/
         );
         expect(mobileStyles(HEADER)).toMatch(
-            /:global\(\.wave-header--compact\) \.listing-header--mobile-gallery \.listing-header__title\s*\{[^}]*font-size: var\(--text-body, 1rem\);[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis;/
+            /:global\(\.wave-header--compact\) \.listing-header--mobile-gallery \.listing-header__title,\s*:global\(\.wave-header--compact\) \.listing-header__title\s*\{[^}]*font-size: var\(--text-body, 1rem\);[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis;/
         );
         expect(mobileStyles(HEADER)).toMatch(
             /:global\(\.wave-header\.wave-header--compact \.wave-header__content:has\(\.listing-header--mobile-gallery\)\)\s*\{[^}]*padding-top: var\(--space-3, 12px\);/
         );
     });
 
-    it('keeps the desktop action column and title before actions in the DOM', () => {
+    it('gives the title a row of its own: no grid column shares it (HOS-2761)', () => {
+        expect(HEADER).not.toContain('grid-template-areas');
         expect(HEADER).toMatch(
-            /\.listing-header__main\s*\{[^}]*display: grid;[^}]*grid-template-areas:\s*"badges actions"\s*"title actions"\s*"location actions"/
+            /\.listing-header__main\s*\{[^}]*display: flex;[^}]*flex-direction: column;/
         );
         expect(markup(HEADER)).toMatch(
-            /<\/h1>[\s\S]*?<ListingHeaderActions[\s\S]*?<ListingLocationLine/
+            /<\/h1>\s*<div class="listing-header__info">[\s\S]*?<ListingLocationLine[\s\S]*?listing-header__meta[\s\S]*?<ListingHeaderActions[\s\S]*?<\/div>/
+        );
+    });
+
+    it('keeps the actions next to the text on desktop, not at the far edge (HOS-2761)', () => {
+        const desktop = HEADER.match(/@media \(min-width: 768px\) \{[\s\S]*?\n {4}\}/)?.[0] ?? '';
+        expect(desktop).toMatch(
+            /\.listing-header__info > :global\(\.listing-header__actions\)\s*\{[^}]*border-inline-start: 1px solid var\(--border\);/
+        );
+        const expanded = HEADER.split('/* ---- Compact band')[0] ?? '';
+        expect(expanded).not.toMatch(
+            /listing-header__actions[^{]*\{[^}]*margin-inline-start: auto/
+        );
+    });
+
+    it('compacts desktop to one row with a one-line title and no meta (HOS-2761)', () => {
+        const compact =
+            HEADER.match(/\/\* ---- Compact band, desktop[\s\S]*?(?=\/\* ---- Below 768px)/)?.[0] ??
+            '';
+        expect(compact).toMatch(
+            /:global\(\.wave-header\.wave-header--compact\) \.listing-header__main\s*\{[^}]*flex-wrap: nowrap;/
+        );
+        expect(compact).toMatch(
+            /:global\(\.wave-header--compact\) \.listing-header__title\s*\{[^}]*min-width: 0;[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis;/
+        );
+        expect(compact).toMatch(
+            /:global\(\.wave-header--compact\) \.listing-header__meta\s*\{\s*display: none;/
+        );
+        // In the band the actions take the free space at the end, never the title's.
+        expect(compact).toMatch(
+            /:global\(\.wave-header--compact\) \.listing-header__info > :global\(\.listing-header__actions\)\s*\{\s*margin-inline-start: auto;/
+        );
+    });
+
+    it('compacts mobile to ONE row: the info line leaves the band (HOS-2761)', () => {
+        expect(mobileStyles(HEADER)).toMatch(
+            /:global\(\.wave-header--compact\) \.listing-header__info\s*\{\s*display: none;/
+        );
+        expect(mobileStyles(HEADER)).toMatch(
+            /:global\(\.wave-header\.wave-header--compact\) \.listing-header__main\s*\{[^}]*flex-direction: column;[^}]*gap: 0;/
         );
     });
 });
@@ -118,11 +162,10 @@ describe('small-screen header layout (CARD-022)', () => {
     const smallScreenStyles =
         HEADER.match(/@media \(width < 640px\)[\s\S]*?(?=@media|<\/style>)/)?.[0] ?? '';
 
-    it('gives the title a full-width row and actions their own row, including gallery headers', () => {
+    it('stacks the info line in one column on phones', () => {
         expect(smallScreenStyles).toMatch(
-            /\.listing-header__main,\s*:global\(\.wave-header\) \.listing-header--mobile-gallery \.listing-header__main\s*\{[^}]*grid-template-areas:\s*"badges"\s*"title"\s*"actions"\s*"location"\s*"meta"/
+            /\.listing-header__info\s*\{[^}]*flex-direction: column;[^}]*align-items: flex-start;/
         );
-        expect(smallScreenStyles).toContain('grid-template-columns: minmax(0, 1fr);');
     });
 
     it('keeps stars, score and review count together without shrinking the stars', () => {
@@ -204,12 +247,26 @@ describe('actions (AC-11)', () => {
         expect(ACTIONS).toContain("experience: 'EXPERIENCE'");
     });
 
-    it('hides favorite and share below 768px when the gallery carries them, keeping compare', () => {
+    it('hides the whole cluster below 768px: the mobile dock carries it (HOS-2761)', () => {
+        expect(mobileStyles(ACTIONS)).toMatch(/\.listing-header__actions\s*\{\s*display: none;/);
+        // Not gated on the gallery opt-in any more: the dock is on every listing page.
+        expect(ACTIONS).not.toContain('mobile-gallery');
+        expect(ACTIONS).not.toContain('gallery-duplicate');
+    });
+
+    it('keeps one shape for every viewer: the favorite quota is a badge, never stacked (HOS-2761)', () => {
         expect(ACTIONS).toMatch(
-            /:global\(\.listing-header--mobile-gallery\) \.listing-header__gallery-duplicate\s*\{\s*display: none/
+            /\.listing-header__favorite :global\(\.listing-header__favorite-btn \+ span\[aria-hidden="true"\]\)\s*\{[^}]*position: absolute;/
         );
-        const compare = ACTIONS.match(/<DetailCompareButton[\s\S]*?\/>/)?.[0] ?? '';
-        expect(compare).not.toContain('gallery-duplicate');
+        expect(ACTIONS).toMatch(
+            /\.listing-header__actions :global\(\.listing-header__favorite-btn\),\s*\.listing-header__share :global\(\.listing-header__share-btn button\),\s*\.listing-header__actions :global\(\.listing-header__compare-btn\)\s*\{\s*height: var\(--listing-action-size\);/
+        );
+    });
+
+    it('puts compare last, so its late chip shifts no sibling (HOS-2761)', () => {
+        expect(markup(ACTIONS)).toMatch(
+            /<FavoriteButton[\s\S]*?<ShareButtons[\s\S]*?<DetailCompareButton/
+        );
     });
 });
 
@@ -218,13 +275,41 @@ describe('badges', () => {
         expect(BADGES).toContain('class="listing-header__badges listing-header-badges');
         expect(BADGES).toContain('<span class="featured-badge listing-header-badge">');
         expect(BADGES).toContain(
-            '<span class="featured-badge listing-header__verified-badge listing-header-badge">'
+            '<span class="featured-badge featured-badge--info listing-header-badge">'
         );
+        // HOS-2962: «Nuevo» is exactly production: forest fill via getBadgeStatusColor, sentence case (HOS-2962).
         expect(BADGES).toContain(
-            '<span class="listing-header__status-pill listing-header-badge" style={newStyle}>'
+            'class="listing-header__status-pill listing-header-badge listing-header-badge--new"'
         );
-        expect(BADGES).toMatch(
-            /<AccommodationTypeBadge[\s\S]*?class="listing-header__type-badge listing-header-badge"/
+        expect(BADGES).toContain('style={newStyle}');
+        expect(BADGES).toMatch(/<AccommodationTypeBadge[\s\S]*?class="listing-header-badge"/);
+        expect(BADGES).toContain('<TypeBadge label={badge.label} class="listing-header-badge">');
+        // The real per-type icon from @repo/icons rides in the badge (HOS-2962).
+        expect(BADGES).toContain('getVenueTypeIcon({ type: badge.venueType })');
+        expect(BADGES).toContain('getExperienceTypeIcon({ type: badge.experienceType })');
+        expect(BADGES).toContain('<Fragment slot="icon">');
+    });
+
+    it('shows open-now in the badge row from 768px, next to the location below (HOS-2761)', () => {
+        expect(markup(BADGES)).toMatch(
+            /<ListingOpenNowSlot placement="row" locale=\{locale\} openingHours=\{badge\.openingHours\} \/>/
+        );
+        expect(markup(HEADER)).toMatch(
+            /<div class="listing-header__place">[\s\S]*?<ListingLocationLine[\s\S]*?<ListingOpenNowSlot\s+placement="place"/
+        );
+        expect(mobileStyles(OPEN_NOW)).toMatch(
+            /\.listing-header__open-now--row\s*\{\s*display: none;/
+        );
+        expect(OPEN_NOW).toMatch(
+            /@media \(min-width: 768px\) \{\s*\.listing-header__open-now--place\s*\{\s*display: none;/
+        );
+        // The place line never wraps the badge under the location.
+        expect(HEADER).toMatch(/\.listing-header__place\s*\{[^}]*flex-wrap: nowrap;/);
+    });
+
+    it('drops the open-now width reserve in the compact band: no gap before the title (HOS-2761)', () => {
+        expect(OPEN_NOW).toMatch(
+            /:global\(\.wave-header--compact\) \.listing-header__open-now--row\s*\{\s*min-width: 0;/
         );
     });
 
@@ -233,13 +318,15 @@ describe('badges', () => {
     });
 
     it('mounts the open-now island in a reserved, CLS-free slot (HOS-2257)', () => {
-        expect(BADGES).toMatch(
-            /<span class="listing-header__open-now" data-open-now-slot>\s*<VenueOpenNowBadge\s+client:idle\s+locale=\{locale\}\s+openingHours=\{badge\.openingHours\}\s+variant="inline"\s*\/>/
+        expect(markup(OPEN_NOW)).toMatch(
+            /data-open-now-slot=\{placement\}\s*>\s*<VenueOpenNowBadge client:idle locale=\{locale\} openingHours=\{openingHours\} variant="inline" \/>/
         );
-        expect(BADGES).toMatch(
-            /\.listing-header__open-now \{[^}]*min-height: var\(--listing-badge-height, 1\.75rem\);[^}]*min-width: 9\.5rem;/
+        expect(OPEN_NOW).toMatch(
+            /\.listing-header__open-now \{[^}]*min-height: var\(--badge-block-size\);/
         );
-        expect(BADGES).not.toContain('computeOpenNowStatus');
+        expect(OPEN_NOW).toMatch(/\.listing-header__open-now--row \{\s*min-width: 9\.5rem;/);
+        expect(OPEN_NOW).toMatch(/\.listing-header__open-now--place \{\s*min-width: 7\.5rem;/);
+        expect(BADGES + OPEN_NOW).not.toContain('computeOpenNowStatus');
     });
 });
 

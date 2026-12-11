@@ -152,6 +152,95 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5080
+    {
+        id: '2026-12-10-listing-header-redesign',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Las fichas tienen un encabezado más claro',
+            en: 'Listings have a clearer header',
+            pt: 'Os anúncios têm um cabeçalho mais claro'
+        },
+        body: {
+            es: 'En alojamientos, comer y salir y experiencias, el nombre ocupa todo el ancho y los botones de guardar, compartir y comparar quedan juntos al lado de la ubicación. En el celular esos botones están siempre a mano en la barra de abajo, y al bajar por la ficha el encabezado se achica a una sola línea.',
+            en: 'In accommodations, eat and go out, and experiences, the name takes the full width and the save, share and compare buttons sit together next to the location. On your phone those buttons are always at hand in the bottom bar, and as you scroll the header shrinks to a single line.',
+            pt: 'Em acomodações, comer e sair e experiências, o nome ocupa toda a largura e os botões de salvar, compartilhar e comparar ficam juntos ao lado da localização. No celular esses botões estão sempre à mão na barra de baixo, e ao rolar o anúncio o cabeçalho diminui para uma única linha.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5090, #5096
+    {
+        id: '2026-12-10-free-tourist-compares-two',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['USER'],
+        title: {
+            es: 'Con tu cuenta gratis ya podés comparar alojamientos',
+            en: 'Your free account can now compare accommodations',
+            pt: 'Sua conta grátis agora pode comparar acomodações'
+        },
+        body: {
+            es: 'Tocá **Agregar a comparación** en una ficha: con tu cuenta gratis comparás alojamientos lado a lado, con un tope más chico que el de Turista VIP. Si querés sumar más, te contamos cuántos compara Turista VIP y te llevamos a los planes.',
+            en: 'Tap **Add to comparison** on a listing: with your free account you compare accommodations side by side, with a smaller cap than Turista VIP. If you want to add more, we tell you how many Turista VIP compares and take you to the plans.',
+            pt: 'Toque em **Adicionar à comparação** em um anúncio: com sua conta grátis você compara acomodações lado a lado, com um limite menor que o do Turista VIP. Se quiser adicionar mais, mostramos quantas o Turista VIP compara e levamos você aos planos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5091
+    {
+        id: '2026-12-10-db-timeout-probe-crons',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Dos crons manuales para comprobar los cortes de la base de datos',
+            en: 'Two manual crons to check the database cut-offs',
+            pt: 'Dois crons manuais para verificar os cortes do banco de dados'
+        },
+        body: {
+            es: 'En **Crons** ahora hay dos tareas manuales, `db-timeouts-probe-budget` y `db-timeouts-probe-idle`. Al dispararlas, comprueban que la base corta una consulta que se pasa de su presupuesto y una transacción que queda quieta más de 30 segundos, y muestran el resultado.',
+            en: '**Crons** now has two manual jobs, `db-timeouts-probe-budget` and `db-timeouts-probe-idle`. When you trigger them, they check that the database cuts off a query that exceeds its budget and a transaction left idle for more than 30 seconds, and they show the result.',
+            pt: 'Em **Crons** agora há duas tarefas manuais, `db-timeouts-probe-budget` e `db-timeouts-probe-idle`. Ao dispará-las, elas verificam que o banco corta uma consulta que excede seu orçamento e uma transação que fica parada por mais de 30 segundos, e mostram o resultado.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5072
+    {
+        id: '2026-12-10-favorites-stats-only-real-listings',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Tus favoritos ahora cuentan solo guardados reales',
+            en: 'Your favorites now count only real saves',
+            pt: 'Seus favoritos agora contam só salvamentos reais'
+        },
+        body: {
+            es: 'En **Contactos y favoritos**, solo se suman los guardados de fichas que existen y están publicadas. Guardar una ficha que no existe o no está publicada se rechaza y ya no infla tus estadísticas.',
+            en: 'In **Contacts and favorites**, only saves of listings that exist and are published are counted. Saving a listing that does not exist or is not published is rejected and no longer inflates your stats.',
+            pt: 'Em **Contatos e favoritos**, só contam os salvamentos de anúncios que existem e estão publicados. Salvar um anúncio que não existe ou não está publicado é rejeitado e não infla mais suas estatísticas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5073
+    {
+        id: '2026-12-10-own-video-addon-for-basico',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Sumá tu propio video al alojamiento con el plan Básico',
+            en: 'Add your own video to your listing on the Basic plan',
+            pt: 'Adicione seu próprio vídeo à hospedagem com o plano Básico'
+        },
+        body: {
+            es: 'Si tenés el plan Básico, en **Complementos** ahora aparece **Video propio para tu alojamiento**. Con ese complemento podés subir tu propio video en MP4 a tu ficha. Los planes Profesional y Premium ya incluyen la subida de video.',
+            en: 'If you are on the Basic plan, **Add-ons** now shows **Your own video for your listing**. With that add-on you can upload your own MP4 video to your listing. The Professional and Premium plans already include video upload.',
+            pt: 'Se você está no plano Básico, em **Complementos** agora aparece **Vídeo próprio para sua hospedagem**. Com esse complemento você pode enviar seu próprio vídeo em MP4 para o seu anúncio. Os planos Profissional e Premium já incluem o envio de vídeo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5069
     {
         id: '2026-12-10-owner-stats-selector-no-purged',
@@ -167,6 +256,23 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             es: 'En **Contactos y favoritos**, el selector **Publicación** lista solo tus fichas vigentes, una sola vez cada una. Ya no vas a terminar en un panel todo en cero por elegir una ficha que eliminaste.',
             en: 'In **Contacts and favorites**, the **Listing** selector now lists only your live listings, each one once. You will no longer land on an all-zero panel by picking a listing you deleted.',
             pt: 'Em **Contatos e favoritos**, o seletor **Publicação** lista apenas seus anúncios ativos, cada um uma única vez. Você não vai mais cair em um painel zerado ao escolher um anúncio que excluiu.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5068
+    {
+        id: '2026-12-10-tourist-vip-card-copy',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'La tarjeta del plan Turista VIP ahora dice lo que realmente suma',
+            en: 'The Tourist VIP plan card now says what it actually adds',
+            pt: 'O cartão do plano Turista VIP agora diz o que ele realmente acrescenta'
+        },
+        body: {
+            es: 'La tarjeta del plan **Turista VIP** ahora está pensada para quien viaja seguido y quiere todos los beneficios. Contactar al anfitrión por WhatsApp no es parte del VIP: lo puede hacer cualquier viajero que haya iniciado sesión.',
+            en: 'The **Tourist VIP** plan card is now aimed at people who travel often and want all the benefits. Contacting the host on WhatsApp is not part of VIP: any signed-in traveller can do it.',
+            pt: 'O cartão do plano **Turista VIP** agora é pensado para quem viaja com frequência e quer todos os benefícios. Falar com o anfitrião pelo WhatsApp não faz parte do VIP: qualquer viajante com login pode fazer isso.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },

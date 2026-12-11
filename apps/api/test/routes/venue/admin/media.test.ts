@@ -144,7 +144,7 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
                 headers: { ...USER_AGENT, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ url: 'https://example.com/photo.jpg' })
             });
-            expect([400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(401);
         });
 
         it('POST /media — returns 403 when actor lacks LISTING_FOREIGN_CONTENT_EDIT', async () => {
@@ -161,7 +161,7 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
                 method: 'DELETE',
                 headers: USER_AGENT
             });
-            expect([400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(401);
         });
     });
 
@@ -239,14 +239,10 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
                 body: JSON.stringify({ url: 'https://example.com/photo.jpg' })
             });
 
-            if (res.status === 201 || res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data.media.id).toBe(MEDIA_ID_1);
-            } else {
-                expect(res.status).not.toBe(403);
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.media.id).toBe(MEDIA_ID_1);
         });
 
         it('GET /media — returns the gallery list', async () => {
@@ -257,14 +253,10 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
 
             const res = await app.request(BASE, { method: 'GET', headers: ADMIN_HEADERS });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(Array.isArray(body.data.media)).toBe(true);
-            } else {
-                expect(res.status).not.toBe(403);
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(Array.isArray(body.data.media)).toBe(true);
         });
 
         it('PUT /media/:mediaId/featured — promotes a photo to featured', async () => {
@@ -278,14 +270,10 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
                 headers: ADMIN_HEADERS
             });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data.media.isFeatured).toBe(true);
-            } else {
-                expect(res.status).not.toBe(403);
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.media.isFeatured).toBe(true);
         });
 
         it('DELETE /media/:mediaId — removes a photo', async () => {
@@ -299,9 +287,7 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
                 headers: ADMIN_HEADERS
             });
 
-            expect(res.status).not.toBe(403);
-            expect(res.status).not.toBe(404);
-            expect(res.status).not.toBe(500);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -320,17 +306,15 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
                 body: JSON.stringify({ orderedIds: [MEDIA_ID_2, MEDIA_ID_1] })
             });
 
-            expect(res.status).not.toBe(404);
-
-            if (mockReorderVenueMedia.mock.calls.length > 0) {
-                const call = mockReorderVenueMedia.mock.calls[0] as [
-                    unknown,
-                    unknown,
-                    { venueId: string; orderedIds: string[] }
-                ];
-                expect(call[2].venueId).toBe(VENUE_ID);
-                expect(call[2].orderedIds).toEqual([MEDIA_ID_2, MEDIA_ID_1]);
-            }
+            expect(res.status).toBe(200);
+            expect(mockReorderVenueMedia).toHaveBeenCalledOnce();
+            const call = mockReorderVenueMedia.mock.calls[0] as [
+                unknown,
+                unknown,
+                { venueId: string; orderedIds: string[] }
+            ];
+            expect(call[2].venueId).toBe(VENUE_ID);
+            expect(call[2].orderedIds).toEqual([MEDIA_ID_2, MEDIA_ID_1]);
         });
 
         it('GET on the reorder path is not treated as a successful list-by-mediaId match', async () => {
@@ -338,14 +322,14 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
                 method: 'GET',
                 headers: ADMIN_HEADERS
             });
-            expect(res.status).not.toBe(200);
+            expect(res.status).toBe(404);
         });
     });
 
     // ── Error handling ────────────────────────────────────────────────────
 
     describe('Error handling', () => {
-        it('returns 4xx (not 500) when the listing is not found', async () => {
+        it('returns 404 NOT_FOUND when the service reports the listing missing', async () => {
             mockAddVenueMedia.mockResolvedValue({
                 data: undefined,
                 error: { code: 'NOT_FOUND', message: 'Venue listing not found' }
@@ -357,11 +341,10 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
                 body: JSON.stringify({ url: 'https://example.com/photo.jpg' })
             });
 
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            expect(res.status).toBe(404);
         });
 
-        it('reorder returns 4xx (not 500) when orderedIds mismatch is reported by the service', async () => {
+        it('reorder returns 400 when the service reports an orderedIds mismatch', async () => {
             mockReorderVenueMedia.mockResolvedValue({
                 data: undefined,
                 error: {
@@ -376,8 +359,7 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
                 body: JSON.stringify({ orderedIds: [MEDIA_ID_1] })
             });
 
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            expect(res.status).toBe(400);
         });
     });
 });

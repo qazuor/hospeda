@@ -201,7 +201,7 @@ describe('T-029: review admin update — write-path permission boundaries', () =
             expect(res.status).not.toBe(403);
         });
 
-        it('returns 401/403 when no auth headers are provided (anonymous)', async () => {
+        it('returns 401 when no auth headers are provided (anonymous)', async () => {
             const res = await app.request(`${path}/${reviewId}`, {
                 method: 'PUT',
                 // user-agent is required by the global validation middleware (400 otherwise,
@@ -210,7 +210,7 @@ describe('T-029: review admin update — write-path permission boundaries', () =
                 body: JSON.stringify({ title: 'updated' })
             });
 
-            expect([401, 403]).toContain(res.status);
+            expect(res.status).toBe(401);
             expect(serviceMock.update).not.toHaveBeenCalled();
         });
     });

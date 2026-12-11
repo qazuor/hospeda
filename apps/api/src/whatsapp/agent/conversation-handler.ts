@@ -15,6 +15,8 @@
  *    (T-046): silent sends nothing, a deny sends its notice, and the agent is
  *    not called for either.
  *    A voice note is transcribed only past both (HOS-2923, `voice-note-turn.ts`).
+ *    Past the gate the typing indicator shows until the first send, and a voice
+ *    note gets a 👀 reaction first (removed if refused; best effort, `presence.ts`).
  * 4. The agent runs with the stored history and the tools the user may use.
  *    Every model step is metered (`whatsapp_assistant_step`).
  * 5. The answer is sent, the turn is stored, and ONE `ai_usage` row
@@ -41,18 +43,14 @@
  * @module whatsapp/agent/conversation-handler
  */
 
-import {
-    AiCeilingHitError,
-    type AiToolCallRecord,
-    type RunAgentMeteringOptions
-} from '@repo/ai-core';
-import { type AiMessageToolCall, type WhatsappLinkModel, whatsappLinkModel } from '@repo/db';
+import { AiCeilingHitError, type RunAgentMeteringOptions } from '@repo/ai-core';
+import { type WhatsappLinkModel, whatsappLinkModel } from '@repo/db';
 import type { AiMessage } from '@repo/schemas';
 import { apiLogger } from '../../utils/logger';
 import { WHATSAPP_WINDOW_MS } from '../channel/outbound-sender';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/phone';
 import { WHATSAPP_COPY } from '../copy';
-import type { WhatsAppGateNotice } from '../gate/whatsapp-assistant-gate';
+import type { WhatsAppGateNotice, WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
 import type { ConversationPort } from '../processing/inbound-processor';
 import { buildWhatsAppToolContext } from './channel-context';
 import type { ButtonReplyResult } from './confirmation-resolver';
@@ -71,8 +69,10 @@ import {
     sendBestEffort,
     sendFinalReply,
     type Turn,
+    toStoredToolCalls,
     WHATSAPP_STEP_FEATURE
 } from './conversation-turn';
+import { reactToVoiceNote, startTypingIndicator } from './presence';
 import { hearVoiceNote } from './voice-note-turn';
 
 export {
@@ -190,30 +190,6 @@ async function systemWithPendingContext(turn: Turn): Promise<string> {
     }
 }
 
-/** Maps the run's tool calls to what the history stores (never raw tool output). */
-function toStoredToolCalls(records: readonly AiToolCallRecord[]): AiMessageToolCall[] {
-    return records.map((record) => {
-        const input =
-            typeof record.input === 'object' && record.input !== null
-                ? (record.input as Record<string, unknown>)
-                : {};
-        const base = { toolName: record.toolName, stepIndex: record.stepIndex, input };
-        if (record.status === 'error') {
-            return { ...base, status: 'error', errorMessage: record.error };
-        }
-        // The adapter hands a refusal (not found, validation) to the model as data.
-        const refusal = record.output as { status?: unknown; message?: unknown } | null;
-        if (refusal?.status === 'error') {
-            return {
-                ...base,
-                status: 'error',
-                errorMessage: typeof refusal.message === 'string' ? refusal.message : 'refused'
-            };
-        }
-        return { ...base, status: 'ok' };
-    });
-}
-
 /** Runs the model for one text. Returns `null` when the run itself failed. */
 async function runAgentTurn(input: {
     readonly turn: Turn;
@@ -325,7 +301,7 @@ async function runAgentTurn(input: {
 async function handleText(turn: Turn): Promise<void> {
     const { deps, inbound, userId } = turn;
     const isVoiceNote = inbound.type === 'audio';
-    let text = neutralizeSystemMarker({ text: inbound.body?.trim() ?? '' });
+    const text = neutralizeSystemMarker({ text: inbound.body?.trim() ?? '' });
     if (!isVoiceNote && text.length === 0) {
         await sendBestEffort({ turn, kind: 'non_text', text: WHATSAPP_COPY.nonText });
         return;
@@ -371,6 +347,27 @@ async function handleText(turn: Turn): Promise<void> {
         return;
     }
 
+    // From here the agent answers. A voice note gets its 👀 FIRST, then "typing"
+    // until the first send (both best effort).
+    if (isVoiceNote) reactToVoiceNote({ turn });
+    const typing = startTypingIndicator({ turn });
+    try {
+        await answerWithAgent({ turn: typing.turn, gate, text, isVoiceNote });
+    } finally {
+        typing.stop();
+    }
+}
+
+/** Past the gate: (transcription), agent, answer, history, count. */
+async function answerWithAgent(input: {
+    readonly turn: Turn;
+    readonly gate: Extract<WhatsAppGateResult, { decision: 'allow' | 'allow_with_warning' }>;
+    readonly text: string;
+    readonly isVoiceNote: boolean;
+}): Promise<void> {
+    const { turn, gate, isVoiceNote } = input;
+    const { deps, inbound } = turn;
+    let text = input.text;
     if (isVoiceNote) {
         // Past the window and the gate only: an unanswered audio is never paid for.
         const heard = await hearVoiceNote(turn);

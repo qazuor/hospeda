@@ -1,254 +1,251 @@
 /**
- * Tests for GET /api/v1/public/exchange-rates/convert route
+ * Tests for GET /api/v1/public/exchange-rates/convert
+ *
+ * Verifies the conversion result, the default/explicit rate type hand-off, the
+ * disclaimer, query validation (400), the not-found (404) and missing-config (500)
+ * paths, public access and response caching. The config service and the rate fetcher
+ * are spied on the prototype, so no database or network is needed.
  */
 import { ExchangeRateTypeEnum, PriceCurrencyEnum } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { ExchangeRateConfigService, ExchangeRateFetcher } from '@repo/service-core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app.js';
+import { clearCache } from '../../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../../src/types.js';
+import { makeConfig, makeRate, UA_HEADERS } from './exchange-rate-route-fixtures.js';
+
+// Test-environment alignment: `handleRouteError` imports `ServiceError` from
+// `@repo/service-core/types` while the route imports it from `@repo/service-core`, and
+// the global mock in `test/setup.ts` makes those two different classes, so a refusal
+// thrown inside the handler fails `instanceof` and maps to 500. Same alignment as
+// `test/routes/ai/chat-route.test.ts`.
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError
+}));
 
 describe('GET /api/v1/public/exchange-rates/convert', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/public/exchange-rates/convert';
+    const pair = `from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}`;
+
+    const get = (path: string, headers: Record<string, string> = UA_HEADERS) =>
+        app.request(path, { method: 'GET', headers });
+
+    /** Stubs the config and the fetcher with a USD to ARS rate of 1000 (source `dolarapi`). */
+    const stubRate = ({
+        config = makeConfig(),
+        rate = makeRate({ rate: 1000, rateType: 'oficial', source: 'dolarapi' })
+    }: {
+        readonly config?: Record<string, unknown>;
+        readonly rate?: Record<string, unknown> | null;
+    } = {}) => ({
+        getConfig: vi
+            .spyOn(ExchangeRateConfigService.prototype, 'getConfig')
+            .mockResolvedValue({ data: config } as never),
+        getRateWithFallback: vi
+            .spyOn(ExchangeRateFetcher.prototype, 'getRateWithFallback')
+            .mockResolvedValue({ rate } as never)
+    });
 
     beforeAll(async () => {
         app = initApp();
     });
 
+    beforeEach(() => {
+        // The convert route is behind the in-memory response cache; a hit would skip the route.
+        clearCache();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     describe('Basic functionality', () => {
-        it('should convert amount with valid parameters', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=100`
+        it('converts the amount with the fetched rate and returns the full result', async () => {
+            const { getRateWithFallback } = stubRate();
+
+            const res = await get(`${base}?${pair}&amount=100`);
+
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data).toMatchObject({
+                convertedAmount: 100000,
+                rate: 1000,
+                rateType: 'oficial',
+                source: 'dolarapi'
+            });
+            expect(typeof body.data.lastUpdated).toBe('string');
+            expect(getRateWithFallback).toHaveBeenCalledWith(
+                expect.objectContaining({ fromCurrency: 'USD', toCurrency: 'ARS' })
             );
-
-            // May return 400/500 in test environment without DB, or 200/404 with DB
-            expect([200, 400, 404, 500]).toContain(res.status);
-
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data).toBeDefined();
-                expect(body.data).toHaveProperty('convertedAmount');
-                expect(body.data).toHaveProperty('rate');
-                expect(body.data).toHaveProperty('rateType');
-                expect(body.data).toHaveProperty('source');
-                expect(body.data).toHaveProperty('lastUpdated');
-            }
         });
 
-        it('should handle decimal amounts', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=123.45`
-            );
+        it('rounds a decimal conversion to two decimals', async () => {
+            stubRate({ rate: makeRate({ rate: 3, rateType: 'oficial', source: 'dolarapi' }) });
 
-            expect([200, 400, 404, 500]).toContain(res.status);
+            const res = await get(`${base}?${pair}&amount=123.45`);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.data.convertedAmount).toBeTypeOf('number');
-            }
+            expect(res.status).toBe(200);
+            expect((await res.json()).data.convertedAmount).toBe(370.35);
         });
     });
 
     describe('Optional rateType parameter', () => {
-        it('should use default rateType when not specified', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=100`
+        it('uses the configured default rate type when none is given', async () => {
+            const { getRateWithFallback } = stubRate({
+                config: makeConfig({ defaultRateType: 'mep' })
+            });
+
+            const res = await get(`${base}?${pair}&amount=100`);
+
+            expect(res.status).toBe(200);
+            expect(getRateWithFallback).toHaveBeenCalledWith(
+                expect.objectContaining({ rateType: 'mep' })
             );
-
-            expect([200, 400, 404, 500]).toContain(res.status);
-
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.data.rateType).toBeDefined();
-            }
         });
 
-        it('should use specified rateType', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=100&rateType=${ExchangeRateTypeEnum.BLUE}`
-            );
+        it.each([
+            ['blue', ExchangeRateTypeEnum.BLUE],
+            ['oficial', ExchangeRateTypeEnum.OFICIAL]
+        ])('forwards the specified %s rate type to the fetcher', async (_name, rateType) => {
+            const { getRateWithFallback } = stubRate({
+                rate: makeRate({ rate: 1000, rateType, source: 'dolarapi' })
+            });
 
-            expect([200, 400, 404, 500]).toContain(res.status);
+            const res = await get(`${base}?${pair}&amount=100&rateType=${rateType}`);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.data.rateType).toBe(ExchangeRateTypeEnum.BLUE);
-            }
-        });
-
-        it('should accept official rate type', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=100&rateType=${ExchangeRateTypeEnum.OFICIAL}`
-            );
-
-            expect([200, 400, 404, 500]).toContain(res.status);
-
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.data.rateType).toBe(ExchangeRateTypeEnum.OFICIAL);
-            }
+            expect(res.status).toBe(200);
+            expect((await res.json()).data.rateType).toBe(rateType);
+            expect(getRateWithFallback).toHaveBeenCalledWith(expect.objectContaining({ rateType }));
         });
     });
 
-    describe('Response structure', () => {
-        it('should return correct response format', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=100`
-            );
+    describe('Disclaimer', () => {
+        it('includes the default disclaimer when enabled and no text is configured', async () => {
+            stubRate({
+                config: makeConfig({ showConversionDisclaimer: true, disclaimerText: null })
+            });
 
-            if (res.status === 200) {
-                const body = await res.json();
+            const res = await get(`${base}?${pair}&amount=100`);
 
-                expect(body.success).toBe(true);
-                expect(body.data).toBeDefined();
-
-                const data = body.data;
-
-                expect(data).toHaveProperty('convertedAmount');
-                expect(data).toHaveProperty('rate');
-                expect(data).toHaveProperty('rateType');
-                expect(data).toHaveProperty('source');
-                expect(data).toHaveProperty('lastUpdated');
-
-                expect(typeof data.convertedAmount).toBe('number');
-                expect(typeof data.rate).toBe('number');
-                expect(typeof data.rateType).toBe('string');
-                expect(typeof data.source).toBe('string');
-                expect(typeof data.lastUpdated).toBe('string');
-
-                // Disclaimer is optional
-                if (data.disclaimer !== undefined) {
-                    expect(typeof data.disclaimer).toBe('string');
-                }
-            }
+            expect(res.status).toBe(200);
+            expect((await res.json()).data.disclaimer).toMatch(/aproximadas/);
         });
 
-        it('should include disclaimer when configured', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=100`
-            );
+        it('includes the configured disclaimer text when enabled', async () => {
+            stubRate({
+                config: makeConfig({
+                    showConversionDisclaimer: true,
+                    disclaimerText: 'Custom text'
+                })
+            });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                // Disclaimer may or may not be present depending on config
-                // Just verify it's the right type if present
-                if (body.data.disclaimer !== undefined) {
-                    expect(typeof body.data.disclaimer).toBe('string');
-                }
-            }
+            const res = await get(`${base}?${pair}&amount=100`);
+
+            expect(res.status).toBe(200);
+            expect((await res.json()).data.disclaimer).toBe('Custom text');
+        });
+
+        it('omits the disclaimer when disabled', async () => {
+            stubRate({ config: makeConfig({ showConversionDisclaimer: false }) });
+
+            const res = await get(`${base}?${pair}&amount=100`);
+
+            expect(res.status).toBe(200);
+            expect((await res.json()).data).not.toHaveProperty('disclaimer');
+        });
+    });
+
+    describe('Error mapping', () => {
+        it('returns 404 NOT_FOUND when no rate exists for the pair', async () => {
+            stubRate({ rate: null });
+
+            const res = await get(`${base}?${pair}&amount=100`);
+
+            expect(res.status).toBe(404);
+            expect((await res.json()).error.code).toBe('NOT_FOUND');
+        });
+
+        it('returns 500 INTERNAL_ERROR when the configuration cannot be read', async () => {
+            const { getRateWithFallback } = stubRate();
+            vi.spyOn(ExchangeRateConfigService.prototype, 'getConfig').mockResolvedValue({
+                data: undefined
+            } as never);
+
+            const res = await get(`${base}?${pair}&amount=100`);
+
+            expect(res.status).toBe(500);
+            expect((await res.json()).error.code).toBe('INTERNAL_ERROR');
+            expect(getRateWithFallback).not.toHaveBeenCalled();
         });
     });
 
     describe('Validation errors', () => {
-        it('should reject missing from parameter', async () => {
-            const res = await app.request(`${base}?to=${PriceCurrencyEnum.ARS}&amount=100`);
+        it.each([
+            ['missing from parameter', `to=${PriceCurrencyEnum.ARS}&amount=100`],
+            ['missing to parameter', `from=${PriceCurrencyEnum.USD}&amount=100`],
+            ['missing amount parameter', pair],
+            ['invalid from currency', 'from=INVALID&to=ARS&amount=100'],
+            ['invalid to currency', 'from=USD&to=INVALID&amount=100'],
+            ['negative amount', `${pair}&amount=-100`],
+            ['zero amount', `${pair}&amount=0`],
+            ['invalid rateType', 'from=USD&to=ARS&amount=100&rateType=INVALID']
+        ])('returns 400 VALIDATION_ERROR for %s', async (_name, query) => {
+            const { getRateWithFallback } = stubRate();
+
+            const res = await get(`${base}?${query}`);
 
             expect(res.status).toBe(400);
-        });
-
-        it('should reject missing to parameter', async () => {
-            const res = await app.request(`${base}?from=${PriceCurrencyEnum.USD}&amount=100`);
-
-            expect(res.status).toBe(400);
-        });
-
-        it('should reject missing amount parameter', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}`
-            );
-
-            expect(res.status).toBe(400);
-        });
-
-        it('should reject invalid from currency', async () => {
-            const res = await app.request(
-                '/api/v1/public/exchange-rates/convert?from=INVALID&to=ARS&amount=100'
-            );
-
-            expect(res.status).toBe(400);
-        });
-
-        it('should reject invalid to currency', async () => {
-            const res = await app.request(
-                '/api/v1/public/exchange-rates/convert?from=USD&to=INVALID&amount=100'
-            );
-
-            expect(res.status).toBe(400);
-        });
-
-        it('should reject negative amount', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=-100`
-            );
-
-            expect(res.status).toBe(400);
-        });
-
-        it('should reject zero amount', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=0`
-            );
-
-            expect(res.status).toBe(400);
-        });
-
-        it('should reject invalid rateType', async () => {
-            const res = await app.request(
-                '/api/v1/public/exchange-rates/convert?from=USD&to=ARS&amount=100&rateType=INVALID'
-            );
-
-            expect(res.status).toBe(400);
+            expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+            expect(getRateWithFallback).not.toHaveBeenCalled();
         });
     });
 
     describe('Public access', () => {
-        it('should be accessible without authentication', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=100`
-            );
+        it('is accessible without authentication', async () => {
+            stubRate();
 
-            expect([200, 400, 404, 500]).toContain(res.status);
+            const res = await get(`${base}?${pair}&amount=100`);
+
+            expect(res.status).toBe(200);
         });
 
-        it('should not require authorization header', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=100`,
-                {
-                    headers: {}
-                }
-            );
+        it('does not require an authorization header', async () => {
+            stubRate();
 
-            expect([200, 400, 404, 500]).toContain(res.status);
+            const res = await get(`${base}?${pair}&amount=100`, { ...UA_HEADERS });
+
+            expect(res.status).toBe(200);
+            expect(res.headers.get('authorization')).toBeNull();
         });
     });
 
     describe('Caching', () => {
-        it('should include cache headers', async () => {
-            const res = await app.request(
-                `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=100`
-            );
+        it('serves the second identical request from the cache without running the route', async () => {
+            const { getRateWithFallback } = stubRate();
 
-            expect([200, 400, 404, 500]).toContain(res.status);
+            const first = await get(`${base}?${pair}&amount=100`);
+            const second = await get(`${base}?${pair}&amount=100`);
 
-            // The route is behind the global cache middleware
-            const headers = res.headers;
-            expect(headers).toBeDefined();
+            expect(first.status).toBe(200);
+            expect(first.headers.get('x-cache')).toBe('MISS');
+            expect(second.status).toBe(200);
+            expect(second.headers.get('x-cache')).toBe('HIT');
+            expect(getRateWithFallback).toHaveBeenCalledTimes(1);
         });
     });
 
     describe('Rate limiting', () => {
-        it('should accept multiple requests within limit', async () => {
-            const requests = Array.from({ length: 5 }, () =>
-                app.request(
-                    `${base}?from=${PriceCurrencyEnum.USD}&to=${PriceCurrencyEnum.ARS}&amount=100`
-                )
+        it('accepts multiple requests within the limit', async () => {
+            stubRate();
+
+            const responses = await Promise.all(
+                Array.from({ length: 5 }, (_, i) => get(`${base}?${pair}&amount=${100 + i}`))
             );
 
-            const responses = await Promise.all(requests);
-
-            for (const res of responses) {
-                expect([200, 400, 404, 500]).toContain(res.status);
-            }
+            expect(responses.map((res) => res.status)).toEqual([200, 200, 200, 200, 200]);
         });
     });
 });

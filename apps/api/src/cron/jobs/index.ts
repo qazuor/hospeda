@@ -28,6 +28,7 @@ export { billingReconciliationSweepJob } from './billing-reconciliation-sweep.jo
 export { calendarSyncGoogleJob } from './calendar-sync-google.job.js';
 export { calendarSyncIcalJob } from './calendar-sync-ical.job.js';
 export { cloudinaryE2eCleanupJob } from './cloudinary-e2e-cleanup.job.js';
+export { cloudinaryUsageWatchJob } from './cloudinary-usage-watch.job.js';
 export { conversationNotificationJob } from './conversation-notification.job.js';
 export { conversationTokenCleanupJob } from './conversation-token-cleanup.job.js';
 export { conversationTokenReminderJob } from './conversation-token-reminder.job.js';

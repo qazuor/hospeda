@@ -2539,6 +2539,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/system/cloudinary-usage"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/system/health"
         },
         {

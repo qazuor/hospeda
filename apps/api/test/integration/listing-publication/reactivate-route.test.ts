@@ -90,10 +90,13 @@ async function makeListing(
 beforeAll(async () => {
     process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
     await testDb.setup();
+    await testDb.clean();
     validateApiEnv();
 });
-beforeEach(async () => await testDb.clean());
-afterAll(async () => testDb.teardown());
+afterAll(async () => {
+    await testDb.clean();
+    await testDb.teardown();
+});
 
 describe.each(verticals)('TEST:V6:10 PB8 route — %s', (vertical) => {
     beforeEach(async () => ensurePublicationCatalog(vertical));

@@ -24,22 +24,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
-// Env mock — prevents module-scope env validation from crashing on import
-// ---------------------------------------------------------------------------
-
-vi.mock('../../src/utils/env', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../src/utils/env')>();
-    return {
-        ...actual,
-        env: {
-            ...actual.env,
-            NODE_ENV: 'test'
-        },
-        validateApiEnv: vi.fn()
-    };
-});
-
-// ---------------------------------------------------------------------------
 // Mock @repo/service-core — expose getRevalidationService as a controllable stub
 // ---------------------------------------------------------------------------
 
@@ -53,7 +37,11 @@ const mockRevalidateService = {
         success: true,
         durationMs: 5
     }),
-    getEnvironmentFlushTarget: vi.fn().mockReturnValue('test:all')
+    getEnvironmentFlushTarget: vi.fn().mockReturnValue('test:all'),
+    // `null` selects the type-level fallback of POST /revalidate/entity; a test that
+    // needs the resolver branch installs one.
+    getEntityResolver: vi.fn().mockReturnValue(null),
+    getAdapterName: vi.fn().mockReturnValue('CloudflareRevalidationAdapter')
 };
 
 vi.mock('@repo/service-core', async (importOriginal) => {
@@ -67,7 +55,13 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>();
     return {
         ...actual,
-        getRevalidationService: vi.fn(() => mockRevalidateService)
+        getRevalidationService: vi.fn(() => mockRevalidateService),
+        // The route builds the stats service itself, so it is replaced here (the old
+        // mock of `src/services/revalidation-stats.service` pointed at a file that no
+        // longer exists and never took effect).
+        RevalidationStatsService: vi.fn(function () {
+            return { getStats: mockGetStats };
+        })
     };
 });
 
@@ -78,9 +72,13 @@ vi.mock('@repo/service-core', async (importOriginal) => {
 // the two model classes on top.
 // ---------------------------------------------------------------------------
 
+/** Stable ids shared by the mock rows and the requests. */
+const CONFIG_ID = '33333333-3333-4333-8333-333333333333';
+const ACTOR_ID = '11111111-1111-4111-8111-111111111111';
+
 const mockConfigItems = [
     {
-        id: 'cfg-uuid-0001-0000-0000-000000000001',
+        id: CONFIG_ID,
         entityType: 'accommodation',
         autoRevalidateOnChange: true,
         cronIntervalMinutes: 60,
@@ -93,25 +91,25 @@ const mockConfigItems = [
 
 const mockLogItems = [
     {
-        id: 'log-uuid-0001-0000-0000-000000000001',
+        id: '44444444-4444-4444-8444-444444444444',
+        target: 'accom-hotel-abc',
         entityType: 'accommodation',
         entityId: 'acc-001',
         trigger: 'manual',
         status: 'success',
         durationMs: 123,
-        targetsRevalidated: ['accom-hotel-abc'],
-        targetsFailed: [],
         createdAt: new Date('2025-01-01T00:00:00Z')
     }
 ];
 
 const mockConfigModel = {
     findAll: vi.fn().mockResolvedValue({ items: mockConfigItems, total: 1 }),
+    findById: vi.fn().mockResolvedValue(mockConfigItems[0]),
     update: vi.fn().mockResolvedValue(mockConfigItems[0])
 };
 
 const mockLogModel = {
-    findAll: vi.fn().mockResolvedValue({ items: mockLogItems, total: 1 })
+    findWithFilters: vi.fn().mockResolvedValue({ items: mockLogItems, total: 1 })
 };
 
 vi.mock('@repo/db', async () => {
@@ -137,8 +135,10 @@ vi.mock('@repo/db', async () => {
 });
 
 // ---------------------------------------------------------------------------
-// Mock RevalidationStatsService — avoid real DB calls in getStats()
+// Stats fixture — returned by the mocked RevalidationStatsService (see the service-core mock)
 // ---------------------------------------------------------------------------
+
+const mockGetStats = vi.fn();
 
 const mockStats = {
     totalRevalidations: 42,
@@ -149,14 +149,6 @@ const mockStats = {
     byTrigger: { manual: 10, webhook: 32 }
 };
 
-vi.mock('../../src/services/revalidation-stats.service', () => ({
-    RevalidationStatsService: vi.fn(function () {
-        return {
-            getStats: vi.fn().mockResolvedValue(mockStats)
-        };
-    })
-}));
-
 // ---------------------------------------------------------------------------
 // Imports — after all mocks are registered
 // ---------------------------------------------------------------------------
@@ -166,52 +158,51 @@ import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
 
 // ---------------------------------------------------------------------------
-// Test constants
+// Test constants and request helpers
 // ---------------------------------------------------------------------------
 
 const BASE = '/api/v1/admin/revalidation';
-const VALID_UUID = 'cfg-uuid-0001-0000-0000-000000000001';
+
+/** `user-agent` is mandatory: `validationMiddleware` answers 400 before auth without it. */
+const UA = { 'user-agent': 'vitest' } as const;
 
 /**
- * Helper: make a JSON POST to the app
+ * Mock-actor headers. Admin routes need `access.apiAdmin` before their own
+ * permission is evaluated.
  */
-async function post(app: AppOpenAPI, path: string, body: unknown) {
-    return app.request(`${BASE}${path}`, {
-        method: 'POST',
-        headers: {
-            'content-type': 'application/json',
-            'user-agent': 'vitest'
-        },
-        body: JSON.stringify(body)
-    });
-}
+const actor = (permissions: readonly string[]): Record<string, string> => ({
+    ...UA,
+    'x-mock-actor-id': ACTOR_ID,
+    'x-mock-actor-role': 'ADMIN',
+    'x-mock-actor-permissions': JSON.stringify(['access.apiAdmin', ...permissions])
+});
 
-/**
- * Helper: make a GET to the app
- */
-async function get(app: AppOpenAPI, path: string, query = '') {
-    return app.request(`${BASE}${path}${query}`, {
-        method: 'GET',
-        headers: {
-            'user-agent': 'vitest',
-            accept: 'application/json'
-        }
-    });
-}
+const TRIGGER = actor(['revalidation.trigger']);
+const CONFIG_VIEW = actor(['revalidation.config.view']);
+const CONFIG_EDIT = actor(['revalidation.config.edit']);
+const LOG_VIEW = actor(['revalidation.log.view']);
+/** Admin access only: no revalidation permission at all. */
+const NO_REVALIDATION_PERMISSION = actor([]);
 
-/**
- * Helper: make a PATCH to the app
- */
-async function patch(app: AppOpenAPI, path: string, body: unknown) {
-    return app.request(`${BASE}${path}`, {
-        method: 'PATCH',
-        headers: {
-            'content-type': 'application/json',
-            'user-agent': 'vitest'
-        },
-        body: JSON.stringify(body)
+const send = (
+    app: AppOpenAPI,
+    {
+        method,
+        path,
+        headers,
+        body
+    }: {
+        readonly method: 'GET' | 'POST' | 'PATCH';
+        readonly path: string;
+        readonly headers: Record<string, string>;
+        readonly body?: unknown;
+    }
+) =>
+    app.request(`${BASE}${path}`, {
+        method,
+        headers: body === undefined ? headers : { ...headers, 'content-type': 'application/json' },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) })
     });
-}
 
 // ---------------------------------------------------------------------------
 // Test suite
@@ -237,54 +228,138 @@ describe('Revalidation Admin API — /api/v1/admin/revalidation', () => {
             durationMs: 5
         });
         mockRevalidateService.getEnvironmentFlushTarget.mockReturnValue('test:all');
+        mockRevalidateService.getEntityResolver.mockReturnValue(null);
+        mockRevalidateService.getAdapterName.mockReturnValue('CloudflareRevalidationAdapter');
         mockConfigModel.findAll.mockResolvedValue({ items: mockConfigItems, total: 1 });
+        mockConfigModel.findById.mockResolvedValue(mockConfigItems[0]);
         mockConfigModel.update.mockResolvedValue(mockConfigItems[0]);
-        mockLogModel.findAll.mockResolvedValue({ items: mockLogItems, total: 1 });
+        mockLogModel.findWithFilters.mockResolvedValue({ items: mockLogItems, total: 1 });
+        mockGetStats.mockResolvedValue(mockStats);
     });
 
     // =========================================================================
-    // Route registration
+    // Authentication and authorization — every endpoint
     // =========================================================================
 
-    describe('Route Registration', () => {
-        it('all routes are registered and do not return 404', async () => {
-            // Arrange / Act / Assert
-            const endpoints: Array<{ method: string; path: string; body?: unknown }> = [
-                { method: 'POST', path: '/revalidate/manual', body: { tags: ['test-tag'] } },
-                {
-                    method: 'POST',
-                    path: '/revalidate/entity',
-                    body: { entityType: 'accommodation', entityId: 'acc-1' }
-                },
-                { method: 'POST', path: '/revalidate/type', body: { entityType: 'accommodation' } },
-                { method: 'GET', path: '/config' },
-                { method: 'PATCH', path: `/config/${VALID_UUID}`, body: { enabled: true } },
-                { method: 'GET', path: '/logs' },
-                { method: 'GET', path: '/stats' },
-                { method: 'GET', path: '/health' }
-            ];
+    describe('authentication and authorization', () => {
+        const endpoints: ReadonlyArray<{
+            readonly label: string;
+            readonly method: 'POST' | 'GET' | 'PATCH';
+            readonly path: string;
+            readonly body?: unknown;
+            /** `true` when the route declares a permission (`/health` declares none). */
+            readonly permissioned: boolean;
+        }> = [
+            {
+                label: 'POST /revalidate/manual',
+                method: 'POST',
+                path: '/revalidate/manual',
+                body: { tags: ['accom-test'] },
+                permissioned: true
+            },
+            {
+                label: 'POST /revalidate/entity',
+                method: 'POST',
+                path: '/revalidate/entity',
+                body: { entityType: 'accommodation', entityId: 'acc-1' },
+                permissioned: true
+            },
+            {
+                label: 'POST /revalidate/type',
+                method: 'POST',
+                path: '/revalidate/type',
+                body: { entityType: 'accommodation' },
+                permissioned: true
+            },
+            { label: 'GET /config', method: 'GET', path: '/config', permissioned: true },
+            {
+                label: 'PATCH /config/:id',
+                method: 'PATCH',
+                path: `/config/${CONFIG_ID}`,
+                body: { enabled: true },
+                permissioned: true
+            },
+            { label: 'GET /logs', method: 'GET', path: '/logs', permissioned: true },
+            { label: 'GET /stats', method: 'GET', path: '/stats', permissioned: true },
+            { label: 'GET /health', method: 'GET', path: '/health', permissioned: false }
+        ];
 
-            for (const { method, path, body } of endpoints) {
-                try {
-                    let res: Response;
-                    if (method === 'POST') {
-                        res = await post(app, path, body);
-                    } else if (method === 'PATCH') {
-                        res = await patch(app, path, body);
-                    } else {
-                        res = await get(app, path);
-                    }
-                    // A 404 means the route is not registered
-                    expect(res.status, `${method} ${path} returned 404`).not.toBe(404);
-                } catch (err) {
-                    // Auth exceptions are acceptable — the route exists
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+        for (const { label, method, path, body, permissioned } of endpoints) {
+            it(`${label} answers 401 UNAUTHORIZED without credentials`, async () => {
+                const res = await send(app, { method, path, headers: UA, body });
+
+                expect(res.status).toBe(401);
+                const json = await res.json();
+                expect(json.success).toBe(false);
+                expect(json.error.code).toBe('UNAUTHORIZED');
+            });
+
+            it(`${label} answers 403 FORBIDDEN to a signed-in non-admin (any bearer token)`, async () => {
+                // Under the test auth middleware any `Bearer <x>` is a regular USER session,
+                // which the admin gate refuses (it has authenticated, so not 401).
+                const res = await send(app, {
+                    method,
+                    path,
+                    headers: { ...UA, authorization: 'Bearer any-token-value' },
+                    body
+                });
+
+                expect(res.status).toBe(403);
+                const json = await res.json();
+                expect(json.success).toBe(false);
+                expect(json.error.code).toBe('FORBIDDEN');
+            });
+
+            if (permissioned) {
+                it(`${label} answers 403 FORBIDDEN to an admin without the permission`, async () => {
+                    const res = await send(app, {
+                        method,
+                        path,
+                        headers: NO_REVALIDATION_PERMISSION,
+                        body
+                    });
+
+                    expect(res.status).toBe(403);
+                    const json = await res.json();
+                    expect(json.success).toBe(false);
+                    expect(json.error.code).toBe('FORBIDDEN');
+                });
+            } else {
+                it(`${label} needs admin access only: no revalidation permission is required`, async () => {
+                    const res = await send(app, {
+                        method,
+                        path,
+                        headers: NO_REVALIDATION_PERMISSION,
+                        body
+                    });
+
+                    expect(res.status).toBe(200);
+                });
             }
+        }
+
+        it('does not let one revalidation permission stand in for another', async () => {
+            // REVALIDATION_CONFIG_VIEW opens /config, not the trigger routes.
+            const res = await send(app, {
+                method: 'POST',
+                path: '/revalidate/type',
+                headers: CONFIG_VIEW,
+                body: { entityType: 'accommodation' }
+            });
+
+            expect(res.status).toBe(403);
+            expect(mockRevalidateService.revalidateByEntityType).not.toHaveBeenCalled();
+        });
+
+        it('answers 403 before validating the body', async () => {
+            const res = await send(app, {
+                method: 'POST',
+                path: '/revalidate/manual',
+                headers: NO_REVALIDATION_PERMISSION,
+                body: { tags: [] }
+            });
+
+            expect(res.status).toBe(403);
         });
     });
 
@@ -293,229 +368,185 @@ describe('Revalidation Admin API — /api/v1/admin/revalidation', () => {
     // =========================================================================
 
     describe('POST /revalidate/manual', () => {
+        const manual = (body: unknown) =>
+            send(app, { method: 'POST', path: '/revalidate/manual', headers: TRIGGER, body });
+
         describe('Input validation', () => {
-            it('returns 400 when neither tags nor purgeEverything is present', async () => {
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/manual', { reason: 'test' });
-                    // If auth passes, expect validation failure; auth gate (401/403) also acceptable
-                    expect([400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    // Auth block is acceptable
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
+            it.each([
+                ['neither tags nor purgeEverything', { reason: 'test' }],
+                ['an empty tags array', { tags: [] }],
+                [
+                    'a tag with a comma (cannot round-trip the Cache-Tag header)',
+                    { tags: ['bad,tag'] }
+                ],
+                ['purgeEverything: false', { purgeEverything: false }],
+                [
+                    'tags and purgeEverything together (the shapes are exclusive)',
+                    {
+                        tags: ['accom-test'],
+                        purgeEverything: true
                     }
-                }
-            });
+                ],
+                ['more than 100 tags', { tags: Array.from({ length: 101 }, (_, i) => `tag-${i}`) }]
+            ])('answers 400 VALIDATION_ERROR for %s', async (_label, body) => {
+                const res = await manual(body);
 
-            it('returns 400 when tags is an empty array', async () => {
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/manual', { tags: [] });
-                    // Auth gate (401/403) also acceptable when auth runs before validation
-                    expect([400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
-
-            it('returns 400 when a tag contains an invalid character (comma)', async () => {
-                // Act — a tag with an embedded comma can never round-trip through
-                // the Cache-Tag header's comma-separated list, so the schema
-                // rejects it at the boundary rather than letting it ship broken.
-                try {
-                    const res = await post(app, '/revalidate/manual', { tags: ['bad,tag'] });
-                    expect([400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+                expect(res.status).toBe(400);
+                const json = await res.json();
+                expect(json.success).toBe(false);
+                expect(json.error.code).toBe('VALIDATION_ERROR');
+                expect(mockRevalidateService.revalidateTags).not.toHaveBeenCalled();
+                expect(mockRevalidateService.purgeEverything).not.toHaveBeenCalled();
             });
         });
 
         describe('Service not initialized', () => {
-            it('returns failure response body when service is null', async () => {
-                // Arrange — simulate uninitialized service
+            it('answers 201 with a failure body listing the requested tags', async () => {
                 (getRevalidationService as ReturnType<typeof vi.fn>).mockReturnValue(null);
 
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/manual', {
-                        tags: ['accom-test']
-                    });
+                const res = await manual({ tags: ['accom-test'] });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        // Handler returns { success: false, revalidated: [], failed: [...], duration: 0 }
-                        expect(body).toHaveProperty('success', false);
-                        expect(body.revalidated).toEqual([]);
-                        expect(body.failed).toContain('accom-test');
-                        expect(body.duration).toBe(0);
-                    } else {
-                        // Auth gate or validation gate
-                        expect([400, 401, 403, 422]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(false);
+                expect(data.revalidated).toEqual([]);
+                expect(data.failed).toEqual(['accom-test']);
+                expect(data.duration).toBe(0);
+            });
+
+            it('reports the environment flush as unresolved, not as the whole zone', async () => {
+                (getRevalidationService as ReturnType<typeof vi.fn>).mockReturnValue(null);
+
+                const res = await manual({ purgeEverything: true });
+
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(false);
+                expect(data.revalidated).toEqual([]);
+                expect(data.failed).toEqual(['unresolved']);
+                expect(data.failed).not.toContain('*');
             });
         });
 
         describe('Success path', () => {
-            it('returns success response with revalidated tags', async () => {
-                // Arrange
+            it('answers 201 with the revalidated tags', async () => {
                 mockRevalidateService.revalidateTags.mockResolvedValue([
                     { target: 'accom-hotel-abc', success: true, durationMs: 5 },
                     { target: 'list-accom', success: true, durationMs: 5 }
                 ]);
 
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/manual', {
-                        tags: ['accom-hotel-abc', 'list-accom'],
-                        reason: 'admin update'
-                    });
+                const res = await manual({
+                    tags: ['accom-hotel-abc', 'list-accom'],
+                    reason: 'admin update'
+                });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('success', true);
-                        expect(Array.isArray(body.revalidated)).toBe(true);
-                        expect(body.revalidated).toContain('accom-hotel-abc');
-                        expect(body.failed).toEqual([]);
-                        expect(typeof body.duration).toBe('number');
-                    } else {
-                        expect([400, 401, 403, 422]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(true);
+                expect(data.revalidated).toEqual(['accom-hotel-abc', 'list-accom']);
+                expect(data.failed).toEqual([]);
+                expect(typeof data.duration).toBe('number');
             });
 
-            it('calls revalidateTags with the provided tags', async () => {
-                // Act
-                try {
-                    const tags = ['accom-hotel-abc'];
-                    const res = await post(app, '/revalidate/manual', { tags });
+            it('calls revalidateTags with the provided tags and the acting admin', async () => {
+                const tags = ['accom-hotel-abc'];
 
-                    if (res.status === 200) {
-                        expect(mockRevalidateService.revalidateTags).toHaveBeenCalledWith({
-                            tags,
-                            triggeredBy: expect.any(String),
-                            reason: undefined,
-                            trigger: 'manual',
-                            entityType: 'manual'
-                        });
-                    } else {
-                        expect([400, 401, 403, 422]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+                const res = await manual({ tags });
+
+                expect(res.status).toBe(201);
+                expect(mockRevalidateService.revalidateTags).toHaveBeenCalledWith({
+                    tags,
+                    triggeredBy: ACTOR_ID,
+                    reason: undefined,
+                    trigger: 'manual',
+                    entityType: 'manual'
+                });
             });
 
-            it('returns failure body when revalidateTags throws', async () => {
-                // Arrange
+            it('reports a partially failed purge as success: false with the failing target', async () => {
+                mockRevalidateService.revalidateTags.mockResolvedValue([
+                    { target: 'accom-ok', success: true, durationMs: 5 },
+                    { target: 'accom-bad', success: false, durationMs: 5 }
+                ]);
+
+                const res = await manual({ tags: ['accom-ok', 'accom-bad'] });
+
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(false);
+                expect(data.revalidated).toEqual(['accom-ok']);
+                expect(data.failed).toEqual(['accom-bad']);
+            });
+
+            it('answers 201 with a failure body when revalidateTags throws', async () => {
                 mockRevalidateService.revalidateTags.mockRejectedValue(new Error('Network error'));
 
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/manual', {
-                        tags: ['accom-hotel-abc']
-                    });
+                const res = await manual({ tags: ['accom-hotel-abc'] });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('success', false);
-                        expect(body.failed).toContain('accom-hotel-abc');
-                    } else {
-                        expect([400, 401, 403, 422, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 500]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(false);
+                expect(data.revalidated).toEqual([]);
+                expect(data.failed).toEqual(['accom-hotel-abc']);
             });
         });
 
-        // =====================================================================
-        // purgeEverything — the environment-flush branch must be reachable ONLY
-        // via an explicit `purgeEverything: true` flag, never as a fallback.
-        // =====================================================================
-
+        // purgeEverything: the environment-flush branch must be reachable ONLY via an
+        // explicit `purgeEverything: true` flag, never as a fallback.
         describe('purgeEverything', () => {
             it('routes to service.purgeEverything and never calls revalidateTags', async () => {
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/manual', {
-                        purgeEverything: true,
-                        reason: 'deploy invalidated every asset'
-                    });
+                const res = await manual({
+                    purgeEverything: true,
+                    reason: 'deploy invalidated every asset'
+                });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('success', true);
-                        // The flush addresses this deployment's catch-all tag,
-                        // never the zone-wide `*` (HOS-369).
-                        expect(body.revalidated).toContain('test:all');
-                        expect(mockRevalidateService.purgeEverything).toHaveBeenCalledWith({
-                            reason: 'deploy invalidated every asset',
-                            triggeredBy: expect.any(String)
-                        });
-                        expect(mockRevalidateService.revalidateTags).not.toHaveBeenCalled();
-                    } else {
-                        expect([400, 401, 403, 422]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(true);
+                // The flush addresses this deployment's catch-all tag, never the
+                // zone-wide `*` (HOS-369).
+                expect(data.revalidated).toEqual(['test:all']);
+                expect(data.failed).toEqual([]);
+                expect(mockRevalidateService.purgeEverything).toHaveBeenCalledWith({
+                    reason: 'deploy invalidated every asset',
+                    triggeredBy: ACTOR_ID
+                });
+                expect(mockRevalidateService.revalidateTags).not.toHaveBeenCalled();
             });
 
-            it('a body without purgeEverything never calls service.purgeEverything', async () => {
-                // Act — a plain tags-only body must never reach the whole-zone path
-                try {
-                    const res = await post(app, '/revalidate/manual', {
-                        tags: ['accom-hotel-abc']
-                    });
+            it('a tags-only body never calls service.purgeEverything', async () => {
+                const res = await manual({ tags: ['accom-hotel-abc'] });
 
-                    if (res.status === 200 || res.status === 400) {
-                        expect(mockRevalidateService.purgeEverything).not.toHaveBeenCalled();
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403]).toContain((err as { status: number }).status);
-                        expect(mockRevalidateService.purgeEverything).not.toHaveBeenCalled();
-                    } else {
-                        throw err;
-                    }
-                }
+                expect(res.status).toBe(201);
+                expect(mockRevalidateService.purgeEverything).not.toHaveBeenCalled();
+                expect(mockRevalidateService.revalidateTags).toHaveBeenCalledTimes(1);
+            });
+
+            it('reports the flush target as failed when the purge itself fails', async () => {
+                mockRevalidateService.purgeEverything.mockResolvedValue({
+                    target: 'test:all',
+                    success: false,
+                    durationMs: 5
+                });
+
+                const res = await manual({ purgeEverything: true });
+
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(false);
+                expect(data.revalidated).toEqual([]);
+                expect(data.failed).toEqual(['test:all']);
+            });
+
+            it('names the flush target against the failure when purgeEverything throws', async () => {
+                mockRevalidateService.purgeEverything.mockRejectedValue(new Error('boom'));
+
+                const res = await manual({ purgeEverything: true });
+
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(false);
+                expect(data.failed).toEqual(['test:all']);
             });
         });
     });
@@ -525,43 +556,30 @@ describe('Revalidation Admin API — /api/v1/admin/revalidation', () => {
     // =========================================================================
 
     describe('POST /revalidate/entity', () => {
-        describe('Input validation', () => {
-            it('returns 400 when entityType is invalid', async () => {
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/entity', {
-                        entityType: 'invalid_entity_type',
-                        entityId: 'some-id'
-                    });
-                    expect([400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+        const entity = (body: unknown) =>
+            send(app, { method: 'POST', path: '/revalidate/entity', headers: TRIGGER, body });
 
-            it('returns 400 when entityId is missing', async () => {
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/entity', {
-                        entityType: 'accommodation'
-                    });
-                    expect([400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+        describe('Input validation', () => {
+            it.each([
+                [
+                    'an invalid entityType',
+                    { entityType: 'invalid_entity_type', entityId: 'some-id' }
+                ],
+                ['a missing entityId', { entityType: 'accommodation' }],
+                ['an empty entityId', { entityType: 'accommodation', entityId: '' }]
+            ])('answers 400 VALIDATION_ERROR for %s', async (_label, body) => {
+                const res = await entity(body);
+
+                expect(res.status).toBe(400);
+                const json = await res.json();
+                expect(json.success).toBe(false);
+                expect(json.error.code).toBe('VALIDATION_ERROR');
+                expect(mockRevalidateService.revalidateByEntityType).not.toHaveBeenCalled();
             });
         });
 
         describe('Valid entityType enum values', () => {
-            const validTypes = [
+            it.each([
                 'accommodation',
                 'destination',
                 'event',
@@ -570,88 +588,105 @@ describe('Revalidation Admin API — /api/v1/admin/revalidation', () => {
                 'destination_review',
                 'tag',
                 'amenity'
-            ] as const;
+            ])('accepts entityType "%s" and answers 201', async (entityType) => {
+                const res = await entity({ entityType, entityId: 'some-id-123' });
 
-            for (const entityType of validTypes) {
-                it(`accepts entityType "${entityType}"`, async () => {
-                    // Act
-                    try {
-                        const res = await post(app, '/revalidate/entity', {
-                            entityType,
-                            entityId: 'some-id-123'
-                        });
-                        // Valid enum — must not be a 422/400 schema error
-                        expect([200, 401, 403, 500]).toContain(res.status);
-                    } catch (err) {
-                        if (err && typeof err === 'object' && 'status' in err) {
-                            expect([401, 403]).toContain((err as { status: number }).status);
-                        } else {
-                            throw err;
-                        }
-                    }
-                });
-            }
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(true);
+                expect(data.revalidated).toEqual([entityType]);
+            });
         });
 
         describe('Service not initialized', () => {
-            it('returns failure body when service is null', async () => {
-                // Arrange
+            it('answers 201 with a failure body naming the entity type', async () => {
                 (getRevalidationService as ReturnType<typeof vi.fn>).mockReturnValue(null);
 
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/entity', {
-                        entityType: 'accommodation',
-                        entityId: 'acc-001'
-                    });
+                const res = await entity({ entityType: 'accommodation', entityId: 'acc-001' });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('success', false);
-                        expect(body.failed).toContain('accommodation');
-                        expect(body.duration).toBe(0);
-                    } else {
-                        expect([400, 401, 403, 422]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(false);
+                expect(data.failed).toEqual(['accommodation']);
+                expect(data.duration).toBe(0);
             });
         });
 
         describe('Success path', () => {
-            it('returns success body and calls revalidateByEntityType', async () => {
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/entity', {
-                        entityType: 'accommodation',
-                        entityId: 'acc-001'
-                    });
+            it('falls back to type-level revalidation when no resolver is configured', async () => {
+                const res = await entity({ entityType: 'accommodation', entityId: 'acc-001' });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('success', true);
-                        expect(body.revalidated).toContain('accommodation');
-                        expect(body.failed).toEqual([]);
-                        expect(typeof body.duration).toBe('number');
-                        expect(mockRevalidateService.revalidateByEntityType).toHaveBeenCalledWith({
-                            entityType: 'accommodation',
-                            trigger: 'manual'
-                        });
-                    } else {
-                        expect([400, 401, 403, 422]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(true);
+                expect(data.revalidated).toEqual(['accommodation']);
+                expect(data.failed).toEqual([]);
+                expect(typeof data.duration).toBe('number');
+                expect(mockRevalidateService.revalidateByEntityType).toHaveBeenCalledWith({
+                    entityType: 'accommodation',
+                    trigger: 'manual'
+                });
+            });
+
+            it('revalidates the tags of the resolved entity when a resolver is configured', async () => {
+                const resolveById = vi.fn().mockResolvedValue({
+                    entityType: 'accommodation',
+                    id: 'acc-001',
+                    slug: 'cabana-del-rio'
+                });
+                mockRevalidateService.getEntityResolver.mockReturnValue({ resolveById });
+                mockRevalidateService.revalidateTags.mockResolvedValue([
+                    { target: 'accom-cabana-del-rio', success: true, durationMs: 5 }
+                ]);
+
+                const res = await entity({
+                    entityType: 'accommodation',
+                    entityId: 'acc-001',
+                    reason: 'edited by hand'
+                });
+
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(true);
+                expect(data.revalidated).toEqual(['accom-cabana-del-rio']);
+                expect(resolveById).toHaveBeenCalledWith({
+                    entityType: 'accommodation',
+                    entityId: 'acc-001'
+                });
+                expect(mockRevalidateService.revalidateTags).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        tags: expect.arrayContaining(['accom-cabana-del-rio', 'list-accom']),
+                        triggeredBy: ACTOR_ID,
+                        reason: 'edited by hand',
+                        trigger: 'manual',
+                        entityType: 'accommodation'
+                    })
+                );
+                expect(mockRevalidateService.revalidateByEntityType).not.toHaveBeenCalled();
+            });
+
+            it('answers 404 NOT_FOUND when the resolver cannot find the entity', async () => {
+                mockRevalidateService.getEntityResolver.mockReturnValue({
+                    resolveById: vi.fn().mockResolvedValue(null)
+                });
+
+                const res = await entity({ entityType: 'accommodation', entityId: 'missing' });
+
+                expect(res.status).toBe(404);
+                const json = await res.json();
+                expect(json.code).toBe('NOT_FOUND');
+                expect(mockRevalidateService.revalidateTags).not.toHaveBeenCalled();
+            });
+
+            it('answers 201 with a failure body when the type-level fallback throws', async () => {
+                mockRevalidateService.revalidateByEntityType.mockRejectedValue(new Error('boom'));
+
+                const res = await entity({ entityType: 'accommodation', entityId: 'acc-001' });
+
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(false);
+                expect(data.failed).toEqual(['accommodation']);
             });
         });
     });
@@ -661,94 +696,63 @@ describe('Revalidation Admin API — /api/v1/admin/revalidation', () => {
     // =========================================================================
 
     describe('POST /revalidate/type', () => {
-        describe('Input validation', () => {
-            it('returns 400 when entityType is missing', async () => {
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/type', {});
-                    expect([400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+        const type = (body: unknown) =>
+            send(app, { method: 'POST', path: '/revalidate/type', headers: TRIGGER, body });
 
-            it('returns 400 when entityType is an invalid enum value', async () => {
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/type', {
-                        entityType: 'not_a_valid_type'
-                    });
-                    expect([400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+        describe('Input validation', () => {
+            it.each([
+                ['a missing entityType', {}],
+                ['an invalid entityType', { entityType: 'not_a_valid_type' }]
+            ])('answers 400 VALIDATION_ERROR for %s', async (_label, body) => {
+                const res = await type(body);
+
+                expect(res.status).toBe(400);
+                const json = await res.json();
+                expect(json.success).toBe(false);
+                expect(json.error.code).toBe('VALIDATION_ERROR');
+                expect(mockRevalidateService.revalidateByEntityType).not.toHaveBeenCalled();
             });
         });
 
         describe('Service not initialized', () => {
-            it('returns failure body when service is null', async () => {
-                // Arrange
+            it('answers 201 with a failure body naming the entity type', async () => {
                 (getRevalidationService as ReturnType<typeof vi.fn>).mockReturnValue(null);
 
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/type', {
-                        entityType: 'destination'
-                    });
+                const res = await type({ entityType: 'destination' });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('success', false);
-                        expect(body.failed).toContain('destination');
-                        expect(body.duration).toBe(0);
-                    } else {
-                        expect([400, 401, 403, 422]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(false);
+                expect(data.failed).toEqual(['destination']);
+                expect(data.duration).toBe(0);
             });
         });
 
         describe('Success path', () => {
-            it('returns success body and calls revalidateByEntityType', async () => {
-                // Act
-                try {
-                    const res = await post(app, '/revalidate/type', {
-                        entityType: 'destination'
-                    });
+            it('answers 201 and calls revalidateByEntityType', async () => {
+                const res = await type({ entityType: 'destination' });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('success', true);
-                        expect(body.revalidated).toContain('destination');
-                        expect(body.failed).toEqual([]);
-                        expect(mockRevalidateService.revalidateByEntityType).toHaveBeenCalledWith({
-                            entityType: 'destination',
-                            trigger: 'manual'
-                        });
-                    } else {
-                        expect([400, 401, 403, 422]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(true);
+                expect(data.revalidated).toEqual(['destination']);
+                expect(data.failed).toEqual([]);
+                expect(mockRevalidateService.revalidateByEntityType).toHaveBeenCalledWith({
+                    entityType: 'destination',
+                    trigger: 'manual'
+                });
+            });
+
+            it('answers 201 with a failure body when revalidateByEntityType throws', async () => {
+                mockRevalidateService.revalidateByEntityType.mockRejectedValue(new Error('boom'));
+
+                const res = await type({ entityType: 'destination' });
+
+                expect(res.status).toBe(201);
+                const { data } = await res.json();
+                expect(data.success).toBe(false);
+                expect(data.revalidated).toEqual([]);
+                expect(data.failed).toEqual(['destination']);
             });
         });
     });
@@ -758,73 +762,31 @@ describe('Revalidation Admin API — /api/v1/admin/revalidation', () => {
     // =========================================================================
 
     describe('GET /config', () => {
-        describe('Route registration', () => {
-            it('responds (not 404) to GET /config', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/config');
-                    expect(res.status).not.toBe(404);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+        it('answers 200 with the configuration rows', async () => {
+            const res = await send(app, { method: 'GET', path: '/config', headers: CONFIG_VIEW });
+
+            expect(res.status).toBe(200);
+            const json = await res.json();
+            expect(json.success).toBe(true);
+            expect(Array.isArray(json.data)).toBe(true);
+            expect(json.data).toHaveLength(1);
+            expect(json.data[0]).toMatchObject({
+                id: CONFIG_ID,
+                entityType: 'accommodation',
+                autoRevalidateOnChange: true,
+                cronIntervalMinutes: 60,
+                debounceSeconds: 5,
+                enabled: true
             });
         });
 
-        describe('Response structure', () => {
-            it('returns an object with a data array on 200', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/config');
+        it('answers 200 with an empty list when no config exists', async () => {
+            mockConfigModel.findAll.mockResolvedValue({ items: [], total: 0 });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('data');
-                        expect(Array.isArray(body.data)).toBe(true);
-                    } else {
-                        expect([400, 401, 403, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+            const res = await send(app, { method: 'GET', path: '/config', headers: CONFIG_VIEW });
 
-            it('config items contain required fields on 200', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/config');
-
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        if (Array.isArray(body.data) && body.data.length > 0) {
-                            const cfg = body.data[0];
-                            expect(cfg).toHaveProperty('id');
-                            expect(cfg).toHaveProperty('entityType');
-                            expect(cfg).toHaveProperty('autoRevalidateOnChange');
-                            expect(cfg).toHaveProperty('cronIntervalMinutes');
-                            expect(cfg).toHaveProperty('debounceSeconds');
-                            expect(cfg).toHaveProperty('enabled');
-                            expect(cfg).toHaveProperty('createdAt');
-                            expect(cfg).toHaveProperty('updatedAt');
-                        }
-                    } else {
-                        expect([400, 401, 403, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+            expect(res.status).toBe(200);
+            expect((await res.json()).data).toEqual([]);
         });
     });
 
@@ -833,67 +795,64 @@ describe('Revalidation Admin API — /api/v1/admin/revalidation', () => {
     // =========================================================================
 
     describe('PATCH /config/:id', () => {
-        describe('Input validation', () => {
-            it('returns 400 when id is not a valid UUID', async () => {
-                // Act
-                try {
-                    const res = await patch(app, '/config/not-a-valid-uuid', {
-                        enabled: false
-                    });
-                    expect([400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+        const patch = (id: string, body: unknown, headers = CONFIG_EDIT) =>
+            send(app, { method: 'PATCH', path: `/config/${id}`, headers, body });
 
-            it('accepts a valid UUID and valid body', async () => {
-                // Act
-                try {
-                    const res = await patch(app, `/config/${VALID_UUID}`, {
-                        enabled: false,
-                        cronIntervalMinutes: 30
-                    });
-                    expect([200, 401, 403, 500]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+        it('answers 400 VALIDATION_ERROR when the id is not a UUID', async () => {
+            const res = await patch('not-a-uuid', { enabled: true });
+
+            expect(res.status).toBe(400);
+            expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+            expect(mockConfigModel.update).not.toHaveBeenCalled();
         });
 
-        describe('Response structure on 200', () => {
-            it('returns an object with a data key wrapping the updated config', async () => {
-                // Act
-                try {
-                    const res = await patch(app, `/config/${VALID_UUID}`, {
-                        enabled: false
-                    });
+        it.each([
+            ['cronIntervalMinutes below 1', { cronIntervalMinutes: 0 }],
+            ['debounceSeconds above 300', { debounceSeconds: 301 }],
+            ['enabled that is not a boolean', { enabled: 'yes' }]
+        ])('answers 400 VALIDATION_ERROR for %s', async (_label, body) => {
+            const res = await patch(CONFIG_ID, body);
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('data');
-                        const cfg = body.data;
-                        expect(cfg).toHaveProperty('id');
-                        expect(cfg).toHaveProperty('entityType');
-                        expect(cfg).toHaveProperty('enabled');
-                    } else {
-                        expect([400, 401, 403, 422, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+            expect(res.status).toBe(400);
+            expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+            expect(mockConfigModel.update).not.toHaveBeenCalled();
+        });
+
+        it('answers 404 NOT_FOUND when the config does not exist', async () => {
+            mockConfigModel.findById.mockResolvedValue(null);
+
+            const res = await patch(CONFIG_ID, { enabled: false });
+
+            expect(res.status).toBe(404);
+            expect((await res.json()).code).toBe('NOT_FOUND');
+            expect(mockConfigModel.update).not.toHaveBeenCalled();
+        });
+
+        it('answers 200 with the updated config and forwards only the sent fields', async () => {
+            const updated = { ...mockConfigItems[0], enabled: false, debounceSeconds: 30 };
+            mockConfigModel.update.mockResolvedValue(updated);
+
+            const res = await patch(CONFIG_ID, { enabled: false, debounceSeconds: 30 });
+
+            expect(res.status).toBe(200);
+            const json = await res.json();
+            expect(json.success).toBe(true);
+            expect(json.data).toMatchObject({
+                id: CONFIG_ID,
+                enabled: false,
+                debounceSeconds: 30
             });
+            expect(mockConfigModel.update).toHaveBeenCalledWith(
+                { id: CONFIG_ID },
+                { enabled: false, debounceSeconds: 30 }
+            );
+        });
+
+        it('does not let the view permission edit', async () => {
+            const res = await patch(CONFIG_ID, { enabled: false }, CONFIG_VIEW);
+
+            expect(res.status).toBe(403);
+            expect(mockConfigModel.update).not.toHaveBeenCalled();
         });
     });
 
@@ -902,121 +861,74 @@ describe('Revalidation Admin API — /api/v1/admin/revalidation', () => {
     // =========================================================================
 
     describe('GET /logs', () => {
-        describe('Route registration', () => {
-            it('responds (not 404) to GET /logs', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/logs');
-                    expect(res.status).not.toBe(404);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+        const logs = (query = '', headers = LOG_VIEW) =>
+            send(app, { method: 'GET', path: `/logs${query}`, headers });
+
+        it('answers 200 with { data, total } and the default pagination', async () => {
+            const res = await logs();
+
+            expect(res.status).toBe(200);
+            const json = await res.json();
+            expect(json.success).toBe(true);
+            expect(json.data.total).toBe(1);
+            expect(json.data.data).toHaveLength(1);
+            expect(json.data.data[0]).toMatchObject({
+                target: 'accom-hotel-abc',
+                entityType: 'accommodation',
+                trigger: 'manual',
+                status: 'success'
             });
+            expect(mockLogModel.findWithFilters).toHaveBeenCalledWith(
+                {},
+                { page: 1, pageSize: 50 }
+            );
         });
 
-        describe('Response structure', () => {
-            it('returns { data: [], total: number } shape on 200', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/logs');
+        it('forwards the entityType, entityId, trigger, status and target filters', async () => {
+            const res = await logs(
+                '?entityType=accommodation&entityId=acc-001&trigger=manual&status=success&target=accom'
+            );
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('data');
-                        expect(body).toHaveProperty('total');
-                        expect(Array.isArray(body.data)).toBe(true);
-                        expect(typeof body.total).toBe('number');
-                    } else {
-                        expect([400, 401, 403, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+            expect(res.status).toBe(200);
+            expect(mockLogModel.findWithFilters).toHaveBeenCalledWith(
+                {
+                    entityType: 'accommodation',
+                    entityId: 'acc-001',
+                    trigger: 'manual',
+                    status: 'success',
+                    target: 'accom'
+                },
+                { page: 1, pageSize: 50 }
+            );
         });
 
-        describe('Query parameters are forwarded', () => {
-            it('accepts entityType filter without crashing', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/logs', '?entityType=accommodation');
-                    expect([200, 400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+        it('forwards pagination and the date range as typed values', async () => {
+            const res = await logs(
+                '?page=2&pageSize=10&fromDate=2024-01-01T00:00:00Z&toDate=2024-12-31T23:59:59Z'
+            );
 
-            it('accepts trigger filter without crashing', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/logs', '?trigger=manual');
-                    expect([200, 400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+            expect(res.status).toBe(200);
+            expect(mockLogModel.findWithFilters).toHaveBeenCalledWith(
+                {
+                    fromDate: new Date('2024-01-01T00:00:00Z'),
+                    toDate: new Date('2024-12-31T23:59:59Z')
+                },
+                { page: 2, pageSize: 10 }
+            );
+        });
 
-            it('accepts status filter without crashing', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/logs', '?status=success');
-                    expect([200, 400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+        it.each([
+            ['an unknown trigger', '?trigger=bogus'],
+            ['an unknown status', '?status=bogus'],
+            ['pageSize above 100', '?pageSize=101'],
+            ['page 0', '?page=0'],
+            ['an unparseable date', '?fromDate=not-a-date']
+        ])('answers 400 VALIDATION_ERROR for %s', async (_label, query) => {
+            const res = await logs(query);
 
-            it('accepts target filter without crashing', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/logs', '?target=accom-hotel-abc');
-                    expect([200, 400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
-
-            it('accepts fromDate and toDate filters without crashing', async () => {
-                // Act
-                try {
-                    const res = await get(
-                        app,
-                        '/logs',
-                        '?fromDate=2024-01-01T00:00:00Z&toDate=2024-12-31T23:59:59Z'
-                    );
-                    expect([200, 400, 401, 403, 422]).toContain(res.status);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([400, 401, 403, 422]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+            expect(res.status).toBe(400);
+            expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+            expect(mockLogModel.findWithFilters).not.toHaveBeenCalled();
         });
     });
 
@@ -1025,93 +937,27 @@ describe('Revalidation Admin API — /api/v1/admin/revalidation', () => {
     // =========================================================================
 
     describe('GET /stats', () => {
-        describe('Route registration', () => {
-            it('responds (not 404) to GET /stats', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/stats');
-                    expect(res.status).not.toBe(404);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+        it('answers 200 with the aggregated statistics', async () => {
+            const res = await send(app, { method: 'GET', path: '/stats', headers: CONFIG_VIEW });
+
+            expect(res.status).toBe(200);
+            const json = await res.json();
+            expect(json.success).toBe(true);
+            expect(json.data).toMatchObject({
+                totalRevalidations: 42,
+                successRate: 0.95,
+                avgDurationMs: 120,
+                byEntityType: { accommodation: 30, destination: 12 },
+                byTrigger: { manual: 10, webhook: 32 }
             });
+            expect(json.data.lastRevalidation).toBe('2025-06-01T10:00:00.000Z');
         });
 
-        describe('Response structure', () => {
-            it('returns { data: { totalRevalidations, successRate, ... } } on 200', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/stats');
+        it('is gated by the config-view permission, not the log-view one', async () => {
+            const res = await send(app, { method: 'GET', path: '/stats', headers: LOG_VIEW });
 
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('data');
-                        const stats = body.data;
-                        expect(stats).toHaveProperty('totalRevalidations');
-                        expect(stats).toHaveProperty('successRate');
-                        expect(stats).toHaveProperty('avgDurationMs');
-                        expect(stats).toHaveProperty('byEntityType');
-                        expect(stats).toHaveProperty('byTrigger');
-                        expect(typeof stats.totalRevalidations).toBe('number');
-                        expect(typeof stats.successRate).toBe('number');
-                        expect(typeof stats.avgDurationMs).toBe('number');
-                    } else {
-                        expect([400, 401, 403, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
-
-            it('successRate is between 0 and 1 on 200', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/stats');
-
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body.data.successRate).toBeGreaterThanOrEqual(0);
-                        expect(body.data.successRate).toBeLessThanOrEqual(1);
-                    } else {
-                        expect([400, 401, 403, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
-
-            it('byEntityType and byTrigger are objects on 200', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/stats');
-
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(typeof body.data.byEntityType).toBe('object');
-                        expect(typeof body.data.byTrigger).toBe('object');
-                    } else {
-                        expect([400, 401, 403, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+            expect(res.status).toBe(403);
+            expect(mockGetStats).not.toHaveBeenCalled();
         });
     });
 
@@ -1120,365 +966,71 @@ describe('Revalidation Admin API — /api/v1/admin/revalidation', () => {
     // =========================================================================
 
     describe('GET /health', () => {
-        describe('Route registration', () => {
-            it('responds (not 404) to GET /health', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/health');
-                    expect(res.status).not.toBe(404);
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+        const health = () =>
+            send(app, { method: 'GET', path: '/health', headers: NO_REVALIDATION_PERMISSION });
+
+        it('answers 200 operational with an active adapter when the service is initialized', async () => {
+            const res = await health();
+
+            expect(res.status).toBe(200);
+            expect(res.headers.get('content-type')).toContain('application/json');
+            const json = await res.json();
+            expect(json.success).toBe(true);
+            expect(json.data).toMatchObject({
+                status: 'operational',
+                adapter: 'active',
+                environmentFlushTarget: 'test:all'
+            });
+            expect(typeof json.data.latencyMs).toBe('number');
+        });
+
+        it('reports adapter "none" when the service holds the no-op adapter', async () => {
+            mockRevalidateService.getAdapterName.mockReturnValue('NoOpRevalidationAdapter');
+
+            const res = await health();
+
+            expect(res.status).toBe(200);
+            const { data } = await res.json();
+            expect(data.status).toBe('operational');
+            expect(data.adapter).toBe('none');
+        });
+
+        it('reports not_initialized with an unresolved flush target when the service is null', async () => {
+            (getRevalidationService as ReturnType<typeof vi.fn>).mockReturnValue(null);
+
+            const res = await health();
+
+            expect(res.status).toBe(200);
+            const { data } = await res.json();
+            expect(data).toMatchObject({
+                status: 'not_initialized',
+                adapter: 'none',
+                environmentFlushTarget: 'unresolved'
             });
         });
 
-        describe('Response structure', () => {
-            it('returns { status, adapter } shape on 200', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/health');
-
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body).toHaveProperty('status');
-                        expect(body).toHaveProperty('adapter');
-                        expect(['operational', 'not_initialized', 'degraded']).toContain(
-                            body.status
-                        );
-                        expect(['active', 'none']).toContain(body.adapter);
-                    } else {
-                        expect([400, 401, 403, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+        it('reports degraded (still 200) when the service cannot name its flush target', async () => {
+            mockRevalidateService.getEnvironmentFlushTarget.mockImplementation(() => {
+                throw new Error('namespace unresolved');
             });
 
-            it('returns status=operational when service is initialized', async () => {
-                // Arrange — service is set to return a valid mock (default)
-                (getRevalidationService as ReturnType<typeof vi.fn>).mockReturnValue(
-                    mockRevalidateService
-                );
+            const res = await health();
 
-                // Act
-                try {
-                    const res = await get(app, '/health');
-
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body.status).toBe('operational');
-                        expect(body.adapter).toBe('active');
-                    } else {
-                        expect([400, 401, 403, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
-
-            it('returns status=not_initialized when service is null', async () => {
-                // Arrange
-                (getRevalidationService as ReturnType<typeof vi.fn>).mockReturnValue(null);
-
-                // Act
-                try {
-                    const res = await get(app, '/health');
-
-                    if (res.status === 200) {
-                        const body = await res.json();
-                        expect(body.status).toBe('not_initialized');
-                        expect(body.adapter).toBe('none');
-                    } else {
-                        expect([400, 401, 403, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
+            expect(res.status).toBe(200);
+            const { data } = await res.json();
+            expect(data).toMatchObject({
+                status: 'degraded',
+                adapter: 'active',
+                environmentFlushTarget: 'unresolved',
+                error: 'namespace unresolved'
             });
         });
 
-        describe('Content-Type', () => {
-            it('returns application/json on 200', async () => {
-                // Act
-                try {
-                    const res = await get(app, '/health');
+        it('never fires a real purge', async () => {
+            await health();
 
-                    if (res.status === 200) {
-                        const ct = res.headers.get('content-type');
-                        expect(ct).toContain('application/json');
-                    } else {
-                        expect([400, 401, 403, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
+            expect(mockRevalidateService.purgeEverything).not.toHaveBeenCalled();
+            expect(mockRevalidateService.revalidateTags).not.toHaveBeenCalled();
         });
-    });
-
-    // =========================================================================
-    // Auth guard tests — 401 / 403 for protected endpoints
-    //
-    // In the test environment auth middleware may be bypassed (DISABLE_AUTH=true),
-    // so we accept the 200/500 range as well. The important assertion is that
-    // when auth IS enforced the response is never a 404 (route missing) and is
-    // one of the expected HTTP status codes.
-    // =========================================================================
-
-    describe('Auth guards — REVALIDATION_TRIGGER permission', () => {
-        const triggerEndpoints: Array<{ label: string; path: string; body: unknown }> = [
-            {
-                label: 'POST /revalidate/manual',
-                path: '/revalidate/manual',
-                body: { tags: ['accom-test'] }
-            },
-            {
-                label: 'POST /revalidate/entity',
-                path: '/revalidate/entity',
-                body: { entityType: 'accommodation', entityId: 'acc-001' }
-            },
-            {
-                label: 'POST /revalidate/type',
-                path: '/revalidate/type',
-                body: { entityType: 'accommodation' }
-            }
-        ];
-
-        for (const { label, path, body } of triggerEndpoints) {
-            describe(label, () => {
-                it('returns 401 or is handled when no authentication is provided', async () => {
-                    // Act — unauthenticated request (no Authorization header)
-                    try {
-                        const res = await post(app, path, body);
-                        // 401 = unauthenticated, 403 = authenticated but no permission
-                        // 200 = auth disabled in test env, 400/422 = validation error before auth
-                        expect([200, 400, 401, 403, 422, 500]).toContain(res.status);
-                        expect(res.status).not.toBe(404);
-                    } catch (err) {
-                        if (err && typeof err === 'object' && 'status' in err) {
-                            expect([401, 403]).toContain((err as { status: number }).status);
-                        } else {
-                            throw err;
-                        }
-                    }
-                });
-
-                it('returns 401 or 403 when an invalid bearer token is provided', async () => {
-                    // Act — invalid token
-                    try {
-                        const res = await app.request(`${BASE}${path}`, {
-                            method: 'POST',
-                            headers: {
-                                'content-type': 'application/json',
-                                'user-agent': 'vitest',
-                                authorization: 'Bearer invalid-token-value'
-                            },
-                            body: JSON.stringify(body)
-                        });
-                        // In test env auth may be disabled — accept wide range
-                        expect([200, 400, 401, 403, 422, 500]).toContain(res.status);
-                        expect(res.status).not.toBe(404);
-                    } catch (err) {
-                        if (err && typeof err === 'object' && 'status' in err) {
-                            expect([401, 403]).toContain((err as { status: number }).status);
-                        } else {
-                            throw err;
-                        }
-                    }
-                });
-            });
-        }
-    });
-
-    // =========================================================================
-    // Dedicated authentication assertions — 401 for unauthenticated requests
-    //
-    // NOTE: In the test environment, auth middleware may be bypassed
-    // (e.g., DISABLE_AUTH=true, test mock passthrough). The existing auth
-    // guard tests above accept wide status ranges to account for this.
-    // These tests provide DEDICATED 401/403 assertions but still tolerate
-    // the auth-disabled path since we cannot reliably control the middleware
-    // in this integration test setup.
-    // =========================================================================
-
-    describe('authentication and authorization — dedicated assertions', () => {
-        const allEndpoints: ReadonlyArray<{
-            readonly label: string;
-            readonly method: 'POST' | 'GET' | 'PATCH';
-            readonly path: string;
-            readonly body?: unknown;
-        }> = [
-            {
-                label: 'POST /revalidate/manual',
-                method: 'POST',
-                path: '/revalidate/manual',
-                body: { tags: ['accom-test'] }
-            },
-            {
-                label: 'POST /revalidate/entity',
-                method: 'POST',
-                path: '/revalidate/entity',
-                body: { entityType: 'accommodation', entityId: 'acc-1' }
-            },
-            {
-                label: 'POST /revalidate/type',
-                method: 'POST',
-                path: '/revalidate/type',
-                body: { entityType: 'accommodation' }
-            },
-            { label: 'GET /config', method: 'GET', path: '/config' },
-            {
-                label: 'PATCH /config/:id',
-                method: 'PATCH',
-                path: `/config/${VALID_UUID}`,
-                body: { enabled: true }
-            },
-            { label: 'GET /logs', method: 'GET', path: '/logs' },
-            { label: 'GET /stats', method: 'GET', path: '/stats' },
-            { label: 'GET /health', method: 'GET', path: '/health' }
-        ];
-
-        for (const { label, method, path, body } of allEndpoints) {
-            it(`${label} — returns 401 when no auth token provided (or auth-disabled passthrough)`, async () => {
-                // Act — send request with NO Authorization header
-                try {
-                    let res: Response;
-                    if (method === 'POST') {
-                        res = await post(app, path, body);
-                    } else if (method === 'PATCH') {
-                        res = await patch(app, path, body);
-                    } else {
-                        res = await get(app, path);
-                    }
-
-                    // When auth middleware is active: expect 401 (unauthenticated)
-                    // When auth middleware is bypassed in test env: accept 200/400/422/500
-                    // NEVER 404 (route must exist)
-                    expect(
-                        res.status,
-                        `${label} returned unexpected status ${res.status}`
-                    ).not.toBe(404);
-
-                    if (res.status === 401) {
-                        // Ideal path: auth is enforced and returns 401
-                        expect(res.status).toBe(401);
-                    } else {
-                        // Fallback: auth is disabled in test env
-                        expect([200, 400, 401, 403, 422, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
-
-            it(`${label} — returns 401 or 403 with invalid bearer token`, async () => {
-                // Act — send request with an invalid Authorization header
-                try {
-                    const headers: Record<string, string> = {
-                        'content-type': 'application/json',
-                        'user-agent': 'vitest',
-                        accept: 'application/json',
-                        authorization: 'Bearer clearly-invalid-token-for-auth-test'
-                    };
-
-                    const res = await app.request(`${BASE}${path}`, {
-                        method,
-                        headers,
-                        ...(body ? { body: JSON.stringify(body) } : {})
-                    });
-
-                    expect(res.status, `${label} returned 404 — route not registered`).not.toBe(
-                        404
-                    );
-
-                    if (res.status === 401 || res.status === 403) {
-                        // Ideal: auth rejected the invalid token
-                        expect([401, 403]).toContain(res.status);
-                    } else {
-                        // Auth disabled in test: accept passthrough
-                        expect([200, 400, 401, 403, 422, 500]).toContain(res.status);
-                    }
-                } catch (err) {
-                    if (err && typeof err === 'object' && 'status' in err) {
-                        expect([401, 403]).toContain((err as { status: number }).status);
-                    } else {
-                        throw err;
-                    }
-                }
-            });
-        }
-    });
-
-    describe('Auth guards — REVALIDATION_CONFIG_VIEW / REVALIDATION_LOG_VIEW permissions', () => {
-        const viewEndpoints: Array<{ label: string; path: string; method: 'get' }> = [
-            { label: 'GET /config', path: '/config', method: 'get' },
-            { label: 'GET /logs', path: '/logs', method: 'get' },
-            { label: 'GET /stats', path: '/stats', method: 'get' }
-        ];
-
-        for (const { label, path } of viewEndpoints) {
-            describe(label, () => {
-                it('returns 401 or is handled when no authentication is provided', async () => {
-                    // Act — unauthenticated request
-                    try {
-                        const res = await get(app, path);
-                        expect([200, 400, 401, 403, 422, 500]).toContain(res.status);
-                        expect(res.status).not.toBe(404);
-                    } catch (err) {
-                        if (err && typeof err === 'object' && 'status' in err) {
-                            expect([401, 403]).toContain((err as { status: number }).status);
-                        } else {
-                            throw err;
-                        }
-                    }
-                });
-
-                it('returns 401 or 403 when an invalid bearer token is provided', async () => {
-                    // Act — invalid token
-                    try {
-                        const res = await app.request(`${BASE}${path}`, {
-                            method: 'GET',
-                            headers: {
-                                'user-agent': 'vitest',
-                                accept: 'application/json',
-                                authorization: 'Bearer invalid-token-value'
-                            }
-                        });
-                        expect([200, 400, 401, 403, 422, 500]).toContain(res.status);
-                        expect(res.status).not.toBe(404);
-                    } catch (err) {
-                        if (err && typeof err === 'object' && 'status' in err) {
-                            expect([401, 403]).toContain((err as { status: number }).status);
-                        } else {
-                            throw err;
-                        }
-                    }
-                });
-            });
-        }
     });
 });

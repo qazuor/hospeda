@@ -16,6 +16,7 @@ import { apiLogger } from '../../utils/logger';
 import { WHATSAPP_COPY } from '../copy';
 import { neutralizeSystemMarker } from './conversation-context';
 import { errorText, sendBestEffort, type Turn } from './conversation-turn';
+import { removeVoiceNoteReaction } from './presence';
 
 /**
  * Turns the turn's voice note into the text the agent receives.
@@ -34,18 +35,27 @@ export async function hearVoiceNote(turn: Turn): Promise<string | null> {
     const stored = inbound.body?.trim() ?? '';
     if (stored.length > 0) return neutralizeSystemMarker({ text: stored });
 
-    const outcome = await deps.voiceNotes.transcribe({
-        inbound: { id: inbound.id, mediaId: inbound.mediaId },
-        userId
-    });
+    let outcome: Awaited<ReturnType<typeof deps.voiceNotes.transcribe>>;
+    try {
+        outcome = await deps.voiceNotes.transcribe({
+            inbound: { id: inbound.id, mediaId: inbound.mediaId },
+            userId
+        });
+    } catch (error) {
+        // The turn fails, so the 👀 must not stay on an audio that gets no answer.
+        removeVoiceNoteReaction({ turn });
+        throw error;
+    }
     if (outcome.kind !== 'ok') {
+        // The 👀 went on when the turn was allowed; a refused audio takes it back.
+        removeVoiceNoteReaction({ turn });
         const text =
             outcome.kind === 'too_long'
                 ? WHATSAPP_COPY.audioTooLong
                 : outcome.kind === 'unavailable'
                   ? WHATSAPP_COPY.internalFailure
                   : outcome.kind === 'daily_limit'
-                    ? WHATSAPP_COPY.nonText
+                    ? WHATSAPP_COPY.audioDailyLimit
                     : WHATSAPP_COPY.audioNotUnderstood;
         await sendBestEffort({ turn, kind: 'reply', text });
         return null;

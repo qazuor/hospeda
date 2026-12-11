@@ -586,8 +586,16 @@ describe('review fixes (HOS-2192)', () => {
             })
         ]);
 
-        expect([200, 201, 409]).toContain(approve.status);
-        expect([200, 201, 409]).toContain(grant.status);
+        // The listing row lock serialises the two writers, so which one goes first is a
+        // genuine race. The grant answers 201 in both orders (it also resolves a pending
+        // request). The approval answers 200 when it goes first, and 409 when the grant got
+        // there first and already resolved the request (LOCATION_EXCEPTION_REQUEST_NOT_PENDING).
+        expect(grant.status).toBe(201);
+        if (approve.status === 409) {
+            expect((await approve.json()).error.code).toBe('ALREADY_EXISTS');
+        } else {
+            expect(approve.status).toBe(200);
+        }
         expect(await grantColumns(draft)).toMatchObject({ key: KEY });
         expect((await requestRows(draft))[0]?.status).toBe('APPROVED');
     });

@@ -19,7 +19,11 @@ vi.mock('@tanstack/react-router', () => ({
         options,
         useParams: () => ({ scheduleId: 'schedule', runId: 'run' })
     }),
-    Link: ({ children }: { children: ReactNode }) => <a href="#target">{children}</a>,
+    Link: ({ children, params }: { children: ReactNode; params?: { campaignId?: string } }) => (
+        <a href={params?.campaignId ? `/newsletter/campaigns/${params.campaignId}` : '#target'}>
+            {children}
+        </a>
+    ),
     useNavigate: () => vi.fn()
 }));
 vi.mock('@/components/auth/RoutePermissionGuard', () => ({
@@ -221,7 +225,22 @@ it('shows recorded replacement and repeat items, warnings and locale campaign li
             itemsByBlock: {
                 'k-aaaa1111': [{ id: 'item', entityId: 'replacement-id', isRepeat: true }]
             },
-            campaignIdsByLocale: { es: 'campaign' }
+            campaignIdsByLocale: { es: 'campaign', en: 'sent-campaign' },
+            campaigns: [
+                { locale: 'es', segmentKey: '', campaignId: 'campaign', status: 'sent' },
+                {
+                    locale: 'en',
+                    segmentKey: 'a'.repeat(64),
+                    campaignId: 'sent-campaign',
+                    status: 'sent'
+                },
+                {
+                    locale: 'en',
+                    segmentKey: 'b'.repeat(64),
+                    campaignId: 'cancelled-campaign',
+                    status: 'cancelled'
+                }
+            ]
         }
     });
     render(<RunPage />);
@@ -231,4 +250,15 @@ it('shows recorded replacement and repeat items, warnings and locale campaign li
     expect(screen.getByText('repeat')).toBeVisible();
     expect(screen.getByText('version 8')).toBeVisible();
     expect(screen.getByRole('link', { name: 'es' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'campaignSegment en 1' })).toHaveAttribute(
+        'href',
+        '/newsletter/campaigns/sent-campaign'
+    );
+    expect(screen.getByRole('link', { name: 'campaignSegment en 2' })).toHaveAttribute(
+        'href',
+        '/newsletter/campaigns/cancelled-campaign'
+    );
+    expect(
+        screen.getByRole('link', { name: 'campaignSegment en 2' }).closest('li')
+    ).toHaveTextContent('cancelled');
 });

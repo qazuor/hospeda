@@ -34,41 +34,44 @@ describe('GET /api/v1/admin/accommodations/options (SPEC-169 lookup gate)', () =
         'x-mock-actor-permissions': JSON.stringify(['access.panelAdmin'])
     };
 
-    const requestStatus = async (headers?: Record<string, string>): Promise<number> => {
-        try {
-            const res = await app.request(
-                base,
-                headers ? { method: 'GET', headers } : { method: 'GET' }
-            );
-            return res.status;
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                return (error as { status: number }).status;
-            }
-            throw error;
-        }
-    };
+    const request = (headers: Record<string, string> = {}) =>
+        app.request(base, {
+            method: 'GET',
+            headers: { 'user-agent': 'vitest', accept: 'application/json', ...headers }
+        });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('rejects an unauthenticated guest (401/403)', async () => {
-        const status = await requestStatus();
-        expect([400, 401, 403]).toContain(status);
+    it('rejects an unauthenticated guest with 401', async () => {
+        const res = await request();
+        expect(res.status).toBe(401);
     });
 
-    it('accepts an ACCESS_PANEL_ADMIN-only editor (no _VIEW_ALL) at the gate (not 403/404)', async () => {
-        const status = await requestStatus(editorPanelOnlyHeaders);
-        expect(status).not.toBe(403);
-        expect(status).not.toBe(404);
+    it('accepts an ACCESS_PANEL_ADMIN-only editor (no _VIEW_ALL) at the gate and answers 200', async () => {
+        const res = await request(editorPanelOnlyHeaders);
+        expect(res.status).toBe(200);
     });
 
-    it('resolves /options before /{id} (does not 404 as a missing accommodation)', async () => {
+    it('resolves /options before /{id} (the lookup answers its own { items } payload, not an id lookup)', async () => {
         // If the router resolved "options" as an :id, a VIEW-only actor would hit getById and
-        // could 404. The gate-pass above already proves the options route matched, but assert
-        // explicitly that the path is not treated as an id lookup.
-        const status = await requestStatus(editorPanelOnlyHeaders);
-        expect([200, 400]).toContain(status);
+        // answer 400 (not a UUID) or 404.
+        const res = await request(editorPanelOnlyHeaders);
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data).toHaveProperty('items');
+    });
+
+    it('answers 400 for a malformed query (limit is not a number)', async () => {
+        const res = await app.request(`${base}?limit=abc`, {
+            method: 'GET',
+            headers: {
+                'user-agent': 'vitest',
+                accept: 'application/json',
+                ...editorPanelOnlyHeaders
+            }
+        });
+        expect(res.status).toBe(400);
     });
 });

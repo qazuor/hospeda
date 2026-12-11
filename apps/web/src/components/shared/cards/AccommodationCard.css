@@ -93,8 +93,6 @@
  * card of a grid. At most two items fit (Promo and Promo VIP never show
  * together, see CardPromotionPills), so the row never wraps. */
 .acc-card__promo-badges {
-    --acc-photo-badge-height: 1.5rem;
-    --acc-photo-badge-font-size: 0.6875rem;
     position: absolute;
     bottom: 44px;
     left: 12px;
@@ -107,16 +105,15 @@
     pointer-events: none;
 }
 
-/* Same height and type size for the three badges. Look of the featured one
- * (colour/weight/icon gap) still comes from the shared `.featured-badge`. */
-.acc-card__featured-badge,
+/* The featured badge takes the shared badge geometry (components.css). The
+ * promotion pills sit on the same row, so they take the same tokens. */
 .acc-card__promo-badges > :global(.card-tooltip-trigger) {
     box-sizing: border-box;
-    block-size: var(--acc-photo-badge-height);
-    min-block-size: var(--acc-photo-badge-height);
+    block-size: var(--badge-block-size);
+    min-block-size: var(--badge-block-size);
     padding-block: 0;
-    padding-inline: 0.5rem;
-    font-size: var(--acc-photo-badge-font-size);
+    padding-inline: var(--badge-padding-inline);
+    font-size: var(--badge-font-size);
     line-height: 1;
     flex-shrink: 0;
 }

@@ -50,6 +50,12 @@ import {
 } from '../response-budget';
 import { defineTool, type ToolAction, type ToolHandlerResult } from '../tool-definition';
 import {
+    buildListPromotionsAgentInput,
+    LIST_PROMOTIONS_DEFAULT_STATUS,
+    LIST_PROMOTIONS_STATUS_FILTERS
+} from './list-promotions-agent-input';
+import { LIST_PROMOTIONS_DESCRIPTIONS as DESCRIPTIONS } from './list-promotions-description';
+import {
     type PromotionEntry,
     type PromotionTarget,
     readOwnerPromotions,
@@ -75,9 +81,6 @@ export const LIST_PROMOTIONS_TEXT_EXCERPT_STEPS: readonly number[] = [
     Math.floor(MCP_TEXT_EXCERPT_CHARS / 10)
 ];
 
-/** The `status` filter values: every state, plus `all`. */
-export const LIST_PROMOTIONS_STATUS_FILTERS = [...PROMOTION_STATUSES, 'all'] as const;
-
 /**
  * Input schema of `list_promotions`. One flat object; the rule between fields
  * lives in the `superRefine`.
@@ -95,7 +98,7 @@ export const ListPromotionsInputSchema = z
             ),
         status: z
             .enum(LIST_PROMOTIONS_STATUS_FILTERS)
-            .default('active')
+            .default(LIST_PROMOTIONS_DEFAULT_STATUS)
             .describe(
                 'Only promotions in this state: active (default), scheduled (starts later), paused, draft, ended or all.'
             ),
@@ -362,8 +365,9 @@ function appliesToListing(args: {
 export const listPromotionsTool = defineTool({
     name: 'list_promotions',
     title: 'Mis promociones',
-    description: `Lists the promotions the connected Hospeda user created for their listings, paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). By default only the active ones; use "status" (active, scheduled, paused, draft, ended, all) to see the others, and "countsByStatus" to say how many there are in each state. "Active" means published and in force: it does NOT mean every tourist sees it. A free tourist sees only a selection of the "audience: all" promotions and the "audience: vip" ones (only for VIP tourists) are locked for them, so never promise visibility. Per promotion: id, vertical, "appliesTo" (one listing, with its name, or all the user's listings of that vertical), title, description, "benefit" (percentage 1 to 100; fixed in cents, format it yourself; free_night; or a special_offer text), minNights (null when none), validFrom, validUntil (null = no end), "window" (a promotion may be in force only in a weekly window: weekdays 0=Sunday to 6=Saturday with a start and end time; null = all period), audience, status, "pausedByPlan" (true when it was paused because the user's plan stopped including the "Solo VIP" option: say so and give the link) and redemptions. "description" may be an excerpt: when "textTruncated" is true it was cut. Filters: vertical (${describeScopeVerticals()}), listingId (needs vertical; includes the promotions that apply to all listings of its vertical). A vertical without promotions is refused. If "incomplete" is true the result may be partial: tell the user. This tool cannot create, edit, pause or delete a promotion: the "action" link opens the panel where the user does it. Take vertical and listingId from list_my_listings. Always answer in Spanish and give the link.`,
+    description: DESCRIPTIONS.mcp,
     inputSchema: ListPromotionsInputSchema,
+    agentInput: buildListPromotionsAgentInput({ description: DESCRIPTIONS.agent }),
     isWrite: false,
     emailUnverifiedOperation: 'READ_OWN',
     requiredPermissions: [PermissionEnum.OWNER_PROMOTION_VIEW_OWN],
@@ -490,10 +494,3 @@ export const listPromotionsTool = defineTool({
         };
     }
 });
-
-/** The verticals that have promotions, for the model-facing description. */
-function describeScopeVerticals(): string {
-    return [...new Set(Object.values(readPromotionScopes()).map((scope) => scope.vertical))].join(
-        ' or '
-    );
-}

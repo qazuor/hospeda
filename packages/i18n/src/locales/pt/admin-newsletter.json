@@ -3,6 +3,7 @@
         "insert": "Inserir bloco dinâmico",
         "description": "O conteúdo é resolvido ao enviar a campanha.",
         "comingSoon": "Em breve",
+        "templateOnly": "Somente em modelos recorrentes",
         "invalidField": "Verifique este valor e seus limites permitidos.",
         "minItems": "Quantidade mínima",
         "ifBelowMin": "Quando abaixo do mínimo",
@@ -34,7 +35,8 @@
             "POST": "Artigos",
             "EVENT": "Eventos",
             "EXPERIENCE": "Experiências",
-            "PARTNER": "Parceiros"
+            "PARTNER": "Parceiros",
+            "WHATS_NEW": "Novidades"
         },
         "actions": {
             "send": "Enviar conteúdo",
@@ -51,6 +53,7 @@
         "invalidConfig": "Este bloco tem uma configuração inválida.",
         "sources": {
             "newest": "Mais recentes",
+            "published_since_last_edition": "Publicadas desde a última edição",
             "most_viewed": "Mais vistos",
             "top_rated": "Mais bem avaliados",
             "featured": "Destaques"
@@ -97,7 +100,7 @@
         "confirmSendLocaleAll": "Todos",
         "confirmSendAudienceError": "Não foi possível calcular o público. Você pode tentar de novo fechando e reabrindo este diálogo.",
         "ignoreSoftCapHint": "Enviar mesmo para quem recebeu um email recentemente.",
-        "ignoreSoftCapWarning": "Todos os assinantes elegíveis receberão esta campanha, ignorando o limite de frequência de 7 dias.",
+        "ignoreSoftCapWarning": "Esta campanha será enviada sem aplicar o limite de frequência de 7 dias, e seus envios não serão contabilizados nesse limite.",
         "confirmSendCancel": "Cancelar",
         "sendSuccessToast": "Campanha enviada. {{count}} emails na fila.",
         "sendUnknownError": "Erro desconhecido ao enviar a campanha.",

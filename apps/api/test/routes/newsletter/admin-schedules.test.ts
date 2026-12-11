@@ -156,7 +156,7 @@ describe('admin newsletter schedules', () => {
         const res = await request({ path: '/config' }).response;
         expect(res.status).toBe(200);
         expect(await res.json()).toMatchObject({
-            data: { softCapDays: env.HOSPEDA_NEWSLETTER_SOFTCAP_DAYS }
+            data: { weeklyCap: env.HOSPEDA_NEWSLETTER_WEEKLY_CAP, softCapDays: 7 }
         });
         expect(mocks.get.mock.calls).toEqual([]);
     });

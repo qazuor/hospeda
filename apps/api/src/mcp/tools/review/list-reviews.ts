@@ -49,7 +49,9 @@ import {
     measureResultChars
 } from '../response-budget';
 import { defineTool, type ToolHandlerResult } from '../tool-definition';
-import { UNTRUSTED_DATA_NOTICE, wrapUntrustedText } from '../untrusted-data';
+import { wrapUntrustedText } from '../untrusted-data';
+import { buildListReviewsAgentInput } from './list-reviews-agent-input';
+import { buildListReviewsDescriptions } from './list-reviews-description';
 import {
     type OwnerReviewCountsByState,
     type OwnerReviewModerationState,
@@ -385,15 +387,19 @@ function scopeOfListing({
     };
 }
 
+const DESCRIPTIONS = buildListReviewsDescriptions();
+
 /**
  * `list_reviews`: read-only, available to an unverified email exactly as the
- * other owner reads are (`READ_OWN`).
+ * other owner reads are (`READ_OWN`). The WhatsApp agent sees `agentInput`
+ * instead of the strict schema, so it cannot invent restricting filters.
  */
 export const listReviewsTool = defineTool({
     name: 'list_reviews',
     title: 'Reseñas de mis publicaciones',
-    description: `Lists the reviews received on the connected Hospeda user's listings (accommodations, venues and experiences), newest first, paginated (pageSize up to ${MCP_LIST_MAX_PAGE_SIZE}). It returns ALL the reviews of the user's own listings, whatever their moderation state: each carries "moderationState" (APPROVED = public; PENDING = awaiting moderation, not public; REJECTED = rejected by moderation, not public), so say which are public when you report them. Per review: id, the listing (vertical, id, name), rating (0 to 5), title, text, date, moderationState and the author's display name (nothing else about the author). "text" may be an excerpt: when "textTruncated" is true it was cut. The result also carries "total", "hasMore" and "countsByState" (APPROVED, PENDING and REJECTED counts under the other filters). Filters: vertical, listingId (needs vertical), minRating, maxRating, since, moderationState; combine them freely. Paging reaches the newest ${OWNER_REVIEWS_MAX_WINDOW} reviews of a search: use since, vertical or listingId to go further back. Per review also: "reply" (the user's own reply, with its moderationState: APPROVED = public, PENDING = held for review, REJECTED = hidden; null when there is none) and "canReply" (true only for a public accommodation review with no reply yet; it reflects the review's state, not the user's plan, and reply_review answers with the plans link when the plan does not include replies). Pass unanswered: true to list only the reviews the user can still reply to. Reply with reply_review (only accommodation reviews, once per review); editing or deleting a reply is done in the panel. If "incomplete" is true the user may have more listings than one call covers (a conservative signal: it can be set even when nothing is missing): tell them the result might be partial and narrow with vertical and listingId. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and listingId from list_my_listings. ${UNTRUSTED_DATA_NOTICE}`,
+    description: DESCRIPTIONS.mcp,
     inputSchema: ListReviewsInputSchema,
+    agentInput: buildListReviewsAgentInput({ description: DESCRIPTIONS.agent }),
     isWrite: false,
     emailUnverifiedOperation: 'READ_OWN',
     refusalAction: ({ error, input }) => {
