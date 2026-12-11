@@ -53,24 +53,36 @@ describe('ListPromotionsAgentSchema + toListPromotionsInput', () => {
 
         // Assert
         expect(parsed).toEqual({});
-        expect(mapped).toEqual({ pageSize: MCP_LIST_MAX_PAGE_SIZE });
-        expect(ListPromotionsInputSchema.parse(mapped)).toMatchObject({ status: 'active' });
+        expect(mapped).toEqual({ status: 'all', pageSize: MCP_LIST_MAX_PAGE_SIZE });
+        expect(ListPromotionsInputSchema.parse(mapped)).toMatchObject({ status: 'all' });
     });
 
-    it('should map the staging smoke input to every listing, active only (regression)', () => {
+    it('should map the staging smoke input to every listing and every status (regression)', () => {
         // Arrange: one of the per-listing calls logged for «tengo promociones activas?»
         const logged = { page: 1, ...INVENTED_FILTERS };
 
         // Act / Assert
-        expect(mapAgentInput(logged)).toEqual({ pageSize: MCP_LIST_MAX_PAGE_SIZE });
+        expect(mapAgentInput(logged)).toEqual({ status: 'all', pageSize: MCP_LIST_MAX_PAGE_SIZE });
     });
 
     it('should not refuse a listingId without vertical: it is stripped, not validated', () => {
         expect(ListPromotionsAgentSchema.safeParse({ listingId: EL_CEIBO_ID }).success).toBe(true);
     });
 
+    it('should always request status all for the agent path (regression)', () => {
+        // Arrange / Act: the model never sends a status; paused and expired must be listable
+        const mapped = mapAgentInput({});
+
+        // Assert
+        expect(mapped.status).toBe('all');
+    });
+
     it('should keep a later page', () => {
-        expect(mapAgentInput({ page: 2 })).toEqual({ page: 2, pageSize: MCP_LIST_MAX_PAGE_SIZE });
+        expect(mapAgentInput({ page: 2 })).toEqual({
+            status: 'all',
+            page: 2,
+            pageSize: MCP_LIST_MAX_PAGE_SIZE
+        });
     });
 
     it('should keep every filter in the MCP schema, unchanged', () => {
@@ -94,7 +106,10 @@ describe('list_promotions descriptions', () => {
 
     it('should tell the agent there is no filter and that ONE call covers everything', () => {
         expect(agentDescription).toContain('there is NO filter by listing, vertical or status');
-        expect(agentDescription).toContain("ACTIVE promotions of ALL the user's listings");
+        expect(agentDescription).toContain(
+            "promotions, of EVERY status, of ALL the user's listings"
+        );
+        expect(agentDescription).toContain('by default mention only the active ones');
         expect(agentDescription).toContain('choose those promotions from the result yourself');
     });
 

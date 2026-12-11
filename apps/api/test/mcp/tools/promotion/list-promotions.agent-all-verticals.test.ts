@@ -233,4 +233,75 @@ describe('list_promotions through the WhatsApp agent schema', () => {
         ]);
         expect(data.total).toBe(3);
     });
+
+    it('should link the account promotions page when the items span several verticals (regression)', async () => {
+        // Arrange: 2 accommodation promos and a venue one, as in the HOS-2925 P-08 smoke
+        arrangePromotions([
+            venuePromo({ title: 'V1' }),
+            promo({ title: 'A1' }),
+            promo({ title: 'A2', entityId: ACC2_ID, accommodationId: ACC2_ID })
+        ]);
+        const actor = actorFor(OWNER_ID);
+
+        // Act
+        const outcome = await runTool({
+            definition: listPromotionsTool,
+            actor,
+            input: { status: 'all', pageSize: 20 },
+            context: { channel: 'mcp' }
+        });
+
+        // Assert
+        const data = (outcome as unknown as { data: { action: { url: string } } }).data;
+        expect(data.action.url).toContain('/mi-cuenta/promociones');
+        expect(data.action.url).not.toContain(VEN_ID);
+    });
+
+    it('should keep the listing editor link when every item belongs to one listing', async () => {
+        // Arrange
+        arrangePromotions([venuePromo({ title: 'V1' }), venuePromo({ title: 'V1b' })]);
+
+        // Act
+        const outcome = await runTool({
+            definition: listPromotionsTool,
+            actor: actorFor(OWNER_ID),
+            input: { status: 'all', pageSize: 20 },
+            context: { channel: 'mcp' }
+        });
+
+        // Assert
+        const data = (outcome as unknown as { data: { action: { url: string } } }).data;
+        expect(data.action.url).toContain(VEN_ID);
+    });
+
+    it('should list paused and expired promotions through the agent schema (regression)', async () => {
+        // Arrange
+        arrangePromotions([
+            promo({ title: 'Activa' }),
+            promo({ title: 'Pausada', lifecycleState: LifecycleStatusEnum.INACTIVE }),
+            promo({ title: 'Vencida', validUntil: new Date(NOW.getTime() - DAY / 2) })
+        ]);
+        const actor = actorFor(OWNER_ID);
+        const [tool] = buildAgentTools({
+            actor,
+            context,
+            definitions: [listPromotionsTool],
+            reply: { toE164: '+5493442123456', inboundId: 'in-1' },
+            send: vi.fn()
+        });
+        const parsed = tool!.inputSchema.safeParse({});
+
+        // Act
+        const outcome = await runTool({
+            definition: listPromotionsTool,
+            actor,
+            input: parsed.data as Record<string, unknown>,
+            context: { channel: 'mcp' }
+        });
+
+        // Assert
+        const items = (outcome as unknown as { data: { items: Array<{ status: string }> } }).data
+            .items;
+        expect(items.map((i) => i.status).sort()).toEqual(['active', 'ended', 'paused']);
+    });
 });
