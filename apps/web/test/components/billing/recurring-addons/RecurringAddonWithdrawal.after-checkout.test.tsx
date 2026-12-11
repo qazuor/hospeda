@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecurringAddonWithdrawal } from '@/components/billing/recurring-addons/RecurringAddonWithdrawal.client';
 import {
     announceAddonPurchaseSettled,
-    resetAddonPurchaseSettledForTests
+    resetAddonPurchaseSettledForTests,
+    SETTLED_REREAD_INTERVAL_MS,
+    SETTLED_REREAD_MAX_ATTEMPTS
 } from '@/lib/billing/addon-purchase-settled';
 
 const { listRecurringAddons } = vi.hoisted(() => ({ listRecurringAddons: vi.fn() }));
@@ -32,7 +34,10 @@ const item = {
 beforeEach(() => {
     resetAddonPurchaseSettledForTests();
 });
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+    vi.useRealTimers();
+    vi.clearAllMocks();
+});
 
 describe('TEST:HOS-2974 active add-ons list after the checkout return', () => {
     it('shows a processing state, never «none», while the purchase is activating, then the add-on', async () => {
@@ -53,7 +58,7 @@ describe('TEST:HOS-2974 active add-ons list after the checkout return', () => {
 
         // Act: the purchase island reports it activated; the add-on is there now.
         listRecurringAddons.mockResolvedValueOnce({ ok: true, data: { items: [item] } });
-        act(() => announceAddonPurchaseSettled());
+        act(() => announceAddonPurchaseSettled({ instanceId, outcome: 'ACTIVE' }));
 
         // Assert
         expect(await screen.findByTestId(`recurring-addon-${instanceId}`)).toHaveTextContent(
@@ -63,7 +68,7 @@ describe('TEST:HOS-2974 active add-ons list after the checkout return', () => {
     });
 
     it('picks up a settlement announced before the list island hydrated', async () => {
-        announceAddonPurchaseSettled();
+        announceAddonPurchaseSettled({ instanceId, outcome: 'ACTIVE' });
         listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [item] } });
         render(
             <RecurringAddonWithdrawal
@@ -84,5 +89,78 @@ describe('TEST:HOS-2974 active add-ons list after the checkout return', () => {
             />
         );
         expect(await screen.findByText('No tenés complementos activos.')).toBeTruthy();
+    });
+
+    it('keeps reading until the purchased add-on is ACTIVE when the first re-read still has it pending (staging 33s case)', async () => {
+        // Arrange: an older add-on is live; the purchased one is PENDING when the wait ends.
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        const older = {
+            ...item,
+            addonInstanceId: 'aaaaaaaa-7d0b-4a55-9d0e-3d8f2a4b9c22',
+            name: 'Viejo'
+        };
+        const pending = { ...item, status: 'PENDING_AUTHORIZATION' };
+        listRecurringAddons
+            .mockResolvedValueOnce({ ok: true, data: { items: [older] } })
+            .mockResolvedValueOnce({ ok: true, data: { items: [older, pending] } })
+            .mockResolvedValueOnce({ ok: true, data: { items: [older, pending] } })
+            .mockResolvedValue({ ok: true, data: { items: [older, item] } });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={null}
+                awaitingPurchase={true}
+            />
+        );
+        expect(await screen.findByTestId(`recurring-addon-${older.addonInstanceId}`)).toBeTruthy();
+        expect(screen.getByTestId('recurring-addons-processing')).toBeTruthy();
+
+        // Act: the poll budget ended before the activation landed.
+        act(() => announceAddonPurchaseSettled({ instanceId, outcome: 'TIMEOUT' }));
+        await waitFor(() => expect(listRecurringAddons).toHaveBeenCalledTimes(2));
+        expect(screen.queryByTestId(`recurring-addon-${instanceId}`)).toBeNull();
+        expect(screen.getByTestId('recurring-addons-processing')).toBeTruthy();
+        await act(() => vi.advanceTimersByTimeAsync(SETTLED_REREAD_INTERVAL_MS));
+        await act(() => vi.advanceTimersByTimeAsync(SETTLED_REREAD_INTERVAL_MS));
+
+        // Assert
+        expect(await screen.findByTestId(`recurring-addon-${instanceId}`)).toBeTruthy();
+        expect(screen.queryByTestId('recurring-addons-processing')).toBeNull();
+    });
+
+    it('says it is still confirming, never «none», when the add-on never shows within the bound', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        listRecurringAddons.mockResolvedValue({
+            ok: true,
+            data: { items: [{ ...item, status: 'PENDING_AUTHORIZATION' }] }
+        });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={null}
+                awaitingPurchase={true}
+            />
+        );
+        act(() => announceAddonPurchaseSettled({ instanceId, outcome: 'TIMEOUT' }));
+        for (let i = 0; i <= SETTLED_REREAD_MAX_ATTEMPTS + 1; i++)
+            await act(() => vi.advanceTimersByTimeAsync(SETTLED_REREAD_INTERVAL_MS));
+
+        expect(await screen.findByTestId('recurring-addons-processing-slow')).toBeTruthy();
+        expect(screen.queryByText('No tenés complementos activos.')).toBeNull();
+        expect(listRecurringAddons).toHaveBeenCalledTimes(SETTLED_REREAD_MAX_ATTEMPTS + 2);
+    });
+
+    it('does not retry a purchase that closed without activating', async () => {
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [] } });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={null}
+                awaitingPurchase={true}
+            />
+        );
+        act(() => announceAddonPurchaseSettled({ instanceId, outcome: 'CLOSED' }));
+        expect(await screen.findByText('No tenés complementos activos.')).toBeTruthy();
+        expect(listRecurringAddons).toHaveBeenCalledTimes(2);
     });
 });

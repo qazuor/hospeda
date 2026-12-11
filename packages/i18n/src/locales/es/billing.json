@@ -997,6 +997,7 @@
         "loadError": "No pudimos cargar los complementos.",
         "attemptExpired": "Ese intento ya no es válido. Probá de nuevo.",
         "processing": "Se está procesando tu compra.",
+        "processingSlow": "Tu compra sigue en proceso y todavía no figura acá. Si en unos minutos no aparece, recargá la página; también te avisamos por mail cuando se active.",
         "waitingPayment": "Estamos confirmando tu pago.",
         "waitingPaymentLong": "Todavía no tenemos la confirmación de Mercado Pago. Volvé a esta pantalla en unos minutos para ver el resultado.",
         "waitingPaymentMail": "Todavía no tenemos la confirmación de Mercado Pago. Te avisamos por correo cuando se acredite.",
