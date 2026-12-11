@@ -17,6 +17,7 @@ import type {
 } from './trial-machine-types';
 import { InvalidTrialMachineInputError } from './trial-machine-types';
 import { runAfterCommit } from './trial-post-commit';
+import { computeUncoveredDays } from './trial-uncovered-days';
 
 const DAY_MS = 86_400_000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -86,7 +87,12 @@ export function createExtendTrial(args: {
             }
             if (trial.startedAt === null) throw new Error('Active trial has no start date');
             const deadlinesVersion = trial.deadlinesVersion ?? TRIAL_DEADLINES_VERSION;
-            const accumulatedDays = (trial.endsAt.getTime() - trial.startedAt.getTime()) / DAY_MS;
+            // Only granted days count: the days a reopened trial sat expired are not (HOS-2966).
+            const { uncoveredDays } = computeUncoveredDays({
+                reopens: await tx.findTrialReopenGaps({ trialId: trial.id })
+            });
+            const accumulatedDays =
+                (trial.endsAt.getTime() - trial.startedAt.getTime()) / DAY_MS - uncoveredDays;
             const ceiling = await tx.findTrialCeilingDays({ vertical, deadlinesVersion });
             if (accumulatedDays + days > ceiling) {
                 return {

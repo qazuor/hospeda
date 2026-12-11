@@ -1,5 +1,5 @@
 {
-  "contentHash": "eeaf2d6ee184237a2499bd6300c624d4280c61c523bd3229a1362853bc75ad3c",
+  "contentHash": "c70e2b6cc33db2b9b7ab4dc043048f76a36638480ab8911237db60b0e3854d06",
   "locales": {
     "es": [
       {
@@ -1098,10 +1098,10 @@
           "pause-resume",
           "featured-listing"
         ],
-        "reviewedAt": "2026-12-09",
+        "reviewedAt": "2026-12-11",
         "sections": {
           "canDo": "Probar Hospeda gratis antes de pagar. La prueba arranca sola cuando publicás tu primera ficha de un tipo (alojamiento, comercio o experiencia), no pide tarjeta y la da Hospeda, no Mercado Pago.",
-          "expect": "- Hay una prueba por persona y por tipo de ficha. Un correo que ya usó la prueba de un tipo no la vuelve a tener.\n- Durante la prueba tenés las funciones del plan más completo de ese tipo de ficha, con los cupos del plan más simple. La ficha no se destaca: mirá {{article:featured-listing|destacar tu ficha}}.\n- Despublicar no frena la prueba: los días siguen corriendo.\n- Te avisamos por correo a medida que se acerca el final.\n- Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados por un tiempo, no para siempre: la volvés a publicar eligiendo un plan. Mirá {{article:pause-resume|pausar y volver a publicar}} y {{article:delete-listing|eliminar una publicación}}.\n- Si pagás un plan durante la prueba, la prueba se cierra cuando se confirma el pago.",
+          "expect": "- Hay una prueba por persona y por tipo de ficha. Un correo que ya usó la prueba de un tipo no la vuelve a tener.\n- Durante la prueba tenés las funciones del plan más completo de ese tipo de ficha, con los cupos del plan más simple. La ficha no se destaca: mirá {{article:featured-listing|destacar tu ficha}}.\n- Despublicar no frena la prueba: los días siguen corriendo.\n- Te avisamos por correo a medida que se acerca el final.\n- Cuando termina, tu ficha deja de verse en el sitio. Tus fotos y tus datos quedan guardados por un tiempo, no para siempre: la volvés a publicar eligiendo un plan. Mirá {{article:pause-resume|pausar y volver a publicar}} y {{article:delete-listing|eliminar una publicación}}.\n- Si pagás un plan durante la prueba, la prueba se cierra cuando se confirma el pago.\n- Si Hospeda te reabre una prueba vencida, en «Tu prueba gratis» ves los días sumados como «Reapertura», y los días en que estuvo vencida aparte, como «Sin cobertura»: esos no cuentan como días de prueba.",
           "howTo": {
             "after": "",
             "steps": [

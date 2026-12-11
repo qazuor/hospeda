@@ -209,6 +209,19 @@
             ]
         },
         {
+            "id": "TRANS:V:T9",
+            "machine": "trial",
+            "from": ["TRIAL_EXPIRED"],
+            "events": ["trial_reopen_requested_by_admin"],
+            "to": "TRIAL_ACTIVE",
+            "guard": {
+                "administrative_action_authorized": true
+            },
+            "reads": ["trial.status", "trial.ends_at"],
+            "inputs": ["clock:now", "runtime:administrative_action_11"],
+            "writes": ["trial.status", "trial.ends_at", "domain_event.changes"]
+        },
+        {
             "id": "TRANS:V:PB1",
             "machine": "publication",
             "from": ["DRAFT", "UNPUBLISHED_BY_BILLING"],

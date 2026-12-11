@@ -1,6 +1,7 @@
 import type { CoverageChangedEvent } from '@repo/billing-verticals-contract';
 import type { TrialStatusEnum, Vertical } from '@repo/schemas';
 import type { TrialConsumeTransaction, TrialStartTransaction } from './trial-start-types';
+import type { TrialReopenGap } from './trial-uncovered-days';
 
 /** Persisted fields needed by the trial machine. */
 export interface TrialMachineRow {
@@ -15,6 +16,9 @@ export interface TrialMachineRow {
 
 /** Campaigns maintained by trial transitions. */
 export type TrialCampaignKind = 'PRE_EXPIRY' | 'RECOVERY';
+
+/** Why a campaign is withdrawn; recorded as `cancelled:<reason>` on the outbox row. */
+export type TrialCampaignCancelReason = 'trial-converted' | 'trial-reopened';
 
 /** Transactional trial machine operations under the shared lock. */
 export interface TrialMachineTransaction
@@ -35,6 +39,8 @@ export interface TrialMachineTransaction
         readonly deadlinesVersion: number;
     }): Promise<void>;
     moveEndsAt(args: { readonly trialId: string; readonly endsAt: Date }): Promise<void>;
+    /** T9 (HOS-2966): back to `TRIAL_ACTIVE` with a new `ends_at`; `started_at` is untouched. */
+    reopen(args: { readonly trialId: string; readonly endsAt: Date }): Promise<void>;
     scheduleRecoveryCampaign(args: {
         readonly userId: string;
         readonly vertical: Vertical;
@@ -46,6 +52,8 @@ export interface TrialMachineTransaction
         readonly userId: string;
         readonly vertical: Vertical;
         readonly campaign: TrialCampaignKind;
+        /** Defaults to `trial-converted` (T2/T5); T9 passes `trial-reopened`. */
+        readonly reason?: TrialCampaignCancelReason;
     }): Promise<void>;
     findRedemption(args: {
         readonly redemptionKey: string;
@@ -61,7 +69,25 @@ export interface TrialMachineTransaction
         readonly vertical: Vertical;
         readonly deadlinesVersion: number;
     }): Promise<number>;
+    /**
+     * The reopens of one trial (HOS-2966), read from its `trial.reopened`
+     * events. Their expired gaps are not granted days and do not count toward
+     * the ceiling.
+     */
+    findTrialReopenGaps(args: { readonly trialId: string }): Promise<readonly TrialReopenGap[]>;
     recordAdminExtension(args: {
+        readonly trialId: string;
+        readonly userId: string;
+        readonly vertical: Vertical;
+        readonly actorId: string;
+        readonly reason: string;
+        readonly days: number;
+        readonly previousEndsAt: Date;
+        readonly endsAt: Date;
+        readonly occurredAt: Date;
+    }): Promise<void>;
+    /** Writes the `trial.reopened` audit event of T9 (HOS-2966). */
+    recordAdminReopen(args: {
         readonly trialId: string;
         readonly userId: string;
         readonly vertical: Vertical;

@@ -68,7 +68,7 @@ describe('TEST:V5:24 - G-R3-B: a clock-triggered transition that grants', () => 
     it('passes on the real corpus, catalog and class declaration', () => {
         const result = run({ root: ROOT });
         expect(result.exitCode).toBe(0);
-        expect(result.output).toContain('23 transitions');
+        expect(result.output).toContain('24 transitions');
         expect(result.output).toContain('4 clock');
     });
 

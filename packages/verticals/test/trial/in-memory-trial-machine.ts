@@ -56,6 +56,8 @@ export function createInMemoryTrialMachine() {
     let campaigns: Campaign[] = [];
     let redemptions = new Map<string, Redemption>();
     let adminExtensions: AdminExtension[] = [];
+    let adminReopens: AdminExtension[] = [];
+    const cancellations: { readonly campaign: TrialCampaignKind; readonly reason: string }[] = [];
     const ceilingDays = new Map<Vertical, number>();
     const locks = new Map<string, Promise<void>>();
     const held = new Set<string>();
@@ -67,6 +69,7 @@ export function createInMemoryTrialMachine() {
         | { readonly redemptionKey: string; readonly redemption: Redemption }
         | undefined;
     let failAdminRecord = false;
+    let failReopenRecord = false;
     const declaredEvents = new Map<Vertical, VerticalActivationEvent | null>();
     const planDays = new Map<Vertical, number | null>();
     const exercised = new Set<string>();
@@ -114,6 +117,8 @@ export function createInMemoryTrialMachine() {
                 const draftCampaigns = [...campaigns];
                 const draftRedemptions = new Map(redemptions);
                 const draftAdminExtensions = [...adminExtensions];
+                const draftAdminReopens = [...adminReopens];
+                const draftCancellations: typeof cancellations = [];
                 const draftPseudonyms = new Map(pseudonyms);
                 const rowById = (id: string) => {
                     const row = [...draftRows.values()].find((candidate) => candidate.id === id);
@@ -204,6 +209,15 @@ export function createInMemoryTrialMachine() {
                         const row = rowById(trialId);
                         draftRows.set(rowKey(row.userId, row.vertical), { ...row, endsAt });
                     },
+                    async reopen({ trialId, endsAt }) {
+                        log.push('reopen');
+                        const row = rowById(trialId);
+                        draftRows.set(rowKey(row.userId, row.vertical), {
+                            ...row,
+                            status: TrialStatusEnum.TRIAL_ACTIVE,
+                            endsAt
+                        });
+                    },
                     async scheduleExpiryCampaign({
                         userId,
                         vertical,
@@ -238,8 +252,9 @@ export function createInMemoryTrialMachine() {
                             milestones
                         });
                     },
-                    async cancelCampaign({ userId, vertical, campaign }) {
+                    async cancelCampaign({ userId, vertical, campaign, reason }) {
                         log.push(`cancel:${campaign}`);
+                        draftCancellations.push({ campaign, reason: reason ?? 'trial-converted' });
                         for (let i = draftCampaigns.length - 1; i >= 0; i--) {
                             const item = draftCampaigns[i];
                             if (
@@ -288,10 +303,23 @@ export function createInMemoryTrialMachine() {
                         if (ceiling === undefined) throw new Error('Trial ceiling not configured');
                         return ceiling;
                     },
+                    async findTrialReopenGaps({ trialId }) {
+                        return draftAdminReopens
+                            .filter((reopen) => reopen.trialId === trialId)
+                            .map((reopen) => ({
+                                previousEndsAt: reopen.previousEndsAt,
+                                reopenedAt: reopen.occurredAt
+                            }));
+                    },
                     async recordAdminExtension(extension) {
                         log.push('recordAdmin');
                         if (failAdminRecord) throw new Error('Injected admin record failure');
                         draftAdminExtensions.push(extension);
+                    },
+                    async recordAdminReopen(reopen) {
+                        log.push('recordReopen');
+                        if (failReopenRecord) throw new Error('Injected admin reopen failure');
+                        draftAdminReopens.push(reopen);
                     }
                 };
                 const result = await work(transaction);
@@ -299,6 +327,8 @@ export function createInMemoryTrialMachine() {
                 campaigns = draftCampaigns;
                 redemptions = draftRedemptions;
                 adminExtensions = draftAdminExtensions;
+                adminReopens = draftAdminReopens;
+                cancellations.push(...draftCancellations);
                 pseudonyms = draftPseudonyms;
                 log.push('commit');
                 return result;
@@ -328,6 +358,18 @@ export function createInMemoryTrialMachine() {
         },
         get adminExtensions() {
             return [...adminExtensions];
+        },
+        get adminReopens() {
+            return [...adminReopens];
+        },
+        get cancellations() {
+            return [...cancellations];
+        },
+        seedAdminReopen(reopen: AdminExtension) {
+            adminReopens.push(reopen);
+        },
+        failRecordAdminReopen() {
+            failReopenRecord = true;
         },
         get ceilingReads() {
             return [...ceilingReads];

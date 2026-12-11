@@ -1,5 +1,7 @@
 import { formatDate } from '@repo/i18n';
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, type SubscribeDestinationVerticalSchema } from '@repo/schemas';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -7,15 +9,47 @@ import {
     CardHeader,
     CardTitle
 } from '@/components/ui-wrapped/Card';
+import { GrantTrialDaysDialog } from '@/features/users/components/GrantTrialDaysDialog';
+import type { GrantTrialDaysMode } from '@/features/users/hooks/useGrantTrialDays';
 import { useUserTrialSummaries } from '@/features/users/hooks/useUserTrialSummaries';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 
-/** Shows per-vertical accumulated trial days to admins with inspection access. */
+/** The trial a "Dar días" dialog is open for. */
+interface GrantTarget {
+    readonly vertical: (typeof SubscribeDestinationVerticalSchema.options)[number];
+    readonly mode: GrantTrialDaysMode;
+    readonly endsAt: string;
+}
+
+/**
+ * Shows per-vertical accumulated trial days to admins with inspection access,
+ * and to `TRIAL_EXTEND` holders a "Dar días" action on an active trial
+ * (extend) or an expired one (reopen, T9; HOS-2966).
+ */
 export function UserTrialSummaryCard({ userId }: { readonly userId: string }) {
     const { t, tPlural, locale } = useTranslations();
-    const canInspect = useUserPermissions().includes(PermissionEnum.BILLING_SUBSCRIPTION_INSPECT);
+    const permissions = useUserPermissions();
+    const canInspect = permissions.includes(PermissionEnum.BILLING_SUBSCRIPTION_INSPECT);
+    const canGrantDays = permissions.includes(PermissionEnum.TRIAL_EXTEND);
     const rows = useUserTrialSummaries({ userId, enabled: canInspect });
+    const [grantTarget, setGrantTarget] = useState<GrantTarget | null>(null);
+    const grantOpener =
+        ({
+            vertical,
+            status,
+            endsAt
+        }: {
+            readonly vertical: GrantTarget['vertical'];
+            readonly status: string;
+            readonly endsAt: string;
+        }) =>
+        () =>
+            setGrantTarget({
+                vertical,
+                mode: status === 'TRIAL_ACTIVE' ? 'extend' : 'reopen',
+                endsAt
+            });
 
     if (!canInspect) return null;
 
@@ -30,6 +64,11 @@ export function UserTrialSummaryCard({ userId }: { readonly userId: string }) {
             <CardContent className="divide-y">
                 {rows.map(({ vertical, data, isLoading, isError }) => {
                     const key = `admin-pages.access.users.trialSummary`;
+                    // The ceiling counts granted days only: the days a reopened trial sat expired do not (HOS-2966).
+                    const grantedDays =
+                        data && data.summary.status !== 'NONE'
+                            ? data.summary.totalDays - data.summary.origins.uncovered
+                            : 0;
                     return (
                         <section
                             key={vertical}
@@ -62,12 +101,12 @@ export function UserTrialSummaryCard({ userId }: { readonly userId: string }) {
                                                   count: data.summary.totalDays
                                               })
                                             : tPlural(`${key}.totalWithCeiling`, data.ceilingDays, {
-                                                  total: data.summary.totalDays,
+                                                  total: grantedDays,
                                                   count: data.ceilingDays
                                               })}
                                     </p>
                                     {data.ceilingDays !== null &&
-                                    data.summary.totalDays >= data.ceilingDays ? (
+                                    grantedDays >= data.ceilingDays ? (
                                         <p
                                             role="status"
                                             className="text-destructive"
@@ -80,7 +119,9 @@ export function UserTrialSummaryCard({ userId }: { readonly userId: string }) {
                                             [
                                                 ['base', data.summary.origins.base],
                                                 ['promo', data.summary.origins.promo],
-                                                ['support', data.summary.origins.support]
+                                                ['support', data.summary.origins.support],
+                                                ['reopen', data.summary.origins.reopen],
+                                                ['uncovered', data.summary.origins.uncovered]
                                             ] as const
                                         )
                                             .filter(([, count]) => count > 0)
@@ -100,12 +141,43 @@ export function UserTrialSummaryCard({ userId }: { readonly userId: string }) {
                                             end: formatDate({ date: data.summary.endsAt, locale })
                                         })}
                                     </p>
+                                    {canGrantDays &&
+                                    data.summary.endsAt !== null &&
+                                    (data.summary.status === 'TRIAL_ACTIVE' ||
+                                        data.summary.status === 'TRIAL_EXPIRED') ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            data-testid={`grant-trial-days-${vertical}`}
+                                            onClick={grantOpener({
+                                                vertical,
+                                                status: data.summary.status,
+                                                endsAt: data.summary.endsAt
+                                            })}
+                                        >
+                                            {t(`${key}.grantDays.button`)}
+                                        </Button>
+                                    ) : null}
                                 </div>
                             )}
                         </section>
                     );
                 })}
             </CardContent>
+            {grantTarget ? (
+                <GrantTrialDaysDialog
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) setGrantTarget(null);
+                    }}
+                    userId={userId}
+                    vertical={grantTarget.vertical}
+                    mode={grantTarget.mode}
+                    currentEndsAt={grantTarget.endsAt}
+                    now={new Date()}
+                />
+            ) : null}
         </Card>
     );
 }

@@ -16,7 +16,7 @@ const trial = (endsAt: string | null): TrialSummaryResponse => ({
     startedAt: '2026-11-20T12:00:00Z',
     endsAt,
     totalDays: 30,
-    origins: { base: 30, promo: 0, support: 0 }
+    origins: { base: 30, promo: 0, support: 0, reopen: 0, uncovered: 0 }
 });
 const subscription = (
     overrides: Partial<SubscriptionStatText> = {},
