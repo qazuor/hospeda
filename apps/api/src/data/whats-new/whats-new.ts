@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5137
+    {
+        id: '2026-12-11-whatsapp-hospedin-welcome-and-menu',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Conocé a Hospedín, tu asistente de WhatsApp',
+            en: 'Meet Hospedín, your WhatsApp assistant',
+            pt: 'Conheça o Hospedín, seu assistente no WhatsApp'
+        },
+        body: {
+            es: 'Al vincular tu número, el asistente se presenta como Hospedín y te cuenta qué puede hacer por tu cuenta. Y si escribís «menu», se abre un menú de dos niveles (Mis fichas, Reseñas, Consultas, Promociones, Estadísticas, Mi plan, Beneficios y Ayuda, y después las acciones de cada tema) para que elijas qué hacer sin tener que escribir.',
+            en: 'When you link your number, the assistant introduces itself as Hospedín and tells you what it can do for your account. And if you write «menu», a two-level menu opens (My listings, Reviews, Inquiries, Promotions, Statistics, My plan, Benefits and Help, then the actions for each topic) so you can pick what to do without typing.',
+            pt: 'Ao vincular o seu número, o assistente se apresenta como Hospedín e conta o que pode fazer pela sua conta. E se você escrever «menu», abre-se um menu de dois níveis (Minhas fichas, Avaliações, Consultas, Promoções, Estatísticas, Meu plano, Benefícios e Ajuda, e depois as ações de cada tema) para você escolher o que fazer sem precisar digitar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5065, #5125, #5129
     {
         id: '2026-12-10-admin-web-separate-sessions',
