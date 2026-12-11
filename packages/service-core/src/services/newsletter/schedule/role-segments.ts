@@ -56,6 +56,7 @@ export async function planRoleSegments(
         roles.push(role);
         bySubscriber.set(subscriberId, roles);
     }
+    // TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
     // HOS-2985: a provider has no role, so ownership of a live host-trade listing is
     // read from the data, once per batch, and joins the audience as a synthetic
     // marker. It splits segments exactly like a role would.

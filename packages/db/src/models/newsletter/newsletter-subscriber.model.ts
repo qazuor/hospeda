@@ -147,6 +147,9 @@ export class NewsletterSubscriberModel extends BaseModelImpl<SelectNewsletterSub
      * provider has no role, so the What's New audience adds a synthetic marker
      * for these ids. "Live" means the `host_trades` row is neither soft-deleted
      * nor revoked.
+     *
+     * TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
+     * This lookup exists only to feed that exception.
      */
     async findProviderSubscriberIds({
         recipientIds
