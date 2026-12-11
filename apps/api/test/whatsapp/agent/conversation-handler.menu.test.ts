@@ -217,3 +217,106 @@ describe('handleLinkedMessage: menu taps', () => {
         expect(h.lists).toEqual([]);
     });
 });
+
+describe('handleLinkedMessage: menu pilot rule, brake and closed window (HOS-2971)', () => {
+    it.each([
+        ['the keyword', inbound({ body: 'menu' })],
+        ['a category tap', tap('wa_menu:cat:plan')],
+        ['an action tap', tap('wa_menu:act:listing_stats')]
+    ])('keeps %s silent for an account outside the pilot, consuming nothing', async (_label, row) => {
+        // Arrange
+        const h = makeHarness({ pilotUserIds: ['00000000-0000-4000-8000-000000000000'] });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: row, deps: h.deps });
+
+        // Assert
+        expect(h.lists).toEqual([]);
+        expect(h.sent).toEqual([]);
+        expect(h.runAgent).not.toHaveBeenCalled();
+        expect(h.evaluateGate).not.toHaveBeenCalled();
+        expect(h.recordUsage).not.toHaveBeenCalled();
+        expect(h.menuBrake.claim).not.toHaveBeenCalled();
+    });
+
+    it('answers an account listed in the pilot (case-insensitive)', async () => {
+        // Arrange
+        const h = makeHarness({ pilotUserIds: [USER_ID.toUpperCase()] });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound({ body: 'menu' }), deps: h.deps });
+
+        // Assert
+        expect(h.lists).toHaveLength(1);
+    });
+
+    it('brakes a «menu» loop: the repeated keyword gets no second reply', async () => {
+        // Arrange
+        const h = makeHarness();
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound({ body: 'menu' }), deps: h.deps });
+        await handleLinkedMessage({
+            link: LINK,
+            inbound: inbound({ id: 'in-2', body: 'MENÚ' }),
+            deps: h.deps
+        });
+
+        // Assert
+        expect(h.lists).toHaveLength(1);
+        expect(h.sent).toEqual([]);
+        expect(h.runAgent).not.toHaveBeenCalled();
+    });
+
+    it('brakes a repeated category tap but never the keyword-then-category flow', async () => {
+        // Arrange
+        const h = makeHarness();
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound({ body: 'menu' }), deps: h.deps });
+        await handleLinkedMessage({ link: LINK, inbound: tap('wa_menu:cat:plan'), deps: h.deps });
+        await handleLinkedMessage({ link: LINK, inbound: tap('wa_menu:cat:plan'), deps: h.deps });
+        await handleLinkedMessage({ link: LINK, inbound: tap('wa_menu:cat:stats'), deps: h.deps });
+
+        // Assert
+        expect(h.lists.map((sent) => sent.list.rows[0]?.id)).toEqual([
+            'wa_menu:cat:stats',
+            'wa_menu:act:whatsapp_usage',
+            'wa_menu:act:listing_stats'
+        ]);
+    });
+
+    it('hands the slot back when nothing left, so the next «menu» is answered', async () => {
+        // Arrange
+        const h = makeHarness({
+            listResult: { ok: false, code: 'unknown' },
+            sendResults: [{ ok: false, code: 'unknown' }, { ok: true }]
+        });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound({ body: 'menu' }), deps: h.deps });
+        await handleLinkedMessage({
+            link: LINK,
+            inbound: inbound({ id: 'in-2', body: 'menu' }),
+            deps: h.deps
+        });
+
+        // Assert
+        expect(h.menuBrake.release).toHaveBeenCalledTimes(1);
+        expect(h.sent).toHaveLength(2);
+    });
+
+    it('does not try the text fallback when the list was refused for a closed window', async () => {
+        // Arrange
+        const h = makeHarness({ listResult: { ok: false, code: 'window_closed' } });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound({ body: 'menu' }), deps: h.deps });
+        await handleLinkedMessage({ link: LINK, inbound: tap('wa_menu:cat:plan'), deps: h.deps });
+
+        // Assert
+        expect(h.lists).toHaveLength(2);
+        expect(h.send).not.toHaveBeenCalled();
+        expect(h.menuBrake.release).toHaveBeenCalledTimes(2);
+    });
+});

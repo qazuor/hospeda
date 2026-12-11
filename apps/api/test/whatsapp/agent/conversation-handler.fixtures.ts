@@ -111,6 +111,8 @@ export interface HarnessOptions {
     readonly listResult?: SendReplyResult;
     /** HOS-2971: makes `sendList` throw. */
     readonly listError?: Error;
+    /** HOS-2971: the pilot allowlist. Default: unset (everyone passes). */
+    readonly pilotUserIds?: readonly string[];
 }
 
 /** Builds the deps, with spies and an ordered call log. */
@@ -196,6 +198,19 @@ export function makeHarness(options: HarnessOptions = {}) {
         return options.listResult ?? { ok: true as const };
     });
 
+    /** HOS-2971: an in-memory menu brake, one slot per subject for the whole harness. */
+    const brakeSlots = new Set<string>();
+    const menuBrake = {
+        claim: vi.fn(async ({ subject }: { subject: string; now: Date }) => {
+            if (brakeSlots.has(subject)) return { first: false };
+            brakeSlots.add(subject);
+            return { first: true };
+        }),
+        release: vi.fn(async ({ subject }: { subject: string }) => {
+            brakeSlots.delete(subject);
+        })
+    };
+
     const evaluateGate = vi.fn(async () => {
         calls.push('gate');
         return options.gate ?? ({ decision: 'allow', terms: DEFAULT_TERMS } as WhatsAppGateResult);
@@ -240,6 +255,8 @@ export function makeHarness(options: HarnessOptions = {}) {
         now: () => NOW,
         send: send as unknown as ConversationHandlerDeps['send'],
         sendList,
+        pilotUserIds: () => options.pilotUserIds,
+        menuBrake,
         buildActor: vi.fn(async () => (options.actor === undefined ? actor : options.actor)),
         evaluateGate,
         resolveButton,
@@ -295,6 +312,7 @@ export function makeHarness(options: HarnessOptions = {}) {
         send,
         sendList,
         lists,
+        menuBrake,
         evaluateGate,
         resolveButton,
         recordUsage,

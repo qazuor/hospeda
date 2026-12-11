@@ -66,6 +66,7 @@ import {
 import { PANEL_PATH } from '../linking/linking-port';
 import type { ReleasableReplyWindowPort } from '../linking/reply-window';
 import { createFixedReplyBrake } from './fixed-reply-brake';
+import { isInWhatsAppPilot } from './pilot-allowlist';
 import {
     resolveWhatsAppQuota,
     type WhatsAppQuota,
@@ -315,10 +316,8 @@ export async function evaluateWhatsAppGate(
     const { userId, phone, now } = input;
     const deps = input.deps ?? createDefaultWhatsAppGateDeps();
 
-    const pilot = deps.pilotUserIds();
-    if (pilot !== undefined && pilot.length > 0) {
-        const listed = pilot.some((id) => id.toLowerCase() === userId.toLowerCase());
-        if (!listed) return { decision: 'silent', reason: 'not_in_pilot' };
+    if (!isInWhatsAppPilot({ userId, pilotUserIds: deps.pilotUserIds() })) {
+        return { decision: 'silent', reason: 'not_in_pilot' };
     }
 
     const quota = await resolveWhatsAppQuota({ userId, now, deps });

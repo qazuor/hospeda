@@ -39,6 +39,7 @@ import {
     createWhatsAppMediaClient,
     type WhatsAppMediaClient
 } from '../channel/whatsapp-media-client';
+import { createMenuReplyBrake } from '../gate/fixed-reply-brake';
 import { evaluateWhatsAppGate } from '../gate/whatsapp-assistant-gate';
 import { attributeWhatsAppInteraction } from '../gate/whatsapp-quota-attribution';
 import type { ConversationPort, InboundProcessorDeps } from '../processing/inbound-processor';
@@ -120,6 +121,9 @@ export function createDefaultConversationDeps(input: {
             });
             return result.ok ? { ok: true } : { ok: false, code: result.error.code };
         },
+        // Read lazily: `env` is a live binding.
+        pilotUserIds: () => env?.HOSPEDA_WHATSAPP_PILOT_USER_IDS,
+        menuBrake: createMenuReplyBrake(),
         buildActor: async ({ userId }) => {
             // A link outlives the account state: a banned or soft-deleted user
             // resolves to no actor, exactly as for a `/mcp` bearer token.

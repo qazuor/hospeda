@@ -22,6 +22,7 @@ import type { OutboundKind } from '../channel/outbound-sender';
 import type { WhatsAppListMessage } from '../channel/whatsapp-list';
 import type { WhatsAppGateNotice, WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
 import type { WhatsAppQuotaTerm } from '../gate/whatsapp-quota-terms';
+import type { ReleasableReplyWindowPort } from '../linking/reply-window';
 import type {
     InboundProcessorDeps,
     InboundRow,
@@ -62,6 +63,13 @@ export interface ConversationHandlerDeps {
         readonly kind: OutboundKind;
         readonly list: WhatsAppListMessage;
     }) => Promise<SendReplyResult>;
+    /**
+     * Pilot allowlist (`HOSPEDA_WHATSAPP_PILOT_USER_IDS`), read by the «menu»
+     * (HOS-2971), which skips the gate but not its pilot rule.
+     */
+    readonly pilotUserIds: () => readonly string[] | undefined;
+    /** Rate brake of the «menu» replies (HOS-2971), keyed by number and menu target. */
+    readonly menuBrake: ReleasableReplyWindowPort;
     /**
      * Builds the actor of the linked user (permission-based, never role-based).
      * `null` means the account may no longer act (banned or soft-deleted): the
