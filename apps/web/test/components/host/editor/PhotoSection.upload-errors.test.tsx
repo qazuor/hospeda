@@ -188,6 +188,8 @@ describe('HOS-1218 — upload-entity refusals are shown in the host language', (
                 await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
                 const input = document.querySelector(`#${slot}-image-input`) as HTMLInputElement;
                 expect(input).not.toBeNull();
+                // The input stays disabled until the media list resolves.
+                await waitFor(() => expect(input).toBeEnabled());
 
                 // Act
                 fireEvent.change(input, {
@@ -230,6 +232,8 @@ describe('HOS-1218 — upload-entity refusals are shown in the host language', (
             );
             await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
             const input = document.querySelector(`#${slot}-image-input`) as HTMLInputElement;
+            // The input stays disabled until the media list resolves.
+            await waitFor(() => expect(input).toBeEnabled());
             fireEvent.change(input, {
                 target: { files: [new File(['img'], 'photo.jpg', { type: 'image/jpeg' })] }
             });
