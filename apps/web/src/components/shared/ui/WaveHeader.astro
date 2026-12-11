@@ -110,6 +110,9 @@ const { paddingTop = 'listing', breadcrumbs = 'default', class: className } = As
       // would be focusable-but-invisible in compact. `inert` is toggled per
       // state in apply() to fix that (HOS-84 review High-1).
       const compactHideEls = bar.querySelectorAll<HTMLElement>('.wh-compact-hide');
+      // The breadcrumb slot collapses in compact too (max-height: 0), so its
+      // links must leave the tab order with it (HOS-2987 review).
+      const breadcrumbsEl = header.querySelector<HTMLElement>('.wave-header__breadcrumbs');
       // Same contract, mobile only (`wh-compact-hide-mobile`): collapsed — and
       // therefore inert — only while compact AND below 768px.
       const mobileHideEls = bar.querySelectorAll<HTMLElement>('.wh-compact-hide-mobile');
@@ -144,6 +147,7 @@ const { paddingTop = 'listing', breadcrumbs = 'default', class: className } = As
         // hidden; the whole bar does once it is slid out of view (hidden).
         const collapsed = next === 'compact' || next === 'hidden';
         for (const el of compactHideEls) el.inert = collapsed;
+        if (breadcrumbsEl) breadcrumbsEl.inert = collapsed;
         syncMobileInert();
         bar.inert = slidOut;
       };

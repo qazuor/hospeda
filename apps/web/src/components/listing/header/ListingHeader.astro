@@ -353,6 +353,10 @@ const compactAverage = rating
         grid-area: rating;
         display: inline-flex;
         min-width: 0;
+        /* The 1fr track is the one that shrinks on narrow phones: clip it
+           instead of letting the rating spill past the band. */
+        overflow: hidden;
+        white-space: nowrap;
         animation: listing-header-fade-in 0.35s ease both;
     }
 
