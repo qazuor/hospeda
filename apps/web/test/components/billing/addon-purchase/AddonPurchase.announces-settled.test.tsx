@@ -59,6 +59,10 @@ describe('TEST:HOS-2974 purchase screen announces the end of its wait', () => {
             />
         );
         await waitFor(() => expect(heard).toHaveBeenCalled());
+        expect((heard.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
+            instanceId: base.instanceId,
+            outcome: 'ACTIVE'
+        });
         window.removeEventListener(ADDON_PURCHASE_SETTLED_EVENT, heard);
     });
 
