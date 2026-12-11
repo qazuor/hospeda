@@ -173,6 +173,7 @@ export const getWhatsNewHandler = async (
     // listing is read from the data (one EXISTS lookup, only when the catalog has a
     // `provider` entry to show) and joins the audience as a synthetic marker, so the
     // page shows "Para proveedores" entries and chip to providers only.
+    // TODO(HOS-2986): temporary exception to "roles decides visibility, section only groups". HOS-2986 replaces it with a provider role or marker, or computed audiences.
     const hasProviderEntries = published.some((entry) => entry.section === 'provider');
     const isProvider = hasProviderEntries ? await ownsProviderListing({ userId: actor.id }) : false;
     const audience = isProvider ? [...actor.roles, WHATS_NEW_PROVIDER_AUDIENCE] : actor.roles;
