@@ -1,3 +1,4 @@
+import type { WhatsNewSection } from '@repo/schemas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readClientLocaleFromPath } from '@/lib/api/client';
 import { getApiUrl } from '@/lib/env';
@@ -9,6 +10,8 @@ export interface WhatsNewItem {
     readonly image?: string;
     readonly publishedAt: string;
     readonly highlight: boolean;
+    /** What the entry is about (HOS-2985); absent only on a cached pre-HOS-2985 response. */
+    readonly section?: WhatsNewSection;
     readonly seen: boolean;
 }
 

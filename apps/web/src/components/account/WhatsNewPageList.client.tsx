@@ -15,7 +15,8 @@ import { useWhatsNew } from '@/hooks/use-whats-new';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { renderMarkdownToHtml } from '@/lib/whats-new/render-markdown';
-import { EmptyState, ErrorState, Pagination, Skeleton, StatusPill } from './ui';
+import { sectionLabelKey, sectionsPresent } from '@/lib/whats-new/sections';
+import { EmptyState, ErrorState, FilterChips, Pagination, Skeleton, StatusPill } from './ui';
 import styles from './WhatsNewPageList.module.css';
 
 /**
@@ -53,7 +54,20 @@ function WhatsNewPageBody({
     const { t } = createTranslations(locale);
     const { items, isLoading, error, markSeen } = useWhatsNew();
     const [visibleCount, setVisibleCount] = useState(WHATS_NEW_PAGE_SIZE);
-    const visibleItems = useMemo(() => items.slice(0, visibleCount), [items, visibleCount]);
+    // HOS-2985: filter by section. `null` is "all". The list keeps the API's date
+    // order (newest first) and each item keeps its own `seen` flag, so filtering
+    // never reorders and never hides the "new" marker; only the entries on screen
+    // are marked as seen, as before.
+    const [section, setSection] = useState<string | null>(null);
+    const sections = useMemo(() => sectionsPresent({ items }), [items]);
+    const filteredItems = useMemo(
+        () => (section === null ? items : items.filter((item) => item.section === section)),
+        [items, section]
+    );
+    const visibleItems = useMemo(
+        () => filteredItems.slice(0, visibleCount),
+        [filteredItems, visibleCount]
+    );
 
     // Only entries the reader can actually see are marked as seen: an entry
     // hidden behind "show more" keeps its "new" badge until it is revealed.
@@ -95,6 +109,28 @@ function WhatsNewPageBody({
 
     return (
         <div className={styles.page}>
+            {sections.length > 1 && (
+                <FilterChips
+                    label={t('account.whatsNewPanel.filterLabel')}
+                    mode="single"
+                    value={section ?? 'all'}
+                    onChange={(next) => {
+                        setSection(next === null || next === 'all' ? null : next);
+                        setVisibleCount(WHATS_NEW_PAGE_SIZE);
+                    }}
+                    items={[
+                        {
+                            value: 'all',
+                            label: t('account.whatsNewPanel.filterAll'),
+                            exclusive: true
+                        },
+                        ...sections.map((value) => ({
+                            value,
+                            label: t(sectionLabelKey({ section: value }))
+                        }))
+                    ]}
+                />
+            )}
             <ol className={styles.list}>
                 {visibleItems.map((item) => (
                     <li
@@ -108,12 +144,12 @@ function WhatsNewPageBody({
                     </li>
                 ))}
             </ol>
-            {items.length > visibleItems.length && (
+            {filteredItems.length > visibleItems.length && (
                 <div className={styles.more}>
                     <p className={styles.count}>
                         {t('account.whatsNewPanel.showingCount', undefined, {
                             shown: visibleItems.length,
-                            total: items.length
+                            total: filteredItems.length
                         })}
                     </p>
                     <Pagination
@@ -122,7 +158,7 @@ function WhatsNewPageBody({
                         onLoadMore={async () => {
                             const added = Math.min(
                                 WHATS_NEW_PAGE_SIZE,
-                                items.length - visibleCount
+                                filteredItems.length - visibleCount
                             );
                             setVisibleCount((count) => count + WHATS_NEW_PAGE_SIZE);
                             return { addedCount: added };
@@ -176,6 +212,13 @@ function WhatsNewEntry({ item, locale }: WhatsNewEntryProps) {
 
             <div className={styles.meta}>
                 {!item.seen && <StatusPill tone="info">{t('account.status.new')}</StatusPill>}
+                {item.section && (
+                    <StatusPill tone="neutral">
+                        <span data-whats-new-section={item.section}>
+                            {t(sectionLabelKey({ section: item.section }))}
+                        </span>
+                    </StatusPill>
+                )}
                 <time
                     className={styles.date}
                     dateTime={item.publishedAt}
