@@ -16,6 +16,14 @@
  *   `https://res.cloudinary.com` — Hospeda's one media CDN, already allowed by
  *   both apps' CSP `img-src`). A different origin still needs the checklist below.
  *   See SPEC-175 §9 (TBD-2, resolved) and T-016/T-018 for the original ops task.
+ * - **`section`** (HOS-2985, required): what the entry is ABOUT, one of
+ *   `accommodation | venue | experience | all-owners | partner | provider | editor | traveler`.
+ *   It groups the weekly email under headings and drives the badge and filter
+ *   chips on `/mi-cuenta/novedades/`. It is independent of `roles`, which keeps
+ *   deciding who receives the entry; the one exception is `provider`, which is
+ *   decided by data (the recipient owns a live host-trade listing) because a
+ *   provider has no role. `scripts/check-whats-new-catalog.sh` fails an entry
+ *   without a valid `section`.
  * - **ids**: ids are stable — never reuse a retired id. User settings may still
  *   reference it; a collision would silently mark a new entry as already seen.
  * - **`// origin:` comment**: an entry written by the smoke sign-off (HOS-1214
@@ -122,6 +130,7 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
  * //   id: '2026-05-29-cron-history',
  * //   publishedAt: '2026-05-29T00:00:00Z',
  * //   highlight: true,
+ * //   section: 'editor',
  * //   title: {
  * //     es: 'Historial de trabajos programados',
  * //     en: 'Cron job history',
@@ -157,6 +166,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-10-weekly-whats-new-newsletter',
         publishedAt: 'on-promotion',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Las novedades de Hospeda, una vez por semana en tu mail',
             en: 'Hospeda news, once a week in your inbox',
@@ -174,6 +184,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-10-per-newsletter-unsubscribe',
         publishedAt: 'on-promotion',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Dejá de recibir un resumen sin darte de baja de todo',
             en: 'Stop one digest without unsubscribing from everything',
@@ -192,6 +203,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'Aviso cuando Cloudinary se acerca al tope del plan',
             en: 'An alert when Cloudinary nears the plan limit',
@@ -210,6 +222,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Estadísticas avanzadas para locales y experiencias',
             en: 'Advanced statistics for venues and experiences',
@@ -227,6 +240,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-10-listing-header-redesign',
         publishedAt: 'on-promotion',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Las fichas tienen un encabezado más claro',
             en: 'Listings have a clearer header',
@@ -245,6 +259,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Con tu cuenta gratis ya podés comparar alojamientos',
             en: 'Your free account can now compare accommodations',
@@ -263,6 +278,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'Dos crons manuales para comprobar los cortes de la base de datos',
             en: 'Two manual crons to check the database cut-offs',
@@ -281,6 +297,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Tus favoritos ahora cuentan solo guardados reales',
             en: 'Your favorites now count only real saves',
@@ -299,6 +316,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Sumá tu propio video al alojamiento con el plan Básico',
             en: 'Add your own video to your listing on the Basic plan',
@@ -317,6 +335,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El selector de publicaciones ya no muestra fichas eliminadas',
             en: 'The listing selector no longer shows deleted listings',
@@ -334,6 +353,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-10-tourist-vip-card-copy',
         publishedAt: 'on-promotion',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'La tarjeta del plan Turista VIP ahora dice lo que realmente suma',
             en: 'The Tourist VIP plan card now says what it actually adds',
@@ -352,6 +372,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Mirá cuántas veces tocaron tu WhatsApp, teléfono y web',
             en: 'See how many times people tapped your WhatsApp, phone and website',
@@ -369,6 +390,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-06-open-receipt-from-email',
         publishedAt: 'on-promotion',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Abrí tu recibo desde el mail, sin iniciar sesión',
             en: 'Open your receipt from the email, without signing in',
@@ -386,6 +408,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-06-clearer-conversation-emails',
         publishedAt: 'on-promotion',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los avisos de mensajes ahora dicen quién te escribió y a qué hora',
             en: 'Message emails now say who wrote to you and when',
@@ -404,6 +427,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Subí tu propio video MP4 a tu alojamiento',
             en: 'Upload your own MP4 video to your listing',
@@ -422,6 +446,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Llevá tu calendario de Hospeda a Airbnb, Booking y Google',
             en: 'Take your Hospeda calendar to Airbnb, Booking and Google',
@@ -440,6 +465,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST'],
+        section: 'provider',
         title: {
             es: 'Mirá cuántos anfitriones te contactaron desde el directorio',
             en: 'See how many hosts contacted you from the directory',
@@ -458,6 +484,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'WhatsApp del anfitrión para cualquier cuenta',
             en: "The host's WhatsApp for every account",
@@ -476,6 +503,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'Asentá desde la suscripción una devolución hecha por fuera',
             en: 'Record an out-of-flow refund from the subscription itself',
@@ -494,6 +522,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'Revocar una suscripción también descarta su cambio de plan programado',
             en: 'Revoking a subscription also discards its scheduled plan change',
@@ -512,6 +541,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El asistente de WhatsApp entiende más y te responde mejor',
             en: 'The WhatsApp assistant understands more and answers better',
@@ -530,6 +560,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El panel de asistentes de IA actualiza el contador al instante',
             en: 'The AI assistants panel updates the usage counter right away',
@@ -548,6 +579,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Publicá tu local desde la home del editor',
             en: 'Publish your venue straight from the editor home',
@@ -566,6 +598,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'Las devoluciones de pagos manuales y las rechazadas por Mercado Pago se ven claras',
             en: 'Refunds of manual payments and refunds rejected by Mercado Pago are now clear',
@@ -584,6 +617,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Tu asistente de IA ya sabe con qué cuenta está conectado',
             en: 'Your AI assistant now knows which account it is connected to',
@@ -602,6 +636,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Respuestas de ayuda más completas en tu asistente de IA',
             en: 'More complete help answers in your AI assistant',
@@ -620,6 +655,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'Ya podés agregar fotos a la galería de cualquier comercio o experiencia',
             en: 'You can now add photos to the gallery of any venue or experience',
@@ -638,6 +674,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'Las devoluciones de una revocación se confirman desde su pantalla',
             en: 'Revocation refunds are confirmed from their own screen',
@@ -655,6 +692,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-12-06-venue-map-loads-clean',
         publishedAt: 'on-promotion',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El mapa de la ficha de un comercio carga sin errores',
             en: 'The venue page map loads without errors',
@@ -673,6 +711,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Te avisamos por mail antes de que cambie el precio de tu plan',
             en: 'We email you before your plan price changes',
@@ -690,6 +729,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-21-account-area-redesign',
         publishedAt: 'on-promotion',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Mi cuenta estrena diseño en computadora y celular',
             en: 'My account has a new look on desktop and mobile',
@@ -708,6 +748,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Un centro de ayuda dentro de Mi cuenta',
             en: 'A help centre inside My account',
@@ -726,6 +767,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['SPONSOR'],
+        section: 'partner',
         title: {
             es: 'Tu cuota a pagar, a la vista en tu panel de aliado',
             en: 'Your installment due, visible in your partner panel',
@@ -744,6 +786,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T13:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Manejá tus publicaciones desde Claude, ChatGPT o Gemini',
             en: 'Manage your listings from Claude, ChatGPT or Gemini',
@@ -762,6 +805,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T12:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Tu recibo de pago se abre directo desde el mail',
             en: 'Your payment receipt opens straight from the email',
@@ -780,6 +824,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T11:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El código QR de tu ficha tiene su propia página y un calco listo para imprimir',
             en: 'Your listing QR code has its own page and a print-ready sticker',
@@ -798,6 +843,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T10:06:04Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Ahora podés responder las reseñas de tu alojamiento',
             en: "You can now reply to your accommodation's reviews",
@@ -816,6 +862,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T09:06:04Z',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Elegí cuándo te avisamos si baja un precio',
             en: 'Choose when we tell you a price drops',
@@ -834,6 +881,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T08:06:04Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Tu tablero muestra tu plan y cuándo es tu próximo cobro',
             en: 'Your dashboard now shows your plan and your next charge',
@@ -852,6 +900,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T07:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Las traducciones de tu ficha se hacen solas y podés corregirlas',
             en: 'Your listing translations are now automatic, and you can correct them',
@@ -869,6 +918,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-26-listing-detail-actions-and-compare',
         publishedAt: '2026-12-01T06:06:04Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'La ficha tiene acciones más claras y modo comparar',
             en: 'Listings have clearer actions and a compare mode',
@@ -887,6 +937,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T05:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Creá tu comercio o experiencia con solo cuatro datos',
             en: 'Create your venue or experience with just four details',
@@ -904,6 +955,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-23-listing-pages-easier-to-browse',
         publishedAt: '2026-12-01T04:06:04Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Las fichas de alojamientos, experiencias y comer y salir son más fáciles de recorrer',
             en: 'Accommodation, experience and food and nightlife pages are easier to browse',
@@ -922,6 +974,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T03:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Podés despublicar o pausar tu ficha aunque no tengas un plan activo',
             en: 'You can unpublish or pause your listing even without an active plan',
@@ -939,6 +992,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-23-faster-mobile-home',
         publishedAt: '2026-12-01T02:06:04Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'La página de inicio carga más rápido en el celular',
             en: 'The home page loads faster on mobile',
@@ -957,6 +1011,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T01:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Ya podés bajar de plan sin que te lo rechacen',
             en: 'You can now move to a lower plan without being turned down',
@@ -975,6 +1030,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-12-01T00:06:04Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Ya podés comprar destaques de pago único en la tienda',
             en: 'You can now buy one-time highlights in the store',
@@ -993,6 +1049,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-30T23:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Con el plan Profesional o Premium ya podés cargar promociones',
             en: 'With the Professional or Premium plan you can now add promotions',
@@ -1011,6 +1068,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-30T22:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Tus promos pueden valer solo en ciertos días y horas',
             en: 'Your promotions can run only on certain days and hours',
@@ -1029,6 +1087,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-30T21:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Tus eventos ya pueden tener un botón «Comprar entrada»',
             en: 'Your events can now have a «Buy tickets» button',
@@ -1046,6 +1105,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-17-ai-search-keeps-every-filter',
         publishedAt: '2026-11-30T20:06:04Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'La búsqueda con IA respeta todos los filtros que pedís',
             en: 'AI search keeps every filter you ask for',
@@ -1063,6 +1123,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-12-gallery-lightbox-captions',
         publishedAt: '2026-11-13T05:26:56Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Las fotos de cada alojamiento muestran su epígrafe y su descripción',
             en: "Each stay's photos show their caption and description",
@@ -1081,6 +1142,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-13T04:26:56Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'La IA te sugiere la respuesta de tus preguntas frecuentes',
             en: 'AI suggests answers for your FAQs',
@@ -1098,6 +1160,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-12-listing-chat-knows-deposit-languages-events',
         publishedAt: '2026-11-13T03:26:56Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El chat de cada alojamiento sabe de seña, idiomas y eventos',
             en: "Each stay's chat knows about deposits, languages and events",
@@ -1116,6 +1179,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-13T02:26:56Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Elegir servicios y comodidades ahora es más simple',
             en: 'Picking services and amenities is now simpler',
@@ -1134,6 +1198,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-13T01:26:56Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Contá si pedís seña, en qué idiomas atendés y cómo son los eventos',
             en: 'Say whether you take a deposit, which languages you speak and how events work',
@@ -1152,6 +1217,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-13T00:26:56Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Estadía mínima y máxima, una al lado de la otra',
             en: 'Minimum and maximum stay, side by side',
@@ -1170,6 +1236,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-12T23:26:56Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Ordená tus fotos arrastrándolas',
             en: 'Reorder your photos by dragging them',
@@ -1187,6 +1254,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-12-account-menu-collapsible-groups',
         publishedAt: '2026-11-12T22:26:56Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El menú de tu cuenta se pliega por secciones',
             en: 'Your account menu now collapses by section',
@@ -1204,6 +1272,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-11-external-reputation-on-listings',
         publishedAt: '2026-11-12T03:47:08Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Las fichas de alojamiento muestran sus reseñas de Google',
             en: 'Stay pages show their Google reviews',
@@ -1222,6 +1291,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-12T02:47:08Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Tus reseñas de Google se publican solas en cuanto cargan',
             en: 'Your Google reviews go live on their own as soon as they load',
@@ -1239,6 +1309,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-11-account-emails-plain-text',
         publishedAt: '2026-11-12T01:47:08Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los mails de tu cuenta llegan mejor a tu bandeja',
             en: 'Your account emails reach your inbox more reliably',
@@ -1256,6 +1327,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-11-listing-only-priced-filter',
         publishedAt: '2026-11-12T00:47:08Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El filtro de alojamientos con precio definido ya funciona',
             en: 'The filter for stays with a set price now works',
@@ -1273,6 +1345,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-11-listing-chat-honest-answers',
         publishedAt: '2026-11-11T23:47:08Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El asistente de cada ficha responde en tu idioma y no inventa',
             en: 'Each listing assistant answers in your language and never makes things up',
@@ -1291,6 +1364,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-11T22:47:08Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Indicá desde cuándo rige la edad mínima de tu local',
             en: "Say when your venue's minimum age applies",
@@ -1309,6 +1383,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-11T21:47:08Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Mirá qué le preguntan los turistas al asistente de tu ficha',
             en: 'See what travellers ask your listing assistant',
@@ -1327,6 +1402,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-10T01:05:30Z',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Un editor de servicios más claro para tu local o experiencia',
             en: 'A clearer services editor for your venue or experience',
@@ -1345,6 +1421,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-10T00:05:30Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Normas y políticas en tu ficha',
             en: 'House rules and policies on your listing',
@@ -1363,6 +1440,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-09T23:05:30Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Publicá tu bar o tu boliche en Comer y salir',
             en: 'List your bar or nightclub in Comer y salir',
@@ -1381,6 +1459,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T22:01:16Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Contá si cada comodidad es privada o compartida, y si está todo el año',
             en: 'Say whether each amenity is private or shared, and whether it is available year-round',
@@ -1398,6 +1477,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-06-complete-amenity-filter-in-listings',
         publishedAt: '2026-11-06T21:01:16Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El filtro de comodidades de alojamientos ahora muestra todas',
             en: 'The accommodation amenity filter now lists them all',
@@ -1416,6 +1496,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T20:01:16Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Elegí tu plan desde tu prueba gratis',
             en: 'Choose your plan from your free trial',
@@ -1433,6 +1514,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-05-why-checkout-asks-for-your-email',
         publishedAt: '2026-11-06T19:01:16Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Ahora queda claro por qué el pago te pide el email de Mercado Pago',
             en: 'The checkout now explains why it asks for your Mercado Pago email',
@@ -1451,6 +1533,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T18:01:16Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Al pasar de la prueba gratis a un plan, tus fichas publicadas siguen igual',
             en: 'Moving from the free trial to a plan keeps your published listings as they are',
@@ -1468,6 +1551,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-05-price-on-request-cards',
         publishedAt: '2026-11-06T17:01:16Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los alojamientos sin precio ahora dicen «Precio a consultar»',
             en: 'Properties without a price now say “Price on request”',
@@ -1486,6 +1570,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T16:01:16Z',
         highlight: false,
         roles: ['USER', 'HOST'],
+        section: 'accommodation',
         title: {
             es: 'Importá tu primer alojamiento desde un link, aunque todavía no tengas plan',
             en: 'Import your first property from a link, even before you have a plan',
@@ -1504,6 +1589,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T15:01:16Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Escribí tu teléfono como siempre: nosotros lo ordenamos',
             en: 'Type your phone number however you like: we tidy it up',
@@ -1522,6 +1608,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T14:01:16Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'La foto principal ya no ocupa un lugar de tu galería',
             en: 'Your main photo no longer takes a gallery slot',
@@ -1540,6 +1627,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T13:01:16Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Los textos de tus fotos ahora se guardan y se cierran solos',
             en: 'Your photo texts now save and close on their own',
@@ -1558,6 +1646,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T12:01:16Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Ahora podés sumar un video a tu alojamiento desde el plan Básico',
             en: 'You can now add a video to your listing from the Basic plan',
@@ -1576,6 +1665,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T11:01:16Z',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Volvé a publicar las fichas que tu plan dejó sin publicar',
             en: 'Republish the listings your plan unpublished',
@@ -1593,6 +1683,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-02-out-of-range-listing-pages-show-not-found',
         publishedAt: '2026-11-06T10:01:16Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Las páginas de un listado que no existen ahora avisan que no hay nada',
             en: 'Listing pages that do not exist now say so',
@@ -1610,6 +1701,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-02-lifting-a-moderation-keeps-published-listings',
         publishedAt: '2026-11-06T09:01:16Z',
         roles: ['HOST'],
+        section: 'accommodation',
         highlight: false,
         title: {
             es: 'Al levantar una moderación no se baja ninguna ficha publicada',
@@ -1628,6 +1720,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-02-admin-moderation-terms-list-loads',
         publishedAt: '2026-11-06T08:01:16Z',
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         highlight: false,
         title: {
             es: 'La lista de términos de moderación vuelve a cargar',
@@ -1646,6 +1739,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-03-rich-text-editor-toolbar-dark-mode',
         publishedAt: '2026-11-06T07:01:16Z',
         roles: ['HOST', 'EDITOR'],
+        section: 'accommodation',
         highlight: false,
         title: {
             es: 'El editor de texto se ve bien en modo oscuro',
@@ -1664,6 +1758,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-02-accommodation-save-rejects-unknown-fields',
         publishedAt: '2026-11-06T06:01:16Z',
         roles: ['HOST'],
+        section: 'accommodation',
         highlight: false,
         title: {
             es: 'Al guardar un alojamiento, los campos mal enviados ahora avisan',
@@ -1682,6 +1777,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-03-accommodation-list-filter-by-currency-and-date',
         publishedAt: '2026-11-06T05:01:16Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los alojamientos se pueden filtrar por moneda y por fecha de alta',
             en: 'Accommodations can now be filtered by currency and listing date',
@@ -1699,6 +1795,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-29-restaurants-section-is-now-comer-y-salir',
         publishedAt: '2026-10-30T06:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Restaurantes y bares ahora están en Comer y salir',
             en: 'Restaurants and bars now live in Food & nightlife',
@@ -1717,6 +1814,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-10-30T05:31:48Z',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'Los valores secretos de la configuración de redes ya no se muestran',
             en: 'Secret social settings values are no longer shown',
@@ -1734,6 +1832,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-25-listing-summary-in-portuguese',
         publishedAt: '2026-10-30T04:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los listados de Comer y salir y de experiencias se leen en portugués',
             en: 'Food & nightlife and experiences listings now read in Portuguese',
@@ -1751,6 +1850,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-26-checkout-straight-to-mercadopago',
         publishedAt: '2026-10-30T03:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Suscribirte ahora te lleva directo a Mercado Pago',
             en: 'Subscribing now takes you straight to Mercado Pago',
@@ -1768,6 +1868,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-25-grace-period-reminders',
         publishedAt: '2026-10-30T02:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Te avisamos antes de que termine el plazo para regularizar tu pago',
             en: 'We remind you before the time to settle your payment runs out',
@@ -1786,6 +1887,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-10-30T01:31:48Z',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'El listado de suscriptores al newsletter vuelve a cargar',
             en: 'The newsletter subscribers list loads again',
@@ -1803,6 +1905,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-20-plans-for-every-listing',
         publishedAt: '2026-10-30T00:31:48Z',
         highlight: false,
+        section: 'all-owners',
         title: {
             es: 'Nuevos planes para publicar alojamientos, locales de Comer y salir y experiencias',
             en: 'New plans to list accommodations, Food & nightlife venues and experiences',
@@ -1820,6 +1923,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-21-passwords-accept-any-symbol',
         publishedAt: '2026-10-29T23:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Tu contraseña puede llevar cualquier símbolo',
             en: 'Your password can include any symbol',
@@ -1837,6 +1941,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-23-account-and-forms-polish',
         publishedAt: '2026-10-29T22:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Tu cuenta y los formularios, más prolijos',
             en: 'Your account and forms, tidier',
@@ -1854,6 +1959,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-23-withdrawal-button-readable',
         publishedAt: '2026-10-29T21:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El botón de arrepentimiento se lee bien en tema claro y oscuro',
             en: 'The withdrawal button is readable in light and dark themes',
@@ -1871,6 +1977,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-25-safer-data-validation',
         publishedAt: '2026-10-29T20:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Actualizamos la validación de datos con un parche de seguridad',
             en: 'We updated data validation with a security patch',
@@ -1888,6 +1995,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-24-mobile-floating-dock',
         publishedAt: '2026-10-29T19:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'En el celular, los botones flotantes ya no tapan las tarjetas',
             en: 'On mobile, floating buttons no longer cover the cards',
@@ -1905,6 +2013,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-22-pages-recover-after-an-outage',
         publishedAt: '2026-10-01T10:45:21Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Si una sección falla, se recupera apenas se arregla',
             en: 'When a section fails, it recovers as soon as it is fixed',
@@ -1922,6 +2031,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-22-rss-feeds-signal-outages',
         publishedAt: '2026-10-01T09:45:21Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los feeds RSS avisan cuando algo falla, en vez de aparecer vacíos',
             en: 'RSS feeds now signal an outage instead of looking empty',
@@ -1940,6 +2050,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-10-01T08:45:21Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER', 'EDITOR'],
+        section: 'all-owners',
         title: {
             es: 'Guardar dos veces seguidas ya no te da un error',
             en: 'Saving twice in a row no longer gives you an error',
@@ -1956,6 +2067,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-mobile-menu-single-controls',
         publishedAt: '2026-09-23T15:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El menú del celular ya no repite los mismos botones',
             en: 'The mobile menu no longer repeats the same buttons',
@@ -1972,6 +2084,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-dialog-back-button',
         publishedAt: '2026-09-23T14:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El botón «atrás» del celular cierra el diálogo, no la página',
             en: 'The phone back button closes the dialog, not the page',
@@ -1989,6 +2102,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T13:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Tus borradores no se ven desde tu perfil público',
             en: 'Your drafts don’t show on your public profile',
@@ -2005,6 +2119,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-single-brand-phone-number',
         publishedAt: '2026-09-23T12:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Un solo teléfono de contacto en todo el sitio',
             en: 'A single contact phone number across the whole site',
@@ -2022,6 +2137,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T11:25:19Z',
         highlight: true,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Registrá el uso del beneficio y valorá a los proveedores',
             en: 'Record benefit usage and rate providers',
@@ -2039,6 +2155,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T10:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Las fotos que subís se muestran optimizadas en las tarjetas',
             en: 'The photos you upload are shown optimized on cards',
@@ -2055,6 +2172,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-provider-signup-benefit-value',
         publishedAt: '2026-09-23T09:25:19Z',
         highlight: false,
+        section: 'provider',
         title: {
             es: 'El alta de proveedor sólo pide el valor cuando hace falta',
             en: 'Provider signup only asks for the value when it is needed',
@@ -2072,6 +2190,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T08:25:19Z',
         highlight: true,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'El asistente responde con los datos reales de la ficha',
             en: 'The assistant answers with the listing’s real data',
@@ -2089,6 +2208,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T07:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'El enlace de tu ficha no cambia solo al renombrarla',
             en: 'Your listing’s link no longer changes on its own when renamed',
@@ -2106,6 +2226,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T06:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Subí muchas fotos de una sola vez',
             en: 'Upload many photos at once',
@@ -2123,6 +2244,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T05:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'El editor de tu ficha quedó más prolijo',
             en: 'Your listing editor got tidier',
@@ -2140,6 +2262,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T04:25:19Z',
         highlight: true,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Importá tu ficha desde otra plataforma sin perder el formato',
             en: 'Import your listing from another platform without losing formatting',
@@ -2157,6 +2280,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T03:25:19Z',
         highlight: true,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Subí tu carta como foto o PDF, no sólo como enlace',
             en: 'Upload your menu as a photo or PDF, not just a link',
@@ -2173,6 +2297,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-no-native-browser-dialogs',
         publishedAt: '2026-09-23T02:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Se terminaron los avisos grises del navegador',
             en: 'No more gray browser pop-ups',
@@ -2189,6 +2314,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-single-auth-screen-with-tabs',
         publishedAt: '2026-09-23T01:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Entrar y registrarse, en una sola pantalla',
             en: 'Sign in and sign up on a single screen',
@@ -2206,6 +2332,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T00:25:19Z',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: '«Alojamientos similares» muestra fotos de verdad',
             en: '“Similar accommodations” shows real photos',
@@ -2223,6 +2350,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T23:25:19Z',
         highlight: true,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Buscá sin tildes y encontrá igual',
             en: 'Search without accents and still find it',
@@ -2240,6 +2368,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T22:25:19Z',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Crear una colección ya no recarga la página',
             en: 'Creating a collection no longer reloads the page',
@@ -2257,6 +2386,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T21:25:19Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Todos los editores tienen el mismo «Volver»',
             en: 'Every editor has the same “Back”',
@@ -2273,6 +2403,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-menu-headers-readable',
         publishedAt: '2026-09-22T20:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los títulos de los menús se distinguen de sus opciones',
             en: 'Menu headings now stand apart from their items',
@@ -2290,6 +2421,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T19:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Te avisamos si tus fotos quedaron sin descripción',
             en: 'We let you know if your photos were left without a description',
@@ -2307,6 +2439,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T18:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Los botones ya no tapan tus fotos',
             en: 'Buttons no longer cover your photos',
@@ -2324,6 +2457,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T17:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Te avisamos antes de subir más fotos de las que entran',
             en: 'We warn you before uploading more photos than fit',
@@ -2341,6 +2475,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T16:25:19Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El informe que compartís se ve limpio',
             en: 'The report you share looks clean',
@@ -2358,6 +2493,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T15:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'La oferta para destacar aparece donde editás tu ficha',
             en: 'The offer to feature your listing shows where you edit it',
@@ -2375,6 +2511,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T14:25:19Z',
         highlight: true,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Tu carta, en español, inglés y portugués',
             en: 'Your menu in Spanish, English and Portuguese',
@@ -2392,6 +2529,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T13:25:19Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Una foto por plato en tu carta',
             en: 'A photo per dish on your menu',
@@ -2409,6 +2547,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T12:25:19Z',
         highlight: true,
         roles: ['USER', 'VENUE_OWNER'],
+        section: 'traveler',
         title: {
             es: 'Filtrá restaurantes por opciones sin gluten, veganas o sin lactosa',
             en: 'Filter restaurants by gluten-free, vegan or lactose-free options',
@@ -2426,6 +2565,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T11:25:19Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Si tenés varias suscripciones, las ves todas',
             en: 'If you have several subscriptions, you see them all',
@@ -2443,6 +2583,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T10:25:19Z',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Las páginas de restaurantes y experiencias muestran sus características',
             en: 'Restaurant and experience pages now show their features',
@@ -2460,6 +2601,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T09:25:19Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'El tipo de local y el tipo de cocina son dos cosas distintas',
             en: 'Venue type and cuisine type are two different things',
@@ -2477,6 +2619,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T08:25:19Z',
         highlight: true,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El editor de tu comercio ahora va por secciones',
             en: 'Your business editor now works section by section',
@@ -2494,6 +2637,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T07:25:19Z',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Comprar un complemento te sube el cupo al instante',
             en: 'Buying an add-on raises your quota instantly',
@@ -2511,6 +2655,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T06:25:19Z',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Guardar un favorito te devuelve al listado con tu filtro',
             en: 'Saving a favorite returns you to the list with your filter',
@@ -2528,6 +2673,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T05:25:19Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER', 'EDITOR'],
+        section: 'all-owners',
         title: {
             es: 'Ayuda con IA para escribir y traducir tus textos',
             en: 'AI help to write and translate your copy',
@@ -2544,6 +2690,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-whats-new-has-content',
         publishedAt: '2026-09-22T04:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Esta sección ahora te cuenta lo que cambió',
             en: 'This section now tells you what changed',
@@ -2561,6 +2708,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-07T12:00:00Z',
         highlight: true,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Publicá tu comercio gratis con la prueba de 30 días',
             en: 'Publish your business for free with the 30-day trial',
@@ -2577,6 +2725,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-07T09:00:00Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Sumá un video a tu alojamiento',
             en: 'Add a video to your listing',
@@ -2593,6 +2742,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-07T06:00:00Z',
         highlight: true,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Chat con IA en restaurantes y experiencias',
             en: 'AI chat on restaurants and experiences',
@@ -2609,6 +2759,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-07T03:00:00Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Publicá el menú del día en tu página',
             en: "Publish today's specials on your page",

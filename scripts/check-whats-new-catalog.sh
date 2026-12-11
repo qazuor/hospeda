@@ -22,7 +22,13 @@
 #      still carrying the unresolved `'on-promotion'` marker (HOS-1214 D-1)
 #      have no date yet and do not participate in this check.
 #
-#   This guard fails, naming the offending id(s), whenever one of the three
+#   4. Every LIVE entry declares a `section` (HOS-2985), one of the values of
+#      `WHATS_NEW_SECTIONS` in `@repo/schemas`. The email groups by it and the
+#      web page badges and filters by it, so a missing or unknown value would
+#      silently drop an entry out of its group. The Zod schema also rejects it
+#      at API boot; this check fails earlier, in CI, naming the entry.
+#
+#   This guard fails, naming the offending id(s), whenever one of the four
 #   is violated.
 #
 # -----------------------------------------------------------------------------
@@ -209,12 +215,47 @@ for i in "${!ID_ARR[@]}"; do
     PREV_ID="${id}"
 done
 
+# -----------------------------------------------------------------------------
+# Check 4 — every live entry declares a valid `section` (HOS-2985).
+# Keep VALID_SECTIONS in step with WHATS_NEW_SECTIONS in
+# packages/schemas/src/entities/whats-new/whats-new.schema.ts.
+# -----------------------------------------------------------------------------
+VALID_SECTIONS="accommodation venue experience all-owners partner provider editor traveler"
+BAD_SECTIONS="$(printf '%s\n' "${ENTRIES_BLOCK}" | awk -v valid="${VALID_SECTIONS}" '
+    function flush() {
+        if (id != "" && !ok) print id (seen ? " (unknown section: " value ")" : " (missing section)")
+    }
+    BEGIN { n = split(valid, v, " "); for (i = 1; i <= n; i++) allowed[v[i]] = 1 }
+    {
+        if (match($0, /id: *\x27[a-z0-9-]+\x27/)) {
+            flush()
+            id = substr($0, RSTART, RLENGTH); sub(/^id: *\x27/, "", id); sub(/\x27$/, "", id)
+            ok = 0; seen = 0; value = ""
+        }
+        if (match($0, /section: *\x27[^\x27]*\x27/)) {
+            value = substr($0, RSTART, RLENGTH); sub(/^section: *\x27/, "", value); sub(/\x27$/, "", value)
+            seen = 1; ok = (value in allowed)
+        }
+    }
+    END { flush() }
+')"
+if [[ -n "${BAD_SECTIONS}" ]]; then
+    echo "ERROR: entries without a valid 'section' (HOS-2985):"
+    while IFS= read -r bad; do
+        [[ -z "${bad}" ]] && continue
+        echo "  - ${bad}"
+    done <<<"${BAD_SECTIONS}"
+    echo "  Allowed: ${VALID_SECTIONS}"
+    echo ""
+    FAILURES=1
+fi
+
 if [[ "${FAILURES}" -ne 0 ]]; then
     echo "FAILED: What's New catalog integrity check."
     exit 1
 fi
 
-echo "  OK - no duplicate ids, no retired-id reuse, newest-first order holds."
+echo "  OK - no duplicate ids, no retired-id reuse, newest-first order holds, every entry has a section."
 echo ""
 echo "All checks passed."
 exit 0
