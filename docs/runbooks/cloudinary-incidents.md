@@ -369,23 +369,35 @@ that removes a video (deleting frees credits, so it must stay open).
 Custom rules → Create rule):
 
 - Name: `pause-new-video-uploads (Cloudinary cap)`
-- Expression (Edit expression):
+- Expression (Edit expression). The zone is on the **Free** plan, which has no regex
+  (`matches`) in custom rules, so use this one:
 
   ```
   (http.host eq "api.hospeda.com.ar"
    and http.request.method eq "POST"
-   and http.request.uri.path matches "^/api/v1/protected/accommodations/[^/]+/videos/uploads/?$")
+   and starts_with(http.request.uri.path, "/api/v1/protected/accommodations/")
+   and (ends_with(http.request.uri.path, "/videos/uploads")
+        or ends_with(http.request.uri.path, "/videos/uploads/")))
   ```
 
-  For a staging rehearsal, use the staging API host instead.
-  `matches` (regex) needs a plan that supports regex in rules. If it is not available,
-  use `starts_with(http.request.uri.path, "/api/v1/protected/accommodations/") and ends_with(http.request.uri.path, "/videos/uploads")`.
-- Action: **Block**. If the plan offers a custom response, answer `503` with a JSON body
+  Keep **both** `ends_with` branches. The API also accepts the upload with a trailing
+  slash (`POST .../videos/uploads/` reaches the handler and validates the file), so a
+  rule that only matches `/videos/uploads` leaves uploads open. The staging rehearsal of
+  2026-12-10 (HOS-2952) measured exactly that gap. On a plan with regex, the equivalent
+  is `http.request.uri.path matches "^/api/v1/protected/accommodations/[^/]+/videos/uploads/?$"`.
+
+  For a staging rehearsal, use `staging-api.hospeda.com.ar` as the host.
+- Action: **Block** (the Free plan answers Cloudflare's own 403 page; a browser sees it as
+  a failed `fetch` because the block page carries no CORS headers). If the plan offers a
+  custom response, answer `503` with a JSON body
   such as `{"success":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"Video uploads are paused"}}`.
 - Deploy.
 
 **Verify**: a `POST` to that path (an owner uploading a video from the web) is blocked,
-while a photo upload and video playback still work. A `DELETE` on
+while a photo upload and video playback still work. From a terminal, without a session:
+`curl -s -o /dev/null -w "%{http_code}" -X POST https://<api-host>/api/v1/protected/accommodations/<id>/videos/uploads`
+answers `403` (the edge) for both `/videos/uploads` and `/videos/uploads/`. The same
+request to any other path answers `401`, which shows it reached the API. A `DELETE` on
 `.../videos/uploads/{assetId}` still answers (its path has an extra segment, so the
 expression does not match it).
 
