@@ -156,7 +156,7 @@
             "door": "PB12, the owner deletes",
             "source": "inventory",
             "spec": [
-                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1493",
+                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1513",
                 ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V6.md:619-620",
                 ".specs/HOS-1353-verticales-capacidades-y-autorizacion/descomposicion.md:547"
             ]
@@ -168,7 +168,7 @@
             "door": "action 23, support at the owner request (runs PB12)",
             "source": "inventory",
             "spec": [
-                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1493",
+                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1513",
                 ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V8a.md:246-257",
                 ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V6.md:619-620",
                 ".specs/HOS-1353-verticales-capacidades-y-autorizacion/descomposicion.md:547"
@@ -181,7 +181,7 @@
             "door": "PB12, the owner deletes",
             "source": "inventory",
             "spec": [
-                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1493",
+                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1513",
                 ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V6.md:619-620",
                 ".specs/HOS-1353-verticales-capacidades-y-autorizacion/descomposicion.md:547"
             ]
@@ -193,7 +193,7 @@
             "door": "action 23, support at the owner request (runs PB12)",
             "source": "inventory",
             "spec": [
-                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1493",
+                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1513",
                 ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V8a.md:246-257",
                 ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V6.md:619-620",
                 ".specs/HOS-1353-verticales-capacidades-y-autorizacion/descomposicion.md:547"
@@ -206,7 +206,7 @@
             "door": "PB12, the owner deletes",
             "source": "inventory",
             "spec": [
-                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1493",
+                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1513",
                 ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V6.md:619-620",
                 ".specs/HOS-1353-verticales-capacidades-y-autorizacion/descomposicion.md:547"
             ]
@@ -218,7 +218,7 @@
             "door": "action 23, support at the owner request (runs PB12)",
             "source": "inventory",
             "spec": [
-                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1493",
+                ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1513",
                 ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V8a.md:246-257",
                 ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/10-corte/V6.md:619-620",
                 ".specs/HOS-1353-verticales-capacidades-y-autorizacion/descomposicion.md:547"

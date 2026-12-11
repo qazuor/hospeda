@@ -61,7 +61,7 @@
             "facts": [3, 6],
             "executors": "PB11 and PB13 (fact 6); PB3 inside PB13 (fact 3). The surplus branch inside PB13 writes no clock and is not counted.",
             "kind": "transition",
-            "spec": ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/02-nucleo-glosario.md:55; .specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1509"
+            "spec": ".specs/HOS-1352-billing-verticals-redesign/spec-consolidada/02-nucleo-glosario.md:55; .specs/HOS-1352-billing-verticals-redesign/spec-consolidada/04-catalogos.md:1529"
         },
         {
             "file": "packages/db/src/models/listing/listing-publication.model.ts",
