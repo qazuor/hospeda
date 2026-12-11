@@ -1354,3 +1354,71 @@ describe('first-edition notice (HOS-2940)', () => {
         expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toBeUndefined();
     });
 });
+
+describe("see-all What's New link (HOS-2981)", () => {
+    const LINK = { text: 'See all?', label: 'Here', url: 'https://hospeda.com.ar/en/x/' } as const;
+
+    const arrange = async ({
+        scheduleId = WHATS_NEW_SCHEDULE_ID,
+        source = 'web_footer',
+        withFn = true
+    }: {
+        readonly scheduleId?: string;
+        readonly source?: string;
+        readonly withFn?: boolean;
+    } = {}) => {
+        vi.spyOn(NewsletterScheduleOptOutModel.prototype, 'findForBatch').mockResolvedValue([]);
+        vi.spyOn(
+            NewsletterScheduleOptOutModel.prototype,
+            'skipPendingDeliveries'
+        ).mockResolvedValue(undefined as never);
+        vi.spyOn(NewsletterScheduleOptOutModel.prototype, 'findPriorRecipients').mockResolvedValue(
+            []
+        );
+        queryBuilderResponses = [
+            [makeCampaignRow({ scheduleId })],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [makeSubscriberRow(SUBSCRIBER_ID_1, { locale: 'en', source })],
+            [{ id: DELIVERY_ID_1 }],
+            []
+        ];
+        const email = `user-${DELIVERY_ID_1.slice(0, 8)}@example.com`;
+        const sendBatchFn = vi.fn(
+            async (_input: { payload: DeliveryBatchPayload; apiKey: string }) =>
+                makeBatchResult([email], ['brevo-msg-001'])
+        );
+        const renderCampaignEmailFn = vi.fn(
+            (_input: Parameters<RenderCampaignEmailFn>[0]) => '<p>campaign</p>'
+        );
+        const whatsNewSeeAllLinkFn = vi.fn((_input: { locale: string; siteUrl: string }) => LINK);
+        const svc = makeService({
+            sendBatchFn,
+            renderCampaignEmailFn,
+            ...(withFn ? { whatsNewSeeAllLinkFn } : {})
+        });
+        await svc.processBatch({ campaignId: CAMPAIGN_ID, deliveryIds: [DELIVERY_ID_1] });
+        return { renderCampaignEmailFn, whatsNewSeeAllLinkFn };
+    };
+
+    it("passes the link to every What's New recipient, resolved for locale and site URL", async () => {
+        const { renderCampaignEmailFn, whatsNewSeeAllLinkFn } = await arrange();
+
+        expect(whatsNewSeeAllLinkFn).toHaveBeenCalledWith({
+            locale: 'en',
+            siteUrl: 'https://hospeda.com.ar'
+        });
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].seeAllLink).toEqual(LINK);
+    });
+
+    it('passes no link for a campaign of another schedule', async () => {
+        const { renderCampaignEmailFn } = await arrange({ scheduleId: randomUUID() });
+
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].seeAllLink).toBeUndefined();
+    });
+
+    it('passes no link when no resolver is injected', async () => {
+        const { renderCampaignEmailFn } = await arrange({ withFn: false });
+
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].seeAllLink).toBeUndefined();
+    });
+});

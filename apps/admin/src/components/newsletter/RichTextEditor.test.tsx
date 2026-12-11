@@ -70,7 +70,7 @@ describe('RichTextEditor', () => {
             const { unmount, container } = render(<EditorContent editor={editor} />);
             try {
                 expect(
-                    screen.getByText('admin-newsletter.dynamicBlock.accommodation')
+                    screen.getByText('admin-newsletter.dynamicBlock.entities.ACCOMMODATION')
                 ).toBeInTheDocument();
                 expect(
                     screen.getByText('admin-newsletter.dynamicBlock.sources.newest')

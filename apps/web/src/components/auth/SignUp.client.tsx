@@ -289,12 +289,16 @@ export function SignUp({
                 i18n={confirmI18n}
             />
 
-            <NewsletterSignupCheckbox
-                locale={locale}
-                checked={newsletterOptIn}
-                onChange={newsletterChoice?.onChange ?? setLocalOptIn}
-                disabled={isLoading}
-            />
+            {/* Hosted in AuthTabs the choice is rendered once, above the OAuth
+                buttons, so it sits in the same place on both tabs (HOS-2977). */}
+            {newsletterChoice ? null : (
+                <NewsletterSignupCheckbox
+                    locale={locale}
+                    checked={newsletterOptIn}
+                    onChange={setLocalOptIn}
+                    disabled={isLoading}
+                />
+            )}
             <p className={styles.legal}>
                 {t('auth.signUp.legalIntro')}{' '}
                 <a href={buildUrl({ locale, path: 'legal/terminos' })}>

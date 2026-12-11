@@ -1,9 +1,6 @@
+/* Layout-only wrapper class for the kit Checkbox. The control itself is
+   painted by account/ui/Choice.module.css. The label row already reserves the
+   44px target, so nothing here changes height after hydration. */
 .choice {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-.choice a {
-    text-decoration: underline;
+    align-self: stretch;
 }

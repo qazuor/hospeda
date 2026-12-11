@@ -48,9 +48,10 @@ export const INTERACTION_KINDS_BY_ENTITY_TYPE: Readonly<
         // HOS-2265 adds it here when it ships the emitter (the enum value and the
         // DB CHECK already allow it, so no migration is needed).
     ],
-    // HOS-2187: the channels each public page really offers. An accommodation has
-    // no Instagram/map/ticket counter and an experience has no WhatsApp channel
-    // (HOS-363, HOS-1076), so the pairs are closed per vertical.
+    // HOS-2187: the channels each public page really offers. Accommodations and
+    // experiences have no Instagram/map/ticket counter, so the pairs are closed
+    // per vertical. Both offer WhatsApp: experiences render the wa.me button for
+    // signed-in viewers (HOS-2709) and an owner can set the number (HOS-2973).
     [EntityTypeEnum.ACCOMMODATION]: [
         EntityInteractionKindEnum.PHONE_CLICK,
         EntityInteractionKindEnum.WEBSITE_CLICK,
@@ -58,7 +59,8 @@ export const INTERACTION_KINDS_BY_ENTITY_TYPE: Readonly<
     ],
     [EntityTypeEnum.EXPERIENCE]: [
         EntityInteractionKindEnum.PHONE_CLICK,
-        EntityInteractionKindEnum.WEBSITE_CLICK
+        EntityInteractionKindEnum.WEBSITE_CLICK,
+        EntityInteractionKindEnum.WHATSAPP_CLICK
     ]
 };
 

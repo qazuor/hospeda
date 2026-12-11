@@ -74,12 +74,15 @@ describe('ListingEngagementService.getForOwner (HOS-2187)', () => {
             now: NOW
         });
 
-        // Experiences have no WhatsApp channel: a stray row is never reported.
+        // Experiences offer phone, website and WhatsApp (HOS-2973); a kind outside
+        // that set is never reported.
         expect(Object.keys(experience.clicks.byKind).sort()).toEqual([
             'PHONE_CLICK',
-            'WEBSITE_CLICK'
+            'WEBSITE_CLICK',
+            'WHATSAPP_CLICK'
         ]);
-        expect(experience.clicks.total).toBe(3);
+        expect(experience.clicks.byKind.WHATSAPP_CLICK).toEqual({ unique: 1, total: 1 });
+        expect(experience.clicks.total).toBe(4);
     });
 
     it('sums the venue channels and keeps the 90-day window', async () => {

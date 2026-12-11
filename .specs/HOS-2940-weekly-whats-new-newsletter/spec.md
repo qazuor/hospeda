@@ -201,6 +201,12 @@ All three extensions are generic: any template can use them.
   `(watermark, slotAt]`, where the watermark is the `slotAt` of the template's last
   run that reached `sent` (or the template's activation time when none). A skipped
   or failed run does not move it. `'on-promotion'` entries never qualify.
+  **Initial window (HOS-2979, owner decision 2026-12-11):** the lower bound of the
+  window is the activation time minus 7 days
+  (`WHATS_NEW_ACTIVATION_LOOKBACK_DAYS`, `apps/api/src/services/newsletter/whats-new-source.ts`),
+  so the first edition also mails entries published in the week before activation.
+  Fetching and revalidation share it. Acknowledgement dedup
+  (`findAcknowledgedWhatsNewIds`) keeps later editions from resending them.
 - **Audience rule**: an entry is visible to a recipient if
   `filterEntriesByRole({ roles: recipientRoles ∪ {USER} })` keeps it, i.e. tourist
   entries reach everyone and owner-only entries reach only their roles.
@@ -234,6 +240,7 @@ All three extensions are generic: any template can use them.
 ## 9. Acceptance criteria
 
 Part A
+
 - AC-A1: Signup with the box checked → `ACTIVE` row, `source = signup_default`, new
   consent version, once the email is verified (immediately for Google).
 - AC-A2: Signup with the box unchecked, or unchecking in profile completion → an
@@ -244,6 +251,7 @@ Part A
 - AC-A5: No welcome email from the default or bulk paths.
 
 Part B
+
 - AC-B1: A What's New run with no entry published since the last sent run is
   `skipped_empty` and the watermark does not move.
 - AC-B2: With new entries, each eligible recipient gets exactly one email with only

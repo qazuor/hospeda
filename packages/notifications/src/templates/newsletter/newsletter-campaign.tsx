@@ -28,6 +28,8 @@ export interface NewsletterCampaignProps {
     unsubscribeUrl: string;
     /** Localized notice for the first digest sent to a bulk-subscribed recipient. */
     firstEditionNotice?: { readonly text: string; readonly link: string };
+    /** What's New see-all link, rendered after the body and before the footer (HOS-2981). */
+    seeAllLink?: { readonly text: string; readonly label: string; readonly url: string };
     /** Localized opt-out for the originating recurring template. */
     scheduleOptOut?: { readonly url: string; readonly label: string } | undefined;
     /** Optional preheader text (shown in inbox preview, separate from subject) */
@@ -94,6 +96,13 @@ export function NewsletterCampaign(props: NewsletterCampaignProps) {
                 dangerouslySetInnerHTML={sanitisedBody}
             />
 
+            {props.seeAllLink && (
+                <Text style={styles.seeAllText}>
+                    {props.seeAllLink.text}{' '}
+                    <Link href={props.seeAllLink.url}>{props.seeAllLink.label}</Link>
+                </Text>
+            )}
+
             <Hr style={styles.divider} />
 
             <Section style={styles.unsubscribeSection}>
@@ -122,6 +131,10 @@ export function NewsletterCampaign(props: NewsletterCampaignProps) {
 }
 
 const styles = {
+    seeAllText: {
+        fontSize: '15px',
+        margin: '24px 0 0'
+    },
     testBannerText: {
         fontSize: '14px',
         fontWeight: '600',
