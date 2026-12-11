@@ -57,7 +57,8 @@
             "submittingButton": "Iniciando sesión...",
             "errors": {
                 "invalidCredentials": "Email o contraseña incorrectos.",
-                "accountLocked": "Demasiados intentos fallidos. Intenta de nuevo en {{minutes}} minutos o restablece tu contraseña.",
+                "accountLocked_one": "Demasiados intentos fallidos. Intenta de nuevo en 1 minuto o restablece tu contraseña.",
+                "accountLocked_other": "Demasiados intentos fallidos. Intenta de nuevo en {{count}} minutos o restablece tu contraseña.",
                 "rateLimited": "Demasiados intentos. Espera un momento e intenta de nuevo.",
                 "banned": "Esta cuenta está suspendida. Contacta al equipo de Hospeda.",
                 "emailNotVerified": "Tu email todavía no está verificado. Revisa tu bandeja de entrada o verifícalo desde el sitio web de Hospeda.",

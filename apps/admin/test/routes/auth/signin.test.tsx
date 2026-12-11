@@ -33,7 +33,11 @@ vi.mock('@tanstack/react-router', () => ({
 // make it return keys, like the admin's own mocked `useTranslations`.
 vi.mock('@repo/i18n', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
-    useTranslations: () => ({ t: (key: string) => key, locale: 'es' })
+    useTranslations: () => ({
+        t: (key: string) => key,
+        tPlural: (key: string) => key,
+        locale: 'es'
+    })
 }));
 
 vi.mock('@/lib/auth-client', () => ({

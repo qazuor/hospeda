@@ -21,7 +21,8 @@ const LOCALES_DIR = path.resolve(__dirname, '../src/locales');
 const LOCALES = ['es', 'en', 'pt'] as const;
 const ERROR_KEYS = [
     'invalidCredentials',
-    'accountLocked',
+    'accountLocked_one',
+    'accountLocked_other',
     'rateLimited',
     'banned',
     'emailNotVerified',
@@ -44,7 +45,7 @@ describe('admin-pages.auth.signin.errors (HOS-2766)', () => {
         describe(locale, () => {
             const auth = readAuthBlock(locale);
 
-            it('has the six error messages, none empty', () => {
+            it('has the six error messages (the lockout in its `_one`/`_other` forms), none empty', () => {
                 for (const key of ERROR_KEYS) {
                     const value = auth.signin.errors?.[key];
                     expect(typeof value, `${locale}: errors.${key}`).toBe('string');
@@ -55,8 +56,9 @@ describe('admin-pages.auth.signin.errors (HOS-2766)', () => {
                 }
             });
 
-            it('interpolates the lockout minutes', () => {
-                expect(auth.signin.errors?.accountLocked).toContain('{{minutes}}');
+            it('interpolates the lockout minutes only in the plural form', () => {
+                expect(auth.signin.errors?.accountLocked_other).toContain('{{count}}');
+                expect(auth.signin.errors?.accountLocked_one).not.toContain('{{');
             });
 
             it('no longer carries the sign-up and OAuth copy', () => {

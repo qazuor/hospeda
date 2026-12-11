@@ -57,7 +57,8 @@
             "submittingButton": "Signing in...",
             "errors": {
                 "invalidCredentials": "Incorrect email or password.",
-                "accountLocked": "Too many failed attempts. Try again in {{minutes}} minutes or reset your password.",
+                "accountLocked_one": "Too many failed attempts. Try again in 1 minute or reset your password.",
+                "accountLocked_other": "Too many failed attempts. Try again in {{count}} minutes or reset your password.",
                 "rateLimited": "Too many attempts. Wait a moment and try again.",
                 "banned": "This account is suspended. Contact the Hospeda team.",
                 "emailNotVerified": "Your email is not verified yet. Check your inbox or verify it on the Hospeda website.",

@@ -43,7 +43,7 @@ export const Route = createFileRoute('/auth/signin')({
  * Twin-panel layout matching the forbidden page.
  */
 function SignInPage(): React.JSX.Element {
-    const { t, locale } = useTranslations();
+    const { t, tPlural, locale } = useTranslations();
     const { redirect } = Route.useSearch();
 
     const [isClient, setIsClient] = useState(false);
@@ -63,7 +63,8 @@ function SignInPage(): React.JSX.Element {
 
     const resolveErrorMessage = (error: Parameters<typeof resolveAdminSignInError>[0]['error']) => {
         const { key, params } = resolveAdminSignInError({ error });
-        return params ? t(key, params) : t(key);
+        // `accountLocked` ships `_one`/`_other` forms keyed by the remaining minutes.
+        return params ? tPlural(key, params.minutes, params) : t(key);
     };
 
     return (
