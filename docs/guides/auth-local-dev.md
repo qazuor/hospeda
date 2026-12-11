@@ -116,6 +116,12 @@ HOSPEDA_ADMIN_URL=http://admin.hospeda.local:3000
 HOSPEDA_BETTER_AUTH_URL=http://api.hospeda.local:3001/api/auth
 ```
 
+Open the admin at exactly the `HOSPEDA_ADMIN_URL` origin. The API refuses the
+admin session to any request whose `Origin` differs from it (HOS-2766), so
+opening the admin at `http://localhost:3000` or `http://127.0.0.1:3000` while the
+env says `http://admin.hospeda.local:3000` answers 401 on `/api/v1/admin/*` and
+403 on `/api/admin-auth/*`.
+
 ### `apps/web/.env.local`
 
 ```bash
