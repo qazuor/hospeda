@@ -1,7 +1,7 @@
 /**
  * Presence signals of the conversation handler: the typing indicator while the
  * agent answers (refreshed on a long turn, stopped by the reply) and the 👀
- * reaction on a voice note whose transcription started. Both are best effort:
+ * reaction on a voice note (first, then removed if the audio is refused). Both are best effort:
  * a failing presence call never costs the reply.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -37,7 +37,8 @@ const acceptingTranscriber: TranscribeVoiceNote = async (input) => {
 function presenceSpies(overrides: Partial<WhatsAppPresencePort> = {}) {
     return {
         showTyping: vi.fn(overrides.showTyping ?? (async () => undefined)),
-        react: vi.fn(overrides.react ?? (async () => undefined))
+        react: vi.fn(overrides.react ?? (async () => undefined)),
+        unreact: vi.fn(overrides.unreact ?? (async () => undefined))
     };
 }
 
@@ -80,6 +81,7 @@ describe('handleLinkedMessage: presence signals', () => {
         // Assert
         expect(presence.showTyping).toHaveBeenCalledWith({ wamid: 'wamid.A' });
         expect(presence.react).not.toHaveBeenCalled();
+        expect(presence.unreact).not.toHaveBeenCalled();
         expect(h.sent.at(-1)?.kind).toBe('reply');
     });
 
@@ -98,22 +100,59 @@ describe('handleLinkedMessage: presence signals', () => {
             wamid: 'wamid.A',
             emoji: VOICE_NOTE_REACTION_EMOJI
         });
+        expect(presence.unreact).not.toHaveBeenCalled();
         expect(h.sent.at(-1)?.kind).toBe('reply');
+    });
+
+    it('reacts 👀 BEFORE showing the typing indicator on a voice note', async () => {
+        // Arrange: both calls record into one ordered log.
+        const order: string[] = [];
+        const presence = presenceSpies({
+            react: async () => {
+                order.push('react');
+            },
+            showTyping: async () => {
+                order.push('typing');
+            }
+        });
+        const { deps } = setup({ transcribe: acceptingTranscriber }, presence);
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: audio(), deps });
+
+        // Assert
+        expect(order).toEqual(['react', 'typing']);
+    });
+
+    it('reacts before the audio is even transcribed (not on a transcription hook)', async () => {
+        // Arrange: a transcriber that never fires the start hook.
+        const { deps, presence } = setup({
+            transcribe: async () => ({ kind: 'ok', text: 'hola' })
+        });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: audio(), deps });
+
+        // Assert
+        expect(presence.react).toHaveBeenCalledTimes(1);
     });
 
     it.each([
         'too_long',
         'daily_limit',
         'not_understood'
-    ] as const)('does not react to a voice note refused as %s', async (kind) => {
-        // Arrange: a refusal never reaches the start hook.
+    ] as const)('reacts to a voice note refused as %s, then takes the reaction back', async (kind) => {
+        // Arrange
         const { h, deps, presence } = setup({ voiceNote: { kind } });
 
         // Act
         await handleLinkedMessage({ link: LINK, inbound: audio(), deps });
+        await Promise.resolve();
 
         // Assert
-        expect(presence.react).not.toHaveBeenCalled();
+        expect(presence.react).toHaveBeenCalledTimes(1);
+        expect(presence.unreact).toHaveBeenCalledTimes(1);
+        expect(presence.unreact).toHaveBeenCalledWith({ toE164: PHONE, wamid: 'wamid.A' });
         expect(h.runAgent).not.toHaveBeenCalled();
         expect(h.sent).toHaveLength(1);
     });
@@ -132,6 +171,7 @@ describe('handleLinkedMessage: presence signals', () => {
         // Assert
         expect(presence.showTyping).not.toHaveBeenCalled();
         expect(presence.react).not.toHaveBeenCalled();
+        expect(presence.unreact).not.toHaveBeenCalled();
     });
 
     it('refreshes the indicator during a long turn and stops once the reply left', async () => {
@@ -227,6 +267,9 @@ describe('handleLinkedMessage: presence signals', () => {
             },
             react: () => {
                 throw new Error('reaction refused: rate_limited');
+            },
+            unreact: () => {
+                throw new Error('reaction removal refused: rate_limited');
             }
         });
         const { h, deps } = setup({ transcribe: acceptingTranscriber }, presence);
