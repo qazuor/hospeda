@@ -40,6 +40,9 @@
         height: 44px;
         flex-direction: column;
         padding: 0;
+        /* HOS-2972: set only by the listing action bar's dock row, which hangs
+           its labels below the icon circles. Absent elsewhere, so 0. */
+        margin-block-end: var(--listing-bar-label-room, 0px);
     }
 
     :global([data-mobile-dock]) .dockLabel {

@@ -25,6 +25,12 @@
        experience page on staging, where the ai-chat button stayed centred). */
     :global(html .mobile-dock__row):has(.bar) {
         align-items: flex-end;
+        /* HOS-2972: the icon buttons carry their labels BELOW the 44px circle,
+           in this much room. The ai-chat button carries its label inside the
+           circle, so it lifts by the same room to share the circles' centre.
+           One variable, read by both (`ListingActionBarButtons.module.css`
+           and `AiChatFab.module.css`), so they cannot drift. */
+        --listing-bar-label-room: var(--space-4);
     }
 
     /* HOS-2607: on listing pages the dock is OPAQUE in both themes (the shared
