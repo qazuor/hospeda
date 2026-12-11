@@ -50,6 +50,9 @@ const THIRD_PARTY_ALLOWLIST: Readonly<Record<string, string>> = {
         'OpenStreetMap Nominatim geocoding, a third-party origin'
 };
 
+/** Time budget for the full-tree scan; the vitest default (5s) is too tight on CI. */
+const SCAN_TIMEOUT_MS = 60_000;
+
 /** Receivers whose `.fetch(...)` is the global fetch. */
 const GLOBAL_RECEIVERS = new Set(['window', 'globalThis', 'self']);
 
@@ -163,19 +166,25 @@ describe('HOS-2766 guard — no fetch( outside admin-fetch.ts', () => {
         }
     });
 
-    it('no other admin module calls fetch directly', () => {
-        const offenders = files.flatMap((file) => {
-            const path = relativeOf(file);
-            if (path === OWNER_FILE || path in THIRD_PARTY_ALLOWLIST) return [];
-            const source = readFileSync(file, 'utf8');
-            return findBareFetchCalls({ source, fileName: path }).map(
-                (finding) => `${path}:${finding.line} (${finding.text})`
-            );
-        });
+    it(
+        'no other admin module calls fetch directly',
+        () => {
+            const offenders = files.flatMap((file) => {
+                const path = relativeOf(file);
+                if (path === OWNER_FILE || path in THIRD_PARTY_ALLOWLIST) return [];
+                const source = readFileSync(file, 'utf8');
+                return findBareFetchCalls({ source, fileName: path }).map(
+                    (finding) => `${path}:${finding.line} (${finding.text})`
+                );
+            });
 
-        expect(
-            offenders,
-            `A bare fetch( skips the x-hospeda-surface header, so the API reads the WEB session of the same browser (HOS-2766). Use adminFetch({ url, init }) from '@/lib/api/admin-fetch'. For a third-party origin, add the file to THIRD_PARTY_ALLOWLIST with its reason. Offenders: ${offenders.join(', ')}`
-        ).toEqual([]);
-    });
+            expect(
+                offenders,
+                `A bare fetch( skips the x-hospeda-surface header, so the API reads the WEB session of the same browser (HOS-2766). Use adminFetch({ url, init }) from '@/lib/api/admin-fetch'. For a third-party origin, add the file to THIRD_PARTY_ALLOWLIST with its reason. Offenders: ${offenders.join(', ')}`
+            ).toEqual([]);
+            // Parses every admin source file with the TypeScript compiler: slow on a
+            // loaded CI runner, so it gets an explicit budget instead of the 5s default.
+        },
+        SCAN_TIMEOUT_MS
+    );
 });
