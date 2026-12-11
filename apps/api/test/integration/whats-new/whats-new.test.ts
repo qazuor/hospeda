@@ -62,6 +62,7 @@ const HOST_ENTRY: WhatsNewEntry = {
     id: 'test-host-feature',
     publishedAt: MID_DATE,
     highlight: true,
+    section: 'traveler',
     title: { es: 'Para hosts', en: 'For hosts' },
     body: { es: 'Contenido para hosts.' },
     roles: ['HOST']
@@ -71,6 +72,7 @@ const ADMIN_ENTRY: WhatsNewEntry = {
     id: 'test-admin-feature',
     publishedAt: MID_DATE,
     highlight: true,
+    section: 'traveler',
     title: { es: 'Para admins', en: 'For admins' },
     body: { es: 'Contenido para admins.' },
     roles: ['ADMIN', 'SUPER_ADMIN']
@@ -80,6 +82,7 @@ const UNIVERSAL_ENTRY: WhatsNewEntry = {
     id: 'test-universal-feature',
     publishedAt: MID_DATE,
     highlight: false,
+    section: 'traveler',
     title: { es: 'Para todos en español', en: 'For everyone in english' },
     body: { es: 'Cuerpo en español.' }
 };
@@ -88,6 +91,7 @@ const UNIVERSAL_NO_EN: WhatsNewEntry = {
     id: 'test-en-fallback',
     publishedAt: MID_DATE,
     highlight: false,
+    section: 'traveler',
     title: { es: 'Título sin inglés' },
     body: { es: 'Solo en español.' }
 };
@@ -96,6 +100,7 @@ const PAST_ENTRY: WhatsNewEntry = {
     id: 'test-past-entry',
     publishedAt: PAST_DATE,
     highlight: false,
+    section: 'traveler',
     title: { es: 'Entrada antigua' },
     body: { es: 'Publicada antes del baseline.' }
 };
@@ -104,6 +109,7 @@ const FUTURE_ENTRY: WhatsNewEntry = {
     id: 'test-future-not-seen',
     publishedAt: RECENT_DATE,
     highlight: false,
+    section: 'traveler',
     title: { es: 'Entrada futura' },
     body: { es: 'No vista todavía.' }
 };

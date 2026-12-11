@@ -63,6 +63,7 @@ it('drains published backlog by locale, including entries resolved by a later de
         id,
         publishedAt,
         highlight: false,
+        section: 'traveler',
         title: { es: id },
         body: { es: 'Details' }
     });

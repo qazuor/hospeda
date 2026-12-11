@@ -27,6 +27,7 @@ const makeEntry = (overrides: Partial<WhatsNewEntry> = {}): WhatsNewEntry => ({
     id: 'test-entry',
     publishedAt: '2026-05-01T00:00:00Z',
     highlight: false,
+    section: 'traveler',
     title: { es: 'Título' },
     body: { es: 'Cuerpo de la entrada.' },
     ...overrides
@@ -307,5 +308,59 @@ describe('resolveEntryLocale', () => {
         it('should return es for es locale', () => {
             expect(resolveEntryLocale({ field, locale: 'es' })).toBe('Título ES');
         });
+    });
+});
+
+// ---------------------------------------------------------------------------
+// section independence and provider audience (HOS-2985)
+// ---------------------------------------------------------------------------
+
+describe('filterEntriesByRole with sections (HOS-2985)', () => {
+    it('lets roles alone decide visibility: section never widens or narrows it', () => {
+        // Arrange
+        const hostVenue = makeEntry({ id: 'a', section: 'venue', roles: ['HOST'] });
+        const universalOwners = makeEntry({ id: 'b', section: 'all-owners' });
+
+        // Act
+        const forHost = filterEntriesByRole({
+            entries: [hostVenue, universalOwners],
+            roles: ['HOST']
+        });
+        const forUser = filterEntriesByRole({
+            entries: [hostVenue, universalOwners],
+            roles: ['USER']
+        });
+
+        // Assert
+        expect(forHost.map((e) => e.id)).toEqual(['a', 'b']);
+        expect(forUser.map((e) => e.id)).toEqual(['b']);
+    });
+
+    it('shows a provider entry only to an audience carrying the provider marker, ignoring roles', () => {
+        // Arrange
+        const entry = makeEntry({ id: 'p', section: 'provider', roles: ['HOST'] });
+        const noRoles = makeEntry({ id: 'q', section: 'provider' });
+
+        // Act
+        const host = filterEntriesByRole({ entries: [entry, noRoles], roles: ['HOST'] });
+        const provider = filterEntriesByRole({
+            entries: [entry, noRoles],
+            roles: ['USER', 'PROVIDER']
+        });
+
+        // Assert
+        expect(host).toEqual([]);
+        expect(provider.map((e) => e.id)).toEqual(['p', 'q']);
+    });
+
+    it('does not let the provider marker open entries of other sections', () => {
+        // Arrange
+        const hostOnly = makeEntry({ id: 'h', section: 'accommodation', roles: ['HOST'] });
+
+        // Act
+        const result = filterEntriesByRole({ entries: [hostOnly], roles: ['PROVIDER'] });
+
+        // Assert
+        expect(result).toEqual([]);
     });
 });
