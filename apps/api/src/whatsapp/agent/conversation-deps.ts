@@ -30,7 +30,11 @@ import { createConfiguredAiService } from '../../services/ai-service.factory';
 import { warnMissingModelRate } from '../../utils/ai-missing-model-rate';
 import { loadModelRateOverrides } from '../../utils/ai-rate-overrides';
 import { env } from '../../utils/env';
-import { createDefaultWhatsAppClient, type OutboundKind } from '../channel/outbound-sender';
+import {
+    createDefaultWhatsAppClient,
+    type OutboundKind,
+    sendWhatsAppMessage
+} from '../channel/outbound-sender';
 import {
     createWhatsAppMediaClient,
     type WhatsAppMediaClient
@@ -106,6 +110,16 @@ export function createDefaultConversationDeps(input: {
     return {
         now,
         send: input.sendReply,
+        sendList: async ({ userId, toE164, inboundId, kind, list }) => {
+            const result = await sendWhatsAppMessage({
+                userId,
+                toE164,
+                kind,
+                inboundId,
+                content: { type: 'list', ...list }
+            });
+            return result.ok ? { ok: true } : { ok: false, code: result.error.code };
+        },
         buildActor: async ({ userId }) => {
             // A link outlives the account state: a banned or soft-deleted user
             // resolves to no actor, exactly as for a `/mcp` bearer token.
