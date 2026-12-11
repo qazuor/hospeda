@@ -29,7 +29,7 @@
         "dev": "echo 'Dev mode uses tsconfig paths (no build)'",
         "typecheck": "tsc --noEmit --project ./tsconfig.json",
         "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
-        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --coverage --passWithNoTests",
+        "test:coverage": "vitest run --coverage ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest",
         "test:integration": "vitest run $VITEST_ARGS --config vitest.integration.config.ts",
         "lint": "biome check .",

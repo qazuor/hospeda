@@ -26,12 +26,13 @@ afterEach(() => {
 
 const manifest = (scripts: Record<string, string>): string => JSON.stringify({ scripts });
 const GOOD = `vitest run ${SHARD_EXPANSION} ${ARGS_EXPANSION} --passWithNoTests`;
+const GOOD_COVERAGE = `vitest run --coverage ${SHARD_EXPANSION} ${ARGS_EXPANSION} --passWithNoTests`;
 
 describe('checkPackageScripts (predicate a)', () => {
     it('accepts test and test:coverage that carry both expansions', () => {
         const result = checkPackageScripts({
             file: 'packages/a/package.json',
-            source: manifest({ test: GOOD, 'test:coverage': `${GOOD} --coverage` })
+            source: manifest({ test: GOOD, 'test:coverage': GOOD_COVERAGE })
         });
         expect(result.violations).toEqual([]);
         expect(result.inspected).toBe(2);
@@ -140,7 +141,7 @@ describe('checkPackageScripts (predicate a)', () => {
             source: manifest({
                 test: GOOD,
                 'test:integration': `vitest run ${ARGS_EXPANSION} --config x.ts`,
-                'test:integration:coverage': `vitest run ${SHARD_EXPANSION} ${ARGS_EXPANSION} --config x.ts --coverage`
+                'test:integration:coverage': `vitest run --coverage ${SHARD_EXPANSION} ${ARGS_EXPANSION} --config x.ts`
             })
         });
         expect(result.violations).toHaveLength(1);
@@ -153,6 +154,44 @@ describe('checkPackageScripts (predicate a)', () => {
             source: manifest({ test: GOOD })
         });
         expect(result.violations[0]?.detail).toContain('does not exist');
+    });
+});
+
+describe('checkPackageScripts (predicate d)', () => {
+    it('fails a bare --coverage after $VITEST_ARGS (mutation: the 2026-12-11 order)', () => {
+        for (const bad of [
+            `${GOOD} --coverage`,
+            `vitest run ${SHARD_EXPANSION} ${ARGS_EXPANSION} --coverage --passWithNoTests`
+        ]) {
+            const result = checkPackageScripts({
+                file: 'packages/a/package.json',
+                source: manifest({ test: GOOD, 'test:coverage': bad })
+            });
+            expect(result.violations.map((v) => v.predicate)).toEqual(['d']);
+            expect(result.violations[0]?.detail).toContain('"test:coverage"');
+        }
+    });
+
+    it('applies to the integration coverage script too', () => {
+        const result = checkPackageScripts({
+            file: 'packages/a/package.json',
+            source: manifest({
+                test: GOOD,
+                'test:integration:coverage': `vitest run ${ARGS_EXPANSION} --config x.ts --coverage`
+            })
+        });
+        expect(result.violations.map((v) => v.predicate)).toEqual(['d']);
+    });
+
+    it('accepts --coverage first, and dotted --coverage.* flags anywhere', () => {
+        const result = checkPackageScripts({
+            file: 'packages/a/package.json',
+            source: manifest({
+                test: `${GOOD} --coverage.enabled=false`,
+                'test:coverage': `${GOOD_COVERAGE} --coverage.reporter=json`
+            })
+        });
+        expect(result.violations).toEqual([]);
     });
 });
 
