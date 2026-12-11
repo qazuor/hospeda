@@ -33,7 +33,8 @@ vi.mock('@repo/db', () => ({
         status: {},
         targetId: {},
         createdAt: {},
-        endsAt: {}
+        endsAt: {},
+        complementSubscriptionId: {}
     },
     addonProducts: {
         id: {},
@@ -45,6 +46,7 @@ vi.mock('@repo/db', () => ({
     },
     addons: { id: {}, name: {}, slug: {} },
     addonVersions: { id: {}, scopeType: {}, addonId: {} },
+    subscriptions: { id: {}, nextChargeAt: {} },
     accommodations: { id: {}, ownerId: {}, deletedAt: {}, name: {} },
     venues: { id: {}, ownerId: {}, deletedAt: {}, name: {} },
     experiences: { id: {}, ownerId: {}, deletedAt: {}, name: {} },
@@ -83,7 +85,9 @@ describe('readOwnerRecurringAddons', () => {
             scopeType: 'VERTICAL_SUBSCRIPTION',
             accommodationName: null,
             venueName: null,
-            experienceName: null
+            experienceName: null,
+            compatibleVerticals: ['experience'],
+            nextChargeAt: null
         });
 
         const result = await readOwnerRecurringAddons({
@@ -92,6 +96,56 @@ describe('readOwnerRecurringAddons', () => {
 
         expect(selections[0]).toHaveProperty('slug');
         expect(result.items[0]?.slug).toBe('extra-experiences-1');
+    });
+
+    it('exposes the scope, the verticals and the next renewal of the add-on subscription', async () => {
+        rows.push(
+            holdingRow({
+                scopeType: 'VERTICAL_SUBSCRIPTION',
+                compatibleVerticals: ['accommodation', 'venue'],
+                nextChargeAt: new Date('2026-12-31T03:00:00.000Z')
+            })
+        );
+
+        const result = await readOwnerRecurringAddons({
+            userId: '3f0f3f6e-7d0b-4a55-9d0e-3d8f2a4b9c11'
+        });
+
+        expect(selections[0]).toHaveProperty('nextChargeAt');
+        expect(result.items[0]).toMatchObject({
+            scopeType: 'VERTICAL_SUBSCRIPTION',
+            verticals: ['accommodation', 'venue'],
+            nextRenewalAt: '2026-12-31T03:00:00.000Z'
+        });
+    });
+
+    it('answers a null renewal when the add-on has no subscription date', async () => {
+        rows.push(holdingRow({ nextChargeAt: null }));
+
+        const result = await readOwnerRecurringAddons({
+            userId: '3f0f3f6e-7d0b-4a55-9d0e-3d8f2a4b9c11'
+        });
+
+        expect(result.items[0]?.nextRenewalAt).toBeNull();
+    });
+
+    it('uses the vertical of the listing for a LISTING add-on, as the holdings reader does', async () => {
+        rows.push(
+            holdingRow({
+                scopeType: 'LISTING',
+                targetId: '4f0f3f6e-7d0b-4a55-9d0e-3d8f2a4b9c11',
+                compatibleVerticals: ['accommodation', 'venue'],
+                venueId: '4f0f3f6e-7d0b-4a55-9d0e-3d8f2a4b9c11',
+                venueName: 'Salon'
+            })
+        );
+
+        const result = await readOwnerRecurringAddons({
+            userId: '3f0f3f6e-7d0b-4a55-9d0e-3d8f2a4b9c11'
+        });
+
+        expect(result.items[0]?.verticals).toEqual(['venue']);
+        expect(result.items[0]?.targetName).toBe('Salon');
     });
 });
 
@@ -216,7 +270,7 @@ describe('readOwnerAddonHoldings (HOS-2328)', () => {
         expect(holding?.listingGone).toBe(true);
     });
 
-    it('answers the instances route exactly as before: no holdings-only column leaks', async () => {
+    it('answers the instances route with only the additive HOS-2988 fields: no holdings-only column leaks', async () => {
         // Arrange
         rows.push(holdingRow({}));
 
@@ -236,7 +290,10 @@ describe('readOwnerAddonHoldings (HOS-2328)', () => {
             'currency',
             'status',
             'targetId',
-            'targetName'
+            'targetName',
+            'scopeType',
+            'verticals',
+            'nextRenewalAt'
         ]);
     });
 });
