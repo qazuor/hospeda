@@ -33,7 +33,7 @@ const placeComponentSrc = readFileSync(resolve(SEO_BASE, 'PlaceJsonLd.astro'), '
 // ---------------------------------------------------------------------------
 describe('alojamientos/[slug].astro — typed JSON-LD (SPEC-157 REQ-7)', () => {
     it('uses one shared trail without the mobile hiding wrapper', () => {
-        expect(alojamientoSrc).toMatch(/<Breadcrumbs\s+slot="breadcrumbs"/);
+        expect(alojamientoSrc).toMatch(/<ListingBreadcrumbRow\s+slot="breadcrumbs"/);
         expect(alojamientoSrc).toContain("breadcrumbLabel({ t, key: 'accommodations' })");
         expect(alojamientoSrc).not.toContain('BreadcrumbJsonLd');
         expect(alojamientoSrc).not.toContain('acc-detail-breadcrumbs');

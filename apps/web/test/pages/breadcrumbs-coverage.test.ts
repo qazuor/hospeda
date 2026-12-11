@@ -73,10 +73,24 @@ const requiredPages = [
 describe('public breadcrumb coverage', () => {
     it.each(requiredPages)('%s uses the shared intrinsic breadcrumb component', (page) => {
         const source = readFileSync(resolve(PAGES, page), 'utf8');
-        expect(source).toContain(
-            "import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro'"
-        );
-        expect(source).toContain('<Breadcrumbs');
+        // The three listing detail pages mount it through ListingBreadcrumbRow
+        // (back button + trail on one line, HOS-2987), which renders the shared trail.
+        const viaListingRow = source.includes('<ListingBreadcrumbRow');
+        if (viaListingRow) {
+            const row = readFileSync(
+                resolve(SRC, 'components/listing/header/ListingBreadcrumbRow.astro'),
+                'utf8'
+            );
+            expect(row).toContain(
+                "import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro'"
+            );
+            expect(row).toContain('<Breadcrumbs');
+        } else {
+            expect(source).toContain(
+                "import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro'"
+            );
+            expect(source).toContain('<Breadcrumbs');
+        }
         expect(source).not.toContain('BreadcrumbJsonLd');
     });
 
