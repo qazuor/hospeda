@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5114, #5135
+    {
+        id: '2026-12-11-addon-shows-after-checkout',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'El complemento que pagaste aparece apenas volvés de Mercado Pago',
+            en: 'The add-on you paid for shows up as soon as you return from Mercado Pago',
+            pt: 'O complemento que você pagou aparece assim que você volta do Mercado Pago'
+        },
+        body: {
+            es: 'Cuando volvés de pagar un complemento, **Tus complementos activos** muestra «procesando» mientras Mercado Pago confirma el pago, y el complemento aparece en la lista solo, sin recargar la página.',
+            en: 'When you come back from paying for an add-on, **Your active add-ons** shows «processing» while Mercado Pago confirms the payment, and the add-on appears in the list on its own, without reloading the page.',
+            pt: 'Quando você volta de pagar um complemento, **Seus complementos ativos** mostra «processando» enquanto o Mercado Pago confirma o pagamento, e o complemento aparece na lista sozinho, sem recarregar a página.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5113
     {
         id: '2026-12-11-experience-whatsapp-taps',
