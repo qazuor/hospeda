@@ -15,6 +15,7 @@ import type { AppOpenAPI } from '../../../src/types';
 import { validateApiEnv } from '../../../src/utils/env';
 import { forceVerifyEmail } from '../../e2e/helpers/auth-helpers';
 import { testDb } from '../../e2e/setup/test-database';
+import { originOf } from './dual-instance.helpers';
 
 // ---------------------------------------------------------------------------
 // Mock the audit-logger module to capture calls while preserving behavior
@@ -118,19 +119,29 @@ async function signUpUser(params: {
 async function signIn(params: {
     email: string;
     password: string;
+    /**
+     * HOS-2766: `/api/v1/admin/*` resolves the admin Better Auth instance,
+     * which reads only the admin cookie and refuses a foreign Origin. A web
+     * session sent there is a guest (401), so admin-route cases sign in here.
+     */
+    surface?: 'web' | 'admin';
 }): Promise<{ cookie: string; status: number }> {
-    const res = await app.request('/api/auth/sign-in/email', {
-        method: 'POST',
-        headers: {
-            'content-type': 'application/json',
-            'user-agent': 'vitest',
-            origin: TRUSTED_ORIGIN
-        },
-        body: JSON.stringify({
-            email: params.email,
-            password: params.password
-        })
-    });
+    const isAdmin = params.surface === 'admin';
+    const res = await app.request(
+        isAdmin ? '/api/admin-auth/sign-in/email' : '/api/auth/sign-in/email',
+        {
+            method: 'POST',
+            headers: {
+                'content-type': 'application/json',
+                'user-agent': 'vitest',
+                origin: isAdmin ? originOf({ surface: 'admin' }) : TRUSTED_ORIGIN
+            },
+            body: JSON.stringify({
+                email: params.email,
+                password: params.password
+            })
+        }
+    );
 
     const setCookie = res.headers.get('set-cookie');
     return {
@@ -246,8 +257,10 @@ describe('Audit log production integration tests [SPEC-026 T-012]', () => {
         // Arrange: sign in as a regular user (no admin permissions)
         const { cookie } = await signIn({
             email: testEmail,
-            password: testPassword
+            password: testPassword,
+            surface: 'admin'
         });
+        expect(cookie).not.toBe('');
         auditLogSpy.mockClear();
 
         // Act: try to access an admin-only route
@@ -257,7 +270,7 @@ describe('Audit log production integration tests [SPEC-026 T-012]', () => {
                 cookie,
                 'user-agent': 'vitest',
                 accept: 'application/json',
-                origin: TRUSTED_ORIGIN
+                origin: originOf({ surface: 'admin' })
             }
         });
 
