@@ -2618,6 +2618,10 @@
             "path": "/api/v1/admin/trials/extend"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/trials/reopen"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/users"
         },
