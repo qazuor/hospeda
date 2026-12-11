@@ -164,6 +164,58 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5121, #5123, #5124
+    {
+        id: '2026-12-11-whats-new-newsletter-see-all-link',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'El mail de novedades ahora te lleva a todas las novedades',
+            en: 'The news email now takes you to all the news',
+            pt: 'O e-mail de novidades agora leva você a todas as novidades'
+        },
+        body: {
+            es: 'Al final de cada mail semanal de novedades encontrás «¿Querés ver todas las novedades? Miralas acá», que abre la lista completa en Mi cuenta. Y el primer mail que recibís incluye también las novedades de la semana anterior, para que no te pierdas nada.',
+            en: 'At the end of every weekly news email you will find «Want to see all the news? See them here», which opens the full list in My account. Your first email also includes the news from the week before, so you do not miss anything.',
+            pt: 'No final de cada e-mail semanal de novidades você encontra «Quer ver todas as novidades? Veja aqui», que abre a lista completa em Minha conta. E o primeiro e-mail que você recebe também inclui as novidades da semana anterior, para você não perder nada.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5119
+    {
+        id: '2026-12-11-signup-newsletter-checkbox',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Elegir si querés recibir novedades al registrarte es más claro',
+            en: 'Choosing whether to get news when you sign up is clearer',
+            pt: 'Escolher se quer receber novidades ao se cadastrar ficou mais claro'
+        },
+        body: {
+            es: 'La casilla «Quiero recibir novedades por email» del registro ahora tiene el mismo estilo que el resto del formulario, se marca fácil con el dedo en el celular y ya no se mueve mientras carga la página.',
+            en: 'The «I want to receive news by email» checkbox on the sign-up form now matches the rest of the form, is easy to tap on a phone and no longer moves while the page loads.',
+            pt: 'A caixa «Quero receber novidades por e-mail» do cadastro agora tem o mesmo estilo do resto do formulário, é fácil de marcar com o dedo no celular e não se move mais enquanto a página carrega.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5120
+    {
+        id: '2026-12-11-admin-newsletter-template-dynamic-block',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Las plantillas recurrentes del newsletter muestran bien su contenido',
+            en: 'Recurring newsletter templates now show their content correctly',
+            pt: 'Os modelos recorrentes da newsletter agora mostram seu conteúdo corretamente'
+        },
+        body: {
+            es: 'Al abrir una plantilla recurrente, el bloque dinámico y el tipo de contenido aparecen tal como están guardados, por ejemplo «Novedades». Guardar una versión nueva sin tocar nada ya no cambia el bloque.',
+            en: 'When you open a recurring template, the dynamic block and the content type appear exactly as saved, for example «News». Saving a new version without changes no longer alters the block.',
+            pt: 'Ao abrir um modelo recorrente, o bloco dinâmico e o tipo de conteúdo aparecem exatamente como foram salvos, por exemplo «Novidades». Salvar uma nova versão sem alterações não muda mais o bloco.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5074
     {
         id: '2026-12-10-weekly-whats-new-newsletter',
