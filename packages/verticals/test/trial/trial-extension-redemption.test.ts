@@ -110,6 +110,28 @@ describe('AC:V4:8 (unitaria) redemption T4', () => {
         );
     });
 
+    it('does not count the uncovered days of a reopen toward the ceiling (HOS-2966)', async () => {
+        // Span is 30 days, 12 of them uncovered: 18 granted days, so 20 more fit a ceiling of 40.
+        const f = setup();
+        f.machine.seedAdminReopen({
+            trialId: 'trial-1',
+            userId,
+            vertical,
+            actorId: otherUserId,
+            reason: 'reopened',
+            days: 5,
+            previousEndsAt: new Date(startedAt.getTime() + 3 * DAY),
+            endsAt: initialEndsAt,
+            occurredAt: new Date(startedAt.getTime() + 15 * DAY)
+        });
+        const answer = await f.call(22);
+        expectValid(answer);
+        expect(answer).toEqual({ outcome: 'ACCEPTED' });
+        // Granted days at the ceiling still refuse: 18 + 23 > 40.
+        const refused = await f.call(23, 'key-2');
+        expect(refused).toEqual({ outcome: 'REJECTED', reason: 'CEILING_REACHED' });
+    });
+
     it.each([
         { ceiling: 40, days: 11 },
         { ceiling: 30, days: 1 }

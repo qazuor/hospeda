@@ -187,6 +187,34 @@ describe('TEST:V8a:7 (panel, fila 4) UserTrialSummaryCard', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('does not count uncovered days toward the ceiling (HOS-2966)', () => {
+        // 120 days span, 50 of them uncovered: 70 granted days, under the 90 ceiling.
+        rows = makeRows({
+            ...trial,
+            summary: {
+                ...trial.summary,
+                totalDays: 120,
+                origins: { base: 30, promo: 10, support: 5, reopen: 25, uncovered: 50 }
+            }
+        });
+        const { rerender } = renderCard();
+        expect(screen.getByTestId('user-trial-summary-accommodation')).toHaveTextContent(
+            '70 de 90 días máx.'
+        );
+        expect(screen.queryByText(/Llegó al techo/)).not.toBeInTheDocument();
+        // Granted days at the ceiling still warn.
+        rows = makeRows({
+            ...trial,
+            summary: {
+                ...trial.summary,
+                totalDays: 140,
+                origins: { base: 30, promo: 10, support: 5, reopen: 45, uncovered: 50 }
+            }
+        });
+        rerender(<UserTrialSummaryCard userId="user-1" />);
+        expect(screen.getAllByText(/Llegó al techo de días de prueba/)).toHaveLength(3);
+    });
+
     it('shows server totals and ceiling and only warns at or above the ceiling', () => {
         rows = makeRows({
             ...trial,

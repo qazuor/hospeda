@@ -64,6 +64,11 @@ export function UserTrialSummaryCard({ userId }: { readonly userId: string }) {
             <CardContent className="divide-y">
                 {rows.map(({ vertical, data, isLoading, isError }) => {
                     const key = `admin-pages.access.users.trialSummary`;
+                    // The ceiling counts granted days only: the days a reopened trial sat expired do not (HOS-2966).
+                    const grantedDays =
+                        data && data.summary.status !== 'NONE'
+                            ? data.summary.totalDays - data.summary.origins.uncovered
+                            : 0;
                     return (
                         <section
                             key={vertical}
@@ -96,12 +101,12 @@ export function UserTrialSummaryCard({ userId }: { readonly userId: string }) {
                                                   count: data.summary.totalDays
                                               })
                                             : tPlural(`${key}.totalWithCeiling`, data.ceilingDays, {
-                                                  total: data.summary.totalDays,
+                                                  total: grantedDays,
                                                   count: data.ceilingDays
                                               })}
                                     </p>
                                     {data.ceilingDays !== null &&
-                                    data.summary.totalDays >= data.ceilingDays ? (
+                                    grantedDays >= data.ceilingDays ? (
                                         <p
                                             role="status"
                                             className="text-destructive"

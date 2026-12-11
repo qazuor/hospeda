@@ -33,7 +33,12 @@ import {
     type VerticalEnum
 } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
-import { type ListingVertical, PUBLICATION_LIMIT_KEYS, trialMachineLockKey } from '@repo/verticals';
+import {
+    type ListingVertical,
+    PUBLICATION_LIMIT_KEYS,
+    reopenGapsFromEvents,
+    trialMachineLockKey
+} from '@repo/verticals';
 import { and, eq, inArray } from 'drizzle-orm';
 import { getClock } from '../../utils/clock';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
@@ -203,15 +208,7 @@ export async function readTrialSummary(input: {
                 const days = event.changes.find((change) => change.field === 'days')?.new;
                 return total + (typeof days === 'number' ? days : 0);
             }, 0);
-    const reopens = events
-        .filter((event) => event.eventType === 'trial.reopened')
-        .flatMap((event) => {
-            const previous = event.changes.find((change) => change.field === 'endsAt')?.old;
-            const previousEndsAt = typeof previous === 'string' ? new Date(previous) : null;
-            return previousEndsAt && !Number.isNaN(previousEndsAt.getTime())
-                ? [{ previousEndsAt, reopenedAt: event.occurredAt }]
-                : [];
-        });
+    const reopens = reopenGapsFromEvents({ events });
     return buildTrialSummary({
         trial,
         promoDays,

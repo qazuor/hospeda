@@ -293,22 +293,7 @@ export function isTrialRunning(input: {
     };
 }
 
-/**
- * The days a trial sat expired, summed over its reopens (T9, HOS-2966): each
- * `trial.reopened` event records the `ends_at` it replaced and the instant of
- * the reopen, and the span between them was covered by nothing. Rounded once
- * over the sum so several reopens do not accumulate rounding error.
- */
-export function computeUncoveredDays(input: {
-    readonly reopens: readonly { readonly previousEndsAt: Date; readonly reopenedAt: Date }[];
-}): { readonly uncoveredDays: number } {
-    const gapMs = input.reopens.reduce(
-        (total, { previousEndsAt, reopenedAt }) =>
-            total + Math.max(0, reopenedAt.getTime() - previousEndsAt.getTime()),
-        0
-    );
-    return { uncoveredDays: Math.round(gapMs / DAY_MS) };
-}
+export { computeUncoveredDays } from '@repo/verticals';
 
 /**
  * Row 4 (H3): the accumulated trial days and their origin. `base` is what is

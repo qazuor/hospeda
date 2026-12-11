@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eq, getDb, verticalDeadlineVersions } from '@repo/db';
+import { domainEventModel, eq, getDb, verticalDeadlineVersions } from '@repo/db';
 import { VerticalEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
@@ -80,5 +80,33 @@ describe('TEST:HOS-1588-3B trial machine ceiling port', () => {
             reason: 'VERTICAL_NOT_FOUND',
             vertical: 'missing-vertical'
         });
+    });
+
+    it('reads the reopen gaps of one trial from its trial.reopened events (HOS-2966)', async () => {
+        const trialId = randomUUID();
+        const reopenedAt = new Date('2026-10-10T00:00:00.000Z');
+        const insertEvent = (entityId: string, eventType: string) =>
+            domainEventModel.insert({
+                eventType,
+                entityType: 'trial',
+                entityId,
+                actorType: 'admin',
+                actorId: randomUUID(),
+                reason: 'HOS-2966 ceiling gap',
+                correlationId: randomUUID(),
+                occurredAt: reopenedAt,
+                changes: [{ field: 'endsAt', old: '2026-10-05T00:00:00.000Z', new: 'x' }]
+            });
+        await insertEvent(trialId, 'trial.reopened');
+        await insertEvent(trialId, 'trial.extended');
+        await insertEvent(randomUUID(), 'trial.reopened');
+        const { unitOfWork } = getTrialMachinePorts();
+        const gaps = await unitOfWork.runLocked(
+            { userId: randomUUID(), vertical: VerticalEnum.ACCOMMODATION },
+            (tx) => tx.findTrialReopenGaps({ trialId })
+        );
+        expect(gaps).toEqual([
+            { previousEndsAt: new Date('2026-10-05T00:00:00.000Z'), reopenedAt }
+        ]);
     });
 });

@@ -303,6 +303,14 @@ export function createInMemoryTrialMachine() {
                         if (ceiling === undefined) throw new Error('Trial ceiling not configured');
                         return ceiling;
                     },
+                    async findTrialReopenGaps({ trialId }) {
+                        return draftAdminReopens
+                            .filter((reopen) => reopen.trialId === trialId)
+                            .map((reopen) => ({
+                                previousEndsAt: reopen.previousEndsAt,
+                                reopenedAt: reopen.occurredAt
+                            }));
+                    },
                     async recordAdminExtension(extension) {
                         log.push('recordAdmin');
                         if (failAdminRecord) throw new Error('Injected admin record failure');
@@ -356,6 +364,9 @@ export function createInMemoryTrialMachine() {
         },
         get cancellations() {
             return [...cancellations];
+        },
+        seedAdminReopen(reopen: AdminExtension) {
+            adminReopens.push(reopen);
         },
         failRecordAdminReopen() {
             failReopenRecord = true;

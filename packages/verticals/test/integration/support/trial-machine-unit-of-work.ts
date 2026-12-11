@@ -209,6 +209,14 @@ export function createTrialMachineAdapter(args: {
             async findTrialCeilingDays({ vertical, deadlinesVersion }) {
                 return args.ceilingDays({ vertical, deadlinesVersion });
             },
+            async findTrialReopenGaps({ trialId }) {
+                return stats.adminReopens
+                    .filter((reopen) => reopen.trialId === trialId)
+                    .map((reopen) => ({
+                        previousEndsAt: reopen.previousEndsAt,
+                        reopenedAt: reopen.occurredAt
+                    }));
+            },
             async recordAdminExtension(extension) {
                 if (args.failOn === 'recordAdminExtension')
                     throw new Error('recordAdminExtension failed on purpose');

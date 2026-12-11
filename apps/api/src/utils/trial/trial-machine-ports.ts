@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { DrizzleClient } from '@repo/db';
-import { domainEventModel, getDb, plans, planVersions, trialRedemptions, trials } from '@repo/db';
+import {
+    domainEvent,
+    domainEventModel,
+    getDb,
+    plans,
+    planVersions,
+    trialRedemptions,
+    trials
+} from '@repo/db';
 import type { TrialStatusEnum, Vertical } from '@repo/schemas';
 import {
     TRIAL_PLAN_ROLE,
@@ -14,7 +22,7 @@ import type {
     TrialMachineTransaction,
     TrialMachineUnitOfWork
 } from '@repo/verticals';
-import { trialMachineLockKey } from '@repo/verticals';
+import { reopenGapsFromEvents, trialMachineLockKey } from '@repo/verticals';
 import { and, eq, sql } from 'drizzle-orm';
 import {
     type ListingVertical,
@@ -178,6 +186,24 @@ function portOf(tx: DrizzleClient): TrialMachineTransaction {
         /** PLAZO:7 is shared by verticals and pinned to each trial's deadlines version. */
         async findTrialCeilingDays({ vertical, deadlinesVersion }) {
             return readTrialCeilingDays({ db: tx, vertical, deadlinesVersion });
+        },
+        /** HOS-2966: the reopen gaps come from the `trial.reopened` events of the trial. */
+        async findTrialReopenGaps({ trialId }) {
+            const events = await tx
+                .select({
+                    eventType: domainEvent.eventType,
+                    changes: domainEvent.changes,
+                    occurredAt: domainEvent.occurredAt
+                })
+                .from(domainEvent)
+                .where(
+                    and(
+                        eq(domainEvent.eventType, 'trial.reopened'),
+                        eq(domainEvent.entityType, 'trial'),
+                        eq(domainEvent.entityId, trialId)
+                    )
+                );
+            return reopenGapsFromEvents({ events });
         },
         async recordAdminExtension({
             trialId,

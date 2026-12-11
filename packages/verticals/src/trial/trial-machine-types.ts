@@ -1,6 +1,7 @@
 import type { CoverageChangedEvent } from '@repo/billing-verticals-contract';
 import type { TrialStatusEnum, Vertical } from '@repo/schemas';
 import type { TrialConsumeTransaction, TrialStartTransaction } from './trial-start-types';
+import type { TrialReopenGap } from './trial-uncovered-days';
 
 /** Persisted fields needed by the trial machine. */
 export interface TrialMachineRow {
@@ -68,6 +69,12 @@ export interface TrialMachineTransaction
         readonly vertical: Vertical;
         readonly deadlinesVersion: number;
     }): Promise<number>;
+    /**
+     * The reopens of one trial (HOS-2966), read from its `trial.reopened`
+     * events. Their expired gaps are not granted days and do not count toward
+     * the ceiling.
+     */
+    findTrialReopenGaps(args: { readonly trialId: string }): Promise<readonly TrialReopenGap[]>;
     recordAdminExtension(args: {
         readonly trialId: string;
         readonly userId: string;

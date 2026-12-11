@@ -229,3 +229,8 @@ export {
     type TrialStartUnitOfWork
 } from './trial/trial-start';
 export type { NewConsumedTrialRow, TrialConsumeTransaction } from './trial/trial-start-types';
+export {
+    computeUncoveredDays,
+    reopenGapsFromEvents,
+    type TrialReopenGap
+} from './trial/trial-uncovered-days';
