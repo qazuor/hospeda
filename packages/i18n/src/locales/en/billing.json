@@ -1035,6 +1035,7 @@
         "recurringAddons": {
             "title": "Your active add-ons",
             "loading": "Loading active add-ons…",
+            "processing": "We are confirming your purchase. Your add-on will show here as soon as it activates.",
             "empty": "You have no active add-ons.",
             "viewSubscriptions": "View subscriptions and add-ons",
             "emptyPurchaseBelow": "You can add add-ons right below.",

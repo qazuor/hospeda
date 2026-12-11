@@ -14,6 +14,7 @@ import { ListRow } from '@/components/account/ui/ListRow';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
 import { translateApiError, visibleApiMessage } from '@/lib/api-errors';
 import { getAddonName } from '@/lib/billing/addon-purchase';
+import { onAddonPurchaseSettled } from '@/lib/billing/addon-purchase-settled';
 import { formatPrice } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
@@ -24,7 +25,8 @@ export function RecurringAddonWithdrawal({
     locale,
     listingId,
     purchaseBelow = false,
-    needsActiveSubscription = false
+    needsActiveSubscription = false,
+    awaitingPurchase = false
 }: {
     readonly locale: SupportedLocale;
     readonly listingId: string | null;
@@ -40,6 +42,13 @@ export function RecurringAddonWithdrawal({
      * matches, instead of the generic «Ver suscripciones y complementos» loop. @default false
      */
     readonly needsActiveSubscription?: boolean;
+    /**
+     * True when the page is the return from a checkout (HOS-2974). The activation is async, so
+     * the first read can precede it: until the purchase island announces its wait ended, the
+     * empty state is replaced by a «processing» line, and the list is read again at that point.
+     * @default false
+     */
+    readonly awaitingPurchase?: boolean;
 }) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [items, setItems] = useState<readonly OwnerRecurringAddon[]>([]);
@@ -48,6 +57,8 @@ export function RecurringAddonWithdrawal({
     const [confirmId, setConfirmId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [withdrawn, setWithdrawn] = useState(false);
+    const [awaiting, setAwaiting] = useState(awaitingPurchase);
+    const [reloadTick, setReloadTick] = useState(0);
     const confirmButtonRef = useRef<HTMLButtonElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const statusRef = useRef<HTMLParagraphElement>(null);
@@ -70,6 +81,18 @@ export function RecurringAddonWithdrawal({
         }
     });
 
+    // HOS-2974: the purchase island reports the end of its wait; the list is read again.
+    useEffect(() => {
+        if (!awaitingPurchase) return;
+        return onAddonPurchaseSettled({
+            listener: () => {
+                setAwaiting(false);
+                setReloadTick((value) => value + 1);
+            }
+        });
+    }, [awaitingPurchase]);
+
+    // biome-ignore lint/correctness/useExhaustiveDependencies: reloadTick re-reads the list on purpose
     useEffect(() => {
         let active = true;
         const query = OwnerRecurringAddonsQuerySchema.safeParse(listingId ? { listingId } : {});
@@ -105,7 +128,7 @@ export function RecurringAddonWithdrawal({
         return () => {
             active = false;
         };
-    }, [listingId, t]);
+    }, [listingId, t, reloadTick]);
 
     async function confirmWithdrawal({
         instanceId
@@ -157,7 +180,15 @@ export function RecurringAddonWithdrawal({
                     {t('billing.addonPurchase.recurringAddons.withdrawn')}
                 </p>
             )}
-            {!loading && !error && items.length === 0 && (
+            {!loading && !error && awaiting && items.length === 0 && (
+                <p
+                    role="status"
+                    data-testid="recurring-addons-processing"
+                >
+                    {t('billing.addonPurchase.recurringAddons.processing')}
+                </p>
+            )}
+            {!loading && !error && !awaiting && items.length === 0 && (
                 <EmptyState
                     icon={
                         <PackageIcon

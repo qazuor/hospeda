@@ -88,7 +88,7 @@ const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && ad
         title={t('billing.addonPurchase.recurringAddons.title')}
         helpId="section:complementos.recurrentes"
     >
-        <RecurringAddonWithdrawal client:visible locale={locale} listingId={listingId} purchaseBelow={addonVerticals.length > 0} needsActiveSubscription={needsActiveSubscription} />
+        <RecurringAddonWithdrawal client:visible locale={locale} listingId={listingId} purchaseBelow={addonVerticals.length > 0} needsActiveSubscription={needsActiveSubscription} awaitingPurchase={returnOrderRequestId !== null} />
     </Section>
     {addonsLoadFailed && (
         <div data-testid="add-addons-load-error">
