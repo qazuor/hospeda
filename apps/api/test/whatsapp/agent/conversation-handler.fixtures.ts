@@ -107,6 +107,12 @@ export interface HarnessOptions {
     readonly transcribe?: TranscribeVoiceNote;
     /** HOS-2923: makes the transcript write throw. */
     readonly saveTranscriptError?: Error;
+    /** HOS-2971: result of every `sendList` call. Default: ok. */
+    readonly listResult?: SendReplyResult;
+    /** HOS-2971: makes `sendList` throw. */
+    readonly listError?: Error;
+    /** HOS-2971: the pilot allowlist. Default: unset (everyone passes). */
+    readonly pilotUserIds?: readonly string[];
 }
 
 /** Builds the deps, with spies and an ordered call log. */
@@ -121,6 +127,8 @@ export function makeHarness(options: HarnessOptions = {}) {
     const appended: Array<Parameters<ConversationHandlerDeps['history']['appendTurn']>[0]> = [];
     const notes: Array<{ conversationId: string; text: string }> = [];
     const toolHandler = vi.fn();
+    /** HOS-2971: every list sent, as received. */
+    const lists: Array<Parameters<ConversationHandlerDeps['sendList']>[0]> = [];
     let sendIndex = 0;
 
     const statsTool = defineTool({
@@ -183,6 +191,26 @@ export function makeHarness(options: HarnessOptions = {}) {
         }
     );
 
+    const sendList = vi.fn(async (input: Parameters<ConversationHandlerDeps['sendList']>[0]) => {
+        calls.push(`sendList:${input.kind}`);
+        lists.push(input);
+        if (options.listError) throw options.listError;
+        return options.listResult ?? { ok: true as const };
+    });
+
+    /** HOS-2971: an in-memory menu brake, one slot per subject for the whole harness. */
+    const brakeSlots = new Set<string>();
+    const menuBrake = {
+        claim: vi.fn(async ({ subject }: { subject: string; now: Date }) => {
+            if (brakeSlots.has(subject)) return { first: false };
+            brakeSlots.add(subject);
+            return { first: true };
+        }),
+        release: vi.fn(async ({ subject }: { subject: string }) => {
+            brakeSlots.delete(subject);
+        })
+    };
+
     const evaluateGate = vi.fn(async () => {
         calls.push('gate');
         return options.gate ?? ({ decision: 'allow', terms: DEFAULT_TERMS } as WhatsAppGateResult);
@@ -226,6 +254,9 @@ export function makeHarness(options: HarnessOptions = {}) {
     const deps: ConversationHandlerDeps = {
         now: () => NOW,
         send: send as unknown as ConversationHandlerDeps['send'],
+        sendList,
+        pilotUserIds: () => options.pilotUserIds,
+        menuBrake,
         buildActor: vi.fn(async () => (options.actor === undefined ? actor : options.actor)),
         evaluateGate,
         resolveButton,
@@ -279,6 +310,9 @@ export function makeHarness(options: HarnessOptions = {}) {
         runAgent,
         getAiService,
         send,
+        sendList,
+        lists,
+        menuBrake,
         evaluateGate,
         resolveButton,
         recordUsage,

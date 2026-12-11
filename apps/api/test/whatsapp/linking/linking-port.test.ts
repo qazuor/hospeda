@@ -48,7 +48,8 @@ const inertReviewDeps = () => ({
     },
     requestReview: vi.fn(async () => ({ outcome: 'created' as const, requestId: 'r-1' })),
     sendButtons: vi.fn(async () => ({ ok: true as const })),
-    contactUrl: () => 'https://hospeda.test/es/contacto/'
+    contactUrl: () => 'https://hospeda.test/es/contacto/',
+    buildWelcome: vi.fn(async () => 'welcome')
 });
 
 const setup = (input?: {
@@ -68,24 +69,28 @@ const setup = (input?: {
     const findActiveByPhone = vi.fn(async () =>
         input?.active ? ({ userId: 'u-1', phoneE164: PHONE } as never) : null
     );
+    const buildWelcome = vi.fn<LinkingPortDeps['buildWelcome']>(
+        async ({ userId }) => `welcome for ${userId}`
+    );
     const port = createLinkingPort({
         ...inertReviewDeps(),
         sendReply,
         bind,
         links: { findActiveByPhone },
         panelUrl: () => PANEL,
-        now: input?.now ?? (() => NOW)
+        now: input?.now ?? (() => NOW),
+        buildWelcome
     });
-    return { port, sendReply, bind, findActiveByPhone };
+    return { port, sendReply, bind, findActiveByPhone, buildWelcome };
 };
 
 describe('createLinkingPort', () => {
     afterEach(() => resetReplyWindowMemory());
 
     describe('link codes (AC-5)', () => {
-        it('should bind a code message and confirm with link_confirmed', async () => {
+        it('should bind a code message and answer with the welcome of the linked account (HOS-2971)', async () => {
             // Arrange
-            const { port, sendReply, bind } = setup({
+            const { port, sendReply, bind, buildWelcome } = setup({
                 bind: { status: 'linked', userId: 'u-1', phoneE164: PHONE }
             });
 
@@ -105,7 +110,12 @@ describe('createLinkingPort', () => {
                 toE164: PHONE,
                 inboundId: 'in-1',
                 kind: 'link_confirmed',
-                text: WHATSAPP_COPY.linkConfirmed
+                text: 'welcome for u-1'
+            });
+            expect(buildWelcome).toHaveBeenCalledWith({
+                userId: 'u-1',
+                toE164: PHONE,
+                inboundId: 'in-1'
             });
         });
 

@@ -19,11 +19,21 @@ import type { AiModelRate } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { apiLogger } from '../../utils/logger';
 import type { OutboundKind } from '../channel/outbound-sender';
-import type { WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
+import type { WhatsAppListMessage } from '../channel/whatsapp-list';
+import type { WhatsAppGateNotice, WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
 import type { WhatsAppQuotaTerm } from '../gate/whatsapp-quota-terms';
-import type { InboundProcessorDeps, InboundRow } from '../processing/inbound-processor';
+import type { ReleasableReplyWindowPort } from '../linking/reply-window';
+import type {
+    InboundProcessorDeps,
+    InboundRow,
+    SendReplyResult
+} from '../processing/inbound-processor';
 import type { ButtonReplyResult } from './confirmation-resolver';
-import type { PendingPreview } from './conversation-context';
+import {
+    buildButtonOutcomeNote,
+    buildQuotaNoticeNote,
+    type PendingPreview
+} from './conversation-context';
 import type {
     appendNote,
     appendTurn,
@@ -45,6 +55,21 @@ export interface ConversationHandlerDeps {
     readonly now: () => Date;
     /** Sends a fixed-copy or model text to the sender (the processor's `sendReply`). */
     readonly send: InboundProcessorDeps['sendReply'];
+    /** Sends an interactive list (HOS-2971 «menu»), with the same window check as `send`. */
+    readonly sendList: (input: {
+        readonly userId: string;
+        readonly toE164: string;
+        readonly inboundId: string;
+        readonly kind: OutboundKind;
+        readonly list: WhatsAppListMessage;
+    }) => Promise<SendReplyResult>;
+    /**
+     * Pilot allowlist (`HOSPEDA_WHATSAPP_PILOT_USER_IDS`), read by the «menu»
+     * (HOS-2971), which skips the gate but not its pilot rule.
+     */
+    readonly pilotUserIds: () => readonly string[] | undefined;
+    /** Rate brake of the «menu» replies (HOS-2971), keyed by number and menu target. */
+    readonly menuBrake: ReleasableReplyWindowPort;
     /**
      * Builds the actor of the linked user (permission-based, never role-based).
      * `null` means the account may no longer act (banned or soft-deleted): the
@@ -325,4 +350,62 @@ export async function sendFinalReply(input: {
         });
     }
     return false;
+}
+
+/**
+ * Stores one assistant-side note in the history so the next turn knows what
+ * happened outside the model (HOS-2902 button taps, HOS-2903 quota notices).
+ * Best effort: whatever the note records already happened, so a failure here is
+ * logged only.
+ */
+export async function storeNote(input: {
+    readonly turn: Turn;
+    readonly text: string;
+    readonly failure: string;
+}): Promise<void> {
+    const { turn, text, failure } = input;
+    try {
+        const { conversationId } = await turn.deps.history.getOrCreateConversation({
+            userId: turn.userId
+        });
+        await turn.deps.history.appendNote({ conversationId, text });
+    } catch (error) {
+        apiLogger.warn({
+            message: failure,
+            inboundId: turn.inbound.id,
+            error: errorText(error)
+        });
+    }
+}
+
+/** Stores the tap in the history so the next turn knows it happened (HOS-2902). */
+export async function recordButtonOutcome(input: {
+    readonly turn: Turn;
+    readonly result: ButtonReplyResult;
+}): Promise<void> {
+    const { turn, result } = input;
+    await storeNote({
+        turn,
+        text: buildButtonOutcomeNote({ outcome: result.outcome, toolName: result.toolName }),
+        failure: 'WhatsApp button outcome not stored in the history'
+    });
+}
+
+/**
+ * Sends a quota notice (80% warning or cut-off) and, when it left, stores it in
+ * the history (HOS-2903): the model never saw these, so asked "what is 40 of
+ * 50?" it could not tell it was the system's own notice.
+ */
+export async function sendQuotaNotice(input: {
+    readonly turn: Turn;
+    readonly notice: WhatsAppGateNotice;
+}): Promise<void> {
+    const { turn, notice } = input;
+    const delivered = await sendBestEffort({ turn, ...notice });
+    if (!delivered) return;
+    await storeNote({
+        turn,
+        text: buildQuotaNoticeNote({ noticeText: notice.text }),
+        failure: 'WhatsApp quota notice not stored in the history'
+    });
 }

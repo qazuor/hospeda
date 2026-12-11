@@ -9,7 +9,9 @@
  *    silence, no gate, no model, no tool, row finished.
  * 2. A button reply goes to {@link ConversationHandlerDeps.resolveButton}: no
  *    model, no gate, never counted. Its text is never given to the model, not
- *    even when the payload is missing.
+ *    even when the payload is missing. HOS-2971: a «menu» row (`wa_menu:`) and
+ *    the «menu» keyword are answered in code (`menu/menu-turn.ts`); an action
+ *    row goes on as a text whose body is the action's own prompt.
  * 3. A text whose 24 h reply window already closed (a late recovery) finishes
  *    without a gate or a model call. Otherwise it goes through the gate
  *    (T-046): silent sends nothing, a deny sends its notice, and the agent is
@@ -50,24 +52,22 @@ import { apiLogger } from '../../utils/logger';
 import { WHATSAPP_WINDOW_MS } from '../channel/outbound-sender';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/phone';
 import { WHATSAPP_COPY } from '../copy';
-import type { WhatsAppGateNotice, WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
+import type { WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
+import { isMenuKeyword, isMenuPayload } from '../menu/menu-catalog';
+import { handleMenuKeyword, handleMenuTap } from '../menu/menu-turn';
 import type { ConversationPort } from '../processing/inbound-processor';
 import { buildWhatsAppToolContext } from './channel-context';
-import type { ButtonReplyResult } from './confirmation-resolver';
-import {
-    buildButtonOutcomeNote,
-    buildPendingContext,
-    buildQuotaNoticeNote,
-    neutralizeSystemMarker
-} from './conversation-context';
+import { buildPendingContext, neutralizeSystemMarker } from './conversation-context';
 import {
     type ConversationHandlerDeps,
     errorText,
     type HandleLinkedMessageInput,
+    recordButtonOutcome,
     recordInteraction,
     releaseNoticeSlot,
     sendBestEffort,
     sendFinalReply,
+    sendQuotaNotice,
     type Turn,
     toStoredToolCalls,
     WHATSAPP_STEP_FEATURE
@@ -106,64 +106,6 @@ async function handleButton(turn: Turn): Promise<void> {
     // The action already ran: a failed send must not trigger a second resolve.
     await sendBestEffort({ turn, kind: result.kind, text: result.text });
     await recordButtonOutcome({ turn, result });
-}
-
-/**
- * Stores one assistant-side note in the history so the next turn knows what
- * happened outside the model (HOS-2902 button taps, HOS-2903 quota notices).
- * Best effort: whatever the note records already happened, so a failure here is
- * logged only.
- */
-async function storeNote(input: {
-    readonly turn: Turn;
-    readonly text: string;
-    readonly failure: string;
-}): Promise<void> {
-    const { turn, text, failure } = input;
-    try {
-        const { conversationId } = await turn.deps.history.getOrCreateConversation({
-            userId: turn.userId
-        });
-        await turn.deps.history.appendNote({ conversationId, text });
-    } catch (error) {
-        apiLogger.warn({
-            message: failure,
-            inboundId: turn.inbound.id,
-            error: errorText(error)
-        });
-    }
-}
-
-/** Stores the tap in the history so the next turn knows it happened (HOS-2902). */
-async function recordButtonOutcome(input: {
-    readonly turn: Turn;
-    readonly result: ButtonReplyResult;
-}): Promise<void> {
-    const { turn, result } = input;
-    await storeNote({
-        turn,
-        text: buildButtonOutcomeNote({ outcome: result.outcome, toolName: result.toolName }),
-        failure: 'WhatsApp button outcome not stored in the history'
-    });
-}
-
-/**
- * Sends a quota notice (80% warning or cut-off) and, when it left, stores it in
- * the history (HOS-2903): the model never saw these, so asked "what is 40 of
- * 50?" it could not tell it was the system's own notice.
- */
-async function sendQuotaNotice(input: {
-    readonly turn: Turn;
-    readonly notice: WhatsAppGateNotice;
-}): Promise<void> {
-    const { turn, notice } = input;
-    const delivered = await sendBestEffort({ turn, ...notice });
-    if (!delivered) return;
-    await storeNote({
-        turn,
-        text: buildQuotaNoticeNote({ noticeText: notice.text }),
-        failure: 'WhatsApp quota notice not stored in the history'
-    });
 }
 
 /**
@@ -457,7 +399,17 @@ export async function handleLinkedMessage(input: HandleLinkedMessageInput): Prom
         return;
     }
     const turn: Turn = { userId: link.userId, actor, toE164: link.phoneE164, inbound, deps };
-    if (inbound.type === 'interactive') return handleButton(turn);
+    if (inbound.type === 'interactive') {
+        if (!isMenuPayload({ payload: inbound.buttonPayload })) return handleButton(turn);
+        // HOS-2971: a menu row, resolved in code. An action is then answered by
+        // the agent exactly as if the owner had typed its prompt.
+        const tap = await handleMenuTap(turn);
+        if (tap.kind === 'answered') return;
+        return handleText({ ...turn, inbound: { ...inbound, type: 'text', body: tap.text } });
+    }
+    if (inbound.type === 'text' && isMenuKeyword({ text: inbound.body })) {
+        return handleMenuKeyword(turn);
+    }
     return handleText(turn);
 }
 

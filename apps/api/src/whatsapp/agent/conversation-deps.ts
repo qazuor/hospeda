@@ -30,11 +30,16 @@ import { createConfiguredAiService } from '../../services/ai-service.factory';
 import { warnMissingModelRate } from '../../utils/ai-missing-model-rate';
 import { loadModelRateOverrides } from '../../utils/ai-rate-overrides';
 import { env } from '../../utils/env';
-import { createDefaultWhatsAppClient, type OutboundKind } from '../channel/outbound-sender';
+import {
+    createDefaultWhatsAppClient,
+    type OutboundKind,
+    sendWhatsAppMessage
+} from '../channel/outbound-sender';
 import {
     createWhatsAppMediaClient,
     type WhatsAppMediaClient
 } from '../channel/whatsapp-media-client';
+import { createMenuReplyBrake } from '../gate/fixed-reply-brake';
 import { evaluateWhatsAppGate } from '../gate/whatsapp-assistant-gate';
 import { attributeWhatsAppInteraction } from '../gate/whatsapp-quota-attribution';
 import type { ConversationPort, InboundProcessorDeps } from '../processing/inbound-processor';
@@ -106,6 +111,19 @@ export function createDefaultConversationDeps(input: {
     return {
         now,
         send: input.sendReply,
+        sendList: async ({ userId, toE164, inboundId, kind, list }) => {
+            const result = await sendWhatsAppMessage({
+                userId,
+                toE164,
+                kind,
+                inboundId,
+                content: { type: 'list', ...list }
+            });
+            return result.ok ? { ok: true } : { ok: false, code: result.error.code };
+        },
+        // Read lazily: `env` is a live binding.
+        pilotUserIds: () => env?.HOSPEDA_WHATSAPP_PILOT_USER_IDS,
+        menuBrake: createMenuReplyBrake(),
         buildActor: async ({ userId }) => {
             // A link outlives the account state: a banned or soft-deleted user
             // resolves to no actor, exactly as for a `/mcp` bearer token.

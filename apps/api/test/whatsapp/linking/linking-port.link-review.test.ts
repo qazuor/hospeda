@@ -83,6 +83,7 @@ const setup = (
     const port = createLinkingPort({
         attempts: { reserve },
         sendReply,
+        buildWelcome: async () => 'welcome',
         sendButtons,
         bind,
         links: {

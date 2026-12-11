@@ -40,13 +40,23 @@ export const WhatsAppTextMessageSchema = z.looseObject({
     text: z.looseObject({ body: z.string() })
 });
 
-/** An inbound interactive reply (button reply for confirmations). */
+/**
+ * An inbound interactive reply: a button reply (confirmations) or a list reply
+ * (HOS-2971, the «menu» list rows). Both carry the id we set on the row.
+ */
 export const WhatsAppInteractiveMessageSchema = z.looseObject({
     ...WhatsAppMessageBaseShape,
     type: z.literal('interactive'),
     interactive: z.looseObject({
         type: z.string(),
-        button_reply: z.looseObject({ id: z.string(), title: z.string() }).nullish()
+        button_reply: z.looseObject({ id: z.string(), title: z.string() }).nullish(),
+        list_reply: z
+            .looseObject({
+                id: z.string(),
+                title: z.string(),
+                description: z.string().nullish()
+            })
+            .nullish()
     })
 });
 

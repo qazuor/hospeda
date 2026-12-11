@@ -206,7 +206,9 @@ describe('AC-5: linking an unlinked number with a code', () => {
         const link = await findActiveLink(owner.userId);
         expect(link?.phoneE164).toBe(phone);
         expect(graph.sent).toHaveLength(1);
-        expect(graph.sent[0]?.body).toBe(WHATSAPP_COPY.linkConfirmed);
+        // HOS-2971: the Hospedín welcome, built from the account's real tools.
+        expect(graph.sent[0]?.body).toContain(WHATSAPP_COPY.linkWelcomeIntro);
+        expect(graph.sent[0]?.body).toContain(WHATSAPP_COPY.linkWelcomeMenuHint);
         const ledger = await outboundRowsTo(phone);
         expect(ledger.map((r) => [r.kind, r.status])).toEqual([['link_confirmed', 'sent']]);
     });

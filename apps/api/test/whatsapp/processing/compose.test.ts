@@ -55,6 +55,7 @@ const compose = (input: { readonly linked: boolean; readonly enabled: boolean })
         sendReply: h.send as unknown as InboundProcessorDeps['sendReply'],
         linking: createLinkingPort({
             sendReply: h.send as unknown as InboundProcessorDeps['sendReply'],
+            buildWelcome: async () => 'welcome',
             links: { findActiveByPhone } as never,
             // HOS-2939 stores: no resolved link review is owed to this number.
             reviews: {

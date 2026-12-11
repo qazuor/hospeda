@@ -36,6 +36,7 @@ import type { OutboundKind, OutboundSenderErrorCode } from '../channel/outbound-
 import { createDefaultWhatsAppClient, sendWhatsAppMessage } from '../channel/outbound-sender';
 import { WHATSAPP_COPY } from '../copy';
 import { createLinkingPort } from '../linking/linking-port';
+import { buildLinkWelcomeForUser } from '../menu/link-welcome';
 import { FINAL_SEND_FAILURES } from './send-failures';
 
 /**
@@ -123,7 +124,7 @@ const buildDefaultDeps = (): InboundProcessorDeps => {
             if (!result.ok) throw new Error(`markAsRead failed: ${result.error.code}`);
         },
         sendReply,
-        linking: createLinkingPort({ sendReply }),
+        linking: createLinkingPort({ sendReply, buildWelcome: buildLinkWelcomeForUser }),
         conversation: createDefaultConversationPort({ sendReply })
     };
 };

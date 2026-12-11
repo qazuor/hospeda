@@ -25,9 +25,39 @@ export const WHATSAPP_COPY = {
         'No puedo ayudarte con ese mensaje. Contame qué necesitás de tus fichas en Hospeda y lo vemos.',
     /** One apology after the retry cap, when the message could not be answered. */
     apology: 'Perdoná, no pude responder tu mensaje. ¿Me lo mandás de nuevo?',
-    /** Confirmation after a link code bound the sender's number (spec 6.4 step 3). */
+    /**
+     * Fallback of the link welcome (HOS-2971) when the account's tools cannot be
+     * read: no capability list, still the name and the «menu» hint.
+     */
     linkConfirmed:
-        '¡Listo! Vinculé este número con tu cuenta de Hospeda. Ya podés escribirme tus consultas.',
+        '¡Listo! Vinculé este número con tu cuenta de Hospeda. Soy Hospedín, tu asistente. Escribime lo que necesites o mandame «menu» para ver las opciones.',
+    /**
+     * Link confirmation for an account outside the pilot allowlist (HOS-2971):
+     * the assistant stays silent for it, so this promises nothing more.
+     */
+    linkConfirmedOutsidePilot: '¡Listo! Vinculé este número con tu cuenta de Hospeda.',
+    /** First paragraph of the link welcome (HOS-2971). */
+    linkWelcomeIntro:
+        '¡Listo! Vinculé este número con tu cuenta de Hospeda. Soy Hospedín, tu asistente por WhatsApp.',
+    /** Heading of the capability list of the link welcome. */
+    linkWelcomeCapabilities: 'Esto es lo que puedo hacer por vos:',
+    /** Closing line of the link welcome: how to open the menu. */
+    linkWelcomeMenuHint:
+        'Escribime lo que necesites, o mandame «menu» cuando quieras ver las opciones.',
+    /** Body of the level-1 «menu» list (HOS-2971; Meta limit: 1024 characters). */
+    menuBody: '¿En qué te ayudo? Elegí un tema y te muestro lo que puedo hacer.',
+    /** Button that opens the level-1 list (Meta limit: 20 characters). */
+    menuButton: 'Ver temas',
+    /** Section title of the level-1 list (Meta limit: 24 characters). */
+    menuSectionTitle: 'Temas',
+    /** Button that opens a level-2 list (Meta limit: 20 characters). */
+    menuActionsButton: 'Ver opciones',
+    /** Section title of a level-2 list (Meta limit: 24 characters). */
+    menuActionsSectionTitle: 'Opciones',
+    /** Closing line of the text fallback of any menu level. */
+    menuTextFallbackClosing: 'Escribime lo que necesites y lo vemos.',
+    /** The account has no tool any menu action needs. */
+    menuEmpty: 'Por ahora no tengo opciones para mostrarte. Escribime lo que necesites y lo vemos.',
     /** The code was unknown, expired or already used. */
     linkInvalidCode:
         'Ese código no es válido o ya venció. Generá uno nuevo desde tu panel de Hospeda y mandámelo de nuevo.',
