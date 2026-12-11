@@ -23,9 +23,9 @@ import { emailPalette } from '@repo/design-tokens';
 import type { ReactElement, ReactNode } from 'react';
 import { EMAIL_BUTTON_MEDIA_RULE } from '../components/button.js';
 import {
-    EMAIL_PREFERENCES_URL,
-    EMAIL_PUBLIC_SITE_URL,
-    resolveEmailIsotipoUrl
+    resolveEmailIsotipoUrl,
+    resolveEmailPreferencesUrl,
+    resolveEmailSiteOrigin
 } from '../email-assets.js';
 
 /** Rendered isotipo width in CSS pixels (the asset is 2x: 89x96). */
@@ -136,7 +136,7 @@ export function StaffEmailLayout({
                             </Text>
                             <Text style={styles.footerSubtext}>
                                 <Link
-                                    href={EMAIL_PUBLIC_SITE_URL}
+                                    href={resolveEmailSiteOrigin()}
                                     style={styles.footerLink}
                                     data-layout-link="home"
                                 >
@@ -146,7 +146,7 @@ export function StaffEmailLayout({
                             {footerLink === 'preferences' ? (
                                 <Text style={styles.footerSubtext}>
                                     <Link
-                                        href={EMAIL_PREFERENCES_URL}
+                                        href={resolveEmailPreferencesUrl()}
                                         style={styles.footerLink}
                                         data-layout-link="preferences"
                                     >

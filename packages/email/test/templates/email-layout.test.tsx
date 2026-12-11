@@ -278,7 +278,7 @@ describe('EmailLayout (staff variant)', () => {
             expect(text).not.toContain('hospeda-isotipo');
         });
 
-        it('keeps the footer and preferences links on production', async () => {
+        it('points the footer and preferences links at the configured origin (HOS-2978)', async () => {
             // Arrange
             configureEmailAssets({ siteUrl: 'https://staging.hospeda.com.ar' });
 
@@ -286,8 +286,10 @@ describe('EmailLayout (staff variant)', () => {
             const { html } = await render();
 
             // Assert
-            expect(html).toContain('href="https://hospeda.com.ar?utm_source=email');
-            expect(html).toContain(`href="${EMAIL_PREFERENCES_URL}?utm_source=email`);
+            expect(html).toContain('href="https://staging.hospeda.com.ar?utm_source=email');
+            expect(html).toContain(
+                'href="https://staging.hospeda.com.ar/es/mi-cuenta/preferencias/?utm_source=email'
+            );
             expect(EMAIL_ISOTIPO_URL).toBe('https://hospeda.com.ar/email/hospeda-isotipo@2x.png');
         });
 

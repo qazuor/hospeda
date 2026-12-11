@@ -3,8 +3,10 @@
  * deployment sending the email (HOS-2540).
  *
  * The isotipo and the user-layout images (HOS-2565 PR-4, {@link resolveEmailAssetUrl})
- * follow it. `EMAIL_PUBLIC_SITE_URL`, the footer links and
- * `EMAIL_PREFERENCES_URL` keep pointing at production by design (HOS-2519 §5.1).
+ * follow it, and so does every own-site link of the footers (HOS-2978), through
+ * {@link resolveEmailSiteOrigin}, {@link resolveEmailPreferencesUrl} and
+ * {@link resolveEmailPublicFaqUrl}. `EMAIL_PUBLIC_SITE_URL`, `EMAIL_PREFERENCES_URL`
+ * and `EMAIL_PUBLIC_FAQ_URL` stay as the production defaults.
  *
  * The state is module-level and set once by the host app at startup, so the
  * ~125 templates never have to thread a `siteUrl` through.
@@ -15,14 +17,17 @@
 /** Production origin: the default asset origin and the footer/preferences origin. */
 export const EMAIL_PUBLIC_SITE_URL = 'https://hospeda.com.ar';
 
+const EMAIL_PREFERENCES_PATH = '/es/mi-cuenta/preferencias/';
+const EMAIL_PUBLIC_FAQ_PATH = '/es/preguntas-frecuentes/';
+
 /**
- * Absolute URL of the logged-in notification preferences page. The one constant
+ * Production URL of the logged-in notification preferences page. The one constant
  * both layout variants link to (HOS-2519 OQ-2, HOS-2565 §8.3).
  */
-export const EMAIL_PREFERENCES_URL = `${EMAIL_PUBLIC_SITE_URL}/es/mi-cuenta/preferencias/`;
+export const EMAIL_PREFERENCES_URL = `${EMAIL_PUBLIC_SITE_URL}${EMAIL_PREFERENCES_PATH}`;
 
-/** Public FAQ page, readable without an account (the help center needs a login). */
-export const EMAIL_PUBLIC_FAQ_URL = `${EMAIL_PUBLIC_SITE_URL}/es/preguntas-frecuentes/`;
+/** Production URL of the public FAQ page, readable without an account (the help center needs a login). */
+export const EMAIL_PUBLIC_FAQ_URL = `${EMAIL_PUBLIC_SITE_URL}${EMAIL_PUBLIC_FAQ_PATH}`;
 
 /**
  * Path of the hosted isotipo PNG (transparent background, 89x96), relative to the
@@ -94,6 +99,24 @@ export function configureEmailAssets(input: ConfigureEmailAssetsInput): void {
  */
 export function resolveEmailSiteOrigin(): string {
     return assetOrigin;
+}
+
+/**
+ * Absolute URL of the logged-in notification preferences page for the configured origin.
+ *
+ * @returns `<origin>/es/mi-cuenta/preferencias/`; production until {@link configureEmailAssets} runs.
+ */
+export function resolveEmailPreferencesUrl(): string {
+    return `${assetOrigin}${EMAIL_PREFERENCES_PATH}`;
+}
+
+/**
+ * Absolute URL of the public FAQ page for the configured origin.
+ *
+ * @returns `<origin>/es/preguntas-frecuentes/`; production until {@link configureEmailAssets} runs.
+ */
+export function resolveEmailPublicFaqUrl(): string {
+    return `${assetOrigin}${EMAIL_PUBLIC_FAQ_PATH}`;
 }
 
 /**
