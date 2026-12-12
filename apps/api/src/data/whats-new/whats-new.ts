@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5179
+    {
+        id: '2026-12-12-whatsapp-quota-warning-offers-addon',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'El aviso del 80% de consultas de WhatsApp ahora te ofrece cómo sumar más',
+            en: 'The 80% WhatsApp usage warning now shows you how to get more',
+            pt: 'O aviso de 80% das consultas do WhatsApp agora mostra como conseguir mais'
+        },
+        body: {
+            es: 'Cuando usaste el 80% de las consultas de WhatsApp del mes, Hospedín te avisa y te pasa los enlaces para sumar más consultas con un complemento o pasarte a un plan con más, además del enlace a tu panel. Ya no te dice que esperes al mes que viene.\n\nAdemás, cuando Hospedín se presenta, aclara que es el asistente para quienes ya publican en Hospeda: alojamientos, locales de comer y salir, experiencias y otros negocios.',
+            en: 'When you have used 80% of your monthly WhatsApp queries, Hospedín warns you and sends links to add more queries with an add-on or move to a plan with more, plus a link to your panel. It no longer tells you to wait until next month.\n\nAlso, when Hospedín introduces itself, it makes clear it is the assistant for those who already publish on Hospeda: accommodations, places to eat and go out, experiences and other businesses.',
+            pt: 'Quando você usou 80% das consultas mensais do WhatsApp, o Hospedín avisa e envia os links para somar mais consultas com um complemento ou mudar para um plano com mais, além do link para o seu painel. Ele não diz mais para esperar até o mês que vem.\n\nAlém disso, quando o Hospedín se apresenta, deixa claro que é o assistente para quem já publica no Hospeda: hospedagens, lugares para comer e sair, experiências e outros negócios.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5165
     {
         id: '2026-12-12-whatsapp-link-code-copy-button',
