@@ -142,3 +142,4 @@ export function translatePoiCategoryLabel({
 
     return translatePoiTypeLabel({ t, type });
 }
+// scratch: HOS-2810 AC-F9-1 web-only probe
