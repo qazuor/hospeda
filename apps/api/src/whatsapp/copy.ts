@@ -6,11 +6,14 @@
  */
 
 /**
- * Who the assistant is for (HOS-2996). The single phrase every self-introduction
- * and link/upgrade prompt reuses, so the audience is never worded twice.
+ * Who the assistant is for (HOS-2996). The single source of the audience wording:
+ * the short form (menu) and the full form (intros, link/upgrade prompts) both
+ * derive from it, and "Hospeda" appears once in each.
  */
-export const WHATSAPP_AUDIENCE_PHRASE =
-    'para quienes ya publican alojamientos, locales de comer y salir, experiencias y otros negocios en Hospeda';
+export const WHATSAPP_AUDIENCE_SHORT = 'para quienes ya publican en Hospeda';
+
+/** Full audience phrase: the short form plus what they publish. */
+export const WHATSAPP_AUDIENCE_PHRASE = `${WHATSAPP_AUDIENCE_SHORT} (alojamientos, locales de comer y salir, experiencias y otros negocios)`;
 
 /** Fixed texts the bot sends without calling the model. */
 export const WHATSAPP_COPY = {
@@ -36,21 +39,21 @@ export const WHATSAPP_COPY = {
      * Fallback of the link welcome (HOS-2971) when the account's tools cannot be
      * read: no capability list, still the name and the «menu» hint.
      */
-    linkConfirmed: `¡Listo! Vinculé este número con tu cuenta de Hospeda. Soy Hospedín, tu asistente de Hospeda ${WHATSAPP_AUDIENCE_PHRASE}. Escribime lo que necesites o mandame «menu» para ver las opciones.`,
+    linkConfirmed: `¡Listo! Vinculé este número con tu cuenta. Soy Hospedín, el asistente ${WHATSAPP_AUDIENCE_PHRASE}. Escribime lo que necesites o mandame «menu» para ver las opciones.`,
     /**
      * Link confirmation for an account outside the pilot allowlist (HOS-2971):
      * the assistant stays silent for it, so this promises nothing more.
      */
     linkConfirmedOutsidePilot: '¡Listo! Vinculé este número con tu cuenta de Hospeda.',
     /** First paragraph of the link welcome (HOS-2971). */
-    linkWelcomeIntro: `¡Listo! Vinculé este número con tu cuenta de Hospeda. Soy Hospedín, tu asistente de Hospeda ${WHATSAPP_AUDIENCE_PHRASE}.`,
+    linkWelcomeIntro: `¡Listo! Vinculé este número con tu cuenta. Soy Hospedín, el asistente ${WHATSAPP_AUDIENCE_PHRASE}.`,
     /** Heading of the capability list of the link welcome. */
     linkWelcomeCapabilities: 'Esto es lo que puedo hacer por vos:',
     /** Closing line of the link welcome: how to open the menu. */
     linkWelcomeMenuHint:
         'Escribime lo que necesites, o mandame «menu» cuando quieras ver las opciones.',
     /** Body of the level-1 «menu» list (HOS-2971; Meta limit: 1024 characters). */
-    menuBody: `Soy Hospedín, el asistente de Hospeda ${WHATSAPP_AUDIENCE_PHRASE}. ¿En qué te ayudo? Elegí un tema y te muestro lo que puedo hacer.`,
+    menuBody: `Soy Hospedín, el asistente ${WHATSAPP_AUDIENCE_SHORT}. ¿En qué te ayudo? Elegí un tema y te muestro lo que puedo hacer.`,
     /** Button that opens the level-1 list (Meta limit: 20 characters). */
     menuButton: 'Ver temas',
     /** Section title of the level-1 list (Meta limit: 24 characters). */
@@ -155,7 +158,7 @@ export function buildLinkReviewRejectedNotice(input: { readonly contactUrl: stri
  * @returns The reply text.
  */
 export function buildUnlinkedNotice(input: { readonly panelUrl: string }): string {
-    return `Hola, soy Hospedín, el asistente de Hospeda ${WHATSAPP_AUDIENCE_PHRASE}. Para usarme, vinculá este número con tu cuenta: entrá a ${input.panelUrl}, tocá "Vincular" y mandame el código que te muestro.`;
+    return `Hola, soy Hospedín, el asistente ${WHATSAPP_AUDIENCE_PHRASE}. Para usarme, vinculá este número con tu cuenta: entrá a ${input.panelUrl}, tocá "Vincular" y mandame el código que te muestro.`;
 }
 
 /**
@@ -265,7 +268,7 @@ export function buildWritePreviewText(input: {
  * @returns The reply text.
  */
 export function buildNotInPlanNotice(input: { readonly plansUrl: string }): string {
-    return `Soy Hospedín, el asistente de Hospeda ${WHATSAPP_AUDIENCE_PHRASE}, y no estoy incluido en tu plan actual. Podés ver los planes que me incluyen acá: ${input.plansUrl}`;
+    return `Soy Hospedín, el asistente ${WHATSAPP_AUDIENCE_PHRASE}, y no estoy incluido en tu plan actual. Podés ver los planes que me incluyen acá: ${input.plansUrl}`;
 }
 
 /** The monthly ways to get more queries: add-ons or a bigger plan (shared by warning, cut-off and limit reply). */
@@ -391,13 +394,27 @@ export function buildTrialQuotaWarningNotice(input: {
  * quota reaches 80% of the total (HOS-2783 spec 6.7). Says how many are left in
  * total; the per-term breakdown lives in the panel.
  *
+ * HOS-2995: when the monthly term still has quota the way forward is the
+ * monthly one (add-ons + plans); otherwise the trial one (plans, no add-ons).
+ * Both close with the panel.
+ *
  * @param input - `used` (including this one), `limit` (total) and `remaining`.
+ *   `monthlyHasQuota`: the monthly term still has quota. `addonsUrl`, `plansUrl`
+ *   and `panelUrl`: absolute URLs.
  * @returns The warning text.
  */
 export function buildMixedQuotaWarningNotice(input: {
     readonly used: number;
     readonly limit: number;
     readonly remaining: number;
+    readonly monthlyHasQuota: boolean;
+    readonly addonsUrl: string;
+    readonly plansUrl: string;
+    readonly panelUrl: string;
 }): string {
-    return `Ojo: ya usaste ${input.used} de tus ${input.limit} consultas de WhatsApp. Te quedan ${input.remaining}.`;
+    const head = `Ojo: ya usaste ${input.used} de tus ${input.limit} consultas de WhatsApp. Te quedan ${input.remaining}.`;
+    const way = input.monthlyHasQuota
+        ? `Para no quedarte sin respuesta, podés ${monthlyUpgradeOptions(input)}.`
+        : `Para seguir usándome después, ${trialPlansOffer(input)}.`;
+    return `${head} ${way} ${panelFallbackLine(input)}`;
 }

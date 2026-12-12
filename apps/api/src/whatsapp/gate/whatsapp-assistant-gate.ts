@@ -448,10 +448,24 @@ function warningText(input: {
 }): string {
     const { quota, used, limit, remaining, urls } = input;
     if (quota.period?.kind === 'trial_period') {
-        return buildTrialQuotaWarningNotice({ used, limit, ...(urls.trial ?? urls.monthly) });
+        return buildTrialQuotaWarningNotice({
+            used,
+            limit,
+            plansUrl: (urls.trial ?? urls.monthly).plansUrl,
+            panelUrl: (urls.trial ?? urls.monthly).panelUrl
+        });
     }
     if (quota.period?.kind === 'mixed') {
-        return buildMixedQuotaWarningNotice({ used, limit, remaining: remaining - 1 });
+        const monthly = quota.terms.find((term) => term.kind === 'monthly');
+        const monthlyHasQuota =
+            monthly !== undefined && (monthly.remaining === 'unlimited' || monthly.remaining > 0);
+        return buildMixedQuotaWarningNotice({
+            used,
+            limit,
+            remaining: remaining - 1,
+            monthlyHasQuota,
+            ...urls.monthly
+        });
     }
     return buildQuotaWarningNotice({ used, limit, ...urls.monthly });
 }
