@@ -1,0 +1,164 @@
+/**
+ * Integration database naming (spec HOS-2799 section 7.3).
+ *
+ * - Template: `<prefix>_tpl_<migHash8>`.
+ * - Worker DB: `<prefix>_<suite>_<wt6>_<run4>_w<poolId>`.
+ *
+ * `<prefix>` defaults to `hospeda_it`. `<wt6>_<run4>` is the run id
+ * ({@link createRunId}). Every name is validated against {@link DB_NAME_PATTERN}
+ * before it reaches SQL, because database identifiers cannot be bound as
+ * parameters.
+ */
+import { createHash, randomBytes } from 'node:crypto';
+import { z } from 'zod';
+
+/** Default namespace of every database this package creates. */
+export const DEFAULT_DB_PREFIX = 'hospeda_it';
+
+/** The only names Postgres will ever see from this package (spec F5, "Names"). */
+export const DB_NAME_PATTERN = /^[a-z_][a-z0-9_]{0,62}$/;
+
+/** Suites that own worker databases (spec section 7.3). */
+export const SUITES = ['api', 'db', 'sc', 'seed', 'vert'] as const;
+
+/** A suite that owns worker databases. */
+export type Suite = (typeof SUITES)[number];
+
+/** Suffix of a template that is still being built. */
+export const BUILDING_SUFFIX = '__building';
+
+/** Highest vitest pool id accepted in a worker DB name (`w1`..`w99`). */
+export const MAX_POOL_ID = 99;
+
+/**
+ * Prefix override (`HOSPEDA_TEST_DB_PREFIX`). Starts with a letter, at most 20
+ * characters, so the longest name stays far below the 63-character limit.
+ */
+export const DbPrefixSchema = z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{0,19}$/, 'prefix must match ^[a-z][a-z0-9_]{0,19}$')
+    .refine((value) => !value.endsWith('_'), 'prefix must not end with "_"');
+
+/** A run id: `<wt6>_<run4>` (6 hex chars of the worktree hash, 4 base36 chars). */
+export const RunIdSchema = z
+    .string()
+    .regex(/^[0-9a-f]{6}_[0-9a-z]{4}$/, 'runId must match ^[0-9a-f]{6}_[0-9a-z]{4}$');
+
+/** A vitest pool id (`VITEST_POOL_ID`). */
+export const PoolIdSchema = z.number().int().min(1).max(MAX_POOL_ID);
+
+/** A Postgres connection URL. */
+export const PostgresUrlSchema = z
+    .string()
+    .refine(
+        (value) => /^postgres(?:ql)?:\/\//.test(value) && URL.canParse(value),
+        'must be a postgres:// or postgresql:// URL'
+    );
+
+/**
+ * Throws unless `name` matches {@link DB_NAME_PATTERN}.
+ *
+ * @param name - Candidate database name
+ * @returns The same name, for chaining
+ * @throws {Error} When the name is not a safe identifier
+ */
+export function assertDbName(name: string): string {
+    if (!DB_NAME_PATTERN.test(name)) {
+        throw new Error(`[test-db] invalid database name "${name}": must match ${DB_NAME_PATTERN}`);
+    }
+    return name;
+}
+
+/** Quotes an already validated database name as a SQL identifier. */
+export function quoteDbName(name: string): string {
+    return `"${assertDbName(name)}"`;
+}
+
+/**
+ * Resolves the database prefix from an injected environment
+ * (`HOSPEDA_TEST_DB_PREFIX`, spec section 7.2), falling back to `hospeda_it`.
+ *
+ * @param input.env - Environment to read; the caller passes it explicitly
+ * @returns The validated prefix
+ * @throws {Error} When the override is not a valid prefix
+ */
+export function resolveDbPrefix(input: {
+    readonly env: Readonly<Record<string, string | undefined>>;
+}): { readonly prefix: string } {
+    const raw = input.env.HOSPEDA_TEST_DB_PREFIX;
+    if (raw === undefined || raw === '') return { prefix: DEFAULT_DB_PREFIX };
+    const parsed = DbPrefixSchema.safeParse(raw);
+    if (!parsed.success) {
+        throw new Error(
+            `[test-db] HOSPEDA_TEST_DB_PREFIX="${raw}" is invalid: ${parsed.error.issues[0]?.message}`
+        );
+    }
+    return { prefix: parsed.data };
+}
+
+/** Name of the template for a migration hash. */
+export function templateDbName(input: { readonly prefix: string; readonly hash8: string }): string {
+    if (!/^[0-9a-f]{8}$/.test(input.hash8)) {
+        throw new Error(`[test-db] invalid migration hash "${input.hash8}"`);
+    }
+    return assertDbName(`${input.prefix}_tpl_${input.hash8}`);
+}
+
+/** Pattern that matches exactly the finished templates of a prefix. */
+export function templatePattern(prefix: string): RegExp {
+    return new RegExp(`^${prefix}_tpl_[0-9a-f]{8}$`);
+}
+
+/** Pattern that matches exactly the half-built templates of a prefix. */
+export function buildingTemplatePattern(prefix: string): RegExp {
+    return new RegExp(`^${prefix}_tpl_[0-9a-f]{8}${BUILDING_SUFFIX}$`);
+}
+
+/**
+ * Pattern that matches exactly the worker databases of a prefix. Group 1 is the
+ * suite, group 2 the run id. A template can never match: `tpl` is not a suite.
+ */
+export function workerDbPattern(prefix: string): RegExp {
+    return new RegExp(`^${prefix}_(${SUITES.join('|')})_([0-9a-f]{6}_[0-9a-z]{4})_w([1-9][0-9]?)$`);
+}
+
+/** Name of one worker's database. */
+export function workerDbName(input: {
+    readonly prefix: string;
+    readonly suite: Suite;
+    readonly runId: string;
+    readonly poolId: number;
+}): string {
+    return assertDbName(`${input.prefix}_${input.suite}_${input.runId}_w${input.poolId}`);
+}
+
+/** Returns `url` pointing at database `dbName` (credentials, host and query kept). */
+export function withDatabase(input: { readonly url: string; readonly dbName: string }): string {
+    const url = new URL(input.url);
+    url.pathname = `/${assertDbName(input.dbName)}`;
+    return url.toString();
+}
+
+/**
+ * Creates a run id `<wt6>_<run4>`: the first 6 hex characters of
+ * sha1(worktree root) and 4 random base36 characters (spec section 7.3).
+ *
+ * @param input.worktreeRoot - Output of `git rev-parse --show-toplevel`
+ * @param input.random - Byte source, injectable for tests
+ * @returns The run id
+ *
+ * @example
+ * ```ts
+ * createRunId({ worktreeRoot: '/home/me/hospeda' }).runId // "3f9a1c_k2p0"
+ * ```
+ */
+export function createRunId(input: {
+    readonly worktreeRoot: string;
+    readonly random?: (size: number) => Uint8Array;
+}): { readonly runId: string } {
+    const worktreeRoot = z.string().min(1).parse(input.worktreeRoot);
+    const random = input.random ?? ((size: number) => randomBytes(size));
+    const wt6 = createHash('sha1').update(worktreeRoot).digest('hex').slice(0, 6);
+    const run4 = Array.from(random(4), (byte) => (byte % 36).toString(36)).join('');
+    return { runId: RunIdSchema.parse(`${wt6}_${run4}`) };
+}
