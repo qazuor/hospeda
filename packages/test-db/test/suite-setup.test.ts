@@ -156,7 +156,10 @@ describe('setupIntegrationSuite', () => {
     describe('legacy override variables', () => {
         it('should pin the name with 1 worker, drop it so it starts fresh, and export it', async () => {
             const pinned = 'hospeda_it_hos2939';
-            const cluster = new FakeCluster({ [tpl]: { isTemplate: true }, [pinned]: {} });
+            const cluster = new FakeCluster({
+                [tpl]: { isTemplate: true },
+                [pinned]: { comment: marker('2026-12-12T11:00:00.000Z', tpl) }
+            });
             const { result, lines } = setup(cluster, {
                 suite: 'api',
                 env: { HOSPEDA_TEST_DATABASE_URL: TEST_URL, HOSPEDA_TEST_DATABASE_NAME: pinned }
@@ -168,6 +171,17 @@ describe('setupIntegrationSuite', () => {
             expect(lines.some((l) => l.includes('HOSPEDA_TEST_DATABASE_NAME is DEPRECATED'))).toBe(
                 true
             );
+        });
+
+        it('should refuse to drop a pinned DB this package did not create', async () => {
+            const pinned = 'hospeda_it_hos2939';
+            const cluster = new FakeCluster({ [tpl]: { isTemplate: true }, [pinned]: {} });
+            const { result } = setup(cluster, {
+                suite: 'api',
+                env: { HOSPEDA_TEST_DATABASE_URL: TEST_URL, HOSPEDA_TEST_DATABASE_NAME: pinned }
+            });
+            await expect(result).rejects.toThrow(/refusing to drop "hospeda_it_hos2939"/);
+            expect(cluster.dbs.has(pinned)).toBe(true);
         });
 
         it.each([
@@ -247,8 +261,25 @@ describe('teardownIntegrationSuite', () => {
         );
     });
 
+    it("should drop this run's run-scoped DBs a crashed test left, and no other run's", async () => {
+        const scratch = `hospeda_it_hos2037_pub_${RUN}`;
+        const otherRunScratch = 'hospeda_it_hos2037_pub_ffffff_0000';
+        const cluster = new FakeCluster({
+            hospeda_it_tpl_0a1b2c3d: { isTemplate: true },
+            [scratch]: { connections: 1 },
+            [otherRunScratch]: {}
+        });
+        const out = await teardownIntegrationSuite({ setup: base, clientFactory: cluster.factory });
+        expect(out.dropped).toEqual([scratch]);
+        expect([...cluster.dbs.keys()].sort()).toEqual(
+            ['hospeda_it_tpl_0a1b2c3d', otherRunScratch].sort()
+        );
+    });
+
     it('should also drop the legacy pinned DB', async () => {
-        const cluster = new FakeCluster({ hospeda_it_pin: { connections: 2 } });
+        const cluster = new FakeCluster({
+            hospeda_it_pin: { connections: 2, comment: marker('2026-12-12T11:00:00.000Z') }
+        });
         const out = await teardownIntegrationSuite({
             setup: { ...base, pinnedDbName: 'hospeda_it_pin' },
             clientFactory: cluster.factory

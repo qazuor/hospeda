@@ -20,7 +20,10 @@ worker**. A devDependency wherever it appears; never imported by production code
 - `<wt6>_<run4>`: the run id (`createRunId`), sha1 of the worktree root + 4 random
   base36 characters. **Generate a fresh one for every run**: the run id scopes the
   teardown drop, and a reused one makes runs share and drop each other's DBs.
-- `HOSPEDA_TEST_DB_PREFIX` replaces `hospeda_it`.
+- `HOSPEDA_TEST_DB_PREFIX` replaces `hospeda_it`. It must contain `it` as a whole
+  `_`-separated segment (`hospeda_it`, `mine_it`, `hospeda_it_smoke`): everything this
+  package drops starts with `<prefix>_`, so a prefix like `hospeda` or `worktree` would
+  put `hospeda_dev`, `hospeda_template` or `worktree_*` databases in its namespace.
 - Every name is checked against `^[a-z_][a-z0-9_]{0,62}$` before it reaches SQL.
 
 ## API
@@ -59,19 +62,30 @@ Every integration suite (api, db, service-core, seed, verticals) is wired the sa
   `HOSPEDA_DATABASE_URL` and `HOSPEDA_TEST_DATABASE_URL`, plus
   `HOSPEDA_TEST_POSTGRES_EXTRAS_APPLIED=1` for db and `HOSPEDA_TEST_REDIS_URL` (logical
   DB = pool id) for api. It throws when the globalSetup did not run.
+  Redis isolation is **per worker only, not per worktree**: two worktrees' worker 1
+  both use logical DB 1, and the rewrite replaces any DB index the user put in
+  `HOSPEDA_TEST_REDIS_URL`.
 - **teardown**: `teardownIntegrationSuite({ setup: run })`, which drops this run's
-  worker DBs of the suite (and a pinned DB).
+  worker DBs of the suite, this run's run-scoped DBs a crashed test left behind, and a
+  pinned DB.
 
 **Deprecated overrides.** `HOSPEDA_TEST_DATABASE_NAME` (api, db),
 `HOSPEDA_SERVICE_TEST_DB_NAME` (sc) and `HOSPEDA_SEED_INTEGRATION_DB_NAME` (seed) still
 pin the worker DB name. That works only with one worker (the setup throws with more,
 and a worker other than pool 1 throws too), and only for a name inside the namespace
 that is not a template or worker name (`assertPinnableDbName`), because the pinned DB
-is dropped before and after the run.
+is dropped before and after the run. An existing DB under that name without this
+package's creation marker (for example one the pre-template setups made) is refused,
+never dropped: drop it yourself. Under turbo, `HOSPEDA_TEST_DATABASE_NAME` and
+`HOSPEDA_SERVICE_TEST_DB_NAME` never reach the suite (turbo strict env drops them);
+they only work with vitest run directly (`pnpm --filter <pkg> exec vitest run …`).
 
 **Extra databases a test creates** (scratch DBs, clones used as templates) take
-`runScopedDbName({ base, env: process.env })`: `<prefix>_<base>_<runId>`. The sweep
-never matches them; the test that creates one drops it.
+`runScopedDbName({ base, env: process.env })`: `<prefix>_<base>_<runId>`, with a base
+of at most 27 characters (`MAX_SCRATCH_BASE_LENGTH`). The test that creates one drops
+it; the suite teardown also drops, `WITH (FORCE)`, any name matching
+`runScopedDbPattern` (`^<prefix>_<base>_<runId>$`, never a template or worker name)
+that a crashed test left behind.
 
 ### How the age of a database is known
 

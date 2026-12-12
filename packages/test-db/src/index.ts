@@ -23,8 +23,10 @@ export {
     DB_NAME_PATTERN,
     DEFAULT_DB_PREFIX,
     LOCAL_ADMIN_URL,
+    MAX_SCRATCH_BASE_LENGTH,
     resolveDbPrefix,
     runScopedDbName,
+    runScopedDbPattern,
     SUITES,
     type Suite
 } from './names';
@@ -64,8 +66,10 @@ export {
     type DropPinnedDbOutput,
     dropPinnedDb,
     MIN_STALE_HOURS,
+    type SweepRunScopedDbsInput,
     type SweepWorkerDbsInput,
     type SweepWorkerDbsOutput,
+    sweepRunScopedDbs,
     sweepWorkerDbs
 } from './worker-db';
 export {

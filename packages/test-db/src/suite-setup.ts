@@ -23,7 +23,7 @@ import {
     withClient
 } from './sql-client';
 import { ensureTemplate } from './template';
-import { dropPinnedDb, sweepWorkerDbs } from './worker-db';
+import { dropPinnedDb, sweepRunScopedDbs, sweepWorkerDbs } from './worker-db';
 
 /** Variables the globalSetup exports to the workers. */
 export const SUITE_ENV = {
@@ -278,8 +278,10 @@ export interface TeardownIntegrationSuiteOutput {
 
 /**
  * The integration teardown: drops this run's worker DBs of this suite
- * (`sweepWorkerDbs({ runId, suite })`) and the legacy pinned DB, if any.
- * Templates are never dropped here.
+ * (`sweepWorkerDbs({ runId, suite })`), this run's run-scoped databases a
+ * crashed test left behind (`sweepRunScopedDbs`, `WITH (FORCE)`: the run id is
+ * fresh and owned) and the legacy pinned DB, if any. Templates are never
+ * dropped here.
  *
  * @param input - {@link TeardownIntegrationSuiteInput}
  * @returns {@link TeardownIntegrationSuiteOutput}
@@ -297,7 +299,13 @@ export async function teardownIntegrationSuite(
         prefix: setup.prefix,
         clientFactory: factory
     });
-    const names = [...dropped];
+    const scoped = await sweepRunScopedDbs({
+        adminUrl: setup.adminUrl,
+        runId: setup.runId,
+        prefix: setup.prefix,
+        clientFactory: factory
+    });
+    const names = [...dropped, ...scoped.dropped];
     if (setup.pinnedDbName !== null) {
         const pinned = await dropPinnedDb({
             adminUrl: setup.adminUrl,

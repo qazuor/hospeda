@@ -33,11 +33,20 @@ export const MAX_POOL_ID = 99;
 /**
  * Prefix override (`HOSPEDA_TEST_DB_PREFIX`). Starts with a letter, at most 20
  * characters, so the longest name stays far below the 63-character limit.
+ *
+ * Safety rule: the prefix must contain `it` as a whole `_`-separated segment
+ * (`hospeda_it`, `mine_it`, `hospeda_it_smoke`). Everything this package drops
+ * starts with `<prefix>_`, so a prefix such as `hospeda` or `worktree` would put
+ * `hospeda_dev`, `hospeda_template` or `worktree_*` databases in its namespace.
  */
 export const DbPrefixSchema = z
     .string()
     .regex(/^[a-z][a-z0-9_]{0,19}$/, 'prefix must match ^[a-z][a-z0-9_]{0,19}$')
-    .refine((value) => !value.endsWith('_'), 'prefix must not end with "_"');
+    .refine((value) => !value.endsWith('_'), 'prefix must not end with "_"')
+    .refine(
+        (value) => value.split('_').includes('it'),
+        'prefix must contain "it" as a whole "_"-separated segment (e.g. hospeda_it, mine_it)'
+    );
 
 /** A run id: `<wt6>_<run4>` (6 hex chars of the worktree hash, 4 base36 chars). */
 export const RunIdSchema = z
@@ -211,10 +220,16 @@ export function maintenanceUrl(adminUrl: string): string {
     return withDatabase({ url: adminUrl, dbName: MAINTENANCE_DB });
 }
 
-/** A short slug for {@link runScopedDbName}: keeps the name under 63 characters. */
+/** Longest base {@link runScopedDbName} accepts: keeps every name under 63 characters. */
+export const MAX_SCRATCH_BASE_LENGTH = 27;
+
+/** A short slug for {@link runScopedDbName}. */
 export const ScratchBaseSchema = z
     .string()
-    .regex(/^[a-z0-9_]{1,27}$/, 'base must match ^[a-z0-9_]{1,27}$');
+    .regex(
+        new RegExp(`^[a-z0-9_]{1,${MAX_SCRATCH_BASE_LENGTH}}$`),
+        `base must match ^[a-z0-9_]{1,${MAX_SCRATCH_BASE_LENGTH}}$`
+    );
 
 /**
  * Name for an EXTRA database a test creates on its own (a scratch DB, a clone
@@ -222,8 +237,10 @@ export const ScratchBaseSchema = z
  * exported as `HOSPEDA_TEST_RUN_ID`. Two worktrees (or two runs) running the
  * same test therefore never drop each other's database.
  *
- * Such a name never matches the worker pattern, so the teardown sweep does not
- * drop it: the test that creates it drops it.
+ * Such a name never matches the worker or template patterns. The test that
+ * creates it drops it; if that test crashed, the suite teardown drops it too,
+ * `WITH (FORCE)`, because it ends with this run's fresh, owned run id
+ * (`runScopedDbPattern`, `sweepRunScopedDbs`).
  *
  * @param input.base - Slug identifying the test's database
  * @param input.env - Environment to read `HOSPEDA_TEST_RUN_ID` and the prefix from
@@ -249,6 +266,25 @@ export function runScopedDbName(input: {
     }
     const { prefix } = resolveDbPrefix({ env: input.env });
     return assertDbName(`${prefix}_${base}_${runId.data}`);
+}
+
+/**
+ * Pattern that matches exactly the run-scoped databases of one run:
+ * `^<prefix>_<base>_<runId>$`. It can never match a worker DB (those end in
+ * `_w<n>`), another run's databases (the run id is anchored at the end) or a
+ * template (`<prefix>_tpl_…` is excluded explicitly).
+ *
+ * @param input.prefix - Namespace in use
+ * @param input.runId - This run's id
+ * @returns The pattern
+ */
+export function runScopedDbPattern(input: {
+    readonly prefix: string;
+    readonly runId: string;
+}): RegExp {
+    const prefix = DbPrefixSchema.parse(input.prefix);
+    const runId = RunIdSchema.parse(input.runId);
+    return new RegExp(`^${prefix}_(?!tpl_)[a-z0-9_]{1,${MAX_SCRATCH_BASE_LENGTH}}_${runId}$`);
 }
 
 /**

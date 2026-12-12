@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sqlStateOf } from '../src/sql-client';
-import { CLONE_ATTEMPTS, cloneWorkerDb, dropPinnedDb, sweepWorkerDbs } from '../src/worker-db';
+import {
+    CLONE_ATTEMPTS,
+    cloneWorkerDb,
+    dropPinnedDb,
+    sweepRunScopedDbs,
+    sweepWorkerDbs
+} from '../src/worker-db';
 import { dbOfUrl, FakeCluster, FakePgError, marker } from './support/fake-pg';
 
 const ADMIN_URL = 'postgresql://u:p@localhost:5436/postgres';
@@ -363,7 +369,9 @@ describe('sweepWorkerDbs', () => {
 
 describe('dropPinnedDb', () => {
     it('should drop a pinned DB in the namespace WITH (FORCE)', async () => {
-        const cluster = new FakeCluster({ hospeda_it_pin: { connections: 3 } });
+        const cluster = new FakeCluster({
+            hospeda_it_pin: { connections: 3, comment: hoursAgo(1, TPL) }
+        });
         const out = await dropPinnedDb({
             adminUrl: ADMIN_URL,
             dbName: 'hospeda_it_pin',
@@ -385,5 +393,91 @@ describe('dropPinnedDb', () => {
             dropPinnedDb({ adminUrl: ADMIN_URL, dbName: name, clientFactory: cluster.factory })
         ).rejects.toThrow(/pinned database name/);
         expect(cluster.calls).toHaveLength(0);
+    });
+});
+
+describe('dropPinnedDb on a database this package did not create', () => {
+    it('should refuse to drop an unmarked pinned DB, touching nothing', async () => {
+        const cluster = new FakeCluster({ hospeda_it_pin: {} });
+        await expect(
+            dropPinnedDb({
+                adminUrl: ADMIN_URL,
+                dbName: 'hospeda_it_pin',
+                clientFactory: cluster.factory
+            })
+        ).rejects.toThrow(/refusing to drop "hospeda_it_pin".*no @repo\/test-db creation marker/);
+        expect(cluster.dbs.has('hospeda_it_pin')).toBe(true);
+        expect(cluster.statements.some((sql) => sql.startsWith('DROP'))).toBe(false);
+    });
+
+    it('should report nothing when the pinned DB does not exist', async () => {
+        const cluster = new FakeCluster();
+        await expect(
+            dropPinnedDb({
+                adminUrl: ADMIN_URL,
+                dbName: 'hospeda_it_pin',
+                clientFactory: cluster.factory
+            })
+        ).resolves.toEqual({ dropped: false });
+    });
+});
+
+describe('cloneWorkerDb with a pinned name', () => {
+    it('should refuse an unmarked DB under the pinned name instead of dropping it', async () => {
+        const cluster = new FakeCluster({ [TPL]: { isTemplate: true }, hospeda_it_pin: {} });
+        await expect(clone(cluster, { dbName: 'hospeda_it_pin', poolId: 1 })).rejects.toThrow(
+            /refusing to drop "hospeda_it_pin"/
+        );
+        expect(cluster.dbs.has('hospeda_it_pin')).toBe(true);
+        expect(cluster.statements.some((sql) => sql.startsWith('DROP'))).toBe(false);
+    });
+
+    it('should still re-clone an unmarked DB under a DERIVED worker name (a crashed clone)', async () => {
+        const cluster = new FakeCluster({ [TPL]: { isTemplate: true }, [W2]: {} });
+        await clone(cluster);
+        expect(cluster.statements).toContain(`DROP DATABASE IF EXISTS "${W2}" WITH (FORCE)`);
+    });
+});
+
+describe('sweepRunScopedDbs', () => {
+    const mine = [`hospeda_it_hos2037_pub_${RUN}`, `hospeda_it_seed_cli_unknown_flag_${RUN}`];
+    const untouched = [
+        TPL,
+        `${TPL}__building`,
+        `hospeda_it_hos2037_pub_ffffff_0000`,
+        W2,
+        'hospeda_it_vert_ffffff_0000_w1',
+        `hospeda_dev_${RUN}`,
+        `hospeda_it_tpl_x_${RUN}`
+    ];
+
+    it("should drop this run's run-scoped DBs WITH (FORCE), and nothing else", async () => {
+        const cluster = new FakeCluster({
+            [mine[0] as string]: { connections: 2 },
+            [mine[1] as string]: {},
+            ...Object.fromEntries(untouched.map((name) => [name, { isTemplate: name === TPL }]))
+        });
+        const out = await sweepRunScopedDbs({
+            adminUrl: ADMIN_URL,
+            runId: RUN,
+            clientFactory: cluster.factory
+        });
+        expect(out.dropped).toEqual([...mine].sort());
+        expect([...cluster.dbs.keys()].sort()).toEqual([...untouched].sort());
+        for (const name of mine) {
+            expect(cluster.statements).toContain(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+        }
+    });
+
+    it('should attempt every DB and throw one AggregateError', async () => {
+        const cluster = new FakeCluster(Object.fromEntries(mine.map((name) => [name, {}])));
+        cluster.beforeStatement = (sql) =>
+            sql.includes(mine[0] as string) && sql.startsWith('DROP')
+                ? new FakePgError('boom', 'XX000')
+                : undefined;
+        await expect(
+            sweepRunScopedDbs({ adminUrl: ADMIN_URL, runId: RUN, clientFactory: cluster.factory })
+        ).rejects.toBeInstanceOf(AggregateError);
+        expect(cluster.dbs.has(mine[1] as string)).toBe(false);
     });
 });
