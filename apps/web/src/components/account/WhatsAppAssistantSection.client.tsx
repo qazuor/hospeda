@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Alert,
     Button,
+    CopyField,
     ErrorState,
     LinkButton,
     Section,
@@ -385,13 +386,14 @@ export function WhatsAppAssistantSection({ locale }: WhatsAppAssistantSectionPro
                                         'Mandá este código por WhatsApp desde el número que querés vincular. Solo sirve una vez.'
                                     )}
                                 </p>
-                                <p className={styles.codeLabel}>
-                                    {t(
+                                <CopyField
+                                    label={t(
                                         'account.aiAssistants.whatsapp.link.codeLabel',
                                         'Tu código de vinculación'
                                     )}
-                                </p>
-                                <p className={styles.code}>{pending.code}</p>
+                                    value={pending.code}
+                                    locale={locale}
+                                />
                                 <p className={styles.countdown}>
                                     {t(
                                         'account.aiAssistants.whatsapp.link.countdown',

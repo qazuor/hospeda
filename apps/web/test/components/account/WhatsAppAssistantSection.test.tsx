@@ -163,7 +163,7 @@ describe('WhatsAppAssistantSection', () => {
         await renderSection();
         await clickLink();
 
-        expect(screen.getByText('HOS-ABCD-2345')).toBeTruthy();
+        expect(screen.getByDisplayValue('HOS-ABCD-2345')).toBeTruthy();
         const open = screen.getByRole('link', { name: /Abrir WhatsApp con el código/ });
         expect(open.getAttribute('href')).toBe('https://wa.me/5493442000000?text=HOS-ABCD-2345');
         expect(screen.getByText('Vence en 15:00')).toBeTruthy();
@@ -172,13 +172,74 @@ describe('WhatsAppAssistantSection', () => {
         expect(screen.getByText('Vence en 14:55')).toBeTruthy();
     });
 
+    describe('copy button (HOS-2958)', () => {
+        const writeText = vi.fn();
+
+        beforeEach(() => {
+            writeText.mockReset();
+            Object.defineProperty(navigator, 'clipboard', {
+                value: { writeText },
+                configurable: true
+            });
+        });
+
+        it('copies the code and confirms with «Copiado» in the live region', async () => {
+            writeText.mockResolvedValue(undefined);
+            api.getLinkStatus.mockResolvedValue(ok(statusData()));
+            api.createLinkCode.mockResolvedValue(ok(codeData()));
+            await renderSection();
+            await clickLink();
+
+            await act(async () => {
+                fireEvent.click(screen.getByRole('button', { name: /Copiar/ }));
+            });
+
+            expect(writeText).toHaveBeenCalledTimes(1);
+            expect(writeText).toHaveBeenCalledWith('HOS-ABCD-2345');
+            const confirmation = screen.getByText(/Copiado/);
+            expect(confirmation.getAttribute('aria-live')).toBe('polite');
+        });
+
+        it('shows the manual-copy fallback and does not throw when the clipboard fails', async () => {
+            writeText.mockRejectedValue(new Error('denied'));
+            api.getLinkStatus.mockResolvedValue(ok(statusData()));
+            api.createLinkCode.mockResolvedValue(ok(codeData()));
+            await renderSection();
+            await clickLink();
+
+            await act(async () => {
+                fireEvent.click(screen.getByRole('button', { name: /Copiar/ }));
+            });
+
+            expect(screen.getByText(/No pudimos copiar/)).toBeTruthy();
+            expect(screen.queryByText(/Copiado/)).toBeNull();
+        });
+
+        it('does not throw when the clipboard API is unavailable', async () => {
+            Object.defineProperty(navigator, 'clipboard', {
+                value: undefined,
+                configurable: true
+            });
+            api.getLinkStatus.mockResolvedValue(ok(statusData()));
+            api.createLinkCode.mockResolvedValue(ok(codeData()));
+            await renderSection();
+            await clickLink();
+
+            await act(async () => {
+                fireEvent.click(screen.getByRole('button', { name: /Copiar/ }));
+            });
+
+            expect(screen.getByText(/No pudimos copiar/)).toBeTruthy();
+        });
+    });
+
     it('shows the code without the button when there is no wa.me link', async () => {
         api.getLinkStatus.mockResolvedValue(ok(statusData()));
         api.createLinkCode.mockResolvedValue(ok(codeData({ waMeUrl: null })));
         await renderSection();
         await clickLink();
 
-        expect(screen.getByText('HOS-ABCD-2345')).toBeTruthy();
+        expect(screen.getByDisplayValue('HOS-ABCD-2345')).toBeTruthy();
         expect(screen.queryByRole('link', { name: /Abrir WhatsApp/ })).toBeNull();
     });
 
@@ -190,7 +251,7 @@ describe('WhatsAppAssistantSection', () => {
 
         await advance(FIFTEEN_MIN_MS + 1_000);
         expect(screen.getByText('El código venció. Generá uno nuevo.')).toBeTruthy();
-        expect(screen.queryByText('HOS-ABCD-2345')).toBeNull();
+        expect(screen.queryByDisplayValue('HOS-ABCD-2345')).toBeNull();
 
         const callsAtExpiry = api.getLinkStatus.mock.calls.length;
         await advance(60_000);
@@ -206,7 +267,7 @@ describe('WhatsAppAssistantSection', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Generar otro código' }));
         await advance(0);
-        expect(screen.getByText('HOS-ZZZZ-9999')).toBeTruthy();
+        expect(screen.getByDisplayValue('HOS-ZZZZ-9999')).toBeTruthy();
     });
 
     it('polls the status while the code is pending and flips to linked', async () => {
@@ -223,7 +284,7 @@ describe('WhatsAppAssistantSection', () => {
         await advance(POLL_INTERVAL_MS);
         expect(screen.getByText('Vinculado al número +54 ••• 3456')).toBeTruthy();
         expect(screen.getByText('¡Listo! Tu WhatsApp quedó vinculado.')).toBeTruthy();
-        expect(screen.queryByText('HOS-ABCD-2345')).toBeNull();
+        expect(screen.queryByDisplayValue('HOS-ABCD-2345')).toBeNull();
 
         const callsAtLink = api.getLinkStatus.mock.calls.length;
         await advance(POLL_INTERVAL_MS * 3);
