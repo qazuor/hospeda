@@ -27,6 +27,135 @@ permissions:
   contents: read
 
 jobs:
+  # ------------------------------------------------------------------
+  # Which parts of the repo this PR touches (HOS-2799 F9, T-9.6). A
+  # byte-for-byte copy of the `changes` job in ci.yml (same filters file,
+  # same pinned dorny, same fail-closed derive script);
+  # scripts/__tests__/e2e-pr-changes-gate.test.ts fails when the two copies
+  # differ. Only a PR to a base other than `main` is filtered; this
+  # workflow reads `docs_only` alone and skips the suite only on a
+  # docs-only PR.
+  # ------------------------------------------------------------------
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # dorny/paths-filter lists a PR's files through the REST API.
+      pull-requests: read
+    env:
+      FILTERED: ${{ github.event_name == 'pull_request' && github.base_ref != 'main' }}
+    outputs:
+      all: ${{ steps.derive.outputs.all }}
+      code: ${{ steps.derive.outputs.code }}
+      docs_only: ${{ steps.derive.outputs.docs_only }}
+      api: ${{ steps.derive.outputs.api }}
+      web: ${{ steps.derive.outputs.web }}
+      admin: ${{ steps.derive.outputs.admin }}
+      packages: ${{ steps.derive.outputs.packages }}
+      db_migrations: ${{ steps.derive.outputs.db_migrations }}
+      scripts: ${{ steps.derive.outputs.scripts }}
+      workflows: ${{ steps.derive.outputs.workflows }}
+      run_unit: ${{ steps.derive.outputs.run_unit }}
+      run_integration: ${{ steps.derive.outputs.run_integration }}
+      run_csp: ${{ steps.derive.outputs.run_csp }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.FILTERED == 'true'
+        with:
+          sparse-checkout: scripts/ci/paths-filters.yml
+          sparse-checkout-cone-mode: false
+      - name: Match changed files against the path filters
+        id: filter
+        if: env.FILTERED == 'true'
+        # A transient API error must not turn CI Pass red: the counts then come out
+        # empty and the derive step falls back to a full run (all=true).
+        continue-on-error: true
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: scripts/ci/paths-filters.yml
+          predicate-quantifier: some-with-excludes
+      - name: Derive gate outputs
+        id: derive
+        # Every value reaches the script through env, never inlined, so
+        # scripts/__tests__/ci-changes-gates.test.ts can execute this exact script.
+        env:
+          PR_CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          ANY_COUNT: ${{ steps.filter.outputs.any_count }}
+          DOCS_COUNT: ${{ steps.filter.outputs.docs_count }}
+          F_API: ${{ steps.filter.outputs.api }}
+          F_WEB: ${{ steps.filter.outputs.web }}
+          F_ADMIN: ${{ steps.filter.outputs.admin }}
+          F_PACKAGES: ${{ steps.filter.outputs.packages }}
+          F_DB_MIGRATIONS: ${{ steps.filter.outputs.db_migrations }}
+          F_SCRIPTS: ${{ steps.filter.outputs.scripts }}
+          F_WORKFLOWS: ${{ steps.filter.outputs.workflows }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          is_count() { [[ "${1:-}" =~ ^[0-9]+$ ]]; }
+          all=true
+          reason='not a pull request to a base other than main'
+          if [ "${FILTERED:-}" = "true" ]; then
+            if ! is_count "${ANY_COUNT:-}" || ! is_count "${DOCS_COUNT:-}" || ! is_count "${PR_CHANGED_FILES:-}"; then
+              reason='a file count is missing or unreadable'
+            elif [ "$ANY_COUNT" -eq 0 ]; then
+              reason='the filter saw no changed file'
+            elif [ "$PR_CHANGED_FILES" -ge 3000 ]; then
+              # The REST API lists at most 3000 files, and renames count twice in
+              # dorny's list, so near the cap the truncation check below is blind.
+              reason="the PR changes $PR_CHANGED_FILES files (API cap is 3000)"
+            elif [ "$ANY_COUNT" -lt "$PR_CHANGED_FILES" ]; then
+              reason="the filter saw $ANY_COUNT files but the PR changes $PR_CHANGED_FILES (truncated list)"
+            else
+              all=false
+              reason="filtered over $ANY_COUNT changed files"
+            fi
+          fi
+          # A filter is false only when the action said exactly "false".
+          flag() { if [ "$all" = "true" ] || [ "${1:-}" != "false" ]; then echo true; else echo false; fi; }
+          api=$(flag "${F_API:-}")
+          web=$(flag "${F_WEB:-}")
+          admin=$(flag "${F_ADMIN:-}")
+          packages=$(flag "${F_PACKAGES:-}")
+          db_migrations=$(flag "${F_DB_MIGRATIONS:-}")
+          scripts=$(flag "${F_SCRIPTS:-}")
+          workflows=$(flag "${F_WORKFLOWS:-}")
+          if [ "$all" = "true" ]; then
+            code=true
+            docs_only=false
+          else
+            code=$([ "$ANY_COUNT" -gt "$DOCS_COUNT" ] && echo true || echo false)
+            docs_only=$([ "$DOCS_COUNT" -ge "$ANY_COUNT" ] && echo true || echo false)
+          fi
+          any_true() { for v in "$@"; do [ "$v" = "true" ] && { echo true; return; }; done; echo false; }
+          run_unit=$(any_true "$all" "$code")
+          run_integration=$(any_true "$all" "$api" "$packages" "$db_migrations" "$workflows")
+          run_csp=$(any_true "$all" "$web" "$workflows")
+          {
+            echo "all=$all"
+            echo "code=$code"
+            echo "docs_only=$docs_only"
+            echo "api=$api"
+            echo "web=$web"
+            echo "admin=$admin"
+            echo "packages=$packages"
+            echo "db_migrations=$db_migrations"
+            echo "scripts=$scripts"
+            echo "workflows=$workflows"
+            echo "run_unit=$run_unit"
+            echo "run_integration=$run_integration"
+            echo "run_csp=$run_csp"
+          } | tee -a "$GITHUB_OUTPUT"
+          echo "reason: $reason"
+          {
+            echo "### Changes"
+            echo ""
+            echo "- all: \`$all\` ($reason)"
+            echo "- unit shards: \`$run_unit\` · integration legs: \`$run_integration\` · CSP headers: \`$run_csp\`"
+          } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
   e2e-p0:
     name: E2E P0 Suite
     runs-on: ubuntu-latest
@@ -45,6 +174,12 @@ jobs:
     # 30, not 25 (HOS-2471): the visual-regression step pulls the pinned
     # Playwright image (~1 GB compressed) and re-boots the three servers.
     timeout-minutes: 30
+    needs: changes
+    # HOS-2799 T-9.6: skipped only on a docs-only PR. Fail-closed: anything but
+    # exactly "true" runs the suite. No status function on purpose: if `changes`
+    # fails, the implicit success() skips this job and `e2e-pass` reads that
+    # skip (docs_only not "true") as a failure.
+    if: needs.changes.outputs.docs_only != 'true'
 
     services:
       # NOTE: service container port mappings are evaluated before any steps
@@ -151,6 +286,27 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      # HOS-2799 T-9.6: the same tuning ci.yml gives the integration Postgres
+      # (HOS-2802 T-1.1). The container is disposable and dies with the job, so
+      # durability buys nothing. scripts/__tests__/e2e-pr-changes-gate.test.ts
+      # pins this script equal to ci.yml's.
+      - name: Tune the e2e Postgres (locks, no durability)
+        run: |
+          PG=${{ job.services.postgres.id }}
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET max_locks_per_transaction = 1024"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET fsync = off"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET synchronous_commit = off"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET full_page_writes = off"
+          docker restart "$PG"
+          for i in $(seq 1 30); do
+            docker exec "$PG" pg_isready -U hospeda_user && break
+            sleep 1
+          done
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW max_locks_per_transaction" | grep -qx 1024
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW fsync" | grep -qx off
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW synchronous_commit" | grep -qx off
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW full_page_writes" | grep -qx off
 
       - name: Load E2E port/URL vars from SSOT
         # Injects all non-secret vars from apps/e2e/.env.e2e into $GITHUB_ENV
@@ -276,3 +432,50 @@ jobs:
           name: playwright-traces-pr-${{ github.run_id }}
           path: apps/e2e/test-results/
           retention-days: 7
+
+  # ------------------------------------------------------------------
+  # Aggregator (HOS-2799 T-9.6). Always runs, so the workflow reports one
+  # verdict even when the suite was skipped. `E2E P0 Suite` keeps its name;
+  # this is the check that means "e2e is fine for this PR".
+  #
+  # e2e-p0 may be "skipped" ONLY when `changes` said docs_only is exactly
+  # "true". Skipped for any other reason (changes failed, an output went
+  # missing), failed or cancelled, it fails this job. Same judge pattern as
+  # CI Pass in ci.yml. The flag comes in through env, never inlined, so
+  # scripts/__tests__/e2e-pr-changes-gate.test.ts can execute this script.
+  # ------------------------------------------------------------------
+  e2e-pass:
+    name: E2E Pass
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs:
+      - changes
+      - e2e-p0
+    steps:
+      - name: Aggregate result
+        env:
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+        shell: bash
+        run: |
+          failed=0
+          # judge <job> <result> [may-skip: true|false]
+          judge() {
+            if [ "$2" = "success" ]; then
+              echo "ok      $1: success"
+            elif [ "$2" = "skipped" ] && [ "${3:-false}" = "true" ]; then
+              echo "ok      $1: skipped (docs-only PR)"
+            else
+              echo "FAILED  $1: ${2:-<empty>}"
+              failed=1
+            fi
+          }
+          may_skip=false
+          if [ "${DOCS_ONLY:-}" = "true" ]; then may_skip=true; fi
+          judge changes "${{ needs.changes.result }}"
+          judge e2e-p0 "${{ needs.e2e-p0.result }}" "$may_skip"
+          if [ "$failed" -ne 0 ]; then
+            echo "❌ E2E failed"
+            exit 1
+          fi
+          echo "✅ E2E passed"
