@@ -164,6 +164,44 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5165
+    {
+        id: '2026-12-12-whatsapp-link-code-copy-button',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Ahora podés copiar con un botón el código para vincular WhatsApp',
+            en: 'You can now copy the WhatsApp link code with a button',
+            pt: 'Agora você pode copiar o código de vinculação do WhatsApp com um botão'
+        },
+        body: {
+            es: 'En Mi cuenta ▸ Asistentes de IA, cuando vinculás WhatsApp, el código de vinculación tiene al lado un botón «Copiar». Lo copia al portapapeles y te confirma con «Copiado al portapapeles», así lo pegás en WhatsApp sin errores de tipeo.',
+            en: 'In My account ▸ AI assistants, when you link WhatsApp, the link code now has a «Copy» button next to it. It copies the code to your clipboard and confirms with «Copied to clipboard», so you can paste it into WhatsApp without typos.',
+            pt: 'Em Minha conta ▸ Assistentes de IA, quando você vincula o WhatsApp, o código de vinculação agora tem ao lado um botão «Copiar». Ele copia o código para a área de transferência e confirma com «Copiado para a área de transferência», para você colar no WhatsApp sem erros de digitação.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5166
+    {
+        id: '2026-12-12-whatsapp-assistant-delete-and-foreign-listing-replies',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'El asistente de WhatsApp te orienta si pedís borrar una ficha y te avisa si consultás una que no es tuya',
+            en: 'The WhatsApp assistant guides you when you ask to delete a listing and tells you when you ask about one that is not yours',
+            pt: 'O assistente do WhatsApp orienta você quando pede para apagar uma ficha e avisa quando você consulta uma que não é sua'
+        },
+        body: {
+            es: 'Si le pedís al asistente que borre una ficha, te explica que eso se hace desde el panel, te pasa el enlace y te ofrece despublicarla (pausarla) ahí mismo desde el chat.\n\nSi le preguntás por una ficha que no es tuya, te dice con claridad que no la encontró entre las tuyas, en lugar de tratarla como si fuera tuya.',
+            en: 'If you ask the assistant to delete a listing, it explains that deleting is done from the panel, gives you the link, and offers to unpublish (pause) it right from the chat.\n\nIf you ask about a listing that is not yours, it plainly tells you it did not find it among yours, instead of treating it as yours.',
+            pt: 'Se você pedir ao assistente para apagar uma ficha, ele explica que isso é feito pelo painel, envia o link e se oferece para despublicá-la (pausá-la) direto pelo chat.\n\nSe você perguntar por uma ficha que não é sua, ele diz com clareza que não a encontrou entre as suas, em vez de tratá-la como se fosse sua.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5025
     {
         id: '2026-12-09-whatsapp-fixed-reply-after-limit',
