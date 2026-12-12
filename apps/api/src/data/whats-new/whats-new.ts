@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5045, #5052, #5109
+    {
+        id: '2026-12-09-assistant-replies-to-reviews',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        section: 'accommodation',
+        title: {
+            es: 'Respondé las reseñas de tu alojamiento desde WhatsApp o tu asistente de IA',
+            en: 'Reply to your accommodation reviews from WhatsApp or your AI assistant',
+            pt: 'Responda às avaliações da sua hospedagem pelo WhatsApp ou pelo seu assistente de IA'
+        },
+        body: {
+            es: 'Desde WhatsApp, o desde un asistente de IA conectado por MCP, podés responder una reseña de tu alojamiento. El asistente te muestra una vista previa con el texto exacto y un extracto de la reseña, y publica la respuesta solo cuando tocás «Enviar»; con «Cancelar» se descarta. Las respuestas que frena el filtro de moderación quedan pendientes. También podés pedirle que te liste las reseñas que todavía no respondiste.',
+            en: 'From WhatsApp, or from an AI assistant connected through MCP, you can reply to a review of your accommodation. The assistant shows you a preview with the exact text and an excerpt of the review, and publishes the reply only when you tap «Enviar»; «Cancelar» discards it. Replies caught by the moderation filter stay pending. You can also ask it to list the reviews you have not answered yet.',
+            pt: 'Pelo WhatsApp, ou por um assistente de IA conectado por MCP, você pode responder a uma avaliação da sua hospedagem. O assistente mostra uma prévia com o texto exato e um trecho da avaliação, e só publica a resposta quando você toca em «Enviar»; «Cancelar» a descarta. As respostas retidas pelo filtro de moderação ficam pendentes. Você também pode pedir que ele liste as avaliações que ainda não foram respondidas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5039, #5122
     {
         id: '2026-12-09-assistant-lists-promotions',
