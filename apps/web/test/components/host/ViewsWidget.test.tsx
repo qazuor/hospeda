@@ -151,7 +151,7 @@ describe('ViewsWidget', () => {
     });
 
     it('calls onWindowChange with 30d when toggle is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onWindowChange = vi.fn();
         render(
             <ViewsWidget

@@ -49,7 +49,7 @@ describe('ProviderContactButton (HOS-920)', () => {
         );
 
     it('does not report anything when the dialog is merely opened', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderButton();
 
         await user.click(screen.getByRole('button', { name: 'Contactar' }));
@@ -59,7 +59,7 @@ describe('ProviderContactButton (HOS-920)', () => {
     });
 
     it('reports one tap for the provider when the outbound link is followed', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderButton();
         await user.click(screen.getByRole('button', { name: 'Contactar' }));
         const link = within(await screen.findByRole('dialog')).getByRole('link', {
@@ -76,7 +76,7 @@ describe('ProviderContactButton (HOS-920)', () => {
     });
 
     it('reports a keyboard activation once', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderButton();
         await user.click(screen.getByRole('button', { name: 'Contactar' }));
         const link = within(await screen.findByRole('dialog')).getByRole('link', {
@@ -90,7 +90,7 @@ describe('ProviderContactButton (HOS-920)', () => {
     });
 
     it('counts the middle button (open in a new tab) and ignores the right one', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderButton();
         await user.click(screen.getByRole('button', { name: 'Contactar' }));
         const link = within(await screen.findByRole('dialog')).getByRole('link', {
@@ -107,7 +107,7 @@ describe('ProviderContactButton (HOS-920)', () => {
         recordContactClick.mockImplementation(() => {
             throw new Error('network down');
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderButton();
         await user.click(screen.getByRole('button', { name: 'Contactar' }));
         const link = within(await screen.findByRole('dialog')).getByRole('link', {
@@ -135,7 +135,7 @@ describe('ProviderDetail (HOS-920)', () => {
     });
 
     it('does not report when the Contactar button of the detail page is only opened', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ProviderDetail
                 locale="es"

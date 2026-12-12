@@ -241,7 +241,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
     it('(g) confirming sends the payment.id of the preview and the trimmed note', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
 
         // Act
@@ -259,7 +259,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
     it('(g) without a note (or with only whitespace) the act gets no note', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
 
         // Act
@@ -280,7 +280,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
     ] as const)('(h) a 409 %s leaves a notice and reads the preview again, without retrying', async (reason) => {
         // Arrange
         mutateAsync.mockRejectedValue(refusal(409, reason));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
 
         // Act
@@ -301,7 +301,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
     it('(h) another known refusal of the act reads the preview again, without a notice or retry', async () => {
         // Arrange
         mutateAsync.mockRejectedValue(refusal(422, 'REFUND_EXCEEDS_BALANCE'));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
 
         // Act
@@ -315,7 +315,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
 
     it('(i) success shows the result with its cancelCall and no confirm button afterwards', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
 
         // Act
@@ -337,7 +337,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
     it('(i) a 403 on the act reads as forbidden, with no confirm', async () => {
         // Arrange
         mutateAsync.mockRejectedValue(refusal(403, 'ADMINISTRATIVE_ACTION_FORBIDDEN'));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
 
         // Act
@@ -354,7 +354,7 @@ describe('HOS-1678 revocation confirmation screen', () => {
     it('(i) an unexpected failure of the act shows an error toast', async () => {
         // Arrange
         mutateAsync.mockRejectedValue(refusal(500));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
 
         // Act

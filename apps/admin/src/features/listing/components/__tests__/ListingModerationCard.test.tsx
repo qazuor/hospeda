@@ -131,7 +131,7 @@ function renderCard({
 }
 
 async function openAction(action: string) {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await user.click(screen.getByTestId(`listing-moderation-action-${action}`));
     const dialog = await screen.findByTestId('listing-moderation-dialog');
     return { user, dialog };

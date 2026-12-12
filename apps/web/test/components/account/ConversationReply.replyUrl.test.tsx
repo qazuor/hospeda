@@ -94,7 +94,7 @@ describe('ConversationReply — replyUrl prop (SPEC-206)', () => {
     });
 
     it('calls fetch with custom replyUrl when provided', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
             new Response(JSON.stringify({ id: 'msg-1', body: 'test' }), {
                 status: 201,
@@ -128,7 +128,7 @@ describe('ConversationReply — replyUrl prop (SPEC-206)', () => {
     });
 
     it('calls fetch with default auth URL when replyUrl is not provided', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
             new Response(JSON.stringify({ id: 'msg-2', body: 'test' }), {
                 status: 201,

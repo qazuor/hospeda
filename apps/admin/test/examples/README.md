@@ -26,8 +26,9 @@ pnpm add -D msw
 
 The test environment is configured in `test/setup.tsx`:
 
-- MSW server starts automatically before all tests
-- Handlers reset after each test for isolation
+- MSW is opt-in (HOS-2809): a file that mocks HTTP calls `setupMsw()` from
+  `test/helpers/setup-msw.ts` once, at module level. It starts the server, resets
+  handlers after each test, and fails the test on any unhandled request
 - Common mocks (Better Auth, TanStack Router) are pre-configured
 
 ## API Mocking with MSW
@@ -37,7 +38,10 @@ The test environment is configured in `test/setup.tsx`:
 Default handlers are defined in `test/mocks/handlers.ts` and cover all common API endpoints:
 
 ```tsx
-// Default handlers are already active
+import { setupMsw } from '../helpers/setup-msw';
+
+// Default handlers are active once the file calls setupMsw()
+const { server } = setupMsw();
 const response = await fetch('/api/v1/public/accommodations');
 // Returns mock data automatically
 ```
@@ -48,8 +52,10 @@ Use `server.use()` to override handlers for specific test scenarios:
 
 ```tsx
 import { http, HttpResponse } from 'msw';
-import { server } from '../mocks/server';
+import { setupMsw } from '../helpers/setup-msw';
 import { mockErrorResponse } from '../mocks/handlers';
+
+const { server } = setupMsw();
 
 it('should handle API errors', async () => {
     server.use(
@@ -144,7 +150,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 it('should render and handle interactions', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
 
     render(<MyComponent />);
 
@@ -165,7 +171,7 @@ it('should render and handle interactions', async () => {
 
 ```tsx
 it('should submit form successfully', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onSuccess = vi.fn();
 
     render(<CreateForm onSuccess={onSuccess} />);
@@ -229,7 +235,7 @@ expect(result.current.isLoading).toBe(false);
 
 ```tsx
 // Good
-const user = userEvent.setup();
+const user = userEvent.setup({ delay: null });
 await user.type(input, 'text');
 await user.click(button);
 
@@ -275,7 +281,7 @@ screen.getByTestId('entity-list');
 
 ### 5. Reset State Between Tests
 
-MSW handlers reset automatically via `server.resetHandlers()` in afterEach. For component state, use cleanup:
+In a file that calls `setupMsw()`, MSW handlers reset automatically via `server.resetHandlers()` in afterEach. For component state, use cleanup:
 
 ```tsx
 import { cleanup } from '@testing-library/react';
@@ -325,6 +331,6 @@ http.get('/api/accommodations', ...)           // Wrong path
 
 If tests are affecting each other, ensure:
 
-1. `server.resetHandlers()` is called in afterEach
+1. A file that uses MSW calls `setupMsw()` (it resets handlers in afterEach)
 2. Component state is properly cleaned up
 3. No global state leaks between tests

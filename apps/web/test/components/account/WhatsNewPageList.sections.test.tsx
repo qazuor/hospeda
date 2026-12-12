@@ -91,8 +91,13 @@ describe('WhatsNewPageList sections (HOS-2985)', () => {
         expect(within(articles[0] as HTMLElement).getByText('Nuevo')).toBeInTheDocument();
     });
 
-    it('returns to the full list with "all" and does not mark filtered-out entries as seen', () => {
+    it('marks every unseen entry on arrival, whatever the section filter', () => {
         const { container } = render(<WhatsNewPageList locale="es" />);
+
+        expect(markSeen).toHaveBeenCalledTimes(1);
+        expect(markSeen).toHaveBeenCalledWith(
+            expect.arrayContaining(['venue-new']) as readonly string[]
+        );
         markSeen.mockClear();
 
         fireEvent.click(screen.getByRole('button', { name: 'Locales' }));
@@ -100,7 +105,7 @@ describe('WhatsNewPageList sections (HOS-2985)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Todas' }));
 
         expect(titles(container)).toEqual(['Traveler news', 'Venue news', 'Old traveler news']);
-        expect(markSeen).toHaveBeenCalledWith(['venue-new']);
+        expect(markSeen).not.toHaveBeenCalled();
     });
 
     it('shows no chips when the account sees a single section', () => {

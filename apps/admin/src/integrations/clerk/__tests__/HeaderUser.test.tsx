@@ -159,7 +159,7 @@ vi.mock('@repo/icons', () => ({
 // ---------------------------------------------------------------------------
 
 async function openMenu(): Promise<void> {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const trigger = screen.getByRole('button', { name: /menú de usuario/i });
     await user.click(trigger);
 }
@@ -199,7 +199,7 @@ describe('HeaderUser — tour entry points', () => {
 
     describe('"Reportar un problema" feedback button', () => {
         it('dispatches feedback:open CustomEvent when clicked', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const dispatchedEvents: string[] = [];
             window.addEventListener('feedback:open', () => dispatchedEvents.push('feedback:open'));
 
@@ -213,7 +213,7 @@ describe('HeaderUser — tour entry points', () => {
         });
 
         it('closes the dropdown after clicking "Reportar un problema"', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<HeaderUser />);
             await openMenu();
 
@@ -288,7 +288,7 @@ describe('HeaderUser — tour entry points', () => {
 
     describe('click handlers', () => {
         it('calls startTour with tourId and source "manual" when "Ver guía" is clicked', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<HeaderUser />);
             await openMenu();
 
@@ -301,7 +301,7 @@ describe('HeaderUser — tour entry points', () => {
         });
 
         it('calls startTour with tourId and source "manual-page" when "Ver guía de esta página" is clicked', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<HeaderUser />);
             await openMenu();
 
@@ -314,7 +314,7 @@ describe('HeaderUser — tour entry points', () => {
         });
 
         it('closes the dropdown after clicking "Ver guía"', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<HeaderUser />);
             await openMenu();
 
@@ -328,7 +328,7 @@ describe('HeaderUser — tour entry points', () => {
         });
 
         it('closes the dropdown after clicking "Ver guía de esta página"', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<HeaderUser />);
             await openMenu();
 

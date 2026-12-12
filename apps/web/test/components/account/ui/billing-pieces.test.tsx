@@ -158,7 +158,7 @@ describe('Stepper (kit)', () => {
 describe('OptionCard (kit)', () => {
     it('is one native button carrying the data attributes, and runs onClick', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onClick = vi.fn();
         render(
             <OptionCardGrid>
@@ -185,7 +185,7 @@ describe('OptionCard (kit)', () => {
     });
 
     it('a disabled option shows its badge and cannot be activated', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onClick = vi.fn();
         render(
             <OptionCard

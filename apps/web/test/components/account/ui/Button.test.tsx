@@ -37,7 +37,7 @@ describe('Button', () => {
 
     it('activates with Enter and Space', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onClick = vi.fn();
         render(<Button onClick={onClick}>Go</Button>);
         screen.getByRole('button').focus();

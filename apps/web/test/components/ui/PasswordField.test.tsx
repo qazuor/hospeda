@@ -129,7 +129,7 @@ describe('PasswordField', () => {
     });
 
     it('toggles to text type when eye button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PasswordField {...baseProps} />);
         const eyeBtn = screen.getByRole('button', { name: 'Show password' });
         await user.click(eyeBtn);
@@ -138,7 +138,7 @@ describe('PasswordField', () => {
     });
 
     it('shows EyeOffIcon after toggling to visible', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PasswordField {...baseProps} />);
         const eyeBtn = screen.getByRole('button', { name: 'Show password' });
         await user.click(eyeBtn);
@@ -146,7 +146,7 @@ describe('PasswordField', () => {
     });
 
     it('shows aria-label "Hide password" after toggling to visible', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PasswordField {...baseProps} />);
         const eyeBtn = screen.getByRole('button', { name: 'Show password' });
         await user.click(eyeBtn);
@@ -154,7 +154,7 @@ describe('PasswordField', () => {
     });
 
     it('toggles back to password type on second click', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PasswordField {...baseProps} />);
         const eyeBtn = screen.getByRole('button', { name: 'Show password' });
         await user.click(eyeBtn);
@@ -165,7 +165,7 @@ describe('PasswordField', () => {
 
     // Keyboard reachability (HOS-796 AC-2)
     it('reaches the eye button by tabbing from the input', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PasswordField {...baseProps} />);
 
         screen.getByLabelText('Password').focus();
@@ -175,7 +175,7 @@ describe('PasswordField', () => {
     });
 
     it('activates the toggle with the keyboard', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PasswordField {...baseProps} />);
 
         screen.getByRole('button', { name: 'Show password' }).focus();

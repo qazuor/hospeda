@@ -25,6 +25,12 @@ interface UseWhatsNewReturn {
 }
 
 const CACHE_TTL = 60_000;
+
+/**
+ * Most ids one `PATCH /users/me/whats-new-seen` call may carry (`WhatsNewSeenBodySchema`
+ * rejects more). `markSeen` splits larger lists, so no caller has to know the cap.
+ */
+export const WHATS_NEW_SEEN_MAX_IDS_PER_REQUEST = 50;
 const WHATS_NEW_EVENT = 'hospeda:whats-new-updated';
 
 interface CacheEntry {
@@ -166,12 +172,18 @@ export function useWhatsNew(): UseWhatsNewReturn {
             return nextItems;
         });
 
-        fetch(`${getApiUrl()}/api/v1/protected/users/me/whats-new-seen`, {
-            method: 'PATCH',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ids: entryIds })
-        }).catch(() => {});
+        // The API caps each call (see WHATS_NEW_SEEN_MAX_IDS_PER_REQUEST), so a long
+        // list goes out as several requests.
+        for (let start = 0; start < entryIds.length; start += WHATS_NEW_SEEN_MAX_IDS_PER_REQUEST) {
+            fetch(`${getApiUrl()}/api/v1/protected/users/me/whats-new-seen`, {
+                method: 'PATCH',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ids: entryIds.slice(start, start + WHATS_NEW_SEEN_MAX_IDS_PER_REQUEST)
+                })
+            }).catch(() => {});
+        }
     }, []);
 
     const markAllSeen = useCallback((): void => {

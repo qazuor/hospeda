@@ -40,7 +40,7 @@ const hitTheCap = async () => {
         ok: false,
         error: { status: 403, code: 'LIMIT_REACHED', message: 'Listing limit reached' }
     });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderButton();
     await user.click(screen.getByRole('button', { name: 'Publicar de nuevo' }));
     await user.click(screen.getByRole('button', { name: 'Sí, publicar' }));
@@ -76,7 +76,7 @@ describe('PublishButton plan cap (HOS-1977 review)', () => {
             ok: false,
             error: { status: 403, code: 'LIMIT_REACHED', message: 'Listing limit reached' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderButton();
         await user.click(screen.getByRole('button', { name: 'Publicar de nuevo' }));
         await user.click(screen.getByRole('button', { name: 'Sí, publicar' }));
@@ -112,7 +112,7 @@ describe('PublishButton plan cap (HOS-1977 review)', () => {
             ok: false,
             error: { status: 500, code: 'INTERNAL_ERROR', message: 'boom' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderButton();
         await user.click(screen.getByRole('button', { name: 'Publicar de nuevo' }));
         await user.click(screen.getByRole('button', { name: 'Sí, publicar' }));

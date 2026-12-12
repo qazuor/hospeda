@@ -125,7 +125,7 @@ describe('Dialog — back button (HOS-310)', () => {
     });
 
     it('closes the dialog on back instead of leaving the page', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<DialogHarness />);
 
         await user.click(screen.getByRole('button', { name: 'open' }));
@@ -142,7 +142,7 @@ describe('Dialog — back button (HOS-310)', () => {
     });
 
     it('leaves no leftover entry when the dialog is closed through its own UI', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<DialogHarness />);
 
         await user.click(screen.getByRole('button', { name: 'open' }));
@@ -158,7 +158,7 @@ describe('Dialog — back button (HOS-310)', () => {
     });
 
     it('does not re-claim an entry on every re-render caused by an inline onClose', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<DialogHarness />);
 
         await user.click(screen.getByRole('button', { name: 'open' }));
@@ -175,7 +175,7 @@ describe('Dialog — back button (HOS-310)', () => {
     });
 
     it('re-claims an entry when the consumer refuses to close', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<DialogHarness vetoClose />);
 
         await user.click(screen.getByRole('button', { name: 'open' }));
@@ -194,7 +194,7 @@ describe('Dialog — back button (HOS-310)', () => {
     });
 
     it('keeps the page mounted on back — the loss the back button used to cause', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onClosed = vi.fn();
         render(<DialogHarness onClosed={onClosed} />);
 

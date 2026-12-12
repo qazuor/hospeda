@@ -266,7 +266,7 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
     });
 
     it('shows inline confirm when delete button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockOwnerPromotionList.mockResolvedValue(makeListResponse([mockPromo1]));
 
         render(<PromotionList locale="es" />);
@@ -283,7 +283,7 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
     });
 
     it('hides confirm row when cancel is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockOwnerPromotionList.mockResolvedValue(makeListResponse([mockPromo1]));
 
         render(<PromotionList locale="es" />);
@@ -305,7 +305,7 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
     });
 
     it('calls ownerPromotionApi.remove and refreshes list on confirmed delete', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         // First call returns a list with the item; second call (after delete) returns empty
         mockOwnerPromotionList
@@ -334,7 +334,7 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
     });
 
     it('shows delete error banner when remove api fails', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockOwnerPromotionList.mockResolvedValue(makeListResponse([mockPromo1]));
         mockOwnerPromotionRemove.mockResolvedValue({
             ok: false,
@@ -420,7 +420,7 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
     // ---------------------------------------------------------------------------
 
     it('HOS-2440: requests explicit pages and paginates when there are more than 50 promotions', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockOwnerPromotionList.mockResolvedValue({
             ok: true,
             data: {
@@ -448,7 +448,7 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
     });
 
     it('deleting the last item of the last page clamps to the new last page', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const paged = (items: (typeof mockPromo1)[], page: number, totalPages: number) => ({
             ok: true as const,
             data: {
@@ -523,7 +523,7 @@ describe('owner decision 18: locked promotions are view + pause only', () => {
     it('offers «Pausar» only on an active promotion and pauses through the API', async () => {
         // Arrange
         mockOwnerPromotionPause.mockResolvedValue({ ok: true, data: {} });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PromotionList locale="es" />);
 
         // Act
@@ -540,7 +540,7 @@ describe('owner decision 18: locked promotions are view + pause only', () => {
 
     it('says so when the pause fails', async () => {
         mockOwnerPromotionPause.mockResolvedValue({ ok: false, error: { status: 500 } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PromotionList locale="es" />);
 
         await user.click(

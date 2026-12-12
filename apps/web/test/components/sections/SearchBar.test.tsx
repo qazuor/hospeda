@@ -401,7 +401,7 @@ describe('<SearchBar /> submit flow', () => {
     });
 
     it('builds the expected URL when submitting after selecting a destination', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <SearchBar
@@ -451,7 +451,7 @@ describe('<SearchBar /> submit flow', () => {
     });
 
     it('sends a plain serializable analytics payload on submit (no Set values)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         trackEventSpy.mockClear();
 
         render(
@@ -496,7 +496,7 @@ describe('<SearchBar /> diacritic-insensitive filtering (HOS-979)', () => {
     });
 
     it('finds "Colón" when the visitor types "Colon" without the accent', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -514,7 +514,7 @@ describe('<SearchBar /> diacritic-insensitive filtering (HOS-979)', () => {
     });
 
     it('finds "Gualeguaychú" when the visitor types "Gualeguaychu"', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -531,7 +531,7 @@ describe('<SearchBar /> diacritic-insensitive filtering (HOS-979)', () => {
     });
 
     it('finds "Concepción del Uruguay" when the visitor types "Concepcion"', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -548,7 +548,7 @@ describe('<SearchBar /> diacritic-insensitive filtering (HOS-979)', () => {
     });
 
     it('negative control: a non-existent term still yields zero destination results', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -565,7 +565,7 @@ describe('<SearchBar /> diacritic-insensitive filtering (HOS-979)', () => {
     });
 
     it('finds the "Cabaña" accommodation type when the visitor types "cabana"', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -582,7 +582,7 @@ describe('<SearchBar /> diacritic-insensitive filtering (HOS-979)', () => {
     });
 
     it('negative control: a non-existent term still yields zero type results', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -616,7 +616,7 @@ describe('<SearchBar /> guests selector (BETA-26 regression)', () => {
     });
 
     it('shows the value (even at the default 2) once the stepper is touched, not the placeholder', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -661,7 +661,7 @@ describe('<SearchBar /> type panel autofocus (BETA-24 regression)', () => {
 
     it('autofocuses the type search input on desktop popover sizes', async () => {
         // Default matchMedia mock reports matches:false -> desktop popover.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -682,7 +682,7 @@ describe('<SearchBar /> type panel autofocus (BETA-24 regression)', () => {
         // pure duplication.
         mockMobileViewport();
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -742,7 +742,7 @@ describe('<SearchBar /> mobile panel portal (HOS-323 regression)', () => {
 
     it('renders the guests sheet outside the search bar subtree on mobile', async () => {
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -767,7 +767,7 @@ describe('<SearchBar /> mobile panel portal (HOS-323 regression)', () => {
 
     it('renders the mobile backdrop outside the search bar subtree too', async () => {
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -799,7 +799,7 @@ describe('<SearchBar /> mobile panel portal (HOS-323 regression)', () => {
         // first tap on `+` would read as "outside" and close the sheet — the
         // exact symptom HOS-323 reports, reproduced by the fix itself.
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -828,7 +828,7 @@ describe('<SearchBar /> mobile panel portal (HOS-323 regression)', () => {
         // marker the click-outside handler looks for. Asserting only on guests
         // would leave three panels relying on an attribute nothing checks.
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -850,7 +850,7 @@ describe('<SearchBar /> mobile panel portal (HOS-323 regression)', () => {
 
     it('still closes the sheet when the click lands outside it', async () => {
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -878,7 +878,7 @@ describe('<SearchBar /> mobile panel portal (HOS-323 regression)', () => {
         // which is `position: absolute` against `.searchBar`. Reparenting it
         // would detach it from its containing block and drop it at the top of
         // the document.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -920,7 +920,7 @@ describe('<SearchBar /> breakpoint transitions', () => {
 
     it('releases the <html> scroll lock when the viewport grows past the sheet breakpoint', async () => {
         const viewport = mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -940,7 +940,7 @@ describe('<SearchBar /> breakpoint transitions', () => {
 
     it('applies the <html> scroll lock when the viewport shrinks into sheet mode', async () => {
         const viewport = mockDesktopViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -959,7 +959,7 @@ describe('<SearchBar /> breakpoint transitions', () => {
 
     it('restores destination search focus after remounting across the breakpoint', async () => {
         const viewport = mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1017,7 +1017,7 @@ describe('<SearchBar /> portaled sheet dismissal', () => {
 
     it('closes the portaled sheet on Escape', async () => {
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1036,7 +1036,7 @@ describe('<SearchBar /> portaled sheet dismissal', () => {
 
     it('closes the portaled sheet when the backdrop is clicked', async () => {
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1068,7 +1068,7 @@ describe('<SearchBar /> portaled sheet dismissal', () => {
         // Real contract, not decoration: `feedback-overrides.css` hides the
         // feedback FAB off this attribute so it cannot overlap the sheet.
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1160,7 +1160,7 @@ describe('<SearchBar /> sheet focus management', () => {
 
     it('moves focus onto the sheet close button when a sheet opens', async () => {
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1178,7 +1178,7 @@ describe('<SearchBar /> sheet focus management', () => {
 
     it('focuses the destination input and shows the popular destination inventory', async () => {
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1205,7 +1205,7 @@ describe('<SearchBar /> sheet focus management', () => {
 
     it('traps Tab and Shift+Tab inside the open sheet', async () => {
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1242,7 +1242,7 @@ describe('<SearchBar /> sheet focus management', () => {
         // component does not use. The destination/type sheets hold a text
         // input, which is exactly the element that divergence hid.
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1273,7 +1273,7 @@ describe('<SearchBar /> sheet focus management', () => {
         // an opaque backdrop (WCAG 2.4.3). `<body>` is not an exotic state; see
         // the two tests below for the routes users take to reach it.
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1302,7 +1302,7 @@ describe('<SearchBar /> sheet focus management', () => {
         // runs the unfocusing steps on it and `document.activeElement` becomes
         // `<body>` — a state the old trap left completely unguarded.
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1341,7 +1341,7 @@ describe('<SearchBar /> sheet focus management', () => {
         // `tabindex`, so clicking it moves focus to `<body>` rather than to any
         // focusable ancestor.
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1366,7 +1366,7 @@ describe('<SearchBar /> sheet focus management', () => {
 
     it('restores focus to the trigger column that opened the sheet', async () => {
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1394,7 +1394,7 @@ describe('<SearchBar /> sheet focus management', () => {
         // of the document — the same WCAG 2.4.3 class as the sheet bug, just
         // left standing on desktop.
         mockDesktopViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1420,7 +1420,7 @@ describe('<SearchBar /> sheet focus management', () => {
         // closing panel actually hold focus": a sheet that closes while the
         // user is typing somewhere else on the page must not steal the caret.
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1452,7 +1452,7 @@ describe('<SearchBar /> sheet focus management', () => {
 
     it('marks the sheet aria-modal and wires aria-controls to the rendered panel id', async () => {
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1477,7 +1477,7 @@ describe('<SearchBar /> sheet focus management', () => {
         // while collapsed leaves a dangling reference. `aria-haspopup` already
         // announces that the column opens something.
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1516,7 +1516,7 @@ describe('<SearchBar /> sheet focus management', () => {
         // navigation). So the panel root becomes a real dialog and the
         // listbox role moves onto the element wrapping the options.
         mockMobileViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1553,7 +1553,7 @@ describe('<SearchBar /> sheet focus management', () => {
         // stays usable. Announcing it as a modal dialog would be a lie, so the
         // wrapper is sheet-mode only.
         mockDesktopViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"
@@ -1578,7 +1578,7 @@ describe('<SearchBar /> sheet focus management', () => {
 
     it('does NOT move or trap focus in desktop popover mode', async () => {
         mockDesktopViewport();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SearchBar
                 locale="es"

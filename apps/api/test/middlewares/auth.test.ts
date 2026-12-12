@@ -3,7 +3,7 @@
  * Tests the Better Auth session resolution middleware
  */
 import { Hono } from 'hono';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../src/types';
 
 // Mock Better Auth getAuth (web) and getAdminAuth (admin, HOS-2766)
@@ -45,8 +45,7 @@ vi.mock('@repo/db', () => ({
 }));
 
 // Mock the validated env object used by auth middleware.
-// vi.resetModules() in tests below re-imports auth.ts, which reads env at module level.
-// This mock must survive resets, so we use a mutable reference.
+// auth.ts reads env lazily, so tests mutate this reference between cases.
 const mockEnvValues: Record<string, unknown> = {
     NODE_ENV: 'test',
     HOSPEDA_DISABLE_AUTH: true,
@@ -63,6 +62,11 @@ vi.mock('../../src/utils/env', () => ({
     validateApiEnv: vi.fn()
 }));
 
+// auth.ts reads `env` lazily (inside functions, through the Proxy above), never at
+// module level, so one import serves every test: each test sets `mockEnvValues`
+// before calling the middleware.
+const { authMiddleware, requireAuth } = await import('../../src/middlewares/auth');
+
 describe('Auth Middleware', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -72,22 +76,14 @@ describe('Auth Middleware', () => {
         mockEnvValues.HOSPEDA_ALLOW_MOCK_ACTOR = true;
     });
 
-    afterEach(() => {
-        vi.resetModules();
-    });
-
     describe('authMiddleware (mock mode)', () => {
         it('should return a middleware handler', async () => {
-            const { authMiddleware } = await import('../../src/middlewares/auth');
-
             const result = authMiddleware();
 
             expect(typeof result).toBe('function');
         });
 
         it('should set user and session on context with valid token', async () => {
-            const { authMiddleware } = await import('../../src/middlewares/auth');
-
             const app = new Hono<AppBindings>();
             app.use(authMiddleware());
             app.get('/test', (c) => {
@@ -108,8 +104,6 @@ describe('Auth Middleware', () => {
         });
 
         it('should not set user or session without authorization header', async () => {
-            const { authMiddleware } = await import('../../src/middlewares/auth');
-
             const app = new Hono<AppBindings>();
             app.use(authMiddleware());
             app.get('/test', (c) => {
@@ -127,8 +121,6 @@ describe('Auth Middleware', () => {
         });
 
         it('should not set user or session with invalid token', async () => {
-            const { authMiddleware } = await import('../../src/middlewares/auth');
-
             const app = new Hono<AppBindings>();
             app.use(authMiddleware());
             app.get('/test', (c) => {
@@ -146,8 +138,6 @@ describe('Auth Middleware', () => {
         });
 
         it('should not set user or session with expired token', async () => {
-            const { authMiddleware } = await import('../../src/middlewares/auth');
-
             const app = new Hono<AppBindings>();
             app.use(authMiddleware());
             app.get('/test', (c) => {
@@ -168,8 +158,6 @@ describe('Auth Middleware', () => {
         });
 
         it('should be callable multiple times', async () => {
-            const { authMiddleware } = await import('../../src/middlewares/auth');
-
             const result1 = authMiddleware();
             const result2 = authMiddleware();
 
@@ -184,9 +172,6 @@ describe('Auth Middleware', () => {
         });
 
         it('should call getSession with request headers', async () => {
-            vi.resetModules();
-            const { authMiddleware } = await import('../../src/middlewares/auth');
-
             mockGetSession.mockResolvedValue({
                 session: {
                     id: 'session-1',
@@ -231,9 +216,6 @@ describe('Auth Middleware', () => {
         });
 
         it('should pass through without error when no session exists', async () => {
-            vi.resetModules();
-            const { authMiddleware } = await import('../../src/middlewares/auth');
-
             mockGetSession.mockResolvedValue(null);
 
             const app = new Hono<AppBindings>();
@@ -251,9 +233,6 @@ describe('Auth Middleware', () => {
         });
 
         it('should handle session resolution errors gracefully', async () => {
-            vi.resetModules();
-            const { authMiddleware } = await import('../../src/middlewares/auth');
-
             mockGetSession.mockRejectedValue(new Error('Session error'));
 
             const app = new Hono<AppBindings>();
@@ -300,8 +279,6 @@ describe('Auth Middleware', () => {
         });
 
         const buildApp = async () => {
-            vi.resetModules();
-            const { authMiddleware } = await import('../../src/middlewares/auth');
             const app = new Hono<AppBindings>();
             app.use(authMiddleware());
             app.get('*', (c) =>
@@ -428,8 +405,6 @@ describe('Auth Middleware', () => {
         });
 
         const buildApp = async () => {
-            vi.resetModules();
-            const { authMiddleware } = await import('../../src/middlewares/auth');
             const app = new Hono<AppBindings>();
             app.use(authMiddleware());
             app.get('*', (c) =>
@@ -528,8 +503,6 @@ describe('Auth Middleware', () => {
 
     describe('requireAuth', () => {
         it('should throw 401 when no user in context', async () => {
-            const { authMiddleware, requireAuth } = await import('../../src/middlewares/auth');
-
             const app = new Hono<AppBindings>();
             app.onError((err, c) => {
                 if ('status' in err) {
@@ -548,8 +521,6 @@ describe('Auth Middleware', () => {
         });
 
         it('should pass through when user exists in context', async () => {
-            const { authMiddleware, requireAuth } = await import('../../src/middlewares/auth');
-
             const app = new Hono<AppBindings>();
             app.use(authMiddleware());
             app.use(requireAuth);

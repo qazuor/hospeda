@@ -481,7 +481,7 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             });
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>
@@ -534,7 +534,7 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             setupFetchMock({ initialUser: USER_UNSEEN });
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>
@@ -863,7 +863,7 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             currentSectionState.defaultRoute = '/dashboard';
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>
@@ -904,7 +904,7 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             currentSectionState.defaultRoute = '/me/accommodations';
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>
@@ -937,7 +937,7 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             currentSectionState.defaultRoute = '/dashboard';
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>

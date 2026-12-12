@@ -17,8 +17,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { server } from '../../../../test/mocks/server';
+import { setupMsw } from '../../../../test/helpers/setup-msw';
 import { OwnTagManager } from '../OwnTagManager';
+
+const { server } = setupMsw();
 
 // ---------------------------------------------------------------------------
 // Helpers — mirror OwnTagManager.test.tsx exactly

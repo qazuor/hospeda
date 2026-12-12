@@ -18,8 +18,10 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { server } from '../../../../test/mocks/server';
+import { setupMsw } from '../../../../test/helpers/setup-msw';
 import { OwnTagManager } from '../OwnTagManager';
+
+const { server } = setupMsw();
 
 // ---------------------------------------------------------------------------
 // Test helpers
@@ -219,7 +221,7 @@ describe('OwnTagManager', () => {
             http.get(`${API_BASE}/admin/tags/own/quota`, () => HttpResponse.json(mockQuota(0, 50)))
         );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>

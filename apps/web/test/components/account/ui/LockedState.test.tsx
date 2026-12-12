@@ -35,7 +35,7 @@ describe('LockedState', () => {
     });
 
     it('plan: the trial button is absent unless passed, and runs when passed', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onStartTrial = vi.fn();
         const base = {
             kind: 'plan' as const,

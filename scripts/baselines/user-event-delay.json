@@ -1,0 +1,12 @@
+{
+    "files": {
+        "apps/admin/src/features/billing-addon-freeze/components/__tests__/AddonPurchasesFreezeCard.test.tsx": {
+            "count": 3,
+            "reason": "fails with delay: null: the confirm dialog is not in the DOM when the next step queries it (3 tests, measured against the original)"
+        },
+        "apps/admin/src/features/billing-signup-freeze/components/__tests__/SignupFreezeCard.test.tsx": {
+            "count": 3,
+            "reason": "fails with delay: null: the confirm dialog is not in the DOM when the next step queries it (3 tests, measured against the original)"
+        }
+    }
+}

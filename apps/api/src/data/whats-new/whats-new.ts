@@ -164,6 +164,139 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5027
+    {
+        id: '2026-12-09-assistant-explains-limits-and-links',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Si el asistente no puede hacer algo, te explica por qué y te lleva al lugar exacto del panel',
+            en: 'When the assistant cannot do something, it explains why and takes you to the exact place in the panel',
+            pt: 'Quando o assistente não pode fazer algo, ele explica o motivo e leva você ao lugar exato do painel'
+        },
+        body: {
+            es: 'Si le pedís al asistente de WhatsApp (o a una IA conectada por MCP) algo que no puede hacer desde el chat, como cambiar el nombre de una ficha, las fotos, el plan, los pagos o los precios, te explica que es una decisión de Hospeda, por qué, y te deja el enlace a la sección exacta del panel donde lo hacés vos (si es de tu ficha, a la sección exacta del editor).\n\nTambién te puede decir los precios actuales de los planes de tu vertical, cambiar el nivel de precios de tu local (Económico, Moderado, Elevado, Premium) con una vista previa y Enviar, y avisarte si una ficha está completa para publicarse (fotos, fechas bloqueadas).',
+            en: 'If you ask the WhatsApp assistant (or an AI connected through MCP) for something it cannot do from the chat, such as renaming a listing, changing photos, your plan, payments or prices, it explains that it is a Hospeda decision, why, and gives you the link to the exact section of the panel where you do it yourself (for your own listing, the exact section of the editor).\n\nIt can also tell you the current plan prices for your vertical, change your venue’s price level (Económico, Moderado, Elevado, Premium) with a preview and Enviar, and tell you whether a listing is complete for publishing (photos, blocked dates).',
+            pt: 'Se você pedir ao assistente do WhatsApp (ou a uma IA conectada por MCP) algo que ele não pode fazer pelo chat, como mudar o nome de uma ficha, as fotos, o plano, os pagamentos ou os preços, ele explica que é uma decisão do Hospeda, o motivo, e deixa o link para a seção exata do painel onde você mesmo faz isso (se for da sua ficha, a seção exata do editor).\n\nEle também pode dizer os preços atuais dos planos do seu vertical, mudar o nível de preços do seu local (Económico, Moderado, Elevado, Premium) com uma prévia e Enviar, e avisar se uma ficha está completa para ser publicada (fotos, datas bloqueadas).'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5048
+    {
+        id: '2026-12-09-whatsapp-number-already-linked',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Si tu número de WhatsApp ya está vinculado a otra cuenta, podés pedir una revisión',
+            en: 'If your WhatsApp number is already linked to another account, you can request a review',
+            pt: 'Se o seu número de WhatsApp já estiver vinculado a outra conta, você pode pedir uma revisão'
+        },
+        body: {
+            es: 'Si intentás vincular tu número y ya está vinculado a otra cuenta de Hospeda (por ejemplo, un número que usaste antes), el asistente te avisa sin decirte de qué cuenta se trata y te ofrece el botón «Pedir revisión». El equipo de Hospeda lo revisa: si libera el número, te llega un mensaje de WhatsApp para que mandes un código nuevo desde tu panel; si no, te explica cómo comunicarte con Hospeda. Si tu cuenta ya tiene otro número vinculado, te indica que primero lo desvincules desde tu panel.',
+            en: 'If you try to link your number and it is already linked to another Hospeda account (for example, a number you used before), the assistant lets you know without revealing which account it is and offers a «Request review» button. The Hospeda team reviews it: if they free the number, you get a WhatsApp message telling you to send a new code from your panel; if not, it explains how to contact Hospeda. If your account already has another number linked, it tells you to unlink it first from your panel.',
+            pt: 'Se você tentar vincular seu número e ele já estiver vinculado a outra conta da Hospeda (por exemplo, um número que você usou antes), o assistente avisa sem dizer de qual conta se trata e oferece o botão «Pedir revisão». A equipe da Hospeda analisa: se liberar o número, você recebe uma mensagem de WhatsApp para enviar um novo código pelo seu painel; se não, explica como entrar em contato com a Hospeda. Se a sua conta já tiver outro número vinculado, o assistente avisa que você deve desvinculá-lo primeiro pelo seu painel.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5041, #5052, #5067, #5078, #5082
+    {
+        id: '2026-12-09-whatsapp-voice-notes',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'El asistente de WhatsApp ahora entiende notas de voz',
+            en: 'The WhatsApp assistant now understands voice notes',
+            pt: 'O assistente do WhatsApp agora entende notas de voz'
+        },
+        body: {
+            es: 'Ahora podés dictarle: el asistente transcribe tu nota de voz y te responde por texto. Si le pedís por audio que responda la consulta de un huésped, la vista previa dice «Lo transcribí de tu audio: revisalo antes de enviarlo» y te muestra el texto exacto antes de que toques **Enviar**. Las notas de voz que superan el límite de duración se rechazan con un aviso amable, cada nota cuenta como una sola interacción y el audio no se guarda.',
+            en: 'You can now dictate to it: the assistant transcribes your voice note and answers in text. If you ask by voice note for it to reply to a guest inquiry, the preview says «I transcribed this from your audio: review it before sending» and shows you the exact text before you tap **Send**. Voice notes longer than the limit are politely refused, each voice note counts as a single interaction, and the audio is not stored.',
+            pt: 'Agora você pode ditar para ele: o assistente transcreve sua nota de voz e responde por texto. Se você pedir por áudio que ele responda à consulta de um hóspede, a pré-visualização diz «Transcrevi do seu áudio: revise antes de enviar» e mostra o texto exato antes de você tocar em **Enviar**. Notas de voz que passam do limite de duração são recusadas com um aviso educado, cada nota conta como uma única interação e o áudio não é armazenado.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5040, #5087
+    {
+        id: '2026-12-09-assistant-summary-by-date-range',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Pedile a tu asistente el resumen del período que quieras',
+            en: 'Ask your assistant for the summary of the period you want',
+            pt: 'Peça ao seu assistente o resumo do período que quiser'
+        },
+        body: {
+            es: 'Si le preguntás al asistente (WhatsApp o MCP) «cómo me fue los últimos 15 días» o «resumen del mes pasado», ahora te devuelve el resumen de exactamente ese rango: los últimos N días hasta 90, este mes o el mes anterior. Siempre te aclara las fechas exactas que cubre.',
+            en: 'If you ask the assistant (WhatsApp or MCP) «how did I do in the last 15 days» or «summary of last month», it now returns the summary for exactly that range: the last N days up to 90, this month or the previous month. It always states the exact dates it covers.',
+            pt: 'Se você perguntar ao assistente (WhatsApp ou MCP) «como me saí nos últimos 15 dias» ou «resumo do mês passado», ele agora devolve o resumo exatamente desse período: os últimos N dias até 90, este mês ou o mês anterior. Ele sempre informa as datas exatas cobertas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5045, #5052, #5109
+    {
+        id: '2026-12-09-assistant-replies-to-reviews',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        section: 'accommodation',
+        title: {
+            es: 'Respondé las reseñas de tu alojamiento desde WhatsApp o tu asistente de IA',
+            en: 'Reply to your accommodation reviews from WhatsApp or your AI assistant',
+            pt: 'Responda às avaliações da sua hospedagem pelo WhatsApp ou pelo seu assistente de IA'
+        },
+        body: {
+            es: 'Desde WhatsApp, o desde un asistente de IA conectado por MCP, podés responder una reseña de tu alojamiento. El asistente te muestra una vista previa con el texto exacto y un extracto de la reseña, y publica la respuesta solo cuando tocás «Enviar»; con «Cancelar» se descarta. Las respuestas que frena el filtro de moderación quedan pendientes. También podés pedirle que te liste las reseñas que todavía no respondiste.',
+            en: 'From WhatsApp, or from an AI assistant connected through MCP, you can reply to a review of your accommodation. The assistant shows you a preview with the exact text and an excerpt of the review, and publishes the reply only when you tap «Enviar»; «Cancelar» discards it. Replies caught by the moderation filter stay pending. You can also ask it to list the reviews you have not answered yet.',
+            pt: 'Pelo WhatsApp, ou por um assistente de IA conectado por MCP, você pode responder a uma avaliação da sua hospedagem. O assistente mostra uma prévia com o texto exato e um trecho da avaliação, e só publica a resposta quando você toca em «Enviar»; «Cancelar» a descarta. As respostas retidas pelo filtro de moderação ficam pendentes. Você também pode pedir que ele liste as avaliações que ainda não foram respondidas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5039, #5122
+    {
+        id: '2026-12-09-assistant-lists-promotions',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Consultá tus promociones desde WhatsApp o tu asistente de IA',
+            en: 'Check your promotions from WhatsApp or your AI assistant',
+            pt: 'Consulte suas promoções pelo WhatsApp ou pelo seu assistente de IA'
+        },
+        body: {
+            es: 'El asistente de WhatsApp y los asistentes de IA conectados por MCP ahora te cuentan qué promociones tenés. Por defecto muestran las activas, y si se lo pedís también las pausadas, las vencidas o todas. De cada una te dicen a qué alojamiento o espacio aplica, la franja horaria semanal si tiene, y te dan un enlace a la sección Promociones. Si la lista es larga, la recorre por páginas.',
+            en: 'The WhatsApp assistant and AI assistants connected through MCP now tell you which promotions you have. By default they show the active ones, and if you ask they also show paused, expired or all of them. For each one they say which listing it applies to and the weekly time window if it has one, and give you a link to the Promotions section. If the list is long, it goes through it page by page.',
+            pt: 'O assistente do WhatsApp e os assistentes de IA conectados por MCP agora contam quais promoções você tem. Por padrão mostram as ativas e, se você pedir, também as pausadas, as vencidas ou todas. De cada uma dizem a qual anúncio ela se aplica e a faixa de horário semanal, se houver, e dão um link para a seção Promoções. Se a lista for longa, ela é percorrida por páginas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5137, #4951, #4967
+    {
+        id: '2026-12-11-whatsapp-hospedin-welcome-and-menu',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Conocé a Hospedín, tu asistente de WhatsApp',
+            en: 'Meet Hospedín, your WhatsApp assistant',
+            pt: 'Conheça o Hospedín, seu assistente no WhatsApp'
+        },
+        body: {
+            es: 'Ahora podés manejar tus fichas, consultas, reseñas y estadísticas escribiéndole a Hospeda por WhatsApp. Lo vinculás desde «Asistentes de IA» en Mi cuenta, y el panel te muestra cuántas consultas te quedan en el mes. Al vincular tu número, el asistente se presenta como Hospedín y te cuenta qué puede hacer por tu cuenta. Y si escribís «menu», se abre un menú de dos niveles (Mis fichas, Reseñas, Consultas, Promociones, Estadísticas, Mi plan, Beneficios y Ayuda, y después las acciones de cada tema) para que elijas qué hacer sin tener que escribir.',
+            en: 'You can now manage your listings, inquiries, reviews and statistics by messaging Hospeda on WhatsApp. You link it from «AI assistants» in My account, and the panel shows how many queries you have left this month. When you link your number, the assistant introduces itself as Hospedín and tells you what it can do for your account. And if you write «menu», a two-level menu opens (My listings, Reviews, Inquiries, Promotions, Statistics, My plan, Benefits and Help, then the actions for each topic) so you can pick what to do without typing.',
+            pt: 'Agora você pode gerenciar suas fichas, consultas, avaliações e estatísticas escrevendo para a Hospeda no WhatsApp. Você vincula em «Assistentes de IA» na Minha conta, e o painel mostra quantas consultas ainda restam no mês. Ao vincular o seu número, o assistente se apresenta como Hospedín e conta o que pode fazer pela sua conta. E se você escrever «menu», abre-se um menu de dois níveis (Minhas fichas, Avaliações, Consultas, Promoções, Estatísticas, Meu plano, Benefícios e Ajuda, e depois as ações de cada tema) para você escolher o que fazer sem precisar digitar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5134
     {
         id: '2026-12-11-whats-new-grouped-by-section',

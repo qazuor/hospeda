@@ -50,6 +50,17 @@ if [ -n "$STAGED_API_TESTS" ]; then
   fi
 fi
 
+# 1.7. HOS-2809 T-8.5: userEvent.setup() without a delay option only decreases (BLOCKING)
+# Staged-scoped: runs only when a web/admin/packages test file or the baseline is staged, deletions included.
+STAGED_UE_TESTS=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '^((apps/(web|admin)|packages/[^/]+)/.*\.test\.tsx?|scripts/baselines/user-event-delay\.json)$' || true)
+if [ -n "$STAGED_UE_TESTS" ]; then
+  echo "🔍 Checking userEvent.setup delay..."
+  if ! pnpm exec tsx scripts/check-user-event-delay.ts; then
+    echo "❌ userEvent.setup() without delay rose or fell. Use userEvent.setup({ delay: null }), then run: pnpm check:user-event-delay --update"
+    exit 1
+  fi
+fi
+
 # 2. Validate .claude documentation changes
 if [ -n "$STAGED_CLAUDE_FILES" ]; then
   echo "🔍 Validating .claude documentation..."

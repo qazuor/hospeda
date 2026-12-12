@@ -232,7 +232,7 @@ describe('SubscriptionNextCharge layout="tiles"', () => {
 
 describe('OptionCard icon and footer', () => {
     it('draws the icon tile and the footer inside the one native button', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onClick = vi.fn();
         render(
             <OptionCard
@@ -256,7 +256,7 @@ describe('OptionCard icon and footer', () => {
     });
 
     it('a disabled card with icon and footer still cannot be activated', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onClick = vi.fn();
         render(
             <OptionCard

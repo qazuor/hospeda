@@ -130,7 +130,7 @@ describe('CommentsTable', () => {
     });
 
     it('calls useModerateComment with APPROVED when Approve button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <CommentsTable
                 items={[
@@ -149,7 +149,7 @@ describe('CommentsTable', () => {
     });
 
     it('calls useModerateComment with REJECTED when Reject button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <CommentsTable
                 items={[
@@ -168,7 +168,7 @@ describe('CommentsTable', () => {
     });
 
     it('calls useSoftDeleteComment with the comment id when Delete is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CommentsTable items={[makeComment({ id: 'c-001' })]} />);
 
         const deleteBtn = screen.getByTestId('delete-btn-c-001');

@@ -62,7 +62,7 @@ describe('DeleteConfirmDialog', () => {
     it('calls onConfirm when the confirm button is clicked (Radix also auto-closes)', async () => {
         const onConfirm = vi.fn();
         const onOpenChange = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <DeleteConfirmDialog
@@ -89,7 +89,7 @@ describe('DeleteConfirmDialog', () => {
     it('calls onOpenChange(false) and NOT onConfirm when the cancel button is clicked', async () => {
         const onConfirm = vi.fn();
         const onOpenChange = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <DeleteConfirmDialog

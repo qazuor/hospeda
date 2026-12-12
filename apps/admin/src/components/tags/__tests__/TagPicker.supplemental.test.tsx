@@ -19,8 +19,10 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { server } from '../../../../test/mocks/server';
+import { setupMsw } from '../../../../test/helpers/setup-msw';
 import { TagPicker } from '../TagPicker';
+
+const { server } = setupMsw();
 
 // ---------------------------------------------------------------------------
 // Test helpers — mirror TagPicker.test.tsx helpers exactly
@@ -154,7 +156,7 @@ describe('TagPicker — supplemental (T-044)', () => {
             )
         );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -231,7 +233,7 @@ describe('TagPicker — supplemental (T-044)', () => {
             )
         );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -303,7 +305,7 @@ describe('TagPicker — supplemental (T-044)', () => {
             )
         );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -350,7 +352,7 @@ describe('TagPicker — supplemental (T-044)', () => {
         mockPermissions = [];
         setupHandlers();
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -386,7 +388,7 @@ describe('TagPicker — supplemental (T-044)', () => {
         mockPermissions = [];
         setupHandlers();
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -425,7 +427,7 @@ describe('TagPicker — supplemental (T-044)', () => {
         mockPermissions = [];
         setupHandlers({ quota: { used: 50, limit: 50 } });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>

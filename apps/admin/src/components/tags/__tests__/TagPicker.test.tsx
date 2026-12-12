@@ -21,8 +21,10 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { server } from '../../../../test/mocks/server';
+import { setupMsw } from '../../../../test/helpers/setup-msw';
 import { TagPicker } from '../TagPicker';
+
+const { server } = setupMsw();
 
 // ---------------------------------------------------------------------------
 // Test helpers
@@ -138,7 +140,7 @@ describe('TagPicker', () => {
      */
     it('opens the dropdown panel when trigger is clicked', async () => {
         setupHandlers();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -161,7 +163,7 @@ describe('TagPicker', () => {
         const systemTag = mockTag('sys-001', 'Destacado', 'SYSTEM');
         setupHandlers({ systemTags: [systemTag] });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -191,7 +193,7 @@ describe('TagPicker', () => {
         const internalTag = mockTag('int-001', 'Spam', 'INTERNAL');
         setupHandlers({ internalTags: [internalTag] });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -222,7 +224,7 @@ describe('TagPicker', () => {
         const internalTag = mockTag('int-001', 'Fraude', 'INTERNAL');
         setupHandlers({ internalTags: [internalTag] });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -249,7 +251,7 @@ describe('TagPicker', () => {
         mockPermissions = [];
         setupHandlers({ quota: { used: 50, limit: 50 } });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -280,7 +282,7 @@ describe('TagPicker', () => {
             assignments: [sysTag]
         });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -306,7 +308,7 @@ describe('TagPicker', () => {
         mockPermissions = [];
         setupHandlers();
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>

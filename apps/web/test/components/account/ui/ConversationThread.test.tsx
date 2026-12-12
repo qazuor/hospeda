@@ -127,7 +127,7 @@ describe('MessageBubble delivery states', () => {
 
     it('a failed message shows an alert with a retry for that message', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onRetry = vi.fn();
         render(
             <ConversationThread

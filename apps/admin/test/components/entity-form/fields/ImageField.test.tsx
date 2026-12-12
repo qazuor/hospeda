@@ -76,7 +76,7 @@ describe('ImageField — error banner', () => {
     });
 
     it('is dismissible — clicking dismiss removes the banner', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         const { container } = render(
             <ImageField
@@ -116,7 +116,7 @@ describe('ImageField — error banner', () => {
 
 describe('ImageField — delete confirmation dialog', () => {
     it('clicking delete opens the confirmation dialog (does not immediately remove)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
 
         render(
@@ -137,7 +137,7 @@ describe('ImageField — delete confirmation dialog', () => {
     });
 
     it('confirming the dialog calls onChange(null) and closes the dialog', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
 
         render(
@@ -158,7 +158,7 @@ describe('ImageField — delete confirmation dialog', () => {
     });
 
     it('cancelling the dialog does NOT call onChange', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
 
         render(

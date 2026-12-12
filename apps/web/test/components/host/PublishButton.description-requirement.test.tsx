@@ -40,7 +40,7 @@ describe('TEST:1722:3 PublishButton description requirement', () => {
                 reason: 'PUBLISH_REQUIREMENTS_MISSING:description'
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PublishButton {...props} />);
         await user.click(screen.getByRole('button', { name: 'Publicar' }));
         await user.click(screen.getByRole('button', { name: 'Sí, publicar' }));

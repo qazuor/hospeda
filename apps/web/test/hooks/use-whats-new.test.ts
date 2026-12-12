@@ -92,6 +92,38 @@ describe('useWhatsNew', () => {
         expect(body).not.toHaveProperty('entryIds');
     });
 
+    it('splits markSeen into PATCHes of at most 50 ids (API cap)', async () => {
+        const items = Array.from({ length: 120 }, (_, i) => ({
+            id: `e${i}`,
+            title: `T${i}`,
+            body: 'b',
+            publishedAt: '2026-01-01T00:00:00Z',
+            highlight: false,
+            seen: false
+        }));
+        vi.mocked(fetch)
+            .mockResolvedValueOnce(jsonResponse({ data: { items, unseenCount: 120 } }))
+            .mockResolvedValue(jsonResponse({ success: true }));
+
+        const { result } = renderHook(() => useWhatsNew());
+        await act(async () => {
+            await new Promise((r) => setTimeout(r, 10));
+        });
+
+        act(() => {
+            result.current.markSeen(items.map((item) => item.id));
+        });
+
+        const patches = vi
+            .mocked(fetch)
+            .mock.calls.filter(
+                (call) => typeof call[0] === 'string' && call[0].includes('whats-new-seen')
+            )
+            .map((call) => JSON.parse((call[1] as RequestInit).body as string).ids as string[]);
+        expect(patches.map((ids) => ids.length)).toEqual([50, 50, 20]);
+        expect(patches.flat()).toEqual(items.map((item) => item.id));
+    });
+
     it('handles empty items array gracefully', async () => {
         vi.mocked(fetch).mockResolvedValue(jsonResponse({ data: { items: [], unseenCount: 0 } }));
 

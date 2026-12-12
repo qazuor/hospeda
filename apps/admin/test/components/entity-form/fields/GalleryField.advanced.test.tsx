@@ -259,7 +259,7 @@ describe('GalleryField — capacity and state', () => {
 
 describe('GalleryField — delete with onDelete callback', () => {
     it('invokes onDelete with the extracted publicId before removing the image', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
         // Cloudinary-style URL so extractPublicId returns a non-null value.
         const cloudinaryUrl = 'https://res.cloudinary.com/demo/image/upload/v1/sample.jpg';
@@ -294,7 +294,7 @@ describe('GalleryField — delete with onDelete callback', () => {
     });
 
     it('silently removes the image when onDelete is absent (non-Cloudinary flow)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
 
         const images: GalleryImage[] = [buildImage('a', 0), buildImage('b', 1)];

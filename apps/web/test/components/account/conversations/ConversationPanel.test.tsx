@@ -193,7 +193,7 @@ describe('ConversationPanel — one thread, two viewers', () => {
                 createdAt: '2026-11-20T16:00:00Z'
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ConversationPanel
                 locale="es"
@@ -223,7 +223,7 @@ describe('ConversationPanel — optimistic send without reload (HOS-2439)', () =
                 resolveSend = resolve;
             })
         );
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ConversationPanel
                 locale="es"
@@ -276,7 +276,7 @@ describe('ConversationPanel — optimistic send without reload (HOS-2439)', () =
                 createdAt: '2026-11-20T16:00:00Z'
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ConversationPanel
                 locale="es"
@@ -306,7 +306,7 @@ describe('ConversationPanel — optimistic send without reload (HOS-2439)', () =
                     createdAt: '2026-11-20T16:00:00Z'
                 }
             });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ConversationPanel
                 locale="es"
@@ -359,7 +359,7 @@ describe('ConversationPanel — optimistic send without reload (HOS-2439)', () =
                 ]
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ConversationPanel
                 locale="es"
@@ -401,7 +401,7 @@ describe('ConversationPanel — optimistic send without reload (HOS-2439)', () =
                     createdAt: '2026-11-20T16:00:00Z'
                 }
             });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ConversationPanel
                 locale="es"
@@ -436,7 +436,7 @@ describe('ConversationPanel — read receipt and older messages', () => {
             ok: true,
             data: { id: 's', createdAt: '2026-11-20T16:00:00Z' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ConversationPanel
                 locale="es"

@@ -73,7 +73,7 @@ describe('ErrorBoundary', () => {
     });
 
     it('shows the fallback UI and allows retrying after an error', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ErrorBoundary>
                 <Thrower shouldThrow={true} />

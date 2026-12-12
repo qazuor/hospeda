@@ -229,3 +229,96 @@ describe('apiClient degraded flag (HOS-2009)', () => {
         expect(result).toMatchObject({ ok: true, degraded: true });
     });
 });
+
+// ---------------------------------------------------------------------------
+// Pending items go stale after a successful protected mutation
+// ---------------------------------------------------------------------------
+
+describe('apiClient pending-items invalidation', () => {
+    const PROTECTED_PATH = '/api/v1/protected/accommodations/abc';
+
+    function mockFetch({ ok, status = ok ? 200 : 500 }: { ok: boolean; status?: number }) {
+        return vi.fn((_url: string, _init?: RequestInit) =>
+            Promise.resolve({
+                ok,
+                status,
+                json: async () => ({ success: ok, data: { done: true } })
+            } as Response)
+        );
+    }
+
+    beforeEach(() => {
+        vi.resetModules();
+        sessionStorage.clear();
+        sessionStorage.setItem('pendingItemsSnapshot', JSON.stringify({ total: 1 }));
+    });
+
+    it.each([
+        'patch',
+        'put',
+        'delete'
+    ] as const)('clears the snapshot and dispatches the event after a successful %s', async (verb) => {
+        const { apiClient } = await import('@/lib/api/client');
+        global.fetch = mockFetch({ ok: true });
+        const onStale = vi.fn();
+        window.addEventListener('hospeda:pending-items-stale', onStale);
+
+        await apiClient[verb]({ path: PROTECTED_PATH, body: { a: 1 } });
+
+        window.removeEventListener('hospeda:pending-items-stale', onStale);
+        expect(sessionStorage.getItem('pendingItemsSnapshot')).toBeNull();
+        expect(onStale).toHaveBeenCalledTimes(1);
+    });
+
+    it('clears the snapshot and dispatches the event after a successful postProtected', async () => {
+        const { apiClient } = await import('@/lib/api/client');
+        global.fetch = mockFetch({ ok: true });
+        const onStale = vi.fn();
+        window.addEventListener('hospeda:pending-items-stale', onStale);
+
+        await apiClient.postProtected({ path: PROTECTED_PATH, body: { a: 1 } });
+
+        window.removeEventListener('hospeda:pending-items-stale', onStale);
+        expect(sessionStorage.getItem('pendingItemsSnapshot')).toBeNull();
+        expect(onStale).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the snapshot alone on a GET', async () => {
+        const { apiClient } = await import('@/lib/api/client');
+        global.fetch = mockFetch({ ok: true });
+        const onStale = vi.fn();
+        window.addEventListener('hospeda:pending-items-stale', onStale);
+
+        await apiClient.getProtected({ path: PROTECTED_PATH });
+
+        window.removeEventListener('hospeda:pending-items-stale', onStale);
+        expect(sessionStorage.getItem('pendingItemsSnapshot')).not.toBeNull();
+        expect(onStale).not.toHaveBeenCalled();
+    });
+
+    it('leaves the snapshot alone when the mutation fails', async () => {
+        const { apiClient } = await import('@/lib/api/client');
+        global.fetch = mockFetch({ ok: false });
+        const onStale = vi.fn();
+        window.addEventListener('hospeda:pending-items-stale', onStale);
+
+        await apiClient.patch({ path: PROTECTED_PATH, body: { a: 1 } });
+
+        window.removeEventListener('hospeda:pending-items-stale', onStale);
+        expect(sessionStorage.getItem('pendingItemsSnapshot')).not.toBeNull();
+        expect(onStale).not.toHaveBeenCalled();
+    });
+
+    it('ignores a mutation on a non-protected path', async () => {
+        const { apiClient } = await import('@/lib/api/client');
+        global.fetch = mockFetch({ ok: true });
+        const onStale = vi.fn();
+        window.addEventListener('hospeda:pending-items-stale', onStale);
+
+        await apiClient.patch({ path: '/api/v1/public/something', body: { a: 1 } });
+
+        window.removeEventListener('hospeda:pending-items-stale', onStale);
+        expect(sessionStorage.getItem('pendingItemsSnapshot')).not.toBeNull();
+        expect(onStale).not.toHaveBeenCalled();
+    });
+});

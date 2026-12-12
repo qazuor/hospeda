@@ -14,7 +14,7 @@
  * IMPORTANT: `@testing-library/user-event`'s `setup()` call installs its own
  * clipboard stub on the view (`attachClipboardStubToView`), unconditionally —
  * it overwrites any `navigator.clipboard` mock defined beforehand. The
- * clipboard mock must therefore be (re)installed AFTER `userEvent.setup()`,
+ * clipboard mock must therefore be (re)installed AFTER `userEvent.setup({ delay: null })`,
  * not in a `beforeEach` that runs before it.
  */
 
@@ -41,7 +41,7 @@ const SAMPLE_DOC = {
 
 /**
  * (Re)installs a spy-able `navigator.clipboard.writeText` mock. Must be
- * called AFTER `userEvent.setup()` — see the file-level note above.
+ * called AFTER `userEvent.setup({ delay: null })` — see the file-level note above.
  */
 function stubClipboard() {
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -101,7 +101,7 @@ describe('GptActionExportPanel', () => {
     });
 
     it('copies the exact stringified document to the clipboard', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const writeText = stubClipboard();
         render(
             <GptActionExportPanel
@@ -118,7 +118,7 @@ describe('GptActionExportPanel', () => {
     });
 
     it('triggers a blob download when the download button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <GptActionExportPanel
                 data={SAMPLE_DOC}

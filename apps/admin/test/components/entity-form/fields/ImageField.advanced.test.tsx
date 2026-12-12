@@ -204,7 +204,7 @@ describe('ImageField — validation errors', () => {
 
 describe('ImageField — metadata editors', () => {
     it('updates alt text via onChange with the URL preserved', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
         const existing = buildImage({ alt: 'Old' });
 
@@ -228,7 +228,7 @@ describe('ImageField — metadata editors', () => {
     });
 
     it('updates caption via onChange', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
 
         render(
@@ -250,7 +250,7 @@ describe('ImageField — metadata editors', () => {
     });
 
     it('updates description via onChange', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
 
         render(

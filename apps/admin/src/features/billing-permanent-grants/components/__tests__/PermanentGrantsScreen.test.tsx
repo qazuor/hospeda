@@ -75,7 +75,7 @@ describe('AC:B13a:6 — beneficiary screen (support for TEST:B13a:5)', () => {
                 }
             });
         }
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PermanentGrantsScreen
                 initialUserId={userId}
@@ -130,7 +130,7 @@ describe('AC:B13a:6 — beneficiary screen (support for TEST:B13a:5)', () => {
                 }
             });
         }
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PermanentGrantsScreen
                 initialUserId={userId}
@@ -152,7 +152,7 @@ describe('AC:B13a:6 — beneficiary screen (support for TEST:B13a:5)', () => {
     });
 
     it('rejects an invalid UUID without requesting a grant', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSearch = vi.fn();
         render(<PermanentGrantsScreen onSearch={onSearch} />);
         await user.type(screen.getByTestId('permanent-grant-beneficiary-id'), 'bad-id');

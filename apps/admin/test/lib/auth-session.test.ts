@@ -18,7 +18,9 @@
 import { ADMIN_AUTH_BASE_PATH, AUTH_SURFACE_HEADER } from '@repo/config';
 import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { server } from '../mocks/server';
+import { setupMsw } from '../helpers/setup-msw';
+
+const { server } = setupMsw();
 
 const getRequestMock = vi.fn();
 

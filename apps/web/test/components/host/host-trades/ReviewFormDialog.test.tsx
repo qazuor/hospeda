@@ -138,7 +138,7 @@ describe('ReviewFormDialog — the stars', () => {
         // Lighting ONLY the fifth reads as one star, which is the opposite of
         // what the host just answered — and it disagrees with the provider's
         // Valoraciones tab, which renders the same score as five filled stars.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
         const stars = await formReady();
 
@@ -164,7 +164,7 @@ describe('ReviewFormDialog — the stars', () => {
     });
 
     it('is operable from the keyboard', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
         await formReady();
 
@@ -191,7 +191,7 @@ describe('ReviewFormDialog — the benefit question', () => {
     });
 
     it('refuses to submit until it is answered, without spending a request', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
         await formReady();
 
@@ -203,7 +203,7 @@ describe('ReviewFormDialog — the benefit question', () => {
     });
 
     it('submits false when the host says the benefit was not honoured', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
         await formReady();
 
@@ -222,7 +222,7 @@ describe('ReviewFormDialog — the benefit question', () => {
 
 describe('ReviewFormDialog — what it refuses to send', () => {
     it('refuses to submit without a star rating', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
         await formReady();
 
@@ -236,7 +236,7 @@ describe('ReviewFormDialog — what it refuses to send', () => {
     it('refuses a comment shorter than the schema allows', async () => {
         // The schema's floor is 10 characters. Letting it through would spend a
         // request to be told the same thing in a language the host did not pick.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
         await formReady();
 
@@ -266,7 +266,7 @@ describe('ReviewFormDialog — the optional breakdown', () => {
     });
 
     it('omits `rating` entirely when the host left the breakdown alone', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
         await formReady();
 
@@ -280,7 +280,7 @@ describe('ReviewFormDialog — the optional breakdown', () => {
     });
 
     it('sends only the dimensions the host actually scored', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
         await formReady();
 
@@ -301,7 +301,7 @@ describe('ReviewFormDialog — the optional breakdown', () => {
 describe('ReviewFormDialog — outcomes', () => {
     it('sends the review to the right provider and reports success', async () => {
         const onSaved = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog({ onSaved });
         await formReady();
 
@@ -326,7 +326,7 @@ describe('ReviewFormDialog — outcomes', () => {
             data: { review: { id: 'review-1', moderationState: 'PENDING' } }
         });
         const onSaved = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog({ onSaved });
         await formReady();
 
@@ -342,7 +342,7 @@ describe('ReviewFormDialog — outcomes', () => {
             ok: false,
             error: { status: 403, code: 'NO_CONFIRMED_USAGE', message: 'nope' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
         await formReady();
 
@@ -357,7 +357,7 @@ describe('ReviewFormDialog — outcomes', () => {
             ok: false,
             error: { status: 500, code: 'INTERNAL_ERROR', message: 'boom' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
         await formReady();
 
@@ -373,7 +373,7 @@ describe('ReviewFormDialog — outcomes', () => {
 
     it('closes without writing anything when dismissed', async () => {
         const onClose = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog({ onClose });
         await formReady();
 
@@ -411,7 +411,7 @@ describe('ReviewFormDialog — editing an existing review', () => {
         // the review out of the directory; resending an untouched `content`
         // would turn a star-only edit into a rewrite, and could hand back as
         // APPROVED a text a moderator had already rejected.
-        const user = await renderEditing().then(() => userEvent.setup());
+        const user = await renderEditing().then(() => userEvent.setup({ delay: null }));
 
         await user.click(screen.getByRole('radio', { name: /5 estrellas/i }));
         await user.click(screen.getByRole('button', { name: /guardar/i }));
@@ -426,7 +426,7 @@ describe('ReviewFormDialog — editing an existing review', () => {
     it('sends the text when the text is what changed', async () => {
         // The complementary case: without it, "sends only what changed" would
         // also pass on a form that never sends anything at all.
-        const user = await renderEditing().then(() => userEvent.setup());
+        const user = await renderEditing().then(() => userEvent.setup({ delay: null }));
 
         const textarea = screen.getByLabelText(/comentario/i);
         await user.clear(textarea);
@@ -440,7 +440,7 @@ describe('ReviewFormDialog — editing an existing review', () => {
     });
 
     it('creates nothing while editing', async () => {
-        const user = await renderEditing().then(() => userEvent.setup());
+        const user = await renderEditing().then(() => userEvent.setup({ delay: null }));
 
         await user.click(screen.getByRole('radio', { name: /5 estrellas/i }));
         await user.click(screen.getByRole('button', { name: /guardar/i }));
@@ -450,7 +450,7 @@ describe('ReviewFormDialog — editing an existing review', () => {
     });
 
     it('says there is nothing to save when nothing was touched', async () => {
-        const user = await renderEditing().then(() => userEvent.setup());
+        const user = await renderEditing().then(() => userEvent.setup({ delay: null }));
 
         await user.click(screen.getByRole('button', { name: /guardar/i }));
 
@@ -463,7 +463,7 @@ describe('ReviewFormDialog — editing an existing review', () => {
             ok: true,
             data: { review: { ...EXISTING_REVIEW, moderationState: 'PENDING' } }
         });
-        const user = await renderEditing().then(() => userEvent.setup());
+        const user = await renderEditing().then(() => userEvent.setup({ delay: null }));
 
         const textarea = screen.getByLabelText(/comentario/i);
         await user.clear(textarea);
@@ -474,7 +474,7 @@ describe('ReviewFormDialog — editing an existing review', () => {
     });
 
     it('offers publishing, not saving, when there is no review yet', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDialog();
 
         await waitFor(() => expect(mockGetMyReview).toHaveBeenCalledTimes(1));

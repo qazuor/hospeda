@@ -50,7 +50,7 @@ describe('VipGateDialog', () => {
     });
 
     it('has a labeled modal and description, traps Tab, and dismisses with Escape or Ahora no', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<VipGateDialog {...props} />);
         const dialog = await screen.findByRole('dialog', { name: props.title });
         expect(dialog).toHaveAttribute('aria-modal', 'true');

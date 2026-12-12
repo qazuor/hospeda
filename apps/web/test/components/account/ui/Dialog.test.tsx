@@ -44,7 +44,7 @@ function Harness({
 
 describe('Dialog (kit)', () => {
     it('renders a modal dialog named by its title with the kit skin', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Harness />);
         await user.click(screen.getByText('trigger'));
         const dialog = await screen.findByRole('dialog', { name: 'Editar datos' });
@@ -54,7 +54,7 @@ describe('Dialog (kit)', () => {
     });
 
     it('wraps long content in the inner scroll region', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Harness />);
         await user.click(screen.getByText('trigger'));
         const dialog = await screen.findByRole('dialog');
@@ -62,7 +62,7 @@ describe('Dialog (kit)', () => {
     });
 
     it('calls onOpenChange(false) on Escape and returns focus to the trigger', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
         render(<Harness onChange={onChange} />);
         const trigger = screen.getByText('trigger');
@@ -76,7 +76,7 @@ describe('Dialog (kit)', () => {
     });
 
     it('closes from the translated close button', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
         render(<Harness onChange={onChange} />);
         await user.click(screen.getByText('trigger'));
@@ -85,7 +85,7 @@ describe('Dialog (kit)', () => {
     });
 
     it('keeps Tab inside the panel', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Harness />);
         await user.click(screen.getByText('trigger'));
         await screen.findByRole('dialog');

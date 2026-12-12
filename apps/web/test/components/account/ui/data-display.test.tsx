@@ -106,7 +106,7 @@ describe('StatCard', () => {
     it('a failed read shows «—», an announced alert and a working retry, never 0', async () => {
         // Arrange
         const retry = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { container } = render(
             <StatCard
                 id="e"

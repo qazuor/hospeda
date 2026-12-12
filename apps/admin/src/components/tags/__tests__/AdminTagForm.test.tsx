@@ -230,7 +230,7 @@ describe('AdminTagForm', () => {
      */
     it('calls onSubmit with name, color, and lifecycleState — no slug, type, or ownerId', async () => {
         const onSubmit = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <AdminTagForm
