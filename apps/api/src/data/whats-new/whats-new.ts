@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5039, #5122
+    {
+        id: '2026-12-09-assistant-lists-promotions',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Consultá tus promociones desde WhatsApp o tu asistente de IA',
+            en: 'Check your promotions from WhatsApp or your AI assistant',
+            pt: 'Consulte suas promoções pelo WhatsApp ou pelo seu assistente de IA'
+        },
+        body: {
+            es: 'El asistente de WhatsApp y los asistentes de IA conectados por MCP ahora te cuentan qué promociones tenés. Por defecto muestran las activas, y si se lo pedís también las pausadas, las vencidas o todas. De cada una te dicen a qué alojamiento o espacio aplica, la franja horaria semanal si tiene, y te dan un enlace a la sección Promociones. Si la lista es larga, la recorre por páginas.',
+            en: 'The WhatsApp assistant and AI assistants connected through MCP now tell you which promotions you have. By default they show the active ones, and if you ask they also show paused, expired or all of them. For each one they say which listing it applies to and the weekly time window if it has one, and give you a link to the Promotions section. If the list is long, it goes through it page by page.',
+            pt: 'O assistente do WhatsApp e os assistentes de IA conectados por MCP agora contam quais promoções você tem. Por padrão mostram as ativas e, se você pedir, também as pausadas, as vencidas ou todas. De cada uma dizem a qual anúncio ela se aplica e a faixa de horário semanal, se houver, e dão um link para a seção Promoções. Se a lista for longa, ela é percorrida por páginas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5137, #4951, #4967
     {
         id: '2026-12-11-whatsapp-hospedin-welcome-and-menu',
