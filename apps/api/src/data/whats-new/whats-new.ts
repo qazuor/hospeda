@@ -183,6 +183,44 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #5025
+    {
+        id: '2026-12-09-whatsapp-fixed-reply-after-limit',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Si llegás al límite de consultas del asistente de WhatsApp, ahora te responde con los pasos a seguir',
+            en: 'If you reach the WhatsApp assistant query limit, it now replies with the next steps',
+            pt: 'Se você atingir o limite de consultas do assistente do WhatsApp, ele agora responde com os próximos passos'
+        },
+        body: {
+            es: 'Cuando llegás al límite mensual o de prueba de consultas, el asistente ya no se queda en silencio. Después del aviso de corte, cada mensaje nuevo recibe una respuesta automática fija (como máximo una cada 10 minutos) que te dice que se alcanzó el límite y te lleva a los Complementos, a los planes de tu vertical y a tu panel.\n\nSi tu número no está vinculado, o tu plan no incluye el asistente, también te contesta con un aviso en lugar de callarse.',
+            en: 'When you reach the monthly or trial query limit, the assistant no longer goes silent. After the cut-off notice, every new message gets a fixed automatic reply (at most one every 10 minutes) telling you the limit was reached and linking you to add-ons (Complementos), your vertical’s plans and your panel.\n\nIf your number is not linked, or your plan does not include the assistant, it also answers with a notice instead of staying silent.',
+            pt: 'Quando você atinge o limite mensal ou de teste de consultas, o assistente não fica mais em silêncio. Depois do aviso de corte, cada nova mensagem recebe uma resposta automática fixa (no máximo uma a cada 10 minutos) que informa que o limite foi atingido e leva você aos Complementos, aos planos do seu vertical e ao seu painel.\n\nSe o seu número não estiver vinculado, ou o seu plano não incluir o assistente, ele também responde com um aviso em vez de ficar em silêncio.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4705
+    {
+        id: '2026-11-23-ai-assistants-for-publishers-only',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Los asistentes de IA son para quienes publican en Hospeda',
+            en: 'AI assistants are for people who publish on Hospeda',
+            pt: 'Os assistentes de IA são para quem publica no Hospeda'
+        },
+        body: {
+            es: 'La sección «Asistentes de IA» de Mi cuenta y la conexión de Claude o ChatGPT con tu cuenta quedan reservadas para las cuentas que publican en Hospeda. Si publicás, seguís conectando y desconectando tus asistentes con normalidad. Una cuenta de viajero ya no ve esa sección y no puede conectar un asistente de IA.',
+            en: 'The «AI assistants» section in My account and the connection of Claude or ChatGPT to your account are now reserved for accounts that publish on Hospeda. If you publish, you keep connecting and disconnecting your assistants as usual. A traveller-only account no longer sees that section and cannot connect an AI assistant.',
+            pt: 'A seção «Assistentes de IA» de Minha conta e a conexão do Claude ou do ChatGPT com a sua conta ficam reservadas às contas que publicam no Hospeda. Se você publica, continua conectando e desconectando seus assistentes normalmente. Uma conta somente de viajante não vê mais essa seção e não pode conectar um assistente de IA.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5027
     {
         id: '2026-12-09-assistant-explains-limits-and-links',
