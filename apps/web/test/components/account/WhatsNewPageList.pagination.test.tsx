@@ -2,7 +2,8 @@
  * @file WhatsNewPageList.pagination.test.tsx
  * @description Regression test for HOS-2449: the what's-new page rendered every
  * entry at once (~50 entries, ~20.000px on mobile). It now shows one page of
- * entries and reveals the rest on demand, marking only visible entries as seen.
+ * entries and reveals the rest on demand. Every unseen entry is still marked as
+ * seen on arrival (see the mark-all-seen test), so the badges can reach zero.
  */
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -55,25 +56,13 @@ describe('WhatsNewPageList pagination (HOS-2449)', () => {
         expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
     });
 
-    it('marks only the visible entries as seen', () => {
+    it('marks EVERY unseen entry as seen, including the ones behind "show more"', () => {
         render(<WhatsNewPageList locale="es" />);
 
         const marked = markSeen.mock.calls.flatMap(([ids]) => ids as string[]);
-        expect(marked).toHaveLength(WHATS_NEW_PAGE_SIZE);
-        expect(marked).not.toContain('entry-11');
-    });
-
-    it('marks the newly revealed entries as seen after "show more"', async () => {
-        render(<WhatsNewPageList locale="en" />);
-        markSeen.mockClear();
-
-        fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
-        await waitFor(() => expect(markSeen).toHaveBeenCalled());
-
-        const marked = markSeen.mock.calls.flatMap(([ids]) => ids as string[]);
+        expect(marked).toHaveLength(FIXTURE.length);
         expect(marked).toContain('entry-11');
-        expect(marked).toContain('entry-20');
-        expect(marked).not.toContain('entry-21');
+        expect(marked).toContain('entry-25');
     });
 
     it('shows no "show more" control when everything fits on one page', () => {
