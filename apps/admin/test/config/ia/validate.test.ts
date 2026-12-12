@@ -12,34 +12,47 @@
 import { describe, expect, it } from 'vitest';
 import { AdminIAConfigSchema } from '@/config/ia/schema';
 
+/**
+ * Cap for the test whose first dynamic import evaluates the whole admin IA
+ * config graph (schemas, sections, sidebars, tours) cold: ~2s locally, 6.8s on
+ * a loaded CI runner (HOS-2809). The admin setup no longer pre-loads that graph
+ * through the global MSW fixtures (T-8.4), so the cost now lands inside this
+ * test instead of before it. It is import time, not test logic.
+ */
+const COLD_IMPORT_TIMEOUT_MS = 30_000;
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Integration proof — the REAL config must load without throwing
 // ──────────────────────────────────────────────────────────────────────────────
 
 describe('validatedConfig integration proof (T-019)', () => {
-    it('should import validatedConfig without throwing (real config is valid)', async () => {
-        // Dynamic import so that if the IIFE throws, we can catch it here and
-        // surface the actual validation error (not a module-load crash in vitest).
-        let caughtError: unknown = null;
-        let config: unknown = null;
-        try {
-            const mod = await import('@/config/ia/validate');
-            config = mod.validatedConfig;
-        } catch (err) {
-            caughtError = err;
-        }
+    it(
+        'should import validatedConfig without throwing (real config is valid)',
+        async () => {
+            // Dynamic import so that if the IIFE throws, we can catch it here and
+            // surface the actual validation error (not a module-load crash in vitest).
+            let caughtError: unknown = null;
+            let config: unknown = null;
+            try {
+                const mod = await import('@/config/ia/validate');
+                config = mod.validatedConfig;
+            } catch (err) {
+                caughtError = err;
+            }
 
-        if (caughtError !== null) {
-            // Re-throw with the validation output so the developer sees exactly
-            // what is broken in the config data.
-            throw new Error(
-                `validatedConfig threw on module load — fix the data in apps/admin/src/config/ia/:\n${String(caughtError)}`
-            );
-        }
+            if (caughtError !== null) {
+                // Re-throw with the validation output so the developer sees exactly
+                // what is broken in the config data.
+                throw new Error(
+                    `validatedConfig threw on module load — fix the data in apps/admin/src/config/ia/:\n${String(caughtError)}`
+                );
+            }
 
-        expect(config).toBeDefined();
-        expect(config).not.toBeNull();
-    });
+            expect(config).toBeDefined();
+            expect(config).not.toBeNull();
+        },
+        COLD_IMPORT_TIMEOUT_MS
+    );
 
     it('should expose validatedConfig as an object with the 7 top-level keys (including tours — SPEC-174 T-007)', async () => {
         const { validatedConfig } = await import('@/config/ia/validate');
