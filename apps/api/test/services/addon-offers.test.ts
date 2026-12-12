@@ -10,6 +10,7 @@ vi.mock('../../src/utils/listing-access/owner-has-entitlement', () => ({
     ownerHasEntitlement: hasEntitlement
 }));
 vi.mock('@repo/db', () => ({
+    addonInstances: { id: 'instance-id', ownerId: 'owner', status: 'status', productId: 'product' },
     addonProducts: {
         id: 'product-id',
         versionId: 'version-id',
@@ -31,7 +32,13 @@ vi.mock('@repo/db', () => ({
 }));
 vi.mock('@repo/service-core', () => ({ findIncludesAddonsAnchor: async () => null }));
 vi.mock('@repo/verticals', () => ({ createPlanCatalogInverse: () => ({ addonPolicy: policy }) }));
-vi.mock('drizzle-orm', () => ({ asc: vi.fn(), eq: vi.fn(), inArray: vi.fn(), isNull: vi.fn() }));
+vi.mock('drizzle-orm', () => ({
+    and: vi.fn(),
+    asc: vi.fn(),
+    eq: vi.fn(),
+    inArray: vi.fn(),
+    isNull: vi.fn()
+}));
 
 const ownerId = '123e4567-e89b-42d3-a456-426614174000';
 const firstVersion = '123e4567-e89b-42d3-a456-426614174001';
@@ -50,16 +57,25 @@ const row = (versionId: string, productId: string) => ({
     compatibleVerticals: ['accommodation']
 });
 const query = (rows: unknown[]) => {
-    const chain = { from: vi.fn(), innerJoin: vi.fn(), where: vi.fn(), orderBy: vi.fn() };
+    const chain = {
+        from: vi.fn(),
+        innerJoin: vi.fn(),
+        where: vi.fn(),
+        orderBy: vi.fn(),
+        limit: vi.fn()
+    };
     chain.from.mockReturnValue(chain);
     chain.innerJoin.mockReturnValue(chain);
     chain.where.mockReturnValue(Object.assign(Promise.resolve(rows), chain));
     chain.orderBy.mockResolvedValue(rows);
+    chain.limit.mockResolvedValue(rows);
     return chain;
 };
 
 beforeEach(() => {
     vi.clearAllMocks();
+    // Queued once-values of a test that never consumed them must not leak into the next one.
+    tx.select.mockReset();
     hasEntitlement.mockResolvedValue({ has: false });
     policy.mockResolvedValue({
         addonId: 'addon',
@@ -140,8 +156,16 @@ describe('readAddonOffers own-video add-on (HOS-2957)', () => {
 
     it('hides it when the plan already carries the key (Pro, Premium)', async () => {
         arrange({ limits: false });
+        tx.select.mockReturnValueOnce(query([]));
         hasEntitlement.mockResolvedValue({ has: true });
         expect((await readAddonOffers({ ownerId })).items).toEqual([]);
+    });
+
+    it('HOS-3000 keeps the own-video add-on in the store while the owner holds it active', async () => {
+        arrange({ limits: false });
+        tx.select.mockReturnValueOnce(query([{ id: 'instance' }]));
+        hasEntitlement.mockResolvedValue({ has: true });
+        expect((await readAddonOffers({ ownerId })).items).toHaveLength(1);
     });
 
     it('never hides an add-on that also grants a limit', async () => {
@@ -191,10 +215,25 @@ describe('readAddonOffers advanced-statistics add-on (HOS-2938)', () => {
     it('hides the vertical-scoped add-on from a plan that carries the key (Premium)', async () => {
         // Arrange
         arrange({ scopeType: 'VERTICAL_SUBSCRIPTION' });
+        tx.select.mockReturnValueOnce(query([]));
         hasEntitlement.mockResolvedValue({ has: true });
 
         // Act / Assert
         expect((await readAddonOffers({ ownerId })).items).toEqual([]);
+    });
+
+    it('HOS-3000 keeps the vertical-scoped add-on in the store while the owner holds it active', async () => {
+        // Arrange: the effective set has the key BECAUSE the owner bought the add-on
+        arrange({ scopeType: 'VERTICAL_SUBSCRIPTION' });
+        tx.select.mockReturnValueOnce(query([{ id: 'instance' }]));
+        hasEntitlement.mockResolvedValue({ has: true });
+
+        // Act
+        const result = await readAddonOffers({ ownerId });
+
+        // Assert
+        expect(result.items).toHaveLength(1);
+        expect(result.items[0]?.scopeType).toBe('VERTICAL_SUBSCRIPTION');
     });
 
     it('never hides a one-time add-on, even when the plan carries its key (visibility boosts)', async () => {
