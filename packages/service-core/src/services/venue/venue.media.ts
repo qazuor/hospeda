@@ -28,7 +28,6 @@
 import { type DrizzleClient, VenueMediaModel, type VenueModel, withTransaction } from '@repo/db';
 import type { ImageProvider } from '@repo/media/server';
 import {
-    ModerationStatusEnum,
     ServiceErrorCode,
     type VenueFeaturedMediaAddInput,
     VenueFeaturedMediaAddInputSchema,
@@ -50,6 +49,7 @@ import {
 } from '@repo/schemas';
 import type { Actor, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
 import { liveParentOrNull } from '../../utils/live-parent';
 import { recordListingSubEntityEdit } from '../listing/listing-owner-act';
 import { scheduleListingMediaRevalidation } from '../listing/listing-revalidation.js';
@@ -105,7 +105,7 @@ async function requireVenue(
  * - `state`      → `'visible'` (newly added photos are always visible)
  * - `isFeatured` → `false` (featured is managed by {@link setFeaturedVenueMedia})
  * - `sortOrder`  → max(current visible sortOrder) + 1
- * - `moderationState` → defaults to `ModerationStatusEnum.PENDING` when not supplied
+ * - `moderationState` → defaults to `APPROVED` when not supplied (`PENDING` inside an ACC_15 scope)
  *
  * @param model - VenueModel instance.
  * @param actor - The actor performing the action.
@@ -163,7 +163,8 @@ export async function addVenueMedia(
             const rowToCreate = {
                 ...validated.media,
                 venueId: validated.venueId,
-                moderationState: validated.media.moderationState ?? ModerationStatusEnum.PENDING,
+                moderationState:
+                    validated.media.moderationState ?? resolveDefaultMediaModerationState(),
                 state: 'visible' as const,
                 isFeatured: false,
                 sortOrder: nextSortOrder
