@@ -16,6 +16,7 @@ import { VerticalEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { PORTAL_PAGES_DIR, pageExists } from '../../../../../../scripts/check-portal-routes';
 import { updateListingBasicTool } from '../../../../src/mcp/tools/listing/update-listing-basic';
+import { MCP_TOOL_DEFINITIONS } from '../../../../src/mcp/tools/registry';
 import { resolveRestrictionDestination } from '../../../../src/mcp/tools/restrictions/resolve-restriction';
 import {
     isDecidedByHospeda,
@@ -145,6 +146,19 @@ describe('RESTRICTION_CATALOG', () => {
         } as const;
         for (const [id, reason] of Object.entries(approved)) {
             expect(RESTRICTION_CATALOG[id as keyof typeof approved].reason).toBe(reason);
+        }
+    });
+
+    it('should only offer a registered tool, and never put a link in an offer (HOS-2992)', () => {
+        const toolNames = new Set(MCP_TOOL_DEFINITIONS.map((tool) => tool.name));
+        const offers = (Object.values(RESTRICTION_CATALOG) as readonly RestrictionEntry[]).flatMap(
+            (entry) => (entry.offer === undefined ? [] : [entry.offer])
+        );
+
+        expect(offers.length).toBeGreaterThan(0);
+        for (const offer of offers) {
+            expect(toolNames.has(offer.tool)).toBe(true);
+            expect(offer.text).not.toMatch(/https?:|\/es\//);
         }
     });
 

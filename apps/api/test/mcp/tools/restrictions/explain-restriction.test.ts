@@ -42,12 +42,17 @@ const context = { channel: 'whatsapp' } as const;
 const actorFor = (permissions: readonly PermissionEnum[] = []): Actor =>
     ({ id: OWNER_ID, roles: ['HOST'], permissions, emailVerified: true }) as unknown as Actor;
 
-const row = (id: string, ownerId: string, name: string) => ({
+const row = (
+    id: string,
+    ownerId: string,
+    name: string,
+    publicationStatus: PublicationStatusEnum = PublicationStatusEnum.PUBLISHED
+) => ({
     id,
     ownerId,
     name,
     slug: name.toLowerCase().replace(/\s+/g, '-'),
-    publicationStatus: PublicationStatusEnum.PUBLISHED
+    publicationStatus
 });
 
 interface Dataset {
@@ -131,6 +136,77 @@ describe('explain_restriction', () => {
                 label: 'Abrir el editor de la publicación'
             }
         });
+    });
+
+    it('should return the unpublish offer as its own field for delete_listing (HOS-2992)', async () => {
+        const result = await explain({ restrictionId: 'delete_listing' });
+
+        expect(result.offer).toEqual({
+            tool: 'set_listing_publication',
+            text: expect.stringContaining('despublique')
+        });
+        // The approved reason is untouched.
+        expect(result.reason).toBe(RESTRICTION_CATALOG.delete_listing.reason);
+    });
+
+    it('should omit the offer when the owner has no listing that can be unpublished (HOS-2992)', async () => {
+        arrangeServices({
+            accommodations: [row(ACC_ID, OWNER_ID, 'Borrador', PublicationStatusEnum.DRAFT)],
+            venues: []
+        });
+
+        const result = await explain({ restrictionId: 'delete_listing' });
+
+        expect(result).not.toHaveProperty('offer');
+        expect(result.reason).toBe(RESTRICTION_CATALOG.delete_listing.reason);
+    });
+
+    it('should omit the offer when the named own listing is not published (HOS-2992)', async () => {
+        arrangeServices({
+            accommodations: [
+                row(ACC_ID, OWNER_ID, 'Borrador', PublicationStatusEnum.DRAFT),
+                row('a4444444-4444-4444-8444-444444444444', OWNER_ID, 'Publicada')
+            ],
+            venues: []
+        });
+
+        const result = await explain({
+            restrictionId: 'delete_listing',
+            vertical: 'accommodation',
+            listingId: ACC_ID
+        });
+
+        expect(result).not.toHaveProperty('offer');
+    });
+
+    it('should answer a foreign and a non-existent listing id exactly like no id at all (HOS-2992)', async () => {
+        const none = await explain({ restrictionId: 'delete_listing', vertical: 'venue' });
+        const foreign = await explain({
+            restrictionId: 'delete_listing',
+            vertical: 'venue',
+            listingId: FOREIGN_VEN_ID
+        });
+        const missing = await explain({
+            restrictionId: 'delete_listing',
+            vertical: 'venue',
+            listingId: 'c9999999-9999-4999-8999-999999999999'
+        });
+
+        expect(foreign).toEqual(none);
+        expect(missing).toEqual(none);
+        expect(none.offer?.tool).toBe('set_listing_publication');
+    });
+
+    it('should omit the offer for a restriction with no alternative (HOS-2992)', async () => {
+        const result = await explain({ restrictionId: 'rename_listing' });
+
+        expect(result).not.toHaveProperty('offer');
+    });
+
+    it('should tell the model to relay the offer instead of repeating the reason (HOS-2992)', () => {
+        expect(explainRestrictionTool.description).toContain('"offer"');
+        expect(explainRestrictionTool.description).toContain('relay "offer.text"');
+        expect(explainRestrictionTool.description).toContain('do not repeat the last sentence');
     });
 
     it('should link the list, never the id, for a foreign listing (AC-7)', async () => {
