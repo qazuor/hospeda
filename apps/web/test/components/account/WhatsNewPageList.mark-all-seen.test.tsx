@@ -14,6 +14,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WhatsNewPageList } from '../../../src/components/account/WhatsNewPageList.client';
 import { clearWhatsNewCache } from '../../../src/hooks/use-whats-new';
 
+/**
+ * The first render pays the cold module cost; under CI load it has taken 1.4s,
+ * past waitFor's 1s default, so every wait gets a wider ceiling.
+ */
+const WAIT = { timeout: 5000 } as const;
+
 /** 15 entries; indexes 10-14 are unseen, so none of them is on the first page (10 rows). */
 const UNSEEN_INDEXES = new Set([10, 11, 12, 13, 14]);
 
@@ -64,7 +70,7 @@ describe('WhatsNewPageList marks every unseen entry as seen', () => {
     it('sends the unseen ids that sit beyond the first page', async () => {
         render(<WhatsNewPageList locale="en" />);
 
-        await waitFor(() => expect(patchedIds()).toHaveLength(UNSEEN_INDEXES.size));
+        await waitFor(() => expect(patchedIds()).toHaveLength(UNSEEN_INDEXES.size), WAIT);
 
         expect(patchedIds().sort()).toEqual([...UNSEEN_INDEXES].map((i) => `entry-${i}`).sort());
     });
@@ -72,10 +78,10 @@ describe('WhatsNewPageList marks every unseen entry as seen', () => {
     it('keeps the "new" marker on rows that were unseen on arrival, after they flip to seen', async () => {
         const { container } = render(<WhatsNewPageList locale="en" />);
 
-        await waitFor(() => expect(patchedIds()).toHaveLength(UNSEEN_INDEXES.size));
+        await waitFor(() => expect(patchedIds()).toHaveLength(UNSEEN_INDEXES.size), WAIT);
         // Reveal the entries past the first page.
         screen.getByRole('button', { name: 'Show more' }).click();
-        await waitFor(() => expect(container.querySelectorAll('article')).toHaveLength(15));
+        await waitFor(() => expect(container.querySelectorAll('article')).toHaveLength(15), WAIT);
 
         const articles = Array.from(container.querySelectorAll('article'));
         const marked = articles.filter((article) => !article.hasAttribute('data-seen'));
@@ -87,7 +93,7 @@ describe('WhatsNewPageList marks every unseen entry as seen', () => {
 
     it('does not send a second PATCH once everything is seen', async () => {
         render(<WhatsNewPageList locale="en" />);
-        await waitFor(() => expect(patchedIds()).toHaveLength(UNSEEN_INDEXES.size));
+        await waitFor(() => expect(patchedIds()).toHaveLength(UNSEEN_INDEXES.size), WAIT);
 
         await new Promise((resolve) => setTimeout(resolve, 30));
 
