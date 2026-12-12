@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5041, #5052, #5067, #5078, #5082
+    {
+        id: '2026-12-09-whatsapp-voice-notes',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'El asistente de WhatsApp ahora entiende notas de voz',
+            en: 'The WhatsApp assistant now understands voice notes',
+            pt: 'O assistente do WhatsApp agora entende notas de voz'
+        },
+        body: {
+            es: 'Ahora podés dictarle: el asistente transcribe tu nota de voz y te responde por texto. Si le pedís por audio que responda la consulta de un huésped, la vista previa dice «Lo transcribí de tu audio: revisalo antes de enviarlo» y te muestra el texto exacto antes de que toques **Enviar**. Las notas de voz que superan el límite de duración se rechazan con un aviso amable, cada nota cuenta como una sola interacción y el audio no se guarda.',
+            en: 'You can now dictate to it: the assistant transcribes your voice note and answers in text. If you ask by voice note for it to reply to a guest inquiry, the preview says «I transcribed this from your audio: review it before sending» and shows you the exact text before you tap **Send**. Voice notes longer than the limit are politely refused, each voice note counts as a single interaction, and the audio is not stored.',
+            pt: 'Agora você pode ditar para ele: o assistente transcreve sua nota de voz e responde por texto. Se você pedir por áudio que ele responda à consulta de um hóspede, a pré-visualização diz «Transcrevi do seu áudio: revise antes de enviar» e mostra o texto exato antes de você tocar em **Enviar**. Notas de voz que passam do limite de duração são recusadas com um aviso educado, cada nota conta como uma única interação e o áudio não é armazenado.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5040, #5087
     {
         id: '2026-12-09-assistant-summary-by-date-range',
