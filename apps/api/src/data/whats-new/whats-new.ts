@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5048
+    {
+        id: '2026-12-09-whatsapp-number-already-linked',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Si tu número de WhatsApp ya está vinculado a otra cuenta, podés pedir una revisión',
+            en: 'If your WhatsApp number is already linked to another account, you can request a review',
+            pt: 'Se o seu número de WhatsApp já estiver vinculado a outra conta, você pode pedir uma revisão'
+        },
+        body: {
+            es: 'Si intentás vincular tu número y ya está vinculado a otra cuenta de Hospeda (por ejemplo, un número que usaste antes), el asistente te avisa sin decirte de qué cuenta se trata y te ofrece el botón «Pedir revisión». El equipo de Hospeda lo revisa: si libera el número, te llega un mensaje de WhatsApp para que mandes un código nuevo desde tu panel; si no, te explica cómo comunicarte con Hospeda. Si tu cuenta ya tiene otro número vinculado, te indica que primero lo desvincules desde tu panel.',
+            en: 'If you try to link your number and it is already linked to another Hospeda account (for example, a number you used before), the assistant lets you know without revealing which account it is and offers a «Request review» button. The Hospeda team reviews it: if they free the number, you get a WhatsApp message telling you to send a new code from your panel; if not, it explains how to contact Hospeda. If your account already has another number linked, it tells you to unlink it first from your panel.',
+            pt: 'Se você tentar vincular seu número e ele já estiver vinculado a outra conta da Hospeda (por exemplo, um número que você usou antes), o assistente avisa sem dizer de qual conta se trata e oferece o botão «Pedir revisão». A equipe da Hospeda analisa: se liberar o número, você recebe uma mensagem de WhatsApp para enviar um novo código pelo seu painel; se não, explica como entrar em contato com a Hospeda. Se a sua conta já tiver outro número vinculado, o assistente avisa que você deve desvinculá-lo primeiro pelo seu painel.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5065, #5125, #5129
     {
         id: '2026-12-10-admin-web-separate-sessions',
