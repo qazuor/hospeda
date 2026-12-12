@@ -12,9 +12,9 @@
  *   workers
  * - {@link testData}: minimal factories (user, destination, tag) for tests
  *
- * Connection string is read from `HOSPEDA_TEST_DATABASE_URL`, set by
- * {@link ./global-setup.ts} after creating the ephemeral
- * `hospeda_integration_test` database.
+ * Connection string is read from `HOSPEDA_TEST_DATABASE_URL`, which
+ * `@repo/test-db/vitest-worker-setup` points at the worker's own
+ * `hospeda_it_db_*` database (cloned from the template; see ./global-setup.ts).
  */
 import { ModerationStatusEnum } from '@repo/schemas';
 import { drizzle } from 'drizzle-orm/node-postgres';

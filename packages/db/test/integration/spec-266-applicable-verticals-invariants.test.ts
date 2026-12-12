@@ -23,9 +23,9 @@
  *          transaction that is always rolled back (relation rows are not
  *          affected by catalog-side column changes).
  *
- * Uses the SPEC-061 global-setup infrastructure: the ephemeral
- * `hospeda_integration_test` database is created and migrated exactly once per
- * run — so the schema here matches the migration carril as shipped.
+ * Uses the integration infrastructure: each worker's `hospeda_it_db_*`
+ * database is cloned from the `@repo/test-db` template, built by the versioned
+ * migrations, so the schema here matches the migration carril as shipped.
  */
 
 import { PublicationStatusEnum } from '@repo/schemas';

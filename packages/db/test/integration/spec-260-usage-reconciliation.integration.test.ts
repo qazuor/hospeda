@@ -15,9 +15,9 @@
  * ## Harness
  *
  * Uses `withTestTransaction` so every seed insert is rolled back after each
- * test, keeping the ephemeral `hospeda_integration_test` DB clean between runs.
- * The test DB is created and migrated once by the global-setup in
- * `./global-setup.ts` (invoked via `pnpm --filter @repo/db test:integration`).
+ * test, keeping the worker's `hospeda_it_db_*` database clean between runs.
+ * Each worker's database is cloned from the migrated `@repo/test-db` template
+ * (`./global-setup.ts`, invoked via `pnpm --filter @repo/db test:integration`).
  *
  * ## Seed dataset
  *

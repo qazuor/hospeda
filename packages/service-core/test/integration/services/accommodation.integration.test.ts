@@ -1,8 +1,8 @@
 /**
  * SPEC-080 — AccommodationService.getById() relation-loading integration test.
  *
- * Verifies that against a real PostgreSQL database (the
- * `hospeda_service_integration_test` ephemeral DB provisioned by
+ * Verifies that against a real PostgreSQL database (the worker's own
+ * `hospeda_it_sc_*` database, cloned from the `@repo/test-db` template; see
  * `global-setup.ts`), AccommodationService.getById() resolves the eager
  * relations declared by `getDefaultListRelations()` — `destination` and
  * `owner` — into populated nested objects rather than bare FK strings.
