@@ -174,7 +174,7 @@ describe('ProviderUsagesPanel — answering what the host declared', () => {
     });
 
     it('confirms it through the API', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderUsages({ initialPending: [hostDeclared] });
 
         await user.click(screen.getByRole('button', { name: /confirmar/i }));
@@ -184,7 +184,7 @@ describe('ProviderUsagesPanel — answering what the host declared', () => {
     });
 
     it('rejects it through the API, note and all', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderUsages({ initialPending: [hostDeclared] });
 
         await user.click(screen.getByRole('button', { name: /rechazar/i }));
@@ -202,7 +202,7 @@ describe('ProviderUsagesPanel — answering what the host declared', () => {
         // Rejecting cheaply is the only control keeping the public counters
         // honest. Demanding a written explanation to say "that never happened"
         // taxes the one action the system most needs people to take.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderUsages({ initialPending: [hostDeclared] });
 
         await user.click(screen.getByRole('button', { name: /rechazar/i }));
@@ -241,7 +241,7 @@ describe('ProviderUsagesPanel — answering what the host declared', () => {
     });
 
     it('asks the API for PENDING rows the HOST declared when it re-reads the inbox', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderUsages({ initialPending: [hostDeclared] });
 
         await user.click(screen.getByRole('button', { name: /confirmar/i }));
@@ -259,7 +259,7 @@ describe('ProviderUsagesPanel — answering what the host declared', () => {
 
 describe('ProviderUsagesPanel — declaring', () => {
     it('sends the selected host id and NOT an email', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderUsages();
 
         await user.selectOptions(screen.getByLabelText(/anfitrión/i), HOST_ID);
@@ -273,7 +273,7 @@ describe('ProviderUsagesPanel — declaring', () => {
     });
 
     it('sends the email and NOT a host id on the fallback channel', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderUsages();
 
         await user.click(screen.getByRole('radio', { name: /alguien nuevo/i }));
@@ -296,7 +296,7 @@ describe('ProviderUsagesPanel — declaring', () => {
     });
 
     it('refuses a future service date without spending a request', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderUsages();
 
         await user.selectOptions(screen.getByLabelText(/anfitrión/i), HOST_ID);
@@ -314,7 +314,7 @@ describe('ProviderUsagesPanel — declaring', () => {
             ok: false,
             error: { status: 404, code: 'HOST_NOT_FOUND', message: 'no such host' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderUsages();
 
         await user.click(screen.getByRole('radio', { name: /alguien nuevo/i }));
@@ -489,7 +489,7 @@ describe('ProviderReviewsPanel — answering', () => {
 
     it('restates the row as in review once the answer is sent (T-051)', async () => {
         // Arrange — an unanswered review.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockReplyToReview.mockResolvedValue({ ok: true, data: { reply: SAVED_REPLY } });
         render(
             <ProviderReviewsPanel
@@ -522,7 +522,7 @@ describe('ProviderReviewsPanel — answering', () => {
     // the mutation survived. What IS observable here is the rejection LEAVING.
     it('takes a rewritten reply out of the rejected state (AC-23)', async () => {
         // Arrange — a REJECTED reply carrying the moderator's reason.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockUpdateReply.mockResolvedValue({ ok: true, data: { reply: SAVED_REPLY } });
         render(
             <ProviderReviewsPanel
@@ -593,7 +593,7 @@ describe('ProviderQrPanel', () => {
         'https://hospeda.com.ar/es/mi-cuenta/directorio-proveedores/plomero/registrar-uso';
 
     it('copies exactly the destination encoded by the QR', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
         render(
             <ProviderQrPanel
@@ -653,7 +653,7 @@ describe('ProviderQrPanel', () => {
             return element;
         }) as typeof document.createElement);
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ProviderQrPanel
                 locale="es"

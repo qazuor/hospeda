@@ -264,7 +264,7 @@ describe('CalendarSection', () => {
         // occupancy shows as a Google-colored span bar.
         expect(document.querySelector('.barGoogle')).toBeInTheDocument();
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         await user.click(syncDay);
 
         // Disabled native buttons never fire onClick — no selection UI appears.
@@ -275,7 +275,7 @@ describe('CalendarSection', () => {
         mockList.mockReturnValue(makeListOk([]));
         mockBatchToggle.mockReturnValue(makeBatchOk([{ ...MANUAL_ROW, date: '2026-07-25' }]));
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CalendarSection {...defaultProps} />);
 
         const freeDay = await screen.findByRole('button', {
@@ -304,7 +304,7 @@ describe('CalendarSection', () => {
     it('does not start a selection when an occupied day is clicked (occupied days are inert)', async () => {
         mockList.mockReturnValue(makeListOk([MANUAL_ROW]));
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CalendarSection {...defaultProps} />);
 
         const occupiedDay = await screen.findByRole('button', {
@@ -353,7 +353,7 @@ describe('CalendarSection', () => {
 
     it('opens the edit dialog when a MANUAL event bar is clicked', async () => {
         mockList.mockReturnValue(makeListOk([MANUAL_ROW]));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CalendarSection {...defaultProps} />);
 
         const bar = await screen.findByRole('button', { name: /Editar bloqueo/i });
@@ -367,7 +367,7 @@ describe('CalendarSection', () => {
     it('saving an edit calls updateEvent with the old + new range and note', async () => {
         mockList.mockReturnValue(makeListOk([MANUAL_ROW]));
         mockUpdateEvent.mockReturnValue(makeBatchOk([]));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CalendarSection {...defaultProps} />);
 
         await user.click(await screen.findByRole('button', { name: /Editar bloqueo/i }));
@@ -393,7 +393,7 @@ describe('CalendarSection', () => {
     it('deleting from the edit dialog unblocks the event range', async () => {
         mockList.mockReturnValue(makeListOk([MANUAL_ROW]));
         mockBatchToggle.mockReturnValue(makeBatchOk([]));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CalendarSection {...defaultProps} />);
 
         await user.click(await screen.findByRole('button', { name: /Editar bloqueo/i }));
@@ -430,7 +430,7 @@ describe('CalendarSection', () => {
 
     it('opens the detail dialog naming the event and its source when a sync bar is clicked', async () => {
         mockList.mockReturnValue(makeListOk([GOOGLE_BIRTHDAY_ROW]));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CalendarSection {...defaultProps} />);
 
         const bar = await screen.findByRole('button', {
@@ -446,7 +446,7 @@ describe('CalendarSection', () => {
 
     it('offers no edit or delete for an imported block', async () => {
         mockList.mockReturnValue(makeListOk([GOOGLE_BIRTHDAY_ROW]));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CalendarSection {...defaultProps} />);
 
         await user.click(

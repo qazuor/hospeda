@@ -191,7 +191,7 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
     it('confirms with the account and sends one POST carrying the account id the owner saw', async () => {
         permissions.mockReturnValue(MANAGER);
         api();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderCard();
 
         await screen.findByTestId('provider-watch-account');
@@ -228,7 +228,7 @@ describe('HOS-1512 the billing settings card authorizes one provider watch run',
     it('refuses a bad month without opening the confirmation or sending anything', async () => {
         permissions.mockReturnValue(MANAGER);
         api();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderCard();
         await screen.findByTestId('provider-watch-account');
         const monthInput = await screen.findByTestId('provider-watch-month');

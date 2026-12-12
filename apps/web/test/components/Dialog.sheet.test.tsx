@@ -58,7 +58,7 @@ describe('Dialog sheet', () => {
         { shift: true, from: 'First action', to: 'Second action' },
         { shift: false, from: 'Second action', to: 'First action' }
     ])('wraps Tab from $from to $to without leaving the sheet', async ({ shift, from, to }) => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<ControlledSheet />);
         await user.click(screen.getByRole('button', { name: 'Open inquiry' }));
         await waitFor(() =>
@@ -117,7 +117,7 @@ describe('Dialog sheet', () => {
                 );
             });
         }
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { unmount } = render(<ControlledSheet />);
         const trigger = screen.getByRole('button', { name: 'Open inquiry' });
 

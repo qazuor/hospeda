@@ -220,7 +220,7 @@ describe('OwnTagManager', () => {
             http.get(`${API_BASE}/admin/tags/own/quota`, () => HttpResponse.json(mockQuota(0, 50)))
         );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>

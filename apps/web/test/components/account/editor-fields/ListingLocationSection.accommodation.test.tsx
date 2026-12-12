@@ -133,7 +133,7 @@ describe('accommodation location — address and ids', () => {
         const onAddress = vi.fn();
         renderAccommodation({ onAddress });
 
-        await userEvent.setup().type(screen.getByLabelText('Calle'), 'X');
+        await userEvent.setup({ delay: null }).type(screen.getByLabelText('Calle'), 'X');
 
         expect(onAddress).toHaveBeenCalledWith('street', 'X');
     });
@@ -165,7 +165,7 @@ describe('accommodation location — address search', () => {
         const onPin = vi.fn();
         const onAddressFound = vi.fn();
         renderAccommodation({ onPin, onAddressFound });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         await user.type(screen.getByLabelText('Buscar en el mapa'), 'Av. Belgrano');
         await user.click(screen.getByText(SUGGESTION.label));
@@ -183,7 +183,7 @@ describe('accommodation location — address search', () => {
         });
         const onAddressFound = vi.fn();
         renderAccommodation({ onAddressFound });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         await user.type(screen.getByLabelText('Buscar en el mapa'), 'Somewhere');
         await user.click(screen.getByText('Somewhere'));
@@ -274,7 +274,7 @@ describe('accommodation location — «use my location»', () => {
         renderAccommodation({ onPin });
 
         await userEvent
-            .setup()
+            .setup({ delay: null })
             .click(screen.getByRole('button', { name: /Usar mi ubicación actual/ }));
 
         expect(onPin).toHaveBeenCalledWith({ lat: '-32.5', long: '-58.2' });
@@ -293,7 +293,7 @@ describe('accommodation location — «use my location»', () => {
         renderAccommodation();
 
         await userEvent
-            .setup()
+            .setup({ delay: null })
             .click(screen.getByRole('button', { name: /Usar mi ubicación actual/ }));
 
         expect(screen.getByRole('alert')).toHaveTextContent(/Permiso denegado/);

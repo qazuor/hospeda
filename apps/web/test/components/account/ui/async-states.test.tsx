@@ -54,7 +54,7 @@ describe('Alert', () => {
 
 describe('ErrorState', () => {
     it('block is role=alert with a translated title and a retry button', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onRetry = vi.fn();
         render(
             <ErrorState
@@ -80,7 +80,7 @@ describe('ErrorState', () => {
     });
 
     it('shows a retrying state and puts focus back on the retry button when it finishes', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         let finish: () => void = () => {};
         render(
             <ErrorState

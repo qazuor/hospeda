@@ -322,7 +322,7 @@ it('follows the snapped slide, limits dots, supports track arrows and opens the 
 });
 
 it('navigates with arrows after dismissing the lightbox opened by a pointer-focused slide', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(
         <ImageGallery
             images={images.slice(0, 3)}

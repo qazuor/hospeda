@@ -53,7 +53,7 @@ function renderButton(overrides: Record<string, unknown> = {}) {
 }
 
 async function publish(overrides: Record<string, unknown> = {}) {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const view = renderButton(overrides);
     await user.click(screen.getByRole('button', { name: 'Publicar' }));
     await user.click(screen.getByRole('button', { name: 'Sí, publicar' }));
@@ -113,7 +113,7 @@ describe('PublishButton — HOS-2688 one-time QR notice', () => {
             ok: false,
             error: { status: 500, code: 'INTERNAL_ERROR' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderButton({ qrNotice: QR_NOTICE });
         await user.click(screen.getByRole('button', { name: 'Publicar' }));
         await user.click(screen.getByRole('button', { name: 'Sí, publicar' }));

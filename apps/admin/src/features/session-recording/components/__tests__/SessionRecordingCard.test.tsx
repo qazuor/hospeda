@@ -57,7 +57,7 @@ function renderCard() {
 }
 
 async function confirmToggle(label: string): Promise<void> {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const toggle = await screen.findByTestId('session-recording-toggle');
     await waitFor(() => expect(toggle).toBeEnabled());
     await user.click(toggle);
@@ -124,7 +124,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
 
     it('turning off states the propagation bound before confirming', async () => {
         fetchApi.mockResolvedValue({ data: { data: row(true) } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderCard();
 
         const toggle = await screen.findByTestId('session-recording-toggle');
@@ -138,7 +138,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
 
     it('AC-A3: cancelling sends no request and keeps the state', async () => {
         fetchApi.mockResolvedValue({ data: { data: null } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderCard();
 
         const toggle = await screen.findByTestId('session-recording-toggle');
@@ -185,7 +185,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
         fetchApi
             .mockRejectedValueOnce(new Error('down'))
             .mockResolvedValue({ data: { data: row(false) } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderCard();
 
         expect(await screen.findByText(copy.readError)).toBeInTheDocument();
@@ -236,7 +236,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
             fetchApi
                 .mockResolvedValueOnce({ data: { data: row(true) } })
                 .mockResolvedValue({ data: { data: row(true, undefined, 14) } });
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             renderCard();
             const select = await screen.findByTestId('session-recording-retention');
             await waitFor(() => expect(select).toBeEnabled());
@@ -269,7 +269,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
 
         it('cancelling the purge confirmation sends no request', async () => {
             fetchApi.mockResolvedValue({ data: { data: row(false, undefined, 14) } });
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             renderCard();
             const button = await screen.findByTestId('session-recording-purge');
             await waitFor(() => expect(button).toBeEnabled());
@@ -299,7 +299,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
                       }
                     : { data: { data: row(true) } }
             );
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             renderCard();
             const button = await screen.findByTestId('session-recording-purge');
             await waitFor(() => expect(button).toBeEnabled());
@@ -333,7 +333,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
                 if (path === PURGE_PATH) throw Object.assign(new Error('503'), { status: 503 });
                 return { data: { data: row(true) } };
             });
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             renderCard();
             const button = await screen.findByTestId('session-recording-purge');
             await waitFor(() => expect(button).toBeEnabled());
@@ -366,7 +366,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
                       }
                     : { data: { data: row(true) } }
             );
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             renderCard();
             const button = await screen.findByTestId('session-recording-purge');
             await waitFor(() => expect(button).toBeEnabled());
@@ -404,7 +404,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
                 reads += 1;
                 return { data: { data: row(true, undefined, reads === 1 ? 30 : 14) } };
             });
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             renderCard();
             const button = await screen.findByTestId('session-recording-purge');
             await waitFor(() => expect(button).toBeEnabled());
@@ -439,7 +439,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
                       }
                     : { data: { data: row(true) } }
             );
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             renderCard();
             const button = await screen.findByTestId('session-recording-purge');
             await waitFor(() => expect(button).toBeEnabled());
@@ -470,7 +470,7 @@ describe('SessionRecordingCard (HOS-2347)', () => {
                 }
                 return { data: { data: row(true) } };
             });
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             renderCard();
             const button = await screen.findByTestId('session-recording-purge');
             await waitFor(() => expect(button).toBeEnabled());

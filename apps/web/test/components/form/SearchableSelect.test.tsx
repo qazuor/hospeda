@@ -72,7 +72,7 @@ describe('SearchableSelect — zero results keep the recovery path reachable (H-
 
     it('should keep the dropdown visible when the query yields no matches', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const loadItems = vi.fn().mockResolvedValue([]);
         renderPicker(loadItems);
 
@@ -86,7 +86,7 @@ describe('SearchableSelect — zero results keep the recovery path reachable (H-
 
     it('should show the empty-state label when the query yields no matches', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPicker(vi.fn().mockResolvedValue([]));
 
         // Act
@@ -98,7 +98,7 @@ describe('SearchableSelect — zero results keep the recovery path reachable (H-
 
     it('should keep the footer recovery link VISIBLE when there are no matches', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPicker(vi.fn().mockResolvedValue([]));
 
         // Act
@@ -113,7 +113,7 @@ describe('SearchableSelect — zero results keep the recovery path reachable (H-
         // Arrange — the component documents the error path as "surface as empty
         // results so the caller can render a recovery action via `footer`".
         // That promise only holds if the panel stays open.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPicker(vi.fn().mockRejectedValue(new Error('network down')));
 
         // Act
@@ -126,7 +126,7 @@ describe('SearchableSelect — zero results keep the recovery path reachable (H-
     it('should still show matches, and no empty label, when the query resolves', async () => {
         // Arrange — non-regression: keeping the panel open must not break the
         // happy path or leak the empty state alongside real options.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPicker(vi.fn().mockResolvedValue(CITIES));
 
         // Act
@@ -139,7 +139,7 @@ describe('SearchableSelect — zero results keep the recovery path reachable (H-
 
     it('should keep the dropdown hidden before the minimum query length', async () => {
         // Arrange — non-regression: a single character must not open the panel.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const loadItems = vi.fn().mockResolvedValue([]);
         renderPicker(loadItems);
 
@@ -176,7 +176,7 @@ describe('SearchableSelect — local mode diacritic-insensitive filtering (HOS-9
     }
 
     it('finds "Cabaña" when the visitor types "cabana" without the accent', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderLocalPicker();
 
         await user.type(screen.getByLabelText(/Tipo/), 'cabana');
@@ -186,7 +186,7 @@ describe('SearchableSelect — local mode diacritic-insensitive filtering (HOS-9
     });
 
     it('negative control: a non-existent term still yields zero local results', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderLocalPicker();
 
         await user.type(screen.getByLabelText(/Tipo/), 'zzzzznoexiste');

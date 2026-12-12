@@ -194,7 +194,7 @@ describe('SimpleUserMenu', () => {
     describe('sign out', () => {
         it('calls onSignOut when "Cerrar sesion" is clicked', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onSignOut = vi.fn().mockResolvedValue(undefined);
             render(<SimpleUserMenu {...createProps({ onSignOut })} />);
 
@@ -209,7 +209,7 @@ describe('SimpleUserMenu', () => {
 
         it('navigates to default redirectTo "/" after sign out', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onSignOut = vi.fn().mockResolvedValue(undefined);
             render(<SimpleUserMenu {...createProps({ onSignOut })} />);
 
@@ -224,7 +224,7 @@ describe('SimpleUserMenu', () => {
 
         it('navigates to custom redirectTo after sign out', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onSignOut = vi.fn().mockResolvedValue(undefined);
             render(<SimpleUserMenu {...createProps({ onSignOut, redirectTo: '/goodbye' })} />);
 
@@ -239,7 +239,7 @@ describe('SimpleUserMenu', () => {
 
         it('handles onSignOut error gracefully', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             const error = new Error('Sign out failed');
             const onSignOut = vi.fn().mockRejectedValue(error);

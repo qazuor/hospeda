@@ -33,7 +33,7 @@ const createSignIn = (emailResult: Awaited<ReturnType<SignInMethods['email']>>):
 });
 
 const submit = async (): Promise<void> => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await waitFor(() => {
         expect(screen.getByLabelText('auth-ui.signIn.email')).toBeInTheDocument();
     });

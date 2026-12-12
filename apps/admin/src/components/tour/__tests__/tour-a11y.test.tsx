@@ -350,7 +350,7 @@ describe('Tour system — a11y regression (SPEC-174 T-015)', () => {
 
         it('pressing ESC on the welcome modal calls onSkip (markSeen + skipped)', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             let tourCtx!: ReturnType<typeof useTour>;
             renderWithProvider({
                 onMount: (ctx) => {

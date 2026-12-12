@@ -131,7 +131,7 @@ describe('T-008 — GridCard generic render', () => {
     });
 
     it('calls onPeek with the row when the peek button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onPeek = vi.fn();
 
         render(
@@ -166,7 +166,7 @@ describe('T-008 — GridCard generic render', () => {
     });
 
     it('calls onEdit with the row when the edit button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onEdit = vi.fn();
 
         render(
@@ -201,7 +201,7 @@ describe('T-008 — GridCard generic render', () => {
     });
 
     it('calls onDelete with the row when the delete button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onDelete = vi.fn();
 
         render(

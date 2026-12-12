@@ -76,7 +76,7 @@ describe('CalendarExportSection', () => {
     it('offers to generate a link when none is active and reveals the URL once issued', async () => {
         mockStatus.mockResolvedValue(inactive);
         mockIssue.mockResolvedValue(issued(URL_ONE));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderSection();
 
         expect(await screen.findByText('Sin link activo')).toBeInTheDocument();
@@ -102,7 +102,7 @@ describe('CalendarExportSection', () => {
     it('copies the URL to the clipboard', async () => {
         mockStatus.mockResolvedValue(inactive);
         mockIssue.mockResolvedValue(issued(URL_ONE));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
         renderSection();
 
@@ -116,7 +116,7 @@ describe('CalendarExportSection', () => {
     it('selects the URL for a manual copy when the clipboard is refused', async () => {
         mockStatus.mockResolvedValue(inactive);
         mockIssue.mockResolvedValue(issued(URL_ONE));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
         renderSection();
 
@@ -128,7 +128,7 @@ describe('CalendarExportSection', () => {
 
     it('asks for confirmation before regenerating and calls nothing when cancelled', async () => {
         mockStatus.mockResolvedValue(active);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderSection();
 
         await user.click(await screen.findByRole('button', { name: 'Generar link nuevo' }));
@@ -145,7 +145,7 @@ describe('CalendarExportSection', () => {
     it('regenerates after confirmation and shows the new URL', async () => {
         mockStatus.mockResolvedValue(active);
         mockIssue.mockResolvedValue(issued(URL_TWO));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderSection();
 
         await user.click(await screen.findByRole('button', { name: 'Generar link nuevo' }));
@@ -159,7 +159,7 @@ describe('CalendarExportSection', () => {
         mockStatus.mockResolvedValue(inactive);
         mockIssue.mockResolvedValue(issued(URL_ONE));
         mockRevoke.mockResolvedValue({ ok: true, data: { revoked: true } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderSection();
 
         await user.click(await screen.findByRole('button', { name: 'Generar link' }));
@@ -178,7 +178,7 @@ describe('CalendarExportSection', () => {
             ok: false,
             error: { code: 'INTERNAL_ERROR', message: 'boom', status: 500 }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderSection();
 
         await user.click(await screen.findByRole('button', { name: 'Generar link' }));
@@ -202,7 +202,7 @@ describe('CalendarExportSection', () => {
     it('without the entitlement shows the status and revoke but no issue or regenerate', async () => {
         mockStatus.mockResolvedValue(active);
         mockRevoke.mockResolvedValue({ ok: true, data: { revoked: true } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <CalendarExportSection
                 locale="es"

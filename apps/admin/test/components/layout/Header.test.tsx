@@ -248,7 +248,7 @@ describe('Header', () => {
         });
 
         it('should call openMobile when menu button clicked and sidebar is closed', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             mockIsMobileOpen = false;
 
             render(<Header />);
@@ -263,7 +263,7 @@ describe('Header', () => {
         });
 
         it('should call closeMobile when menu button clicked and sidebar is open', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             mockIsMobileOpen = true;
 
             render(<Header />);
@@ -291,7 +291,7 @@ describe('Header', () => {
         });
 
         it('should toggle notifications dropdown on click', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Header />);
 
             // Dropdown not visible initially

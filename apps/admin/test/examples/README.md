@@ -144,7 +144,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 it('should render and handle interactions', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
 
     render(<MyComponent />);
 
@@ -165,7 +165,7 @@ it('should render and handle interactions', async () => {
 
 ```tsx
 it('should submit form successfully', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onSuccess = vi.fn();
 
     render(<CreateForm onSuccess={onSuccess} />);
@@ -229,7 +229,7 @@ expect(result.current.isLoading).toBe(false);
 
 ```tsx
 // Good
-const user = userEvent.setup();
+const user = userEvent.setup({ delay: null });
 await user.type(input, 'text');
 await user.click(button);
 

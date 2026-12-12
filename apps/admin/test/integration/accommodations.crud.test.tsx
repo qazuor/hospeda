@@ -225,7 +225,7 @@ describe('Accommodations Create Flow', () => {
 
         it('renders cancel button that navigates to base path', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onNavigate = vi.fn();
 
             render(

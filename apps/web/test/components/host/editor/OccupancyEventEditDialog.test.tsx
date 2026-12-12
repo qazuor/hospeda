@@ -46,7 +46,7 @@ function renderDialog(overrides: Partial<Parameters<typeof OccupancyEventEditDia
 describe('OccupancyEventEditDialog', () => {
     it('seeds the inputs from the event and saves the edited text + range', async () => {
         const { onSave } = renderDialog();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         const textInput = screen.getByPlaceholderText('Ej: reservado fuera de la plataforma');
         expect(textInput).toHaveValue('Familia Pérez');
@@ -63,7 +63,7 @@ describe('OccupancyEventEditDialog', () => {
 
     it('blocks saving when the end date is before the start date', async () => {
         const { onSave } = renderDialog();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         const [startInput, endInput] = screen.getAllByDisplayValue(
             /2026-08-1[02]/
@@ -81,7 +81,7 @@ describe('OccupancyEventEditDialog', () => {
 
     it('emits an empty note as null', async () => {
         const { onSave } = renderDialog();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         const textInput = screen.getByPlaceholderText('Ej: reservado fuera de la plataforma');
         fireEvent.change(textInput, { target: { value: '   ' } });
@@ -102,7 +102,7 @@ describe('OccupancyEventEditDialog', () => {
 
     it('blocks moving the start into the past (before minDate and before the current start)', async () => {
         const { onSave } = renderDialog({ minDate: '2026-08-15' });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         const [startInput] = screen.getAllByDisplayValue(/2026-08-1[02]/) as HTMLInputElement[];
         fireEvent.change(startInput, { target: { value: '2026-08-05' } });
@@ -119,7 +119,7 @@ describe('OccupancyEventEditDialog', () => {
             event: { startKey: '2026-08-01', endKey: '2026-08-20', title: 'x' },
             minDate: '2026-08-15'
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         // No date change (start stays at its already-past value) — must save.
         await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
@@ -133,7 +133,7 @@ describe('OccupancyEventEditDialog', () => {
 
     it('calls onDelete when the delete button is clicked', async () => {
         const { onDelete } = renderDialog();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         await user.click(screen.getByRole('button', { name: 'Eliminar bloqueo' }));
         expect(onDelete).toHaveBeenCalledTimes(1);

@@ -244,7 +244,7 @@ describe('BenefitUsagesPanel — what each list shows', () => {
     });
 
     it('re-reads both lists on retry and leaves the error state once they load', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockListPending.mockResolvedValue({
             ok: true,
             data: {
@@ -264,7 +264,7 @@ describe('BenefitUsagesPanel — what each list shows', () => {
     });
 
     it('keeps the error state when the retry fails too', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockListPending.mockResolvedValue({
             ok: false,
             error: { status: 500, code: 'INTERNAL_ERROR', message: 'boom' }
@@ -302,7 +302,7 @@ describe('BenefitUsagesPanel — what each list shows', () => {
 
 describe('BenefitUsagesPanel — confirming', () => {
     it('confirms the row and re-reads both lists', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel();
 
         await user.click(within(inbox()).getByRole('button', { name: /confirmar/i }));
@@ -319,7 +319,7 @@ describe('BenefitUsagesPanel — confirming', () => {
             ok: false,
             error: { status: 404, code: 'NOT_FOUND', message: 'gone' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel();
 
         await user.click(within(inbox()).getByRole('button', { name: /confirmar/i }));
@@ -335,7 +335,7 @@ describe('BenefitUsagesPanel — confirming', () => {
 
 describe('BenefitUsagesPanel — rejecting', () => {
     it('asks for confirmation before rejecting anything', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel();
 
         await user.click(within(inbox()).getByRole('button', { name: /^rechazar$/i }));
@@ -346,7 +346,7 @@ describe('BenefitUsagesPanel — rejecting', () => {
     });
 
     it('says the rejection is reversible, which the undo action makes true', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel();
 
         await user.click(within(inbox()).getByRole('button', { name: /^rechazar$/i }));
@@ -355,7 +355,7 @@ describe('BenefitUsagesPanel — rejecting', () => {
     });
 
     it('rejects with the note once confirmed', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel();
 
         await user.click(within(inbox()).getByRole('button', { name: /^rechazar$/i }));
@@ -368,7 +368,7 @@ describe('BenefitUsagesPanel — rejecting', () => {
     });
 
     it('omits a whitespace-only note rather than sending an empty string', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel();
 
         await user.click(within(inbox()).getByRole('button', { name: /^rechazar$/i }));
@@ -380,7 +380,7 @@ describe('BenefitUsagesPanel — rejecting', () => {
     });
 
     it('writes nothing when the dialog is dismissed', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel();
 
         await user.click(within(inbox()).getByRole('button', { name: /^rechazar$/i }));
@@ -397,7 +397,7 @@ describe('BenefitUsagesPanel — rejecting', () => {
 
 describe('BenefitUsagesPanel — undoing a rejection', () => {
     it('offers undo on a provider-declared row the host rejected', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel({
             pending: [],
             history: [makeUsage({ status: 'REJECTED', declaredBy: 'PROVIDER' })]
@@ -426,7 +426,7 @@ describe('BenefitUsagesPanel — undoing a rejection', () => {
 
 describe('BenefitUsagesPanel — the review call-to-action', () => {
     it('offers reviewing from a CONFIRMED row', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel({ pending: [], history: [makeUsage({ status: 'CONFIRMED' })] });
 
         await user.click(within(history()).getByRole('button', { name: /valorar/i }));
@@ -491,7 +491,7 @@ describe('BenefitUsagesPanel — the review call-to-action', () => {
 
 describe('BenefitUsagesPanel — the history filter', () => {
     it('asks the API for one state and marks the chip as pressed', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel({ pending: [], history: [makeUsage()] });
 
         await user.click(within(history()).getByRole('button', { name: /^confirmados$/i }));
@@ -510,7 +510,7 @@ describe('BenefitUsagesPanel — the history filter', () => {
     });
 
     it('asks for every state when returning to "Todos"', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel({ pending: [], history: [makeUsage()] });
 
         await user.click(within(history()).getByRole('button', { name: /^rechazados$/i }));
@@ -523,7 +523,7 @@ describe('BenefitUsagesPanel — the history filter', () => {
     });
 
     it('does not spend a request re-selecting the active filter', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel({ pending: [], history: [makeUsage()] });
 
         await user.click(within(history()).getByRole('button', { name: /^todos$/i }));
@@ -547,7 +547,7 @@ describe('BenefitUsagesPanel — the history filter', () => {
     });
 
     it('appends the next page rather than replacing what is on screen', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockListUsages.mockResolvedValue({
             ok: true,
             data: {

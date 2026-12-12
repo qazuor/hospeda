@@ -45,7 +45,7 @@ describe('DeleteConfirmDialog', () => {
     });
 
     it('calls onOpenChange(false) when cancel is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onOpenChange = vi.fn();
         render(
             <DeleteConfirmDialog
@@ -59,7 +59,7 @@ describe('DeleteConfirmDialog', () => {
     });
 
     it('calls onConfirm when confirm button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onConfirm = vi.fn();
         render(
             <DeleteConfirmDialog

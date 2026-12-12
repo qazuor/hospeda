@@ -111,7 +111,7 @@ describe('EmptyState', () => {
 
         it('calls the onClick handler when the action button is clicked', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const handleClick = vi.fn();
 
             render(

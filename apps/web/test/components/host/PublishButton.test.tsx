@@ -141,7 +141,7 @@ describe('PublishButton — never offer what the server would refuse (H-99, narr
 describe('PublishButton — the trial is announced where it is real (HOS-1183 D-2)', () => {
     /** Opens the confirm step. */
     async function openConfirm() {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         await user.click(screen.getByText('Publicar'));
     }
 
@@ -189,7 +189,7 @@ describe('PublishButton — the trial is announced where it is real (HOS-1183 D-
 describe('PublishButton — the rejection names real fields (H-94)', () => {
     /** Clicks through Publish → Sí, publicar. */
     async function confirmPublish() {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         await user.click(screen.getByText('Publicar'));
         await user.click(screen.getByText('Sí, publicar'));
     }
@@ -303,7 +303,7 @@ describe('PublishButton — the rejection names real fields (H-94)', () => {
 describe("PublishButton — the affordance is the server's publish decision (HOS-1668)", () => {
     /** Opens the confirm step. */
     async function openConfirm() {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         await user.click(screen.getByRole('button', { name: 'Publicar' }));
     }
 
@@ -374,7 +374,7 @@ describe('PublishButton — row 21 "suscribite para publicar" (HOS-1492, AC:V8a:
             ok: false,
             error: { status: 403, code: 'FORBIDDEN', message: 'subscription_required' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PublishButton {...props()} />);
 
         // Act

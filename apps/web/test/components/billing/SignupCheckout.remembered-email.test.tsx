@@ -35,7 +35,7 @@ describe('HOS-2616 the signup checkout uses the remembered payer email', () => {
             ok: true,
             data: { rememberedPayerEmail: 'mp@example.test' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<SignupCheckout {...props} />);
 
         const note = await screen.findByTestId('remembered-payer-email-note');
@@ -56,7 +56,7 @@ describe('HOS-2616 the signup checkout uses the remembered payer email', () => {
             ok: true,
             data: { rememberedPayerEmail: 'mp@example.test' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<SignupCheckout {...props} />);
 
         await user.click(await screen.findByTestId('remembered-payer-email-change'));

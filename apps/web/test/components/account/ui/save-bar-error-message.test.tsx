@@ -43,7 +43,7 @@ function Form({ onSave }: { readonly onSave: () => Promise<SaveOutcome> }) {
 describe('save bar failure message (owner decision 7)', () => {
     it('shows the outcome message instead of the generic error line', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Form onSave={async () => ({ ok: false, message: 'El nombre ya existe.' })} />);
         await user.type(screen.getByLabelText('Nombre'), 'a');
 
@@ -56,7 +56,7 @@ describe('save bar failure message (owner decision 7)', () => {
     });
 
     it('keeps the generic line when the failure carries no message', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Form onSave={async () => ({ ok: false })} />);
         await user.type(screen.getByLabelText('Nombre'), 'a');
 
@@ -68,7 +68,7 @@ describe('save bar failure message (owner decision 7)', () => {
     });
 
     it('drops a previous failure message once a save succeeds', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSave = vi
             .fn<() => Promise<SaveOutcome>>()
             .mockResolvedValueOnce({ ok: false, message: 'Falló.' })

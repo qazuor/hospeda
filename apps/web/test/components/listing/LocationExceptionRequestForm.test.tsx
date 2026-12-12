@@ -23,7 +23,7 @@ async function fillAndSubmit({
     readonly text: string;
     readonly vertical?: 'accommodation' | 'venue';
 }) {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onSent = vi.fn();
     render(
         <LocationExceptionRequestForm
@@ -48,7 +48,7 @@ describe('LocationExceptionRequestForm', () => {
     });
 
     it('shows the live counter', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <LocationExceptionRequestForm
                 locale="es"
@@ -106,7 +106,7 @@ describe('LocationExceptionRequestForm', () => {
         // Regression (HOS-2192 smoke): a nested <form> is dropped by the browser and its
         // submit button submitted the OUTER editor form, so no request was ever sent.
         postProtectedMock.mockResolvedValue({ ok: true, data: { id: 'r1', status: 'PENDING' } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onOuterSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
         render(
             <form

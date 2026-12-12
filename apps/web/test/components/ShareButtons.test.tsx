@@ -277,7 +277,7 @@ describe('ShareButtons', () => {
         });
 
         function renderOverlay() {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(
                 <ShareButtons
                     {...DEFAULT_PROPS}
@@ -338,7 +338,7 @@ describe('ShareButtons', () => {
             'forward',
             'backward'
         ] as const)('dismisses without reclaiming focus when tabbing %s out of the overlay', async (direction) => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(
                 <>
                     <button type="button">Previous control</button>

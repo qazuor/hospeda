@@ -51,7 +51,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('validates passwords match: shows "Passwords do not match"', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnResetPassword = createMockOnResetPassword();
 
         render(
@@ -73,7 +73,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('validates min length: shows "Password must be at least 8 characters"', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnResetPassword = createMockOnResetPassword();
 
         render(
@@ -98,7 +98,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('shows "Invalid or missing reset token" when token is empty, no form rendered', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnResetPassword = createMockOnResetPassword();
 
         render(
@@ -125,7 +125,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('calls onResetPassword with newPassword and token on submit', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnResetPassword = createMockOnResetPassword();
 
         render(
@@ -148,7 +148,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('shows success state: "Password reset successful" with message and "Sign in" link', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <ResetPasswordForm
@@ -176,7 +176,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('shows error from result.error.message', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnResetPassword = createMockOnResetPassword();
         mockOnResetPassword.mockResolvedValue({
             error: { message: 'Token expired' }
@@ -202,7 +202,7 @@ describe('ResetPasswordForm', () => {
 
     it('shows fallback "Failed to reset password" when error.message is empty string', async () => {
         // Arrange — AUTH-GAP-011: covers the `|| 'Failed to reset password'` fallback
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnResetPassword = createMockOnResetPassword();
         mockOnResetPassword.mockResolvedValue({
             error: { message: '' }
@@ -227,7 +227,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('shows loading state: "Resetting..." during submit', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         let resolvePromise: (value: { data?: unknown }) => void;
         const pendingPromise = new Promise<{ data?: unknown }>((resolve) => {
             resolvePromise = resolve;
@@ -259,7 +259,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('calls onSuccess callback on successful reset', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSuccess = vi.fn();
 
         render(
@@ -280,7 +280,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('renders "Sign in" link with custom signInUrl', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <ResetPasswordForm
@@ -300,7 +300,7 @@ describe('ResetPasswordForm', () => {
     });
 
     it('shows "An unexpected error..." on exception', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnResetPassword = createMockOnResetPassword();
         mockOnResetPassword.mockRejectedValue(new Error('Network error'));
 

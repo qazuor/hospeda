@@ -62,7 +62,7 @@ describe('OverrideRow', () => {
 
     it('calls onRemove only after confirming in the dialog', async () => {
         const onRemove = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderWithProviders(
             <OverrideRow
                 permission={PermissionEnum.POST_CREATE}

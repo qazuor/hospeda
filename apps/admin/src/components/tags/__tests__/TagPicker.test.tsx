@@ -139,7 +139,7 @@ describe('TagPicker', () => {
      */
     it('opens the dropdown panel when trigger is clicked', async () => {
         setupHandlers();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -162,7 +162,7 @@ describe('TagPicker', () => {
         const systemTag = mockTag('sys-001', 'Destacado', 'SYSTEM');
         setupHandlers({ systemTags: [systemTag] });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -192,7 +192,7 @@ describe('TagPicker', () => {
         const internalTag = mockTag('int-001', 'Spam', 'INTERNAL');
         setupHandlers({ internalTags: [internalTag] });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -223,7 +223,7 @@ describe('TagPicker', () => {
         const internalTag = mockTag('int-001', 'Fraude', 'INTERNAL');
         setupHandlers({ internalTags: [internalTag] });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -250,7 +250,7 @@ describe('TagPicker', () => {
         mockPermissions = [];
         setupHandlers({ quota: { used: 50, limit: 50 } });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -281,7 +281,7 @@ describe('TagPicker', () => {
             assignments: [sysTag]
         });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -307,7 +307,7 @@ describe('TagPicker', () => {
         mockPermissions = [];
         setupHandlers();
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>

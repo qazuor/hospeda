@@ -265,7 +265,7 @@ describe('FilterBar + useFilterState integration', () => {
     // -----------------------------------------------------------------------
     it('sets sentinel for default-filters and clears others when Clear all is clicked', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <FilterIntegrationHarness
                 filterBarConfig={destinationsConfig}
@@ -292,7 +292,7 @@ describe('FilterBar + useFilterState integration', () => {
     // -----------------------------------------------------------------------
     it('restores default values and removes extra filters when Reset to defaults is clicked', async () => {
         // Arrange — start with cleared default + extra filter
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <FilterIntegrationHarness
                 filterBarConfig={destinationsConfig}
@@ -319,7 +319,7 @@ describe('FilterBar + useFilterState integration', () => {
     // -----------------------------------------------------------------------
     it('resets page to 1 after Clear all is triggered from page 3', async () => {
         // Arrange — start on page 3
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <FilterIntegrationHarness
                 filterBarConfig={destinationsConfig}
@@ -400,7 +400,7 @@ describe('FilterBar + useFilterState integration', () => {
     // -----------------------------------------------------------------------
     it('all filter comboboxes are reachable via sequential tab navigation', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <FilterIntegrationHarness
                 filterBarConfig={destinationsConfig}
