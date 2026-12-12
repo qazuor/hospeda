@@ -16,7 +16,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it, type Mock, vi } from 'vitest';
-import { server } from '../mocks/server';
+import { setupMsw } from '../helpers/setup-msw';
 
 // ---------------------------------------------------------------------------
 // Import the component under test AFTER mocks are configured in setup.tsx
@@ -39,6 +39,8 @@ import { server } from '../mocks/server';
 
 import { useEffect, useState } from 'react';
 import { useAiPromptsQuery, useCreateAiPromptMutation } from '@/features/ai-settings';
+
+const { server } = setupMsw();
 
 // ---------------------------------------------------------------------------
 // Harness component (mirrors FeaturePromptEditor logic)
