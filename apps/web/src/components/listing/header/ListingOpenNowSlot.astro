@@ -54,8 +54,11 @@ const { placement, locale, openingHours } = Astro.props;
         min-width: 9.5rem;
     }
 
-    :global(.wave-header--compact) .listing-header__open-now--row {
-        min-width: 0;
+    /* Compact band (HOS-2987): line 2 is the type badge, the location and the
+       rating only, so neither placement shows. */
+    :global(.wave-header--compact) .listing-header__open-now--row,
+    :global(.wave-header--compact) .listing-header__open-now--place {
+        display: none;
     }
 
     /* Next to the location: the same widest label at the phone badge size. */

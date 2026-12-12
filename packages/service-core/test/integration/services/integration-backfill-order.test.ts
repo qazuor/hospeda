@@ -99,7 +99,7 @@ describe('AC-19: seq order follows occurred_at across chunks', () => {
             expect(events.map((event) => event.naturalKey)).toEqual([
                 `user.created:${ownerId}`,
                 `trial.started:${trialId}`,
-                `trial.ended:${trialId}`,
+                `trial.ended:${trialId}:2026-02-01T12:00:00.000Z`,
                 `user.created:${otherId}`
             ]);
             expect(events[2]?.occurredAt).toEqual(new Date('2026-02-01T12:00:00Z'));

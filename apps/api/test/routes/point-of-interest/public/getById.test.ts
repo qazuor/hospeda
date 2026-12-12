@@ -4,7 +4,7 @@
  * Covers: route registration, public access, UUID validation, and
  * response shape. Mirrors `test/routes/venue/public/getById.test.ts`.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGetById } = vi.hoisted(() => ({ mockGetById: vi.fn() }));
 
@@ -31,11 +31,14 @@ const INVALID_UUID = 'not-a-uuid';
 describe('GET /api/v1/public/points-of-interest/:id', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         mockGetById.mockReset();
         mockGetById.mockResolvedValue({ data: POI_ROW });
-        app = initApp();
     });
 
     // -------------------------------------------------------------------------

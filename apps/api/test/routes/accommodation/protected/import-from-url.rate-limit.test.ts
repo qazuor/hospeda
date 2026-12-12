@@ -73,6 +73,7 @@ function importRequest(app: AppOpenAPI, actorId: string) {
 describe('import-from-url rate limit', () => {
     let app: AppOpenAPI;
 
+    // Fresh app per test: rate-limit env is read per app and the limiter state is reset per test.
     beforeEach(() => {
         clearSlidingWindowStore();
         app = initApp();

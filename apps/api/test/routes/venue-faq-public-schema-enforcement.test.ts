@@ -13,7 +13,7 @@
  */
 
 import { VenueFaqPublicListOutputSchema, VenueFaqPublicSchema } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockListFaqs } = vi.hoisted(() => ({ mockListFaqs: vi.fn() }));
 
@@ -147,10 +147,13 @@ describe('GET /api/v1/public/venues/:venueId/faqs — schema enforcement (SPEC-2
     const base = `/api/v1/public/venues/${venueId}/faqs`;
     const headers = { 'user-agent': 'vitest', accept: 'application/json' };
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         mockListFaqs.mockReset();
         mockListFaqs.mockResolvedValue({ data: { faqs: [RAW_FAQ_WITH_FORBIDDEN_FIELDS] } });
-        app = initApp();
     });
 
     it('answers 200 without authentication', async () => {

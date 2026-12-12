@@ -17,7 +17,7 @@
  */
 
 import { ModerationStatusEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -101,9 +101,12 @@ const ARCHIVED_MEDIA_ROW = {
 describe('POST /api/v1/admin/accommodations/:id/media/:mediaId/archive — archiveMedia (SPEC-204 T-021a)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockArchiveMedia.mockResolvedValue({
             data: { media: ARCHIVED_MEDIA_ROW },
             error: undefined

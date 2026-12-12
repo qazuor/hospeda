@@ -1,31 +1,79 @@
 import type { AddonOffersResponse } from '@repo/schemas';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FilterChips } from '@/components/account/ui/FilterChips';
 import { OptionCard } from '@/components/account/ui/OptionCard';
 import { StatusPill } from '@/components/account/ui/StatusPill';
 import { ADDON_CATEGORIES, resolveAddonCategory } from '@/lib/billing/addon-category';
 import { ADDON_CATEGORY_ICONS } from '@/lib/billing/addon-category-icons';
 import { getAddonDescription, getAddonName } from '@/lib/billing/addon-purchase';
+import {
+    ADDON_STORE_VERTICALS,
+    filterOffersByVertical,
+    isStoreAnchor,
+    orderAddonOffers,
+    storeVerticals,
+    verticalFromLocation
+} from '@/lib/billing/addon-scope';
+import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
 import { formatPrice } from '@/lib/format-utils';
 import type { createTranslations, SupportedLocale } from '@/lib/i18n';
 import styles from './AddonPurchase.module.css';
+import { AddonScopeBadge } from './AddonScopeBadge';
 
 type Offer = AddonOffersResponse['items'][number];
 type Translate = ReturnType<typeof createTranslations>['t'];
 
-/** Select a saleable addon product. */
+/**
+ * Select a saleable addon product from ONE store (HOS-2988): every offer together, ordered with the
+ * add-ons of the account's verticals first and then by price, filterable by category and by
+ * vertical. A link may open it pre-filtered (`?vertical=<slug>` or the legacy `#addons-<slug>`).
+ */
 export function AddonOfferList(input: {
     readonly offers: readonly Offer[];
+    /**
+     * Each product's verticals in the catalog, before narrowing to the account's, keyed by
+     * `productId`. The badge says what the add-on covers, not what this account happens to hold.
+     * Absent: the offer's own `compatibleVerticals`.
+     */
+    readonly catalogVerticals?: Readonly<Record<string, readonly string[]>>;
     readonly locale: SupportedLocale;
     readonly isActive?: (offer: Offer) => boolean;
     readonly onSelect: (offer: Offer) => void;
     readonly t: Translate;
 }) {
     const [category, setCategory] = useState<string | null>('all');
-    const categories = ADDON_CATEGORIES.filter((id) =>
-        input.offers.some((offer) => resolveAddonCategory(offer) === id)
+    const [vertical, setVertical] = useState<string | null>(null);
+    const ordered = useMemo(() => orderAddonOffers({ offers: input.offers }), [input.offers]);
+    const catalogOf = (offer: Offer): readonly string[] =>
+        input.catalogVerticals?.[offer.productId] ?? offer.compatibleVerticals;
+    const chipVerticals = useMemo(
+        () => storeVerticals({ verticalLists: ordered.map((offer) => offer.compatibleVerticals) }),
+        [ordered]
     );
-    const visibleOffers = input.offers.filter(
+    const chipKey = chipVerticals.join('|');
+    // D-3: a link opens the store filtered; the browser only knows it after hydration.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: chipKey stands for chipVerticals
+    useEffect(() => {
+        const apply = () =>
+            setVertical(
+                verticalFromLocation({
+                    search: window.location.search,
+                    hash: window.location.hash,
+                    available: chipVerticals
+                })
+            );
+        apply();
+        // Only a store anchor re-filters; an unrelated hash must not reset a chosen chip.
+        const onHashChange = () => {
+            if (isStoreAnchor({ hash: window.location.hash })) apply();
+        };
+        window.addEventListener('hashchange', onHashChange);
+        return () => window.removeEventListener('hashchange', onHashChange);
+    }, [chipKey]);
+    const categories = ADDON_CATEGORIES.filter((id) =>
+        ordered.some((offer) => resolveAddonCategory(offer) === id)
+    );
+    const visibleOffers = filterOffersByVertical({ offers: ordered, vertical }).filter(
         (offer) => !category || category === 'all' || resolveAddonCategory(offer) === category
     );
     return (
@@ -51,6 +99,24 @@ export function AddonOfferList(input: {
                     }))
                 ]}
             />
+            {chipVerticals.length > 1 && (
+                <FilterChips
+                    label={input.t('billing.addonPurchase.filterVertical')}
+                    value={vertical ?? 'all'}
+                    onChange={(value) => setVertical(value === 'all' ? null : value)}
+                    items={[
+                        {
+                            value: 'all',
+                            label: input.t('billing.addonPurchase.allVerticals'),
+                            exclusive: true
+                        },
+                        ...chipVerticals.map((id) => ({
+                            value: id,
+                            label: input.t(resolveMySubscriptionVerticalLabelKey({ vertical: id }))
+                        }))
+                    ]}
+                />
+            )}
             {(['packs', 'boosts'] as const).map((group) => {
                 const grouped = visibleOffers.filter(
                     (offer) =>
@@ -112,6 +178,14 @@ export function AddonOfferList(input: {
                                             </span>
                                         }
                                         description={description || undefined}
+                                        meta={
+                                            <AddonScopeBadge
+                                                scopeType={offer.scopeType}
+                                                verticals={catalogOf(offer)}
+                                                allVerticals={ADDON_STORE_VERTICALS}
+                                                t={input.t}
+                                            />
+                                        }
                                         footer={
                                             <span className={styles.offerPrice}>
                                                 {formatPrice({

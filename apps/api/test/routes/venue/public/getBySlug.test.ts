@@ -5,7 +5,7 @@
  * response shape.
  */
 import { ServiceErrorCode } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import { clearCache } from '../../../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
@@ -37,12 +37,15 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
 describe('GET /api/v1/public/venues/slug/:slug', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         mockGetBySlug.mockReset();
         // A slug that resolves to no publicly visible listing reaches the route as `data: null`.
         mockGetBySlug.mockResolvedValue({ data: null });
-        app = initApp();
     });
 
     // -------------------------------------------------------------------------

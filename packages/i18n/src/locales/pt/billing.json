@@ -948,7 +948,6 @@
     },
     "addonPurchase": {
         "addSectionTitle": "Adicionar complementos",
-        "verticalTitle": "Complementos de {{vertical}}",
         "filterCategory": "Filtrar complementos por categoria",
         "allCategories": "Todos",
         "category": {
@@ -1044,19 +1043,43 @@
             "viewSubscription": "Ver minha assinatura",
             "loadError": "Não foi possível carregar seus complementos ativos.",
             "invalidListing": "O anúncio informado é inválido.",
-            "noListing": "Sem anúncio associado",
             "withdraw": "Cancelar",
             "confirmText": "Ao confirmar, a cobrança é interrompida e o complemento é desativado hoje. Não há reembolso. O provedor pode enviar um e-mail de cancelamento.",
             "confirm": "Confirmar cancelamento",
             "cancel": "Voltar",
             "withdrawn": "O complemento foi cancelado.",
-            "withdrawError": "Não foi possível cancelar o complemento."
+            "withdrawError": "Não foi possível cancelar o complemento.",
+            "destination": {
+                "subscription": "Sua assinatura de {{vertical}}",
+                "subscriptions": "Suas assinaturas compatíveis",
+                "account": "Toda a sua conta",
+                "listingGone": "O anúncio deste complemento não existe mais"
+            }
         },
         "steps": {
             "label": "Etapas da compra",
             "offer": "Complemento",
             "target": "Destino",
             "confirm": "Confirmar"
+        },
+        "filterVertical": "Filtrar complementos por verticais",
+        "allVerticals": "Todas as verticais",
+        "scope": {
+            "listing": "Por anúncio",
+            "subscription": "Por assinatura",
+            "account": "Por conta"
+        },
+        "appliesTo": {
+            "all": "Todas as verticais"
+        },
+        "autoSelected": {
+            "account": "Sua conta",
+            "subscription": "{{vertical}} · sua assinatura {{plan}}",
+            "listing": "{{name}} · {{vertical}}"
+        },
+        "renewal": {
+            "next": "Próxima renovação: {{date}}",
+            "withSubscription": "Renova com a sua assinatura"
         }
     }
 }

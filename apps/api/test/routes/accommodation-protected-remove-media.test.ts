@@ -16,7 +16,7 @@
  * @module test/routes/accommodation-protected-remove-media
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -78,9 +78,12 @@ const BASE_URL = `/api/v1/protected/accommodations/${ACCOMMODATION_ID}/media/${M
 describe('DELETE /api/v1/protected/accommodations/:id/media/:mediaId — removeMedia (SPEC-204)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockRemoveMedia.mockResolvedValue({ data: { success: true }, error: undefined });
     });
 

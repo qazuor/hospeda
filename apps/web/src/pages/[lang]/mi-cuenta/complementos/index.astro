@@ -2,8 +2,9 @@
 /**
  * @file mi-cuenta/complementos/index.astro
  * @description The «Complementos» tab (HOS-2698, replaces HOS-2627 D5): the active add-ons
- * first, then «Agregar complementos» with one purchase section per vertical whose
- * subscription can take one (`id="addons-<vertical>"`, the anchor the cap offers link to).
+ * first, then «Agregar complementos»: ONE store with every add-on the account's subscriptions
+ * can take (HOS-2988), filterable by vertical. The legacy `#addons-<vertical>` anchors the cap
+ * offers link to stay as empty anchors and the store reads them to open pre-filtered.
  * Accounts without billing presence redirect to the dashboard, except when settling a
  * Mercado Pago return. That return (`?compra=<orderRequestId>`, the API's `back_url`)
  * lands here and shows only the settlement island: the purchase sections are left out
@@ -25,7 +26,6 @@ import { hasBillingPresence } from '@/lib/account-billing-presence';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { eligibleSubscriptionTargets, plansPathForVertical } from '@/lib/billing/addon-purchase';
 import { parseReturnOrderRequestId } from '@/lib/billing/addon-purchase-return';
-import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
 import { parseOwnSubscriptions } from '@/lib/billing/self-cancel';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
@@ -47,7 +47,7 @@ if (!returnOrderRequestId && !await hasBillingPresence({ userId: user.id, cookie
     return Astro.redirect(buildUrl({ locale, path: 'mi-cuenta' }));
 }
 
-// One purchase section per vertical whose subscription can take an add-on. Skipped while a
+// The verticals whose subscription can take an add-on (the store shows them together). Skipped while a
 // payment return settles. A failed read is NOT «no eligible vertical»: it renders the retryable
 // error block instead of silently hiding «Agregar complementos» (the active add-ons still show).
 let addonVerticals: readonly string[] = [];
@@ -98,16 +98,10 @@ const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && ad
     {addonVerticals.length > 0 && (
         <section class="addons-page__purchase" aria-labelledby="add-addons-title" data-testid="add-addons">
             <h2 id="add-addons-title" class="addons-page__purchase-title">{t('billing.addonPurchase.addSectionTitle')}</h2>
-            {addonVerticals.map((vertical) => (
-                <Section
-                    id={`addons-${vertical}`}
-                    headingLevel={3}
-                    helpId="section:complementos.recurrentes"
-                    title={t('billing.addonPurchase.verticalTitle', undefined, { vertical: t(resolveMySubscriptionVerticalLabelKey({ vertical })) })}
-                >
-                    <AddonPurchaseGate client:visible locale={locale} returnOrderRequestId={null} accountEmail={user.email} onlyVertical={vertical} plansPath={plansPathForVertical({ vertical })} />
-                </Section>
-            ))}
+            <div>
+                {addonVerticals.map((vertical) => <span id={`addons-${vertical}`} class="addons-page__anchor"></span>)}
+                <AddonPurchaseGate client:visible locale={locale} returnOrderRequestId={null} accountEmail={user.email} plansPath={plansPathForVertical({ vertical: addonVerticals[0] ?? '' })} />
+            </div>
         </section>
     )}
     </div>
@@ -125,6 +119,11 @@ const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && ad
         display: flex;
         flex-direction: column;
         gap: var(--space-4);
+    }
+
+    .addons-page__anchor {
+        display: block;
+        scroll-margin-top: var(--space-6);
     }
 
     .addons-page__purchase-title {

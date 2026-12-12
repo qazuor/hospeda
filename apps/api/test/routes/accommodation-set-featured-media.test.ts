@@ -16,7 +16,7 @@
  */
 
 import { ModerationStatusEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -99,9 +99,12 @@ const FEATURED_MEDIA_ROW = {
 describe('PUT /api/v1/admin/accommodations/:id/media/:mediaId/featured — setFeaturedMedia (SPEC-204 T-020)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockSetFeaturedMedia.mockResolvedValue({
             data: { media: FEATURED_MEDIA_ROW },
             error: undefined

@@ -32,7 +32,7 @@
  */
 
 import { PermissionEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGetValidMercadoLibreToken } = vi.hoisted(() => ({
     mockGetValidMercadoLibreToken: vi.fn()
@@ -77,9 +77,12 @@ function authHeaders(): Record<string, string> {
 describe('POST /api/v1/protected/accommodations/import-from-url — MercadoLibre OAuth degradation chain (HOS-45)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
     });
 
     it('degrades to credentials_missing when the OAuth token refresh fails terminally', async () => {

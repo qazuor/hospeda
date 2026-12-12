@@ -6,13 +6,14 @@
  * (e.g. IntersectionObserver used by AnimatedCounter and lazy-loaded UI).
  */
 
-import { trans } from '@repo/i18n/web';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import * as jestDomMatchers from '@testing-library/jest-dom/matchers';
 // Type-only: pulls in the `vitest` Assertion augmentation without running
 // jest-dom's own `require('vitest')` side effect (see the extend call below).
 import type {} from '@testing-library/jest-dom/vitest';
 import { cleanStores } from 'nanostores';
-import { afterEach, expect } from 'vitest';
+import { afterEach, expect, inject } from 'vitest';
 import { resetInFlightAuthMe } from '../src/lib/auth-cache';
 import { authClient } from '../src/lib/auth-client';
 
@@ -55,16 +56,65 @@ afterEach(() => {
 // client mode (`import.meta.env.SSR === false`), so `createTranslations` follows
 // that same path; without the global every key would resolve to `[MISSING: …]`.
 //
-// The global is keyed BY LOCALE, so seeding the whole `trans` catalog serves
-// whichever locale a test renders (production ships exactly one locale per page;
-// tests exercise es/en/pt) — the multi-locale convenience the previous
-// `{ all: trans }` data element gave, now the production shape itself.
+// The global is keyed BY LOCALE, so serving every locale lets a test render
+// whichever one it needs (production ships exactly one locale per page; tests
+// exercise es/en/pt).
+//
+// HOS-2809 T-8.3: the catalog is loaded LAZILY. `test/global-setup-i18n.ts`
+// writes one `<locale>.json` per locale once per run; the proxy below reads a
+// locale's file the first time a test looks that locale up, and caches it for
+// the rest of the file. A file that renders no text never pays for the
+// catalog, which used to be imported eagerly here by every test file.
+//
+// A test that assigns its own `window.__HOSPEDA_I18N__` (for example `{}`)
+// replaces the proxy for that file, exactly as before.
 //
 // Nothing is appended to the DOM: a global cannot be matched by component tests
 // that assert on `body`/container text, which the old ~630 KB inline JSON blob
 // could (hence its deliberate placement in <head> back then).
 if (typeof window !== 'undefined' && !window.__HOSPEDA_I18N__) {
-    window.__HOSPEDA_I18N__ = trans;
+    window.__HOSPEDA_I18N__ = createLazyCatalog();
+}
+
+/**
+ * Builds the lazily populated `window.__HOSPEDA_I18N__` object.
+ *
+ * Reads and trap-checks only the locales `test/global-setup-i18n.ts` wrote, so a
+ * lookup of an unknown key (a symbol, `then`, a typo) never touches the disk.
+ *
+ * @returns A locale-keyed catalog that loads each locale on first access.
+ */
+function createLazyCatalog(): Record<string, Record<string, string>> {
+    const catalogDir = inject('webI18nCatalogDir');
+    const knownLocales = new Set(inject('webI18nLocales'));
+    const loaded: Record<string, Record<string, string>> = {};
+
+    const ensureLoaded = (locale: string): void => {
+        if (!(locale in loaded) && knownLocales.has(locale)) {
+            loaded[locale] = JSON.parse(
+                readFileSync(join(catalogDir, `${locale}.json`), 'utf8')
+            ) as Record<string, string>;
+        }
+    };
+
+    return new Proxy(loaded, {
+        get(target, key, receiver) {
+            if (typeof key === 'string') ensureLoaded(key);
+            return Reflect.get(target, key, receiver);
+        },
+        has(target, key) {
+            if (typeof key === 'string') ensureLoaded(key);
+            return Reflect.has(target, key);
+        },
+        ownKeys(target) {
+            for (const locale of knownLocales) ensureLoaded(locale);
+            return Reflect.ownKeys(target);
+        },
+        getOwnPropertyDescriptor(target, key) {
+            if (typeof key === 'string') ensureLoaded(key);
+            return Reflect.getOwnPropertyDescriptor(target, key);
+        }
+    });
 }
 
 // jsdom does not implement IntersectionObserver; provide a minimal mock so

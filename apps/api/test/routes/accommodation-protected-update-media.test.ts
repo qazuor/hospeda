@@ -19,7 +19,7 @@
  */
 
 import { ModerationStatusEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -102,9 +102,12 @@ const UPDATED_MEDIA_ROW = {
 describe('PATCH /api/v1/protected/accommodations/:id/media/:mediaId — updateMedia (HOS-388)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockUpdateMedia.mockResolvedValue({ data: { media: UPDATED_MEDIA_ROW }, error: undefined });
     });
 

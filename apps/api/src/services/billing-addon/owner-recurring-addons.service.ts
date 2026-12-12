@@ -6,9 +6,14 @@ import {
     addonVersions,
     experiences,
     getDb,
+    subscriptions,
     venues
 } from '@repo/db';
-import { OwnerRecurringAddonsQuerySchema, type OwnerRecurringAddonsResponse } from '@repo/schemas';
+import {
+    type OwnerRecurringAddon,
+    OwnerRecurringAddonsQuerySchema,
+    type OwnerRecurringAddonsResponse
+} from '@repo/schemas';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -39,6 +44,7 @@ async function selectOwnerRecurringAddonRows(input: {
             venueName: venues.name,
             experienceName: experiences.name,
             endsAt: addonInstances.endsAt,
+            nextChargeAt: subscriptions.nextChargeAt,
             compatibleVerticals: addonProducts.compatibleVerticals,
             accommodationId: accommodations.id,
             venueId: venues.id,
@@ -48,6 +54,7 @@ async function selectOwnerRecurringAddonRows(input: {
         .innerJoin(addonProducts, eq(addonProducts.id, addonInstances.productId))
         .innerJoin(addonVersions, eq(addonVersions.id, addonInstances.addonVersionId))
         .innerJoin(addons, eq(addons.id, addonVersions.addonId))
+        .leftJoin(subscriptions, eq(subscriptions.id, addonInstances.complementSubscriptionId))
         .leftJoin(
             accommodations,
             and(
@@ -83,6 +90,45 @@ async function selectOwnerRecurringAddonRows(input: {
         .orderBy(asc(addonInstances.createdAt), asc(addonInstances.id));
 }
 
+/** The columns of the shared query that decide where an add-on applies. */
+interface VerticalRuleRow {
+    readonly scopeType: string;
+    readonly compatibleVerticals: readonly string[];
+    readonly accommodationId: string | null;
+    readonly venueId: string | null;
+    readonly experienceId: string | null;
+}
+
+/**
+ * Where an add-on applies, shared by the owner's list and the assistant's
+ * holdings so the rule lives once: the vertical of its target listing, or, for
+ * an add-on with no listing target, the verticals its product is compatible
+ * with (the same rule billing's coverage source follows, contract §2.7). For a
+ * listing add-on whose listing is gone: its product's only compatible
+ * vertical, or none when it fits several (never every one of them).
+ */
+function resolveRowVerticals(row: VerticalRuleRow): {
+    readonly verticals: readonly string[];
+    readonly listingGone: boolean;
+} {
+    const targetVertical = row.accommodationId
+        ? 'accommodation'
+        : row.venueId
+          ? 'venue'
+          : row.experienceId
+            ? 'experience'
+            : null;
+    const listingGone = row.scopeType === 'LISTING' && targetVertical === null;
+    const verticals = listingGone
+        ? row.compatibleVerticals.length === 1
+            ? [...row.compatibleVerticals]
+            : []
+        : row.scopeType === 'LISTING' && targetVertical
+          ? [targetVertical]
+          : [...row.compatibleVerticals];
+    return { verticals, listingGone };
+}
+
 /** Reads only the actor's live recurring purchases in stable acquisition order. */
 export async function readOwnerRecurringAddons(input: {
     readonly userId: string;
@@ -103,6 +149,13 @@ export async function readOwnerRecurringAddons(input: {
             targetName:
                 row.scopeType === 'LISTING'
                     ? (row.accommodationName ?? row.venueName ?? row.experienceName)
+                    : null,
+            scopeType: row.scopeType as OwnerRecurringAddon['scopeType'],
+            verticals: [...resolveRowVerticals(row).verticals],
+            // A date already behind us is not a «next» renewal (the charge is late or being retried).
+            nextRenewalAt:
+                row.nextChargeAt && row.nextChargeAt.getTime() > Date.now()
+                    ? row.nextChargeAt.toISOString()
                     : null
         }))
     };
@@ -150,21 +203,7 @@ export async function readOwnerAddonHoldings(input: {
 }): Promise<readonly OwnerAddonHolding[]> {
     const rows = await selectOwnerRecurringAddonRows({ userId: input.userId });
     return rows.map((row) => {
-        const targetVertical = row.accommodationId
-            ? 'accommodation'
-            : row.venueId
-              ? 'venue'
-              : row.experienceId
-                ? 'experience'
-                : null;
-        const listingGone = row.scopeType === 'LISTING' && targetVertical === null;
-        const verticals = listingGone
-            ? row.compatibleVerticals.length === 1
-                ? [...row.compatibleVerticals]
-                : []
-            : row.scopeType === 'LISTING' && targetVertical
-              ? [targetVertical]
-              : [...row.compatibleVerticals];
+        const { verticals, listingGone } = resolveRowVerticals(row);
         return {
             slug: row.slug,
             name: row.name,

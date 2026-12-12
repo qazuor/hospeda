@@ -11,7 +11,7 @@
  */
 
 import { PermissionEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockListForAdmin, mockMarkHandled } = vi.hoisted(() => ({
     mockListForAdmin: vi.fn(),
@@ -94,12 +94,15 @@ function userHeaders(): Record<string, string> {
 describe('Admin alliance leads endpoints (HOS-277)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         mockListForAdmin.mockReset();
         mockMarkHandled.mockReset();
         mockListForAdmin.mockResolvedValue({ data: { items: [LEAD], total: 1 } });
         mockMarkHandled.mockResolvedValue({ data: LEAD });
-        app = initApp();
     });
 
     // ── GET /admin/alliance/leads ──────────────────────────────────────────

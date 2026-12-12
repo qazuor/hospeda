@@ -14,6 +14,7 @@ import { SubscriptionPlanChangedDataSchema } from './subscription-plan-changed.d
 import { SubscriptionStatusChangedDataSchema } from './subscription-status-changed.data.schema.js';
 import { TrialEndedDataSchema } from './trial-ended.data.schema.js';
 import { TrialExtendedDataSchema } from './trial-extended.data.schema.js';
+import { TrialReopenedDataSchema } from './trial-reopened.data.schema.js';
 import { TrialStartedDataSchema } from './trial-started.data.schema.js';
 import { UserCreatedDataSchema } from './user-created.data.schema.js';
 import { UserUpdatedDataSchema } from './user-updated.data.schema.js';
@@ -33,6 +34,7 @@ export const INTEGRATION_EVENT_DATA_SCHEMAS = {
     'listing.status_changed': ListingStatusChangedDataSchema,
     'trial.started': TrialStartedDataSchema,
     'trial.extended': TrialExtendedDataSchema,
+    'trial.reopened': TrialReopenedDataSchema,
     'trial.ended': TrialEndedDataSchema,
     'subscription.created': SubscriptionCreatedDataSchema,
     'subscription.status_changed': SubscriptionStatusChangedDataSchema,

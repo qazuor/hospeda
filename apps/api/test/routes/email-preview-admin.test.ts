@@ -9,7 +9,7 @@
 
 import { EMAIL_CATALOG } from '@repo/notifications';
 import { EmailPreviewListResponseSchema, EmailPreviewRenderResponseSchema } from '@repo/schemas';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The global setup swaps `ServiceError` for a double the error handler does not
 // recognise; the real class is restored so 404 / 500 map correctly.
@@ -50,8 +50,11 @@ describe('admin email preview endpoints (HOS-2519)', () => {
     let app: AppOpenAPI;
     let actualRender: (...args: unknown[]) => unknown;
 
-    beforeEach(async () => {
+    beforeAll(() => {
         app = initApp();
+    });
+
+    beforeEach(async () => {
         actualRender = (
             await vi.importActual<typeof import('@repo/notifications')>('@repo/notifications')
         ).renderEmailCatalogScenario as (...args: unknown[]) => unknown;

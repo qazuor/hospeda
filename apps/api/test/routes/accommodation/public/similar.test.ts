@@ -7,7 +7,7 @@
  * `test/routes/accommodation-similar-schema-enforcement.test.ts`.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SimilarDbState } from '../route-db-stubs';
 
 const dbState = vi.hoisted(
@@ -59,9 +59,12 @@ const SIMILAR_ROW = {
 describe('GET /api/v1/public/accommodations/:id/similar', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
-        app = initApp();
         dbState.source = { type: 'CABIN', destinationId: DESTINATION_ID };
         dbState.rows = [SIMILAR_ROW];
         dbState.lastFindManyArgs = null;

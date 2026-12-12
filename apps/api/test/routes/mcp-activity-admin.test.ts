@@ -15,7 +15,16 @@
 
 import { readFileSync } from 'node:fs';
 import { McpActivityService } from '@repo/service-core';
-import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import {
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    type MockInstance,
+    vi
+} from 'vitest';
 
 // The global setup swaps `ServiceError` for a double the error handler does not
 // recognise; the real class is restored so 403 / 400 map correctly.
@@ -68,8 +77,11 @@ describe('GET /api/v1/admin/mcp-activity', () => {
     let app: AppOpenAPI;
     let list: MockInstance<McpActivityService['list']>;
 
-    beforeEach(() => {
+    beforeAll(() => {
         app = initApp();
+    });
+
+    beforeEach(() => {
         list = vi
             .spyOn(McpActivityService.prototype, 'list')
             .mockResolvedValue({ data: { items: [ITEM], total: 41, skipped: 0 } });

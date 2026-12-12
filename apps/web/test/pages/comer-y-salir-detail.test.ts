@@ -139,7 +139,7 @@ describe('comer-y-salir/[slug].astro', () => {
         });
 
         it('uses Breadcrumbs with the comer-y-salir link', () => {
-            expect(src).toMatch(/<Breadcrumbs\s+slot="breadcrumbs"/);
+            expect(src).toMatch(/<ListingBreadcrumbRow\s+slot="breadcrumbs"/);
             expect(src).toContain("breadcrumbLabel({ t, key: 'eatAndDrink' })");
             expect(src).not.toContain('BreadcrumbJsonLd');
             expect(src).not.toContain('venue-detail-breadcrumbs');

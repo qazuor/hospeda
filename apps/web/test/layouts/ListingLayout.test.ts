@@ -104,3 +104,18 @@ describe('ListingPageHeader.astro (BETA-22 regression guard)', () => {
         expect(headerSrc).not.toContain('listing-page-header__count');
     });
 });
+
+describe('ListingLayout header spacing and compare row (HOS-2987)', () => {
+    it('uses the tight breadcrumb row: 12px above, 4px below, not 48px / 12px of empty space', () => {
+        expect(src).toContain('<WaveHeader paddingTop="listing" breadcrumbs="tight">');
+    });
+
+    it('puts the title and the compare toggle on one compact row, only where the toggle exists', () => {
+        expect(src).toMatch(
+            /:global\(\.wave-header--compact\) \[data-listing-swap='header'\]:has\(\.compare-mode-controls\)\s*\{[^}]*display:\s*flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*space-between;/
+        );
+        expect(src).toMatch(
+            /\[data-listing-swap='header'\] > :global\(\.compare-mode-controls\)\s*\{[^}]*flex:\s*none;[^}]*margin-top:\s*0;/
+        );
+    });
+});

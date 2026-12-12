@@ -18,6 +18,16 @@ const productId = '123e4567-e89b-42d3-a456-426614174001';
 const versionId = '123e4567-e89b-42d3-a456-426614174002';
 const listingId = '123e4567-e89b-42d3-a456-426614174003';
 const orderId = '123e4567-e89b-42d3-a456-426614174004';
+// HOS-2988: a single eligible listing is chosen for the owner, so a test that exercises the
+// picker offers a second listing.
+const otherListing = {
+    listingId: '123e4567-e89b-42d3-a456-426614174077',
+    name: 'Otra ficha',
+    publicationStatus: 'PUBLISHED',
+    recurringListingAddons: 0,
+    recurringListingAddonItems: [],
+    notices: []
+};
 const baseOffer = {
     productId,
     addonVersionId: versionId,
@@ -81,7 +91,8 @@ async function selectListing(status: string) {
                     recurringListingAddons: 0,
                     recurringListingAddonItems: [],
                     notices: []
-                }
+                },
+                otherListing
             ]
         }
     });
@@ -113,7 +124,8 @@ describe('AC:B10:11 / TEST:B10:13 purchase screen', () => {
                         recurringListingAddons: 0,
                         recurringListingAddonItems: [],
                         notices: []
-                    }
+                    },
+                    otherListing
                 ]
             }
         });
@@ -370,7 +382,8 @@ describe('AC:B10:11 / TEST:B10:13 purchase screen', () => {
                         publicationStatus: 'DRAFT',
                         recurringListingAddons: 0,
                         notices: []
-                    }
+                    },
+                    otherListing
                 ]
             }
         });

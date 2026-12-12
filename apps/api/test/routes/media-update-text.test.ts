@@ -43,7 +43,7 @@ import {
     type VerticalEnum
 } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -269,9 +269,12 @@ function url(c: RouteCase, mediaId: string = MEDIA_ID): string {
 describe('PATCH media text metadata (HOS-1036)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         for (const c of CASES) {
             c.mock.mockResolvedValue({ data: { media: mediaRow(c.fk) }, error: undefined });
             c.removeMock.mockResolvedValue({ data: { success: true }, error: undefined });

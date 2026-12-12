@@ -113,7 +113,7 @@ const showSort = Boolean(totalCount && sortOptions?.length);
 	<slot name="dock-start" slot="dock-start" />
 
 	<!-- WaveHeader wraps everything so sticky bar has full-page-height parent -->
-	<WaveHeader paddingTop="listing">
+	<WaveHeader paddingTop="listing" breadcrumbs="tight">
 		<slot name="breadcrumbs" slot="breadcrumbs" />
 		<div slot="content" data-listing-swap="header">
 			<slot name="page-header" />
@@ -171,6 +171,28 @@ const showSort = Boolean(totalCount && sortOptions?.length);
 <SmartSticky />
 
 <style>
+	/* HOS-2987 compact band with a compare toggle (accommodation listings): the
+	   title and the toggle share ONE row instead of stacking, so the quieter
+	   toggle (CompareModeToggle.module.css) sits beside the title, not under it.
+	   Scoped to the header region that actually holds the toggle; every other
+	   listing keeps its single title row untouched. */
+	:global(.wave-header--compact) [data-listing-swap='header']:has(.compare-mode-controls) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4, 16px);
+	}
+
+	:global(.wave-header--compact) [data-listing-swap='header']:has(.compare-mode-controls) > :global(.listing-page-header) {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	:global(.wave-header--compact) [data-listing-swap='header'] > :global(.compare-mode-controls) {
+		flex: none;
+		margin-top: 0;
+	}
+
 	.listing-body {
 		padding: var(--space-section-sm) 0;
 	}

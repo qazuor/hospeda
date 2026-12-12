@@ -19,7 +19,7 @@
  */
 
 import { ModerationStatusEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -108,9 +108,12 @@ const VALID_BODY = { orderedIds: [MEDIA_ID_2, MEDIA_ID_1] };
 describe('PATCH /api/v1/protected/accommodations/:id/media/reorder — reorderMedia (SPEC-204)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockReorderMedia.mockResolvedValue({ data: { media: REORDERED_LIST }, error: undefined });
     });
 

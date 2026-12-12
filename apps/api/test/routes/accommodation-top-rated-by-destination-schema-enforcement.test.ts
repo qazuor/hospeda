@@ -24,7 +24,7 @@
  */
 
 import { AccommodationPublicSchema, PaginationResultSchema } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGetTopRated } = vi.hoisted(() => ({ mockGetTopRated: vi.fn() }));
 
@@ -89,10 +89,13 @@ describe('GET /api/v1/public/accommodations/destination/:id/top-rated — schema
     const base = `/api/v1/public/accommodations/destination/${DESTINATION_ID}/top-rated`;
     const headers = { 'user-agent': 'vitest', accept: 'application/json' };
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         vi.clearAllMocks();
-        app = initApp();
         mockGetTopRated.mockResolvedValue({
             data: { accommodations: [LEAKY_ROW] },
             error: undefined

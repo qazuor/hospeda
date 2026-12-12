@@ -11,7 +11,7 @@
  * Endpoint: GET /api/v1/public/stats
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { counts, mockRating, mockAvatars } = vi.hoisted(() => ({
     counts: {
@@ -65,6 +65,10 @@ describe('GET /api/v1/public/stats', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/public/stats';
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         counts.accommodations.mockResolvedValue({ data: { count: 12 } });
@@ -75,7 +79,6 @@ describe('GET /api/v1/public/stats', () => {
         counts.destinationReviews.mockResolvedValue({ data: { count: 4 } });
         mockRating.mockResolvedValue(4.5);
         mockAvatars.mockResolvedValue(['https://example.com/a.jpg', 'https://example.com/b.jpg']);
-        app = initApp();
     });
 
     describe('Public Access', () => {

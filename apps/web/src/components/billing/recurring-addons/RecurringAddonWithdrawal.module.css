@@ -5,18 +5,11 @@
     color: var(--core-foreground);
 }
 
-.confirm {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-.confirmText {
+/* The active add-ons as cards (HOS-2988); the card's own layout lives in RecurringAddonCard. */
+.cards {
+    display: grid;
+    gap: var(--space-3);
     margin: 0;
-    font: var(--app-ui);
-    color: var(--core-foreground);
-}
-
-.withdrawButton {
-    color: var(--destructive-text);
+    padding: 0;
+    list-style: none;
 }

@@ -15,7 +15,7 @@
  */
 
 import { ModerationStatusEnum, ServiceErrorCode } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -90,9 +90,12 @@ const MEDIA_LIST = [buildMediaRow(MEDIA_ID_1, 0), buildMediaRow(MEDIA_ID_2, 1)];
 describe('GET /api/v1/protected/accommodations/:id/media — getMedia (SPEC-204)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockGetAccommodationMediaForReader.mockResolvedValue(MEDIA_LIST);
     });
 

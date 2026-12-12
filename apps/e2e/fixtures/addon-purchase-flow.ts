@@ -81,15 +81,20 @@ export async function openAddonPurchase(args: {
             response.request().method() === 'GET',
         { timeout: 30_000 }
     );
-    // HOS-2698: add-ons are bought on the «Complementos» tab, one section per vertical
-    // (`#addons-<vertical>`); the island hydrates when its section scrolls into view.
+    // HOS-2698/HOS-2988: add-ons are bought on the «Complementos» tab, in ONE store whose
+    // legacy `#addons-<vertical>` anchors stay; the island hydrates when it scrolls into view.
     await args.page.goto(`${WEB_URL}/es/mi-cuenta/complementos/`);
-    await args.page.locator('[id^="addons-"]').first().scrollIntoViewIfNeeded();
+    await args.page.getByTestId('add-addons').scrollIntoViewIfNeeded();
     const response = await responsePromise;
     expect(response.ok(), `Addon offers HTTP ${response.status()}`).toBe(true);
     await args.page.getByTestId(`addon-offer-${args.productId}`).click();
-    await args.page.getByTestId(`addon-target-${args.listingId}`).click();
-    await expect(args.page.getByTestId('addon-purchase-summary')).toBeVisible();
+    // HOS-2988: with a single eligible listing the destination step resolves on its own and the
+    // summary opens at once; with several, the owner picks.
+    const targetCard = args.page.getByTestId(`addon-target-${args.listingId}`);
+    const summary = args.page.getByTestId('addon-purchase-summary');
+    await expect(targetCard.or(summary)).toBeVisible();
+    if (await targetCard.isVisible()) await targetCard.click();
+    await expect(summary).toBeVisible();
 }
 
 /** Remove case-owned addon rows and provider tombstones, keeping catalog versions. */

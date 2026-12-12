@@ -7,27 +7,29 @@
  * apart: a text heart on one, hand-drawn stars on two, a destination link on
  * one only, and no share button on any.
  *
- * Frame: back button, badges, `<h1>`, location line, rating + bookmark count,
- * and the action cluster (compare on accommodation, favorite, share). The page
- * never builds the props by hand: `build-listing-header.ts` maps each
+ * Frame: badges, `<h1>`, location line, rating + bookmark count, and the action
+ * cluster (compare on accommodation, favorite, share). The back button is NOT
+ * here: since HOS-2987 it shares the breadcrumb's line (`ListingBreadcrumbRow`).
+ * The page never builds the props by hand: `build-listing-header.ts` maps each
  * vertical's data to them.
  *
  * Compact behaviour comes from the shared `.wh-compact-*` utilities (contract in
- * `WaveHeader.astro`): `wh-compact-row` lays the main stack out as one row,
- * `wh-compact-title` shrinks the H1, `wh-compact-hide` drops the back row and
- * the rating, `wh-compact-demote` inlines the location, and
- * `wh-compact-hide-mobile` collapses the badges below 768px. The shared
- * `.listing-header-badge` contract (components.css) sizes every badge.
+ * `WaveHeader.astro`): `wh-compact-row` marks the main stack, `wh-compact-title`
+ * shrinks the H1, `wh-compact-hide` drops the full rating, and `wh-compact-demote`
+ * inlines the location. The compact band is TWO lines (HOS-2987), a grid owned
+ * here: line 1 the title, line 2 the type badge, the location and a short
+ * rating (star, 4,8, 12), with the actions centred on the right (>= 768px).
+ * Every other badge hides when compact. The shared `.listing-header-badge`
+ * contract (components.css) sizes every badge.
  *
  * Layout (HOS-2761): badges, then the title on a row of its own (nothing steals
  * its width), then one info line with the location, the rating and the action
  * cluster right after them, so a short name never leaves the actions stranded
  * at the far edge. DOM order is the reading and tab order: title, location,
  * actions. Below 768px the actions are not rendered visible at all (the mobile
- * dock carries them), and the compact band is a single line: the title.
+ * dock carries them); the compact band keeps both lines without them.
  */
-import { FavoriteIcon } from '@repo/icons';
-import HeaderBackButton from '@/components/shared/ui/HeaderBackButton.astro';
+import { FavoriteIcon, StarIcon } from '@repo/icons';
 import RatingStars from '@/components/shared/ui/RatingStars.astro';
 import { createTranslations } from '@/lib/i18n';
 import ListingHeaderActions from './ListingHeaderActions.astro';
@@ -43,7 +45,6 @@ const {
     locale,
     entityId,
     title,
-    backHref,
     badges,
     rating,
     location,
@@ -58,6 +59,12 @@ const showsRating = rating !== null && rating.count > 0;
 // Below 768px the open-now badge sits next to the location (HOS-2761).
 const openNow = badges.find((badge) => badge.kind === 'openNow');
 const showsMeta = showsRating || bookmarkCount !== undefined;
+// Compact rating (star, 4,8, 12): the average in the page locale, then the count.
+const compactAverage = rating
+    ? new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+          rating.average
+      )
+    : '';
 ---
 
 <header
@@ -67,10 +74,6 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
         { 'listing-header--mobile-gallery': hasMobileGalleryControls }
     ]}
 >
-    <div class="listing-header__back-row wh-compact-hide">
-        <HeaderBackButton href={backHref} locale={locale} />
-    </div>
-
     <div class="listing-header__body">
         <div class="listing-header__main wh-compact-row">
             <ListingHeaderBadges badges={badges} locale={locale} />
@@ -89,6 +92,14 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
                             />
                         )}
                     </div>
+                )}
+
+                {showsRating && rating && (
+                    <span class="listing-header__compact-rating" aria-hidden="true">
+                        <StarIcon size={14} weight="fill" aria-hidden="true" />
+                        <span>{compactAverage}</span>
+                        <span class="listing-header__compact-rating-count">{`· ${rating.count}`}</span>
+                    </span>
                 )}
 
                 {showsMeta && (
@@ -137,25 +148,16 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
 </header>
 
 <style>
-    /* Vertical stack: back-button row on top, then the body row. */
+    /* Badges, title and info line, stacked. The title owns its whole row. */
     .listing-header {
         display: flex;
         flex-direction: column;
-        gap: var(--space-2, 8px);
+        /* The breadcrumb row above is trimmed to 4px of bottom padding (HOS-2987);
+           this adds the 8px that keeps the badges from touching it. */
+        padding-top: var(--space-2, 8px);
+        transition: padding var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease);
     }
 
-    /* Back-button row: collapses via `wh-compact-hide`, so it declares its own
-       max-height/opacity transition to animate. */
-    .listing-header__back-row {
-        overflow: hidden;
-        max-height: 3em;
-        opacity: 1;
-        transition:
-            max-height var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease),
-            opacity 0.2s ease;
-    }
-
-    /* Badges, title and info line, stacked. The title owns its whole row. */
     .listing-header__main {
         display: flex;
         flex-direction: column;
@@ -164,9 +166,18 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
         transition: gap var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease);
     }
 
+    /* Badges sit 16px above the title (8px gap + 8px margin): at 48px the title
+       needs room to outweigh the row (HOS-2987). Compact resets it. */
+    .listing-header__main > :global(.listing-header__badges) {
+        margin-block-end: var(--space-2, 8px);
+        transition:
+            gap var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease),
+            margin var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease);
+    }
+
     .listing-header__title {
         font-family: var(--font-heading);
-        font-size: clamp(1.5rem, 4vw, 2.5rem);
+        font-size: clamp(1.5rem, 4vw, 3rem);
         font-weight: 700;
         color: var(--core-foreground);
         margin: 0;
@@ -227,6 +238,28 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
         color: var(--core-muted-foreground);
     }
 
+    /* Short rating of the compact band: not part of the expanded header. */
+    .listing-header__compact-rating {
+        display: none;
+        align-items: center;
+        gap: 0.3em;
+        white-space: nowrap;
+        font-family: var(--font-sans);
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--core-foreground);
+    }
+
+    .listing-header__compact-rating > :global(svg) {
+        color: var(--rating-star, var(--brand-accent));
+        flex-shrink: 0;
+    }
+
+    .listing-header__compact-rating-count {
+        font-weight: 500;
+        color: var(--core-muted-foreground);
+    }
+
     /* Bookmark count (non-interactive, info only). The number is plain text, so
        its label is read as is; the heart is decorative. */
     .listing-header__bookmark-count {
@@ -267,53 +300,102 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
         }
     }
 
-    /* ---- Compact band, desktop (>= 768px): ONE row. Badges, the title on one
-       ellipsised line, the location, and the actions at the far edge. The meta
-       leaves the row (`wh-compact-hide` alone would keep its width). */
+    /* ---- Compact band (HOS-2987): TWO lines, on every width.
+       Line 1: the title, one ellipsised line (~24-26px).
+       Line 2: the type badge, the location, the short rating.
+       `.listing-header__info` leaves the box tree (`display: contents`) so its
+       children take part in the grid. Desktop adds the actions as a third
+       column, centred across both lines. Other badges hide (ListingHeaderBadges),
+       and so does the full rating + bookmark meta. */
+    :global(.wave-header.wave-header--compact) .listing-header__main {
+        display: grid;
+        grid-template-columns: auto minmax(0, auto) minmax(0, 1fr);
+        grid-template-areas:
+            'title title title'
+            'badges place rating';
+        align-items: center;
+        column-gap: var(--space-3, 12px);
+        row-gap: 2px;
+    }
+
+    :global(.wave-header--compact) .listing-header__main > :global(.listing-header__badges) {
+        grid-area: badges;
+        flex-wrap: nowrap;
+        margin-block-end: 0;
+    }
+
+    :global(.wave-header.wave-header--compact) .listing-header__main .listing-header__title {
+        grid-area: title;
+        font-size: clamp(1.5rem, 2.2vw, 1.625rem);
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    :global(.wave-header--compact) .listing-header__info {
+        display: contents;
+    }
+
+    :global(.wave-header--compact) .listing-header__place {
+        grid-area: place;
+        white-space: nowrap;
+    }
+
+    :global(.wave-header--compact) .listing-header__place :global(.listing-header__location-link),
+    :global(.wave-header--compact) .listing-header__place :global(.listing-header__location-text) {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    :global(.wave-header--compact) .listing-header__compact-rating {
+        grid-area: rating;
+        display: inline-flex;
+        min-width: 0;
+        /* The 1fr track is the one that shrinks on narrow phones: clip it
+           instead of letting the rating spill past the band. */
+        overflow: hidden;
+        white-space: nowrap;
+        animation: listing-header-fade-in 0.35s ease both;
+    }
+
+    :global(.wave-header--compact) .listing-header__compact-rating::before {
+        content: '\00B7';
+        margin-right: 0.15em;
+        color: var(--core-muted-foreground);
+        font-weight: 700;
+    }
+
+    :global(.wave-header--compact) .listing-header__meta {
+        display: none;
+    }
+
+    :global(.wave-header--compact) .listing-header {
+        padding-top: 0;
+    }
+
+    @keyframes listing-header-fade-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
     @media (min-width: 768px) {
         :global(.wave-header.wave-header--compact) .listing-header__main {
-            flex-wrap: nowrap;
-            gap: var(--space-3, 12px);
-        }
-
-        :global(.wave-header--compact) .listing-header__main > :global(.listing-header__badges) {
-            flex: none;
-            flex-wrap: nowrap;
-        }
-
-        :global(.wave-header--compact) .listing-header__title {
-            flex: 0 1 auto;
-            min-width: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        :global(.wave-header--compact) .listing-header__info {
-            flex: 1 1 auto;
-            flex-wrap: nowrap;
-            min-width: 0;
-            gap: var(--space-3, 12px);
-        }
-
-        :global(.wave-header--compact) .listing-header__place {
-            flex: 0 1 auto;
-            white-space: nowrap;
-        }
-
-        :global(.wave-header--compact) .listing-header__place :global(.listing-header__location-link),
-        :global(.wave-header--compact) .listing-header__place :global(.listing-header__location-text) {
-            min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        :global(.wave-header--compact) .listing-header__meta {
-            display: none;
+            grid-template-columns: auto minmax(0, auto) minmax(0, 1fr) auto;
+            grid-template-areas:
+                'title title title actions'
+                'badges place rating actions';
         }
 
         :global(.wave-header--compact) .listing-header__info > :global(.listing-header__actions) {
-            margin-inline-start: auto;
+            grid-area: actions;
+            align-self: center;
+            justify-self: end;
             padding-inline-start: 0;
             border-inline-start: 0;
         }
@@ -321,39 +403,17 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
 
     /* ---- Below 768px: the dock carries the actions; the band is text only. */
     @media (max-width: 767px) {
-        .listing-header--mobile-gallery .listing-header__back-row {
-            display: none;
-        }
-
         .listing-header__main {
             gap: var(--space-2, 8px);
         }
+    }
 
-        /* Mobile compact (owner smoke, HOS-2520; one row since HOS-2761): the
-           badges collapse, the info line leaves, and the title is one
-           ellipsised body-size line. */
-        :global(.wave-header.wave-header--compact) .listing-header__main {
-            flex-direction: column;
-            align-items: stretch;
-            gap: 0;
-        }
-
-        :global(.wave-header--compact) .listing-header__info {
-            display: none;
-        }
-
-        :global(.wave-header--compact) .listing-header--mobile-gallery .listing-header__title,
-        :global(.wave-header--compact) .listing-header__title {
-            font-size: var(--text-body, 1rem);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        :global(.wave-header.wave-header--compact .wave-header__content:has(.listing-header--mobile-gallery)) {
-            padding-top: var(--space-3, 12px);
-            padding-bottom: var(--space-3, 12px);
-        }
+    /* Compact content padding for the listing header, all widths: the two-line
+       block sets the band height (~90-100px), so the shared 27px / 17px
+       padding gives way to a symmetric 1.2rem pair (the two-line block is centred in the band). */
+    :global(.wave-header.wave-header--compact .wave-header__content:has(.listing-header)) {
+        padding-top: 1.2rem;
+        padding-bottom: 1.2rem;
     }
 
     /* ---- Phones (< 640px): one column; rating and bookmarks stack. */
@@ -396,11 +456,16 @@ const showsMeta = showsRating || bookmarkCount !== undefined;
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .listing-header__back-row,
+        .listing-header,
         .listing-header__main,
+        .listing-header__main > :global(.listing-header__badges),
         .listing-header__title,
         .listing-header__meta {
             transition: none;
+        }
+
+        :global(.wave-header--compact) .listing-header__compact-rating {
+            animation: none;
         }
     }
 </style>

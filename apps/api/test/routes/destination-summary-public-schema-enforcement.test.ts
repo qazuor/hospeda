@@ -19,7 +19,7 @@
  */
 
 import { DestinationSummaryPublicSchema } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGetSummary } = vi.hoisted(() => ({ mockGetSummary: vi.fn() }));
 
@@ -224,11 +224,14 @@ describe('GET /api/v1/public/destinations/:id/summary — schema enforcement (SP
     const base = `/api/v1/public/destinations/${destinationId}/summary`;
     const headers = { 'user-agent': 'vitest', accept: 'application/json' };
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         mockGetSummary.mockReset();
         mockGetSummary.mockResolvedValue({ data: { summary: RAW_SUMMARY_WITH_FULL_FIELDS } });
-        app = initApp();
     });
 
     it('answers 200 without authentication', async () => {

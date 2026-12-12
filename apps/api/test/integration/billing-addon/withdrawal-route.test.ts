@@ -129,7 +129,8 @@ describe('TEST:B13b:1 AC:B13b:1 the owner withdrawal route', () => {
         await purchase({ app, ownerId: recurrent.ownerId, request: once.request() });
         const all = await call(app, recurrent.ownerId, '/instances');
         expect(all.status).toBe(200);
-        expect((await all.json()).data.items).toEqual([
+        // HOS-2988: the additive scopeType, verticals and nextRenewalAt ride along.
+        expect((await all.json()).data.items).toMatchObject([
             {
                 addonInstanceId: ownId,
                 name: 'Route addon',
@@ -145,7 +146,7 @@ describe('TEST:B13b:1 AC:B13b:1 the owner withdrawal route', () => {
         ]);
         const filtered = await call(app, recurrent.ownerId, `/instances?listingId=${listingId}`);
         expect(filtered.status).toBe(200);
-        expect((await filtered.json()).data.items).toEqual([
+        expect((await filtered.json()).data.items).toMatchObject([
             {
                 addonInstanceId: ownId,
                 name: 'Route addon',

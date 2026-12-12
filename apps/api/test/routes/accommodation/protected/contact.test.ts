@@ -6,7 +6,7 @@
  * contactInfo JSONB field.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGetById } = vi.hoisted(() => ({ mockGetById: vi.fn() }));
 
@@ -38,9 +38,12 @@ const PUBLISHED = (contactInfo: Record<string, unknown> | null) => ({
 describe('GET /api/v1/protected/accommodations/:id/contact', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockGetById.mockResolvedValue(
             PUBLISHED({
                 preferredEmail: 'work',

@@ -13,7 +13,7 @@
 
 import { PermissionEnum, RoleEnum, type VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const ACTOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const PROMOTION_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -188,8 +188,11 @@ function makeHeaders(): Record<string, string> {
 describe('touristAudience on owner-promotion create/update (HOS-21 T-007)', () => {
     let app: AppOpenAPI;
 
-    beforeEach(() => {
+    beforeAll(() => {
         app = initApp() as unknown as AppOpenAPI;
+    });
+
+    beforeEach(() => {
         createCaptures.length = 0;
         updateCaptures.length = 0;
         keys.splice(0, keys.length, 'create_promotions', 'vip_only_promotions');
