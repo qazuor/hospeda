@@ -219,12 +219,19 @@ shard went from about 23 min to 17:43 (−23%). A coverage run on staging (48946
 against 48862401068) agrees: summed shard time fell 23% and the slowest shard went
 from 34:10 to 30:15.
 
-**Files over 20 s** (durations.csv, the same runs): before F8, 31 files; after F8, 1 file
-without coverage: `apps/api/test/routes/media/protected-upload-entity-listing-access.test.ts`
-at 20.3 s. Its time goes on one cold import of the full app graph, which is the
-import cost described under AC-F8-7. It is allowlisted for that reason. Under coverage
-instrumentation, 10 files go over 20 s. The two `qr-center-logo` files (89 s and 40 s)
-are the worst of them, and their cost is image decoding under the coverage transform.
+**Files over 20 s** (durations.csv, all packages):
+
+| | Before F8 | After F8 |
+|---|---|---|
+| Without coverage | 7 (run 48918903688) | 1 (run 48943861609) |
+| With coverage | 31 (run 48862401068) | 10 (run 48946559112) |
+
+- **The one file left without coverage** is
+  `apps/api/test/routes/media/protected-upload-entity-listing-access.test.ts`, at 20.3 s.
+  Its time goes on one cold import of the full app graph, which is the import cost
+  described under AC-F8-7. It is allowlisted for that reason.
+- **With coverage**, the two `qr-center-logo` files are the worst (89 s and 40 s). Their
+  cost is image decoding under the coverage transform.
 
 ### T-8.6 worker hunts
 
