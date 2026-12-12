@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2786: a REQUESTED refund opened by a revocation (any reason) can be confirmed from the
  * subscription's revocation screen, with the same dialog the proposed refunds screen uses.

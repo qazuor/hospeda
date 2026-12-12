@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `useModerateListingMutation` (HOS-1684, AC-1684:2).
  *

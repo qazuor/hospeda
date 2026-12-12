@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for useAccommodationMedia hooks (SPEC-204).
  *

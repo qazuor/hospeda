@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for MainMenu Component (SPEC-154 T-023).
  *

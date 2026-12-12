@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for the /analytics/views route (SPEC-197 T-019).
  *

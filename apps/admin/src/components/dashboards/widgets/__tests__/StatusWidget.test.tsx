@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for StatusWidget component (SPEC-155 T-027).
  *

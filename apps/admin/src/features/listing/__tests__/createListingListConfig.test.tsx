@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for the generic listing admin config layer (T-057 — SPEC-239).
  *

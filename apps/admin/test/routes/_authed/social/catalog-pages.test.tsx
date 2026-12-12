@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Smoke tests for the five social catalog pages (SPEC-254 T-020).
  *

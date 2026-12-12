@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file VenueForm.test.tsx
  * Unit tests for `VenueForm` (SPEC-239 T-059).

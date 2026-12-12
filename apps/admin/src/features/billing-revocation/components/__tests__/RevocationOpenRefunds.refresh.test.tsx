@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2788 (3): after action 14 settles a refund, the open refunds are read again, so the
  * provider-rejection notice of the settled refund does not stay next to the success message.

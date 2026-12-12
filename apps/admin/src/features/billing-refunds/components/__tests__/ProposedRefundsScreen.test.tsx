@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** Tests for the proposed-refund list and its confirm and decline actions (action 13). */
 
 import es from '@repo/i18n/locales/es/admin-billing.json';

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Config-level tests for the host-trades feature (T-019 — SPEC-241).
  *

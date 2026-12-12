@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * T-041 — Deferred placeholder rendering (SPEC-155)
  *

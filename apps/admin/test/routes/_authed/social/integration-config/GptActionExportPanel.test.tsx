@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for GptActionExportPanel (HOS-67 G-6, T-011).
  *

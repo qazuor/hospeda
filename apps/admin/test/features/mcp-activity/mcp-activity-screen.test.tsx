@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2349: the admin assistant activity screen renders what the spec lists
  * for a staff row (§6.10): time, user (name, email, id), tool, read/write,

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for KpiWidget component (SPEC-155 T-023).
  *

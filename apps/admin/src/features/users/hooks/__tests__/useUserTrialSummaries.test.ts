@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { AdminTrialSummaryResponseSchema, SubscribeDestinationVerticalSchema } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';

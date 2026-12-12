@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * TEST:7.3:7 (HOS-1875, AC:7:8) — the venue editor's save path.
  *

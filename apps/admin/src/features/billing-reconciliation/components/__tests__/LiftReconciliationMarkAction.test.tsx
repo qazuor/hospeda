@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** Tests for the permission gated, explicit action 7 confirmation. */
 
 import es from '@repo/i18n/locales/es/admin-billing.json';

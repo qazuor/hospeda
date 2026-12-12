@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** Tests for the stuck-refund list and the forms that pick from it (HOS-2560). */
 
 import en from '@repo/i18n/locales/en/admin-billing.json';

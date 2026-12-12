@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * TEST:7.5:2 (AC:7:6) — the moderation card shows the dimensions a venue
  * reviewer voted, and nothing else.

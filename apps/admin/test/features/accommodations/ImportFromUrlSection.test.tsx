@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file ImportFromUrlSection.test.tsx
  * @description Tests for the ImportFromUrlSection component (SPEC-222 T-026).

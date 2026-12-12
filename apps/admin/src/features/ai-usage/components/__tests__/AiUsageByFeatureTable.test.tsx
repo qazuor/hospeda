@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * AiUsageByFeatureTable component tests (SPEC-260 T-021).
  *

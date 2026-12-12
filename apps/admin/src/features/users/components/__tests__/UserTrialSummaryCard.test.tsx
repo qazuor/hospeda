@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** TEST:V8a:7 (panel, fila 4) — assertions read the real Spanish admin copy. */
 import esPages from '@repo/i18n/locales/es/admin-pages.json';
 import { PermissionEnum, SubscribeDestinationVerticalSchema } from '@repo/schemas';

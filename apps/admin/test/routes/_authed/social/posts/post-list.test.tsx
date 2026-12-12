@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Smoke tests for the SocialPostsTable component (SPEC-254 T-039).
  *

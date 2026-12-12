@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for CreateCredentialDialog (HOS-64 G-4, T-030).
  *

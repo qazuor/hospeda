@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for use-tours selectors (SPEC-174 T-011).
  *

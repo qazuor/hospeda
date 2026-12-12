@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for CommentsFeedCard component (SPEC-165 T-016).
  *

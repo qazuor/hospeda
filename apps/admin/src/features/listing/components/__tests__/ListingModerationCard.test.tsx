@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `ListingModerationCard` (HOS-686 AC-26; moderation by action since
  * HOS-1684, AC-1684:1 and AC-1684:2).

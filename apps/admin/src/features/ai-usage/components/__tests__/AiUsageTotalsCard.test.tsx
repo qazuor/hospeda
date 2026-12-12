@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * AiUsageTotalsCard component tests (SPEC-260 T-021).
  *

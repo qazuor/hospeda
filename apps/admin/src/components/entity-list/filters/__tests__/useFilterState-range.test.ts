@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for useFilterState hook — range filter serialization (SPEC-185 Phase 1).
  *

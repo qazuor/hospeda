@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** TEST:B13a:19 (component level) — the MP4 confirmation of fila 10-bis (HOS-1640). */
 
 import es from '@repo/i18n/locales/es/admin-billing.json';

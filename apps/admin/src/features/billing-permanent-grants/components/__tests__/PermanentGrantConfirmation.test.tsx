@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import en from '@repo/i18n/locales/en/admin-billing.json';
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import pt from '@repo/i18n/locales/pt/admin-billing.json';

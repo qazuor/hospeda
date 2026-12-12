@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * CloudinaryUsagePanel tests (HOS-2952).
  *

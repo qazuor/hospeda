@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * PartnerMentionForm — component tests (HOS-377 T-024).
  *

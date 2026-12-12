@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { AdminSubscriptionCancellationPreviewResponse } from '@repo/schemas';
 import { CancellationReasonEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

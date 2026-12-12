@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file whats-new-integration.test.tsx
  *

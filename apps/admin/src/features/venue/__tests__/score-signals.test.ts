@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file score-signals.test.ts
  * Unit tests for venue quality-score signals (SPEC-239 T-059).

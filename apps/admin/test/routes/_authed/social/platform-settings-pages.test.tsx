@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Smoke tests for the platform-formats and settings admin pages (SPEC-254 T-021).
  *

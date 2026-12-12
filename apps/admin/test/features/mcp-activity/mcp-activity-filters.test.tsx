@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2349 review M2: no filter of the assistant activity log fires a 400
  * while the admin types.

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for social credential vault hooks (HOS-64 G-4, T-028).
  *

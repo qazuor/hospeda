@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * PartnerForm — regression tests for the silent submit (H-161).
  *

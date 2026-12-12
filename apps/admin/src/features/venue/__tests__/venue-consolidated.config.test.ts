@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file venue-consolidated.config.test.ts
  * Unit tests for the venue consolidated entity config (SPEC-239 T-059).

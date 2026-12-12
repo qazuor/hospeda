@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file AiPostGeneratePanel.test.tsx
  * @description Component tests for AiPostGeneratePanel (SPEC-223 T-013).

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for ViewsWidget component (SPEC-197 T-013..T-015).
  *
