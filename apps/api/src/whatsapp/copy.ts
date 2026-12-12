@@ -5,6 +5,16 @@
  * @module whatsapp/copy
  */
 
+/**
+ * Who the assistant is for (HOS-2996). The single source of the audience wording:
+ * the short form (menu) and the full form (intros, link/upgrade prompts) both
+ * derive from it, and "Hospeda" appears once in each.
+ */
+export const WHATSAPP_AUDIENCE_SHORT = 'para quienes ya publican en Hospeda';
+
+/** Full audience phrase: the short form plus what they publish. */
+export const WHATSAPP_AUDIENCE_PHRASE = `${WHATSAPP_AUDIENCE_SHORT} (alojamientos, locales de comer y salir, experiencias y otros negocios)`;
+
 /** Fixed texts the bot sends without calling the model. */
 export const WHATSAPP_COPY = {
     /** Reply to an image, sticker or any other message that is neither text nor a voice note. */
@@ -29,23 +39,21 @@ export const WHATSAPP_COPY = {
      * Fallback of the link welcome (HOS-2971) when the account's tools cannot be
      * read: no capability list, still the name and the «menu» hint.
      */
-    linkConfirmed:
-        '¡Listo! Vinculé este número con tu cuenta de Hospeda. Soy Hospedín, tu asistente. Escribime lo que necesites o mandame «menu» para ver las opciones.',
+    linkConfirmed: `¡Listo! Vinculé este número con tu cuenta. Soy Hospedín, el asistente ${WHATSAPP_AUDIENCE_PHRASE}. Escribime lo que necesites o mandame «menu» para ver las opciones.`,
     /**
      * Link confirmation for an account outside the pilot allowlist (HOS-2971):
      * the assistant stays silent for it, so this promises nothing more.
      */
     linkConfirmedOutsidePilot: '¡Listo! Vinculé este número con tu cuenta de Hospeda.',
     /** First paragraph of the link welcome (HOS-2971). */
-    linkWelcomeIntro:
-        '¡Listo! Vinculé este número con tu cuenta de Hospeda. Soy Hospedín, tu asistente por WhatsApp.',
+    linkWelcomeIntro: `¡Listo! Vinculé este número con tu cuenta. Soy Hospedín, el asistente ${WHATSAPP_AUDIENCE_PHRASE}.`,
     /** Heading of the capability list of the link welcome. */
     linkWelcomeCapabilities: 'Esto es lo que puedo hacer por vos:',
     /** Closing line of the link welcome: how to open the menu. */
     linkWelcomeMenuHint:
         'Escribime lo que necesites, o mandame «menu» cuando quieras ver las opciones.',
     /** Body of the level-1 «menu» list (HOS-2971; Meta limit: 1024 characters). */
-    menuBody: '¿En qué te ayudo? Elegí un tema y te muestro lo que puedo hacer.',
+    menuBody: `Soy Hospedín, el asistente ${WHATSAPP_AUDIENCE_SHORT}. ¿En qué te ayudo? Elegí un tema y te muestro lo que puedo hacer.`,
     /** Button that opens the level-1 list (Meta limit: 20 characters). */
     menuButton: 'Ver temas',
     /** Section title of the level-1 list (Meta limit: 24 characters). */
@@ -150,7 +158,7 @@ export function buildLinkReviewRejectedNotice(input: { readonly contactUrl: stri
  * @returns The reply text.
  */
 export function buildUnlinkedNotice(input: { readonly panelUrl: string }): string {
-    return `Hola, soy el asistente de Hospeda. Para usarme tenés que vincular este número con tu cuenta: entrá a ${input.panelUrl}, tocá "Vincular" y mandame el código que te muestro.`;
+    return `Hola, soy Hospedín, el asistente ${WHATSAPP_AUDIENCE_PHRASE}. Para usarme, vinculá este número con tu cuenta: entrá a ${input.panelUrl}, tocá "Vincular" y mandame el código que te muestro.`;
 }
 
 /**
@@ -260,21 +268,44 @@ export function buildWritePreviewText(input: {
  * @returns The reply text.
  */
 export function buildNotInPlanNotice(input: { readonly plansUrl: string }): string {
-    return `El asistente por WhatsApp no está incluido en tu plan actual. Podés ver los planes que lo incluyen acá: ${input.plansUrl}`;
+    return `Soy Hospedín, el asistente ${WHATSAPP_AUDIENCE_PHRASE}, y no estoy incluido en tu plan actual. Podés ver los planes que me incluyen acá: ${input.plansUrl}`;
+}
+
+/** The monthly ways to get more queries: add-ons or a bigger plan (shared by warning, cut-off and limit reply). */
+function monthlyUpgradeOptions(input: {
+    readonly addonsUrl: string;
+    readonly plansUrl: string;
+}): string {
+    return `sumar más consultas en tus complementos (${input.addonsUrl}) o pasarte a un plan con más (${input.plansUrl})`;
+}
+
+/** The "meanwhile, the panel" closing line (shared by the monthly and trial notices). */
+function panelFallbackLine(input: { readonly panelUrl: string }): string {
+    return `Mientras tanto podés gestionar todo desde tu panel (${input.panelUrl}).`;
+}
+
+/** The trial way to keep going: the plans that include the assistant. */
+function trialPlansOffer(input: { readonly plansUrl: string }): string {
+    return `mirá los planes que lo incluyen: ${input.plansUrl}`;
 }
 
 /**
  * Warning sent once per month when the interaction being answered reaches 80%
- * of the monthly limit (spec 6.7, AC-15).
+ * of the monthly limit (spec 6.7, AC-15; HOS-2995). Offers the same add-ons,
+ * plans and panel links as the cut-off.
  *
  * @param input - `used`: interactions used including this one. `limit`: the monthly limit.
+ *   `addonsUrl`, `plansUrl` and `panelUrl`: absolute URLs.
  * @returns The warning text.
  */
 export function buildQuotaWarningNotice(input: {
     readonly used: number;
     readonly limit: number;
+    readonly addonsUrl: string;
+    readonly plansUrl: string;
+    readonly panelUrl: string;
 }): string {
-    return `Ojo: ya usaste ${input.used} de las ${input.limit} consultas de WhatsApp de este mes. Cuando llegues al límite no te voy a poder responder hasta el mes que viene.`;
+    return `Ojo: ya usaste ${input.used} de las ${input.limit} consultas de WhatsApp de este mes. Para no quedarte sin respuesta, podés ${monthlyUpgradeOptions(input)}. ${panelFallbackLine(input)}`;
 }
 
 /**
@@ -291,7 +322,7 @@ export function buildQuotaCutOffNotice(input: {
     readonly plansUrl: string;
     readonly panelUrl: string;
 }): string {
-    return `Llegaste al límite de consultas de WhatsApp de este mes. Para seguir usándome, podés sumar más consultas en tus complementos (${input.addonsUrl}) o pasarte a un plan con más (${input.plansUrl}). Mientras tanto podés gestionar todo desde tu panel (${input.panelUrl}).`;
+    return `Llegaste al límite de consultas de WhatsApp de este mes. Para seguir usándome, podés ${monthlyUpgradeOptions(input)}. ${panelFallbackLine(input)}`;
 }
 
 /**
@@ -335,7 +366,7 @@ export function buildTrialQuotaCutOffNotice(input: {
     readonly plansUrl: string;
     readonly panelUrl: string;
 }): string {
-    return `Llegaste al límite de consultas de WhatsApp de tu prueba. Para seguir usando el asistente, mirá los planes que lo incluyen: ${input.plansUrl}. Mientras tanto podés gestionar todo desde tu panel (${input.panelUrl}).`;
+    return `Llegaste al límite de consultas de WhatsApp de tu prueba. Para seguir usando el asistente, ${trialPlansOffer(input)}. ${panelFallbackLine(input)}`;
 }
 
 /**
@@ -343,14 +374,19 @@ export function buildTrialQuotaCutOffNotice(input: {
  * 80% of the trial's WhatsApp limit (HOS-2783 spec 6.7). No breakdown: the panel
  * has it.
  *
+ * HOS-2995: offers the trial plans and the panel, never add-ons.
+ *
  * @param input - `used`: interactions used including this one. `limit`: the trial limit.
+ *   `plansUrl`: plans of the trial's vertical. `panelUrl`: the panel.
  * @returns The warning text.
  */
 export function buildTrialQuotaWarningNotice(input: {
     readonly used: number;
     readonly limit: number;
+    readonly plansUrl: string;
+    readonly panelUrl: string;
 }): string {
-    return `Ojo: ya usaste ${input.used} de las ${input.limit} consultas de WhatsApp de tu prueba.`;
+    return `Ojo: ya usaste ${input.used} de las ${input.limit} consultas de WhatsApp de tu prueba. Para seguir usándome después, ${trialPlansOffer(input)}. ${panelFallbackLine(input)}`;
 }
 
 /**
@@ -358,13 +394,27 @@ export function buildTrialQuotaWarningNotice(input: {
  * quota reaches 80% of the total (HOS-2783 spec 6.7). Says how many are left in
  * total; the per-term breakdown lives in the panel.
  *
+ * HOS-2995: when the monthly term still has quota the way forward is the
+ * monthly one (add-ons + plans); otherwise the trial one (plans, no add-ons).
+ * Both close with the panel.
+ *
  * @param input - `used` (including this one), `limit` (total) and `remaining`.
+ *   `monthlyHasQuota`: the monthly term still has quota. `addonsUrl`, `plansUrl`
+ *   and `panelUrl`: absolute URLs.
  * @returns The warning text.
  */
 export function buildMixedQuotaWarningNotice(input: {
     readonly used: number;
     readonly limit: number;
     readonly remaining: number;
+    readonly monthlyHasQuota: boolean;
+    readonly addonsUrl: string;
+    readonly plansUrl: string;
+    readonly panelUrl: string;
 }): string {
-    return `Ojo: ya usaste ${input.used} de tus ${input.limit} consultas de WhatsApp. Te quedan ${input.remaining}.`;
+    const head = `Ojo: ya usaste ${input.used} de tus ${input.limit} consultas de WhatsApp. Te quedan ${input.remaining}.`;
+    const way = input.monthlyHasQuota
+        ? `Para no quedarte sin respuesta, podés ${monthlyUpgradeOptions(input)}.`
+        : `Para seguir usándome después, ${trialPlansOffer(input)}.`;
+    return `${head} ${way} ${panelFallbackLine(input)}`;
 }

@@ -65,7 +65,7 @@ export function RecurringAddonWithdrawal({
     const settleRef = useRef<AddonPurchaseSettledDetail | null>(null);
     const rereadAttemptsRef = useRef(0);
     const rereadTimerRef = useRef<number | null>(null);
-    const confirmButtonRef = useRef<HTMLButtonElement>(null);
+    const cancelButtonRef = useRef<HTMLButtonElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const statusRef = useRef<HTMLParagraphElement>(null);
     const focusReturnIdRef = useRef<string | null>(null);
@@ -73,7 +73,8 @@ export function RecurringAddonWithdrawal({
     const focusWithdrawalStatusRef = useRef(false);
 
     useLayoutEffect(() => {
-        if (confirmId) confirmButtonRef.current?.focus();
+        // Initial focus goes to the safe button of a destructive confirmation (HOS-3000).
+        if (confirmId) cancelButtonRef.current?.focus();
         else if (restoreTriggerFocusRef.current) {
             triggerRef.current?.focus();
             restoreTriggerFocusRef.current = false;
@@ -289,7 +290,7 @@ export function RecurringAddonWithdrawal({
                             t={t}
                             confirming={confirmId === item.addonInstanceId}
                             busy={busy}
-                            confirmButtonRef={confirmButtonRef}
+                            cancelButtonRef={cancelButtonRef}
                             triggerRef={
                                 item.addonInstanceId === focusReturnIdRef.current
                                     ? triggerRef
@@ -299,9 +300,12 @@ export function RecurringAddonWithdrawal({
                                 focusReturnIdRef.current = item.addonInstanceId;
                                 setConfirmId(item.addonInstanceId);
                             }}
-                            onConfirm={() =>
-                                void confirmWithdrawal({ instanceId: item.addonInstanceId })
-                            }
+                            onConfirm={(event) => {
+                                // The second click of a double click on «Dar de baja» never
+                                // confirms (HOS-3000). Keyboard and single clicks have detail <= 1.
+                                if (event.detail > 1) return;
+                                void confirmWithdrawal({ instanceId: item.addonInstanceId });
+                            }}
                             onCancel={() => {
                                 restoreTriggerFocusRef.current = true;
                                 setConfirmId(null);

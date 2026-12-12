@@ -97,8 +97,8 @@ function runAggregate({
 /**
  * Executes the `Aggregate result` script of ci-pass with fake results. It must exit 0 when
  * every job succeeded, and non-zero when either Guards job is failure, cancelled or skipped.
- * Running it, instead of matching its text, also catches an `||` turned into `&&` or a
- * trailing `|| true`.
+ * Running it, instead of matching its text, also catches a job wrongly allowed to skip or a
+ * success branch that no longer matches.
  */
 function aggregateViolations({ ci }: { readonly ci: string }): readonly string[] {
     const step = stepsOfJob({ lines: jobBodyLines({ source: ci, job: 'ci-pass' }) }).find(
@@ -352,7 +352,10 @@ describe('CI Guards split (HOS-2802, T-1.7)', () => {
         });
 
         describe('the ci-pass aggregation is executed, not matched', () => {
-            const guards2Line = `            || [ "\${{ needs.guards-2.result }}" != "success" ] \\\n`;
+            // HOS-2799 T-9.1 rewrote the aggregation as one `judge <job> <result>` line per
+            // job (skip-aware for the jobs the `changes` job gates); the mutations below
+            // break that form the way the old ones broke the `||` chain.
+            const guards2Line = `          judge guards-2 "\${{ needs.guards-2.result }}"\n`;
 
             it('fails when the guards-2 result is no longer read', () => {
                 const ci = mutate({ source: ciYml, from: guards2Line, to: '' });
@@ -363,22 +366,22 @@ describe('CI Guards split (HOS-2802, T-1.7)', () => {
                 ]);
             });
 
-            it('fails when || becomes && before the guards-2 check', () => {
+            it('fails when guards-2 is judged as allowed to skip', () => {
                 const ci = mutate({
                     source: ciYml,
                     from: guards2Line,
-                    to: guards2Line.replace('||', '&&')
+                    to: guards2Line.replace('"\n', '" true\n')
                 });
-                const violations = guardsSplitViolations({ ci, scripts: rootPkg.scripts });
-                expect(violations.length).toBeGreaterThan(0);
-                expect(violations.every((v) => v.startsWith('ci-pass aggregation'))).toBe(true);
+                expect(guardsSplitViolations({ ci, scripts: rootPkg.scripts })).toEqual([
+                    'ci-pass aggregation passes with guards-2 = skipped'
+                ]);
             });
 
-            it('fails when a trailing || true swallows the check', () => {
+            it('fails when the success branch no longer recognises success', () => {
                 const ci = mutate({
                     source: ciYml,
-                    from: guards2Line,
-                    to: guards2Line.replace('] \\\n', '] || true \\\n')
+                    from: '            if [ "$2" = "success" ]; then\n',
+                    to: '            if [ "$2" = "succeeded" ]; then\n'
                 });
                 expect(guardsSplitViolations({ ci, scripts: rootPkg.scripts })).toContain(
                     'ci-pass aggregation fails even when every job succeeded'

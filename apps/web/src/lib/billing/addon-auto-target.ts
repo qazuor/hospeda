@@ -64,6 +64,41 @@ export function resolveAutoSelectedTarget<TListing extends { readonly listingId:
         : { auto: false };
 }
 
+/** Lower-cases one character and drops its diacritics (`í` -> `i`), keeping one output per input. */
+function foldChar(char: string): string {
+    return char.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/**
+ * HOS-3000: drop a leading vertical label from a plan name, so «Comer y salir · tu suscripción
+ * Comer y salir Básico» reads «Comer y salir · tu suscripción Básico». The label only counts
+ * when the plan name STARTS with it, ignoring case and accents, and a space follows; a label
+ * inside the name or glued to the next word stays. Never returns an empty string: a plan name
+ * that is only the label is kept whole.
+ *
+ * @param input.planName - The plan name, as the subscription read gives it.
+ * @param input.verticalLabel - The vertical label in the visitor's language.
+ * @returns The plan name without the leading vertical label, or `planName` unchanged.
+ */
+export function stripVerticalFromPlanName(input: {
+    readonly planName: string;
+    readonly verticalLabel: string;
+}): string {
+    const { planName } = input;
+    const label = [...input.verticalLabel.trim()].map(foldChar).join('');
+    if (label.length === 0) return planName;
+    const chars = [...planName];
+    let folded = '';
+    let consumed = 0;
+    while (consumed < chars.length && folded.length < label.length) {
+        folded += foldChar(chars[consumed] ?? '');
+        consumed += 1;
+    }
+    if (folded !== label || !/^\s/u.test(chars[consumed] ?? '')) return planName;
+    const rest = chars.slice(consumed).join('').trim();
+    return rest.length > 0 ? rest : planName;
+}
+
 /** What the stepper's step 2 says about an auto-selected destination (copy keys + values). */
 export type AutoTargetLabel =
     | { readonly kind: 'account' }

@@ -221,6 +221,25 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
+    // origin: #5142
+    {
+        id: '2026-12-12-addon-store-unified',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Todos los complementos en una sola tienda, con a qué y cómo aplica cada uno',
+            en: 'All add-ons in a single store, showing what each one applies to and how',
+            pt: 'Todos os complementos em uma única loja, com a que e como cada um se aplica'
+        },
+        body: {
+            es: 'En **Mi suscripción → Complementos** ya no hay una sección por vertical: todos los complementos están juntos, cada uno con su etiqueta de vertical (Alojamiento, Comer y salir, Experiencias) y de alcance (por suscripción o por ficha), y podés filtrarlos por vertical.\n\n**Tus complementos activos** ahora muestra a qué se aplica cada uno, su precio y la fecha de la próxima renovación. Y si hay un solo destino posible para el complemento, se elige solo y te mostramos cuál antes de pagar.',
+            en: 'In **My subscription → Add-ons** there is no longer one section per vertical: all add-ons are together, each labelled with its vertical (Accommodation, Eat & go out, Experiences) and scope (per subscription or per listing), and you can filter them by vertical.\n\n**Your active add-ons** now shows what each one applies to, its price and the next renewal date. And when there is only one possible destination for the add-on, it is picked for you and we show you which one before you pay.',
+            pt: 'Em **Minha assinatura → Complementos** não há mais uma seção por vertical: todos os complementos estão juntos, cada um com a etiqueta de vertical (Hospedagem, Comer e sair, Experiências) e de alcance (por assinatura ou por ficha), e você pode filtrá-los por vertical.\n\n**Seus complementos ativos** agora mostra a que cada um se aplica, o preço e a data da próxima renovação. E quando há um único destino possível para o complemento, ele é escolhido automaticamente e mostramos qual antes de você pagar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5025
     {
         id: '2026-12-09-whatsapp-fixed-reply-after-limit',
@@ -597,7 +616,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #5080
+    // origin: #5080, #5146
     {
         id: '2026-12-10-listing-header-redesign',
         publishedAt: 'on-promotion',
@@ -609,11 +628,11 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Os anúncios têm um cabeçalho mais claro'
         },
         body: {
-            es: 'En alojamientos, comer y salir y experiencias, el nombre ocupa todo el ancho y los botones de guardar, compartir y comparar quedan juntos al lado de la ubicación. En el celular esos botones están siempre a mano en la barra de abajo, y al bajar por la ficha el encabezado se achica a una sola línea.',
-            en: 'In accommodations, eat and go out, and experiences, the name takes the full width and the save, share and compare buttons sit together next to the location. On your phone those buttons are always at hand in the bottom bar, and as you scroll the header shrinks to a single line.',
-            pt: 'Em acomodações, comer e sair e experiências, o nome ocupa toda a largura e os botões de salvar, compartilhar e comparar ficam juntos ao lado da localização. No celular esses botões estão sempre à mão na barra de baixo, e ao rolar o anúncio o cabeçalho diminui para uma única linha.'
+            es: 'En alojamientos, comer y salir y experiencias, el nombre ocupa todo el ancho y los botones de guardar, compartir y comparar quedan juntos al lado de la ubicación. En el celular esos botones están siempre a mano en la barra de abajo, y al bajar por la ficha el encabezado se achica a dos líneas: el nombre arriba y el tipo con la ubicación abajo. En los listados, el título también queda visible al bajar.',
+            en: 'On accommodation, eat & drink and experience listings, the name takes the full width and the save, share and compare buttons sit together next to the location. On your phone those buttons are always at hand in the bottom bar, and as you scroll the header shrinks to two lines: the name on top, and the type and location below. On listing pages the title also stays visible as you scroll.',
+            pt: 'Em acomodações, comer e sair e experiências, o nome ocupa toda a largura e os botões de salvar, compartilhar e comparar ficam juntos ao lado da localização. No celular esses botões estão sempre à mão na barra de baixo, e ao rolar o anúncio o cabeçalho diminui para duas linhas: o nome em cima e o tipo com a localização embaixo. Nas listagens, o título também continua visível ao rolar.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5090, #5096
     {
@@ -629,10 +648,10 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Tocá **Agregar a comparación** en una ficha: con tu cuenta gratis comparás alojamientos lado a lado, con un tope más chico que el de Turista VIP. Si querés sumar más, te contamos cuántos compara Turista VIP y te llevamos a los planes.',
-            en: 'Tap **Add to comparison** on a listing: with your free account you compare accommodations side by side, with a smaller cap than Turista VIP. If you want to add more, we tell you how many Turista VIP compares and take you to the plans.',
-            pt: 'Toque em **Adicionar à comparação** em um anúncio: com sua conta grátis você compara acomodações lado a lado, com um limite menor que o do Turista VIP. Se quiser adicionar mais, mostramos quantas o Turista VIP compara e levamos você aos planos.'
+            en: 'Tap **Add to comparison** on a listing: with your free account you compare accommodations side by side, with a smaller cap than Turista VIP. If you want to add more, we tell you how many Turista VIP can compare and take you to the plans.',
+            pt: 'Toque em **Adicionar à comparação** em um anúncio: com sua conta grátis você compara acomodações lado a lado, com um limite menor que o do Turista VIP. Se quiser adicionar mais, mostramos quantas o Turista VIP pode comparar e levamos você aos planos.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5091
     {

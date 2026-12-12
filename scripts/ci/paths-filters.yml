@@ -1,0 +1,90 @@
+# Path filters for the `changes` job of .github/workflows/ci.yml (HOS-2799 F9, T-9.1).
+#
+# Read by `dorny/paths-filter` with `predicate-quantifier: some-with-excludes`:
+# a file matches a filter when it matches at least one plain pattern and none of the
+# negated ones (an exclusion is final). Globs are picomatch with `dot: true`.
+# `scripts/__tests__/ci-paths-filters.test.ts` evaluates this file with the same
+# engine and options, so every change here needs a row there.
+#
+# Two outputs are NOT filters here; the `changes` job derives them from the counts:
+#   - `code`      = at least one changed file is not `docs`;
+#   - `docs_only` = there are changed files and every one of them is `docs`.
+#
+# Which outputs gate a job today: `code` (unit shards), `api`, `packages`,
+# `db_migrations`, `workflows` (integration legs) and `web`, `workflows` (CSP Headers).
+# `admin`, `scripts`, `docs_only` and `shared` are informational: exposed by the
+# `changes` job (and in its step summary) but read by no gate yet.
+#
+# Rule of thumb: when unsure whether a path can affect a job, include it. A wrong
+# "true" costs minutes; a wrong "false" merges a regression that only the full run
+# on the next push to staging catches.
+
+# Every changed file. Used to derive `code` and `docs_only`, and to detect a file
+# list truncated by the GitHub API (fewer files than the PR reports).
+any:
+  - '**'
+
+# Root files every workspace package is built or tested with. Merged into the app and
+# package filters below: a lockfile bump or a shared config change can break any suite.
+shared: &shared
+  - 'package.json'
+  - 'pnpm-lock.yaml'
+  - 'pnpm-workspace.yaml'
+  - 'turbo.json'
+  - 'tsconfig*.json'
+  - 'biome.json'
+  - 'vitest*.ts'
+  - 'test-durations/**'
+  - '.npmrc'
+  - '.nvmrc'
+  - '.node-version'
+
+api:
+  - 'apps/api/**'
+  - *shared
+
+# The web build bundles workspace packages (Zod schemas, i18n, design tokens), and the
+# CSP job verifies that build, so a package change can break it.
+web:
+  - 'apps/web/**'
+  - 'packages/**'
+  - *shared
+
+admin:
+  - 'apps/admin/**'
+  - *shared
+
+# Also the root `scripts/` files an integration suite imports or reads (the integration
+# gate reads `packages`). `ci-paths-filters.test.ts` scans the integration tests for
+# such imports, transitively, and fails when one is missing here.
+packages:
+  - 'packages/**'
+  - 'scripts/production-catalog/**'
+  - 'scripts/generate-catalog-sql.ts'
+  - 'scripts/guards/purged-closed-list.json'
+  - *shared
+
+db_migrations:
+  - 'packages/db/src/migrations/**'
+
+scripts:
+  - 'scripts/**'
+
+# The workflow files, the composite actions, and the files that decide which jobs run.
+workflows:
+  - '.github/**'
+  - 'scripts/ci/**'
+
+# Documentation nothing builds or tests. Markdown inside `apps/`, `packages/` and
+# `scripts/` is NOT here on purpose: packages/help articles are product content, and
+# several suites read their package's own `.md` files (turbo `$TURBO_DEFAULT$`).
+# The exclusions are the doc paths a test suite declares as a turbo input
+# (`$TURBO_ROOT$/...` in turbo.json); the filter test fails when a new one appears.
+docs:
+  - 'docs/**'
+  - '.specs/**'
+  - '*.md'
+  - '!CLAUDE.md'
+  - '!docs/analytics/**'
+  - '!docs/deployment/first-time-setup.md'
+  - '!.specs/HOS-2780-integraciones-salientes/docs/examples/**'

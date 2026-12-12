@@ -381,7 +381,13 @@ export async function evaluateWhatsAppGate(
                 decision: 'allow_with_warning',
                 notice: {
                     kind: 'quota_warning_80',
-                    text: warningText({ quota, used, limit, remaining }),
+                    text: warningText({
+                        quota,
+                        used,
+                        limit,
+                        remaining,
+                        urls: limitUrls({ deps, earliestTrial, quota })
+                    }),
                     quotaKey: period.key
                 },
                 terms: quota.terms
@@ -438,11 +444,28 @@ function warningText(input: {
     readonly used: number;
     readonly limit: number;
     readonly remaining: number;
+    readonly urls: ReturnType<typeof limitUrls>;
 }): string {
-    const { quota, used, limit, remaining } = input;
-    if (quota.period?.kind === 'trial_period') return buildTrialQuotaWarningNotice({ used, limit });
-    if (quota.period?.kind === 'mixed') {
-        return buildMixedQuotaWarningNotice({ used, limit, remaining: remaining - 1 });
+    const { quota, used, limit, remaining, urls } = input;
+    if (quota.period?.kind === 'trial_period') {
+        return buildTrialQuotaWarningNotice({
+            used,
+            limit,
+            plansUrl: (urls.trial ?? urls.monthly).plansUrl,
+            panelUrl: (urls.trial ?? urls.monthly).panelUrl
+        });
     }
-    return buildQuotaWarningNotice({ used, limit });
+    if (quota.period?.kind === 'mixed') {
+        const monthly = quota.terms.find((term) => term.kind === 'monthly');
+        const monthlyHasQuota =
+            monthly !== undefined && (monthly.remaining === 'unlimited' || monthly.remaining > 0);
+        return buildMixedQuotaWarningNotice({
+            used,
+            limit,
+            remaining: remaining - 1,
+            monthlyHasQuota,
+            ...urls.monthly
+        });
+    }
+    return buildQuotaWarningNotice({ used, limit, ...urls.monthly });
 }

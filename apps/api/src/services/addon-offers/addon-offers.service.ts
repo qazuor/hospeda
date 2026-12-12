@@ -1,4 +1,5 @@
 import {
+    addonInstances,
     addonProducts,
     addons,
     addonVersionEntitlements,
@@ -10,7 +11,7 @@ import type { AddonOffersResponse } from '@repo/schemas';
 import { AddonOffersResponseSchema, VerticalEnum } from '@repo/schemas';
 import { findIncludesAddonsAnchor } from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
-import { asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { ownerHasEntitlement } from '../../utils/listing-access/owner-has-entitlement';
 
@@ -53,6 +54,34 @@ async function planAlreadyGrantsOffer(input: {
         }
     }
     return true;
+}
+
+/**
+ * HOS-3000: whether the owner holds a live instance of this add-on. The «plan already grants
+ * it» check reads the owner's EFFECTIVE set, which includes what the add-on itself grants, so
+ * an owner who bought an entitlement-only add-on always «has the key» and the offer vanished
+ * from the store the moment the purchase went live (and came back after the withdrawal). An
+ * add-on the owner holds is never hidden: the store shows it as active.
+ */
+async function ownerHoldsActiveInstance(input: {
+    readonly tx: Pick<ReturnType<typeof getDb>, 'select'>;
+    readonly ownerId: string;
+    readonly addonId: string;
+}): Promise<boolean> {
+    const { tx, ownerId, addonId } = input;
+    const held = await tx
+        .select({ id: addonInstances.id })
+        .from(addonInstances)
+        .innerJoin(addonProducts, eq(addonProducts.id, addonInstances.productId))
+        .where(
+            and(
+                eq(addonInstances.ownerId, ownerId),
+                eq(addonInstances.status, 'ACTIVE'),
+                eq(addonProducts.addonId, addonId)
+            )
+        )
+        .limit(1);
+    return held.length > 0;
 }
 
 /** Reads saleable products, their verticals policy and the owner's free grant options in one snapshot. */
@@ -147,8 +176,11 @@ export async function readAddonOffers(input: {
                     limitCount: limitCountByVersion.get(row.addonVersionId) ?? 0,
                     compatibleVerticals: row.compatibleVerticals
                 })
-            )
-                continue;
+            ) {
+                // HOS-3000: the plan check cannot tell the plan's key from the add-on's own.
+                if (!(await ownerHoldsActiveInstance({ tx, ownerId, addonId: row.addonId })))
+                    continue;
+            }
             items.push({
                 productId: row.productId,
                 addonVersionId: row.addonVersionId,

@@ -57,7 +57,8 @@ describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurre
             'No hay reembolso'
         );
         const confirmButton = screen.getByRole('button', { name: 'Confirmar baja' });
-        expect(document.activeElement).toBe(confirmButton);
+        // HOS-3000: focus starts on the safe button, never on the destructive one.
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }));
         fireEvent.click(confirmButton);
         await waitFor(() => expect(withdrawAddon).toHaveBeenCalledWith({ instanceId }));
         await waitFor(() =>
@@ -103,12 +104,67 @@ describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurre
         const trigger = await screen.findByTestId(`recurring-addon-withdraw-${instanceId}`);
         trigger.focus();
         fireEvent.click(trigger);
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Confirmar baja' }));
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }));
 
         fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
         expect(document.activeElement).toBe(
             screen.getByTestId(`recurring-addon-withdraw-${instanceId}`)
         );
+    });
+
+    it('HOS-3000 puts «Cancelar» in the slot «Dar de baja» had and «Confirmar baja» after it', async () => {
+        // Arrange
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [item] } });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={listingId}
+            />
+        );
+        // Act
+        fireEvent.click(await screen.findByTestId(`recurring-addon-withdraw-${instanceId}`));
+        // Assert
+        const names = within(screen.getByTestId('recurring-addon-withdraw-confirm'))
+            .getAllByRole('button')
+            .map((button) => button.textContent);
+        expect(names).toEqual(['Cancelar', 'Confirmar baja']);
+    });
+
+    it('HOS-3000 ignores the second click of a double click and never withdraws', async () => {
+        // Arrange
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [item] } });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={listingId}
+            />
+        );
+        fireEvent.click(await screen.findByTestId(`recurring-addon-withdraw-${instanceId}`));
+        // Act: the browser reports the second click of a double click with detail 2
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar baja' }), { detail: 2 });
+        // Assert
+        expect(withdrawAddon).not.toHaveBeenCalled();
+        expect(screen.getByTestId('recurring-addon-withdraw-confirm')).toBeInTheDocument();
+    });
+
+    it('HOS-3000 still confirms with a deliberate single click', async () => {
+        // Arrange
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [item] } });
+        withdrawAddon.mockResolvedValue({
+            ok: true,
+            data: { instanceId, status: 'CANCELLED', providerCall: 'SENT' }
+        });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={listingId}
+            />
+        );
+        fireEvent.click(await screen.findByTestId(`recurring-addon-withdraw-${instanceId}`));
+        // Act
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar baja' }), { detail: 1 });
+        // Assert
+        await waitFor(() => expect(withdrawAddon).toHaveBeenCalledWith({ instanceId }));
     });
 
     it.each([
@@ -133,10 +189,11 @@ describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurre
             />
         );
         fireEvent.click(await screen.findByTestId(`recurring-addon-withdraw-${instanceId}`));
+        // The destructive button is the second one: «Cancelar» takes the first slot (HOS-3000).
         fireEvent.click(
             within(screen.getByTestId('recurring-addon-withdraw-confirm')).getAllByRole(
                 'button'
-            )[0] as HTMLElement
+            )[1] as HTMLElement
         );
         const alert = await screen.findByRole('alert');
         expect(alert).toHaveTextContent(expected);

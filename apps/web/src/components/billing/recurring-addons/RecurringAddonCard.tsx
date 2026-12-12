@@ -1,6 +1,6 @@
 import { PackageIcon } from '@repo/icons';
 import type { OwnerRecurringAddon } from '@repo/schemas';
-import type { Ref } from 'react';
+import type { MouseEvent, Ref } from 'react';
 import { Button } from '@/components/account/ui/Button';
 import { IconTile } from '@/components/account/ui/IconTile';
 import { AddonScopeBadge } from '@/components/billing/addon-purchase/AddonScopeBadge';
@@ -50,6 +50,10 @@ export function describeAddonDestination(input: {
  * cycle, the next renewal (or an explicit line when none is written yet) and the inline
  * withdrawal confirmation. The confirmation text lives in the title column: inside the
  * auto-width actions column it widened that column until the title collapsed (HOS-2668).
+ *
+ * The confirmation shows «Cancelar» first, in the slot «Dar de baja» occupied, and the
+ * destructive «Confirmar baja» second (HOS-3000): the second click of a double click lands on
+ * the safe button.
  */
 export function RecurringAddonCard(input: {
     readonly item: OwnerRecurringAddon;
@@ -57,10 +61,10 @@ export function RecurringAddonCard(input: {
     readonly t: Translate;
     readonly confirming: boolean;
     readonly busy: boolean;
-    readonly confirmButtonRef: Ref<HTMLButtonElement>;
+    readonly cancelButtonRef: Ref<HTMLButtonElement>;
     readonly triggerRef: Ref<HTMLButtonElement> | undefined;
     readonly onWithdraw: () => void;
-    readonly onConfirm: () => void;
+    readonly onConfirm: (event: MouseEvent<HTMLButtonElement>) => void;
     readonly onCancel: () => void;
 }) {
     const { item, locale, t } = input;
@@ -138,21 +142,21 @@ export function RecurringAddonCard(input: {
                     >
                         <Button
                             variant="secondary"
-                            className={styles.withdrawButton}
-                            ref={input.confirmButtonRef}
-                            type="button"
-                            disabled={input.busy}
-                            onClick={input.onConfirm}
-                        >
-                            {t('billing.addonPurchase.recurringAddons.confirm')}
-                        </Button>
-                        <Button
-                            variant="secondary"
+                            ref={input.cancelButtonRef}
                             type="button"
                             disabled={input.busy}
                             onClick={input.onCancel}
                         >
                             {t('billing.addonPurchase.recurringAddons.cancel')}
+                        </Button>
+                        <Button
+                            variant="secondary"
+                            className={styles.withdrawButton}
+                            type="button"
+                            disabled={input.busy}
+                            onClick={input.onConfirm}
+                        >
+                            {t('billing.addonPurchase.recurringAddons.confirm')}
                         </Button>
                     </div>
                 ) : (
