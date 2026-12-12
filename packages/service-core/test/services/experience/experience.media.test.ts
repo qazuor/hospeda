@@ -47,6 +47,8 @@ vi.mock('@repo/db', async (importOriginal) => {
     };
 });
 
+const OWNER_SUBJECT = 'owner-subject-id';
+
 // ---------------------------------------------------------------------------
 
 import type {
@@ -67,6 +69,7 @@ import {
     setFeaturedExperienceMedia
 } from '../../../src/services/experience/experience.media';
 import type { Actor } from '../../../src/types';
+import { runWithAdministrativeAuthorization } from '../../../src/utils/administrative-authorization';
 import * as permissionUtils from '../../../src/utils/permission';
 
 // ---------------------------------------------------------------------------
@@ -218,19 +221,57 @@ describe('addExperienceMedia', () => {
         );
     });
 
-    it('defaults moderationState to PENDING when not supplied', async () => {
+    it('defaults moderationState to APPROVED when not supplied', async () => {
         const model = makeExperienceModel({ id: EXPERIENCE_ID, ownerId: OWNER_ID });
-
-        const input: ExperienceMediaAddInput = {
-            experienceId: EXPERIENCE_ID,
-            media: { url: 'https://cdn.example.com/new.jpg' }
-        };
 
         await addExperienceMedia(
             model as unknown as Parameters<typeof addExperienceMedia>[0],
             ownerActor,
-            input
+            { experienceId: EXPERIENCE_ID, media: { url: 'https://cdn.example.com/new.jpg' } }
         );
+
+        expect(mockMediaModel.create).toHaveBeenCalledWith(
+            expect.objectContaining({ moderationState: ModerationStatusEnum.APPROVED }),
+            {}
+        );
+    });
+
+    it('keeps an explicit PENDING moderationState', async () => {
+        const model = makeExperienceModel({ id: EXPERIENCE_ID, ownerId: OWNER_ID });
+
+        await addExperienceMedia(
+            model as unknown as Parameters<typeof addExperienceMedia>[0],
+            ownerActor,
+            {
+                experienceId: EXPERIENCE_ID,
+                media: {
+                    url: 'https://cdn.example.com/new.jpg',
+                    moderationState: ModerationStatusEnum.PENDING
+                }
+            }
+        );
+
+        expect(mockMediaModel.create).toHaveBeenCalledWith(
+            expect.objectContaining({ moderationState: ModerationStatusEnum.PENDING }),
+            {}
+        );
+    });
+
+    it('defaults moderationState to PENDING inside an ACC_15 scope (support edit)', async () => {
+        const model = makeExperienceModel({ id: EXPERIENCE_ID, ownerId: OWNER_ID });
+
+        await runWithAdministrativeAuthorization({
+            authorization: { action: 'ACC_15', subjectId: OWNER_SUBJECT },
+            run: () =>
+                addExperienceMedia(
+                    model as unknown as Parameters<typeof addExperienceMedia>[0],
+                    ownerActor,
+                    {
+                        experienceId: EXPERIENCE_ID,
+                        media: { url: 'https://cdn.example.com/new.jpg' }
+                    }
+                )
+        });
 
         expect(mockMediaModel.create).toHaveBeenCalledWith(
             expect.objectContaining({ moderationState: ModerationStatusEnum.PENDING }),

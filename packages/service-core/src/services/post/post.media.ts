@@ -30,7 +30,6 @@ import { type DrizzleClient, PostMediaModel, type PostModel, withTransaction } f
 import type { ImageProvider } from '@repo/media/server';
 import {
     getGalleryCap,
-    ModerationStatusEnum,
     type PostMediaAddInput,
     PostMediaAddInputSchema,
     type PostMediaListInput,
@@ -49,6 +48,7 @@ import {
 } from '@repo/schemas';
 import type { Actor, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
 import { deleteMediaAssetOrThrow } from '../media/delete-media-asset';
 import { buildMediaTextPatch } from '../media/media-text-patch';
 import { checkPostCanEditMedia } from './post.permissions';
@@ -126,7 +126,7 @@ function toErrorOutput(err: unknown) {
  * - `state`      → `'visible'` (newly added photos are always visible)
  * - `isFeatured` → `false` (featured is managed by {@link setFeaturedPostMedia})
  * - `sortOrder`  → max(current visible sortOrder) + 1, or 0 when none exist
- * - `moderationState` → defaults to `ModerationStatusEnum.PENDING` when omitted
+ * - `moderationState` → defaults to `APPROVED` when omitted (`PENDING` inside an ACC_15 scope)
  *
  * @param model - PostModel instance.
  * @param actor - The actor performing the action.
@@ -193,7 +193,8 @@ export async function addPostMedia(
             {
                 ...validated.media,
                 postId: validated.postId,
-                moderationState: validated.media.moderationState ?? ModerationStatusEnum.PENDING,
+                moderationState:
+                    validated.media.moderationState ?? resolveDefaultMediaModerationState(),
                 state: 'visible' as const,
                 isFeatured: false,
                 sortOrder: nextSortOrder
