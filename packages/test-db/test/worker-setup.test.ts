@@ -65,8 +65,13 @@ describe('setupWorkerDb', () => {
             clientFactory: cluster.factory
         });
         expect(db.exports.HOSPEDA_TEST_POSTGRES_EXTRAS_APPLIED).toBe('1');
-        const vert = await setupWorkerDb({ env: exported(), clientFactory: cluster.factory });
-        expect(vert.exports.HOSPEDA_TEST_POSTGRES_EXTRAS_APPLIED).toBeUndefined();
+        for (const suite of ['api', 'sc', 'seed', 'vert']) {
+            const other = await setupWorkerDb({
+                env: exported({ [SUITE_ENV.suite]: suite }),
+                clientFactory: cluster.factory
+            });
+            expect(other.exports.HOSPEDA_TEST_POSTGRES_EXTRAS_APPLIED).toBeUndefined();
+        }
     });
 
     it('should rewrite the Redis URL to the worker logical DB for the api suite only', async () => {

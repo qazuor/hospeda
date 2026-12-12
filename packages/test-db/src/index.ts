@@ -24,6 +24,7 @@ export {
     DEFAULT_DB_PREFIX,
     LOCAL_ADMIN_URL,
     resolveDbPrefix,
+    runScopedDbName,
     SUITES,
     type Suite
 } from './names';

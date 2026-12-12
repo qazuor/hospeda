@@ -211,6 +211,46 @@ export function maintenanceUrl(adminUrl: string): string {
     return withDatabase({ url: adminUrl, dbName: MAINTENANCE_DB });
 }
 
+/** A short slug for {@link runScopedDbName}: keeps the name under 63 characters. */
+export const ScratchBaseSchema = z
+    .string()
+    .regex(/^[a-z0-9_]{1,27}$/, 'base must match ^[a-z0-9_]{1,27}$');
+
+/**
+ * Name for an EXTRA database a test creates on its own (a scratch DB, a clone
+ * used as a template): `<prefix>_<base>_<runId>`, with the run id the globalSetup
+ * exported as `HOSPEDA_TEST_RUN_ID`. Two worktrees (or two runs) running the
+ * same test therefore never drop each other's database.
+ *
+ * Such a name never matches the worker pattern, so the teardown sweep does not
+ * drop it: the test that creates it drops it.
+ *
+ * @param input.base - Slug identifying the test's database
+ * @param input.env - Environment to read `HOSPEDA_TEST_RUN_ID` and the prefix from
+ * @returns The namespaced name
+ * @throws {Error} When the run id is missing (the globalSetup did not run) or invalid
+ *
+ * @example
+ * ```ts
+ * runScopedDbName({ base: 'hos2037_pub', env: process.env }) // "hospeda_it_hos2037_pub_3f9a1c_k2p0"
+ * ```
+ */
+export function runScopedDbName(input: {
+    readonly base: string;
+    readonly env: Readonly<Record<string, string | undefined>>;
+}): string {
+    const base = ScratchBaseSchema.parse(input.base);
+    const raw = input.env.HOSPEDA_TEST_RUN_ID;
+    const runId = RunIdSchema.safeParse(raw);
+    if (!runId.success) {
+        throw new Error(
+            `[test-db] HOSPEDA_TEST_RUN_ID="${raw ?? ''}" is missing or invalid: run the suite through its integration config, whose globalSetup mints it`
+        );
+    }
+    const { prefix } = resolveDbPrefix({ env: input.env });
+    return assertDbName(`${prefix}_${base}_${runId.data}`);
+}
+
 /**
  * Creates a run id `<wt6>_<run4>`: the first 6 hex characters of
  * sha1(worktree root) and 4 random base36 characters (spec section 7.3).
