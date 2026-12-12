@@ -223,6 +223,19 @@ describe('evaluateWhatsAppGate: 80% warning', () => {
         expect(result.notice.text).toContain('100');
     });
 
+    it('HOS-2995: the monthly warning offers the add-ons, the plans and the panel', async () => {
+        const gate = makeGate({ limit: 100, count: 79 });
+
+        const result = await run(gate);
+
+        expect(result.decision).toBe('allow_with_warning');
+        if (result.decision !== 'allow_with_warning') return;
+        expect(result.notice.text).toContain(ADDONS_URL);
+        expect(result.notice.text).toContain(PLANS_URL);
+        expect(result.notice.text).toContain(PANEL_URL);
+        expect(result.notice.text).not.toContain('mes que viene');
+    });
+
     it('sends one warning per month: allows plainly once it was sent', async () => {
         const gate = makeGate({ limit: 100, count: 85 });
         gate.sent.push({
@@ -465,6 +478,10 @@ describe('evaluateWhatsAppGate: trial window (HOS-2783)', () => {
         expect(warned.notice.kind).toBe('quota_warning_80');
         expect(warned.notice.text).toContain('40 de las 50');
         expect(warned.notice.text).toContain('prueba');
+        // HOS-2995: trial plans + panel, never the add-ons.
+        expect(warned.notice.text).toContain(PLANS_URL);
+        expect(warned.notice.text).toContain(PANEL_URL);
+        expect(warned.notice.text).not.toContain(ADDONS_URL);
 
         const at41 = makeGate({
             trial: { limit: 50, used: 40, startedAt: TRIAL_FROM, endsAt: TRIAL_TO },
