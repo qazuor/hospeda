@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5065, #5125, #5129
+    {
+        id: '2026-12-10-admin-web-separate-sessions',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'El panel de administración ahora tiene su propia sesión, separada de la web',
+            en: 'The admin panel now has its own session, separate from the website',
+            pt: 'O painel de administração agora tem sua própria sessão, separada do site'
+        },
+        body: {
+            es: 'Podés estar logueado en el panel con una cuenta y en la web pública con otra, en el mismo navegador, y cerrar sesión en una no te saca de la otra. El panel tiene su propia pantalla de ingreso con email y contraseña; si te olvidás la contraseña, usás la recuperación de la web y volvés al ingreso del panel.',
+            en: 'You can be signed in to the admin panel with one account and to the public website with another, in the same browser, and signing out of one does not sign you out of the other. The panel has its own sign-in page with email and password; if you forget your password, you use the website’s recovery and come back to the admin sign-in.',
+            pt: 'Você pode estar logado no painel com uma conta e no site público com outra, no mesmo navegador, e sair de uma não tira você da outra. O painel tem sua própria tela de login com e-mail e senha; se você esquecer a senha, usa a recuperação do site e volta para o login do painel.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5114, #5135
     {
         id: '2026-12-11-addon-shows-after-checkout',

@@ -117,7 +117,9 @@ describe('HOS-1448 corrida 2b - exhaustive billing transition annotations', () =
         // the declined-charge release, adds six).
         // 2026-12-11, HOS-2966: 195 (T9, the admin reopen of an expired trial, reads
         // trial.status and trial.ends_at).
-        expect(corpus.transitions.reduce((total, row) => total + row.reads.length, 0)).toBe(195);
+        // 2026-12-11, HOS-2966 T4 declared reads: 197 (T4, the promo-code trial extension, adds
+        // trial.started_at and domain_event.changes, the reopen gaps it reads).
+        expect(corpus.transitions.reduce((total, row) => total + row.reads.length, 0)).toBe(197);
     });
 });
 
