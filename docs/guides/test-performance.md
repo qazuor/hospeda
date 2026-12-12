@@ -29,7 +29,7 @@ the budget for everything, not for one command.
 | Knob | Local default | CI default | Override | Where |
 |---|---|---|---|---|
 | vitest workers per process (unit) | `min(local, 3)`, 3 at most | the config's `ci` value, used only when `GITHUB_ACTIONS === 'true'` | `HOSPEDA_TEST_MAX_WORKERS=<1-32>` | `resolveTestWorkers()` in `vitest.shared.config.ts` |
-| vitest workers per process (integration) | 1 for `hospeda-api`, `@repo/db`, `@repo/seed`, `@repo/verticals` (`fileParallelism: false`). `@repo/service-core` uses the helper (`local: 2`) | the same four stay at 1. `@repo/service-core` takes its `ci` value (3) | `HOSPEDA_TEST_MAX_WORKERS` (service-core only) | each `vitest*integration*.config.ts` |
+| vitest workers per process (integration) | 1 for `hospeda-api`, `@repo/verticals` (`fileParallelism: false`). `@repo/service-core`, `@repo/db` and `@repo/seed` use the helper (`local: 2`) | the same two stay at 1. `@repo/service-core`, `@repo/db` and `@repo/seed` take their `ci` value (3) | `HOSPEDA_TEST_MAX_WORKERS` (service-core, db and seed only) | each `vitest*integration*.config.ts` |
 | turbo concurrency, `pnpm test` | 4 | `--concurrency=4` in `ci.yml` (unit shards) | `--concurrency` | root `package.json` |
 | turbo concurrency, `pnpm test:integration` | 2 | `--concurrency=10` on the integration "packages" leg only. The `service-core` and `hospeda-api` legs filter to one package and pass no flag | `--concurrency` | root `package.json` |
 | peak vitest workers, `pnpm test` | 4 x 3 = 12 | n/a | | |
@@ -177,9 +177,12 @@ from `@repo/test-db` (`packages/test-db/README.md`):
 - **Cleanup.** The teardown drops the run's worker databases; every globalSetup also
   drops other runs' worker databases older than 6 h with no connections (a crashed
   run). Templates are never dropped automatically: `pnpm test:db:prune-templates`
-  keeps the 3 newest. Extra databases a test creates itself (seed scratch DBs and
+  keeps the 3 newest. Extra databases a test creates itself (seed and db scratch DBs,
   clones) carry the run id too (`runScopedDbName`) and are dropped by their test; the
   teardown also drops, with `WITH (FORCE)`, any of this run's that a crashed test left.
+  The name is unique per run, not per worker, so each base belongs to ONE test file
+  (a file never runs in two workers at once). Two files that share a base would drop
+  each other's database once the suite runs with workers.
 - **Prefix.** `HOSPEDA_TEST_DB_PREFIX` replaces `hospeda_it`, and must contain `it` as a
   whole `_`-separated segment (`mine_it`): a prefix such as `hospeda` or `worktree`
   would put dev, template or worktree databases in the namespace this package drops.
