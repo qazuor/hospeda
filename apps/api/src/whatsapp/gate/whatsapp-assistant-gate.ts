@@ -381,7 +381,13 @@ export async function evaluateWhatsAppGate(
                 decision: 'allow_with_warning',
                 notice: {
                     kind: 'quota_warning_80',
-                    text: warningText({ quota, used, limit, remaining }),
+                    text: warningText({
+                        quota,
+                        used,
+                        limit,
+                        remaining,
+                        urls: limitUrls({ deps, earliestTrial, quota })
+                    }),
                     quotaKey: period.key
                 },
                 terms: quota.terms
@@ -438,11 +444,14 @@ function warningText(input: {
     readonly used: number;
     readonly limit: number;
     readonly remaining: number;
+    readonly urls: ReturnType<typeof limitUrls>;
 }): string {
-    const { quota, used, limit, remaining } = input;
-    if (quota.period?.kind === 'trial_period') return buildTrialQuotaWarningNotice({ used, limit });
+    const { quota, used, limit, remaining, urls } = input;
+    if (quota.period?.kind === 'trial_period') {
+        return buildTrialQuotaWarningNotice({ used, limit, ...(urls.trial ?? urls.monthly) });
+    }
     if (quota.period?.kind === 'mixed') {
         return buildMixedQuotaWarningNotice({ used, limit, remaining: remaining - 1 });
     }
-    return buildQuotaWarningNotice({ used, limit });
+    return buildQuotaWarningNotice({ used, limit, ...urls.monthly });
 }
