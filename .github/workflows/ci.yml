@@ -797,6 +797,12 @@ jobs:
       # scripts/baselines/permissive-status-asserts.json in the same PR.
       - name: Check permissive status assertions only decrease (HOS-2805)
         run: pnpm check:permissive-status-asserts
+      # HOS-2809 (CI epic HOS-2799, T-8.5). A shrink-only ratchet over `userEvent.setup()` calls
+      # without a `delay` option in apps/ and packages/ tests: the default waits a real timer per
+      # interaction. A count may only fall, and a fall must shrink
+      # scripts/baselines/user-event-delay.json in the same PR.
+      - name: Check userEvent.setup always sets delay (HOS-2809)
+        run: pnpm check:user-event-delay
       - name: Verify i18n key sync (GAP-010)
         run: npx tsx scripts/extract-zod-keys.ts --verify
       - name: Verify i18n locale parity (SPEC-096 T-065)
