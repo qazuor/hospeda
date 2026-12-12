@@ -1,0 +1,12 @@
+{
+    "test/forgot-password-form.test.tsx": 1472,
+    "test/hooks/use-auth-translations.hos1720.test.ts": 5,
+    "test/hooks/use-auth-translations.test.ts": 43,
+    "test/reset-password-form.test.tsx": 2600,
+    "test/sign-in-form.optional-props.test.tsx": 1597,
+    "test/sign-in-form.test.tsx": 4001,
+    "test/sign-out-button.test.tsx": 231,
+    "test/simple-user-menu.test.tsx": 221,
+    "test/user-menu.test.tsx": 1165,
+    "test/verify-email.test.tsx": 277
+}

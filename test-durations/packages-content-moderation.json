@@ -1,0 +1,11 @@
+{
+    "test/compat/public-api-baseline.test.ts": 56,
+    "test/engine/cache.test.ts": 31,
+    "test/engine/orchestrator.test.ts": 25,
+    "test/moderate-text.compat.test.ts": 5,
+    "test/moderate-text.test.ts": 82,
+    "test/providers/local.provider.test.ts": 19,
+    "test/providers/openai.provider.test.ts": 14,
+    "test/providers/stub.provider.test.ts": 22,
+    "test/types.test.ts": 8
+}
