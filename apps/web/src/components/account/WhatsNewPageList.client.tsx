@@ -5,6 +5,10 @@
  * pill, title, markdown body), with kit `Skeleton` while loading, kit
  * `ErrorState` with a retry, kit `EmptyState` and a kit `Pagination` (load
  * more) so the ~50 entries of the catalog do not render at once (HOS-2449).
+ *
+ * Opening the page marks every unseen entry as seen (not only the visible ones),
+ * while the rows that were unseen on arrival keep their "new" marker until the
+ * reader leaves.
  */
 
 import { SparkleIcon } from '@repo/icons';
@@ -55,9 +59,7 @@ function WhatsNewPageBody({
     const { items, isLoading, error, markSeen } = useWhatsNew();
     const [visibleCount, setVisibleCount] = useState(WHATS_NEW_PAGE_SIZE);
     // HOS-2985: filter by section. `null` is "all". The list keeps the API's date
-    // order (newest first) and each item keeps its own `seen` flag, so filtering
-    // never reorders and never hides the "new" marker; only the entries on screen
-    // are marked as seen, as before.
+    // order (newest first), so filtering never reorders.
     const [section, setSection] = useState<string | null>(null);
     const sections = useMemo(() => sectionsPresent({ items }), [items]);
     const filteredItems = useMemo(
@@ -69,14 +71,21 @@ function WhatsNewPageBody({
         [filteredItems, visibleCount]
     );
 
-    // Only entries the reader can actually see are marked as seen: an entry
-    // hidden behind "show more" keeps its "new" badge until it is revealed.
+    // Ids that were unseen when the list first loaded. Visiting the page marks EVERY
+    // unseen entry as seen, whether or not it is on screen (pagination, section
+    // filter): the badges count all of them, so marking only the visible ones left
+    // the counter stuck forever. The rows keep their "new" marker for this visit by
+    // reading this snapshot instead of `item.seen`, which flips as soon as the
+    // optimistic update lands. `null` until the list has loaded.
+    const [unseenOnLoad, setUnseenOnLoad] = useState<ReadonlySet<string> | null>(null);
+
     useEffect(() => {
-        const unseenIds = visibleItems.filter((item) => !item.seen).map((item) => item.id);
-        if (unseenIds.length > 0) {
-            markSeen(unseenIds);
-        }
-    }, [visibleItems, markSeen]);
+        if (isLoading || error) return;
+        const unseenIds = items.filter((item) => !item.seen).map((item) => item.id);
+        if (unseenIds.length === 0) return;
+        setUnseenOnLoad((previous) => previous ?? new Set(unseenIds));
+        markSeen(unseenIds);
+    }, [items, isLoading, error, markSeen]);
 
     if (isLoading) {
         return (
@@ -139,6 +148,7 @@ function WhatsNewPageBody({
                     >
                         <WhatsNewEntry
                             item={item}
+                            isNew={unseenOnLoad ? unseenOnLoad.has(item.id) : !item.seen}
                             locale={locale}
                         />
                     </li>
@@ -172,10 +182,12 @@ function WhatsNewPageBody({
 
 interface WhatsNewEntryProps {
     readonly item: WhatsNewItem;
+    /** Whether the row carries the "new" marker (unseen when the page loaded). */
+    readonly isNew: boolean;
     readonly locale: SupportedLocale;
 }
 
-function WhatsNewEntry({ item, locale }: WhatsNewEntryProps) {
+function WhatsNewEntry({ item, isNew, locale }: WhatsNewEntryProps) {
     const { t } = createTranslations(locale);
     const bodyHtml = useMemo(() => renderMarkdownToHtml(item.body), [item.body]);
 
@@ -198,7 +210,7 @@ function WhatsNewEntry({ item, locale }: WhatsNewEntryProps) {
     return (
         <article
             className={styles.entry}
-            data-seen={item.seen ? 'true' : undefined}
+            data-seen={isNew ? undefined : 'true'}
         >
             {item.image && (
                 <img
@@ -211,7 +223,7 @@ function WhatsNewEntry({ item, locale }: WhatsNewEntryProps) {
             )}
 
             <div className={styles.meta}>
-                {!item.seen && <StatusPill tone="info">{t('account.status.new')}</StatusPill>}
+                {isNew && <StatusPill tone="info">{t('account.status.new')}</StatusPill>}
                 {item.section && (
                     <StatusPill tone="neutral">
                         <span data-whats-new-section={item.section}>
