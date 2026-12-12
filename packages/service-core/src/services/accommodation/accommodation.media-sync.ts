@@ -34,6 +34,7 @@
 
 import type { AccommodationMediaModel, DrizzleClient, InsertAccommodationMedia } from '@repo/db';
 import type { Image, Media } from '@repo/schemas';
+import { resolveAdministrativeAuthorization } from '../../utils/administrative-authorization';
 
 // ---------------------------------------------------------------------------
 // Input type
@@ -72,9 +73,18 @@ export interface SyncAccommodationMediaInput {
  *
  * Optional fields (caption, description, alt, publicId, attribution) are set to
  * `undefined` when absent from the photo object so the DB column receives NULL.
+ *
+ * `moderationState`: an explicit value always wins. When absent it defaults to
+ * `APPROVED`, the same policy every upload route applies (there is no moderation
+ * queue, so a PENDING photo is never approved and would block the publish gate
+ * forever). The one exception is an action-15 scope (support editing on behalf
+ * of the owner): support cannot approve its own upload
+ * (`findModerationVerdicts` in `listing-support-edit.ts` refuses any explicit
+ * non-PENDING verdict and relies on this default), so there it stays `PENDING`.
  */
 function mapImageFields(
-    photo: Image
+    photo: Image,
+    defaultModerationState: 'APPROVED' | 'PENDING'
 ): Pick<
     InsertAccommodationMedia,
     'url' | 'caption' | 'description' | 'alt' | 'publicId' | 'attribution' | 'moderationState'
@@ -87,9 +97,8 @@ function mapImageFields(
         publicId: photo.publicId ?? undefined,
         // attribution is ImageAttribution | undefined in Zod; cast to the JSONB column type.
         attribution: photo.attribution ?? undefined,
-        // Default to 'PENDING' when absent (mirrors backfill logic).
         moderationState: (photo.moderationState ??
-            'PENDING') as InsertAccommodationMedia['moderationState']
+            defaultModerationState) as InsertAccommodationMedia['moderationState']
     };
 }
 
@@ -133,6 +142,12 @@ export async function syncAccommodationMedia({
     // media === null means "clear all rows" — delete is done, nothing to insert.
     if (media === null) return;
 
+    // Support editing for the owner (action 15) never approves its own upload.
+    const defaultModerationState =
+        resolveAdministrativeAuthorization().authorization?.action === 'ACC_15'
+            ? 'PENDING'
+            : 'APPROVED';
+
     // Collect the new rows to insert.
     const rows: InsertAccommodationMedia[] = [];
     const now = new Date();
@@ -146,7 +161,7 @@ export async function syncAccommodationMedia({
     if (hasFeatured && media.featuredImage) {
         rows.push({
             accommodationId,
-            ...mapImageFields(media.featuredImage),
+            ...mapImageFields(media.featuredImage, defaultModerationState),
             state: 'visible',
             isFeatured: true,
             sortOrder: 0,
@@ -165,7 +180,7 @@ export async function syncAccommodationMedia({
             const sortOrder = hasFeatured ? index + 1 : index;
             rows.push({
                 accommodationId,
-                ...mapImageFields(photo),
+                ...mapImageFields(photo, defaultModerationState),
                 state: 'visible',
                 isFeatured: false,
                 sortOrder,
@@ -182,7 +197,7 @@ export async function syncAccommodationMedia({
             if (!photo?.url) return; // skip malformed entries
             rows.push({
                 accommodationId,
-                ...mapImageFields(photo),
+                ...mapImageFields(photo, defaultModerationState),
                 state: 'archived',
                 isFeatured: false,
                 sortOrder: index, // 0-based, independent sequence
