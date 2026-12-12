@@ -2,6 +2,7 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig, mergeConfig } from 'vitest/config';
+import { DurationSequencer } from '../../vitest.duration-sequencer';
 import { resolveTestWorkers, sharedTestConfig } from '../../vitest.shared.config';
 import { DOM_TEST_FILES } from './test/dom-test-files';
 
@@ -13,6 +14,8 @@ export default mergeConfig(
         test: {
             maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
                 .workers,
+            // HOS-2799 T-9.2: CI shards split by measured duration (test-durations/).
+            sequence: { sequencer: DurationSequencer },
             globals: true,
             setupFiles: ['./test/setup.tsx'],
             // HOS-2809 T-8.2: logic-only `*.test.ts` files run in `node`, without

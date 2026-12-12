@@ -1,5 +1,6 @@
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
+import { DurationSequencer } from '../../vitest.duration-sequencer';
 import { resolveTestWorkers } from '../../vitest.shared.config';
 
 export default defineConfig({
@@ -10,6 +11,8 @@ export default defineConfig({
         pool: 'forks',
         maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
             .workers,
+        // HOS-2799 T-9.2: CI shards split by measured duration (test-durations/).
+        sequence: { sequencer: DurationSequencer },
         coverage: {
             provider: 'v8',
             reporter: ['text', 'html', 'json-summary'],

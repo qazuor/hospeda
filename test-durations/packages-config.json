@@ -1,0 +1,20 @@
+{
+    "src/__tests__/auth-session-cookie.test.ts": 25,
+    "src/__tests__/auth-surface.test.ts": 4,
+    "src/__tests__/brand-contact.test.ts": 5,
+    "src/__tests__/dockerfile-build-args.test.ts": 23,
+    "src/__tests__/env-cross-checks.test.ts": 21,
+    "src/__tests__/env-examples.guard.test.ts": 40,
+    "src/__tests__/env-registry-json.guard.test.ts": 57,
+    "src/__tests__/env-registry.test.ts": 61,
+    "src/__tests__/env-required-in-prod.guard.test.ts": 8,
+    "src/__tests__/env-schema-purity.guard.test.ts": 18,
+    "src/__tests__/utils.test.ts": 7,
+    "src/__tests__/validate-env.test.ts": 19,
+    "src/env.test.ts": 9,
+    "src/sections/__tests__/db.schema.test.ts": 13,
+    "src/sections/__tests__/exchange-rate.schema.test.ts": 23,
+    "src/sections/__tests__/feedback.schema.test.ts": 30,
+    "src/sections/__tests__/logger.schema.test.ts": 13,
+    "src/sections/__tests__/main.schema.test.ts": 21
+}

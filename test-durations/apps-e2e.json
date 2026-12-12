@@ -1,0 +1,19 @@
+{
+    "test/unit/admin-session-fixture.test.ts": 104,
+    "test/unit/admin-surface-signin.test.ts": 101,
+    "test/unit/arrears-cycle-helpers.test.ts": 121,
+    "test/unit/clock-file-cleanup.test.ts": 27,
+    "test/unit/clock-specs-isolated.test.ts": 39,
+    "test/unit/e2e-build-script-guard.test.ts": 18,
+    "test/unit/fake-clock-order-guard.test.ts": 136,
+    "test/unit/mail-capture-close-guard.test.ts": 98,
+    "test/unit/mail-capture-server.test.ts": 282,
+    "test/unit/no-old-billing-schema-guard.test.ts": 231,
+    "test/unit/no-silent-skip-guard.test.ts": 51,
+    "test/unit/plan-migration-cohort-clock.test.ts": 59,
+    "test/unit/schedule-auto-flow-config.test.ts": 12,
+    "test/unit/schedule-optout-flow-guard.test.ts": 15,
+    "test/unit/seed-image-fallback-guard.test.ts": 22,
+    "test/unit/single-project-guard.test.ts": 146,
+    "test/unit/trusted-editor-fixture.test.ts": 18
+}

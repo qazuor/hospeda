@@ -19,7 +19,8 @@ import {
     GENERATED_EXCLUDES,
     NONCE_ENV,
     readsOutsidePackage,
-    run
+    run,
+    SHARD_ASSIGNMENT_INPUTS
 } from '../check-turbo-test-inputs.js';
 import { INTERNAL_MARKER, taskOfReader } from '../lib/turbo-test-readers.js';
 
@@ -269,17 +270,20 @@ describe('checkDeclared (predicates b and c)', () => {
     });
 });
 
-describe('checkTaskDefinitions (predicates d and e)', () => {
+describe('checkTaskDefinitions (predicates d, e and i)', () => {
     const withExcludes = ['$TURBO_DEFAULT$', ROOT_GLOB, ...GENERATED_EXCLUDES];
+    const sharedOnly = [
+        '$TURBO_DEFAULT$',
+        '$TURBO_ROOT$/vitest.shared.config.ts',
+        ...SHARD_ASSIGNMENT_INPUTS
+    ];
 
     it('accepts definitions that keep the default inputs and the excludes', () => {
         expect(
             checkTaskDefinitions({
                 turbo: {
                     tasks: {
-                        test: {
-                            inputs: ['$TURBO_DEFAULT$', '$TURBO_ROOT$/vitest.shared.config.ts']
-                        },
+                        test: { inputs: sharedOnly },
                         'a#test:integration': { inputs: withExcludes }
                     }
                 }
@@ -294,8 +298,13 @@ describe('checkTaskDefinitions (predicates d and e)', () => {
         'a#test',
         'a#test:integration'
     ])('fails %s when $TURBO_DEFAULT$ is dropped (mutation)', (key) => {
+        const sharded = !key.endsWith(':integration') && !key.endsWith(':coverage');
         const result = checkTaskDefinitions({
-            turbo: { tasks: { [key]: { inputs: ['src/**'] } } }
+            turbo: {
+                tasks: {
+                    [key]: { inputs: ['src/**', ...(sharded ? SHARD_ASSIGNMENT_INPUTS : [])] }
+                }
+            }
         });
         expect(result.map((v) => v.predicate)).toEqual(['d']);
     });
@@ -303,28 +312,51 @@ describe('checkTaskDefinitions (predicates d and e)', () => {
     it('fails a definition with no inputs at all', () => {
         expect(
             checkTaskDefinitions({ turbo: { tasks: { test: {} } } }).map((v) => v.predicate)
-        ).toEqual(['d']);
+        ).toEqual(['d', 'i', 'i']);
     });
 
     it('fails a root-glob definition missing a generated-path exclude (mutation)', () => {
         const [dropped, ...kept] = GENERATED_EXCLUDES;
         const result = checkTaskDefinitions({
-            turbo: { tasks: { 'a#test': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB, ...kept] } } }
+            turbo: {
+                tasks: {
+                    'a#test': {
+                        inputs: ['$TURBO_DEFAULT$', ROOT_GLOB, ...SHARD_ASSIGNMENT_INPUTS, ...kept]
+                    }
+                }
+            }
         });
         expect(result.map((v) => v.predicate)).toEqual(['e']);
         expect(result[0]?.detail).toContain(dropped);
     });
 
-    it('does not ask for excludes when the only root input is the shared vitest config', () => {
+    it('does not ask for excludes when the only root inputs are the shared test inputs', () => {
+        expect(
+            checkTaskDefinitions({ turbo: { tasks: { test: { inputs: sharedOnly } } } })
+        ).toEqual([]);
+    });
+
+    it.each([
+        'test',
+        'test:coverage',
+        'a#test',
+        'a#test:coverage'
+    ])('fails %s when a shard-assignment input is dropped (mutation)', (key) => {
+        for (const dropped of SHARD_ASSIGNMENT_INPUTS) {
+            const result = checkTaskDefinitions({
+                turbo: {
+                    tasks: { [key]: { inputs: sharedOnly.filter((i) => i !== dropped) } }
+                }
+            });
+            expect(result.map((v) => v.predicate)).toEqual(['i']);
+            expect(result[0]?.detail).toContain(dropped);
+        }
+    });
+
+    it('does not ask integration tasks for shard-assignment inputs', () => {
         expect(
             checkTaskDefinitions({
-                turbo: {
-                    tasks: {
-                        test: {
-                            inputs: ['$TURBO_DEFAULT$', '$TURBO_ROOT$/vitest.shared.config.ts']
-                        }
-                    }
-                }
+                turbo: { tasks: { 'a#test:integration': { inputs: ['$TURBO_DEFAULT$'] } } }
             })
         ).toEqual([]);
     });
@@ -364,7 +396,9 @@ describe('run', () => {
         );
         writeFileSync(
             path.join(root, 'turbo.json'),
-            JSON.stringify({ tasks: { test: { inputs: ['$TURBO_DEFAULT$'] } } })
+            JSON.stringify({
+                tasks: { test: { inputs: ['$TURBO_DEFAULT$', ...SHARD_ASSIGNMENT_INPUTS] } }
+            })
         );
         writeFileSync(path.join(root, DATA_FILE), JSON.stringify({ readers: [], declared: {} }));
         execFileSync('git', ['init', '-q'], { cwd: root });
@@ -392,10 +426,22 @@ describe('run', () => {
             path.join(root, 'turbo.json'),
             JSON.stringify({
                 tasks: {
-                    test: { inputs: ['$TURBO_DEFAULT$'] },
-                    'a#test': { inputs: ['$TURBO_DEFAULT$', ROOT_GLOB, ...GENERATED_EXCLUDES] },
+                    test: { inputs: ['$TURBO_DEFAULT$', ...SHARD_ASSIGNMENT_INPUTS] },
+                    'a#test': {
+                        inputs: [
+                            '$TURBO_DEFAULT$',
+                            ROOT_GLOB,
+                            ...SHARD_ASSIGNMENT_INPUTS,
+                            ...GENERATED_EXCLUDES
+                        ]
+                    },
                     'a#test:coverage': {
-                        inputs: ['$TURBO_DEFAULT$', ROOT_GLOB, ...GENERATED_EXCLUDES]
+                        inputs: [
+                            '$TURBO_DEFAULT$',
+                            ROOT_GLOB,
+                            ...SHARD_ASSIGNMENT_INPUTS,
+                            ...GENERATED_EXCLUDES
+                        ]
                     }
                 }
             })
@@ -582,7 +628,7 @@ describe('test:coverage definitions (predicates c, d, e)', () => {
     it('requires $TURBO_DEFAULT$ on test:coverage and its per-package entries', () => {
         for (const key of ['test:coverage', 'a#test:coverage']) {
             const result = checkTaskDefinitions({
-                turbo: { tasks: { [key]: { inputs: ['src/**'] } } }
+                turbo: { tasks: { [key]: { inputs: ['src/**', ...SHARD_ASSIGNMENT_INPUTS] } } }
             });
             expect(
                 result.map((v) => v.predicate),
