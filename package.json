@@ -28,6 +28,7 @@
         "test:coverage": "turbo run test:coverage --concurrency=4",
         "test:integration": "turbo run test:integration --concurrency=2",
         "test:changed": "tsx scripts/test-changed.ts",
+        "test:db:prune-templates": "pnpm --filter @repo/test-db exec tsx src/cli.ts prune-templates",
         "check": "biome check --write .",
         "typecheck": "turbo run typecheck",
         "check:circular": "bash scripts/check-circular-deps.sh",
