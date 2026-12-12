@@ -116,7 +116,8 @@ type PlanRef = {
 
 3. **`trial.started`**: `{ trialId; startedAt; endsAt }`.
 4. **`trial.extended`**: `{ trialId; endsAt; previousEndsAt }`.
-5. **`trial.ended`**: `{ trialId; outcome: 'expired'|'converted'; endedAt }`.
+5. **`trial.ended`**: `{ trialId; outcome: 'expired'|'converted'; endedAt }`. Cada ciclo de una prueba emite su propio `trial.ended`: la clave natural lleva el `ends_at` del ciclo que terminó, así que la segunda expiración de una prueba reabierta no se descarta como duplicada.
+   5b. **`trial.reopened`**: `{ trialId; endsAt; previousEndsAt }`. Un admin reabrió una prueba vencida (`TRIAL_EXPIRED → TRIAL_ACTIVE`); `endsAt` es el nuevo fin y `previousEndsAt` el del ciclo vencido. Mismo formato que `trial.extended`. Una prueba de `partner` no la emite.
 6. **`subscription.created`** (`PRINCIPAL` o `COMPLEMENTO`; nunca `LAPIDA`):
    `{ subscriptionId; class; chainId; succeedsSubscriptionId|null; plan: PlanRef|null; addon: { addonId; slug; name; chargeKind; cycle|null; priceMinor }|null; paymentMethod: 'CARD'|'MANUAL'; status }`
 7. **`subscription.status_changed`**: `{ subscriptionId; chainId; from; to; cancellationReason|null; serviceEndsAt|null }`.

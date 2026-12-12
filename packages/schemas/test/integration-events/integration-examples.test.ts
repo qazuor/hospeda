@@ -33,6 +33,7 @@ const EXAMPLE_EVENT_TYPES = [
     'listing.status_changed',
     'trial.started',
     'trial.extended',
+    'trial.reopened',
     'trial.ended',
     'account.closed',
     'catalog.changed',

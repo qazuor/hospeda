@@ -126,7 +126,7 @@ What the backfill emits:
   trials dated by `updated_at`, approximate), `payment.released` for released
   periods, and chargebacks with their lift outcome.
 - History that was never recorded is not invented: past subscription statuses
-  between creation and now, past user field values, `trial.extended` and
+  between creation and now, past user field values, `trial.extended`, `trial.reopened` and
   `account.closed` are not rebuilt.
 - One run serves every client: events are global, and the client in the
   command or the admin only names who ran it for the audit log.
