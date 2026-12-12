@@ -127,6 +127,25 @@ describe('HOS-2988 auto-selected destination step', () => {
         );
     });
 
+    it('HOS-3000 does not repeat the vertical when the plan name already starts with it', async () => {
+        // Arrange
+        listMine.mockResolvedValue({
+            ok: true,
+            data: { subscriptions: [subscription('s1', 'accommodation', 'Alojamiento Básico')] }
+        });
+        mountStore();
+        // Act
+        fireEvent.click(await screen.findByTestId('addon-offer-p-sub'));
+        await screen.findByTestId('addon-purchase-summary');
+        // Assert
+        expect(screen.getByTestId('addon-step-target-auto').textContent).toContain(
+            'Alojamiento · tu suscripción Básico'
+        );
+        expect(screen.getByTestId('addon-step-target-auto').textContent).not.toContain(
+            'Alojamiento Básico'
+        );
+    });
+
     it('picks the only listing (D-2) and names it with its vertical', async () => {
         // Arrange
         listingNotices.mockResolvedValue({

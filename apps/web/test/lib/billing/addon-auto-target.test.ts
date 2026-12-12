@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { describeAutoTarget, resolveAutoSelectedTarget } from '@/lib/billing/addon-auto-target';
+import {
+    describeAutoTarget,
+    resolveAutoSelectedTarget,
+    stripVerticalFromPlanName
+} from '@/lib/billing/addon-auto-target';
 
 const sub = (id: string, vertical = 'accommodation') => ({ id, vertical, planName: 'Básico' });
 const listing = (listingId: string) => ({
@@ -109,5 +113,50 @@ describe('describeAutoTarget', () => {
 
     it('says the account for an account destination', () => {
         expect(describeAutoTarget({ selected: { kind: 'account' } })).toEqual({ kind: 'account' });
+    });
+});
+
+describe('stripVerticalFromPlanName (HOS-3000)', () => {
+    it.each([
+        ['Comer y salir Básico', 'Comer y salir', 'Básico'],
+        ['comer y salir Básico', 'Comer y salir', 'Básico'],
+        ['COMER Y SALIR Pro', 'Comer y salir', 'Pro'],
+        ['Alojamiento Premium', 'Alojamiento', 'Premium'],
+        ['Hospedagem Básico', 'Hospedagem', 'Básico'],
+        ['Food & nightlife Basic', 'Food & nightlife', 'Basic'],
+        ['Experiencias Pro', 'Experiências', 'Pro'],
+        ['Comer y salir   Básico', 'Comer y salir', 'Básico']
+    ])('drops the leading label of %j given %j', (planName, verticalLabel, expected) => {
+        expect(stripVerticalFromPlanName({ planName, verticalLabel })).toBe(expected);
+    });
+
+    it.each([
+        ['Plan Comer y salir', 'Comer y salir'],
+        ['Comer y salirBásico', 'Comer y salir'],
+        ['Básico', 'Comer y salir'],
+        ['Comer y sal', 'Comer y salir']
+    ])('keeps %j when the label is not a prefix followed by a space', (planName, verticalLabel) => {
+        expect(stripVerticalFromPlanName({ planName, verticalLabel })).toBe(planName);
+    });
+
+    it('never produces an empty name', () => {
+        expect(
+            stripVerticalFromPlanName({ planName: 'Comer y salir', verticalLabel: 'Comer y salir' })
+        ).toBe('Comer y salir');
+        expect(
+            stripVerticalFromPlanName({
+                planName: 'Comer y salir ',
+                verticalLabel: 'Comer y salir'
+            })
+        ).toBe('Comer y salir ');
+        expect(stripVerticalFromPlanName({ planName: '', verticalLabel: 'Comer y salir' })).toBe(
+            ''
+        );
+    });
+
+    it('keeps the plan name when the label is empty', () => {
+        expect(stripVerticalFromPlanName({ planName: 'Básico', verticalLabel: '  ' })).toBe(
+            'Básico'
+        );
     });
 });

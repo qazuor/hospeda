@@ -1,6 +1,6 @@
 import { Button } from '@/components/account/ui/Button';
 import { Stepper } from '@/components/account/ui/Stepper';
-import type { AutoTargetLabel } from '@/lib/billing/addon-auto-target';
+import { type AutoTargetLabel, stripVerticalFromPlanName } from '@/lib/billing/addon-auto-target';
 import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
 import type { createTranslations, SupportedLocale } from '@/lib/i18n';
 import styles from './AddonPurchase.module.css';
@@ -25,7 +25,10 @@ export function autoTargetText(input: {
     return autoTarget.kind === 'subscription'
         ? t('billing.addonPurchase.autoSelected.subscription', undefined, {
               vertical,
-              plan: autoTarget.planName
+              plan: stripVerticalFromPlanName({
+                  planName: autoTarget.planName,
+                  verticalLabel: vertical
+              })
           })
         : t('billing.addonPurchase.autoSelected.listing', undefined, {
               name: autoTarget.name,
