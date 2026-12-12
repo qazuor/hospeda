@@ -525,6 +525,10 @@ describe('evaluateWhatsAppGate: trial window (HOS-2783)', () => {
         expect(result.decision).toBe('allow_with_warning');
         if (result.decision !== 'allow_with_warning') return;
         expect(result.notice.text).toContain('Te quedan 29');
+        // HOS-2995: the monthly term still has quota, so add-ons + plans + panel.
+        expect(result.notice.text).toContain(ADDONS_URL);
+        expect(result.notice.text).toContain(PLANS_URL);
+        expect(result.notice.text).toContain(PANEL_URL);
     });
 });
 
