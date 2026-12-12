@@ -44,7 +44,7 @@ covers:
   - "file:apps/web/src/components/account/WhatsAppAssistantSection.client.tsx"
 entryFor:
   - "page:mi-cuenta/asistentes-ia"
-reviewedAt: "2026-12-09"
+reviewedAt: "2026-12-12"
 ---
 
 ## Qué podés hacer
@@ -97,7 +97,7 @@ Desvinculá el número actual y vinculá el nuevo con un código nuevo en {{link
 
 ### El código de WhatsApp no funciona {#whatsapp-codigo}
 
-Revisá que lo mandes desde el número que querés vincular, que no hayan pasado 15 minutos y que sea el último código que generaste. Si no, generá uno nuevo en {{link:aiAssistants|Asistentes de IA}}.
+Revisá que lo mandes desde el número que querés vincular, que no hayan pasado 15 minutos y que sea el último código que generaste. Para no equivocarte en ninguna letra, copialo con el botón «Copiar» que está al lado. Si sigue sin funcionar, generá uno nuevo en {{link:aiAssistants|Asistentes de IA}}.
 
 ### El asistente no encuentra la dirección {#direccion}
 
