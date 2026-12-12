@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5027
+    {
+        id: '2026-12-09-assistant-explains-limits-and-links',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Si el asistente no puede hacer algo, te explica por qué y te lleva al lugar exacto del panel',
+            en: 'When the assistant cannot do something, it explains why and takes you to the exact place in the panel',
+            pt: 'Quando o assistente não pode fazer algo, ele explica o motivo e leva você ao lugar exato do painel'
+        },
+        body: {
+            es: 'Si le pedís al asistente de WhatsApp (o a una IA conectada por MCP) algo que no puede hacer desde el chat, como cambiar el nombre de una ficha, las fotos, el plan, los pagos o los precios, te explica que es una decisión de Hospeda, por qué, y te deja el enlace a la sección exacta del panel donde lo hacés vos (si es de tu ficha, a la sección exacta del editor).\n\nTambién te puede decir los precios actuales de los planes de tu vertical, cambiar el nivel de precios de tu local (Económico, Moderado, Elevado, Premium) con una vista previa y Enviar, y avisarte si una ficha está completa para publicarse (fotos, fechas bloqueadas).',
+            en: 'If you ask the WhatsApp assistant (or an AI connected through MCP) for something it cannot do from the chat, such as renaming a listing, changing photos, your plan, payments or prices, it explains that it is a Hospeda decision, why, and gives you the link to the exact section of the panel where you do it yourself (for your own listing, the exact section of the editor).\n\nIt can also tell you the current plan prices for your vertical, change your venue’s price level (Económico, Moderado, Elevado, Premium) with a preview and Enviar, and tell you whether a listing is complete for publishing (photos, blocked dates).',
+            pt: 'Se você pedir ao assistente do WhatsApp (ou a uma IA conectada por MCP) algo que ele não pode fazer pelo chat, como mudar o nome de uma ficha, as fotos, o plano, os pagamentos ou os preços, ele explica que é uma decisão do Hospeda, o motivo, e deixa o link para a seção exata do painel onde você mesmo faz isso (se for da sua ficha, a seção exata do editor).\n\nEle também pode dizer os preços atuais dos planos do seu vertical, mudar o nível de preços do seu local (Económico, Moderado, Elevado, Premium) com uma prévia e Enviar, e avisar se uma ficha está completa para ser publicada (fotos, datas bloqueadas).'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5048
     {
         id: '2026-12-09-whatsapp-number-already-linked',
