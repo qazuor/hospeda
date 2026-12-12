@@ -1,15 +1,10 @@
 /**
  * Tests for vitest.shared.config.ts: the `resolveTestWorkers` precedence,
- * validation and CI log line (HOS-2799 spec section 7.1), the deprecated
- * `resolveMaxForks` wrapper, and the pool settings of `sharedTestConfig` (SC-3).
+ * validation and CI log line (HOS-2799 spec section 7.1), and the pool settings
+ * of `sharedTestConfig` (SC-3).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-    LOCAL_WORKER_CAP,
-    resolveMaxForks,
-    resolveTestWorkers,
-    sharedTestConfig
-} from '../../vitest.shared.config';
+import { LOCAL_WORKER_CAP, resolveTestWorkers, sharedTestConfig } from '../../vitest.shared.config';
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -50,8 +45,7 @@ describe('resolveTestWorkers', () => {
     it('lets HOSPEDA_TEST_MAX_WORKERS win over everything', () => {
         const env = {
             GITHUB_ACTIONS: 'true',
-            HOSPEDA_TEST_MAX_WORKERS: '7',
-            VITEST_MAX_FORKS: '2'
+            HOSPEDA_TEST_MAX_WORKERS: '7'
         };
         expect(resolveTestWorkers({ ci: 3, local: 3, env })).toEqual({
             workers: 7,
@@ -64,16 +58,8 @@ describe('resolveTestWorkers', () => {
         expect(resolveTestWorkers({ ci: 3, local: 3, env }).workers).toBe(12);
     });
 
-    it('treats VITEST_MAX_FORKS as an alias of the override and reports it as the source', () => {
-        const env = { GITHUB_ACTIONS: 'true', VITEST_MAX_FORKS: '1' };
-        expect(resolveTestWorkers({ ci: 3, local: 3, env })).toEqual({
-            workers: 1,
-            source: 'VITEST_MAX_FORKS'
-        });
-    });
-
     it('ignores blank override variables', () => {
-        const env = { HOSPEDA_TEST_MAX_WORKERS: '  ', VITEST_MAX_FORKS: '' };
+        const env = { HOSPEDA_TEST_MAX_WORKERS: '  ' };
         expect(resolveTestWorkers({ ci: 3, local: 3, env }).source).toBe('local');
     });
 
@@ -81,9 +67,6 @@ describe('resolveTestWorkers', () => {
         expect(() =>
             resolveTestWorkers({ ci: 3, local: 3, env: { HOSPEDA_TEST_MAX_WORKERS: raw } })
         ).toThrow(/HOSPEDA_TEST_MAX_WORKERS/);
-        expect(() =>
-            resolveTestWorkers({ ci: 3, local: 3, env: { VITEST_MAX_FORKS: raw } })
-        ).toThrow(/VITEST_MAX_FORKS/);
     });
 
     it('rejects ci and local values that are not positive integers', () => {
@@ -96,12 +79,12 @@ describe('resolveTestWorkers', () => {
         resolveTestWorkers({
             ci: 3,
             local: 3,
-            env: { GITHUB_ACTIONS: 'true', VITEST_MAX_FORKS: '1' },
+            env: { GITHUB_ACTIONS: 'true', HOSPEDA_TEST_MAX_WORKERS: '1' },
             configPath: `${import.meta.dirname}/../../apps/admin/vitest.config.ts`
         });
         expect(log).toHaveBeenCalledTimes(1);
         expect(log.mock.calls[0]?.[0]).toMatch(
-            /^\[test-workers\] .*apps\/admin\/vitest\.config\.ts: 1 \(VITEST_MAX_FORKS\)$/
+            /^\[test-workers\] .*apps\/admin\/vitest\.config\.ts: 1 \(HOSPEDA_TEST_MAX_WORKERS\)$/
         );
     });
 
@@ -114,26 +97,8 @@ describe('resolveTestWorkers', () => {
 
     it('reads process.env when no env is injected', () => {
         vi.stubEnv('GITHUB_ACTIONS', '');
-        vi.stubEnv('VITEST_MAX_FORKS', '');
         vi.stubEnv('HOSPEDA_TEST_MAX_WORKERS', '4');
         expect(resolveTestWorkers({ ci: 3, local: 3 }).workers).toBe(4);
-    });
-});
-
-describe('resolveMaxForks (deprecated)', () => {
-    it('returns 3 when VITEST_MAX_FORKS is not set', () => {
-        vi.stubEnv('VITEST_MAX_FORKS', '');
-        expect(resolveMaxForks()).toBe(3);
-    });
-
-    it('returns the parsed integer when VITEST_MAX_FORKS is valid', () => {
-        vi.stubEnv('VITEST_MAX_FORKS', '4');
-        expect(resolveMaxForks()).toBe(4);
-    });
-
-    it.each(['abc', '0', '-2'])('falls back to 3 for invalid value %s', (raw) => {
-        vi.stubEnv('VITEST_MAX_FORKS', raw);
-        expect(resolveMaxForks()).toBe(3);
     });
 });
 

@@ -28,7 +28,7 @@ the budget for everything, not for one command.
 
 | Knob | Local default | CI default | Override | Where |
 |---|---|---|---|---|
-| vitest workers per process (unit) | `min(local, 3)`, 3 at most | the config's `ci` value, used only when `GITHUB_ACTIONS === 'true'` | `HOSPEDA_TEST_MAX_WORKERS=<1-32>`. `VITEST_MAX_FORKS` is a deprecated alias that only works when vitest runs directly | `resolveTestWorkers()` in `vitest.shared.config.ts` |
+| vitest workers per process (unit) | `min(local, 3)`, 3 at most | the config's `ci` value, used only when `GITHUB_ACTIONS === 'true'` | `HOSPEDA_TEST_MAX_WORKERS=<1-32>` | `resolveTestWorkers()` in `vitest.shared.config.ts` |
 | vitest workers per process (integration) | 1 for `hospeda-api`, `@repo/db`, `@repo/seed`, `@repo/verticals` (`fileParallelism: false`). `@repo/service-core` uses the helper (`local: 2`) | the same four stay at 1. `@repo/service-core` takes its `ci` value (3) | `HOSPEDA_TEST_MAX_WORKERS` (service-core only) | each `vitest*integration*.config.ts` |
 | turbo concurrency, `pnpm test` | 4 | `--concurrency=4` in `ci.yml` (unit shards) | `--concurrency` | root `package.json` |
 | turbo concurrency, `pnpm test:integration` | 2 | `--concurrency=10` on the integration "packages" leg only. The `service-core` and `hospeda-api` legs filter to one package and pass no flag | `--concurrency` | root `package.json` |
@@ -41,11 +41,11 @@ Things that are easy to get wrong:
 - **`CI=true` does not select the CI worker count.** Developers prefix `CI=true`
   on local commands because pnpm has no TTY. Only `GITHUB_ACTIONS === 'true'`
   selects the `ci` value, so a local `CI=true` run keeps the cap of 3.
-- **`VITEST_MAX_FORKS` has no effect under turbo.** Turbo 2.x strict env mode
-  drops any variable that is in no env list. `ci.yml` used to set it (to 1, in
-  the unit job) and it did nothing. The knob that works is `HOSPEDA_TEST_MAX_WORKERS`, which `turbo.json`
-  lists in `globalPassThroughEnv`. That list passes the value to vitest without
-  changing task cache hashes.
+- **Only `HOSPEDA_TEST_MAX_WORKERS` overrides the worker count.** Turbo 2.x strict
+  env mode drops any variable that is in no env list, and `turbo.json` lists this
+  one in `globalPassThroughEnv`, which passes it to vitest without changing task
+  cache hashes. The old `VITEST_MAX_FORKS` alias was inert under turbo and was
+  removed in HOS-2810 (T-9.5); setting it now does nothing.
 - **An invalid override fails loudly.** A value that is not an integer from 1 to
   32 throws when the config loads, so a typo stops the run.
 - **Every config goes through the helper.** `pnpm check:vitest-worker-cap` fails
@@ -63,7 +63,7 @@ Things that are easy to get wrong:
   `vitest.shared.config.ts`. Each config sets
   `maxWorkers: resolveTestWorkers({...}).workers` itself. Most configs are
   standalone: only `apps/admin` extends `sharedTestConfig` through `mergeConfig()`.
-  Precedence is `HOSPEDA_TEST_MAX_WORKERS`, then `VITEST_MAX_FORKS`, then `ci` (GitHub
+  Precedence is `HOSPEDA_TEST_MAX_WORKERS`, then `ci` (GitHub
   Actions only), then `min(local, 3)`.
 - **turbo concurrency**: the `--concurrency` flag in the root `test`,
   `test:watch`, `test:coverage` and `test:integration` scripts.
@@ -463,7 +463,6 @@ for a P3. Re-open if CI shows the Sentry mock underperforms on the runner.
 | Var | Default | Where set | Effect |
 |-----|---------|-----------|--------|
 | `HOSPEDA_TEST_MAX_WORKERS` | unset | shell, or CI step env | Overrides vitest workers per process (integer 1-32). Reaches configs through `turbo.json` `globalPassThroughEnv` |
-| `VITEST_MAX_FORKS` | unset | n/a | Deprecated alias of the above. Dropped by turbo strict env mode, so inert under `turbo run` |
 | `GITHUB_ACTIONS` | set by GitHub | CI runner | Makes `resolveTestWorkers` use the config's `ci` value instead of the local cap |
 | `VITEST_SHARD` | unset | CI step env (`<n>/<total>`) | The shard. Every package `test`/`test:coverage` script and the sharded integration scripts expand it with `${VITEST_SHARD:+--shard=$VITEST_SHARD}`; unset adds nothing. It is in the `env` of the test tasks in `turbo.json`, so it is part of their hash (shards do not share a cached result) and of nothing upstream. CI never passes `--shard` after `--`: turbo hashes passthrough args into every task, `build` included (HOS-2802) |
 | `VITEST_ARGS` | unset | CI step env | Extra vitest flags (reporters, `--outputFile.json=...`, coverage thresholds), expanded unquoted as `$VITEST_ARGS` by the same scripts, so a value must not contain a space. Also in the `env` of the test tasks. Use it instead of `turbo run test -- <flags>`, which would change every `build` hash. `scripts/check-vitest-shard-env.ts` enforces both variables |
