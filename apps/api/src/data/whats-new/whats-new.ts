@@ -540,7 +540,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #5080
+    // origin: #5080, #5146
     {
         id: '2026-12-10-listing-header-redesign',
         publishedAt: 'on-promotion',
@@ -552,9 +552,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Os anúncios têm um cabeçalho mais claro'
         },
         body: {
-            es: 'En alojamientos, comer y salir y experiencias, el nombre ocupa todo el ancho y los botones de guardar, compartir y comparar quedan juntos al lado de la ubicación. En el celular esos botones están siempre a mano en la barra de abajo, y al bajar por la ficha el encabezado se achica a una sola línea.',
-            en: 'In accommodations, eat and go out, and experiences, the name takes the full width and the save, share and compare buttons sit together next to the location. On your phone those buttons are always at hand in the bottom bar, and as you scroll the header shrinks to a single line.',
-            pt: 'Em acomodações, comer e sair e experiências, o nome ocupa toda a largura e os botões de salvar, compartilhar e comparar ficam juntos ao lado da localização. No celular esses botões estão sempre à mão na barra de baixo, e ao rolar o anúncio o cabeçalho diminui para uma única linha.'
+            es: 'En alojamientos, comer y salir y experiencias, el nombre ocupa todo el ancho y los botones de guardar, compartir y comparar quedan juntos al lado de la ubicación. En el celular esos botones están siempre a mano en la barra de abajo, y al bajar por la ficha el encabezado se achica a dos líneas: el nombre arriba y el tipo con la ubicación abajo. En los listados, el título también queda visible al bajar.',
+            en: 'In accommodations, eat and go out, and experiences, the name takes the full width and the save, share and compare buttons sit together next to the location. On your phone those buttons are always at hand in the bottom bar, and as you scroll the header shrinks to two lines: the name on top, and the type and location below. On listing pages the title also stays visible as you scroll.',
+            pt: 'Em acomodações, comer e sair e experiências, o nome ocupa toda a largura e os botões de salvar, compartilhar e comparar ficam juntos ao lado da localização. No celular esses botões estão sempre à mão na barra de baixo, e ao rolar o anúncio o cabeçalho diminui para duas linhas: o nome em cima e o tipo com a localização embaixo. Nas listagens, o título também continua visível ao rolar.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
