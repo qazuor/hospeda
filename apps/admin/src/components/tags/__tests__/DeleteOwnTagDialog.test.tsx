@@ -20,8 +20,10 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { server } from '../../../../test/mocks/server';
+import { setupMsw } from '../../../../test/helpers/setup-msw';
 import { DeleteOwnTagDialog } from '../DeleteOwnTagDialog';
+
+const { server } = setupMsw();
 
 // ---------------------------------------------------------------------------
 // Helpers

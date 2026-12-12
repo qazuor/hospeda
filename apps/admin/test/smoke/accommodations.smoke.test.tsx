@@ -11,7 +11,7 @@ import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockAccommodation } from '../fixtures';
 import { renderWithProviders } from '../helpers/render-with-providers';
-import { server } from '../mocks/server';
+import { setupMsw } from '../helpers/setup-msw';
 
 vi.mock('@/hooks/use-auth-context', () => ({
     useAuthContext: () => ({
@@ -74,6 +74,8 @@ import { Route as AccommodationReviewsRoute } from '@/routes/_authed/accommodati
 // Import route modules AFTER mocks are set up
 import { Route as AccommodationsListRoute } from '@/routes/_authed/accommodations/index';
 import { Route as AccommodationNewRoute } from '@/routes/_authed/accommodations/new';
+
+const { server } = setupMsw();
 
 describe('Accommodations smoke tests', () => {
     let effectiveSetRequests = 0;

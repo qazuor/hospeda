@@ -20,8 +20,10 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { mockAccommodationList } from '../fixtures';
+import { setupMsw } from '../helpers/setup-msw';
 import { mockPaginatedResponse } from '../mocks/handlers';
-import { server } from '../mocks/server';
+
+const { server } = setupMsw();
 
 // ---------------------------------------------------------------------------
 // Types matching DataTable's public API
