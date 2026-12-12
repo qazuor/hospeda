@@ -4,7 +4,7 @@
  * Covers: route registration, public access, 404 for hidden/missing listings,
  * UUID validation, and response shape.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGetById } = vi.hoisted(() => ({ mockGetById: vi.fn() }));
 
@@ -30,12 +30,15 @@ const INVALID_UUID = 'not-a-uuid';
 describe('GET /api/v1/public/venues/:id', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         mockGetById.mockReset();
         // A listing that is not publicly visible reaches the route as `data: null`.
         mockGetById.mockResolvedValue({ data: null });
-        app = initApp();
     });
 
     // -------------------------------------------------------------------------

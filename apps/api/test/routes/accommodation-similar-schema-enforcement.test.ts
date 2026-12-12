@@ -15,7 +15,7 @@
  */
 
 import { AccommodationPublicSchema } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SimilarDbState } from './accommodation/route-db-stubs';
 
 const dbState = vi.hoisted(
@@ -88,9 +88,12 @@ describe('GET /api/v1/public/accommodations/:id/similar — schema enforcement (
     const base = `/api/v1/public/accommodations/${SOURCE_ID}/similar`;
     const headers = { 'user-agent': 'vitest', accept: 'application/json' };
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
-        app = initApp();
         dbState.source = { type: 'CABIN', destinationId: DESTINATION_ID };
         dbState.rows = [LEAKY_ROW];
         dbState.lastFindManyArgs = null;

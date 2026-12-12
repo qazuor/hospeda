@@ -9,7 +9,7 @@
 
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -141,9 +141,12 @@ describe('POST /:id/publish analytics (HOS-2119 T-072)', () => {
     let app: AppOpenAPI;
     const baseHeaders = { Authorization: ['Bearer', 'test-protected-token'].join(' ') };
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockGetById.mockResolvedValue({ data: ACCOMMODATION_STUB, error: undefined });
         mockPublish.mockResolvedValue(PUBLISHED_ACCOMMODATION);
     });

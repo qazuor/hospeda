@@ -19,7 +19,7 @@
  */
 
 import { ModerationStatusEnum, ServiceErrorCode } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -134,9 +134,12 @@ const ACCOMMODATION_STUB = {
 describe('POST /api/v1/protected/accommodations/:id/media — addMedia (SPEC-204)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
 
         mockGetById.mockResolvedValue({ data: ACCOMMODATION_STUB, error: undefined });
         mockFindByAccommodation.mockResolvedValue({ items: [], total: 2 });

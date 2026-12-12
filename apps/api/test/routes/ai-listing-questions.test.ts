@@ -11,7 +11,7 @@
  * `test/integration/ai/listing-questions.test.ts`.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
     mockIsOwned,
@@ -80,9 +80,12 @@ const ITEM = {
 describe('GET /protected/ai/listing-questions', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockIsOwned.mockResolvedValue({ owned: true });
         mockList.mockResolvedValue({
             items: [ITEM],

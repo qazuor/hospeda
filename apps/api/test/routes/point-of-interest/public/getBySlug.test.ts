@@ -6,7 +6,7 @@
  * attraction's hyphen-only slugs), and response shape. Mirrors
  * `test/routes/venue/public/getBySlug.test.ts`.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGetBySlug } = vi.hoisted(() => ({ mockGetBySlug: vi.fn() }));
 
@@ -31,11 +31,14 @@ const BASE = '/api/v1/public/points-of-interest/slug';
 describe('GET /api/v1/public/points-of-interest/slug/:slug', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         mockGetBySlug.mockReset();
         mockGetBySlug.mockResolvedValue({ data: POI_ROW });
-        app = initApp();
     });
 
     // -------------------------------------------------------------------------

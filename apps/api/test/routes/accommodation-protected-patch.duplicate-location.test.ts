@@ -6,7 +6,7 @@
 
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -94,9 +94,12 @@ const BASE_URL = `/api/v1/protected/accommodations/${ACCOMMODATION_ID}`;
 describe('PATCH /api/v1/protected/accommodations/:id: error reason (HOS-1810)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockGetById.mockResolvedValue({
             data: { id: ACCOMMODATION_ID, ownerId: ACTOR_ID },
             error: undefined

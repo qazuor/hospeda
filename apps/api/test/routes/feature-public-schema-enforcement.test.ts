@@ -14,7 +14,7 @@
  */
 
 import { FeaturePublicSchema } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockSearch, mockForAccommodation } = vi.hoisted(() => ({
     mockSearch: vi.fn(),
@@ -170,13 +170,16 @@ describe('GET /api/v1/public/features — schema enforcement (SPEC-210)', () => 
     let app: AppOpenAPI;
     const base = '/api/v1/public/features';
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         mockSearch.mockReset();
         mockSearch.mockResolvedValue({
             data: { items: [RAW_FEATURE_WITH_FORBIDDEN_FIELDS], total: 1 }
         });
         clearCache();
-        app = initApp();
     });
 
     it('answers 200 without authentication', async () => {
@@ -200,13 +203,16 @@ describe('GET /api/v1/public/features/accommodation/:id — schema enforcement (
     let app: AppOpenAPI;
     const base = '/api/v1/public/features/accommodation/123e4567-e89b-42d3-a456-426614174000';
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         mockForAccommodation.mockReset();
         mockForAccommodation.mockResolvedValue({
             data: { features: [RAW_FEATURE_WITH_FORBIDDEN_FIELDS] }
         });
         clearCache();
-        app = initApp();
     });
 
     it('answers 200 without authentication', async () => {

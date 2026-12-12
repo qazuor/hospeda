@@ -1,7 +1,7 @@
 /** Price-alert route regression for effective key and active-count gates. */
 import { RoleEnum, ServiceErrorCode, type VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Service mocks
@@ -84,8 +84,11 @@ function makeBody(): string {
 describe('POST /api/v1/protected/price-alerts — effective set gate', () => {
     let app: AppOpenAPI;
 
-    beforeEach(() => {
+    beforeAll(() => {
         app = initApp() as unknown as AppOpenAPI;
+    });
+
+    beforeEach(() => {
         vi.clearAllMocks();
         countActiveMock.mockResolvedValue({ data: { count: 0 }, error: undefined });
         createAlertMock.mockResolvedValue({

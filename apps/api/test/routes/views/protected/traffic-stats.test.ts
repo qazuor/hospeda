@@ -156,6 +156,7 @@ describe('GET /api/v1/protected/views/:entityType/:entityId/traffic-stats (HOS-2
     let fetchMock: ReturnType<typeof vi.fn>;
     const savedEnv: Partial<MutableEnv> = {};
 
+    // Fresh app per test: env fields and the traffic service are reset before initApp.
     beforeEach(() => {
         vi.clearAllMocks();
         const mutableEnv = env as unknown as MutableEnv;
