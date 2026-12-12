@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5137, #4951, #4967
+    {
+        id: '2026-12-11-whatsapp-hospedin-welcome-and-menu',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Conocé a Hospedín, tu asistente de WhatsApp',
+            en: 'Meet Hospedín, your WhatsApp assistant',
+            pt: 'Conheça o Hospedín, seu assistente no WhatsApp'
+        },
+        body: {
+            es: 'Ahora podés manejar tus fichas, consultas, reseñas y estadísticas escribiéndole a Hospeda por WhatsApp. Lo vinculás desde «Asistentes de IA» en Mi cuenta, y el panel te muestra cuántas consultas te quedan en el mes. Al vincular tu número, el asistente se presenta como Hospedín y te cuenta qué puede hacer por tu cuenta. Y si escribís «menu», se abre un menú de dos niveles (Mis fichas, Reseñas, Consultas, Promociones, Estadísticas, Mi plan, Beneficios y Ayuda, y después las acciones de cada tema) para que elijas qué hacer sin tener que escribir.',
+            en: 'You can now manage your listings, inquiries, reviews and statistics by messaging Hospeda on WhatsApp. You link it from «AI assistants» in My account, and the panel shows how many queries you have left this month. When you link your number, the assistant introduces itself as Hospedín and tells you what it can do for your account. And if you write «menu», a two-level menu opens (My listings, Reviews, Inquiries, Promotions, Statistics, My plan, Benefits and Help, then the actions for each topic) so you can pick what to do without typing.',
+            pt: 'Agora você pode gerenciar suas fichas, consultas, avaliações e estatísticas escrevendo para a Hospeda no WhatsApp. Você vincula em «Assistentes de IA» na Minha conta, e o painel mostra quantas consultas ainda restam no mês. Ao vincular o seu número, o assistente se apresenta como Hospedín e conta o que pode fazer pela sua conta. E se você escrever «menu», abre-se um menu de dois níveis (Minhas fichas, Avaliações, Consultas, Promoções, Estatísticas, Meu plano, Benefícios e Ajuda, e depois as ações de cada tema) para você escolher o que fazer sem precisar digitar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5134
     {
         id: '2026-12-11-whats-new-grouped-by-section',
