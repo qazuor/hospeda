@@ -160,7 +160,7 @@ export class DurationSequencer extends BaseSequencer {
         const { config } = this.ctx;
         const shard = config.shard;
         if (!shard) return files;
-        const durations = readDurations({ path: durationsFileFor({ packageRoot: config.root }) });
+        const durations = this.loadDurations({ packageRoot: config.root });
         const keyOf = (spec: TestSpecification): string =>
             relative(config.root, spec.moduleId).split('\\').join('/');
         const picked = pickShard({
@@ -171,5 +171,19 @@ export class DurationSequencer extends BaseSequencer {
         });
         if (!picked) return super.shard(files);
         return files.filter((spec) => picked.has(keyOf(spec)));
+    }
+
+    /**
+     * Reads the package's durations. A seam for tests; production reads
+     * `test-durations/<package>.json`.
+     *
+     * @param input.packageRoot - vitest's `config.root`
+     */
+    protected loadDurations({
+        packageRoot
+    }: {
+        readonly packageRoot: string;
+    }): Readonly<Record<string, number>> {
+        return readDurations({ path: durationsFileFor({ packageRoot }) });
     }
 }
