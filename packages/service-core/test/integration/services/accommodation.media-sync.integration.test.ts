@@ -13,6 +13,9 @@
  *   T-011-d  — clear contract: media===null → all rows DELETED
  *   T-011-e  — gallery-only (no featured) → sort_order starts at 0
  *   T-011-f  — ≤1 featured invariant: only featuredImage row has isFeatured=true
+ *   T-011-h  — photo without moderationState persists APPROVED (upload-route policy)
+ *   T-011-i  — explicit PENDING / APPROVED are kept as sent
+ *   T-011-j  — inside an action-15 scope the default stays PENDING
  *
  * Each test runs inside `withServiceTestTransaction` (rollback-on-exit).
  */
@@ -20,6 +23,7 @@ import { AccommodationMediaModel, accommodationMedia, eq } from '@repo/db';
 import type { Media } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { syncAccommodationMedia } from '../../../src/services/accommodation/accommodation.media-sync';
+import { runWithAdministrativeAuthorization } from '../../../src/utils/administrative-authorization';
 import {
     closeServiceTestPool,
     getServiceTestDb,
@@ -353,6 +357,73 @@ describe('syncAccommodationMedia — T-011', () => {
                 .where(eq(accommodationMedia.accommodationId, accommodationId));
 
             expect(rows).toHaveLength(0);
+        });
+    });
+    // -------------------------------------------------------------------------
+    // T-011-h/i/j: moderationState default
+    // -------------------------------------------------------------------------
+    /** A photo carrying no moderationState at all. */
+    const unmoderated = (url: string): { url: string } => ({ url });
+
+    const readStates = async (
+        tx: Parameters<Parameters<typeof withServiceTestTransaction>[0]>[0],
+        accommodationId: string
+    ) => {
+        const rows = await tx
+            .select()
+            .from(accommodationMedia)
+            .where(eq(accommodationMedia.accommodationId, accommodationId));
+        return new Map(rows.map((r) => [r.url, r.moderationState]));
+    };
+
+    it('T-011-h: a photo sent without moderationState is persisted APPROVED', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            const media = {
+                featuredImage: unmoderated('https://cdn.example.com/h-featured.jpg'),
+                gallery: [unmoderated('https://cdn.example.com/h-gal.jpg')]
+            } as unknown as Media;
+
+            await syncAccommodationMedia({ accommodationId, media, mediaModel, tx });
+
+            const states = await readStates(tx, accommodationId);
+            expect(states.get('https://cdn.example.com/h-featured.jpg')).toBe('APPROVED');
+            expect(states.get('https://cdn.example.com/h-gal.jpg')).toBe('APPROVED');
+        });
+    });
+
+    it('T-011-i: an explicit moderationState wins over the default', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            const media = {
+                gallery: [
+                    { url: 'https://cdn.example.com/i-pending.jpg', moderationState: 'PENDING' },
+                    { url: 'https://cdn.example.com/i-approved.jpg', moderationState: 'APPROVED' }
+                ]
+            } as unknown as Media;
+
+            await syncAccommodationMedia({ accommodationId, media, mediaModel, tx });
+
+            const states = await readStates(tx, accommodationId);
+            expect(states.get('https://cdn.example.com/i-pending.jpg')).toBe('PENDING');
+            expect(states.get('https://cdn.example.com/i-approved.jpg')).toBe('APPROVED');
+        });
+    });
+
+    it('T-011-j: inside an action-15 scope a photo without moderationState stays PENDING', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { accommodationId } = await seedAccommodation(tx);
+            const media = {
+                gallery: [unmoderated('https://cdn.example.com/j-gal.jpg')]
+            } as unknown as Media;
+
+            await runWithAdministrativeAuthorization({
+                authorization: { action: 'ACC_15', subjectId: 'owner-id' },
+                run: () => syncAccommodationMedia({ accommodationId, media, mediaModel, tx })
+            });
+
+            const states = await readStates(tx, accommodationId);
+            expect(states.get('https://cdn.example.com/j-gal.jpg')).toBe('PENDING');
         });
     });
 });
