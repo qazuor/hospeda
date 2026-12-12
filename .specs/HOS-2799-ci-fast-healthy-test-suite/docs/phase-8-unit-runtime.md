@@ -189,14 +189,109 @@ Each task is its own PR, green on its own.
 **Definition of done for every task:** its ACs are met and the before/after numbers are
 posted.
 
-## Measurements (fill during implementation)
+## Measurements
 
-| Package | Summed unit wall before (full miss) | After | Import share before | After | `ci` workers |
-|---|---|---|---|---|---|
-| web | 4172 s | | | | |
-| api | 3073 s | | | | |
-| service-core | 3072 s | | 92% | | |
-| admin | 1662 s | | setup 47% | | |
+**Method.** Each cell sums vitest's per-package `Duration` line over the 5 unit shards
+of one CI run that missed the turbo cache. The share is that line's breakdown,
+weighted by duration. The script is a one-off and is not committed. The first column
+is the spec's original number; it was measured differently and is kept for
+reference. Compare the two same-method columns instead.
+
+- **Before F8**, full miss, no coverage: PR runs 48918903688 and 48905252203 (staging
+  at 2026-12-12 02:00, before #5153).
+- **After F8**, full miss, no coverage: PR run 48943861609 (#5161, the last F8 code PR,
+  on top of the other five).
+
+| Package | Spec "before" | Before F8 | After F8 | Change | Dominant share before → after | `ci` workers |
+|---|---|---|---|---|---|---|
+| web | 4172 s | 4199–4567 s | 3834 s | −9 to −16% | import 48%, setup 18%, environment 14% → import 59%, setup 9% | 3 |
+| api | 3073 s | 4373–4757 s | 3977 s | −9 to −16% | import 81% → import 80% | 3 (not hunted) |
+| service-core | 3072 s | 3004–3276 s | 3068 s | ≈ 0 (untouched) | import 92% → 91% | **4** |
+| admin | 1662 s | 3266 s | 1894 s | **−42%** | setup 68%, environment 13% → import 53%, environment 10% | 3 |
+
+Packages that F8 did not touch (service-core, seed, db) stay flat between the two
+columns, so the drops above are F8's, not runner noise.
+
+**Unit shards (wall time per job).** Before F8, the slowest shard took 22–23 min on
+every full-miss PR run from 2026-12-11 22:00 to 2026-12-12 02:30. After F8 (run
+48943861609), the shards took 15:55, 16:24, 16:30, 16:48 and 17:43. The slowest
+shard went from about 23 min to 17:43 (−23%). A coverage run on staging (48946559112
+against 48862401068) agrees: summed shard time fell 23% and the slowest shard went
+from 34:10 to 30:15.
+
+**Files over 20 s** (durations.csv, the same runs): before F8, 31 files; after F8, 1 file
+without coverage: `apps/api/test/routes/media/protected-upload-entity-listing-access.test.ts`
+at 20.3 s. Its time goes on one cold import of the full app graph, which is the
+import cost described under AC-F8-7. It is allowlisted for that reason. Under coverage
+instrumentation, 10 files go over 20 s. The two `qr-center-logo` files (89 s and 40 s)
+are the worst of them, and their cost is image decoding under the coverage transform.
+
+### T-8.6 worker hunts
+
+Flake-hunt `repeat=10`, one package per run, at `ci` 2, 3 and 4. Values are vitest
+`Duration` per attempt.
+
+| Package | 2 workers | 3 workers | 4 workers | Chosen |
+|---|---|---|---|---|
+| service-core | 0/10 failed, median 1196 s | 0/10, 1027 s | 0/10, 899 s | **4** (fastest with 0 failures) |
+| web | median 1590 s | 1425 s | 1223 s, **1 real flake** | 3 |
+| admin | 0/10, 667 s | 0/10, 526 s | 0/10, 450 s | 3 (no memory log yet) |
+
+The runs are 48947819885, 48943945988 and 48950827460 (service-core); 48956845575,
+48953554655 and 48960171176 (web); and 48965128670, 48963485251 and 48966970140
+(admin).
+
+- **web fails every attempt at every worker count, on one file:**
+  `test/lib/public-redirect-paths.guard.test.ts`. The cause is the hunt's environment,
+  not a flake. The test imports `apps/api/src/...`, which needs `@repo/verticals`.
+  The hunt builds only web's own dependencies, so that package is never built. The
+  file passes in the normal unit shards. Leaving that file out, web at 4 workers had
+  one real failure in 10:
+  `test/components/host/PropertyCardMenu.test.tsx > closes on Escape again once the
+  failed action is no longer in flight`. So web stays at 3.
+- **admin stays at 3.** It was green at 4 workers, but the hunts do not log memory.
+  The HOS-80 rule asks for a runner memory log (the T-5.7 pattern) before raising
+  admin above 3.
+- **The hunts run one package alone.** The unit shards run `turbo --concurrency=4`, so up
+  to four packages share the runner's 4 vCPUs at once. The isolated gain for
+  service-core is an upper bound.
+
+### L-4 subsets (AC-F8-8)
+
+The subsets are measured with `scripts/measure-test-rss.sh` on the owner's machine.
+
+| Subset | T-0.9 baseline | Pre-F8 (5212f8ed9f), same files | After F8 |
+|---|---|---|---|
+| S2 web `test/lib/api` | 2012 MB, 7 procs, 32.6 s (41 files) | — | 1730 MB, 7 procs, 33.6 s (44 files) |
+| S3 api `test/middlewares` | 2698 MB, 8 procs, 45.2 s (61 files) | 2902–3117 MB, 52–57 s (67 files) | 2904–3230 MB, 50–54 s (67 files) |
+
+- **S2** is 14% below its baseline.
+- **S3** is above baseline + 10%, but F8 did not cause it. On the same 67 files, the
+  pre-F8 commit falls in the same range. The growth comes from the 6 files added to
+  `test/middlewares` after T-0.9.
+
+### Outcome per acceptance criterion
+
+- **AC-F8-1: not met.**
+  - Met: `initApp` is created in `beforeEach` only in the 8 documented files.
+  - Not met: the ≥ 20% api target. T-8.1 saved about 9 s of 3073 s, and api fell 9–16%
+    in total. The api cost is import: 80% of its time is loading the module graph,
+    once per file, and moving `initApp` does not touch it.
+  - Follow-ups: mount sub-routers instead of the full app, and trim the import graph.
+- **AC-F8-2: met.** web has 1003 node and 636 dom files, and admin 225 node and 378
+  dom. The 237 redundant admin directives are gone.
+- **AC-F8-3: met.** web no longer loads locales in global setup. S2 went from about
+  38 s to 24–27 s together with T-8.2.
+- **AC-F8-4: met.** The 14 MSW files use `setupMsw()`, and the mutation failed
+  16 tests.
+- **AC-F8-5: met.** The baseline has 2 admin freeze-card files; removing them is a
+  follow-up.
+- **AC-F8-6: met with one allowlisted file** (above).
+- **AC-F8-7: shard target not met.** The slowest shard on a full miss is 17:43,
+  against a target of ≤ 12 min. Every `ci` worker value is now recorded. What remains
+  is import time (service-core 91%, api 80%, web 59%), which this phase's levers do
+  not reach. Duration-balanced sharding (F9) and import-graph work are the follow-ups.
+- **AC-F8-8: met for F8's part.** S2 is better. S3's growth predates F8.
 
 ## Deletion ledger
 
@@ -205,4 +300,4 @@ M (merged), with the remaining spawn test named.
 
 | Deleted / merged (path > test) | Category | Justification | Mutation check | PR |
 |---|---|---|---|---|
-| | | | | |
+| — | — | No test was deleted or merged. T-8.7 removed per-test `vi.resetModules` re-imports and kept every `it` and `expect`. | — | #5160 |
