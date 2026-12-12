@@ -9,7 +9,10 @@ vi.mock('@/lib/api/endpoints-protected-addons', () => ({
     billingAddonApi: { listRecurringAddons }
 }));
 
-const input = { userId: 'owner-a', cookieHeader: 'test-session' };
+// The module keeps a private per-user cache, so a fresh userId per test isolates
+// the cases without re-evaluating the module (and its import chain) every time.
+let userSequence = 0;
+let input = { userId: 'owner-a', cookieHeader: 'test-session' };
 const response = (subscriptions: unknown[]) => ({
     ok: true,
     data: { subscriptions, deferredCourtesies: [], declinedSignups: [], expiredDeclinedSignups: [] }
@@ -29,7 +32,8 @@ const activeAddon = {
 
 describe('hasBillingPresence', () => {
     beforeEach(() => {
-        vi.resetModules();
+        userSequence += 1;
+        input = { userId: `owner-a-${userSequence}`, cookieHeader: 'test-session' };
         vi.resetAllMocks();
         vi.useFakeTimers();
         listMine.mockResolvedValue(response([]));

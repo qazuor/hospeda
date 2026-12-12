@@ -23,7 +23,7 @@
  */
 
 import { Hono } from 'hono';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Type helpers
@@ -214,9 +214,18 @@ let pinMiddleware:
     | ((ctx: unknown, next: () => Promise<void>) => Promise<unknown> | unknown)
     | undefined;
 
-beforeEach(async () => {
+// The route module is evaluated ONCE: it only registers its handler/middlewares
+// through the mocked factory and reads every dependency (vault, media provider,
+// services) at call time, so re-importing it per test only repeated the heavy
+// import chain.
+beforeAll(async () => {
+    await import('../../../../src/routes/ai/social/drafts');
+    draftsHandler = capturedHandlers.get('/');
+    pinMiddleware = (capturedMiddlewares.get('/') ?? [])[0] as typeof pinMiddleware;
+});
+
+beforeEach(() => {
     vi.clearAllMocks();
-    capturedHandlers.clear();
 
     // Default: a media provider IS configured, so the route should build and
     // inject a SocialImagePipelineService. Individual tests override as needed.
@@ -226,16 +235,6 @@ beforeEach(async () => {
     mockGetDecryptedSocialCredential.mockResolvedValue({
         data: { key: 'operator_pin', plaintext: TEST_PIN }
     });
-
-    // Trigger module evaluation so createApiKeyRoute is called and captures the handler
-    await import('../../../../src/routes/ai/social/drafts');
-    draftsHandler = capturedHandlers.get('/');
-    pinMiddleware = (capturedMiddlewares.get('/') ?? [])[0] as typeof pinMiddleware;
-});
-
-afterEach(() => {
-    vi.resetModules();
-    capturedHandlers.clear();
 });
 
 // ---------------------------------------------------------------------------
