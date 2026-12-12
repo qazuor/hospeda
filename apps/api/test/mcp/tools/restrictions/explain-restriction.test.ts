@@ -133,6 +133,28 @@ describe('explain_restriction', () => {
         });
     });
 
+    it('should return the unpublish offer as its own field for delete_listing (HOS-2992)', async () => {
+        const result = await explain({ restrictionId: 'delete_listing' });
+
+        expect(result.offer).toEqual({
+            tool: 'set_listing_publication',
+            text: expect.stringContaining('despublique')
+        });
+        // The approved reason is untouched.
+        expect(result.reason).toBe(RESTRICTION_CATALOG.delete_listing.reason);
+    });
+
+    it('should omit the offer for a restriction with no alternative (HOS-2992)', async () => {
+        const result = await explain({ restrictionId: 'rename_listing' });
+
+        expect(result).not.toHaveProperty('offer');
+    });
+
+    it('should tell the model to always relay the offer (HOS-2992)', () => {
+        expect(explainRestrictionTool.description).toContain('"offer"');
+        expect(explainRestrictionTool.description).toContain('ALWAYS relay');
+    });
+
     it('should link the list, never the id, for a foreign listing (AC-7)', async () => {
         const result = await explain({
             restrictionId: 'rename_listing',

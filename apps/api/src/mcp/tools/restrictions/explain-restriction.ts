@@ -42,8 +42,10 @@ import {
     isDecidedByHospeda,
     RESTRICTION_CATALOG,
     RESTRICTION_IDS,
+    type RestrictionEntry,
     type RestrictionId,
-    type RestrictionKind
+    type RestrictionKind,
+    type RestrictionOffer
 } from './restriction-catalog';
 
 /** Input schema of `explain_restriction`. One flat object. */
@@ -74,6 +76,11 @@ export interface ExplainRestrictionResult {
     readonly decidedByHospeda: boolean;
     /** The approved Spanish reason. */
     readonly reason: string;
+    /**
+     * What the assistant can do instead, when the catalog has an alternative.
+     * Distinct from `reason`: always relay it to the user as a question.
+     */
+    readonly offer?: RestrictionOffer;
     /** The panel page where the owner does it. Absent when `note` asks for the vertical first. */
     readonly action?: ToolAction;
     /** What to do next, when there is no `action` yet. */
@@ -140,7 +147,7 @@ export const explainRestrictionTool = defineTool({
     name: 'explain_restriction',
     title: 'Explicar por qué algo no se hace por chat',
     description:
-        'Explains why the assistant cannot do something from the chat and links the exact panel section where the owner does it. Call it whenever the user asks for something you cannot do, instead of answering only "no puedo". Pick the closest id: rename_listing (change the name of a listing), change_photos (upload or change photos), payments_and_plan (pay, change plan or cancel), edit_calendar (edit the calendar or opening hours), edit_promotion (create or edit a promotion), change_location (change address or location), delete_listing (delete or archive a listing), edit_translations (change translations), account_security (change account email or password), edit_listing_price (change the price of an accommodation or experience). Send "vertical" and "listingId" (from list_my_listings) when the user means a particular listing, so the link opens that listing. Answers with "decidedByHospeda", the approved "reason" and the "action" link. When decidedByHospeda is true, say it is a deliberate Hospeda decision; when false, say it cannot be done from the chat yet. Always give the reason and the link, in Spanish. If no id fits, use get_help.',
+        'Explains why the assistant cannot do something from the chat and links the exact panel section where the owner does it. Call it whenever the user asks for something you cannot do, instead of answering only "no puedo". Pick the closest id: rename_listing (change the name of a listing), change_photos (upload or change photos), payments_and_plan (pay, change plan or cancel), edit_calendar (edit the calendar or opening hours), edit_promotion (create or edit a promotion), change_location (change address or location), delete_listing (delete or archive a listing), edit_translations (change translations), account_security (change account email or password), edit_listing_price (change the price of an accommodation or experience). Send "vertical" and "listingId" (from list_my_listings) when the user means a particular listing, so the link opens that listing. Answers with "decidedByHospeda", the approved "reason" and the "action" link. When decidedByHospeda is true, say it is a deliberate Hospeda decision; when false, say it cannot be done from the chat yet. When the result has an "offer", ALWAYS relay it as a question after the reason (it names the tool that does the alternative, for example set_listing_publication to unpublish a listing instead of deleting it); say it once, and only call that tool after the user accepts. Always give the reason and the link, in Spanish. If no id fits, use get_help.',
     inputSchema: ExplainRestrictionInputSchema,
     isWrite: false,
     emailUnverifiedOperation: 'READ_OWN',
@@ -149,12 +156,13 @@ export const explainRestrictionTool = defineTool({
         input,
         context
     }): Promise<ToolHandlerResult<ExplainRestrictionResult>> => {
-        const entry = RESTRICTION_CATALOG[input.restrictionId];
+        const entry: RestrictionEntry = RESTRICTION_CATALOG[input.restrictionId];
         const base = {
             restrictionId: entry.id,
             kind: entry.kind,
             decidedByHospeda: isDecidedByHospeda({ kind: entry.kind }),
-            reason: entry.reason
+            reason: entry.reason,
+            ...(entry.offer === undefined ? {} : { offer: entry.offer })
         } as const;
 
         // An account-level page needs no listing: skip the read entirely.

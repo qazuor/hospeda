@@ -89,6 +89,18 @@ export type RestrictionDestination =
           };
       };
 
+/**
+ * An alternative the assistant CAN do from the chat, offered next to a refusal.
+ * It is a separate structured field, not a sentence inside `reason`: the model
+ * paraphrases a long `reason` and drops its last sentence (HOS-2992).
+ */
+export interface RestrictionOffer {
+    /** The registered tool that performs the alternative. */
+    readonly tool: string;
+    /** Approved Spanish question that proposes it to the owner. */
+    readonly text: string;
+}
+
 /** One restriction. */
 export interface RestrictionEntry {
     /** The id the model asks for. */
@@ -97,6 +109,8 @@ export interface RestrictionEntry {
     readonly kind: RestrictionKind;
     /** Approved Spanish text, used verbatim as the reason. Never a link. */
     readonly reason: string;
+    /** What the assistant can do instead, when there is something. */
+    readonly offer?: RestrictionOffer;
     /** Where the owner does it. */
     readonly destination: RestrictionDestination;
 }
@@ -209,6 +223,10 @@ export const RESTRICTION_CATALOG = {
         id: 'delete_listing',
         kind: 'always_off_chat',
         reason: 'Borrar o archivar una ficha no se puede deshacer fácilmente; para eso entrá al panel. Si solo querés pausarla, te la despublico desde acá.',
+        offer: {
+            tool: 'set_listing_publication',
+            text: '¿Querés que te despublique la ficha para pausarla? Lo hago desde acá.'
+        },
         destination: { scope: 'perVertical', byVertical: everyVertical.ownerListings }
     },
     edit_translations: {
