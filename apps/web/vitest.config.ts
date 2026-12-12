@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { DurationSequencer } from '../../vitest.duration-sequencer';
 import { resolveTestWorkers } from '../../vitest.shared.config';
 import { DOM_TEST_FILES } from './test/dom-test-files';
 
@@ -83,6 +84,8 @@ export default defineConfig({
         pool: 'forks',
         maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
             .workers,
+        // HOS-2799 T-9.2: CI shards split by measured duration (test-durations/).
+        sequence: { sequencer: DurationSequencer },
         testTimeout: 15000,
         css: {
             // HOS-369 W3-5: `?url` imports are asset references, not style
