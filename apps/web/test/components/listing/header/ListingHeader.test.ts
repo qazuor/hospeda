@@ -190,9 +190,9 @@ describe('ListingHeader frame', () => {
         );
     });
 
-    it('keeps the band ~92px with a 20px / 18px padding pair on every width (HOS-2987)', () => {
+    it('keeps the band ~92px with a symmetric 1.2rem padding pair, so the block is centred on every width (HOS-2987)', () => {
         expect(HEADER).toMatch(
-            /:global\(\.wave-header\.wave-header--compact \.wave-header__content:has\(\.listing-header\)\)\s*\{[^}]*padding-top: 1\.25rem;[^}]*padding-bottom: 1\.125rem;/
+            /:global\(\.wave-header\.wave-header--compact \.wave-header__content:has\(\.listing-header\)\)\s*\{[^}]*padding-top: 1\.2rem;[^}]*padding-bottom: 1\.2rem;/
         );
     });
 });

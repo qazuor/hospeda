@@ -410,10 +410,10 @@ const compactAverage = rating
 
     /* Compact content padding for the listing header, all widths: the two-line
        block sets the band height (~90-100px), so the shared 27px / 17px
-       padding gives way to a 20px / 18px pair. */
+       padding gives way to a symmetric 1.2rem pair (the two-line block is centred in the band). */
     :global(.wave-header.wave-header--compact .wave-header__content:has(.listing-header)) {
-        padding-top: 1.25rem;
-        padding-bottom: 1.125rem;
+        padding-top: 1.2rem;
+        padding-bottom: 1.2rem;
     }
 
     /* ---- Phones (< 640px): one column; rating and bookmarks stack. */
