@@ -8,8 +8,9 @@
  *   carril, every step fatal) and mints a fresh `HOSPEDA_TEST_RUN_ID`;
  * - each worker: `@repo/test-db/vitest-worker-setup` (first setupFile) clones
  *   `hospeda_it_sc_<wt6>_<run4>_w<pool>` and points `HOSPEDA_TEST_DATABASE_URL`
- *   at it. Until T-5.6 every worker of a run still gets its own clone, while
- *   `sweep-serial-setup.ts` keeps its advisory locks;
+ *   at it. Every worker has its own database, so the advisory locks of
+ *   `sweep-serial-setup.ts` no longer coordinate workers (Postgres advisory
+ *   locks are per database); they stay until T-5.6 reviews them;
  * - teardown: drops this run's service-core worker DBs and the rank directory.
  *
  * `HOSPEDA_SERVICE_TEST_DB_NAME` is DEPRECATED: worker names are namespaced per

@@ -34,14 +34,27 @@ describe('TEST:V1:6 — every database is built by db:migrate', () => {
     it('integration: the template recipe runs drizzle-kit migrate, not push', () => {
         // Since HOS-2799 F5 every integration globalSetup builds its database from the
         // @repo/test-db template, whose single recipe is createDbPackageMigrator.
-        const setup = read('packages/db/test/integration/global-setup.ts');
         const recipe = read('packages/test-db/src/db-package-migrator.ts');
 
-        expect(setup).toMatch(/setupIntegrationSuite\(/);
-        // No recipe of its own: neither a runMigrations override nor a spawned command.
-        expect(setup).not.toMatch(/runMigrations\s*:|execFileSync|'migrate'/);
         expect(recipe).toMatch(/'drizzle-kit',\s*'migrate'/);
         expect(recipe).not.toMatch(/'push'/);
+    });
+
+    it.each([
+        'apps/api/test/integration/global-setup.ts',
+        'packages/db/test/integration/global-setup.ts',
+        'packages/service-core/test/integration/services/global-setup.ts',
+        'packages/seed/test/integration/global-setup.ts',
+        'packages/verticals/test/integration/global-setup.ts'
+    ])('integration: %s carries no migration recipe of its own', (file) => {
+        const setup = read(file);
+
+        expect(setup).toMatch(/setupIntegrationSuite\(/);
+        // Neither a runMigrations override, a spawned command, a migrate call nor the
+        // extras script: the template recipe is the only one.
+        expect(setup).not.toMatch(
+            /runMigrations\s*:|execFileSync|execSync|spawnSync|\bspawn\(|'migrate'|migrate\(|'push'|apply-postgres-extras/
+        );
     });
 
     it.each([

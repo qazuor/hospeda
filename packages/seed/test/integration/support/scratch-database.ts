@@ -11,13 +11,14 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runScopedDbName } from '@repo/test-db';
+import { MAX_SCRATCH_BASE_LENGTH, runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** Repository root. */
 export const repoRoot = resolve(here, '../../../../..');
-const NAME_PATTERN = /^hospeda_it_[a-z0-9_]{1,40}$/;
+/** Same base limit as `runScopedDbName`, so this guard and that one never disagree. */
+const NAME_PATTERN = new RegExp(`^hospeda_it_[a-z0-9_]{1,${MAX_SCRATCH_BASE_LENGTH}}$`);
 const EXEC_BUFFER = 256 * 1024 * 1024;
 
 /** Handle on one scratch database. */
@@ -42,14 +43,16 @@ export interface ScratchDatabase {
  * Describes a scratch database next to the server named by `HOSPEDA_TEST_DATABASE_URL`.
  *
  * @param input - Receive-object.
- * @param input - Receive-object.
- * @param input.name - Database name, `hospeda_it_*`; the run id is appended to it.
+ * @param input.name - Database name, `hospeda_it_<base>` with a base of at most
+ *   `MAX_SCRATCH_BASE_LENGTH` (27) characters; the run id is appended to it.
  * @returns The handle.
  * @throws Error when the name does not match the guard or the run id is missing.
  */
 export function scratchDatabase({ name: requested }: { readonly name: string }): ScratchDatabase {
     if (!NAME_PATTERN.test(requested)) {
-        throw new Error(`Scratch database name "${requested}" is not allowed`);
+        throw new Error(
+            `Scratch database name "${requested}" is not allowed: it must match ${NAME_PATTERN.source} (a base of at most ${MAX_SCRATCH_BASE_LENGTH} characters after "hospeda_it_", the limit of runScopedDbName)`
+        );
     }
     const name = runScopedDbName({
         base: requested.slice('hospeda_it_'.length),

@@ -15,7 +15,8 @@
  *     `seed_migrations` ledger table, and the extras carril, every step fatal),
  *     and mints a fresh `HOSPEDA_TEST_RUN_ID`. Its variables are copied into this
  *     process so every worker inherits them; the run id also namespaces the
- *     extra databases some seed tests create (`support/run-scoped-db-name.ts`);
+ *     extra databases some seed tests create (`runScopedDbName` from
+ *     `@repo/test-db`, used by `support/scratch-database.ts`);
  *   - each worker: `@repo/test-db/vitest-worker-setup` (first setupFile) clones
  *     `hospeda_it_seed_<wt6>_<run4>_w<pool>` and points BOTH
  *     `HOSPEDA_DATABASE_URL` (each test's own `new Pool(...)` reads it) and
