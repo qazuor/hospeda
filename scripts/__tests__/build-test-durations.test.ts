@@ -26,7 +26,35 @@ describe('parseDurationsCsv', () => {
             'package,file,durationMs,tests,status\napps/web,test/a.test.ts,120,3,passed\n\n';
 
         // Act + Assert
-        expect(parseDurationsCsv({ csv })).toEqual([row('apps/web', 'test/a.test.ts', 120)]);
+        expect(parseDurationsCsv({ csv })).toEqual({
+            rows: [row('apps/web', 'test/a.test.ts', 120)],
+            rejected: 0
+        });
+    });
+
+    it.each([
+        [
+            'a package that could leave test-durations/',
+            '../../.github/workflows/x,test/a.test.ts,1'
+        ],
+        ['an absolute package path', '/etc,test/a.test.ts,1'],
+        ['a package outside apps/ and packages/', 'scripts,test/a.test.ts,1'],
+        ['a file with a ".." segment', 'apps/web,test/../../secret.ts,1'],
+        ['an absolute file path', 'apps/web,/etc/passwd,1'],
+        ['a non-finite duration', 'apps/web,test/a.test.ts,Infinity'],
+        ['a negative duration', 'apps/web,test/a.test.ts,-5'],
+        ['an implausible duration', 'apps/web,test/a.test.ts,99999999'],
+        ['a non-numeric duration', 'apps/web,test/a.test.ts,slow']
+    ])('drops and counts %s', (_label, line) => {
+        // Arrange
+        const csv = `package,file,durationMs\n${line}\napps/web,test/ok.test.ts,7\n`;
+
+        // Act
+        const parsed = parseDurationsCsv({ csv });
+
+        // Assert
+        expect(parsed.rows).toEqual([row('apps/web', 'test/ok.test.ts', 7)]);
+        expect(parsed.rejected).toBe(1);
     });
 
     it('fails on a missing column instead of guessing', () => {

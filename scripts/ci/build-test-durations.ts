@@ -29,22 +29,40 @@ export interface DurationRow {
     readonly durationMs: number;
 }
 
+/** One hour: no unit file comes near it, so anything above is not a real measurement. */
+const MAX_DURATION_MS = 3_600_000;
+
+/**
+ * The artifacts are inputs from CI runs, so every cell is validated before use. The
+ * package becomes an output file name, so it must be a workspace directory
+ * (`apps/<name>` or `packages/<name>`), never a path that could leave
+ * `test-durations/`.
+ */
 const rowSchema = z.object({
-    package: z.string().min(1),
-    file: z.string().min(1),
-    durationMs: z.coerce.number().nonnegative()
+    package: z.string().regex(/^(apps|packages)\/[a-z0-9][a-z0-9-]*$/),
+    file: z
+        .string()
+        .min(1)
+        .max(300)
+        .regex(/^[\w@.()[\]+-][\w@.()[\]/+ -]*$/)
+        .refine((path) => !path.split('/').includes('..'), 'no ".." segments'),
+    durationMs: z.coerce.number().finite().nonnegative().max(MAX_DURATION_MS)
 });
 
 /**
  * Parses one `durations.csv` (header `package,file,durationMs,tests,status`). Cells
  * never contain commas or quotes (they are repo paths and numbers), as written by
- * `summarize-vitest-reports.ts`.
+ * `summarize-vitest-reports.ts`. A row that fails validation is dropped and counted,
+ * so one bad artifact cannot block the refresh.
  *
  * @param input.csv - File contents
- * @returns The rows
- * @throws Error when the header lacks a required column or a row is malformed
+ * @returns The valid rows and how many were rejected
+ * @throws Error when the header lacks a required column
  */
-export function parseDurationsCsv({ csv }: { readonly csv: string }): readonly DurationRow[] {
+export function parseDurationsCsv({ csv }: { readonly csv: string }): {
+    readonly rows: readonly DurationRow[];
+    readonly rejected: number;
+} {
     const lines = csv.split(/\r?\n/).filter((line) => line.trim() !== '');
     const header = lines[0]?.split(',') ?? [];
     const col = (name: string): number => {
@@ -53,10 +71,19 @@ export function parseDurationsCsv({ csv }: { readonly csv: string }): readonly D
         return index;
     };
     const [pkg, file, ms] = [col('package'), col('file'), col('durationMs')];
-    return lines.slice(1).map((line) => {
+    const rows: DurationRow[] = [];
+    let rejected = 0;
+    for (const line of lines.slice(1)) {
         const cells = line.split(',');
-        return rowSchema.parse({ package: cells[pkg], file: cells[file], durationMs: cells[ms] });
-    });
+        const parsed = rowSchema.safeParse({
+            package: cells[pkg],
+            file: cells[file],
+            durationMs: cells[ms]
+        });
+        if (parsed.success) rows.push(parsed.data);
+        else rejected++;
+    }
+    return { rows, rejected };
 }
 
 /**
@@ -146,11 +173,15 @@ export function run({
         process.stderr.write('usage: build-test-durations.ts <run-dir>... [--max-samples N]\n');
         return 2;
     }
+    let rejected = 0;
     const runs = dirs.map((dir) =>
-        findCsvs({ dir: resolve(dir) }).flatMap((path) =>
-            parseDurationsCsv({ csv: readFileSync(path, 'utf8') })
-        )
+        findCsvs({ dir: resolve(dir) }).flatMap((path) => {
+            const parsed = parseDurationsCsv({ csv: readFileSync(path, 'utf8') });
+            rejected += parsed.rejected;
+            return parsed.rows;
+        })
     );
+    if (rejected > 0) process.stderr.write(`rejected ${rejected} invalid row(s)\n`);
     const durations = buildDurations({ runs, maxSamples });
     const outDir = resolve(repoRoot, TEST_DURATIONS_DIR);
     mkdirSync(outDir, { recursive: true });

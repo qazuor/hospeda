@@ -13,16 +13,25 @@
 # - Prints the run directories newest first, one per line, ready to pass to the
 #   builder in that order.
 #
+# - Reads only runs whose head is in this repository. The repository is public, so a
+#   pull request from a fork runs ci.yml too, and its artifacts are whatever that fork
+#   chose to upload. The builder also validates every row (package names, paths,
+#   durations), so this filter is the first of two defences, not the only one.
+#
 # Needs `gh` authenticated (GH_TOKEN in CI) and `jq`.
 set -euo pipefail
 
 out_dir="${1:?usage: fetch-unit-durations.sh <out-dir> [<runs to scan>]}"
 scan="${2:-30}"
 repo="${GITHUB_REPOSITORY:-qazuor/hospeda}"
+if ! [[ "$scan" =~ ^[0-9]+$ ]] || [ "$scan" -lt 1 ] || [ "$scan" -gt 100 ]; then
+    echo "runs to scan must be an integer from 1 to 100, got '$scan'" >&2
+    exit 2
+fi
 mkdir -p "$out_dir"
 
-run_ids="$(gh run list -R "$repo" --workflow ci.yml --status success --limit "$scan" \
-    --json databaseId --jq '.[].databaseId')"
+run_ids="$(gh api "repos/$repo/actions/workflows/ci.yml/runs?status=success&per_page=$scan" \
+    --jq ".workflow_runs[] | select(.head_repository.full_name == \"$repo\") | .id")"
 
 n=0
 for run_id in $run_ids; do
