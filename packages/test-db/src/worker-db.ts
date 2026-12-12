@@ -6,6 +6,7 @@ import { z } from 'zod';
 import {
     DbPrefixSchema,
     DEFAULT_DB_PREFIX,
+    maintenanceUrl,
     PoolIdSchema,
     PostgresUrlSchema,
     quoteDbName,
@@ -19,7 +20,6 @@ import {
 } from './names';
 import {
     createPgClient,
-    databaseExists,
     listDatabases,
     parseCreationMarker,
     SQLSTATE_DUPLICATE_DATABASE,
@@ -27,6 +27,7 @@ import {
     SQLSTATE_OBJECT_IN_USE,
     type SqlClientFactory,
     SqlClientFactorySchema,
+    serverNow,
     sqlStateOf,
     withClient,
     writeCreationMarker
@@ -36,8 +37,8 @@ import {
 export const CLONE_ATTEMPTS = 5;
 /** Default age after which another run's worker DB is stale. */
 export const DEFAULT_STALE_HOURS = 6;
-
-const FunctionSchema = <T>() => z.custom<T>((value) => typeof value === 'function');
+/** Smallest accepted `staleHours`: below it a slow but live run could be swept. */
+export const MIN_STALE_HOURS = 1;
 
 const CloneWorkerDbInputSchema = z.object({
     adminUrl: PostgresUrlSchema,
@@ -47,19 +48,24 @@ const CloneWorkerDbInputSchema = z.object({
     poolId: PoolIdSchema,
     prefix: DbPrefixSchema.optional(),
     clientFactory: SqlClientFactorySchema.optional(),
-    now: FunctionSchema<() => Date>().optional(),
-    sleep: FunctionSchema<(ms: number) => Promise<void>>().optional()
+    sleep: z
+        .custom<(ms: number) => Promise<void>>((value) => typeof value === 'function')
+        .optional()
 });
 
 /** Input for {@link cloneWorkerDb}. */
 export interface CloneWorkerDbInput {
-    /** URL to the `postgres` maintenance DB. */
+    /** Any URL of the cluster; admin statements always go through `postgres`. */
     readonly adminUrl: string;
     /** Name returned by `ensureTemplate`. */
     readonly templateName: string;
     /** Suite that owns the worker DB. */
     readonly suite: Suite;
-    /** `HOSPEDA_TEST_RUN_ID` (`<wt6>_<run4>`). */
+    /**
+     * `HOSPEDA_TEST_RUN_ID` (`<wt6>_<run4>`). Callers (T-5.2) must generate a
+     * FRESH run id for every run (`createRunId`): the run id is what scopes the
+     * teardown drop, and reusing one makes two runs share and drop each other's DBs.
+     */
     readonly runId: string;
     /** `VITEST_POOL_ID` (1..99). */
     readonly poolId: number;
@@ -67,8 +73,6 @@ export interface CloneWorkerDbInput {
     readonly prefix?: string;
     /** Test seam: client factory; default `pg`. */
     readonly clientFactory?: SqlClientFactory;
-    /** Test seam: clock for the creation marker. */
-    readonly now?: () => Date;
     /** Test seam: delay between clone attempts. */
     readonly sleep?: (ms: number) => Promise<void>;
 }
@@ -87,25 +91,31 @@ const defaultSleep = (ms: number): Promise<void> =>
     });
 
 /**
- * Clones the template into this worker's DB and returns its URL. Idempotent per
- * name: an existing worker DB is reused as is (vitest runs the setup file once
- * per test file in the same worker), and a concurrent creator losing the race
- * (`42P04`) is treated as success.
+ * Clones the template into this worker's DB and returns its URL.
  *
- * The new DB gets a creation marker comment, which is what lets
- * {@link sweepWorkerDbs} tell its age.
+ * Idempotent per name: vitest runs the setup file once per test file in the
+ * same worker, so an existing worker DB is reused when its marker says it was
+ * cloned from the same template. An existing DB cloned from ANOTHER template
+ * throws (the run id was reused). An existing DB without a marker is a clone
+ * that crashed before its comment; it is dropped and cloned again. A concurrent
+ * creator losing the race (`42P04`) is treated as success.
+ *
+ * The marker (`COMMENT ON DATABASE`, server time + template name) is what lets
+ * {@link sweepWorkerDbs} tell a DB's age.
  *
  * @param input - {@link CloneWorkerDbInput}
  * @returns {@link CloneWorkerDbOutput}
- * @throws {Error} On invalid input, a missing template, or a template still in
- *   use after {@link CLONE_ATTEMPTS} attempts
+ * @throws {Error} On invalid input, a missing (or pruned) template, a worker DB
+ *   cloned from another template, or a template still in use after
+ *   {@link CLONE_ATTEMPTS} attempts
  */
 export async function cloneWorkerDb(input: CloneWorkerDbInput): Promise<CloneWorkerDbOutput> {
     const parsed = CloneWorkerDbInputSchema.parse(input);
     const prefix = parsed.prefix ?? DEFAULT_DB_PREFIX;
-    if (!templatePattern(prefix).test(parsed.templateName)) {
+    const { templateName } = parsed;
+    if (!templatePattern(prefix).test(templateName)) {
         throw new Error(
-            `[test-db] "${parsed.templateName}" is not a template name for prefix "${prefix}"`
+            `[test-db] "${templateName}" is not a template name for prefix "${prefix}"`
         );
     }
     const dbName = workerDbName({
@@ -116,15 +126,25 @@ export async function cloneWorkerDb(input: CloneWorkerDbInput): Promise<CloneWor
     });
     const url = withDatabase({ url: parsed.adminUrl, dbName });
     const sleep = parsed.sleep ?? defaultSleep;
-    const now = parsed.now ?? (() => new Date());
     const quoted = quoteDbName(dbName);
-    const createSql = `CREATE DATABASE ${quoted} TEMPLATE ${quoteDbName(parsed.templateName)}`;
+    const createSql = `CREATE DATABASE ${quoted} TEMPLATE ${quoteDbName(templateName)}`;
 
     await withClient({
         factory: parsed.clientFactory ?? createPgClient,
-        url: parsed.adminUrl,
+        url: maintenanceUrl(parsed.adminUrl),
         work: async (client) => {
-            if (await databaseExists(client, dbName)) return;
+            const existing = (await listDatabases(client, dbName)).find((db) => db.name === dbName);
+            if (existing !== undefined) {
+                const marker = parseCreationMarker(existing.comment);
+                if (marker?.template === templateName) return;
+                if (marker !== null) {
+                    throw new Error(
+                        `[test-db] ${dbName} already exists, cloned from ${marker.template ?? '(none)'} instead of ${templateName}: was the run id reused? Generate a fresh one per run.`
+                    );
+                }
+                // Our name, no marker: a clone that crashed before its comment.
+                await client.query(`DROP DATABASE IF EXISTS ${quoted} WITH (FORCE)`);
+            }
             for (let attempt = 1; ; attempt++) {
                 try {
                     await client.query(createSql);
@@ -134,7 +154,7 @@ export async function cloneWorkerDb(input: CloneWorkerDbInput): Promise<CloneWor
                     if (state === SQLSTATE_DUPLICATE_DATABASE) return;
                     if (state === SQLSTATE_INVALID_CATALOG_NAME) {
                         throw new Error(
-                            `[test-db] template ${parsed.templateName} does not exist; run ensureTemplate first`,
+                            `[test-db] template ${templateName} does not exist (never built, or pruned by test:db:prune-templates); run ensureTemplate first`,
                             { cause: error }
                         );
                     }
@@ -142,7 +162,7 @@ export async function cloneWorkerDb(input: CloneWorkerDbInput): Promise<CloneWor
                     await sleep(250 * attempt);
                 }
             }
-            await writeCreationMarker(client, quoted, now());
+            await writeCreationMarker(client, quoted, templateName);
         }
     });
     return { dbName, url };
@@ -151,30 +171,30 @@ export async function cloneWorkerDb(input: CloneWorkerDbInput): Promise<CloneWor
 const SweepWorkerDbsInputSchema = z.object({
     adminUrl: PostgresUrlSchema,
     runId: RunIdSchema.optional(),
+    suite: z.enum(SUITES).optional(),
     staleHours: z
         .number()
-        .positive()
+        .min(MIN_STALE_HOURS)
         .max(24 * 365)
         .optional(),
     prefix: DbPrefixSchema.optional(),
-    clientFactory: SqlClientFactorySchema.optional(),
-    now: FunctionSchema<() => Date>().optional()
+    clientFactory: SqlClientFactorySchema.optional()
 });
 
 /** Input for {@link sweepWorkerDbs}. */
 export interface SweepWorkerDbsInput {
-    /** URL to the `postgres` maintenance DB. */
+    /** Any URL of the cluster; admin statements always go through `postgres`. */
     readonly adminUrl: string;
-    /** This run's id: all of its worker DBs are dropped. */
+    /** This run's id: its worker DBs are dropped. */
     readonly runId?: string;
-    /** Age after which another run's worker DB is stale. Default 6. */
+    /** Narrows the own-run drop to one suite's worker DBs. */
+    readonly suite?: Suite;
+    /** Age after which another run's worker DB is stale. Default 6, minimum 1. */
     readonly staleHours?: number;
     /** Namespace override; default `hospeda_it`. */
     readonly prefix?: string;
     /** Test seam: client factory; default `pg`. */
     readonly clientFactory?: SqlClientFactory;
-    /** Test seam: the current time. */
-    readonly now?: () => Date;
 }
 
 /** Output of {@link sweepWorkerDbs}. */
@@ -190,51 +210,73 @@ export interface SweepWorkerDbsOutput {
  * - the name matches the worker pattern exactly
  *   (`<prefix>_<api|db|sc|seed|vert>_<wt6>_<run4>_w<n>`), so a template or any
  *   database outside the namespace never matches;
- * - this run's DBs: the run id matches. They are dropped `WITH (FORCE)`: the
- *   run is over and they are its own;
+ * - this run's DBs: the run id matches (and the suite, when given). They are
+ *   dropped `WITH (FORCE)`: the run is over and they are its own;
  * - another run's DB: it carries this package's creation marker, the marker is
- *   older than `staleHours`, and it has no connections. It is dropped without
- *   FORCE, so a connection that appears meanwhile makes the drop fail, and that
- *   DB is skipped. An unmarked DB is never stale (its age is unknown).
+ *   older than `staleHours` by the SERVER clock, and it has no connections. It
+ *   is dropped without FORCE, so a connection that appears meanwhile makes the
+ *   drop fail, and that DB is skipped. An unmarked DB is never stale.
+ *
+ * One failing drop does not stop the sweep: every selected DB is attempted, and
+ * the failures are thrown together at the end as one `AggregateError`.
  *
  * @param input - {@link SweepWorkerDbsInput}
  * @returns {@link SweepWorkerDbsOutput}
+ * @throws {AggregateError} When at least one selected drop failed
  */
 export async function sweepWorkerDbs(input: SweepWorkerDbsInput): Promise<SweepWorkerDbsOutput> {
     const parsed = SweepWorkerDbsInputSchema.parse(input);
     const prefix = parsed.prefix ?? DEFAULT_DB_PREFIX;
     const staleMs = (parsed.staleHours ?? DEFAULT_STALE_HOURS) * 3_600_000;
-    const nowMs = (parsed.now ?? (() => new Date()))().getTime();
     const pattern = workerDbPattern(prefix);
 
-    const dropped = await withClient({
+    const { dropped, failures } = await withClient({
         factory: parsed.clientFactory ?? createPgClient,
-        url: parsed.adminUrl,
+        url: maintenanceUrl(parsed.adminUrl),
         work: async (client) => {
+            const nowMs = (await serverNow(client)).getTime();
             const names: string[] = [];
+            const errors: { readonly name: string; readonly error: unknown }[] = [];
             for (const db of await listDatabases(client, `${prefix}_`)) {
                 const match = pattern.exec(db.name);
                 if (match === null) continue;
                 const quoted = quoteDbName(db.name);
 
-                if (parsed.runId !== undefined && match[2] === parsed.runId) {
-                    await client.query(`DROP DATABASE IF EXISTS ${quoted} WITH (FORCE)`);
-                    names.push(db.name);
+                const ownRun =
+                    parsed.runId !== undefined &&
+                    match[2] === parsed.runId &&
+                    (parsed.suite === undefined || match[1] === parsed.suite);
+                if (ownRun) {
+                    try {
+                        await client.query(`DROP DATABASE IF EXISTS ${quoted} WITH (FORCE)`);
+                        names.push(db.name);
+                    } catch (error) {
+                        errors.push({ name: db.name, error });
+                    }
                     continue;
                 }
+                if (parsed.runId !== undefined && match[2] === parsed.runId) continue;
 
-                const createdAt = parseCreationMarker(db.comment);
-                if (createdAt === null || nowMs - createdAt.getTime() <= staleMs) continue;
+                const marker = parseCreationMarker(db.comment);
+                if (marker === null || nowMs - marker.createdAt.getTime() <= staleMs) continue;
                 if (db.connections > 0) continue;
                 try {
                     await client.query(`DROP DATABASE IF EXISTS ${quoted}`);
                     names.push(db.name);
                 } catch (error) {
-                    if (sqlStateOf(error) !== SQLSTATE_OBJECT_IN_USE) throw error;
+                    if (sqlStateOf(error) !== SQLSTATE_OBJECT_IN_USE) {
+                        errors.push({ name: db.name, error });
+                    }
                 }
             }
-            return names;
+            return { dropped: names, failures: errors };
         }
     });
+    if (failures.length > 0) {
+        throw new AggregateError(
+            failures.map((failure) => failure.error),
+            `[test-db] sweep could not drop ${failures.map((f) => f.name).join(', ')} (dropped: ${dropped.join(', ') || 'none'})`
+        );
+    }
     return { dropped: [...dropped].sort() };
 }

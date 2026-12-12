@@ -24,6 +24,7 @@ export {
     SUITES,
     type Suite
 } from './names';
+export { TEMPLATE_RECIPE_VERSION } from './recipe';
 export {
     MAX_REDIS_DB,
     type WorkerRedisUrlInput,
@@ -44,6 +45,7 @@ export {
     type CloneWorkerDbOutput,
     cloneWorkerDb,
     DEFAULT_STALE_HOURS,
+    MIN_STALE_HOURS,
     type SweepWorkerDbsInput,
     type SweepWorkerDbsOutput,
     sweepWorkerDbs

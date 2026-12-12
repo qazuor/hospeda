@@ -72,13 +72,11 @@ describe('cli main', () => {
 
     it('sweep should pass run id, stale hours and the prefix override', async () => {
         // Arrange
-        const now = Date.now();
-        const old = marker(new Date(now - 2 * 3_600_000).toISOString());
-        const cluster = new FakeCluster({
-            mine_it_db_abc123_z9y8_w1: {},
-            mine_it_db_ffffff_aaaa_w1: { comment: old },
-            hospeda_it_db_ffffff_aaaa_w1: { comment: old }
-        });
+        const cluster = new FakeCluster();
+        const old = marker(new Date(cluster.serverNow.getTime() - 2 * 3_600_000).toISOString());
+        cluster.addDb('mine_it_db_abc123_z9y8_w1');
+        cluster.addDb('mine_it_db_ffffff_aaaa_w1', { comment: old });
+        cluster.addDb('hospeda_it_db_ffffff_aaaa_w1', { comment: old });
         // Act
         const { result, lines } = invoke({
             argv: ['sweep', '--run-id=abc123_z9y8', '--stale-hours=1'],
@@ -91,6 +89,20 @@ describe('cli main', () => {
             'worker databases dropped: mine_it_db_abc123_z9y8_w1, mine_it_db_ffffff_aaaa_w1'
         ]);
         expect(cluster.dbs.has('hospeda_it_db_ffffff_aaaa_w1')).toBe(true);
+    });
+
+    it('sweep --suite should narrow the own-run drop', async () => {
+        const cluster = new FakeCluster({
+            hospeda_it_db_abc123_z9y8_w1: {},
+            hospeda_it_api_abc123_z9y8_w1: {}
+        });
+        const { result, lines } = invoke({
+            argv: ['sweep', '--run-id=abc123_z9y8', '--suite=api'],
+            cluster
+        });
+        await expect(result).resolves.toEqual({ exitCode: 0 });
+        expect(lines).toEqual(['worker databases dropped: hospeda_it_api_abc123_z9y8_w1']);
+        expect(cluster.dbs.has('hospeda_it_db_abc123_z9y8_w1')).toBe(true);
     });
 
     it('prune-templates should honour --keep', async () => {
@@ -118,7 +130,9 @@ describe('cli main', () => {
         [[], /^usage:/],
         [['sweep', '--bogus'], /unknown argument/],
         [['sweep', '--stale-hours=abc'], /must be a number/],
-        [['sweep', '--run-id=BAD'], /failed/]
+        [['sweep', '--run-id=BAD'], /failed/],
+        [['sweep', '--suite=web'], /failed/],
+        [['sweep', '--stale-hours=0.5'], /failed/]
     ])('should exit 1 for %j', async (argv, message) => {
         const { result, lines } = invoke({ argv, cluster: new FakeCluster() });
         await expect(result).resolves.toEqual({ exitCode: 1 });

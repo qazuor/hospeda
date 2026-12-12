@@ -4,6 +4,7 @@
  */
 import { Client } from 'pg';
 import { z } from 'zod';
+import { assertDbName } from './names';
 
 /** One row as returned by the driver. */
 export type SqlRow = Readonly<Record<string, unknown>>;
@@ -119,32 +120,55 @@ export async function listDatabases(
 }
 
 /** Marker every database created by this package carries as its comment. */
-const MARKER_PATTERN = /^hospeda-test-db created_at=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)$/;
+const MARKER_PATTERN =
+    /^hospeda-test-db created_at=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)(?: template=([a-z_][a-z0-9_]{0,62}))?$/;
+
+/** What a creation marker records. */
+export interface CreationMarker {
+    /** Server time when the database was created. */
+    readonly createdAt: Date;
+    /** For a worker DB, the template it was cloned from; null for a template. */
+    readonly template: string | null;
+}
 
 /** Builds the creation marker stored with `COMMENT ON DATABASE`. */
-export function creationMarker(createdAt: Date): string {
-    return `hospeda-test-db created_at=${createdAt.toISOString()}`;
+export function creationMarker(marker: CreationMarker): string {
+    const base = `hospeda-test-db created_at=${marker.createdAt.toISOString()}`;
+    return marker.template === null ? base : `${base} template=${assertDbName(marker.template)}`;
 }
 
 /**
- * Reads the creation time from a marker comment. Returns null for a missing or
- * foreign comment: such a database was not created by this package (or crashed
- * before its comment was written) and is never treated as stale.
+ * Reads a marker comment. Returns null for a missing or foreign comment: such a
+ * database was not created by this package (or crashed before its comment was
+ * written) and is never treated as stale.
  */
-export function parseCreationMarker(comment: string | null): Date | null {
+export function parseCreationMarker(comment: string | null): CreationMarker | null {
     if (comment === null) return null;
     const match = MARKER_PATTERN.exec(comment);
     if (match?.[1] === undefined) return null;
-    const date = new Date(match[1]);
-    return Number.isNaN(date.getTime()) ? null : date;
+    const createdAt = new Date(match[1]);
+    if (Number.isNaN(createdAt.getTime())) return null;
+    return { createdAt, template: match[2] ?? null };
 }
 
-/** Writes the creation marker on database `quotedName` (already quoted). */
+const ServerNowRowSchema = z.object({ now: z.coerce.date() });
+
+/**
+ * The database server's clock. Markers are written and compared with it, so a
+ * skewed client clock (or two machines) cannot make a fresh DB look stale.
+ */
+export async function serverNow(client: SqlClient): Promise<Date> {
+    const { rows } = await client.query('SELECT now() AS now');
+    return ServerNowRowSchema.parse(rows[0]).now;
+}
+
+/** Writes the creation marker (server time) on database `quotedName` (already quoted). */
 export async function writeCreationMarker(
     client: SqlClient,
     quotedName: string,
-    createdAt: Date
+    template: string | null
 ): Promise<void> {
-    // COMMENT takes no bind parameters; the marker is built from an ISO date only.
-    await client.query(`COMMENT ON DATABASE ${quotedName} IS '${creationMarker(createdAt)}'`);
+    const marker = creationMarker({ createdAt: await serverNow(client), template });
+    // COMMENT takes no bind parameters; the marker holds an ISO date and a validated name only.
+    await client.query(`COMMENT ON DATABASE ${quotedName} IS '${marker}'`);
 }

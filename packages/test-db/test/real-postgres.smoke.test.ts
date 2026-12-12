@@ -51,19 +51,39 @@ describe.skipIf(ADMIN_URL === '')('real Postgres smoke', () => {
     it('should build, reuse, seal, clone, sweep and prune', async () => {
         // Arrange
         const { hash8 } = computeMigrationHash({ migrationsDir: migrations.dir });
+        // The migrator LEAKS its connection: the build must evict it and still publish.
+        const leaked: Client[] = [];
         const runMigrations = async (dbUrl: string) => {
-            await query(dbUrl, 'CREATE TABLE smoke_item (id int PRIMARY KEY, label text NOT NULL)');
+            const client = new Client({ connectionString: dbUrl });
+            client.on('error', () => undefined);
+            await client.connect();
+            await client.query('CREATE TABLE smoke_item (id int PRIMARY KEY, label text NOT NULL)');
+            leaked.push(client);
         };
         const { runId } = createRunId({ worktreeRoot: migrations.dir });
+        // Any database of the cluster works as adminUrl: the lock always goes through postgres.
+        const otherDbUrl = withDatabase({ url: ADMIN_URL, dbName: 'template1' });
 
-        // Act + Assert: build, then reuse
-        const built = await ensureTemplate({
-            adminUrl: ADMIN_URL,
-            migrationsDir: migrations.dir,
-            runMigrations,
-            prefix: PREFIX
-        });
-        expect(built).toEqual({ templateName: `${PREFIX}_tpl_${hash8}`, created: true });
+        // Act + Assert: two concurrent builds, one builds, one waits and reuses.
+        const both = await Promise.all([
+            ensureTemplate({
+                adminUrl: ADMIN_URL,
+                migrationsDir: migrations.dir,
+                runMigrations,
+                prefix: PREFIX
+            }),
+            ensureTemplate({
+                adminUrl: otherDbUrl,
+                migrationsDir: migrations.dir,
+                runMigrations,
+                prefix: PREFIX
+            })
+        ]);
+        expect(both.map((r) => r.created).sort()).toEqual([false, true]);
+        expect(leaked).toHaveLength(1);
+        await Promise.all(leaked.map((client) => client.end().catch(() => undefined)));
+        const built = { templateName: `${PREFIX}_tpl_${hash8}` };
+        expect(both[0]?.templateName).toBe(built.templateName);
         const reused = await ensureTemplate({
             adminUrl: ADMIN_URL,
             migrationsDir: migrations.dir,

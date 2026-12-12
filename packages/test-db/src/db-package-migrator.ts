@@ -1,13 +1,15 @@
 /**
- * The default `runMigrations` for a template: the same carriles the
- * integration globalSetups run today (extensions, drizzle-kit migrate through
- * `@repo/db`, then the extras), pointed at one database.
+ * The template recipe as code: extensions, drizzle-kit migrate through
+ * `@repo/db`, then the extras. Every step is fatal. This is the only migrator
+ * `ensureTemplate` uses outside tests, because the template's name (its hash)
+ * describes exactly this recipe.
  */
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { PostgresUrlSchema } from './names';
+import { EXTRAS_SCRIPT_RELATIVE_PATH, REQUIRED_EXTENSIONS } from './recipe';
 import {
     createPgClient,
     type SqlClientFactory,
@@ -15,8 +17,7 @@ import {
     withClient
 } from './sql-client';
 
-/** Extensions the migrations expect to exist. */
-export const REQUIRED_EXTENSIONS = ['uuid-ossp', 'pgcrypto', 'unaccent'] as const;
+export { REQUIRED_EXTENSIONS } from './recipe';
 
 /** Runs one command; rejects on a non-zero exit. */
 export type ExecCommand = (input: {
@@ -64,9 +65,12 @@ export interface CreateDbPackageMigratorOutput {
 }
 
 /**
- * Builds a migrator for `ensureTemplate` that installs the required
- * extensions, runs `drizzle-kit migrate` from `packages/db` and applies the
- * extras carril with `scripts/apply-postgres-extras.mjs`.
+ * Builds the template recipe for one `packages/db`: installs
+ * {@link REQUIRED_EXTENSIONS}, runs `drizzle-kit migrate`, then applies the
+ * extras carril with `scripts/apply-postgres-extras.mjs`. Every step is fatal:
+ * a failing extra fails the build (unlike the old db-suite globalSetup, which
+ * only warned). The database URL travels in `HOSPEDA_DATABASE_URL`, never in
+ * argv, so the password stays out of `ps` and of exec error messages.
  *
  * @param input - {@link CreateDbPackageMigratorInput}
  * @returns {@link CreateDbPackageMigratorOutput}
@@ -84,6 +88,7 @@ export function createDbPackageMigrator(
     return {
         runMigrations: async (dbUrl) => {
             const url = PostgresUrlSchema.parse(dbUrl);
+            const env = { ...parsed.env, HOSPEDA_DATABASE_URL: url };
             await withClient({
                 factory,
                 url,
@@ -97,14 +102,14 @@ export function createDbPackageMigrator(
                 file: 'pnpm',
                 args: ['run', 'drizzle-kit', 'migrate', '--config', 'drizzle.config.ts'],
                 cwd: dbPackageDir,
-                env: { ...parsed.env, HOSPEDA_DATABASE_URL: url },
+                env,
                 timeoutMs: 300_000
             });
             await exec({
                 file: 'node',
-                args: [join(dbPackageDir, 'scripts/apply-postgres-extras.mjs'), url],
+                args: [join(dbPackageDir, EXTRAS_SCRIPT_RELATIVE_PATH)],
                 cwd: dbPackageDir,
-                env: { ...parsed.env },
+                env,
                 timeoutMs: 120_000
             });
         }

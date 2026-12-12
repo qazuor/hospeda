@@ -1,8 +1,14 @@
 /**
  * A fake Postgres cluster that understands exactly the statements
- * `@repo/test-db` sends, enforces the rules that matter (a template cannot be
- * dropped, a DB with connections cannot be dropped/renamed/cloned without
- * FORCE, names are unique) and records every call in order.
+ * `@repo/test-db` sends and enforces the rules that matter:
+ * - a template cannot be dropped (42809);
+ * - a DB with connections cannot be dropped/renamed/cloned without FORCE (55006);
+ * - names are unique (42P04), a missing DB is 3D000;
+ * - the advisory lock BLOCKS, and it is scoped to the database the client is
+ *   connected to (as in Postgres), so two maintenance DBs do not serialise;
+ * - a DB marked `reconnecting` gets a session back after a terminate unless it
+ *   already refuses connections (a leaked pool).
+ * Every call is recorded in order.
  */
 import type { SqlClient, SqlClientFactory, SqlRow } from '../../src/sql-client';
 
@@ -12,6 +18,8 @@ export interface FakeDb {
     connections: number;
     isTemplate: boolean;
     allowConnections: boolean;
+    /** A leaked pool that reconnects after being terminated, while allowed. */
+    reconnecting: boolean;
 }
 
 /** One recorded call. */
@@ -36,11 +44,24 @@ export class FakePgError extends Error {
 const LOCK = "SELECT pg_advisory_lock(hashtext('hospeda_it_tpl'))";
 const UNLOCK = "SELECT pg_advisory_unlock(hashtext('hospeda_it_tpl'))";
 
+interface LockState {
+    holder: number | null;
+    readonly waiters: (() => void)[];
+}
+
+/** The database name a connection URL points at. */
+export function dbOfUrl(url: string): string {
+    return new URL(url).pathname.slice(1);
+}
+
 /** The fake cluster. */
 export class FakeCluster {
     readonly dbs = new Map<string, FakeDb>();
     readonly calls: FakeCall[] = [];
-    lockHolder: number | null = null;
+    /** Advisory lock per database the holder is connected to. */
+    readonly locks = new Map<string, LockState>();
+    /** The server clock (`SELECT now()`). */
+    serverNow = new Date('2026-12-12T12:00:00.000Z');
     private nextClient = 1;
     /** Open clients (connected and not ended). */
     readonly open = new Set<number>();
@@ -58,8 +79,15 @@ export class FakeCluster {
             connections: 0,
             isTemplate: false,
             allowConnections: true,
+            reconnecting: false,
             ...db
         });
+    }
+
+    /** The client holding the advisory lock on any database, if one does. */
+    get lockHolder(): number | null {
+        for (const lock of this.locks.values()) if (lock.holder !== null) return lock.holder;
+        return null;
     }
 
     /** Only the SQL text of every statement, in order (no connect/end). */
@@ -70,6 +98,7 @@ export class FakeCluster {
     /** The factory to inject. */
     readonly factory: SqlClientFactory = (url) => {
         const id = this.nextClient++;
+        const database = dbOfUrl(url);
         const client: SqlClient = {
             connect: async () => {
                 this.calls.push({ client: id, url, sql: '<connect>' });
@@ -80,16 +109,33 @@ export class FakeCluster {
                 this.calls.push({ client: id, url, sql, ...(values ? { values } : {}) });
                 const injected = this.beforeStatement(sql, id);
                 if (injected) throw injected;
-                return { rows: this.run(sql, values ?? [], id) };
+                return { rows: await this.run(sql, values ?? [], id, database) };
             },
             end: async () => {
                 this.calls.push({ client: id, url, sql: '<end>' });
                 this.open.delete(id);
-                if (this.lockHolder === id) this.lockHolder = null;
+                // A closed session releases its advisory locks.
+                for (const lock of this.locks.values()) {
+                    if (lock.holder === id) this.release(lock);
+                }
             }
         };
         return client;
     };
+
+    private lockOn(database: string): LockState {
+        let lock = this.locks.get(database);
+        if (!lock) {
+            lock = { holder: null, waiters: [] };
+            this.locks.set(database, lock);
+        }
+        return lock;
+    }
+
+    private release(lock: LockState): void {
+        lock.holder = null;
+        lock.waiters.shift()?.();
+    }
 
     private get(name: string): FakeDb {
         const db = this.dbs.get(name);
@@ -106,8 +152,9 @@ export class FakeCluster {
             ([name = '', force]) => {
                 const db = this.dbs.get(name);
                 if (!db) return;
-                if (db.isTemplate)
-                    throw new FakePgError('cannot drop a template database', '55000');
+                if (db.isTemplate) {
+                    throw new FakePgError('cannot drop a template database', '42809');
+                }
                 if (db.connections > 0 && !force) {
                     throw new FakePgError(
                         `database "${name}" is being accessed by other users`,
@@ -139,41 +186,57 @@ export class FakeCluster {
             }
         ],
         [
-            /^ALTER DATABASE "([^"]+)" WITH IS_TEMPLATE (true|false)( ALLOW_CONNECTIONS false)?$/,
-            ([name = '', isTemplate, noConnections]) => {
-                const db = this.get(name);
-                db.isTemplate = isTemplate === 'true';
-                if (noConnections) db.allowConnections = false;
+            /^ALTER DATABASE "([^"]+)" WITH IS_TEMPLATE (true|false)$/,
+            ([name = '', isTemplate]) => {
+                this.get(name).isTemplate = isTemplate === 'true';
+            }
+        ],
+        [
+            /^ALTER DATABASE "([^"]+)" WITH ALLOW_CONNECTIONS false$/,
+            ([name = '']) => {
+                this.get(name).allowConnections = false;
             }
         ],
         [
             /^ALTER DATABASE "([^"]+)" RENAME TO "([^"]+)"$/,
             ([from = '', to = '']) => {
                 const db = this.get(from);
-                if (db.connections > 0)
+                if (db.connections > 0) {
                     throw new FakePgError('database is being accessed', '55006');
-                if (this.dbs.has(to))
+                }
+                if (this.dbs.has(to)) {
                     throw new FakePgError(`database "${to}" already exists`, '42P04');
+                }
                 this.dbs.delete(from);
                 this.dbs.set(to, db);
             }
         ]
     ];
 
-    private run(sql: string, values: readonly unknown[], client: number): readonly SqlRow[] {
+    private async run(
+        sql: string,
+        values: readonly unknown[],
+        client: number,
+        database: string
+    ): Promise<readonly SqlRow[]> {
         if (sql === 'SELECT 1 FROM pg_database WHERE datname = $1') {
             return this.dbs.has(String(values[0])) ? [{ '?column?': 1 }] : [];
         }
+        if (sql === 'SELECT now() AS now') return [{ now: this.serverNow }];
         if (sql === LOCK) {
-            if (this.lockHolder !== null && this.lockHolder !== client) {
-                throw new Error('fake: lock already held by another client (would block forever)');
+            const lock = this.lockOn(database);
+            while (lock.holder !== null && lock.holder !== client) {
+                await new Promise<void>((resolve) => {
+                    lock.waiters.push(resolve);
+                });
             }
-            this.lockHolder = client;
+            lock.holder = client;
             return [{ pg_advisory_lock: '' }];
         }
         if (sql === UNLOCK) {
-            const held = this.lockHolder === client;
-            if (held) this.lockHolder = null;
+            const lock = this.lockOn(database);
+            const held = lock.holder === client;
+            if (held) this.release(lock);
             return [{ pg_advisory_unlock: held }];
         }
         if (sql.startsWith('SELECT d.datname,')) {
@@ -188,7 +251,7 @@ export class FakeCluster {
         }
         if (sql.startsWith('SELECT pg_terminate_backend(pid)')) {
             const db = this.dbs.get(String(values[0]));
-            if (db) db.connections = 0;
+            if (db) db.connections = db.reconnecting && db.allowConnections ? 1 : 0;
             return [];
         }
         for (const [pattern, handle] of this.patterned) {
@@ -204,6 +267,7 @@ export class FakeCluster {
 }
 
 /** A marker comment as `@repo/test-db` writes it. */
-export function marker(iso: string): string {
-    return `hospeda-test-db created_at=${iso}`;
+export function marker(iso: string, template?: string): string {
+    const base = `hospeda-test-db created_at=${iso}`;
+    return template === undefined ? base : `${base} template=${template}`;
 }

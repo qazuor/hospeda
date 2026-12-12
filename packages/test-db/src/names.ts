@@ -139,6 +139,18 @@ export function withDatabase(input: { readonly url: string; readonly dbName: str
     return url.toString();
 }
 
+/** The maintenance DB every admin statement and advisory lock goes through. */
+export const MAINTENANCE_DB = 'postgres';
+
+/**
+ * `adminUrl` pointed at {@link MAINTENANCE_DB}. Advisory locks are scoped to the
+ * database a session is connected to, so every caller must connect to the same
+ * one whatever path its URL carries.
+ */
+export function maintenanceUrl(adminUrl: string): string {
+    return withDatabase({ url: adminUrl, dbName: MAINTENANCE_DB });
+}
+
 /**
  * Creates a run id `<wt6>_<run4>`: the first 6 hex characters of
  * sha1(worktree root) and 4 random base36 characters (spec section 7.3).

@@ -3,7 +3,9 @@
  *
  *   tsx src/cli.ts ensure-template [--admin-url=URL]
  *   tsx src/cli.ts prune-templates [--admin-url=URL] [--keep=3]
- *   tsx src/cli.ts sweep [--admin-url=URL] [--run-id=ID] [--stale-hours=6]
+ *   tsx src/cli.ts sweep [--admin-url=URL] [--run-id=ID] [--suite=S] [--stale-hours=6]
+ *
+ * `--stale-hours` is floored at 1 (a smaller value is rejected).
  *
  * The admin URL defaults to `HOSPEDA_TEST_DATABASE_URL` pointed at the
  * `postgres` maintenance DB, else the local docker default (the same fallback
@@ -13,8 +15,8 @@
  */
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createDbPackageMigrator } from './db-package-migrator';
-import { resolveDbPrefix, withDatabase } from './names';
+import { z } from 'zod';
+import { MAINTENANCE_DB, resolveDbPrefix, SUITES, withDatabase } from './names';
 import type { SqlClientFactory } from './sql-client';
 import { ensureTemplate, pruneTemplates } from './template';
 import { sweepWorkerDbs } from './worker-db';
@@ -48,7 +50,7 @@ export interface MainOutput {
 }
 
 const USAGE =
-    'usage: cli.ts <ensure-template|prune-templates|sweep> [--admin-url=URL] [--keep=N] [--run-id=ID] [--stale-hours=N]';
+    'usage: cli.ts <ensure-template|prune-templates|sweep> [--admin-url=URL] [--keep=N] [--run-id=ID] [--suite=S] [--stale-hours=N]';
 
 /** Parses `--name=value` flags; rejects anything else. */
 function parseFlags(args: readonly string[]): ReadonlyMap<string, string> {
@@ -81,7 +83,7 @@ function resolveAdminUrl(
     if (fromFlag !== undefined) return fromFlag;
     const testUrl = env.HOSPEDA_TEST_DATABASE_URL;
     if (testUrl !== undefined && testUrl !== '') {
-        return withDatabase({ url: testUrl, dbName: 'postgres' });
+        return withDatabase({ url: testUrl, dbName: MAINTENANCE_DB });
     }
     return LOCAL_ADMIN_URL;
 }
@@ -114,14 +116,13 @@ export async function main(input: MainInput): Promise<MainOutput> {
 
         switch (command) {
             case 'ensure-template': {
-                const runMigrations =
-                    input.runMigrations ??
-                    createDbPackageMigrator({ dbPackageDir: DB_PACKAGE_DIR, env: input.env })
-                        .runMigrations;
                 const { templateName, created } = await ensureTemplate({
                     adminUrl,
                     migrationsDir: input.migrationsDir ?? resolve(DB_PACKAGE_DIR, 'src/migrations'),
-                    runMigrations,
+                    env: input.env,
+                    ...(input.runMigrations === undefined
+                        ? {}
+                        : { runMigrations: input.runMigrations }),
                     prefix,
                     ...factory
                 });
@@ -142,11 +143,13 @@ export async function main(input: MainInput): Promise<MainOutput> {
             }
             case 'sweep': {
                 const runId = flags.get('run-id');
+                const suite = flags.get('suite');
                 const staleHours = numberFlag(flags, 'stale-hours');
                 const { dropped } = await sweepWorkerDbs({
                     adminUrl,
                     prefix,
                     ...(runId === undefined ? {} : { runId }),
+                    ...(suite === undefined ? {} : { suite: z.enum(SUITES).parse(suite) }),
                     ...(staleHours === undefined ? {} : { staleHours }),
                     ...factory
                 });

@@ -1,8 +1,9 @@
 import { renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { computeMigrationHash } from '../src/migration-hash';
-import { BASE_MIGRATIONS, makeMigrationsDir } from './support/migrations-dir';
+import { computeMigrationHash, hashTemplateInputs } from '../src/migration-hash';
+import { REQUIRED_EXTENSIONS, TEMPLATE_RECIPE_VERSION } from '../src/recipe';
+import { BASE_MIGRATIONS, EXTRAS_SCRIPT, makeMigrationsDir } from './support/migrations-dir';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -80,5 +81,68 @@ describe('computeMigrationHash', () => {
         expect(() => computeMigrationHash({ migrationsDir: 'packages/db/src/migrations' })).toThrow(
             /absolute/
         );
+    });
+
+    it('should change when the extras applier changes (e.g. its _down.sql filter)', () => {
+        // Arrange
+        const { dir, writeExtrasScript } = fixture();
+        const before = computeMigrationHash({ migrationsDir: dir }).hash8;
+        // Act
+        writeExtrasScript(EXTRAS_SCRIPT.replace("!f.endsWith('_down.sql')", 'true'));
+        // Assert
+        expect(computeMigrationHash({ migrationsDir: dir }).hash8).not.toBe(before);
+    });
+
+    it('should throw when the extras applier is missing', () => {
+        const made = makeMigrationsDir(BASE_MIGRATIONS, { extrasScript: null });
+        cleanups.push(made.cleanup);
+        expect(() => computeMigrationHash({ migrationsDir: made.dir })).toThrow(
+            /extras applier not found/
+        );
+    });
+
+    it('should use the recipe constants', () => {
+        // Arrange
+        const { dir } = fixture();
+        const files = Object.entries(BASE_MIGRATIONS)
+            .filter(([path]) => !path.includes('_snapshot'))
+            .map(([path, content]) => ({ path, content }));
+        // Act / Assert: the file-based hash equals the pure hash over the constants.
+        expect(computeMigrationHash({ migrationsDir: dir }).hash8).toBe(
+            hashTemplateInputs({
+                recipeVersion: TEMPLATE_RECIPE_VERSION,
+                extensions: REQUIRED_EXTENSIONS,
+                extrasScript: EXTRAS_SCRIPT,
+                files
+            })
+        );
+    });
+});
+
+describe('hashTemplateInputs', () => {
+    const base = {
+        recipeVersion: 1,
+        extensions: ['uuid-ossp', 'pgcrypto'],
+        extrasScript: 'script',
+        files: [
+            { path: 'a.sql', content: 'A' },
+            { path: 'b.sql', content: 'B' }
+        ]
+    } as const;
+    const baseHash = hashTemplateInputs(base);
+
+    it.each([
+        ['the recipe version', { recipeVersion: 2 }],
+        ['an added extension', { extensions: ['uuid-ossp', 'pgcrypto', 'unaccent'] }],
+        ['the extension order', { extensions: ['pgcrypto', 'uuid-ossp'] }],
+        ['the extras applier', { extrasScript: 'script2' }],
+        ['a file content', { files: [{ path: 'a.sql', content: 'A2' }, base.files[1]] }],
+        ['a file path', { files: [{ path: 'c.sql', content: 'A' }, base.files[1]] }]
+    ])('should change with %s', (_label, change) => {
+        expect(hashTemplateInputs({ ...base, ...change })).not.toBe(baseHash);
+    });
+
+    it('should not depend on the order the files are listed in', () => {
+        expect(hashTemplateInputs({ ...base, files: [...base.files].reverse() })).toBe(baseHash);
     });
 });

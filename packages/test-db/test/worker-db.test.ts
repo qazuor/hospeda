@@ -1,14 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
+import { sqlStateOf } from '../src/sql-client';
 import { CLONE_ATTEMPTS, cloneWorkerDb, sweepWorkerDbs } from '../src/worker-db';
-import { FakeCluster, FakePgError, marker } from './support/fake-pg';
+import { dbOfUrl, FakeCluster, FakePgError, marker } from './support/fake-pg';
 
 const ADMIN_URL = 'postgresql://u:p@localhost:5436/postgres';
 const TPL = 'hospeda_it_tpl_0a1b2c3d';
+const OTHER_TPL = 'hospeda_it_tpl_ffffffff';
 const RUN = 'abc123_z9y8';
+const W2 = 'hospeda_it_vert_abc123_z9y8_w2';
 const NOW = new Date('2026-12-12T12:00:00.000Z');
 
-const hoursAgo = (hours: number) =>
-    marker(new Date(NOW.getTime() - hours * 3_600_000).toISOString());
+const hoursAgo = (hours: number, template?: string) =>
+    marker(new Date(NOW.getTime() - hours * 3_600_000).toISOString(), template);
 
 function clone(cluster: FakeCluster, overrides: Partial<Parameters<typeof cloneWorkerDb>[0]> = {}) {
     return cloneWorkerDb({
@@ -18,7 +21,6 @@ function clone(cluster: FakeCluster, overrides: Partial<Parameters<typeof cloneW
         runId: RUN,
         poolId: 2,
         clientFactory: cluster.factory,
-        now: () => NOW,
         sleep: async () => undefined,
         ...overrides
     });
@@ -31,35 +33,76 @@ describe('cloneWorkerDb', () => {
         // Act
         const result = await clone(cluster);
         // Assert
-        const dbName = 'hospeda_it_vert_abc123_z9y8_w2';
-        expect(result).toEqual({ dbName, url: `postgresql://u:p@localhost:5436/${dbName}` });
+        expect(result).toEqual({ dbName: W2, url: `postgresql://u:p@localhost:5436/${W2}` });
         expect(cluster.statements).toEqual([
-            'SELECT 1 FROM pg_database WHERE datname = $1',
-            `CREATE DATABASE "${dbName}" TEMPLATE "${TPL}"`,
-            `COMMENT ON DATABASE "${dbName}" IS '${marker(NOW.toISOString())}'`
+            expect.stringMatching(/^SELECT d\.datname,/),
+            `CREATE DATABASE "${W2}" TEMPLATE "${TPL}"`,
+            'SELECT now() AS now',
+            `COMMENT ON DATABASE "${W2}" IS '${marker(cluster.serverNow.toISOString(), TPL)}'`
         ]);
-        expect(cluster.dbs.get(dbName)?.comment).toBe(marker(NOW.toISOString()));
         expect(cluster.open.size).toBe(0);
-        // The template itself was never connected to: only the admin URL was used.
+        // The template itself was never connected to: only the maintenance DB was used.
         expect(new Set(cluster.calls.map((c) => c.url))).toEqual(new Set([ADMIN_URL]));
     });
 
-    it('should be idempotent: an existing worker DB is reused untouched', async () => {
+    it('should go through postgres even when adminUrl names another DB, and keep its URL shape', async () => {
+        const cluster = new FakeCluster({ [TPL]: { isTemplate: true } });
+        const result = await clone(cluster, {
+            adminUrl: 'postgresql://u:p@localhost:5436/hospeda_dev?sslmode=disable'
+        });
+        expect(new Set(cluster.calls.map((c) => dbOfUrl(c.url)))).toEqual(new Set(['postgres']));
+        expect(result.url).toBe(`postgresql://u:p@localhost:5436/${W2}?sslmode=disable`);
+    });
+
+    it('should be idempotent: an existing worker DB from the same template is reused untouched', async () => {
         const cluster = new FakeCluster({ [TPL]: { isTemplate: true } });
         const first = await clone(cluster);
         cluster.calls.length = 0;
         const second = await clone(cluster);
         expect(second).toEqual(first);
-        expect(cluster.statements).toEqual(['SELECT 1 FROM pg_database WHERE datname = $1']);
+        expect(cluster.statements).toEqual([expect.stringMatching(/^SELECT d\.datname,/)]);
+    });
+
+    it('should throw when the existing worker DB came from another template (reused run id)', async () => {
+        // Arrange
+        const cluster = new FakeCluster({
+            [TPL]: { isTemplate: true },
+            [W2]: { comment: hoursAgo(1, OTHER_TPL) }
+        });
+        // Act / Assert
+        await expect(clone(cluster)).rejects.toThrow(
+            new RegExp(`cloned from ${OTHER_TPL} instead of ${TPL}.*run id`)
+        );
+        expect(cluster.dbs.get(W2)?.comment).toBe(hoursAgo(1, OTHER_TPL));
+        expect(cluster.statements.some((s) => s.startsWith('DROP'))).toBe(false);
+    });
+
+    it('should throw for an existing worker DB marked as a template (no template recorded)', async () => {
+        const cluster = new FakeCluster({
+            [TPL]: { isTemplate: true },
+            [W2]: { comment: hoursAgo(1) }
+        });
+        await expect(clone(cluster)).rejects.toThrow(/cloned from \(none\)/);
+    });
+
+    it('should drop and re-clone an existing worker DB without a marker (crashed clone)', async () => {
+        // Arrange
+        const cluster = new FakeCluster({ [TPL]: { isTemplate: true }, [W2]: { connections: 1 } });
+        // Act
+        await clone(cluster);
+        // Assert
+        expect(cluster.statements.slice(1, 3)).toEqual([
+            `DROP DATABASE IF EXISTS "${W2}" WITH (FORCE)`,
+            `CREATE DATABASE "${W2}" TEMPLATE "${TPL}"`
+        ]);
+        expect(cluster.dbs.get(W2)?.comment).toBe(marker(cluster.serverNow.toISOString(), TPL));
     });
 
     it('should treat losing a concurrent create (42P04) as success', async () => {
         const cluster = new FakeCluster({ [TPL]: { isTemplate: true } });
         cluster.beforeStatement = (sql) =>
             sql.startsWith('CREATE DATABASE') ? new FakePgError('exists', '42P04') : undefined;
-        await expect(clone(cluster)).resolves.toMatchObject({
-            dbName: 'hospeda_it_vert_abc123_z9y8_w2'
-        });
+        await expect(clone(cluster)).resolves.toMatchObject({ dbName: W2 });
     });
 
     it('should retry while the template is in use, then succeed', async () => {
@@ -78,7 +121,7 @@ describe('cloneWorkerDb', () => {
         await clone(cluster, { sleep });
         // Assert
         expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([250, 500]);
-        expect(cluster.dbs.has('hospeda_it_vert_abc123_z9y8_w2')).toBe(true);
+        expect(cluster.dbs.has(W2)).toBe(true);
     });
 
     it(`should give up after ${CLONE_ATTEMPTS} attempts on a template still in use`, async () => {
@@ -89,9 +132,11 @@ describe('cloneWorkerDb', () => {
         expect(cluster.open.size).toBe(0);
     });
 
-    it('should explain a missing template', async () => {
+    it('should explain a missing (possibly pruned) template', async () => {
         const cluster = new FakeCluster();
-        await expect(clone(cluster)).rejects.toThrow(/does not exist; run ensureTemplate first/);
+        await expect(clone(cluster)).rejects.toThrow(
+            /does not exist \(never built, or pruned by test:db:prune-templates\)/
+        );
     });
 
     it('should rethrow any other error without retrying', async () => {
@@ -120,15 +165,15 @@ describe('cloneWorkerDb', () => {
 
 describe('sweepWorkerDbs', () => {
     function cluster() {
-        return new FakeCluster({
+        const c = new FakeCluster({
             // this run's DBs (fresh, one still connected)
-            hospeda_it_api_abc123_z9y8_w1: { comment: hoursAgo(0), connections: 1 },
-            hospeda_it_vert_abc123_z9y8_w2: { comment: hoursAgo(0) },
+            hospeda_it_api_abc123_z9y8_w1: { comment: hoursAgo(0, TPL), connections: 1 },
+            hospeda_it_vert_abc123_z9y8_w2: { comment: hoursAgo(0, TPL) },
             hospeda_it_seed_abc123_z9y8_w3: { comment: null },
             // other runs
-            hospeda_it_db_ffffff_aaaa_w1: { comment: hoursAgo(7) }, // stale
-            hospeda_it_sc_ffffff_bbbb_w1: { comment: hoursAgo(1) }, // fresh
-            hospeda_it_sc_ffffff_cccc_w1: { comment: hoursAgo(9), connections: 2 }, // stale but busy
+            hospeda_it_db_ffffff_aaaa_w1: { comment: hoursAgo(7, TPL) }, // stale
+            hospeda_it_sc_ffffff_bbbb_w1: { comment: hoursAgo(1, TPL) }, // fresh
+            hospeda_it_sc_ffffff_cccc_w1: { comment: hoursAgo(9, TPL), connections: 2 }, // busy
             hospeda_it_sc_ffffff_dddd_w1: { comment: null }, // unmarked: age unknown
             hospeda_it_sc_ffffff_eeee_w1: { comment: 'some other comment' },
             // never sweepable
@@ -139,7 +184,15 @@ describe('sweepWorkerDbs', () => {
             hospeda_verticals_integration_test: { comment: hoursAgo(100) },
             postgres: {}
         });
+        c.serverNow = NOW;
+        return c;
     }
+
+    const attemptedDrops = (c: FakeCluster) =>
+        c.statements
+            .filter((s) => s.startsWith('DROP'))
+            .map((s) => /"([^"]+)"/.exec(s)?.[1])
+            .sort();
 
     it("should drop this run's DBs and other runs' stale idle marked DBs only", async () => {
         // Arrange
@@ -148,8 +201,7 @@ describe('sweepWorkerDbs', () => {
         const result = await sweepWorkerDbs({
             adminUrl: ADMIN_URL,
             runId: RUN,
-            clientFactory: c.factory,
-            now: () => NOW
+            clientFactory: c.factory
         });
         // Assert
         expect(result.dropped).toEqual([
@@ -163,54 +215,77 @@ describe('sweepWorkerDbs', () => {
         );
         expect(c.statements).toContain('DROP DATABASE IF EXISTS "hospeda_it_db_ffffff_aaaa_w1"');
         // No DROP is even attempted outside the selection (Postgres refusing is not the guard).
-        const attempted = c.statements
-            .filter((s) => s.startsWith('DROP'))
-            .map((s) => /"([^"]+)"/.exec(s)?.[1])
-            .sort();
-        expect(attempted).toEqual(result.dropped);
+        expect(attemptedDrops(c)).toEqual(result.dropped);
         expect(c.open.size).toBe(0);
     });
 
-    it('should list only names under the prefix', async () => {
+    it("with a suite, should drop only that suite's DBs of this run", async () => {
         const c = cluster();
-        await sweepWorkerDbs({ adminUrl: ADMIN_URL, clientFactory: c.factory, now: () => NOW });
+        const result = await sweepWorkerDbs({
+            adminUrl: ADMIN_URL,
+            runId: RUN,
+            suite: 'vert',
+            clientFactory: c.factory
+        });
+        expect(result.dropped).toEqual([
+            'hospeda_it_db_ffffff_aaaa_w1',
+            'hospeda_it_vert_abc123_z9y8_w2'
+        ]);
+        expect(c.dbs.has('hospeda_it_api_abc123_z9y8_w1')).toBe(true);
+        expect(c.dbs.has('hospeda_it_seed_abc123_z9y8_w3')).toBe(true);
+        expect(attemptedDrops(c)).toEqual(result.dropped);
+    });
+
+    it('should list only names under the prefix, through the postgres maintenance DB', async () => {
+        const c = cluster();
+        await sweepWorkerDbs({
+            adminUrl: 'postgresql://u:p@localhost:5436/hospeda_dev',
+            clientFactory: c.factory
+        });
         expect(c.calls.find((call) => call.sql.startsWith('SELECT d.datname'))?.values).toEqual([
             'hospeda_it_'
         ]);
+        expect(new Set(c.calls.map((call) => dbOfUrl(call.url)))).toEqual(new Set(['postgres']));
     });
 
     it('without a runId should only drop stale DBs, never a fresh one of any run', async () => {
         const c = cluster();
-        const result = await sweepWorkerDbs({
-            adminUrl: ADMIN_URL,
-            clientFactory: c.factory,
-            now: () => NOW
-        });
+        const result = await sweepWorkerDbs({ adminUrl: ADMIN_URL, clientFactory: c.factory });
         expect(result.dropped).toEqual(['hospeda_it_db_ffffff_aaaa_w1']);
         expect(c.dbs.has('hospeda_it_vert_abc123_z9y8_w2')).toBe(true);
+    });
+
+    it('should judge age by the server clock', async () => {
+        // Arrange: same DBs, the server clock is 10 days earlier, so nothing is stale.
+        const c = cluster();
+        c.serverNow = new Date(NOW.getTime() - 10 * 24 * 3_600_000);
+        // Act
+        const result = await sweepWorkerDbs({ adminUrl: ADMIN_URL, clientFactory: c.factory });
+        // Assert
+        expect(result.dropped).toEqual([]);
     });
 
     it('should honour staleHours', async () => {
         const c = cluster();
         const result = await sweepWorkerDbs({
             adminUrl: ADMIN_URL,
-            staleHours: 0.5,
-            clientFactory: c.factory,
-            now: () => NOW
+            staleHours: 1,
+            clientFactory: c.factory
         });
-        expect(result.dropped).toEqual([
-            'hospeda_it_db_ffffff_aaaa_w1',
-            'hospeda_it_sc_ffffff_bbbb_w1'
-        ]);
+        expect(result.dropped).toEqual(['hospeda_it_db_ffffff_aaaa_w1']);
+        c.serverNow = new Date(NOW.getTime() + 60_000);
+        const later = await sweepWorkerDbs({
+            adminUrl: ADMIN_URL,
+            staleHours: 1,
+            clientFactory: c.factory
+        });
+        expect(later.dropped).toEqual(['hospeda_it_sc_ffffff_bbbb_w1']);
     });
 
     it('should not treat a DB exactly staleHours old as stale', async () => {
         const c = new FakeCluster({ hospeda_it_db_ffffff_aaaa_w1: { comment: hoursAgo(6) } });
-        const result = await sweepWorkerDbs({
-            adminUrl: ADMIN_URL,
-            clientFactory: c.factory,
-            now: () => NOW
-        });
+        c.serverNow = NOW;
+        const result = await sweepWorkerDbs({ adminUrl: ADMIN_URL, clientFactory: c.factory });
         expect(result.dropped).toEqual([]);
     });
 
@@ -219,25 +294,41 @@ describe('sweepWorkerDbs', () => {
             hospeda_it_db_ffffff_aaaa_w1: { comment: hoursAgo(7) },
             hospeda_it_db_ffffff_bbbb_w1: { comment: hoursAgo(7) }
         });
+        c.serverNow = NOW;
         c.beforeStatement = (sql) =>
             sql.includes('aaaa') && sql.startsWith('DROP')
                 ? new FakePgError('being accessed', '55006')
                 : undefined;
-        const result = await sweepWorkerDbs({
-            adminUrl: ADMIN_URL,
-            clientFactory: c.factory,
-            now: () => NOW
-        });
+        const result = await sweepWorkerDbs({ adminUrl: ADMIN_URL, clientFactory: c.factory });
         expect(result.dropped).toEqual(['hospeda_it_db_ffffff_bbbb_w1']);
     });
 
-    it('should rethrow an unexpected drop error and still close the client', async () => {
-        const c = new FakeCluster({ hospeda_it_db_ffffff_aaaa_w1: { comment: hoursAgo(7) } });
-        c.beforeStatement = (sql) =>
-            sql.startsWith('DROP') ? new FakePgError('permission denied', '42501') : undefined;
-        await expect(
-            sweepWorkerDbs({ adminUrl: ADMIN_URL, clientFactory: c.factory, now: () => NOW })
-        ).rejects.toThrow('permission denied');
+    it('should attempt every DB and throw one aggregated error at the end', async () => {
+        // Arrange: the first own-run drop and one stale drop fail; the rest must still go.
+        const c = cluster();
+        c.beforeStatement = (sql) => {
+            if (sql.startsWith('DROP') && sql.includes('api_abc123')) {
+                return new FakePgError('cannot drop a template database', '42809');
+            }
+            if (sql.startsWith('DROP') && sql.includes('ffffff_aaaa')) {
+                return new FakePgError('permission denied', '42501');
+            }
+            return undefined;
+        };
+        // Act
+        const error = await sweepWorkerDbs({
+            adminUrl: ADMIN_URL,
+            runId: RUN,
+            clientFactory: c.factory
+        }).catch((caught: unknown) => caught);
+        // Assert
+        if (!(error instanceof AggregateError)) throw new Error('expected an AggregateError');
+        expect(error.errors.map((e) => sqlStateOf(e))).toEqual(['42809', '42501']);
+        expect(error.message).toMatch(
+            /could not drop hospeda_it_api_abc123_z9y8_w1, hospeda_it_db_ffffff_aaaa_w1/
+        );
+        expect(c.dbs.has('hospeda_it_vert_abc123_z9y8_w2')).toBe(false);
+        expect(c.dbs.has('hospeda_it_seed_abc123_z9y8_w3')).toBe(false);
         expect(c.open.size).toBe(0);
     });
 
@@ -246,11 +337,11 @@ describe('sweepWorkerDbs', () => {
             mine_it_db_ffffff_aaaa_w1: { comment: hoursAgo(7) },
             hospeda_it_db_ffffff_aaaa_w1: { comment: hoursAgo(7) }
         });
+        c.serverNow = NOW;
         const result = await sweepWorkerDbs({
             adminUrl: ADMIN_URL,
             prefix: 'mine_it',
-            clientFactory: c.factory,
-            now: () => NOW
+            clientFactory: c.factory
         });
         expect(result.dropped).toEqual(['mine_it_db_ffffff_aaaa_w1']);
         expect(c.dbs.has('hospeda_it_db_ffffff_aaaa_w1')).toBe(true);
@@ -258,6 +349,8 @@ describe('sweepWorkerDbs', () => {
 
     it.each([
         ['a malformed runId', { runId: 'nope' }],
+        ['an unknown suite', { suite: 'web' as 'api' }],
+        ['staleHours below 1', { staleHours: 0.5 }],
         ['a non-positive staleHours', { staleHours: 0 }]
     ])('should reject %s before connecting', async (_label, overrides) => {
         const c = cluster();

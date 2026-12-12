@@ -6,11 +6,10 @@ import {
     TEMPLATE_LOCK_SQL,
     TEMPLATE_UNLOCK_SQL
 } from '../src/template';
-import { FakeCluster, FakePgError, marker } from './support/fake-pg';
+import { dbOfUrl, FakeCluster, FakePgError, marker } from './support/fake-pg';
 import { BASE_MIGRATIONS, makeMigrationsDir } from './support/migrations-dir';
 
 const ADMIN_URL = 'postgresql://u:p@localhost:5436/postgres';
-const NOW = new Date('2026-12-12T10:00:00.000Z');
 
 let migrations: ReturnType<typeof makeMigrationsDir>;
 let tpl: string;
@@ -21,21 +20,29 @@ beforeEach(() => {
 });
 afterEach(() => migrations.cleanup());
 
-function run(cluster: FakeCluster, runMigrations = vi.fn(async (_url: string) => undefined)) {
+function run(
+    cluster: FakeCluster,
+    runMigrations: (url: string) => Promise<void> = vi.fn(async (_url: string) => undefined),
+    adminUrl = ADMIN_URL
+) {
     return {
         runMigrations,
         result: ensureTemplate({
-            adminUrl: ADMIN_URL,
+            adminUrl,
             migrationsDir: migrations.dir,
             runMigrations,
-            clientFactory: cluster.factory,
-            now: () => NOW
+            clientFactory: cluster.factory
         })
     };
 }
 
+const slowMigrator = () =>
+    vi.fn(async (_url: string) => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+
 describe('ensureTemplate', () => {
-    it('should build, seal and publish the template under the lock, in order', async () => {
+    it('should build, close, seal and publish the template under the lock, in order', async () => {
         // Arrange
         const cluster = new FakeCluster();
         // Act
@@ -49,15 +56,29 @@ describe('ensureTemplate', () => {
             'SELECT 1 FROM pg_database WHERE datname = $1',
             expect.stringMatching(/^SELECT d\.datname,/),
             `CREATE DATABASE "${building}"`,
+            `ALTER DATABASE "${building}" WITH ALLOW_CONNECTIONS false`,
             expect.stringMatching(/^SELECT pg_terminate_backend/),
-            `COMMENT ON DATABASE "${building}" IS '${marker(NOW.toISOString())}'`,
-            `ALTER DATABASE "${building}" WITH IS_TEMPLATE true ALLOW_CONNECTIONS false`,
+            'SELECT now() AS now',
+            `COMMENT ON DATABASE "${building}" IS '${marker(cluster.serverNow.toISOString())}'`,
+            `ALTER DATABASE "${building}" WITH IS_TEMPLATE true`,
             `ALTER DATABASE "${building}" RENAME TO "${tpl}"`,
             TEMPLATE_UNLOCK_SQL
         ]);
         expect(runMigrations).toHaveBeenCalledWith(`postgresql://u:p@localhost:5436/${building}`);
         expect(cluster.dbs.get(tpl)).toMatchObject({ isTemplate: true, allowConnections: false });
         expect(cluster.dbs.has(building)).toBe(false);
+    });
+
+    it('should lock on the postgres maintenance DB even when adminUrl names another DB', async () => {
+        // Arrange
+        const cluster = new FakeCluster();
+        // Act
+        await run(cluster, undefined, 'postgresql://u:p@localhost:5436/hospeda_dev?sslmode=disable')
+            .result;
+        // Assert
+        const lockCall = cluster.calls.find((c) => c.sql === TEMPLATE_LOCK_SQL);
+        expect(lockCall && dbOfUrl(lockCall.url)).toBe('postgres');
+        expect(new Set(cluster.calls.map((c) => dbOfUrl(c.url)))).toEqual(new Set(['postgres']));
     });
 
     it('should run the migrations only while holding the lock', async () => {
@@ -109,6 +130,37 @@ describe('ensureTemplate', () => {
         expect(cluster.statements.at(-1)).toBe(TEMPLATE_UNLOCK_SQL);
     });
 
+    it('two concurrent calls: exactly one builds, the other waits and reuses', async () => {
+        // Arrange
+        const cluster = new FakeCluster();
+        const migrate = slowMigrator();
+        // Act
+        const results = await Promise.all([
+            run(cluster, migrate).result,
+            run(cluster, migrate).result
+        ]);
+        // Assert
+        expect(results.map((r) => r.created).sort()).toEqual([false, true]);
+        expect(migrate).toHaveBeenCalledTimes(1);
+        expect(cluster.statements.filter((s) => s === TEMPLATE_LOCK_SQL)).toHaveLength(2);
+        expect(cluster.lockHolder).toBeNull();
+        expect(cluster.open.size).toBe(0);
+    });
+
+    it('two concurrent calls through URLs naming different DBs still serialise', async () => {
+        // Arrange
+        const cluster = new FakeCluster();
+        const migrate = slowMigrator();
+        // Act
+        const results = await Promise.all([
+            run(cluster, migrate, ADMIN_URL).result,
+            run(cluster, migrate, 'postgresql://u:p@localhost:5436/hospeda_dev').result
+        ]);
+        // Assert
+        expect(results.map((r) => r.created).sort()).toEqual([false, true]);
+        expect(migrate).toHaveBeenCalledTimes(1);
+    });
+
     it('should drop leftover __building databases (even sealed ones) before building', async () => {
         // Arrange
         const ownLeftover = `${tpl}__building`;
@@ -122,9 +174,8 @@ describe('ensureTemplate', () => {
         // Act
         await run(cluster).result;
         // Assert
-        expect(cluster.statements).toContain(
-            `DROP DATABASE IF EXISTS "${ownLeftover}" WITH (FORCE)`
-        );
+        const dropOwn = `DROP DATABASE IF EXISTS "${ownLeftover}" WITH (FORCE)`;
+        expect(cluster.statements).toContain(dropOwn);
         expect(cluster.statements).toContain(
             `DROP DATABASE IF EXISTS "${otherLeftover}" WITH (FORCE)`
         );
@@ -132,24 +183,27 @@ describe('ensureTemplate', () => {
         expect(cluster.dbs.has('hospeda_it_tpl_eeeeeeee')).toBe(true);
         expect(cluster.dbs.has('hospeda_dev')).toBe(true);
         expect(cluster.dbs.has(tpl)).toBe(true);
-        const dropIndex = cluster.statements.indexOf(
-            `DROP DATABASE IF EXISTS "${ownLeftover}" WITH (FORCE)`
-        );
+        const dropIndex = cluster.statements.indexOf(dropOwn);
         expect(dropIndex).toBeGreaterThan(cluster.statements.indexOf(TEMPLATE_LOCK_SQL));
         expect(dropIndex).toBeLessThan(
             cluster.statements.indexOf(`CREATE DATABASE "${ownLeftover}"`)
         );
     });
 
-    it('should terminate connections the migrator leaked before renaming', async () => {
+    it('should shut out a leaked, reconnecting pool before renaming', async () => {
+        // Arrange: the migrator leaves a pool behind that reconnects whenever it may.
         const cluster = new FakeCluster();
         const { result } = run(
             cluster,
             vi.fn(async () => {
                 const building = cluster.dbs.get(`${tpl}__building`);
-                if (building) building.connections = 2;
+                if (building) {
+                    building.connections = 2;
+                    building.reconnecting = true;
+                }
             })
         );
+        // Act / Assert
         await expect(result).resolves.toMatchObject({ created: true });
         expect(cluster.dbs.get(tpl)?.connections).toBe(0);
     });
@@ -171,6 +225,32 @@ describe('ensureTemplate', () => {
         expect(cluster.dbs.has(tpl)).toBe(false);
         expect(cluster.lockHolder).toBeNull();
         expect(cluster.statements.at(-1)).toBe(TEMPLATE_UNLOCK_SQL);
+        expect(cluster.open.size).toBe(0);
+    });
+
+    it('a failing unlock must not mask the build error', async () => {
+        // Arrange
+        const cluster = new FakeCluster();
+        cluster.beforeStatement = (sql) =>
+            sql === TEMPLATE_UNLOCK_SQL ? new Error('connection lost on unlock') : undefined;
+        const boom = new Error('migration 0042 failed');
+        // Act
+        const { result } = run(
+            cluster,
+            vi.fn(async () => {
+                throw boom;
+            })
+        );
+        // Assert
+        await expect(result).rejects.toMatchObject({ cause: boom });
+        expect(cluster.open.size).toBe(0);
+    });
+
+    it('a failing unlock after a successful build is still reported', async () => {
+        const cluster = new FakeCluster();
+        cluster.beforeStatement = (sql) =>
+            sql === TEMPLATE_UNLOCK_SQL ? new Error('connection lost on unlock') : undefined;
+        await expect(run(cluster).result).rejects.toThrow('connection lost on unlock');
         expect(cluster.open.size).toBe(0);
     });
 
@@ -207,18 +287,15 @@ describe('ensureTemplate', () => {
 
     it('should honour a prefix override', async () => {
         const cluster = new FakeCluster();
-        const { result } = {
-            result: ensureTemplate({
+        await expect(
+            ensureTemplate({
                 adminUrl: ADMIN_URL,
                 migrationsDir: migrations.dir,
                 runMigrations: async () => undefined,
                 prefix: 'mine_it',
                 clientFactory: cluster.factory
             })
-        };
-        await expect(result).resolves.toMatchObject({
-            templateName: tpl.replace('hospeda_it', 'mine_it')
-        });
+        ).resolves.toMatchObject({ templateName: tpl.replace('hospeda_it', 'mine_it') });
     });
 });
 
@@ -239,7 +316,7 @@ describe('pruneTemplates', () => {
         });
         // Act
         const result = await pruneTemplates({
-            adminUrl: ADMIN_URL,
+            adminUrl: 'postgresql://u:p@localhost:5436/hospeda_dev',
             clientFactory: cluster.factory
         });
         // Assert
@@ -257,12 +334,13 @@ describe('pruneTemplates', () => {
         ]);
         expect(cluster.statements[0]).toBe(TEMPLATE_LOCK_SQL);
         expect(cluster.statements.at(-1)).toBe(TEMPLATE_UNLOCK_SQL);
+        expect(new Set(cluster.calls.map((c) => dbOfUrl(c.url)))).toEqual(new Set(['postgres']));
         expect(cluster.open.size).toBe(0);
     });
 
-    it('should honour keep and skip a template with connections', async () => {
+    it('should honour keep', async () => {
         const cluster = new FakeCluster({
-            hospeda_it_tpl_00000001: { isTemplate: true, comment: at(1), connections: 1 },
+            hospeda_it_tpl_00000001: { isTemplate: true, comment: at(1) },
             hospeda_it_tpl_00000002: { isTemplate: true, comment: at(2) },
             hospeda_it_tpl_00000003: { isTemplate: true, comment: at(3) }
         });
@@ -273,9 +351,8 @@ describe('pruneTemplates', () => {
         });
         expect(result).toEqual({
             kept: ['hospeda_it_tpl_00000003'],
-            dropped: ['hospeda_it_tpl_00000002']
+            dropped: ['hospeda_it_tpl_00000001', 'hospeda_it_tpl_00000002']
         });
-        expect(cluster.dbs.has('hospeda_it_tpl_00000001')).toBe(true);
     });
 
     it('should reject keep outside 1..50', async () => {

@@ -2,20 +2,45 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-/** A throwaway migrations directory built from `files` (relative path → content). */
-export function makeMigrationsDir(files: Record<string, string>): {
+/** Default content of the fake extras applier. */
+export const EXTRAS_SCRIPT =
+    "readdirSync(dir).filter((f) => f.endsWith('.sql') && !f.endsWith('_down.sql'))";
+
+/**
+ * A throwaway `packages/db` look-alike: `src/migrations` built from `files`
+ * (relative path → content) and `scripts/apply-postgres-extras.mjs`.
+ */
+export function makeMigrationsDir(
+    files: Record<string, string>,
+    options: { readonly extrasScript?: string | null } = {}
+): {
     readonly dir: string;
+    readonly root: string;
     readonly write: (relativePath: string, content: string) => void;
+    readonly writeExtrasScript: (content: string) => void;
     readonly cleanup: () => void;
 } {
-    const dir = mkdtempSync(join(tmpdir(), 'test-db-migrations-'));
-    const write = (relativePath: string, content: string): void => {
-        const path = join(dir, relativePath);
+    const root = mkdtempSync(join(tmpdir(), 'test-db-pkg-'));
+    const dir = join(root, 'src', 'migrations');
+    const put = (path: string, content: string): void => {
         mkdirSync(dirname(path), { recursive: true });
         writeFileSync(path, content);
     };
+    const write = (relativePath: string, content: string): void =>
+        put(join(dir, relativePath), content);
+    const writeExtrasScript = (content: string): void =>
+        put(join(root, 'scripts', 'apply-postgres-extras.mjs'), content);
+    mkdirSync(dir, { recursive: true });
     for (const [relativePath, content] of Object.entries(files)) write(relativePath, content);
-    return { dir, write, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+    const script = options.extrasScript === undefined ? EXTRAS_SCRIPT : options.extrasScript;
+    if (script !== null) writeExtrasScript(script);
+    return {
+        dir,
+        root,
+        write,
+        writeExtrasScript,
+        cleanup: () => rmSync(root, { recursive: true, force: true })
+    };
 }
 
 /** A minimal valid migrations tree. */
