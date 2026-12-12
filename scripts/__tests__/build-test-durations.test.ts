@@ -1,0 +1,138 @@
+/**
+ * Tests for the test-durations builder (HOS-2799 F9, T-9.2).
+ */
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+    buildDurations,
+    type DurationRow,
+    durationsFileName,
+    parseDurationsCsv,
+    run
+} from '../ci/build-test-durations';
+
+const row = (pkg: string, file: string, durationMs: number): DurationRow => ({
+    package: pkg,
+    file,
+    durationMs
+});
+
+describe('parseDurationsCsv', () => {
+    it('reads the summarize-vitest-reports format by header name', () => {
+        // Arrange
+        const csv =
+            'package,file,durationMs,tests,status\napps/web,test/a.test.ts,120,3,passed\n\n';
+
+        // Act + Assert
+        expect(parseDurationsCsv({ csv })).toEqual([row('apps/web', 'test/a.test.ts', 120)]);
+    });
+
+    it('fails on a missing column instead of guessing', () => {
+        expect(() => parseDurationsCsv({ csv: 'package,file\napps/web,a\n' })).toThrow(
+            /durationMs/
+        );
+    });
+});
+
+describe('buildDurations', () => {
+    it('takes the median per file across runs', () => {
+        // Arrange
+        const runs = [
+            [row('apps/web', 'a', 100)],
+            [row('apps/web', 'a', 300)],
+            [row('apps/web', 'a', 200)]
+        ];
+
+        // Act + Assert
+        expect(buildDurations({ runs, maxSamples: 5 }).get('apps/web')).toEqual({ a: 200 });
+    });
+
+    it('counts samples per package, so a cached package reaches back to older runs', () => {
+        // Arrange: newest first; web missed the cache in every run, api only in the oldest
+        const runs = [
+            [row('apps/web', 'w', 10)],
+            [row('apps/web', 'w', 20)],
+            [row('apps/web', 'w', 30), row('apps/api', 'x', 7)]
+        ];
+
+        // Act
+        const result = buildDurations({ runs, maxSamples: 2 });
+
+        // Assert: web uses only its 2 newest runs; api still gets its one run
+        expect(result.get('apps/web')).toEqual({ w: 15 });
+        expect(result.get('apps/api')).toEqual({ x: 7 });
+    });
+
+    it('drops files that no longer appear in the sampled runs', () => {
+        // Arrange: "old" only exists in a run beyond the sample window
+        const runs = [[row('apps/web', 'new', 5)], [row('apps/web', 'old', 9)]];
+
+        // Act + Assert
+        expect(buildDurations({ runs, maxSamples: 1 }).get('apps/web')).toEqual({ new: 5 });
+    });
+
+    it('sorts keys and rounds to whole milliseconds', () => {
+        // Arrange
+        const runs = [[row('apps/web', 'b', 1.4), row('apps/web', 'a', 2.6)]];
+
+        // Act
+        const files = buildDurations({ runs, maxSamples: 5 }).get('apps/web') ?? {};
+
+        // Assert
+        expect(Object.entries(files)).toEqual([
+            ['a', 3],
+            ['b', 1]
+        ]);
+    });
+});
+
+describe('durationsFileName', () => {
+    it('joins the package directory with dashes', () => {
+        expect(durationsFileName({ pkg: 'packages/service-core' })).toBe(
+            'packages-service-core.json'
+        );
+    });
+});
+
+describe('run', () => {
+    let root: string | undefined;
+    afterEach(() => {
+        if (root) rmSync(root, { recursive: true, force: true });
+        root = undefined;
+    });
+
+    it('writes one file per package found and leaves other packages untouched', () => {
+        // Arrange
+        root = mkdtempSync(join(tmpdir(), 'build-durations-'));
+        const runDir = join(root, 'run1', 'vitest-report-test-unit-1');
+        mkdirSync(runDir, { recursive: true });
+        writeFileSync(
+            join(runDir, 'durations.csv'),
+            'package,file,durationMs,tests,status\napps/web,test/a.test.ts,40,1,passed\n'
+        );
+        mkdirSync(join(root, 'test-durations'));
+        writeFileSync(join(root, 'test-durations', 'apps-api.json'), '{"keep": 1}\n');
+
+        // Act
+        const code = run({ args: [join(root, 'run1')], repoRoot: root });
+
+        // Assert
+        expect(code).toBe(0);
+        expect(readdirSync(join(root, 'test-durations')).sort()).toEqual([
+            'apps-api.json',
+            'apps-web.json'
+        ]);
+        expect(
+            JSON.parse(readFileSync(join(root, 'test-durations', 'apps-web.json'), 'utf8'))
+        ).toEqual({ 'test/a.test.ts': 40 });
+        expect(readFileSync(join(root, 'test-durations', 'apps-api.json'), 'utf8')).toBe(
+            '{"keep": 1}\n'
+        );
+    });
+
+    it('exits 2 without run directories', () => {
+        expect(run({ args: [], repoRoot: '/nonexistent' })).toBe(2);
+    });
+});
