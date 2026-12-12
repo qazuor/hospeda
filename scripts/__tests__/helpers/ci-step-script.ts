@@ -109,7 +109,8 @@ export function runStepScript({
     const outputFile = path.join(dir, 'output');
     writeFileSync(outputFile, '');
     try {
-        const run = spawnSync('bash', ['-c', body], {
+        // The flags GitHub uses for `shell: bash` (`bash --noprofile --norc -eo pipefail {0}`).
+        const run = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', body], {
             encoding: 'utf8',
             env: { PATH: process.env.PATH ?? '', GITHUB_OUTPUT: outputFile, ...env }
         });
