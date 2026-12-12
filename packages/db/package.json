@@ -61,6 +61,7 @@
         "drizzle-orm": "^0.45.2"
     },
     "devDependencies": {
+        "@repo/test-db": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/bcrypt": "^6.0.0",
         "@types/node": "^26.6.6",

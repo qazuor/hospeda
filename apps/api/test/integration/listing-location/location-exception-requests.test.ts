@@ -127,7 +127,7 @@ beforeAll(async () => {
 afterEach(async () => {
     for (const userId of users.splice(0)) {
         // The events table rejects row UPDATE and DELETE by trigger; TRUNCATE is the
-        // test-only reset (this suite runs alone on its database, under flock).
+        // test-only reset (the database is this worker's own clone, HOS-2799 F5).
         await getDb().execute(sql`TRUNCATE location_exception_event`);
         await getDb().execute(
             sql`DELETE FROM location_exception_request WHERE entity_id IN (SELECT id FROM venues WHERE owner_id = ${userId}::uuid)`

@@ -90,6 +90,7 @@
     "devDependencies": {
         "@better-auth/expo": "1.7.25",
         "@repo/test-clock": "workspace:*",
+        "@repo/test-db": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@sentry/cli": "2.58.6",
         "@types/bcryptjs": "^3.0.0",

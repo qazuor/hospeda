@@ -8,8 +8,9 @@ import { defineConfig } from 'vitest/config';
  * Distinct from the unit-test config:
  * - Runs ONLY against `test/integration/**` files (matches `*.test.ts` and
  *   `*.integration.test.ts`).
- * - Wires `globalSetup` so the ephemeral `hospeda_integration_test` database
- *   is created/dropped exactly once per run.
+ * - Wires `globalSetup` so the shared `@repo/test-db` template is ensured once
+ *   per run, and the FIRST setupFile so each worker clones its own database
+ *   (`hospeda_it_db_<wt6>_<run4>_w<pool>`), dropped at teardown (HOS-2799 F5).
  * - Uses `pool: 'forks'` with `fileParallelism: false` (maxWorkers 1). Tests that rely on
  *   `withCleanSlate` (TRUNCATE-based) cannot share a worker pool with
  *   parallel tests because one fork's TRUNCATE wipes another fork's just-
@@ -31,6 +32,8 @@ export default defineConfig({
         pool: 'forks',
         fileParallelism: false,
         include: ['test/integration/**/*.test.ts'],
+        // FIRST: clones this worker's database before any test module reads its URL.
+        setupFiles: ['@repo/test-db/vitest-worker-setup'],
         globalSetup: [path.resolve(__dirname, 'test/integration/global-setup.ts')],
         testTimeout: 30_000,
         hookTimeout: 60_000,

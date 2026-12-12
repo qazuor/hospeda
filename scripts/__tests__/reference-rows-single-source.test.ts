@@ -31,11 +31,17 @@ describe('TEST:V1:6 — every database is built by db:migrate', () => {
         expect(scripts['db:fresh-dev']).not.toMatch(/db:push|drizzle-kit push/);
     });
 
-    it('integration: the global setup runs drizzle-kit migrate, not push', () => {
+    it('integration: the template recipe runs drizzle-kit migrate, not push', () => {
+        // Since HOS-2799 F5 every integration globalSetup builds its database from the
+        // @repo/test-db template, whose single recipe is createDbPackageMigrator.
         const setup = read('packages/db/test/integration/global-setup.ts');
+        const recipe = read('packages/test-db/src/db-package-migrator.ts');
 
-        expect(setup).toMatch(/'node_modules\/drizzle-kit\/bin\.cjs',\s*'migrate'/);
-        expect(setup).not.toMatch(/'push'/);
+        expect(setup).toMatch(/setupIntegrationSuite\(/);
+        // No recipe of its own: neither a runMigrations override nor a spawned command.
+        expect(setup).not.toMatch(/runMigrations\s*:|execFileSync|'migrate'/);
+        expect(recipe).toMatch(/'drizzle-kit',\s*'migrate'/);
+        expect(recipe).not.toMatch(/'push'/);
     });
 
     it.each([

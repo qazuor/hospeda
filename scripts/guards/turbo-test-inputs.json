@@ -14,7 +14,6 @@
         "apps/api/test/guards/ai-usage-chat-consumer.guard.test.ts",
         "apps/api/test/guards/no-umami-write-credential.guard.test.ts",
         "apps/api/test/guards/payment-provider-traffic-class.guard.test.ts",
-        "apps/api/test/integration/global-setup.ts",
         "apps/api/test/integration/plan-publication/plan-publication-invalidates-cache.test.ts",
         "apps/api/test/integration/plan-publication/plan-publication.helpers.ts",
         "apps/api/test/integration/trial/trial-clock.test.ts",
@@ -183,7 +182,6 @@
         "packages/seed/test/example/userBookmarkCollections.seed.test.ts",
         "packages/seed/test/first-time-setup-doc.test.ts",
         "packages/seed/test/integration/billing-catalog.seed.integration.test.ts",
-        "packages/seed/test/integration/global-setup.ts",
         "packages/seed/test/integration/hos25-t022-reseed-determinism.integration.test.ts",
         "packages/seed/test/integration/pointsOfInterest.seed.integration.test.ts",
         "packages/seed/test/integration/support/scratch-database.ts",
@@ -196,7 +194,6 @@
         "packages/service-core/test/guards/passes-completed-only-with-rows.guard.test.ts",
         "packages/service-core/test/guards/share-provider-read-for-act.guard.test.ts",
         "packages/service-core/test/guards/sweep-single-mode-test-only.guard.test.ts",
-        "packages/service-core/test/integration/services/global-setup.ts",
         "packages/service-core/test/revalidation/entity-revalidation-carries-id.guard.test.ts",
         "packages/service-core/test/revalidation/every-entity-type-has-config.guard.test.ts",
         "packages/service-core/test/services/billing/coverage/b9a-sources-composition.guard.test.ts",
@@ -209,8 +206,7 @@
         "packages/service-core/test/services/billing/subscription/complement-hooks.guard.test.ts",
         "packages/service-core/test/services/billing/subscription/subscription-prohibited-transitions.test.ts",
         "packages/service-core/test/services/integration/covered-period-insert-sites.guard.test.ts",
-        "packages/test-clock/test/never-in-production.test.ts",
-        "packages/verticals/test/integration/global-setup.ts"
+        "packages/test-clock/test/never-in-production.test.ts"
     ],
     "declared": {
         "@repo/billing-verticals-contract": {

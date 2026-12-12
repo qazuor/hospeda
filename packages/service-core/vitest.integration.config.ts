@@ -10,10 +10,11 @@ import { resolveTestWorkers } from '../../vitest.shared.config';
  * - Picks up real-DB tests under `test/integration/services/**` only — the
  *   existing files at `test/integration/*.test.ts` are mocked and stay in
  *   the unit suite.
- * - Provisions its own ephemeral PostgreSQL database
- *   (`hospeda_service_integration_test`) so the suite is independent of
- *   `packages/db`'s SPEC-061 run, which would otherwise drop its DB and
- *   leave nothing for service-core to connect to.
+ * - Each worker clones its own database from the shared `@repo/test-db`
+ *   template (`hospeda_it_sc_<wt6>_<run4>_w<pool>`, HOS-2799 F5): the
+ *   globalSetup ensures the template, the first setupFile clones, the teardown
+ *   drops this run's clones. Names are namespaced per worktree and run, so no
+ *   other suite or worktree can drop them.
  * - Declares which sources `--coverage` measures (HOS-1960). Coverage is OFF by
  *   default and only turned on by `test:integration:coverage`, which CI runs on
  *   PRs to `main`: the real-DB suite is what exercises most of
@@ -32,7 +33,11 @@ export default defineConfig({
         maxWorkers: resolveTestWorkers({ ci: 3, local: 2, configPath: import.meta.filename })
             .workers,
         include: ['test/integration/services/**/*.test.ts'],
-        setupFiles: [path.resolve(__dirname, 'test/integration/services/sweep-serial-setup.ts')],
+        setupFiles: [
+            // FIRST: clones this worker's database before any test module reads its URL.
+            '@repo/test-db/vitest-worker-setup',
+            path.resolve(__dirname, 'test/integration/services/sweep-serial-setup.ts')
+        ],
         globalSetup: [path.resolve(__dirname, 'test/integration/services/global-setup.ts')],
         testTimeout: 30_000,
         hookTimeout: 60_000,

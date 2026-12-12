@@ -610,6 +610,9 @@ importers:
       '@repo/test-clock':
         specifier: workspace:*
         version: link:../../packages/test-clock
+      '@repo/test-db':
+        specifier: workspace:*
+        version: link:../../packages/test-db
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
@@ -1312,6 +1315,9 @@ importers:
         specifier: '>=0.45.2'
         version: 0.45.2(@opentelemetry/api@1.9.1)(@types/pg@8.21.0)(kysely@0.29.0)(pg@8.22.0)(postgres@3.4.8)
     devDependencies:
+      '@repo/test-db':
+        specifier: workspace:*
+        version: link:../test-db
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
@@ -1909,6 +1915,9 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
     devDependencies:
+      '@repo/test-db':
+        specifier: workspace:*
+        version: link:../test-db
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
@@ -1994,6 +2003,9 @@ importers:
       '@repo/test-clock':
         specifier: workspace:*
         version: link:../test-clock
+      '@repo/test-db':
+        specifier: workspace:*
+        version: link:../test-db
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
@@ -2163,6 +2175,9 @@ importers:
       '@repo/db':
         specifier: workspace:*
         version: link:../db
+      '@repo/test-db':
+        specifier: workspace:*
+        version: link:../test-db
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
