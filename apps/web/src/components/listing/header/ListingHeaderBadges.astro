@@ -16,6 +16,10 @@
  * The row wraps on every width. The owner smoke (HOS-2520) rejected the
  * horizontal scroller because it drew a scrollbar under the row.
  *
+ * HOS-2987: in the compact band every badge except the type hides, on every
+ * width (the compact rules key on `.featured-badge` and
+ * `.listing-header__status-pill`).
+ *
  * The open-now badge (HOS-2257) lives in `ListingOpenNowSlot` (a reserved,
  * CLS-free island slot). Here it is the last badge of the row, from 768px up;
  * below 768px the header shows it next to the location instead (HOS-2761), so
@@ -45,7 +49,7 @@ const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill};
 ---
 
 {badges.length > 0 && (
-    <div class="listing-header__badges listing-header-badges wh-compact-hide-mobile">
+    <div class="listing-header__badges listing-header-badges">
         {badges.map((badge) => {
             if (badge.kind === 'openNow') {
                 return (
@@ -134,17 +138,12 @@ const newStyle = `background-color: ${newColors.bg}; color: ${newColors.onFill};
         gap: 4px;
     }
 
-    /* Mobile compact state (owner smoke, HOS-2520): the row collapses through
-       `wh-compact-hide-mobile` (made inert by WaveHeader), so it needs its own
-       max-height/opacity transition to animate. */
-    @media (max-width: 767px) {
-        .listing-header__badges {
-            max-height: 6em;
-            opacity: 1;
-            transition:
-                max-height var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease),
-                opacity 0.2s ease;
-        }
+    /* Compact band (HOS-2987): only the TYPE badge stays, on every width. Destacado,
+       Verificado and Nuevo drop out; the open-now badge hides itself (see
+       ListingOpenNowSlot). */
+    :global(.wave-header--compact) .listing-header__badges .featured-badge,
+    :global(.wave-header--compact) .listing-header__badges .listing-header__status-pill {
+        display: none;
     }
 
     @media (prefers-reduced-motion: reduce) {
