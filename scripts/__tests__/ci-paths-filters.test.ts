@@ -15,9 +15,12 @@
  *    (`$TURBO_ROOT$/...`) is code, never docs, so a docs-only PR cannot skip a suite that
  *    reads it; and every docs exclusion still corresponds to such an input;
  * 4. the integration gate against the external inputs of the integration tasks, with the
- *    gaps the owner accepted listed one by one (a new gap fails until it is decided).
+ *    gaps the owner accepted listed one by one (a new gap fails until it is decided);
+ * 5. every root `scripts/` file an integration test imports or reads (found by scanning
+ *    the integration test files, then the scripts they reach, transitively) turns the
+ *    integration gate on.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -84,6 +87,10 @@ const CASES: readonly (readonly [string, readonly string[]])[] = [
     ['packages/help/content/es/host/x.md', ['code', 'packages', 'web']],
     ['packages/db/CLAUDE.md', ['code', 'packages', 'web']],
     ['scripts/check-x.ts', ['code', 'scripts']],
+    ['scripts/production-catalog/catalog.ts', ['code', 'packages', 'scripts']],
+    ['scripts/generate-catalog-sql.ts', ['code', 'packages', 'scripts']],
+    ['scripts/guards/purged-closed-list.json', ['code', 'packages', 'scripts']],
+    ['scripts/guards/other-list.json', ['code', 'scripts']],
     ['scripts/ci/paths-filters.yml', ['code', 'scripts', 'workflows']],
     ['.github/workflows/ci.yml', ['code', 'workflows']],
     ['.github/actions/setup/action.yml', ['code', 'workflows']],
@@ -232,8 +239,89 @@ const ACCEPTED_INTEGRATION_GAPS: ReadonlyMap<string, string> = new Map([
     ['apps/**/*.tsx', 'api integration declares every app .tsx; only apps/api is gated'],
     ['apps/web/src/config/**', 'seed integration reads web config (AC-F9-1 skips web-only)'],
     ['apps/web/src/lib/**', 'seed integration reads web lib (AC-F9-1 skips web-only)'],
-    ['scripts/**', 'db/seed/verticals integration read scripts (guards run them always)']
+    [
+        'scripts/**',
+        'declared whole; the files an integration suite really imports or reads are in ' +
+            '`packages` and pinned by the scan below, the rest run in the Guards jobs'
+    ]
 ]);
+
+/** Integration test files: under an `integration/` directory or named `*.integration.*`. */
+function integrationFiles(): string[] {
+    const out: string[] = [];
+    for (const root of ['apps', 'packages']) {
+        for (const pkg of readdirSync(path.join(repoRoot, root))) {
+            const testDir = path.join(repoRoot, root, pkg, 'test');
+            if (!existsSync(testDir)) continue;
+            for (const entry of readdirSync(testDir, { recursive: true }) as string[]) {
+                const rel = path.join(testDir, entry);
+                if (!/\.(ts|tsx|mts)$/.test(entry) || rel.includes(`${path.sep}node_modules`)) {
+                    continue;
+                }
+                if (/(^|[\\/])integration[\\/]/.test(entry) || entry.includes('.integration.')) {
+                    out.push(rel);
+                }
+            }
+        }
+    }
+    return out;
+}
+
+/** An existing file for a specifier, mapping the `.js` ESM spelling to `.ts`. */
+function existingFile(candidate: string): string | undefined {
+    for (const file of [candidate, candidate.replace(/\.js$/, '.ts'), `${candidate}.ts`]) {
+        if (existsSync(file) && statSync(file).isFile()) return file;
+    }
+    return undefined;
+}
+
+/**
+ * Root `scripts/` files reached from a source file: relative specifiers, plus string
+ * literals spelled from the repo root (`resolve(ROOT, 'scripts/x.json')`).
+ */
+function scriptsReachedFrom(file: string): string[] {
+    const text = readFileSync(file, 'utf8');
+    const candidates = [
+        ...[...text.matchAll(/['"](\.\.?\/[^'"\s]+)['"]/g)].map((m) =>
+            path.resolve(path.dirname(file), m[1] as string)
+        ),
+        ...[...text.matchAll(/['"](scripts\/[^'"\s]+)['"]/g)].map((m) =>
+            path.resolve(repoRoot, m[1] as string)
+        )
+    ];
+    const scriptsDir = `${path.join(repoRoot, 'scripts')}${path.sep}`;
+    return candidates
+        .filter((candidate) => candidate.startsWith(scriptsDir))
+        .map(existingFile)
+        .filter((found): found is string => found !== undefined);
+}
+
+describe('root scripts an integration suite imports or reads', () => {
+    // Direct hits from the integration tests, then everything those scripts import.
+    const reached = new Set<string>();
+    const queue = integrationFiles().flatMap(scriptsReachedFrom);
+    while (queue.length > 0) {
+        const file = queue.pop() as string;
+        if (reached.has(file)) continue;
+        reached.add(file);
+        if (/\.(ts|mts|js|mjs)$/.test(file)) queue.push(...scriptsReachedFrom(file));
+    }
+    const files = [...reached].map((file) => path.relative(repoRoot, file)).sort();
+
+    it('finds the known ones (the scan still sees imports)', () => {
+        expect(files).toEqual(
+            expect.arrayContaining([
+                'scripts/generate-catalog-sql.ts',
+                'scripts/guards/purged-closed-list.json',
+                'scripts/production-catalog/catalog.ts'
+            ])
+        );
+    });
+
+    it('every one of them turns the integration gate on', () => {
+        expect(files.filter((file) => !triggersIntegration(file))).toEqual([]);
+    });
+});
 
 describe('integration gate against the integration task inputs', () => {
     const inputs = turboRootInputs({ only: (task) => task.includes('integration') });

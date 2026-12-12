@@ -10,6 +10,11 @@
 #   - `code`      = at least one changed file is not `docs`;
 #   - `docs_only` = there are changed files and every one of them is `docs`.
 #
+# Which outputs gate a job today: `code` (unit shards), `api`, `packages`,
+# `db_migrations`, `workflows` (integration legs) and `web`, `workflows` (CSP Headers).
+# `admin`, `scripts`, `docs_only` and `shared` are informational: exposed by the
+# `changes` job (and in its step summary) but read by no gate yet.
+#
 # Rule of thumb: when unsure whether a path can affect a job, include it. A wrong
 # "true" costs minutes; a wrong "false" merges a regression that only the full run
 # on the next push to staging catches.
@@ -49,8 +54,14 @@ admin:
   - 'apps/admin/**'
   - *shared
 
+# Also the root `scripts/` files an integration suite imports or reads (the integration
+# gate reads `packages`). `ci-paths-filters.test.ts` scans the integration tests for
+# such imports, transitively, and fails when one is missing here.
 packages:
   - 'packages/**'
+  - 'scripts/production-catalog/**'
+  - 'scripts/generate-catalog-sql.ts'
+  - 'scripts/guards/purged-closed-list.json'
   - *shared
 
 db_migrations:
