@@ -229,3 +229,4 @@ None, except that T-9.5 removes a knob that was inert locally anyway.
 ## Deletion ledger
 
 F9 deletes no tests.
+<!-- scratch: HOS-2810 T-9.6 docs-only e2e probe -->
