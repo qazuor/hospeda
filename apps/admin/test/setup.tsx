@@ -61,10 +61,16 @@ class MockPointerEvent extends Event {
     }
 }
 
-window.PointerEvent = MockPointerEvent as any;
-window.HTMLElement.prototype.scrollIntoView = vi.fn();
-window.HTMLElement.prototype.hasPointerCapture = vi.fn();
-window.HTMLElement.prototype.releasePointerCapture = vi.fn();
+// HOS-2809 T-8.2: this setup also serves the `unit-node` project, where there is
+// no `window`. The DOM polyfills below apply only under jsdom.
+const hasDom = typeof window !== 'undefined';
+
+if (hasDom) {
+    window.PointerEvent = MockPointerEvent as any;
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    window.HTMLElement.prototype.hasPointerCapture = vi.fn();
+    window.HTMLElement.prototype.releasePointerCapture = vi.fn();
+}
 
 // Tiptap v3 measures selection coordinates via getClientRects when an editor
 // command calls focus()/scrollIntoView. JSDOM implements getBoundingClientRect
@@ -72,7 +78,7 @@ window.HTMLElement.prototype.releasePointerCapture = vi.fn();
 // `target.getClientRects is not a function`. Returning an empty list makes
 // ProseMirror fall back to getBoundingClientRect, which JSDOM supports.
 const emptyDomRectList = () => ({ length: 0, item: () => null }) as unknown as DOMRectList;
-if (!window.HTMLElement.prototype.getClientRects) {
+if (hasDom && !window.HTMLElement.prototype.getClientRects) {
     window.HTMLElement.prototype.getClientRects = emptyDomRectList;
 }
 if (typeof Range !== 'undefined') {

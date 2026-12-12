@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig, mergeConfig } from 'vitest/config';
 import { resolveTestWorkers, sharedTestConfig } from '../../vitest.shared.config';
+import { DOM_TEST_FILES } from './test/dom-test-files';
 
 export default mergeConfig(
     sharedTestConfig,
@@ -13,13 +14,29 @@ export default mergeConfig(
             maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
                 .workers,
             globals: true,
-            environment: 'jsdom',
             setupFiles: ['./test/setup.tsx'],
-            include: [
-                'test/**/*.test.ts',
-                'test/**/*.test.tsx',
-                'src/**/*.test.ts',
-                'src/**/*.test.tsx'
+            // HOS-2809 T-8.2: logic-only `*.test.ts` files run in `node`, without
+            // paying for jsdom; components and the listed DOM files run in jsdom.
+            // `include`/`environment` live ONLY in the projects: inline projects
+            // inherit this config and concatenate arrays, so a root `include`
+            // would leak into both projects. Both run in the same `test` task,
+            // so `--shard` still splits across them.
+            projects: [
+                {
+                    test: {
+                        name: 'unit-node',
+                        environment: 'node',
+                        include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
+                        exclude: [...DOM_TEST_FILES]
+                    }
+                },
+                {
+                    test: {
+                        name: 'unit-dom',
+                        environment: 'jsdom',
+                        include: ['test/**/*.test.tsx', 'src/**/*.test.tsx', ...DOM_TEST_FILES]
+                    }
+                }
             ],
             coverage: {
                 provider: 'v8',
