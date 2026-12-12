@@ -9,8 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     clearCachedPendingItems,
     clearPendingItemsWhenVisited,
+    notifyPendingItemsStale,
     PENDING_ITEMS_CACHE_KEY,
     PENDING_ITEMS_CACHE_TTL_MS,
+    PENDING_ITEMS_STALE_EVENT,
     readCachedPendingItems,
     writeCachedPendingItems
 } from '../../src/lib/pending-items-cache';
@@ -125,8 +127,33 @@ describe('pending-items-cache', () => {
             );
         });
 
+        it('clears on a page UNDER an item href (a conversation inside the inbox)', () => {
+            writeCachedPendingItems({ response: RESPONSE });
+
+            const cleared = clearPendingItemsWhenVisited({
+                pathname: '/es/mi-cuenta/consultas-propietario/abc-123/'
+            });
+
+            expect(cleared).toBe(true);
+            expect(readCachedPendingItems()).toBeNull();
+        });
+
         it('is a no-op without a snapshot', () => {
             expect(clearPendingItemsWhenVisited({ pathname: '/es/mi-cuenta/' })).toBe(false);
+        });
+    });
+
+    describe('notifyPendingItemsStale', () => {
+        it('drops the snapshot and dispatches the stale event', () => {
+            writeCachedPendingItems({ response: RESPONSE });
+            const onStale = vi.fn();
+            window.addEventListener(PENDING_ITEMS_STALE_EVENT, onStale);
+
+            notifyPendingItemsStale();
+
+            window.removeEventListener(PENDING_ITEMS_STALE_EVENT, onStale);
+            expect(readCachedPendingItems()).toBeNull();
+            expect(onStale).toHaveBeenCalledTimes(1);
         });
     });
 });
