@@ -17,9 +17,12 @@ export {
     computeMigrationHash
 } from './migration-hash';
 export {
+    adminUrlFromEnv,
+    assertPinnableDbName,
     createRunId,
     DB_NAME_PATTERN,
     DEFAULT_DB_PREFIX,
+    LOCAL_ADMIN_URL,
     resolveDbPrefix,
     SUITES,
     type Suite
@@ -33,6 +36,17 @@ export {
 } from './redis';
 export type { SqlClient, SqlClientFactory, SqlRow } from './sql-client';
 export {
+    CONNECT_ATTEMPTS,
+    LEGACY_DB_NAME_VARS,
+    type SetupIntegrationSuiteInput,
+    type SetupIntegrationSuiteOutput,
+    SUITE_ENV,
+    setupIntegrationSuite,
+    type TeardownIntegrationSuiteInput,
+    type TeardownIntegrationSuiteOutput,
+    teardownIntegrationSuite
+} from './suite-setup';
+export {
     type EnsureTemplateInput,
     type EnsureTemplateOutput,
     ensureTemplate,
@@ -45,8 +59,16 @@ export {
     type CloneWorkerDbOutput,
     cloneWorkerDb,
     DEFAULT_STALE_HOURS,
+    type DropPinnedDbInput,
+    type DropPinnedDbOutput,
+    dropPinnedDb,
     MIN_STALE_HOURS,
     type SweepWorkerDbsInput,
     type SweepWorkerDbsOutput,
     sweepWorkerDbs
 } from './worker-db';
+export {
+    type SetupWorkerDbInput,
+    type SetupWorkerDbOutput,
+    setupWorkerDb
+} from './worker-setup';

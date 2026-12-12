@@ -142,6 +142,66 @@ export function withDatabase(input: { readonly url: string; readonly dbName: str
 /** The maintenance DB every admin statement and advisory lock goes through. */
 export const MAINTENANCE_DB = 'postgres';
 
+/** Fallback cluster when no test database URL is set (docker compose dev Postgres). */
+export const LOCAL_ADMIN_URL = 'postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres';
+
+/**
+ * The admin (maintenance-DB) URL of the test cluster: `HOSPEDA_TEST_DATABASE_URL`
+ * pointed at `postgres`, else {@link LOCAL_ADMIN_URL}.
+ *
+ * `HOSPEDA_DATABASE_URL` is deliberately NOT a fallback: it names the app's own
+ * database (in CI a workflow secret), and this package creates and drops
+ * databases on the cluster it resolves.
+ *
+ * @param input.env - Environment to read; the caller passes it explicitly
+ * @returns The admin URL
+ * @throws {Error} When `HOSPEDA_TEST_DATABASE_URL` is set but not a postgres URL
+ */
+export function adminUrlFromEnv(input: {
+    readonly env: Readonly<Record<string, string | undefined>>;
+}): { readonly adminUrl: string } {
+    const testUrl = input.env.HOSPEDA_TEST_DATABASE_URL;
+    if (testUrl === undefined || testUrl === '') return { adminUrl: LOCAL_ADMIN_URL };
+    const parsed = PostgresUrlSchema.safeParse(testUrl);
+    if (!parsed.success) {
+        throw new Error('[test-db] HOSPEDA_TEST_DATABASE_URL must be a postgres:// URL');
+    }
+    return { adminUrl: withDatabase({ url: parsed.data, dbName: MAINTENANCE_DB }) };
+}
+
+/**
+ * Validates a database name pinned by a legacy override variable
+ * (`HOSPEDA_TEST_DATABASE_NAME`, `HOSPEDA_SERVICE_TEST_DB_NAME`,
+ * `HOSPEDA_SEED_INTEGRATION_DB_NAME`).
+ *
+ * A pinned DB is dropped and cloned like a worker DB, so it must live in this
+ * package's namespace (`<prefix>_…`) and must not be a template, a half-built
+ * template or another run's worker DB. A typo can therefore never drop a dev
+ * database.
+ *
+ * @param input.prefix - Namespace in use
+ * @param input.name - The pinned name
+ * @returns The same name
+ * @throws {Error} When the name is outside the namespace or collides with a managed name
+ */
+export function assertPinnableDbName(input: {
+    readonly prefix: string;
+    readonly name: string;
+}): string {
+    const { prefix, name } = input;
+    assertDbName(name);
+    const managed =
+        name.startsWith(`${prefix}_tpl_`) ||
+        workerDbPattern(prefix).test(name) ||
+        buildingTemplatePattern(prefix).test(name);
+    if (!name.startsWith(`${prefix}_`) || name.length <= prefix.length + 1 || managed) {
+        throw new Error(
+            `[test-db] pinned database name "${name}" must start with "${prefix}_" and must not be a template or worker name`
+        );
+    }
+    return name;
+}
+
 /**
  * `adminUrl` pointed at {@link MAINTENANCE_DB}. Advisory locks are scoped to the
  * database a session is connected to, so every caller must connect to the same

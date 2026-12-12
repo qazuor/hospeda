@@ -223,6 +223,7 @@ export class FakeCluster {
             return this.dbs.has(String(values[0])) ? [{ '?column?': 1 }] : [];
         }
         if (sql === 'SELECT now() AS now') return [{ now: this.serverNow }];
+        if (sql === 'SELECT 1') return [{ '?column?': 1 }];
         if (sql === LOCK) {
             const lock = this.lockOn(database);
             while (lock.holder !== null && lock.holder !== client) {

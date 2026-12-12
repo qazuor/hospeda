@@ -18,6 +18,9 @@
                 "types": "./dist/index.d.cts",
                 "default": "./dist/index.cjs"
             }
+        },
+        "./vitest-worker-setup": {
+            "import": "./dist/vitest-worker-setup.js"
         }
     },
     "files": [

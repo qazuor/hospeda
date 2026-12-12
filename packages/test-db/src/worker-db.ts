@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import {
+    assertPinnableDbName,
     DbPrefixSchema,
     DEFAULT_DB_PREFIX,
     maintenanceUrl,
@@ -47,6 +48,7 @@ const CloneWorkerDbInputSchema = z.object({
     runId: RunIdSchema,
     poolId: PoolIdSchema,
     prefix: DbPrefixSchema.optional(),
+    dbName: z.string().optional(),
     clientFactory: SqlClientFactorySchema.optional(),
     sleep: z
         .custom<(ms: number) => Promise<void>>((value) => typeof value === 'function')
@@ -71,6 +73,12 @@ export interface CloneWorkerDbInput {
     readonly poolId: number;
     /** Namespace override; default `hospeda_it`. */
     readonly prefix?: string;
+    /**
+     * DEPRECATED legacy pin: use this name instead of the derived worker name.
+     * Valid only with one worker (the caller enforces it). Must pass
+     * `assertPinnableDbName`, so it stays inside the namespace.
+     */
+    readonly dbName?: string;
     /** Test seam: client factory; default `pg`. */
     readonly clientFactory?: SqlClientFactory;
     /** Test seam: delay between clone attempts. */
@@ -118,12 +126,15 @@ export async function cloneWorkerDb(input: CloneWorkerDbInput): Promise<CloneWor
             `[test-db] "${templateName}" is not a template name for prefix "${prefix}"`
         );
     }
-    const dbName = workerDbName({
-        prefix,
-        suite: parsed.suite,
-        runId: parsed.runId,
-        poolId: parsed.poolId
-    });
+    const dbName =
+        parsed.dbName === undefined
+            ? workerDbName({
+                  prefix,
+                  suite: parsed.suite,
+                  runId: parsed.runId,
+                  poolId: parsed.poolId
+              })
+            : assertPinnableDbName({ prefix, name: parsed.dbName });
     const url = withDatabase({ url: parsed.adminUrl, dbName });
     const sleep = parsed.sleep ?? defaultSleep;
     const quoted = quoteDbName(dbName);
@@ -279,4 +290,56 @@ export async function sweepWorkerDbs(input: SweepWorkerDbsInput): Promise<SweepW
         );
     }
     return { dropped: [...dropped].sort() };
+}
+
+const DropPinnedDbInputSchema = z.object({
+    adminUrl: PostgresUrlSchema,
+    dbName: z.string(),
+    prefix: DbPrefixSchema.optional(),
+    clientFactory: SqlClientFactorySchema.optional()
+});
+
+/** Input for {@link dropPinnedDb}. */
+export interface DropPinnedDbInput {
+    /** Any URL of the cluster; admin statements always go through `postgres`. */
+    readonly adminUrl: string;
+    /** The name pinned by a legacy override variable. */
+    readonly dbName: string;
+    /** Namespace override; default `hospeda_it`. */
+    readonly prefix?: string;
+    /** Test seam: client factory; default `pg`. */
+    readonly clientFactory?: SqlClientFactory;
+}
+
+/** Output of {@link dropPinnedDb}. */
+export interface DropPinnedDbOutput {
+    /** Whether the database existed and was dropped. */
+    readonly dropped: boolean;
+}
+
+/**
+ * Drops a database pinned by a legacy override variable, `WITH (FORCE)`.
+ *
+ * {@link sweepWorkerDbs} never matches a pinned name (it is not a worker name),
+ * so the suite drops it before the run (a fresh DB every run, as the legacy
+ * setups did) and after it. The name must pass `assertPinnableDbName`.
+ *
+ * @param input - {@link DropPinnedDbInput}
+ * @returns {@link DropPinnedDbOutput}
+ * @throws {Error} On a name outside the namespace, or when the drop fails
+ */
+export async function dropPinnedDb(input: DropPinnedDbInput): Promise<DropPinnedDbOutput> {
+    const parsed = DropPinnedDbInputSchema.parse(input);
+    const prefix = parsed.prefix ?? DEFAULT_DB_PREFIX;
+    const dbName = assertPinnableDbName({ prefix, name: parsed.dbName });
+    return withClient({
+        factory: parsed.clientFactory ?? createPgClient,
+        url: maintenanceUrl(parsed.adminUrl),
+        work: async (client) => {
+            const exists = (await listDatabases(client, dbName)).some((db) => db.name === dbName);
+            if (!exists) return { dropped: false };
+            await client.query(`DROP DATABASE IF EXISTS ${quoteDbName(dbName)} WITH (FORCE)`);
+            return { dropped: true };
+        }
+    });
 }

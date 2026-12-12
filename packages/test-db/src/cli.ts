@@ -16,13 +16,12 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
-import { MAINTENANCE_DB, resolveDbPrefix, SUITES, withDatabase } from './names';
+import { adminUrlFromEnv, resolveDbPrefix, SUITES } from './names';
 import type { SqlClientFactory } from './sql-client';
 import { ensureTemplate, pruneTemplates } from './template';
 import { sweepWorkerDbs } from './worker-db';
 
-/** Fallback cluster when no test database URL is set (docker compose dev Postgres). */
-export const LOCAL_ADMIN_URL = 'postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres';
+export { LOCAL_ADMIN_URL } from './names';
 
 const PACKAGE_DIR = resolve(import.meta.dirname, '..');
 const DB_PACKAGE_DIR = resolve(PACKAGE_DIR, '../db');
@@ -81,11 +80,7 @@ function resolveAdminUrl(
 ): string {
     const fromFlag = flags.get('admin-url');
     if (fromFlag !== undefined) return fromFlag;
-    const testUrl = env.HOSPEDA_TEST_DATABASE_URL;
-    if (testUrl !== undefined && testUrl !== '') {
-        return withDatabase({ url: testUrl, dbName: MAINTENANCE_DB });
-    }
-    return LOCAL_ADMIN_URL;
+    return adminUrlFromEnv({ env }).adminUrl;
 }
 
 /** Message of an error and of every `cause` under it. */

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sqlStateOf } from '../src/sql-client';
-import { CLONE_ATTEMPTS, cloneWorkerDb, sweepWorkerDbs } from '../src/worker-db';
+import { CLONE_ATTEMPTS, cloneWorkerDb, dropPinnedDb, sweepWorkerDbs } from '../src/worker-db';
 import { dbOfUrl, FakeCluster, FakePgError, marker } from './support/fake-pg';
 
 const ADMIN_URL = 'postgresql://u:p@localhost:5436/postgres';
@@ -358,5 +358,32 @@ describe('sweepWorkerDbs', () => {
             sweepWorkerDbs({ adminUrl: ADMIN_URL, clientFactory: c.factory, ...overrides })
         ).rejects.toThrow();
         expect(c.calls).toEqual([]);
+    });
+});
+
+describe('dropPinnedDb', () => {
+    it('should drop a pinned DB in the namespace WITH (FORCE)', async () => {
+        const cluster = new FakeCluster({ hospeda_it_pin: { connections: 3 } });
+        const out = await dropPinnedDb({
+            adminUrl: ADMIN_URL,
+            dbName: 'hospeda_it_pin',
+            clientFactory: cluster.factory
+        });
+        expect(out).toEqual({ dropped: true });
+        expect(cluster.statements).toContain(
+            'DROP DATABASE IF EXISTS "hospeda_it_pin" WITH (FORCE)'
+        );
+    });
+
+    it.each([
+        'hospeda_dev',
+        'hospeda_it_tpl_0a1b2c3d',
+        W2
+    ])('should refuse "%s" without connecting', async (name) => {
+        const cluster = new FakeCluster({ [name]: {} });
+        await expect(
+            dropPinnedDb({ adminUrl: ADMIN_URL, dbName: name, clientFactory: cluster.factory })
+        ).rejects.toThrow(/pinned database name/);
+        expect(cluster.calls).toHaveLength(0);
     });
 });
