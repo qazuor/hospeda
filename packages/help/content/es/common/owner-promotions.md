@@ -45,7 +45,7 @@ entryFor:
   - "page:mi-cuenta/promociones"
   - "page:mi-cuenta/promociones/nueva"
   - "section:venue.promociones"
-reviewedAt: "2026-12-11"
+reviewedAt: "2026-12-12"
 ---
 
 ## Qué podés hacer
