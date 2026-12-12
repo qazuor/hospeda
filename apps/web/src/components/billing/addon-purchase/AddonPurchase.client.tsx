@@ -1,23 +1,21 @@
 import type { AddonOffersResponse } from '@repo/schemas';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
-import { Button } from '@/components/account/ui/Button';
-import { Stepper } from '@/components/account/ui/Stepper';
-import {
-    billingSubscriptionApi,
-    type PublishVerticalSlug,
-    publishApi
-} from '@/lib/api/endpoints-protected';
+import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
 import { type ApiErrorShape, translateApiError, visibleApiMessage } from '@/lib/api-errors';
-import { noSubscriptionReason } from '@/lib/billing/addon-account-verticals';
+import {
+    type AutoTargetLabel,
+    describeAutoTarget,
+    type ResolvedAutoTarget,
+    resolveAutoSelectedTarget
+} from '@/lib/billing/addon-auto-target';
 import {
     type ActiveAddonInstance,
     type AddonSubscriptionTarget,
     addonPlansPath,
     closedCopyKey,
     eligibleSubscriptionTargets,
-    eligibleTargets,
     isAddonActiveOnTarget,
     isOfferFullyActive,
     mintOrderRequestId,
@@ -35,20 +33,17 @@ import styles from './AddonPurchase.module.css';
 import { AddonPurchaseAddAnother } from './AddonPurchaseAddAnother';
 import { AddonPurchaseOutcome } from './AddonPurchaseOutcome';
 import { AddonPurchaseReturnActions } from './AddonPurchaseReturnActions';
+import { AddonPurchaseStepper } from './AddonPurchaseStepper';
 import { AddonPurchaseSummary } from './AddonPurchaseSummary';
 import { AddonSubscriptionPicker } from './AddonSubscriptionPicker';
 import { type AddonTarget, AddonTargetPicker } from './AddonTargetPicker';
+import { loadListingTargets, loadSubscriptionTargets } from './load-addon-targets';
 import { useAddonOffers } from './use-addon-offers';
-import {
-    ADDON_PURCHASE_STEP_INDEX,
-    type AddonPurchaseView,
-    useAddonPurchaseBack
-} from './use-addon-purchase-back';
+import { type AddonPurchaseView, useAddonPurchaseBack } from './use-addon-purchase-back';
 import { useAddonPurchasePoll } from './use-addon-purchase-poll';
 
 type Offer = AddonOffersResponse['items'][number];
 type View = AddonPurchaseView;
-const PUBLISH_VERTICALS = ['accommodation', 'venue', 'experience'] as const;
 
 /**
  * Owner-only addon purchase screen. Billing reads happen in the browser, so the page itself
@@ -75,6 +70,8 @@ export function AddonPurchase(input: {
     const [subscriptionTarget, setSubscriptionTarget] = useState<AddonSubscriptionTarget | null>(
         null
     );
+    // HOS-2988: step 2 was resolved without asking; the stepper says what it resolved to.
+    const [autoTarget, setAutoTarget] = useState<AutoTargetLabel | null>(null);
     const [emptyReason, setEmptyReason] = useState<'INACTIVE' | 'NONE'>('NONE');
     const [orderRequestId, setOrderRequestId] = useState<string | null>(null);
     const [view, setView] = useState<View>(input.returnOrderRequestId ? 'PROCESSING' : 'LOADING');
@@ -111,7 +108,7 @@ export function AddonPurchase(input: {
                   offer.freeUnderGrantVerticals.includes(vertical)
               ));
 
-    const { offers } = useAddonOffers({
+    const { offers, catalogVerticals } = useAddonOffers({
         accountVerticals,
         returnOrderRequestId: input.returnOrderRequestId,
         t,
@@ -169,82 +166,61 @@ export function AddonPurchase(input: {
         });
     }, [input.returnOrderRequestId, returnWaitEnded, view, poll.read?.instanceId]);
 
+    /** Enter the summary with a destination the owner did not have to choose (D-2, D-4). */
+    const enterSummaryAutomatically = (resolved: ResolvedAutoTarget<AddonTarget>) => {
+        if (resolved.kind === 'subscription') setSubscriptionTarget(resolved.target);
+        if (resolved.kind === 'listing') setTarget(resolved.target);
+        setAutoTarget(describeAutoTarget({ selected: resolved }));
+        setOrderRequestId(mintOrderRequestId());
+        setView('SUMMARY');
+    };
+
     const selectOffer = async (selected: Offer) => {
         setOffer(selected);
         setTarget(null);
         setSubscriptionTarget(null);
+        setAutoTarget(null);
         setOrderRequestId(null);
         setError(null);
         setPurchasesPaused(false);
-        if (selected.scopeType === 'VERTICAL_SUBSCRIPTION') {
-            setView('LOADING');
-            try {
-                const result = await billingSubscriptionApi.listMine({});
-                if (!result.ok)
-                    throw new Error(
-                        visibleApiMessage({ error: result.error }) ??
-                            t('billing.addonPurchase.loadError')
-                    );
-                const items = eligibleSubscriptionTargets({
-                    subscriptions: result.data.subscriptions,
-                    compatibleVerticals: selected.compatibleVerticals
-                });
-                setSubscriptionTargets(items);
-                setEmptyReason(
-                    noSubscriptionReason({
-                        subscriptions: result.data.subscriptions,
-                        compatibleVerticals: selected.compatibleVerticals
-                    })
-                );
-                const [only] = items;
-                if (
-                    items.length === 1 &&
-                    only &&
-                    !isAddonActiveOnTarget({
-                        active: activeInstances,
-                        slug: selected.slug,
-                        targetId: only.id
-                    })
-                )
-                    selectSubscription(only);
-                else setView('SUBSCRIPTIONS');
-            } catch (cause) {
-                setError(
-                    cause instanceof Error ? cause.message : t('billing.addonPurchase.loadError')
-                );
-                setView('OFFERS');
-            }
-            return;
-        }
-        if (selected.scopeType !== 'LISTING') {
-            setOrderRequestId(mintOrderRequestId());
-            setView('SUMMARY');
+        const base = { scopeType: selected.scopeType, slug: selected.slug, activeInstances };
+        if (selected.scopeType === 'USER' || selected.scopeType === 'GLOBAL') {
+            const resolved = resolveAutoSelectedTarget<AddonTarget>({
+                ...base,
+                subscriptionTargets: [],
+                listingTargets: []
+            });
+            if (resolved.auto) enterSummaryAutomatically(resolved);
             return;
         }
         setView('LOADING');
-        const verticals = selected.compatibleVerticals.filter(
-            (vertical): vertical is PublishVerticalSlug =>
-                PUBLISH_VERTICALS.includes(vertical as PublishVerticalSlug)
-        );
         try {
-            const reads = await Promise.all(
-                verticals.map(async (vertical) => {
-                    const result = await publishApi.listingNotices({ vertical });
-                    if (!result.ok)
-                        throw new Error(
-                            visibleApiMessage({ error: result.error }) ??
-                                t('billing.addonPurchase.loadError')
-                        );
-                    return result.data.items.map((item) => ({ ...item, vertical }));
-                })
-            );
-            setTargets(
-                eligibleTargets({
-                    items: reads.flat(),
-                    compatibleVerticals: selected.compatibleVerticals
-                })
-            );
-            setView('TARGETS');
+            const fallbackMessage = t('billing.addonPurchase.loadError');
+            if (selected.scopeType === 'VERTICAL_SUBSCRIPTION') {
+                const { items, emptyReason: reason } = await loadSubscriptionTargets({
+                    offer: selected,
+                    fallbackMessage
+                });
+                setSubscriptionTargets(items);
+                setEmptyReason(reason);
+                const resolved = resolveAutoSelectedTarget<AddonTarget>({
+                    ...base,
+                    subscriptionTargets: items,
+                    listingTargets: []
+                });
+                if (resolved.auto) enterSummaryAutomatically(resolved);
+                else setView('SUBSCRIPTIONS');
+                return;
+            }
+            const items = await loadListingTargets({ offer: selected, fallbackMessage });
+            setTargets(items);
+            const resolved = resolveAutoSelectedTarget<AddonTarget>({
+                ...base,
+                subscriptionTargets: [],
+                listingTargets: items
+            });
+            if (resolved.auto) enterSummaryAutomatically(resolved);
+            else setView('TARGETS');
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : t('billing.addonPurchase.loadError'));
             setView('OFFERS');
@@ -268,6 +244,7 @@ export function AddonPurchase(input: {
         target,
         subscriptionTarget,
         subscriptionTargetCount: subscriptionTargets.length,
+        autoSelected: autoTarget !== null,
         busy,
         setError,
         setPurchasesPaused,
@@ -275,6 +252,7 @@ export function AddonPurchase(input: {
         setTarget,
         setSubscriptionTarget,
         setOrderRequestId,
+        setAutoTarget,
         setView
     });
 
@@ -354,13 +332,6 @@ export function AddonPurchase(input: {
         }
     };
 
-    // HOS-2485: the purchase position (display only; Back moves between views).
-    const steps = (['offer', 'target', 'confirm'] as const).map((id) => ({
-        id,
-        label: t(`billing.addonPurchase.steps.${id}`)
-    }));
-    const stepIndex = ADDON_PURCHASE_STEP_INDEX[view] ?? null;
-
     return (
         <div className={styles.root}>
             {purchasesPaused && (
@@ -381,32 +352,21 @@ export function AddonPurchase(input: {
                     {error}
                 </p>
             )}
-            {stepIndex !== null && (
-                <Stepper
-                    steps={steps}
-                    current={stepIndex}
-                    label={t('billing.addonPurchase.steps.label')}
-                    locale={input.locale}
-                    action={
-                        backView ? (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                data-testid="addon-purchase-back"
-                                disabled={busy}
-                                onClick={goBack}
-                            >
-                                {t('billing.addonPurchase.back')}
-                            </Button>
-                        ) : undefined
-                    }
-                />
-            )}
+            <AddonPurchaseStepper
+                view={view}
+                autoTarget={autoTarget}
+                canGoBack={backView !== null}
+                busy={busy}
+                onBack={goBack}
+                locale={input.locale}
+                t={t}
+            />
             {view === 'LOADING' && <p>{t('billing.addonPurchase.loading')}</p>}
             {view === 'OFFERS' && (
                 <AddonOfferList
                     locale={input.locale}
                     offers={offers}
+                    catalogVerticals={catalogVerticals}
                     isActive={(candidate) =>
                         isOfferFullyActive({
                             offer: candidate,

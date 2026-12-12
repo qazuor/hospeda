@@ -1,0 +1,75 @@
+/* RecurringAddonCard.module.css — layout of an active add-on card (HOS-2988).
+   Same language as the store's OptionCard: nested-card tint, icon tile, hairline. Tokens only. */
+
+.card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        "icon body"
+        "icon actions";
+    align-items: start;
+    column-gap: var(--space-3);
+    row-gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--subcard-border, var(--border));
+    border-radius: var(--radius-surface);
+    background-color: var(--subcard-bg, var(--core-card));
+    list-style: none;
+}
+
+.card > :first-child {
+    grid-area: icon;
+}
+
+.body {
+    grid-area: body;
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.title {
+    margin: 0;
+    font: var(--app-card-title);
+    color: var(--core-foreground);
+}
+
+.destination,
+.facts,
+.confirmText {
+    margin: 0;
+    font: var(--app-ui);
+    color: var(--core-foreground);
+}
+
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    font-variant-numeric: tabular-nums;
+    color: var(--core-muted-foreground);
+}
+
+.actions {
+    grid-area: actions;
+    min-width: 0;
+}
+
+.confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.withdrawButton {
+    color: var(--destructive-text);
+}
+
+/* Wide containers: the action sits at the end of the card, beside the body. */
+@media (min-width: 48rem) {
+    .card {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "icon body actions";
+    }
+}

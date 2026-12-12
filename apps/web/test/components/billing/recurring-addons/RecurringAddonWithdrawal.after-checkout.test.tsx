@@ -28,7 +28,10 @@ const item = {
     currency: 'ARS',
     status: 'ACTIVE',
     targetId: null,
-    targetName: null
+    targetName: null,
+    scopeType: 'VERTICAL_SUBSCRIPTION',
+    verticals: ['accommodation'],
+    nextRenewalAt: null
 };
 
 beforeEach(() => {

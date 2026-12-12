@@ -1,0 +1,14 @@
+/* AddonScopeBadge.module.css — layout only (HOS-2988): the pills are kit StatusPills.
+   Two short pills that wrap on a narrow card; tokens only. */
+
+.root {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.pill {
+    white-space: normal;
+}

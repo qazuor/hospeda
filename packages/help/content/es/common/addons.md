@@ -57,6 +57,9 @@ Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{l
 
 ## Qué esperar
 
+- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.
+- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.
+- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.
 - El resumen muestra el importe y la frecuencia antes de confirmar.
 - Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».
 - Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.

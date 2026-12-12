@@ -1,5 +1,5 @@
 {
-  "contentHash": "c70e2b6cc33db2b9b7ab4dc043048f76a36638480ab8911237db60b0e3854d06",
+  "contentHash": "cd65baf990239a23f08fdf285f3ee6c67252dd14c58f96b34ece569e8b207cb8",
   "locales": {
     "es": [
       {
@@ -127,7 +127,7 @@
         "reviewedAt": "2026-12-11",
         "sections": {
           "canDo": "Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{link:addons|Complementos}}, la pestaña que está junto a «Plan» y «Recibos» en {{link:subscription|Suscripción}}.",
-          "expect": "- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
+          "expect": "- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.\n- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.\n- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.\n- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
           "howTo": {
             "after": "",
             "steps": [

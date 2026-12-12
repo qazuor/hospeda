@@ -23,7 +23,10 @@ const item = {
     currency: 'ARS',
     status: 'ACTIVE',
     targetId: listingId,
-    targetName: 'Ficha Alfa'
+    targetName: 'Ficha Alfa',
+    scopeType: 'LISTING',
+    verticals: ['accommodation'],
+    nextRenewalAt: null
 };
 
 describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurrente del dueño', () => {

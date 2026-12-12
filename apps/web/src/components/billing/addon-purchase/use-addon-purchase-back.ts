@@ -34,9 +34,12 @@ export function resolveBackView(input: {
     readonly target: AddonTarget | null;
     readonly subscriptionTarget: AddonSubscriptionTarget | null;
     readonly subscriptionTargetCount: number;
+    /** HOS-2988: step 2 resolved on its own, so there is no picker to go back to. */
+    readonly autoSelected?: boolean;
 }): AddonPurchaseView | null {
     if (input.view === 'TARGETS' || input.view === 'SUBSCRIPTIONS') return 'OFFERS';
     if (input.view !== 'SUMMARY') return null;
+    if (input.autoSelected) return 'OFFERS';
     if (input.target) return 'TARGETS';
     if (input.subscriptionTarget && input.subscriptionTargetCount > 1) return 'SUBSCRIPTIONS';
     return 'OFFERS';
@@ -50,6 +53,8 @@ export interface AddonPurchaseBackSetters {
     readonly setTarget: (value: null) => void;
     readonly setSubscriptionTarget: (value: null) => void;
     readonly setOrderRequestId: (value: null) => void;
+    /** Forget the automatically chosen destination (HOS-2988). */
+    readonly setAutoTarget?: (value: null) => void;
     readonly setView: (value: AddonPurchaseView) => void;
 }
 
@@ -71,6 +76,7 @@ export function useAddonPurchaseBack(
             input.setOffer(null);
             input.setTarget(null);
             input.setSubscriptionTarget(null);
+            input.setAutoTarget?.(null);
         } else if (backView === 'TARGETS') input.setTarget(null);
         else if (backView === 'SUBSCRIPTIONS') input.setSubscriptionTarget(null);
         input.setOrderRequestId(null);

@@ -44,13 +44,15 @@ describe('AC:B10:11 account addon purchase page', () => {
         expect(source).toContain('id="recurring-addons"');
         expect(source).toContain('listingId={listingId}');
     });
-    it('HOS-2698 renders the active add-ons first, then one purchase section per eligible vertical', () => {
+    it('HOS-2988 renders the active add-ons first, then ONE unified store for every eligible vertical', () => {
         expect(frontmatter).toContain('eligibleSubscriptionTargets({');
         expect(frontmatter).toContain('billingSubscriptionApi.listMine({ cookieHeader })');
-        expect(source).toContain('addonVerticals.map((vertical)');
+        // The legacy `#addons-<vertical>` anchors survive as empty targets of the one store.
         expect(source).toMatch(/id=\{`addons-\$\{vertical\}`\}/);
+        expect(source.match(/<AddonPurchaseGate/g)).toHaveLength(1);
         expect(source).toContain('<AddonPurchaseGate client:visible');
-        expect(source).toContain('onlyVertical={vertical}');
+        expect(source).not.toContain('onlyVertical');
+        expect(source).not.toContain('billing.addonPurchase.verticalTitle');
         expect(source).toContain('helpId="section:complementos.recurrentes"');
         expect(source).toContain("t('billing.addonPurchase.addSectionTitle')");
         expect(source.indexOf('id="recurring-addons"')).toBeLessThan(
@@ -138,7 +140,10 @@ describe('D5b complementos route access', () => {
                         currency: 'ARS',
                         status: 'ACTIVE',
                         targetId: null,
-                        targetName: null
+                        targetName: null,
+                        scopeType: 'VERTICAL_SUBSCRIPTION',
+                        verticals: ['accommodation'],
+                        nextRenewalAt: null
                     }
                 ]
             }

@@ -6,23 +6,19 @@ import {
     OwnerRecurringAddonsResponseSchema
 } from '@repo/schemas';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '@/components/account/ui/Button';
-import { DataList } from '@/components/account/ui/DataList';
 import { EmptyState } from '@/components/account/ui/EmptyState';
 import { LinkButton } from '@/components/account/ui/LinkButton';
-import { ListRow } from '@/components/account/ui/ListRow';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
 import { translateApiError, visibleApiMessage } from '@/lib/api-errors';
-import { getAddonName } from '@/lib/billing/addon-purchase';
 import {
     type AddonPurchaseSettledDetail,
     onAddonPurchaseSettled,
     SETTLED_REREAD_INTERVAL_MS,
     SETTLED_REREAD_MAX_ATTEMPTS
 } from '@/lib/billing/addon-purchase-settled';
-import { formatPrice } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { RecurringAddonCard } from './RecurringAddonCard';
 import styles from './RecurringAddonWithdrawal.module.css';
 
 /** Owner controls for live recurring addons. All personal data loads in this island. */
@@ -281,109 +277,38 @@ export function RecurringAddonWithdrawal({
                 />
             )}
             {items.length > 0 && (
-                <DataList label={t('billing.addonPurchase.recurringAddons.title')}>
+                <ul
+                    className={styles.cards}
+                    aria-label={t('billing.addonPurchase.recurringAddons.title')}
+                >
                     {items.map((item) => (
-                        <ListRow
+                        <RecurringAddonCard
                             key={item.addonInstanceId}
-                            rowId={item.addonInstanceId}
-                            title={
-                                <span data-testid={`recurring-addon-${item.addonInstanceId}`}>
-                                    {getAddonName({
-                                        offer: {
-                                            slug: item.slug,
-                                            name: item.name,
-                                            description: null
-                                        },
-                                        t
-                                    })}
-                                </span>
+                            item={item}
+                            locale={locale}
+                            t={t}
+                            confirming={confirmId === item.addonInstanceId}
+                            busy={busy}
+                            confirmButtonRef={confirmButtonRef}
+                            triggerRef={
+                                item.addonInstanceId === focusReturnIdRef.current
+                                    ? triggerRef
+                                    : undefined
                             }
-                            meta={
-                                <span>
-                                    {formatPrice({
-                                        amount: item.price / 100,
-                                        currency: item.currency,
-                                        locale
-                                    })}{' '}
-                                    · {t(`billing.addonPurchase.cycle.${item.cycle}`)}
-                                </span>
+                            onWithdraw={() => {
+                                focusReturnIdRef.current = item.addonInstanceId;
+                                setConfirmId(item.addonInstanceId);
+                            }}
+                            onConfirm={() =>
+                                void confirmWithdrawal({ instanceId: item.addonInstanceId })
                             }
-                            description={
-                                <span>
-                                    {item.targetName ??
-                                        t('billing.addonPurchase.recurringAddons.noListing')}
-                                </span>
-                            }
-                            // The confirmation text lives in the title column: inside the
-                            // `auto`-width actions column it widened that column until the
-                            // title collapsed to one letter per line (HOS-2668).
-                            extra={
-                                confirmId === item.addonInstanceId ? (
-                                    <p
-                                        className={styles.confirmText}
-                                        data-testid="recurring-addon-withdraw-confirm-text"
-                                    >
-                                        {t('billing.addonPurchase.recurringAddons.confirmText')}
-                                    </p>
-                                ) : undefined
-                            }
-                            actions={[
-                                confirmId === item.addonInstanceId ? (
-                                    <div
-                                        key="confirm"
-                                        className={styles.confirm}
-                                        data-testid="recurring-addon-withdraw-confirm"
-                                    >
-                                        <Button
-                                            variant="secondary"
-                                            className={styles.withdrawButton}
-                                            ref={confirmButtonRef}
-                                            type="button"
-                                            disabled={busy}
-                                            onClick={() =>
-                                                void confirmWithdrawal({
-                                                    instanceId: item.addonInstanceId
-                                                })
-                                            }
-                                        >
-                                            {t('billing.addonPurchase.recurringAddons.confirm')}
-                                        </Button>
-                                        <Button
-                                            variant="secondary"
-                                            type="button"
-                                            disabled={busy}
-                                            onClick={() => {
-                                                restoreTriggerFocusRef.current = true;
-                                                setConfirmId(null);
-                                            }}
-                                        >
-                                            {t('billing.addonPurchase.recurringAddons.cancel')}
-                                        </Button>
-                                    </div>
-                                ) : (
-                                    <Button
-                                        key="withdraw"
-                                        variant="secondary"
-                                        className={styles.withdrawButton}
-                                        ref={
-                                            item.addonInstanceId === focusReturnIdRef.current
-                                                ? triggerRef
-                                                : undefined
-                                        }
-                                        type="button"
-                                        data-testid={`recurring-addon-withdraw-${item.addonInstanceId}`}
-                                        onClick={() => {
-                                            focusReturnIdRef.current = item.addonInstanceId;
-                                            setConfirmId(item.addonInstanceId);
-                                        }}
-                                    >
-                                        {t('billing.addonPurchase.recurringAddons.withdraw')}
-                                    </Button>
-                                )
-                            ]}
+                            onCancel={() => {
+                                restoreTriggerFocusRef.current = true;
+                                setConfirmId(null);
+                            }}
                         />
                     ))}
-                </DataList>
+                </ul>
             )}
         </div>
     );
