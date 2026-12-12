@@ -1,0 +1,95 @@
+# Refreshes test-durations/*.json, the per-file durations that DurationSequencer
+# (vitest.duration-sequencer.ts) uses to balance the unit shards (HOS-2799 F9, T-9.2).
+#
+# - Reads the `vitest-report-test-unit-*` artifacts of recent green CI runs through
+#   scripts/ci/fetch-unit-durations.sh (it skips coverage runs, whose durations are
+#   inflated unevenly), and rebuilds the files with scripts/ci/build-test-durations.ts
+#   (median of each file's newest 5 samples, per package).
+# - Opens, or updates, one PR to `staging` from a fixed branch. It never pushes to
+#   `staging` itself.
+# - Stale durations only cost balance, never correctness: every file still runs
+#   exactly once, and a file missing from the data weighs the package median.
+#
+# Same token caveat as sync-main-to-staging.yml: with the default GITHUB_TOKEN the PR
+# opens without CI checks (push something, or close and reopen it, to start them).
+# A `SYNC_PAT` secret avoids that, and then the PR is not bot-authored, so the title
+# carries a `[NOSPEC:...]` tag and the PR gets `whats-new-none`.
+name: Refresh test durations
+
+on:
+  schedule:
+    # Mondays 06:00 UTC, after the weekend's runs and before the week's PRs.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      runs_to_scan:
+        description: 'How many of the newest green ci.yml runs to read'
+        required: false
+        default: '30'
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: refresh-test-durations
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BRANCH: chore/refresh-test-durations
+      GH_TOKEN: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: staging
+          token: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
+      - uses: ./.github/actions/setup
+
+      - name: Download unit duration reports
+        env:
+          RUNS_TO_SCAN: ${{ inputs.runs_to_scan || '30' }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-unit-durations.sh "$RUNNER_TEMP/durations" "$RUNS_TO_SCAN" \
+            > "$RUNNER_TEMP/run-dirs.txt"
+          echo "Runs with unit reports: $(wc -l < "$RUNNER_TEMP/run-dirs.txt")"
+
+      - name: Rebuild test-durations
+        run: |
+          set -euo pipefail
+          if [ ! -s "$RUNNER_TEMP/run-dirs.txt" ]; then
+            echo "No run carried unit reports; nothing to refresh."
+            exit 0
+          fi
+          mapfile -t dirs < "$RUNNER_TEMP/run-dirs.txt"
+          pnpm exec tsx scripts/ci/build-test-durations.ts "${dirs[@]}" --max-samples 5
+
+      - name: Open or update the refresh PR
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- test-durations && [ -z "$(git ls-files --others --exclude-standard test-durations)" ]; then
+            echo "Durations unchanged; no PR."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add test-durations
+          git commit -m "chore(ci): refresh test durations"
+          git push --force origin "$BRANCH"
+
+          existing="$(gh pr list --head "$BRANCH" --base staging --state open \
+            --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            echo "PR #$existing updated."
+            exit 0
+          fi
+          gh pr create --base staging --head "$BRANCH" \
+            --title "[NOSPEC:test-durations] chore(ci): refresh test durations" \
+            --label whats-new-none \
+            --body "Weekly refresh of \`test-durations/*.json\` from the unit shards' duration reports (median of the newest 5 samples per file and package). These files only balance the CI shards; stale or wrong values cannot skip a test. Produced by \`.github/workflows/refresh-test-durations.yml\`."
