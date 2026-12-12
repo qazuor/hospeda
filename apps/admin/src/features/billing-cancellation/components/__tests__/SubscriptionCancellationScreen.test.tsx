@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import esAdminBilling from '@repo/i18n/locales/es/admin-billing.json';
 import {
     type AdminSubscriptionCancellationPreviewResponse,

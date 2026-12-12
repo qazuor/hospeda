@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * PoiCategoryManager — component tests (HOS-144 T-019).
  *

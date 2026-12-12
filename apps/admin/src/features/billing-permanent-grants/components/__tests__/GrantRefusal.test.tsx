@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';

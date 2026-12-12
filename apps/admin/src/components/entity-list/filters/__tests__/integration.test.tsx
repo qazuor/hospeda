@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Integration tests for FilterBar + useFilterState working together.
  *

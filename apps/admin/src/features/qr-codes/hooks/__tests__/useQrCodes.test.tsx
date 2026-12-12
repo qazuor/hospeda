@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * QR-code hooks — cache invalidation and the delete no-op (HOS-981 PR 3).
  *

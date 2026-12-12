@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file useAiTextImprove.test.ts
  * @description Unit tests for the `useAiTextImprove` hook (SPEC-198 T-008).

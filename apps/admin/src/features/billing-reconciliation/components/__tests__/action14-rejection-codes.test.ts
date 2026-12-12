@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import {
     LIFT_RECONCILIATION_MARK_REJECTIONS,
     SETTLE_EXTERNAL_CHARGE_REJECTIONS,

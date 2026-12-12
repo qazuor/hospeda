@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Supplemental tests for TagPicker component — T-044.
  *

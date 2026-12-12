@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for HeaderUser — tour entry points (SPEC-174 T-014, §7.8, D8).
  *

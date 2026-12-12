@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * UserRolesCard — component tests (HOS-296 AC-10).
  *

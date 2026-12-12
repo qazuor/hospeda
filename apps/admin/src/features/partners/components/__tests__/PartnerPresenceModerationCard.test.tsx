@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import esAdminEntities from '@repo/i18n/locales/es/admin-entities.json';
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/errors';

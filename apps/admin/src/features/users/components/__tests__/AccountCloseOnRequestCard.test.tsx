@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `AccountCloseOnRequestCard` (HOS-1494, action 24, AC:V8a:11).
  *

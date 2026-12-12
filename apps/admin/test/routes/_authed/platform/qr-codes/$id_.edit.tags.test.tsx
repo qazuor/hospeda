@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2679 I2 — the QR edit page must never open its tag selection from a
  * stale or failed read, and must save tags as a diff.

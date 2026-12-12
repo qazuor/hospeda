@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Smoke tests — data-tour attributes (SPEC-174 T-012).
  *

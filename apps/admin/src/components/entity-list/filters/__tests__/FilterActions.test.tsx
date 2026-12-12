@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for FilterActions component (GAP-054-062).
  *

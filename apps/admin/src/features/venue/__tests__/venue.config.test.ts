@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file venue.config.test.ts
  * Unit tests for the venue entity list config (SPEC-239 T-059).

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for the "Vistas (30d)" derived column on the accommodations list.
  *

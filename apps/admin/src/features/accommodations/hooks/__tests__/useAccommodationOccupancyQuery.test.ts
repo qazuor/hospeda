@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file useAccommodationOccupancyQuery.test.ts
  * @description Unit tests for `useAccommodationOccupancyQuery` (HOS-43 Phase 1).

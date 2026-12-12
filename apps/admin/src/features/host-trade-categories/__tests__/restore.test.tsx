@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for restoring soft-deleted catalog rows (HOS-2340 US-1,
  * AC-1.1 to AC-1.9) on both the groups and the categories tab.

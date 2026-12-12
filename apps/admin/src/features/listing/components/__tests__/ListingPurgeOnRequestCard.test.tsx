@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `ListingPurgeOnRequestCard` (HOS-1493, action 23, AC:V8a:9).
  *

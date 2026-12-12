@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import esAdminEntities from '@repo/i18n/locales/es/admin-entities.json';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { render, screen } from '@testing-library/react';

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for EntityViewStatChips component (SPEC-197 T-016).
  *

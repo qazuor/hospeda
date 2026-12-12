@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** HOS-2966 AC-10: "Dar días" posts the right route per mode and refreshes the summary. */
 import { VerticalEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

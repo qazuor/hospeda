@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Alliance Leads Inbox — unit tests (HOS-277 §6.4).
  *

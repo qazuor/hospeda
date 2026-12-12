@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file venue-business-lines.test.ts
  * Unit tests for the catalog-count guard that decides whether the admin shows

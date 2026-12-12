@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for QuickCreate Component (SPEC-154 T-025).
  *

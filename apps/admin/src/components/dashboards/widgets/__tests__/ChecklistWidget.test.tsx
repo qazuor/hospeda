@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for ChecklistWidget component (SPEC-155 T-026).
  *

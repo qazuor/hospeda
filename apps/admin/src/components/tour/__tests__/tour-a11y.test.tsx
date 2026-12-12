@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * A11y regression tests for the tour system (SPEC-174 T-015, §7.9).
  *

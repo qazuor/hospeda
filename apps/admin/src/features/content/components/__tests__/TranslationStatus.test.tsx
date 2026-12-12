@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file TranslationStatus.test.tsx
  * @description Component tests for TranslationStatus (SPEC-212 T-019).
