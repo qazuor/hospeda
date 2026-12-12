@@ -52,6 +52,10 @@
  *     `buildInputExceptions` lists it with a reason. A narrowed build hash hides the
  *     package's source from every task that depends on it (`@repo/i18n` exports
  *     TypeScript source, so narrowing its build left `src/*.ts` out of every hash).
+ * (i) Every `test` and `test:coverage` definition, generic or per package, lists
+ *     {@link SHARD_ASSIGNMENT_INPUTS}. They decide which files each CI shard runs, so a
+ *     refresh of the durations must miss the cache of every shard; otherwise the cached
+ *     shards keep the old split, the others take the new one, and a file can run in none.
  *
  * ## What it cannot see
  *
@@ -135,8 +139,25 @@ export const GENERATED_EXCLUDES: readonly string[] = [
     '!$TURBO_ROOT$/**/*.tsbuildinfo'
 ];
 
-/** The turbo-level vitest config every test task already lists; not an audited external. */
-const SHARED_CONFIG_INPUT = '$TURBO_ROOT$/vitest.shared.config.ts';
+/**
+ * Shared test-runner inputs every test task lists; not audited externals. None of them
+ * can match a generated file: the two configs are single files, and `test-durations/`
+ * holds only the committed duration JSON that the shard sequencer reads (HOS-2799 T-9.2).
+ */
+/** The unit test tasks that CI shards with `DurationSequencer` (HOS-2799 T-9.2). */
+export const SHARDED_TASKS = ['test', 'test:coverage'] as const;
+
+/** The files that decide a duration-balanced shard's file set (predicate (i)). */
+export const SHARD_ASSIGNMENT_INPUTS: readonly string[] = [
+    '$TURBO_ROOT$/vitest.duration-sequencer.ts',
+    '$TURBO_ROOT$/test-durations/**'
+];
+
+const SHARED_TEST_INPUTS: ReadonlySet<string> = new Set([
+    '$TURBO_ROOT$/vitest.shared.config.ts',
+    '$TURBO_ROOT$/vitest.duration-sequencer.ts',
+    '$TURBO_ROOT$/test-durations/**'
+]);
 
 const TEST_FILE = /(?:^|\/)(?:test|tests|__tests__)\/|\.(?:test|spec)\./;
 const SCRIPT_FILE = /\.(?:ts|tsx|mts|js|mjs|cjs)$/;
@@ -144,7 +165,7 @@ const FIXTURE_DIR = /(?:^|\/)(?:fixtures|__fixtures__)\//;
 
 /** One predicate failure. */
 export interface TurboInputsViolation {
-    readonly predicate: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h';
+    readonly predicate: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i';
     readonly detail: string;
 }
 
@@ -333,8 +354,16 @@ export function checkTaskDefinitions({
                 detail: `${key} must keep "$TURBO_DEFAULT$" in its inputs, otherwise the package's own files are not hashed.`
             });
         }
+        if ((SHARDED_TASKS as readonly string[]).includes(task)) {
+            for (const input of SHARD_ASSIGNMENT_INPUTS.filter((item) => !inputs.includes(item))) {
+                violations.push({
+                    predicate: 'i',
+                    detail: `${key} must list "${input}": it decides which files a shard runs, so a change to it must miss the cache, or a cached shard keeps the old split and a file runs in no shard.`
+                });
+            }
+        }
         const addsRootGlobs = inputs.some(
-            (input) => input.startsWith('$TURBO_ROOT$/') && input !== SHARED_CONFIG_INPUT
+            (input) => input.startsWith('$TURBO_ROOT$/') && !SHARED_TEST_INPUTS.has(input)
         );
         if (!addsRootGlobs) continue;
         for (const exclude of GENERATED_EXCLUDES.filter((item) => !inputs.includes(item))) {
