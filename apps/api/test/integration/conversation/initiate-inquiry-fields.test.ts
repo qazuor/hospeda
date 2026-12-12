@@ -234,8 +234,8 @@ describe('conversation initiate: inquiry booking fields (HOS-2534)', () => {
                 body: JSON.stringify({
                     accommodationId: accommodation.id,
                     message: 'Hola',
-                    checkIn: '2026-12-12',
-                    checkOut: '2026-12-15',
+                    checkIn: '2031-06-12',
+                    checkOut: '2031-06-15',
                     guests: 2
                 })
             });
@@ -262,8 +262,8 @@ describe('conversation initiate: inquiry booking fields (HOS-2534)', () => {
             const { data } = (await res.json()) as {
                 data: { conversation: Record<string, unknown> };
             };
-            expect(data.conversation.checkIn).toBe('2026-12-12');
-            expect(data.conversation.checkOut).toBe('2026-12-15');
+            expect(data.conversation.checkIn).toBe('2031-06-12');
+            expect(data.conversation.checkOut).toBe('2031-06-15');
             expect(data.conversation.guests).toBe(2);
         });
 
@@ -290,7 +290,7 @@ describe('conversation initiate: inquiry booking fields (HOS-2534)', () => {
             for (const key of ['checkIn', 'checkOut', 'guests']) {
                 expect(data.conversation).not.toHaveProperty(key);
             }
-            expect(JSON.stringify(body)).not.toContain('2026-12-12');
+            expect(JSON.stringify(body)).not.toContain('2031-06-12');
         });
     });
 });
