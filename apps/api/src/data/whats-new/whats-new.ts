@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5178
+    {
+        id: '2026-12-12-addon-store-safer-withdrawal',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Dar de baja un complemento ya no se confirma por un doble clic',
+            en: 'Cancelling an add-on can no longer be confirmed by a double click',
+            pt: 'Cancelar um complemento não é mais confirmado por um clique duplo'
+        },
+        body: {
+            es: 'En **Mi suscripción → Complementos**, al tocar «Dar de baja» la confirmación se abre con el foco en «Cancelar», y un doble clic ya no da de baja el complemento sin que lo leas.\n\nAdemás, todo complemento que ya tenés activo aparece en la tienda marcado como «Activo», y el destino elegido nombra la vertical una sola vez (por ejemplo, «Comer y salir · tu suscripción Básico»).',
+            en: 'In **My subscription → Add-ons**, when you cancel an add-on, the confirmation opens with the focus on «Cancel», and a double click no longer cancels the add-on before you read it.\n\nAlso, every add-on you already have shows up in the store marked as «Active», and the chosen destination names the vertical only once (for example, «Dining · your Basic subscription»).',
+            pt: 'Em **Minha assinatura → Complementos**, ao cancelar um complemento, a confirmação abre com o foco em «Cancelar», e um clique duplo não cancela mais o complemento sem que você leia.\n\nAlém disso, todo complemento que você já tem aparece na loja marcado como «Ativo», e o destino escolhido nomeia a vertical uma única vez (por exemplo, «Comer e sair · sua assinatura Básica»).'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5179
     {
         id: '2026-12-12-whatsapp-quota-warning-offers-addon',
