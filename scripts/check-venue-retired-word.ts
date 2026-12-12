@@ -55,6 +55,10 @@ const legacyMarker = ['legacy-name', 'allowed:'].join('-');
 const isHistoryModule = (path: string) => path.startsWith('packages/seed/src/data-migrations/');
 export const outOfScan = (path: string) => {
     if (path.startsWith('.specs/') || isHistoryModule(path)) return true;
+    // test-durations/*.json is derived data: its keys are the paths of existing test
+    // files (HOS-2799 T-9.2), so a hit there is a file name this guard does not judge,
+    // and every weekly refresh would otherwise trip it.
+    if (path.startsWith('test-durations/')) return true;
     if (
         !path.startsWith('packages/db/src/migrations/') ||
         path.startsWith('packages/db/src/migrations/extras/')

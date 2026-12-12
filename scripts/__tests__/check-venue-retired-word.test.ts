@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { deriveHistory, ledgerFingerprint, run } from '../check-venue-retired-word.js';
+import { deriveHistory, ledgerFingerprint, outOfScan, run } from '../check-venue-retired-word.js';
 
 const ROOT = process.cwd();
 const oldWord = ['gastro', 'nomy'].join('');
@@ -362,5 +362,15 @@ describe('G-FAC-R1 retired venue word', () => {
         );
         expect(packageJson.scripts['check:guards']).toContain('pnpm check:venue-retired-word');
         expect(workflow).toContain('run: pnpm check:venue-retired-word');
+    });
+});
+
+describe('outOfScan', () => {
+    it('skips test-durations/, whose keys are only existing test file paths', () => {
+        expect(outOfScan('test-durations/apps-web.json')).toBe(true);
+    });
+
+    it('still scans a similarly named file elsewhere', () => {
+        expect(outOfScan('apps/web/test-durations.json')).toBe(false);
     });
 });
