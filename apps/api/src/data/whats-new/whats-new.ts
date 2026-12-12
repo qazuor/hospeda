@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5040, #5087
+    {
+        id: '2026-12-09-assistant-summary-by-date-range',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Pedile a tu asistente el resumen del período que quieras',
+            en: 'Ask your assistant for the summary of the period you want',
+            pt: 'Peça ao seu assistente o resumo do período que quiser'
+        },
+        body: {
+            es: 'Si le preguntás al asistente (WhatsApp o MCP) «cómo me fue los últimos 15 días» o «resumen del mes pasado», ahora te devuelve el resumen de exactamente ese rango: los últimos N días hasta 90, este mes o el mes anterior. Siempre te aclara las fechas exactas que cubre.',
+            en: 'If you ask the assistant (WhatsApp or MCP) «how did I do in the last 15 days» or «summary of last month», it now returns the summary for exactly that range: the last N days up to 90, this month or the previous month. It always states the exact dates it covers.',
+            pt: 'Se você perguntar ao assistente (WhatsApp ou MCP) «como me saí nos últimos 15 dias» ou «resumo do mês passado», ele agora devolve o resumo exatamente desse período: os últimos N dias até 90, este mês ou o mês anterior. Ele sempre informa as datas exatas cobertas.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5065, #5125, #5129
     {
         id: '2026-12-10-admin-web-separate-sessions',
