@@ -307,6 +307,9 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
       preguntas frecuentes, promociones, estadísticas básicas y la ayuda de la inteligencia
       artificial (ver abajo).
     </p>
+    <ul class="plain">
+      <li><span class="tick">&check;</span><span><strong>Tu hoja con QR para imprimir.</strong> La descargás en PDF y la pegás en la puerta o el mostrador: la escanean y caen en tu ficha. En todos los planes.</span></li>
+    </ul>
     <InheritedTravelerOffer locale={locale} />
   </section>
 
@@ -340,7 +343,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
       <li><span class="tick">&rarr;</span><span><strong>Más consultas al chat de IA.</strong> Más respuestas por mes cuando se agota la cuota de tu plan. <em>Por mes calendario.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Página propia.</strong> Una página completa tuya, independiente del portal.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Estadísticas avanzadas.</strong> Más detalle de quién mira tu ficha y de dónde llega.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Bot de WhatsApp con IA.</strong> Contesta las consultas que te llegan por WhatsApp.</span></li>
+      <li><span class="tick">&rarr;</span><span><strong>Bot de WhatsApp con IA para tus huéspedes.</strong> Contesta las consultas que les llegan a los turistas en el número de tu ficha.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Material gráfico con IA.</strong> Piezas generadas con inteligencia artificial, listas para imprimir.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Campaña de temporada.</strong> Tu alojamiento destacado toda la temporada alta o un fin de semana largo puntual.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Tarjeta turista.</strong> Recibila para ofrecérsela a tus huéspedes.</span></li>
@@ -358,16 +361,17 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
   <section>
     <div class="sec-head">
       <p class="eyebrow">Lo que te ahorra trabajo</p>
-      <h2>Siete cosas que no vas a encontrar juntas en otro lado</h2>
+      <h2>Ocho cosas que no vas a encontrar juntas en otro lado</h2>
     </div>
     <ul class="plain">
       <li><span class="tick">1</span><span><strong>Esto es el Litoral, no un portal del mundo.</strong> Iniciando por más de 20 localidades de Entre Ríos, como por ejemplo Concepción del Uruguay, Colón, Gualeguaychú, Federación, Villa Elisa, San José, Concordia, pero con idea de extendernos en un futuro breve a todo el Litoral. El que entra a Hospeda ya decidió que viene a esta zona. En un portal con millones de publicaciones tu cabaña es una entre un millón, acá es una entre las de tu ciudad.</span></li>
       <li><span class="tick">2</span><span><strong>Traé tu ficha de otro lado, hecha.</strong> Pegás el enlace de tu publicación de Airbnb, Booking, Mercado Libre o Google y el sistema completa fotos, textos y datos solo. Después corregís lo que quieras.</span></li>
-      <li><span class="tick">3</span><span><strong>Tu ficha en tres idiomas, traducida sola.</strong> Escribís en castellano y la inteligencia artificial la traduce a inglés y portugués. El turista brasileño te lee en portugués sin que vos hagas nada. Podés ver cómo quedó cada traducción; poder retocarla a mano es de lo próximo que sale.</span></li>
+      <li><span class="tick">3</span><span><strong>Tu ficha en tres idiomas, traducida sola.</strong> Escribís en castellano y la inteligencia artificial la traduce a inglés y portugués. El turista brasileño te lee en portugués sin que vos hagas nada. Podés ver cada traducción y corregirla a mano: lo que corregís vos no se vuelve a pisar.</span></li>
       <li><span class="tick">4</span><span><strong>La inteligencia artificial te escribe mejor los textos.</strong> Le pedís que mejore tu descripción, tu resumen o una respuesta, y te propone una versión más clara. Vos decidís si la usás, y la seguís editando como cualquier texto.</span></li>
       <li><span class="tick">5</span><span><strong>Un asistente que le contesta a tus huéspedes por vos.</strong> Cargás tus preguntas frecuentes &mdash;si aceptás mascotas, a qué hora es el check-in, si hay cochera&mdash; y el que mira tu ficha le puede preguntar directo a un asistente que le responde como una persona, con tus datos, a cualquier hora. Las consultas repetidas dejan de caerte al WhatsApp a las once de la noche.</span></li>
-      <li><span class="tick">6</span><span><strong>Un solo calendario.</strong> Se conecta con Airbnb, Booking y Google Calendar: cuando te ocupan fechas en uno, se bloquean acá. Se terminan las reservas dobles. <em>(Desde el plan Profesional.)</em></span></li>
+      <li><span class="tick">6</span><span><strong>Un solo calendario.</strong> Se conecta con Airbnb, Booking y Google Calendar en los dos sentidos: las fechas que te bloquean allá se bloquean acá, y con un enlace privado esas plataformas leen las fechas que bloqueás en Hospeda. Se terminan las reservas dobles. <em>(Desde el plan Profesional.)</em></span></li>
       <li><span class="tick">7</span><span><strong>Escrito para que Google te encuentre</strong> &mdash; y también para que te recomienden los asistentes de inteligencia artificial cuando alguien les pregunta dónde parar en la zona. Casi ninguna plataforma de la región está preparada para eso.</span></li>
+      <li><span class="tick">8</span><span><strong>Tu ficha, manejada desde WhatsApp.</strong> Le escribís o le mandás un audio a nuestro asistente, y te cuenta cómo van tus fichas, tus consultas y tus reseñas, o hace cambios por vos: te muestra cómo va a quedar y lo aplica cuando tocás «Enviar». En el plan Premium, y pronto como complemento para los otros planes.</span></li>
     </ul>
   </section>
 
@@ -382,7 +386,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
       <li><span class="tick">&check;</span><span>Cuántas consultas recibiste en el mes y en cuánto contestás.</span></li>
       <li><span class="tick">&check;</span><span>Cómo te comparás con alojamientos parecidos al tuyo en la zona.</span></li>
       <li><span class="tick">&check;</span><span>Los huéspedes pueden dejarte reseñas, y podés mostrar los puntajes que ya tenés en Google o Booking.</span></li>
-      <li><span class="tick tick--no">&times;</span><span><strong>Todavía no podés responder una reseña.</strong> Está en la lista de lo que viene, pero hoy no existe la pantalla y preferimos decírtelo antes que después.</span></li>
+      <li><span class="tick">&check;</span><span><strong>Respondés cada reseña.</strong> Desde «Reseñas recibidas» contestás, y tu respuesta se ve abajo de la reseña, en tu ficha. En todos los planes.</span></li>
     </ul>
   </section>
 
@@ -395,11 +399,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
       Sin fechas, porque no las prometemos. Es en lo que estamos trabajando.
     </p>
     <ul class="plain">
-      <li><span class="tick">&rarr;</span><span><strong>Corregir a mano las traducciones.</strong> Hoy ves lo que la inteligencia artificial escribió en inglés y portugués; vas a poder retocarlo palabra por palabra.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Un cartel con QR para imprimir.</strong> Para pegar en la puerta o el mostrador: lo escanean y caen en tu ficha.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Responder las reseñas de tus huéspedes.</strong> Que tu respuesta se vea abajo de la reseña, en la ficha.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Mejorar tus fotos con inteligencia artificial.</strong> Corregir luz y color, y recortar, sin salir del editor.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Llevarte tu calendario a otro lado.</strong> Hoy traés a Hospeda las fechas que tenés ocupadas afuera; vas a poder mandar para el otro lado las que bloqueás acá, hacia otros portales.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Complejos y hoteles, unidad por unidad.</strong> Cada cabaña o cada habitación con su propia capacidad y su propio calendario, dentro de una misma publicación.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Una cuenta para el que administra propiedades ajenas.</strong> Varios alojamientos independientes, cada uno con su dueño y sus datos, manejados desde un solo usuario.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Una tarjeta de beneficios para tus huéspedes.</strong> Que el que se aloja con vos tenga descuentos y ventajas en comercios de la zona, de parte tuya.</span></li>
@@ -415,7 +415,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
     </div>
     <ul class="plain">
       <li><span class="tick tick--no">!</span><span><strong>La prueba es una sola, por única vez.</strong> Son 30 días desde que publicás tu primer alojamiento, y no se renuevan: si la dejás pasar y volvés más adelante, ya entrás pagando.</span></li>
-      <li><span class="tick tick--no">!</span><span><strong>Tu WhatsApp no lo ve cualquiera.</strong> Se muestra a los viajeros con cuenta paga; el visitante suelto te escribe por el mensajero del sitio. Es a propósito: filtra las consultas que no van en serio.</span></li>
+      <li><span class="tick tick--no">!</span><span><strong>Tu WhatsApp lo ve el turista con cuenta.</strong> Cualquiera que entre con su cuenta en Hospeda lo ve; el que entra sin cuenta te escribe por el mensajero del sitio. Es a propósito: filtra las consultas que no van en serio.</span></li>
       <li><span class="tick tick--no">!</span><span>Un alojamiento sin la foto principal, la capacidad, las noches mínimas y los ambientes cargados <strong>no se puede publicar</strong>. No es un capricho: una ficha incompleta no la elige nadie.</span></li>
       <li><span class="tick tick--no">!</span><span>Si dejás de pagar, tu ficha deja de verse, pero <strong>no se borra</strong>: tus fotos, textos y reseñas quedan, y vuelven a estar en línea cuando reactivás.</span></li>
     </ul>

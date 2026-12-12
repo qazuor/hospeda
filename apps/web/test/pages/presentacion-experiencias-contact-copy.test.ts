@@ -39,8 +39,15 @@ describe('HOS-924 — the experiences pitch page describes the contact rule it e
         expect(PAGE_SRC).not.toContain('dejar publicar aunque hayas cargado sólo el WhatsApp');
     });
 
-    it('says the WhatsApp is not shown on the listing', () => {
-        expect(PAGE_SRC).toContain('El WhatsApp <strong>no</strong> se muestra');
+    it('says the WhatsApp is shown to signed-in tourists only (HOS-2709)', () => {
+        expect(PAGE_SRC).toContain('El WhatsApp lo ve el turista que entra con su cuenta');
+        expect(PAGE_SRC).not.toContain('El WhatsApp <strong>no</strong> se muestra');
+    });
+
+    it('says the WhatsApp does not count as the publish contact', () => {
+        expect(PAGE_SRC).toContain(
+            '<strong>no cuenta</strong> como tu dato de contacto para publicar'
+        );
     });
 
     it('says a WhatsApp alone does not let you publish', () => {
