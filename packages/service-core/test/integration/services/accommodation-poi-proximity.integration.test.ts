@@ -1,7 +1,7 @@
 /**
  * HOS-113 T-036 — "near POI" accommodation search integration test (AC-4),
- * against a real PostgreSQL database (the ephemeral
- * `hospeda_service_integration_test` DB provisioned by `global-setup.ts`).
+ * against a real PostgreSQL database (the worker's own `hospeda_it_sc_*`
+ * database, cloned from the `@repo/test-db` template; see `global-setup.ts`).
  *
  * `AccommodationService._executeSearch` calls
  * `AccommodationModel.searchWithRelations` WITHOUT forwarding `ctx.tx`

@@ -115,6 +115,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { SYSTEM_USER_ID } from '@repo/db';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -132,7 +133,7 @@ const dbAvailable = Boolean(integrationDbUrl);
  * in `beforeAll`, then filled with every real migration's content by the tests
  * themselves — which is precisely why it is not the shared integration DB.
  */
-const CLI_DB_NAME = 'hospeda_seed_cli_data_migrate_test';
+const CLI_DB_NAME = runScopedDbName({ base: 'seed_cli_data_migrate', env: process.env });
 
 /**
  * Database cloned for the run that must be REFUSED: a faithful copy of a
@@ -140,7 +141,10 @@ const CLI_DB_NAME = 'hospeda_seed_cli_data_migrate_test';
  * the migration ledger before promoting a real admin. Kept separate from
  * {@link CLI_DB_NAME} so neither test has to mutate the other's preconditions.
  */
-const CLI_NO_ADMIN_DB_NAME = 'hospeda_seed_cli_data_migrate_no_admin_test';
+const CLI_NO_ADMIN_DB_NAME = runScopedDbName({
+    base: 'seed_cli_migrate_no_admin',
+    env: process.env
+});
 
 /**
  * The pre-existing super admin the successful runs act as. Deliberately NOT

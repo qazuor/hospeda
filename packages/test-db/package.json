@@ -3,7 +3,10 @@
     "version": "0.0.0",
     "private": true,
     "type": "module",
-    "sideEffects": false,
+    "sideEffects": [
+        "./dist/vitest-worker-setup.js",
+        "./src/vitest-worker-setup.ts"
+    ],
     "license": "MIT",
     "description": "Test-only integration database harness: a migration-keyed template database and one cloned database per vitest worker (HOS-2799 F5). A devDependency wherever it appears, never imported by a production build.",
     "main": "dist/index.js",
@@ -18,6 +21,9 @@
                 "types": "./dist/index.d.cts",
                 "default": "./dist/index.cjs"
             }
+        },
+        "./vitest-worker-setup": {
+            "import": "./dist/vitest-worker-setup.js"
         }
     },
     "files": [

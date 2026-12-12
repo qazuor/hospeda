@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import {
+    assertPinnableDbName,
     DbPrefixSchema,
     DEFAULT_DB_PREFIX,
     maintenanceUrl,
@@ -11,6 +12,7 @@ import {
     PostgresUrlSchema,
     quoteDbName,
     RunIdSchema,
+    runScopedDbPattern,
     SUITES,
     type Suite,
     templatePattern,
@@ -47,6 +49,7 @@ const CloneWorkerDbInputSchema = z.object({
     runId: RunIdSchema,
     poolId: PoolIdSchema,
     prefix: DbPrefixSchema.optional(),
+    dbName: z.string().optional(),
     clientFactory: SqlClientFactorySchema.optional(),
     sleep: z
         .custom<(ms: number) => Promise<void>>((value) => typeof value === 'function')
@@ -71,6 +74,12 @@ export interface CloneWorkerDbInput {
     readonly poolId: number;
     /** Namespace override; default `hospeda_it`. */
     readonly prefix?: string;
+    /**
+     * DEPRECATED legacy pin: use this name instead of the derived worker name.
+     * Valid only with one worker (the caller enforces it). Must pass
+     * `assertPinnableDbName`, so it stays inside the namespace.
+     */
+    readonly dbName?: string;
     /** Test seam: client factory; default `pg`. */
     readonly clientFactory?: SqlClientFactory;
     /** Test seam: delay between clone attempts. */
@@ -118,12 +127,15 @@ export async function cloneWorkerDb(input: CloneWorkerDbInput): Promise<CloneWor
             `[test-db] "${templateName}" is not a template name for prefix "${prefix}"`
         );
     }
-    const dbName = workerDbName({
-        prefix,
-        suite: parsed.suite,
-        runId: parsed.runId,
-        poolId: parsed.poolId
-    });
+    const dbName =
+        parsed.dbName === undefined
+            ? workerDbName({
+                  prefix,
+                  suite: parsed.suite,
+                  runId: parsed.runId,
+                  poolId: parsed.poolId
+              })
+            : assertPinnableDbName({ prefix, name: parsed.dbName });
     const url = withDatabase({ url: parsed.adminUrl, dbName });
     const sleep = parsed.sleep ?? defaultSleep;
     const quoted = quoteDbName(dbName);
@@ -142,7 +154,12 @@ export async function cloneWorkerDb(input: CloneWorkerDbInput): Promise<CloneWor
                         `[test-db] ${dbName} already exists, cloned from ${marker.template ?? '(none)'} instead of ${templateName}: was the run id reused? Generate a fresh one per run.`
                     );
                 }
-                // Our name, no marker: a clone that crashed before its comment.
+                if (parsed.dbName !== undefined) {
+                    // A pinned name is chosen by a person, not derived: an unmarked DB
+                    // under it was not made by this package, so it is never dropped.
+                    throw new Error(unmarkedPinnedMessage(dbName));
+                }
+                // Our derived name, no marker: a clone that crashed before its comment.
                 await client.query(`DROP DATABASE IF EXISTS ${quoted} WITH (FORCE)`);
             }
             for (let attempt = 1; ; attempt++) {
@@ -276,6 +293,134 @@ export async function sweepWorkerDbs(input: SweepWorkerDbsInput): Promise<SweepW
         throw new AggregateError(
             failures.map((failure) => failure.error),
             `[test-db] sweep could not drop ${failures.map((f) => f.name).join(', ')} (dropped: ${dropped.join(', ') || 'none'})`
+        );
+    }
+    return { dropped: [...dropped].sort() };
+}
+
+/** Error text for a pinned name held by a database this package did not create. */
+function unmarkedPinnedMessage(dbName: string): string {
+    return `[test-db] refusing to drop "${dbName}": it exists but carries no @repo/test-db creation marker, so this package did not create it. Drop it yourself if it is disposable, or unset the legacy name override.`;
+}
+
+const DropPinnedDbInputSchema = z.object({
+    adminUrl: PostgresUrlSchema,
+    dbName: z.string(),
+    prefix: DbPrefixSchema.optional(),
+    clientFactory: SqlClientFactorySchema.optional()
+});
+
+/** Input for {@link dropPinnedDb}. */
+export interface DropPinnedDbInput {
+    /** Any URL of the cluster; admin statements always go through `postgres`. */
+    readonly adminUrl: string;
+    /** The name pinned by a legacy override variable. */
+    readonly dbName: string;
+    /** Namespace override; default `hospeda_it`. */
+    readonly prefix?: string;
+    /** Test seam: client factory; default `pg`. */
+    readonly clientFactory?: SqlClientFactory;
+}
+
+/** Output of {@link dropPinnedDb}. */
+export interface DropPinnedDbOutput {
+    /** Whether the database existed and was dropped. */
+    readonly dropped: boolean;
+}
+
+/**
+ * Drops a database pinned by a legacy override variable, `WITH (FORCE)`.
+ *
+ * {@link sweepWorkerDbs} never matches a pinned name (it is not a worker name),
+ * so the suite drops it before the run (a fresh DB every run, as the legacy
+ * setups did) and after it. The name must pass `assertPinnableDbName`, and an
+ * existing DB under it must carry this package's creation marker: one without it
+ * was not created here (for example by the pre-template setups) and is refused.
+ *
+ * @param input - {@link DropPinnedDbInput}
+ * @returns {@link DropPinnedDbOutput}
+ * @throws {Error} On a name outside the namespace, an unmarked existing DB, or
+ *   when the drop fails
+ */
+export async function dropPinnedDb(input: DropPinnedDbInput): Promise<DropPinnedDbOutput> {
+    const parsed = DropPinnedDbInputSchema.parse(input);
+    const prefix = parsed.prefix ?? DEFAULT_DB_PREFIX;
+    const dbName = assertPinnableDbName({ prefix, name: parsed.dbName });
+    return withClient({
+        factory: parsed.clientFactory ?? createPgClient,
+        url: maintenanceUrl(parsed.adminUrl),
+        work: async (client) => {
+            const existing = (await listDatabases(client, dbName)).find((db) => db.name === dbName);
+            if (existing === undefined) return { dropped: false };
+            if (parseCreationMarker(existing.comment) === null) {
+                throw new Error(unmarkedPinnedMessage(dbName));
+            }
+            await client.query(`DROP DATABASE IF EXISTS ${quoteDbName(dbName)} WITH (FORCE)`);
+            return { dropped: true };
+        }
+    });
+}
+
+const SweepRunScopedDbsInputSchema = z.object({
+    adminUrl: PostgresUrlSchema,
+    runId: RunIdSchema,
+    prefix: DbPrefixSchema.optional(),
+    clientFactory: SqlClientFactorySchema.optional()
+});
+
+/** Input for {@link sweepRunScopedDbs}. */
+export interface SweepRunScopedDbsInput {
+    /** Any URL of the cluster; admin statements always go through `postgres`. */
+    readonly adminUrl: string;
+    /** This run's fresh id; only names ending in it are dropped. */
+    readonly runId: string;
+    /** Namespace override; default `hospeda_it`. */
+    readonly prefix?: string;
+    /** Test seam: client factory; default `pg`. */
+    readonly clientFactory?: SqlClientFactory;
+}
+
+/**
+ * Drops, `WITH (FORCE)`, this run's run-scoped databases (`runScopedDbName`:
+ * scratch DBs and clones a test creates on its own) that a crashed or killed
+ * test left behind. Selection is `runScopedDbPattern`: `^<prefix>_<base>_<runId>$`,
+ * never a template, a worker DB or another run's database. The run id is fresh
+ * and owned by this run, so forcing is safe.
+ *
+ * @param input - {@link SweepRunScopedDbsInput}
+ * @returns The databases dropped, sorted
+ * @throws {AggregateError} When at least one drop failed (every one is attempted)
+ */
+export async function sweepRunScopedDbs(
+    input: SweepRunScopedDbsInput
+): Promise<{ readonly dropped: readonly string[] }> {
+    const parsed = SweepRunScopedDbsInputSchema.parse(input);
+    const prefix = parsed.prefix ?? DEFAULT_DB_PREFIX;
+    const pattern = runScopedDbPattern({ prefix, runId: parsed.runId });
+    const { dropped, failures } = await withClient({
+        factory: parsed.clientFactory ?? createPgClient,
+        url: maintenanceUrl(parsed.adminUrl),
+        work: async (client) => {
+            const names: string[] = [];
+            const errors: { readonly name: string; readonly error: unknown }[] = [];
+            for (const db of await listDatabases(client, `${prefix}_`)) {
+                if (!pattern.test(db.name)) continue;
+                try {
+                    await client.query(
+                        `DROP DATABASE IF EXISTS ${quoteDbName(db.name)} WITH (FORCE)`
+                    );
+                    names.push(db.name);
+                } catch (error) {
+                    errors.push({ name: db.name, error });
+                }
+            }
+            return { dropped: names, failures: errors };
+        }
+    });
+    if (failures.length > 0) {
+        throw new AggregateError(
+            failures.map((failure) => failure.error),
+            `[test-db] could not drop run-scoped ${failures.map((f) => f.name).join(', ')}`
         );
     }
     return { dropped: [...dropped].sort() };

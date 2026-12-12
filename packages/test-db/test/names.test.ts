@@ -4,6 +4,8 @@ import {
     buildingTemplatePattern,
     createRunId,
     resolveDbPrefix,
+    runScopedDbName,
+    runScopedDbPattern,
     templateDbName,
     templatePattern,
     withDatabase,
@@ -38,6 +40,11 @@ describe('resolveDbPrefix', () => {
         expect(resolveDbPrefix({ env: { HOSPEDA_TEST_DB_PREFIX: 'mine_it' } }).prefix).toBe(
             'mine_it'
         );
+        for (const prefix of ['hospeda_it_smoke', 'it', 'it_ci']) {
+            expect(resolveDbPrefix({ env: { HOSPEDA_TEST_DB_PREFIX: prefix } }).prefix).toBe(
+                prefix
+            );
+        }
     });
 
     it.each([
@@ -45,7 +52,14 @@ describe('resolveDbPrefix', () => {
         'x-y',
         'trailing_',
         'a'.repeat(21),
-        '9abc'
+        '9abc',
+        // Would put dev, template or worktree databases in the namespace.
+        'hospeda',
+        'hospeda_dev',
+        'hospeda_template',
+        'worktree',
+        'hospeda_itx',
+        'hospedait'
     ])('should throw naming the variable for %s', (value) => {
         expect(() => resolveDbPrefix({ env: { HOSPEDA_TEST_DB_PREFIX: value } })).toThrow(
             /HOSPEDA_TEST_DB_PREFIX/
@@ -143,5 +157,66 @@ describe('createRunId', () => {
 
     it('should produce a valid id with the default random source', () => {
         expect(createRunId({ worktreeRoot: '/repo' }).runId).toMatch(/^[0-9a-f]{6}_[0-9a-z]{4}$/);
+    });
+});
+
+describe('runScopedDbName', () => {
+    const env = { HOSPEDA_TEST_RUN_ID: 'abc123_z9y8' };
+
+    it('should namespace the base with the prefix and the run id', () => {
+        expect(runScopedDbName({ base: 'hos2037_pub', env })).toBe(
+            'hospeda_it_hos2037_pub_abc123_z9y8'
+        );
+        expect(
+            runScopedDbName({ base: 'x', env: { ...env, HOSPEDA_TEST_DB_PREFIX: 'mine_it' } })
+        ).toBe('mine_it_x_abc123_z9y8');
+    });
+
+    it('should never produce a worker or template name', () => {
+        const name = runScopedDbName({ base: 'vert', env });
+        expect(workerDbPattern('hospeda_it').test(name)).toBe(false);
+        expect(templatePattern('hospeda_it').test(name)).toBe(false);
+    });
+
+    it.each([
+        undefined,
+        '',
+        'not-a-run-id'
+    ])('should throw when HOSPEDA_TEST_RUN_ID is %s', (runId) => {
+        expect(() => runScopedDbName({ base: 'x', env: { HOSPEDA_TEST_RUN_ID: runId } })).toThrow(
+            /HOSPEDA_TEST_RUN_ID/
+        );
+    });
+
+    it.each(['', 'Upper', 'a-b', 'a'.repeat(28)])('should reject the base "%s"', (base) => {
+        expect(() => runScopedDbName({ base, env })).toThrow();
+    });
+});
+
+describe('runScopedDbPattern', () => {
+    const pattern = runScopedDbPattern({ prefix: 'hospeda_it', runId: 'abc123_z9y8' });
+
+    it("should match this run's run-scoped names", () => {
+        expect(pattern.test('hospeda_it_hos2037_pub_abc123_z9y8')).toBe(true);
+        expect(
+            pattern.test(
+                runScopedDbName({ base: 'x', env: { HOSPEDA_TEST_RUN_ID: 'abc123_z9y8' } })
+            )
+        ).toBe(true);
+    });
+
+    it.each([
+        ['another run id', 'hospeda_it_hos2037_pub_ffffff_0000'],
+        ['a template', 'hospeda_it_tpl_0a1b2c3d'],
+        ['a template-looking scoped name', 'hospeda_it_tpl_x_abc123_z9y8'],
+        ['a building template', 'hospeda_it_tpl_0a1b2c3d__building'],
+        ['a worker of another run', 'hospeda_it_vert_ffffff_0000_w1'],
+        ['a worker of this run', 'hospeda_it_vert_abc123_z9y8_w1'],
+        ['another namespace', 'hospeda_dev_abc123_z9y8'],
+        ['a bare prefix + run id', 'hospeda_it_abc123_z9y8'],
+        ['a suffix after the run id', 'hospeda_it_x_abc123_z9y8_more'],
+        ['a name with the namespace inside it', 'mine_hospeda_it_x_abc123_z9y8']
+    ])('should not match %s', (_label, name) => {
+        expect(pattern.test(name)).toBe(false);
     });
 });

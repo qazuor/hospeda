@@ -8,8 +8,8 @@
  * processor, linking port, request service, admin routes, resolution, outbound
  * sender. Only the Meta Graph HTTP API is fake (see the fixtures).
  *
- * Run with a private database:
- * `HOSPEDA_TEST_DATABASE_NAME=hospeda_it_hos2939 CI=true pnpm exec vitest run
+ * Run it alone (each run gets its own per-worker database, HOS-2799 F5):
+ * `CI=true pnpm exec vitest run
  *  --config vitest.config.integration.ts test/integration/whatsapp/link-review.integration.test.ts`
  *
  * @module test/integration/whatsapp/link-review.integration

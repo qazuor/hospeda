@@ -1,5 +1,11 @@
 /**
- * Why this exists: parallel workers share one database, and some services act on EVERY eligible
+ * Status (HOS-2799 F5 T-5.2): every vitest worker now runs on its own database cloned from the
+ * template, and Postgres advisory locks are per database, so these locks NO LONGER coordinate
+ * workers: each worker takes them on its own database and nobody else contends. They are kept,
+ * unchanged, until T-5.6 reviews whether to drop them. The text below explains why they were
+ * added, when the workers shared one database.
+ *
+ * Why this exists: parallel workers shared one database, and some services act on EVERY eligible
  * row of it rather than on the rows a case seeded. Two files driving the same global service at
  * once step on each other, so every file that drives one takes that service's session-level
  * advisory lock for its whole run and those files execute one at a time. One lock per resource:

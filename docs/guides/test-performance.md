@@ -159,6 +159,47 @@ setup files, so a list run proves the files collect, not that the database is th
    change that adds parallelism. Compare against the baseline: peak RSS within 10%,
    and the process count within the cap in the table above.
 
+### Integration databases (HOS-2799 F5)
+
+Every integration suite (api, db, service-core, seed, verticals) runs on databases
+from `@repo/test-db` (`packages/test-db/README.md`):
+
+- **One template per migration hash**, `hospeda_it_tpl_<hash8>`. The first run after a
+  migration (or recipe) change builds it (extensions, `drizzle-kit migrate`, extras;
+  every step fatal) under a cluster-wide advisory lock and logs `template built`;
+  every later run logs `template reused` and its globalSetup takes well under a second.
+- **One database per vitest worker**, cloned from the template by the first setupFile
+  (`@repo/test-db/vitest-worker-setup`): `hospeda_it_<api|db|sc|seed|vert>_<wt6>_<run4>_w<pool>`.
+  `<wt6>` is a hash of the worktree root and `<run4>` is random, minted afresh by
+  every run's globalSetup as `HOSPEDA_TEST_RUN_ID` (an inherited value is ignored).
+  Two worktrees, or two runs in one worktree, never share or drop each other's
+  databases, so the old `flock` on a shared lock file is not needed any more.
+- **Cleanup.** The teardown drops the run's worker databases; every globalSetup also
+  drops other runs' worker databases older than 6 h with no connections (a crashed
+  run). Templates are never dropped automatically: `pnpm test:db:prune-templates`
+  keeps the 3 newest. Extra databases a test creates itself (seed scratch DBs and
+  clones) carry the run id too (`runScopedDbName`) and are dropped by their test; the
+  teardown also drops, with `WITH (FORCE)`, any of this run's that a crashed test left.
+- **Prefix.** `HOSPEDA_TEST_DB_PREFIX` replaces `hospeda_it`, and must contain `it` as a
+  whole `_`-separated segment (`mine_it`): a prefix such as `hospeda` or `worktree`
+  would put dev, template or worktree databases in the namespace this package drops.
+- **Deprecated overrides.** `HOSPEDA_TEST_DATABASE_NAME` (api, db),
+  `HOSPEDA_SERVICE_TEST_DB_NAME` (service-core) and `HOSPEDA_SEED_INTEGRATION_DB_NAME`
+  (seed) still pin the worker database name, but only with one worker (more throws)
+  and only inside the `hospeda_it_` namespace. A database already under that name
+  without the `@repo/test-db` creation marker is refused, never dropped. Under turbo
+  (`pnpm test:integration` from the root, `pnpm --filter <pkg> test:integration`
+  through turbo) `HOSPEDA_TEST_DATABASE_NAME` and `HOSPEDA_SERVICE_TEST_DB_NAME` are
+  dropped by strict env mode and never reach the suite; they only work with vitest run
+  directly (`pnpm --filter <pkg> exec vitest run --config …`). Do not set them: the
+  names are already unique per worktree and run.
+- **Redis** (api only): each worker rewrites `HOSPEDA_TEST_REDIS_URL` to logical DB
+  `<pool id>`, replacing any DB index you put in the URL. The isolation is per worker
+  only, not per worktree: worker 1 of two worktrees shares logical DB 1.
+- The cluster is `HOSPEDA_TEST_DATABASE_URL` (any path; the maintenance DB `postgres`
+  is used), else the local docker Postgres on 5436. `HOSPEDA_DATABASE_URL` never picks
+  the cluster.
+
 ### Fixed measurement subsets
 
 | Subset | Command (from the repo root) |
@@ -175,8 +216,9 @@ setup files, so a list run proves the files collect, not that the database is th
 - `pnpm test` or `pnpm test:coverage` for the whole repo, and any root command with
   `--concurrency` or `HOSPEDA_TEST_MAX_WORKERS` raised, **while other worktrees run
   dev servers**. Peak processes is the product of both numbers.
-- Integration suites in several worktrees at once. They share Postgres, and the
-  api integration database name is fixed, so two runs collide.
+- Several integration suites at once across worktrees **for load reasons only**.
+  They no longer collide (see "Integration databases" above), so no `flock` is
+  needed, but each run still costs CPU and memory on the shared machine.
 - `pnpm install` plus tests in a TTY-less shell without `CI=true`: pnpm aborts.
 - A loop that runs a test file over and over to catch a flake. Repetition runs on CI,
   through the flake-hunt workflow (next section).
@@ -467,6 +509,8 @@ for a P3. Re-open if CI shows the Sentry mock underperforms on the runner.
 | `VITEST_SHARD` | unset | CI step env (`<n>/<total>`) | The shard. Every package `test`/`test:coverage` script and the sharded integration scripts expand it with `${VITEST_SHARD:+--shard=$VITEST_SHARD}`; unset adds nothing. It is in the `env` of the test tasks in `turbo.json`, so it is part of their hash (shards do not share a cached result) and of nothing upstream. CI never passes `--shard` after `--`: turbo hashes passthrough args into every task, `build` included (HOS-2802) |
 | `VITEST_ARGS` | unset | CI step env | Extra vitest flags (reporters, `--outputFile.json=...`, coverage thresholds), expanded unquoted as `$VITEST_ARGS` by the same scripts, so a value must not contain a space. Also in the `env` of the test tasks. Use it instead of `turbo run test -- <flags>`, which would change every `build` hash. `scripts/check-vitest-shard-env.ts` enforces both variables |
 | `--concurrency` | `4` (`test`), `2` (`test:integration`) | root `package.json` scripts | turbo parallel package limit |
+| `HOSPEDA_TEST_DB_PREFIX` | `hospeda_it` | shell | Namespace of every integration database `@repo/test-db` creates and drops. Reaches the suites through `turbo.json` `globalPassThroughEnv` (not hashed) |
+| `HOSPEDA_TEST_RUN_ID` | minted per run | the integration globalSetup | `<wt6>_<run4>` that scopes this run's worker and scratch databases. Never set it: the globalSetup overwrites it. It is in no turbo hash |
 
 ---
 

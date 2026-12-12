@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const migrationDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../src/migrations');
-const dbName = 'hospeda_b3_migration_over_data_test';
+// Namespaced with the run id so two worktrees never drop each other's copy (HOS-2799 F5).
+const dbName = runScopedDbName({ base: 'b3_migration_over_data', env: process.env });
 const baseUrl = process.env.HOSPEDA_TEST_DATABASE_URL;
 if (!baseUrl) throw new Error('HOSPEDA_TEST_DATABASE_URL is required');
 const adminUrl = new URL(baseUrl);

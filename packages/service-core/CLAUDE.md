@@ -427,9 +427,11 @@ missing `relations()` definitions, wrong `validRelationKeys`, incorrect
 
 - Docker running with PostgreSQL: `pnpm db:start`
 - `HOSPEDA_TEST_DATABASE_URL` available; it defaults to the same credentials
-  used by SPEC-061 in CI. The suite has its own global-setup that creates an
-  ephemeral `hospeda_service_integration_test` DB and drops it on teardown,
-  so it does not collide with SPEC-061's `hospeda_integration_test`.
+  used by SPEC-061 in CI. Each worker runs on its own database,
+  `hospeda_it_sc_<wt6>_<run4>_w<pool>`, cloned from the shared
+  `@repo/test-db` template and dropped on teardown, so it collides with no
+  other suite, run or worktree (`docs/guides/test-performance.md`,
+  "Integration databases").
 
 ### Commands
 
@@ -443,9 +445,10 @@ matrix via turbo, including this package and `@repo/db` (SPEC-061).
 
 ### How It Works
 
-1. `test/integration/services/global-setup.ts` provisions the ephemeral
-   database, pushes the Drizzle schema via `drizzle-kit`, and applies
-   `apply-postgres-extras.sh` for triggers and materialized views.
+1. `test/integration/services/global-setup.ts` calls `setupIntegrationSuite`
+   (`@repo/test-db`), which ensures the template (versioned migrations and the
+   extras, every step fatal); the first setupFile clones each worker's
+   database from it.
 2. `helpers.ts` exposes `getServiceTestDb()`, `withServiceTestTransaction()`,
    and per-entity seed helpers (`seedAccommodation`, `seedPost`,
    `seedEvent`, `seedAccommodationReview`, `seedDestinationReview`,

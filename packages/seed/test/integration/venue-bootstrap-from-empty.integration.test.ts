@@ -2,12 +2,13 @@ import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const execFileAsync = promisify(execFile);
 const workspaceDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../');
-const databaseName = 'hospeda_hos1822_venue_bootstrap_empty_test';
+const databaseName = runScopedDbName({ base: 'hos1822_venue_bootstrap', env: process.env });
 const integrationUrl = process.env.HOSPEDA_TEST_DATABASE_URL;
 if (!integrationUrl) throw new Error('HOSPEDA_TEST_DATABASE_URL is required');
 

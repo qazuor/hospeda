@@ -15,8 +15,9 @@
  * global setup: SQL migration 0269 (the add-on) and seed data-migration 0202
  * (the Premium grant, run for real by `seedPremiumCatalog`).
  *
- * Run with a private database so it never races another session:
- * `HOSPEDA_TEST_DATABASE_NAME=hospeda_it_hos2185_t057 CI=true pnpm exec vitest run
+ * Run it alone (each run gets its own per-worker database, so it never races
+ * another session, HOS-2799 F5):
+ * `CI=true pnpm exec vitest run
  *  --config vitest.config.integration.ts test/integration/whatsapp/whatsapp-flow.integration.test.ts`
  *
  * @module test/integration/whatsapp/whatsapp-flow.integration

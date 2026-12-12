@@ -35,13 +35,14 @@ import {
  * hooks still round-trip through `testDb`, so the ephemeral-DB override in
  * `global-setup.ts` protects it too.
  *
- * `globalSetup` (`./test/integration/global-setup.ts`) provisions a disposable
- * `hospeda_api_integration_test` database on the CI Postgres service (or local
- * Docker Postgres) before any test file runs, and — critically — overrides
- * `process.env.HOSPEDA_DATABASE_URL` so `test-database.ts`'s `testDb` singleton
- * (used by the `beforeAll`/`afterEach`/`afterAll` hooks across the suite)
- * connects to the ephemeral DB instead of whatever `HOSPEDA_DATABASE_URL`
- * resolves to in the environment. See that file's JSDoc for the full rationale.
+ * `globalSetup` (`./test/integration/global-setup.ts`) ensures the shared
+ * `@repo/test-db` template on the CI Postgres service (or local Docker
+ * Postgres), and the FIRST setupFile clones a disposable per-worker database
+ * (`hospeda_it_api_<wt6>_<run4>_w<pool>`, HOS-2799 F5) and — critically —
+ * overrides `process.env.HOSPEDA_DATABASE_URL` so `test-database.ts`'s `testDb`
+ * singleton (used by the `beforeAll`/`afterEach`/`afterAll` hooks across the
+ * suite) connects to that database instead of whatever `HOSPEDA_DATABASE_URL`
+ * resolves to in the environment. See `global-setup.ts` for the full rationale.
  *
  * Wired into CI via the `test:integration` script in `package.json` — Turborepo
  * auto-discovers any package that declares a `test:integration` script and runs
@@ -74,7 +75,11 @@ export default defineConfig({
             HOSPEDA_ADMIN_URL: 'http://localhost:3000'
         },
         setupFiles: [
-            './test/e2e/setup/env-setup.ts', // Load env vars FIRST
+            // FIRST of all (HOS-2799 F5): clones this worker's database and overwrites
+            // HOSPEDA_DATABASE_URL / HOSPEDA_TEST_DATABASE_URL / HOSPEDA_TEST_REDIS_URL
+            // before env-setup (dotenv never overrides a set variable) or testDb reads them.
+            '@repo/test-db/vitest-worker-setup',
+            './test/e2e/setup/env-setup.ts', // Load env vars next
             './test/e2e/setup/test-database.ts'
         ],
         // HOS-1891: the whole tree, minus the exclusions (each with its reason)

@@ -203,7 +203,7 @@ Claves nuevas en `@repo/i18n`, tres idiomas, sin literales en componentes: aviso
 
 - **Unit** de `buildLocationKey` (§5.1), cobertura ≥ 90 %; propiedad de idempotencia.
 - **Servicio** (`packages/service-core`): recálculo de clave en create/update de alojamiento y venue; el cambio de destino la cambia; detección por dueño/vertical/estado/excepción.
-- **Integración API** (`apps/api/test/integration/`, con `flock` sobre la base compartida): AC 1, 2, 4, 6, 7, 8, 9 de fase B; 401/400/404 del contrato; test de **claves exactas** del 409 y de la ausencia de ids ajenos.
+- **Integración API** (`apps/api/test/integration/`; cada worker tiene su propia base desde HOS-2799 F5, sin `flock`): AC 1, 2, 4, 6, 7, 8, 9 de fase B; 401/400/404 del contrato; test de **claves exactas** del 409 y de la ausencia de ids ajenos.
 - **Fase A**: schemas (valid/invalid), servicio, PATCH protegido y admin, proyección pública con `location`, test de la página/componente pública y del editor, guard session-blind, JSON-LD.
 - **Guards**: `check-seed-dual-write.sh`, `permission-naming-convention.guard.test.ts`, guards de campos server-written y de conteo de secciones, `pnpm check:guards`.
 - **Data-migration** de la fase A (idempotente, sólo `location IS NULL`) y la del permiso de la fase B.

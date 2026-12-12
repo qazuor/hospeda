@@ -10,9 +10,11 @@ import { defineConfig } from 'vitest/config';
  *   `*.integration.test.ts` files under `test/data-migrations/` (migration
  *   runner, ledger, fkGuard, safeDelete, baselineStamp, billing-plans-port,
  *   lifecycle) plus everything under `test/integration/`.
- * - Wires `globalSetup` so the ephemeral `hospeda_seed_integration_test`
- *   database is created/migrated/dropped exactly once per run, and exports
- *   `HOSPEDA_DATABASE_URL` for the tests' own `new Pool(...)` bootstrap.
+ * - Wires `globalSetup` so the shared `@repo/test-db` template is ensured once
+ *   per run, and the FIRST setupFile so each worker clones its own database
+ *   (`hospeda_it_seed_<wt6>_<run4>_w<pool>`, HOS-2799 F5) and exports
+ *   `HOSPEDA_DATABASE_URL` for the tests' own `new Pool(...)` bootstrap. The
+ *   teardown drops this run's clones.
  * - Uses `pool: 'forks'` with `fileParallelism: false` (serial). These tests
  *   commit real rows and clean up in `afterEach`/`afterAll` (they do NOT use
  *   rollback isolation), so parallel files sharing one database would clobber
@@ -30,6 +32,8 @@ export default defineConfig({
         pool: 'forks',
         fileParallelism: false,
         include: ['test/integration/**/*.test.ts', 'test/data-migrations/**/*.integration.test.ts'],
+        // FIRST: clones this worker's database before any test module reads its URL.
+        setupFiles: ['@repo/test-db/vitest-worker-setup'],
         globalSetup: [path.resolve(__dirname, 'test/integration/global-setup.ts')],
         testTimeout: 30_000,
         hookTimeout: 120_000,

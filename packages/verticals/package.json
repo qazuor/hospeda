@@ -43,6 +43,7 @@
     },
     "devDependencies": {
         "@repo/db": "workspace:*",
+        "@repo/test-db": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/node": "^26.6.6",
         "@types/pg": "^8.21.0",

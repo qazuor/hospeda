@@ -2,8 +2,8 @@
  * SPEC-187 P2-T3 — AccommodationService richDescription round-trip integration test.
  *
  * Verifies that the service layer carries `richDescription` end-to-end against
- * a real PostgreSQL database (the `hospeda_service_integration_test` ephemeral
- * DB provisioned by `global-setup.ts`).
+ * a real PostgreSQL database (the worker's own `hospeda_it_sc_*` database,
+ * cloned from the `@repo/test-db` template; see `global-setup.ts`).
  *
  * P2-T1 added `richDescription: z.string().max(5000).optional()` to the Zod
  * schema; P2-T2 added the `rich_description` column to the Drizzle schema and

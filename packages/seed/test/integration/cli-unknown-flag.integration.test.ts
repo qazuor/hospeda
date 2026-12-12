@@ -41,6 +41,7 @@ import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -58,7 +59,7 @@ const dbAvailable = Boolean(integrationDbUrl);
  * every migration on disk is pending and any accidental run is visible as new
  * rows — which is the entire measuring instrument here.
  */
-const CLI_DB_NAME = 'hospeda_seed_cli_unknown_flag_test';
+const CLI_DB_NAME = runScopedDbName({ base: 'seed_cli_unknown_flag', env: process.env });
 
 /**
  * The super admin `runMigrations` requires. Without one it refuses before
