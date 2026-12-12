@@ -14,7 +14,7 @@
  */
 
 import { AccommodationPublicSchema } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGetByDestination } = vi.hoisted(() => ({ mockGetByDestination: vi.fn() }));
 
@@ -82,10 +82,13 @@ describe('GET /api/v1/public/accommodations/destination/:id — schema enforceme
     const base = `/api/v1/public/accommodations/destination/${TEST_UUID_2}`;
     const headers = { 'user-agent': 'vitest', accept: 'application/json' };
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         vi.clearAllMocks();
-        app = initApp();
         mockGetByDestination.mockResolvedValue({
             data: { accommodations: [LEAKY_ROW] },
             error: undefined

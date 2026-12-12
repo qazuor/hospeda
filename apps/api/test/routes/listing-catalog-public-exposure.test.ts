@@ -119,6 +119,7 @@ const readData = async (res: Response): Promise<Record<string, unknown>> => {
     return body.data;
 };
 
+// Fresh app per test: validateApiEnv() re-reads env right before initApp.
 beforeEach(async () => {
     vi.clearAllMocks();
     catalog.fetchVenueAmenities.mockResolvedValue([]);

@@ -33,7 +33,7 @@
 import { PublicationStatusEnum, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -149,9 +149,12 @@ const PUBLISHED_ACCOMMODATION = {
 describe('POST /api/v1/protected/accommodations/:id/publish — publish (HOS-110)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
 
         mockGetById.mockResolvedValue({ data: ACCOMMODATION_STUB, error: undefined });
         mockPublish.mockResolvedValue(PUBLISHED_ACCOMMODATION);

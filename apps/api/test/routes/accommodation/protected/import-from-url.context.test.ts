@@ -12,7 +12,7 @@
 import type { AccommodationImportResponse } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
 import { AccommodationImportService, type ImportContext } from '@repo/service-core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSlidingWindowStore } from '../../../../src/middlewares/rate-limit';
 
 const {
@@ -121,6 +121,10 @@ function authHeaders(userId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'): Record<st
 describe('TEST:V5:32 import-from-url ImportContext and quota degradation', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearSlidingWindowStore();
         vi.clearAllMocks();
@@ -131,7 +135,6 @@ describe('TEST:V5:32 import-from-url ImportContext and quota degradation', () =>
         gateState.count = 0;
         accessState.isNewUser = true;
         capState.consumeCalls = 0;
-        app = initApp();
     });
 
     it('builds a context carrying a working mercadoLibreTokenProvider', async () => {

@@ -12,7 +12,7 @@
 import { experienceMediaModel, venueMediaModel } from '@repo/db';
 import { ListingPhotoAllowanceSchema, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
     ownerId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -105,6 +105,10 @@ describe.each(CASES)('GET /protected/$plural/:id/photo-allowance', (c) => {
     let app: AppOpenAPI;
     const url = (id: string = LISTING_ID) => `/api/v1/protected/${c.plural}/${id}/photo-allowance`;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         state.ownerId = OWNER_ID;
@@ -112,7 +116,6 @@ describe.each(CASES)('GET /protected/$plural/:id/photo-allowance', (c) => {
         state.photoCap = 30;
         state.draftCap = undefined;
         state.covered = true;
-        app = initApp();
     });
 
     it('answers the allowance of the own listing, valid against the schema', async () => {

@@ -9,7 +9,7 @@
  */
 
 import { ServiceErrorCode } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import { clearCache } from '../../../../src/middlewares/cache.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
@@ -36,11 +36,14 @@ const GONE_SLUG = 'hos-117-soft-deleted-post';
 describe('GET /api/v1/public/posts/slug/:slug', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         mockGetBySlug.mockReset();
         mockGetBySlug.mockResolvedValue({ data: null });
-        app = initApp();
     });
 
     // -------------------------------------------------------------------------

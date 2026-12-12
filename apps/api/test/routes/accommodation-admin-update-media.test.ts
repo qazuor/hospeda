@@ -21,7 +21,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ModerationStatusEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -120,9 +120,12 @@ function patch(body: unknown) {
 describe('PATCH /api/v1/admin/accommodations/:id/media/:mediaId — updateMedia (HOS-388)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockUpdateMedia.mockResolvedValue({
             data: { media: MEDIA_ROW },
             error: undefined

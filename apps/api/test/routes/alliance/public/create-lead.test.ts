@@ -8,7 +8,7 @@
  * 4. Missing required fields → 400 validation error
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockCreateLead } = vi.hoisted(() => ({ mockCreateLead: vi.fn() }));
 
@@ -44,10 +44,13 @@ const VALID_LEAD_PAYLOAD = {
 describe('POST /api/v1/public/alliance/leads (HOS-277)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         mockCreateLead.mockReset();
         mockCreateLead.mockResolvedValue({ data: { id: LEAD_ID } });
-        app = initApp();
     });
 
     // -------------------------------------------------------------------------

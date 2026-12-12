@@ -4,7 +4,7 @@
  * Covers: route registration, public access (no auth required), and
  * response shape. Mirrors `test/routes/venue/public/list.test.ts`.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockSearch } = vi.hoisted(() => ({ mockSearch: vi.fn() }));
 
@@ -29,11 +29,14 @@ const BASE = '/api/v1/public/points-of-interest';
 describe('GET /api/v1/public/points-of-interest', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         mockSearch.mockReset();
         mockSearch.mockResolvedValue({ data: { items: [POI_ROW], total: 1 } });
-        app = initApp();
     });
 
     // -------------------------------------------------------------------------

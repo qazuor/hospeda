@@ -12,7 +12,7 @@
 
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -125,9 +125,12 @@ function buildHeaders(): Record<string, string> {
 describe('Experience FAQ channel-visibility flags reach the service (HOS-400)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockAddFaq.mockResolvedValue({ data: { faq: FAQ_ROW }, error: undefined });
         mockUpdateFaq.mockResolvedValue({ data: { faq: FAQ_ROW }, error: undefined });
     });

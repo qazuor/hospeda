@@ -13,7 +13,7 @@
  */
 
 import { ServiceErrorCode } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGetBySlug } = vi.hoisted(() => ({ mockGetBySlug: vi.fn() }));
 
@@ -66,10 +66,13 @@ const ACCOMMODATION = {
 describe('GET /api/v1/public/accommodations/slug/:slug', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         vi.clearAllMocks();
-        app = initApp();
         mockGetBySlug.mockResolvedValue({ data: ACCOMMODATION, error: undefined });
     });
 

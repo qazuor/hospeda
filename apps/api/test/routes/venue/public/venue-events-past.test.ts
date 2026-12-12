@@ -130,6 +130,7 @@ function serve(list: Array<Record<string, unknown>>): void {
     events.mockResolvedValue({ data: { events: list }, error: null });
 }
 
+// Fresh app per test: validateApiEnv() re-reads env right before initApp.
 beforeEach(async () => {
     vi.clearAllMocks();
     eventSeq = 0;

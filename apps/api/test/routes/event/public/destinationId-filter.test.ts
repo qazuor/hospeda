@@ -12,7 +12,7 @@
  * @see packages/service-core/src/services/event/event.service.ts — resolution via event_locations
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockSearch } = vi.hoisted(() => ({ mockSearch: vi.fn() }));
 
@@ -38,11 +38,14 @@ const VALID_UUID = 'd4d4d4d4-d4d4-4d4d-ad4d-d4d4d4d4d4d4';
 describe('GET /api/v1/public/events — destinationId filter', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         clearCache();
         mockSearch.mockReset();
         mockSearch.mockResolvedValue({ data: { items: [], total: 0 } });
-        app = initApp();
     });
 
     // -----------------------------------------------------------------------

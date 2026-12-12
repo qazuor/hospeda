@@ -264,6 +264,7 @@ describe('Guest conversation thread IDOR security invariant', () => {
         Object.assign(process.env, originalEnv);
     });
 
+    // Fresh app per test: process env is mutated before initApp reads it.
     beforeEach(() => {
         vi.clearAllMocks();
         app = initApp();
