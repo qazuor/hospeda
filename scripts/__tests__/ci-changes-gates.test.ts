@@ -115,7 +115,25 @@ describe('changes job: derive step', () => {
             ['DOCS_COUNT not a number', { DOCS_COUNT: 'x' }],
             ['PR_CHANGED_FILES missing', { PR_CHANGED_FILES: '' }],
             ['the filter saw no file', { ANY_COUNT: '0', DOCS_COUNT: '0', PR_CHANGED_FILES: '0' }],
-            ['the API list is truncated', { ANY_COUNT: '3000', PR_CHANGED_FILES: '3500' }]
+            ['the API list is truncated', { ANY_COUNT: '3000', PR_CHANGED_FILES: '3500' }],
+            [
+                'the PR is at the 3000-file API cap (renames doubled hide truncation)',
+                { ANY_COUNT: '3200', DOCS_COUNT: '3200', PR_CHANGED_FILES: '3000' }
+            ],
+            [
+                'the dorny step failed (continue-on-error): every output empty',
+                {
+                    ANY_COUNT: '',
+                    DOCS_COUNT: '',
+                    F_API: '',
+                    F_WEB: '',
+                    F_ADMIN: '',
+                    F_PACKAGES: '',
+                    F_DB_MIGRATIONS: '',
+                    F_SCRIPTS: '',
+                    F_WORKFLOWS: ''
+                }
+            ]
         ])('%s', (_label, override) => {
             const out = deriveWith({ ...NOTHING, ...override });
             expect(out.all).toBe('true');
@@ -125,6 +143,17 @@ describe('changes job: derive step', () => {
                 'true'
             ]);
             expect(out.docs_only).toBe('false');
+        });
+
+        it('2999 changed files is still filtered (the cap check is not off by one)', () => {
+            const out = deriveWith({
+                ...NOTHING,
+                ANY_COUNT: '2999',
+                DOCS_COUNT: '2999',
+                PR_CHANGED_FILES: '2999'
+            });
+            expect(out.all).toBe('false');
+            expect(out.docs_only).toBe('true');
         });
 
         it('a rename (dorny lists old and new name) is not mistaken for truncation', () => {
@@ -166,5 +195,95 @@ describe('gated jobs read the run_* outputs', () => {
         for (const job of ['guards-1', 'guards-2', 'lint', 'typecheck', 'build']) {
             expect(workflow.jobs[job]?.if, job).toBeUndefined();
         }
+    });
+});
+
+/** The parts of ci.yml the scripts above trust, read loosely. */
+interface LooseStep {
+    readonly id?: string;
+    readonly name?: string;
+    readonly if?: string;
+    readonly uses?: string;
+    readonly with?: Readonly<Record<string, unknown>>;
+    readonly env?: Readonly<Record<string, unknown>>;
+    readonly 'continue-on-error'?: boolean;
+}
+interface LooseJob {
+    readonly env?: Readonly<Record<string, unknown>>;
+    readonly steps?: readonly LooseStep[];
+}
+
+/** A GitHub expression, `$` + `{{ inner }}`, spelled without a template placeholder. */
+const expr = (inner: string): string => ['$', '{{ ', inner, ' }}'].join('');
+
+describe('wiring the executed scripts trust, pinned literally', () => {
+    // The derive and aggregate scripts are executed above with env values the test
+    // chooses. These pins make sure ci.yml feeds them the right values: a wrong mapping
+    // (DOCS_COUNT from any_count, FILTERED with `== 'main'`, swapped RUN_* flags) or
+    // dorny falling back to the `some` quantifier (where `!CLAUDE.md` matches every
+    // other file, so docs matches everything and the unit shards are skipped) would
+    // otherwise stay green.
+    const jobs = workflow.jobs as unknown as Readonly<Record<string, LooseJob>>;
+    const changes = jobs.changes;
+    const stepOf = (job: LooseJob | undefined, key: string) =>
+        job?.steps?.find((step) => step.id === key || step.name === key);
+
+    it('the changes job filters only PRs to a base other than main', () => {
+        expect(changes?.env).toEqual({
+            FILTERED: expr("github.event_name == 'pull_request' && github.base_ref != 'main'")
+        });
+    });
+
+    it('the filter step: pinned action, its whole `with`, its condition', () => {
+        const step = stepOf(changes, 'filter');
+        expect({
+            if: step?.if,
+            uses: step?.uses,
+            with: step?.with,
+            continueOnError: step?.['continue-on-error']
+        }).toEqual({
+            if: "env.FILTERED == 'true'",
+            uses: 'dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d',
+            with: {
+                filters: 'scripts/ci/paths-filters.yml',
+                'predicate-quantifier': 'some-with-excludes'
+            },
+            continueOnError: true
+        });
+    });
+
+    it('the checkout feeds the filters file to the filter step', () => {
+        const checkout = changes?.steps?.[0];
+        expect(checkout).toEqual({
+            uses: 'actions/checkout@v7',
+            if: "env.FILTERED == 'true'",
+            with: {
+                'sparse-checkout': 'scripts/ci/paths-filters.yml',
+                'sparse-checkout-cone-mode': false
+            }
+        });
+    });
+
+    it('the derive step reads each value from the right source', () => {
+        expect(stepOf(changes, 'derive')?.env).toEqual({
+            PR_CHANGED_FILES: expr('github.event.pull_request.changed_files'),
+            ANY_COUNT: expr('steps.filter.outputs.any_count'),
+            DOCS_COUNT: expr('steps.filter.outputs.docs_count'),
+            F_API: expr('steps.filter.outputs.api'),
+            F_WEB: expr('steps.filter.outputs.web'),
+            F_ADMIN: expr('steps.filter.outputs.admin'),
+            F_PACKAGES: expr('steps.filter.outputs.packages'),
+            F_DB_MIGRATIONS: expr('steps.filter.outputs.db_migrations'),
+            F_SCRIPTS: expr('steps.filter.outputs.scripts'),
+            F_WORKFLOWS: expr('steps.filter.outputs.workflows')
+        });
+    });
+
+    it("ci-pass's aggregate step reads each RUN_* flag from its own output", () => {
+        expect(stepOf(jobs['ci-pass'], 'Aggregate result')?.env).toEqual({
+            RUN_UNIT: expr('needs.changes.outputs.run_unit'),
+            RUN_INTEGRATION: expr('needs.changes.outputs.run_integration'),
+            RUN_CSP: expr('needs.changes.outputs.run_csp')
+        });
     });
 });

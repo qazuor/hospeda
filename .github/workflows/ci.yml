@@ -196,6 +196,9 @@ jobs:
       - name: Match changed files against the path filters
         id: filter
         if: env.FILTERED == 'true'
+        # A transient API error must not turn CI Pass red: the counts then come out
+        # empty and the derive step falls back to a full run (all=true).
+        continue-on-error: true
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: scripts/ci/paths-filters.yml
@@ -226,6 +229,10 @@ jobs:
               reason='a file count is missing or unreadable'
             elif [ "$ANY_COUNT" -eq 0 ]; then
               reason='the filter saw no changed file'
+            elif [ "$PR_CHANGED_FILES" -ge 3000 ]; then
+              # The REST API lists at most 3000 files, and renames count twice in
+              # dorny's list, so near the cap the truncation check below is blind.
+              reason="the PR changes $PR_CHANGED_FILES files (API cap is 3000)"
             elif [ "$ANY_COUNT" -lt "$PR_CHANGED_FILES" ]; then
               reason="the filter saw $ANY_COUNT files but the PR changes $PR_CHANGED_FILES (truncated list)"
             else
