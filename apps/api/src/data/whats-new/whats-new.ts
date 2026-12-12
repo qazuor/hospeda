@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5134
+    {
+        id: '2026-12-11-whats-new-grouped-by-section',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Las novedades ahora vienen separadas por tipo de aviso',
+            en: 'What’s new now comes grouped by type of listing',
+            pt: 'As novidades agora vêm separadas por tipo de anúncio'
+        },
+        body: {
+            es: 'El mail semanal de novedades agrupa lo nuevo en secciones como «Para tus alojamientos», «Para tus locales», «Para todos tus avisos» y «Como viajero», así encontrás rápido lo que te toca. En **Mi cuenta → Novedades** cada novedad muestra a qué aplica y podés filtrarlas por sección.',
+            en: 'The weekly What’s New email groups updates into sections such as “For your accommodations”, “For your venues”, “For all your listings” and “As a traveler”, so you quickly find what applies to you. In **My account → What’s new** each update shows what it applies to and you can filter them by section.',
+            pt: 'O e-mail semanal de novidades agrupa o que há de novo em seções como «Para suas hospedagens», «Para seus locais», «Para todos os seus anúncios» e «Como viajante», para você encontrar rápido o que é seu. Em **Minha conta → Novidades** cada novidade mostra a que se aplica e você pode filtrá-las por seção.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5065, #5125, #5129
     {
         id: '2026-12-10-admin-web-separate-sessions',
