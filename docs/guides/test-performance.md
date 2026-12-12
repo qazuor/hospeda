@@ -178,12 +178,24 @@ from `@repo/test-db` (`packages/test-db/README.md`):
   drops other runs' worker databases older than 6 h with no connections (a crashed
   run). Templates are never dropped automatically: `pnpm test:db:prune-templates`
   keeps the 3 newest. Extra databases a test creates itself (seed scratch DBs and
-  clones) carry the run id too and are dropped by their test.
+  clones) carry the run id too (`runScopedDbName`) and are dropped by their test; the
+  teardown also drops, with `WITH (FORCE)`, any of this run's that a crashed test left.
+- **Prefix.** `HOSPEDA_TEST_DB_PREFIX` replaces `hospeda_it`, and must contain `it` as a
+  whole `_`-separated segment (`mine_it`): a prefix such as `hospeda` or `worktree`
+  would put dev, template or worktree databases in the namespace this package drops.
 - **Deprecated overrides.** `HOSPEDA_TEST_DATABASE_NAME` (api, db),
   `HOSPEDA_SERVICE_TEST_DB_NAME` (service-core) and `HOSPEDA_SEED_INTEGRATION_DB_NAME`
   (seed) still pin the worker database name, but only with one worker (more throws)
-  and only inside the `hospeda_it_` namespace. Do not set them: the names are already
-  unique per worktree and run.
+  and only inside the `hospeda_it_` namespace. A database already under that name
+  without the `@repo/test-db` creation marker is refused, never dropped. Under turbo
+  (`pnpm test:integration` from the root, `pnpm --filter <pkg> test:integration`
+  through turbo) `HOSPEDA_TEST_DATABASE_NAME` and `HOSPEDA_SERVICE_TEST_DB_NAME` are
+  dropped by strict env mode and never reach the suite; they only work with vitest run
+  directly (`pnpm --filter <pkg> exec vitest run --config …`). Do not set them: the
+  names are already unique per worktree and run.
+- **Redis** (api only): each worker rewrites `HOSPEDA_TEST_REDIS_URL` to logical DB
+  `<pool id>`, replacing any DB index you put in the URL. The isolation is per worker
+  only, not per worktree: worker 1 of two worktrees shares logical DB 1.
 - The cluster is `HOSPEDA_TEST_DATABASE_URL` (any path; the maintenance DB `postgres`
   is used), else the local docker Postgres on 5436. `HOSPEDA_DATABASE_URL` never picks
   the cluster.
@@ -205,7 +217,7 @@ from `@repo/test-db` (`packages/test-db/README.md`):
   `--concurrency` or `HOSPEDA_TEST_MAX_WORKERS` raised, **while other worktrees run
   dev servers**. Peak processes is the product of both numbers.
 - Several integration suites at once across worktrees **for load reasons only**.
-  They no longer collide (see "Integration databases" below), so no `flock` is
+  They no longer collide (see "Integration databases" above), so no `flock` is
   needed, but each run still costs CPU and memory on the shared machine.
 - `pnpm install` plus tests in a TTY-less shell without `CI=true`: pnpm aborts.
 - A loop that runs a test file over and over to catch a flake. Repetition runs on CI,
