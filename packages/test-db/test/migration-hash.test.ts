@@ -3,7 +3,12 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { computeMigrationHash, hashTemplateInputs } from '../src/migration-hash';
 import { REQUIRED_EXTENSIONS, TEMPLATE_RECIPE_VERSION } from '../src/recipe';
-import { BASE_MIGRATIONS, EXTRAS_SCRIPT, makeMigrationsDir } from './support/migrations-dir';
+import {
+    BASE_MIGRATIONS,
+    DRIZZLE_CONFIG,
+    EXTRAS_SCRIPT,
+    makeMigrationsDir
+} from './support/migrations-dir';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -93,6 +98,24 @@ describe('computeMigrationHash', () => {
         expect(computeMigrationHash({ migrationsDir: dir }).hash8).not.toBe(before);
     });
 
+    it('should change when drizzle.config.ts changes', () => {
+        // Arrange
+        const { dir, writeDrizzleConfig } = fixture();
+        const before = computeMigrationHash({ migrationsDir: dir }).hash8;
+        // Act
+        writeDrizzleConfig(DRIZZLE_CONFIG.replace('./src/migrations', './src/other-migrations'));
+        // Assert
+        expect(computeMigrationHash({ migrationsDir: dir }).hash8).not.toBe(before);
+    });
+
+    it('should throw when drizzle.config.ts is missing', () => {
+        const made = makeMigrationsDir(BASE_MIGRATIONS, { drizzleConfig: null });
+        cleanups.push(made.cleanup);
+        expect(() => computeMigrationHash({ migrationsDir: made.dir })).toThrow(
+            /drizzle config not found/
+        );
+    });
+
     it('should throw when the extras applier is missing', () => {
         const made = makeMigrationsDir(BASE_MIGRATIONS, { extrasScript: null });
         cleanups.push(made.cleanup);
@@ -113,6 +136,7 @@ describe('computeMigrationHash', () => {
                 recipeVersion: TEMPLATE_RECIPE_VERSION,
                 extensions: REQUIRED_EXTENSIONS,
                 extrasScript: EXTRAS_SCRIPT,
+                drizzleConfig: DRIZZLE_CONFIG,
                 files
             })
         );
@@ -124,6 +148,7 @@ describe('hashTemplateInputs', () => {
         recipeVersion: 1,
         extensions: ['uuid-ossp', 'pgcrypto'],
         extrasScript: 'script',
+        drizzleConfig: 'config',
         files: [
             { path: 'a.sql', content: 'A' },
             { path: 'b.sql', content: 'B' }
@@ -136,6 +161,7 @@ describe('hashTemplateInputs', () => {
         ['an added extension', { extensions: ['uuid-ossp', 'pgcrypto', 'unaccent'] }],
         ['the extension order', { extensions: ['pgcrypto', 'uuid-ossp'] }],
         ['the extras applier', { extrasScript: 'script2' }],
+        ['the drizzle config', { drizzleConfig: 'config2' }],
         ['a file content', { files: [{ path: 'a.sql', content: 'A2' }, base.files[1]] }],
         ['a file path', { files: [{ path: 'c.sql', content: 'A' }, base.files[1]] }]
     ])('should change with %s', (_label, change) => {

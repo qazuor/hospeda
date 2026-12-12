@@ -17,6 +17,9 @@ export const REQUIRED_EXTENSIONS = ['uuid-ossp', 'pgcrypto', 'unaccent'] as cons
 /** The extras applier, relative to `packages/db`. Its content is hashed. */
 export const EXTRAS_SCRIPT_RELATIVE_PATH = 'scripts/apply-postgres-extras.mjs';
 
+/** The drizzle-kit config, relative to `packages/db`. Its content is hashed. */
+export const DRIZZLE_CONFIG_RELATIVE_PATH = 'drizzle.config.ts';
+
 /** `packages/db`, derived from its `src/migrations` directory. */
 export function dbPackageDirOf(migrationsDir: string): string {
     return resolve(migrationsDir, '..', '..');
@@ -25,4 +28,9 @@ export function dbPackageDirOf(migrationsDir: string): string {
 /** Absolute path of the extras applier for a migrations directory. */
 export function extrasScriptPathOf(migrationsDir: string): string {
     return join(dbPackageDirOf(migrationsDir), EXTRAS_SCRIPT_RELATIVE_PATH);
+}
+
+/** Absolute path of the drizzle-kit config for a migrations directory. */
+export function drizzleConfigPathOf(migrationsDir: string): string {
+    return join(dbPackageDirOf(migrationsDir), DRIZZLE_CONFIG_RELATIVE_PATH);
 }

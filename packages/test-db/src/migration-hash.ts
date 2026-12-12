@@ -6,7 +6,12 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, sep } from 'node:path';
 import { z } from 'zod';
-import { extrasScriptPathOf, REQUIRED_EXTENSIONS, TEMPLATE_RECIPE_VERSION } from './recipe';
+import {
+    drizzleConfigPathOf,
+    extrasScriptPathOf,
+    REQUIRED_EXTENSIONS,
+    TEMPLATE_RECIPE_VERSION
+} from './recipe';
 
 const ComputeMigrationHashInputSchema = z.object({
     migrationsDir: z.string().refine(isAbsolute, 'migrationsDir must be an absolute path')
@@ -32,6 +37,8 @@ export interface TemplateHashInputs {
     readonly extensions: readonly string[];
     /** Content of the extras applier (it decides which extras run, e.g. the `_down.sql` filter). */
     readonly extrasScript: string | Buffer;
+    /** Content of `drizzle.config.ts` (where and how drizzle-kit migrates). */
+    readonly drizzleConfig: string | Buffer;
     /** Migration files: path relative to the migrations dir (`/`-separated) and content. */
     readonly files: readonly { readonly path: string; readonly content: string | Buffer }[];
 }
@@ -51,6 +58,8 @@ export function hashTemplateInputs(inputs: TemplateHashInputs): string {
     field(`extensions:${inputs.extensions.join(',')}`);
     field('extras-script');
     field(inputs.extrasScript);
+    field('drizzle-config');
+    field(inputs.drizzleConfig);
     const files = [...inputs.files].sort((a, b) =>
         a.path < b.path ? -1 : a.path > b.path ? 1 : 0
     );
@@ -75,14 +84,14 @@ function isHashedFile(relativePath: string): boolean {
  *
  * Inputs: every `**\/*.sql`, `meta/_journal.json` and every file under `extras/`
  * (path + content), plus the recipe: {@link TEMPLATE_RECIPE_VERSION},
- * {@link REQUIRED_EXTENSIONS} and the content of
- * `packages/db/scripts/apply-postgres-extras.mjs`. Drizzle snapshots
+ * {@link REQUIRED_EXTENSIONS}, and the content of
+ * `packages/db/scripts/apply-postgres-extras.mjs` and `packages/db/drizzle.config.ts`. Drizzle snapshots
  * (`meta/*_snapshot.json`) are left out: they do not change the database.
  *
  * @param input - {@link ComputeMigrationHashInput}
  * @returns {@link ComputeMigrationHashOutput}
  * @throws {Error} When the directory holds no `.sql` file, or the extras applier
- *   is missing (a wrong path would otherwise key a template on nothing)
+ *   or the drizzle config is missing (a wrong path would otherwise key a template on nothing)
  *
  * @example
  * ```ts
@@ -103,11 +112,16 @@ export function computeMigrationHash(input: ComputeMigrationHashInput): ComputeM
     if (!existsSync(extrasScriptPath)) {
         throw new Error(`[test-db] extras applier not found at ${extrasScriptPath}`);
     }
+    const drizzleConfigPath = drizzleConfigPathOf(migrationsDir);
+    if (!existsSync(drizzleConfigPath)) {
+        throw new Error(`[test-db] drizzle config not found at ${drizzleConfigPath}`);
+    }
 
     const hash8 = hashTemplateInputs({
         recipeVersion: TEMPLATE_RECIPE_VERSION,
         extensions: REQUIRED_EXTENSIONS,
         extrasScript: readFileSync(extrasScriptPath),
+        drizzleConfig: readFileSync(drizzleConfigPath),
         files: paths.map((path) => ({ path, content: readFileSync(join(migrationsDir, path)) }))
     });
     return { hash8 };

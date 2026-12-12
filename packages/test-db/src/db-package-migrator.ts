@@ -9,7 +9,11 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { PostgresUrlSchema } from './names';
-import { EXTRAS_SCRIPT_RELATIVE_PATH, REQUIRED_EXTENSIONS } from './recipe';
+import {
+    DRIZZLE_CONFIG_RELATIVE_PATH,
+    EXTRAS_SCRIPT_RELATIVE_PATH,
+    REQUIRED_EXTENSIONS
+} from './recipe';
 import {
     createPgClient,
     type SqlClientFactory,
@@ -100,7 +104,7 @@ export function createDbPackageMigrator(
             });
             await exec({
                 file: 'pnpm',
-                args: ['run', 'drizzle-kit', 'migrate', '--config', 'drizzle.config.ts'],
+                args: ['run', 'drizzle-kit', 'migrate', '--config', DRIZZLE_CONFIG_RELATIVE_PATH],
                 cwd: dbPackageDir,
                 env,
                 timeoutMs: 300_000

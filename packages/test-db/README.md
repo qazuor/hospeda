@@ -15,7 +15,7 @@ worker**. A devDependency wherever it appears; never imported by production code
 - `<hash8>`: `computeMigrationHash`, sha256 over every `*.sql`, `meta/_journal.json`
   and `extras/**` under `packages/db/src/migrations` (path + content, sorted), plus
   the recipe: `TEMPLATE_RECIPE_VERSION`, the extension list and the content of
-  `packages/db/scripts/apply-postgres-extras.mjs`. Bump `TEMPLATE_RECIPE_VERSION`
+  `packages/db/scripts/apply-postgres-extras.mjs` and `packages/db/drizzle.config.ts`. Bump `TEMPLATE_RECIPE_VERSION`
   when the recipe changes in a way those files do not show.
 - `<wt6>_<run4>`: the run id (`createRunId`), sha1 of the worktree root + 4 random
   base36 characters. **Generate a fresh one for every run**: the run id scopes the
