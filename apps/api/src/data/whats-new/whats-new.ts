@@ -164,6 +164,63 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5179
+    {
+        id: '2026-12-12-whatsapp-quota-warning-offers-addon',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'El aviso del 80% de consultas de WhatsApp ahora te ofrece cómo sumar más',
+            en: 'The 80% WhatsApp usage warning now shows you how to get more',
+            pt: 'O aviso de 80% das consultas do WhatsApp agora mostra como conseguir mais'
+        },
+        body: {
+            es: 'Cuando usaste el 80% de las consultas de WhatsApp del mes, Hospedín te avisa y te pasa los enlaces para sumar más consultas con un complemento o pasarte a un plan con más, además del enlace a tu panel. Ya no te dice que esperes al mes que viene.\n\nAdemás, cuando Hospedín se presenta, aclara que es el asistente para quienes ya publican en Hospeda: alojamientos, locales de comer y salir, experiencias y otros negocios.',
+            en: 'When you have used 80% of your monthly WhatsApp queries, Hospedín warns you and sends links to add more queries with an add-on or move to a plan with more, plus a link to your panel. It no longer tells you to wait until next month.\n\nAlso, when Hospedín introduces itself, it makes clear it is the assistant for those who already publish on Hospeda: accommodations, places to eat and go out, experiences and other businesses.',
+            pt: 'Quando você usou 80% das consultas mensais do WhatsApp, o Hospedín avisa e envia os links para somar mais consultas com um complemento ou mudar para um plano com mais, além do link para o seu painel. Ele não diz mais para esperar até o mês que vem.\n\nAlém disso, quando o Hospedín se apresenta, deixa claro que é o assistente para quem já publica no Hospeda: hospedagens, lugares para comer e sair, experiências e outros negócios.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5165
+    {
+        id: '2026-12-12-whatsapp-link-code-copy-button',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Ahora podés copiar con un botón el código para vincular WhatsApp',
+            en: 'You can now copy the WhatsApp link code with a button',
+            pt: 'Agora você pode copiar o código de vinculação do WhatsApp com um botão'
+        },
+        body: {
+            es: 'En Mi cuenta ▸ Asistentes de IA, cuando vinculás WhatsApp, el código de vinculación tiene al lado un botón «Copiar». Lo copia al portapapeles y te confirma con «Copiado al portapapeles», así lo pegás en WhatsApp sin errores de tipeo.',
+            en: 'In My account ▸ AI assistants, when you link WhatsApp, the link code now has a «Copy» button next to it. It copies the code to your clipboard and confirms with «Copied to clipboard», so you can paste it into WhatsApp without typos.',
+            pt: 'Em Minha conta ▸ Assistentes de IA, quando você vincula o WhatsApp, o código de vinculação agora tem ao lado um botão «Copiar». Ele copia o código para a área de transferência e confirma com «Copiado para a área de transferência», para você colar no WhatsApp sem erros de digitação.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5166
+    {
+        id: '2026-12-12-whatsapp-assistant-delete-and-foreign-listing-replies',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'El asistente de WhatsApp te orienta si pedís borrar una ficha y te avisa si consultás una que no es tuya',
+            en: 'The WhatsApp assistant guides you when you ask to delete a listing and tells you when you ask about one that is not yours',
+            pt: 'O assistente do WhatsApp orienta você quando pede para apagar uma ficha e avisa quando você consulta uma que não é sua'
+        },
+        body: {
+            es: 'Si le pedís al asistente que borre una ficha, te explica que eso se hace desde el panel, te pasa el enlace y te ofrece despublicarla (pausarla) ahí mismo desde el chat.\n\nSi le preguntás por una ficha que no es tuya, te dice con claridad que no la encontró entre las tuyas, en lugar de tratarla como si fuera tuya.',
+            en: 'If you ask the assistant to delete a listing, it explains that deleting is done from the panel, gives you the link, and offers to unpublish (pause) it right from the chat.\n\nIf you ask about a listing that is not yours, it plainly tells you it did not find it among yours, instead of treating it as yours.',
+            pt: 'Se você pedir ao assistente para apagar uma ficha, ele explica que isso é feito pelo painel, envia o link e se oferece para despublicá-la (pausá-la) direto pelo chat.\n\nSe você perguntar por uma ficha que não é sua, ele diz com clareza que não a encontrou entre as suas, em vez de tratá-la como se fosse sua.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5142
     {
         id: '2026-12-12-addon-store-unified',
