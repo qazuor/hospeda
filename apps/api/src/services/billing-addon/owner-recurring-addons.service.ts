@@ -152,7 +152,11 @@ export async function readOwnerRecurringAddons(input: {
                     : null,
             scopeType: row.scopeType as OwnerRecurringAddon['scopeType'],
             verticals: [...resolveRowVerticals(row).verticals],
-            nextRenewalAt: row.nextChargeAt ? row.nextChargeAt.toISOString() : null
+            // A date already behind us is not a «next» renewal (the charge is late or being retried).
+            nextRenewalAt:
+                row.nextChargeAt && row.nextChargeAt.getTime() > Date.now()
+                    ? row.nextChargeAt.toISOString()
+                    : null
         }))
     };
 }

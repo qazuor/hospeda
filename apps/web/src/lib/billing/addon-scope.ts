@@ -6,10 +6,11 @@
  * @module lib/billing/addon-scope
  */
 
-import { VERTICAL_OWNS_PUBLICATIONS, VerticalEnum } from '@repo/schemas';
+import { type AddonOffersResponse, VERTICAL_OWNS_PUBLICATIONS, VerticalEnum } from '@repo/schemas';
 
 /** The add-on scopes the API reports. */
-export type AddonScopeType = 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+/** The add-on scopes, as the offers schema in `@repo/schemas` defines them. */
+export type AddonScopeType = AddonOffersResponse['items'][number]['scopeType'];
 
 /** How an add-on is attached: to one listing, to a subscription, or to the whole account. */
 export type AddonScopeHow = 'listing' | 'subscription' | 'account';
@@ -85,32 +86,19 @@ export function storeVerticals(input: {
 }
 
 /**
- * D-5 order of the store: the add-ons that apply to a vertical where the account holds a plan
- * first, then by ascending price. Stable: equal offers keep the order the API gave them.
+ * D-5 order of the store: ascending price, stable (equal offers keep the order the API gave them).
+ * The «account verticals first» half of D-5 is satisfied upstream: `useAddonOffers` drops every
+ * offer that does not apply to a vertical the account holds, so no foreign add-on reaches the list.
  *
  * @param input.offers - The offers to order (not mutated).
- * @param input.accountVerticals - The account's verticals, or `null` when unknown (all apply).
  * @returns A new, ordered array.
  */
-export function orderAddonOffers<
-    T extends { readonly price: number; readonly compatibleVerticals: readonly string[] }
->(input: {
+export function orderAddonOffers<T extends { readonly price: number }>(input: {
     readonly offers: readonly T[];
-    readonly accountVerticals: readonly string[] | null;
 }): T[] {
-    const { accountVerticals } = input;
-    const applies = (offer: T): boolean =>
-        accountVerticals === null ||
-        offer.compatibleVerticals.length === 0 ||
-        offer.compatibleVerticals.some((vertical) => accountVerticals.includes(vertical));
     return input.offers
-        .map((offer, index) => ({ offer, index, applies: applies(offer) }))
-        .sort(
-            (a, b) =>
-                Number(b.applies) - Number(a.applies) ||
-                a.offer.price - b.offer.price ||
-                a.index - b.index
-        )
+        .map((offer, index) => ({ offer, index }))
+        .sort((a, b) => a.offer.price - b.offer.price || a.index - b.index)
         .map((entry) => entry.offer);
 }
 
@@ -125,6 +113,11 @@ export function filterOffersByVertical<
 }
 
 const VERTICAL_ANCHOR_PREFIX = '#addons-';
+
+/** Whether a hash is one of the store's legacy `#addons-<vertical>` anchors. */
+export function isStoreAnchor(input: { readonly hash: string }): boolean {
+    return input.hash.startsWith(VERTICAL_ANCHOR_PREFIX);
+}
 
 /**
  * D-3: the vertical a link asks the store to open on. `?vertical=<slug>` wins; the legacy

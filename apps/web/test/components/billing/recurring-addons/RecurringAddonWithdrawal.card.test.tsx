@@ -87,6 +87,22 @@ describe('active add-ons as cards (HOS-2988)', () => {
         expect(list.textContent).not.toContain('Sin ficha asociada');
     });
 
+    it('renders an item from an API that predates the new fields, without badge or invented date', async () => {
+        // Arrange: the old shape carries no scopeType, verticals or nextRenewalAt.
+        const { scopeType, verticals, nextRenewalAt, ...oldShape } = base;
+        expect([scopeType, verticals, nextRenewalAt]).toHaveLength(3);
+        // Act
+        const list = await mount([{ ...oldShape, addonInstanceId: idOf(1) }]);
+        const card = within(list).getByTestId(`recurring-addon-card-${idOf(1)}`);
+        // Assert
+        expect(within(card).queryByTestId('addon-scope-badge')).toBeNull();
+        expect(within(card).getByTestId('recurring-addon-renewal')).toHaveTextContent(
+            'Se renueva con tu suscripción'
+        );
+        expect(within(card).getByTestId('recurring-addon-price')).toBeTruthy();
+        expect(within(card).getByTestId(`recurring-addon-withdraw-${idOf(1)}`)).toBeTruthy();
+    });
+
     it('shows the listing name for a listing add-on and a specific line for an orphaned one', async () => {
         const list = await mount([
             {

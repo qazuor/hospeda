@@ -3,6 +3,7 @@ import {
     ADDON_STORE_VERTICALS,
     describeAddonScope,
     filterOffersByVertical,
+    isStoreAnchor,
     orderAddonOffers,
     storeVerticals,
     verticalFromLocation
@@ -104,45 +105,30 @@ describe('storeVerticals', () => {
 });
 
 describe('orderAddonOffers (D-5)', () => {
-    const offer = (id: string, price: number, compatibleVerticals: string[]) => ({
-        id,
-        price,
-        compatibleVerticals
-    });
+    const offer = (id: string, price: number) => ({ id, price });
 
-    it('puts the add-ons of the account verticals first, then ascending price', () => {
-        // Arrange
-        const offers = [
-            offer('experience-cheap', 100, ['experience']),
-            offer('accommodation-dear', 900, ['accommodation']),
-            offer('both-mid', 500, ['experience', 'venue']),
-            offer('accommodation-cheap', 300, ['accommodation'])
-        ];
-        // Act
-        const ordered = orderAddonOffers({ offers, accountVerticals: ['accommodation', 'venue'] });
-        // Assert
-        expect(ordered.map((entry) => entry.id)).toEqual([
-            'accommodation-cheap',
-            'both-mid',
-            'accommodation-dear',
-            'experience-cheap'
+    it('orders by ascending price', () => {
+        const offers = [offer('dear', 900), offer('cheap', 100), offer('mid', 500)];
+        expect(orderAddonOffers({ offers }).map((entry) => entry.id)).toEqual([
+            'cheap',
+            'mid',
+            'dear'
         ]);
     });
 
-    it('orders by price alone when the account verticals are unknown', () => {
-        const offers = [offer('b', 200, ['venue']), offer('a', 100, ['experience'])];
-        expect(
-            orderAddonOffers({ offers, accountVerticals: null }).map((entry) => entry.id)
-        ).toEqual(['a', 'b']);
-    });
-
     it('is stable for equal prices and does not mutate its input', () => {
-        const offers = [offer('first', 100, ['venue']), offer('second', 100, ['venue'])];
+        const offers = [offer('first', 100), offer('second', 100)];
         const copy = [...offers];
-        expect(
-            orderAddonOffers({ offers, accountVerticals: ['venue'] }).map((entry) => entry.id)
-        ).toEqual(['first', 'second']);
+        expect(orderAddonOffers({ offers }).map((entry) => entry.id)).toEqual(['first', 'second']);
         expect(offers).toEqual(copy);
+    });
+});
+
+describe('isStoreAnchor', () => {
+    it('recognises the legacy store anchors and nothing else', () => {
+        expect(isStoreAnchor({ hash: '#addons-venue' })).toBe(true);
+        expect(isStoreAnchor({ hash: '#recurring-addons' })).toBe(false);
+        expect(isStoreAnchor({ hash: '' })).toBe(false);
     });
 });
 

@@ -84,7 +84,7 @@ export async function openAddonPurchase(args: {
     // HOS-2698/HOS-2988: add-ons are bought on the «Complementos» tab, in ONE store whose
     // legacy `#addons-<vertical>` anchors stay; the island hydrates when it scrolls into view.
     await args.page.goto(`${WEB_URL}/es/mi-cuenta/complementos/`);
-    await args.page.locator('[id^="addons-"]').first().scrollIntoViewIfNeeded();
+    await args.page.getByTestId('add-addons').scrollIntoViewIfNeeded();
     const response = await responsePromise;
     expect(response.ok(), `Addon offers HTTP ${response.status()}`).toBe(true);
     await args.page.getByTestId(`addon-offer-${args.productId}`).click();

@@ -73,6 +73,14 @@ describe('hasBillingPresence', () => {
         expect(await hasBillingPresence(input)).toBe(false);
     });
 
+    it('keeps the account visible when the API predates the HOS-2988 fields (deploy order)', async () => {
+        const { hasBillingPresence } = await import('@/lib/account-billing-presence');
+        const { scopeType, verticals, nextRenewalAt, ...oldShape } = activeAddon;
+        expect([scopeType, verticals, nextRenewalAt]).toHaveLength(3);
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [oldShape] } });
+        expect(await hasBillingPresence(input)).toBe(true);
+    });
+
     it('does not count pending add-ons as active', async () => {
         const { hasBillingPresence } = await import('@/lib/account-billing-presence');
         listRecurringAddons.mockResolvedValue({

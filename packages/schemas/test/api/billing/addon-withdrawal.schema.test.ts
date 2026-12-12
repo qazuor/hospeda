@@ -48,6 +48,16 @@ describe('OwnerRecurringAddonSchema', () => {
         expect(result.success).toBe(true);
     });
 
+    it('still parses the shape an API from before HOS-2988 sends (deploy order)', () => {
+        const { scopeType, verticals, nextRenewalAt, ...oldShape } = base;
+        const result = OwnerRecurringAddonsResponseSchema.safeParse({ items: [oldShape] });
+
+        expect(result.success).toBe(true);
+        expect(scopeType).toBeDefined();
+        expect(verticals).toBeDefined();
+        expect(nextRenewalAt).toBeNull();
+    });
+
     it('rejects an unknown scope type', () => {
         expect(OwnerRecurringAddonSchema.safeParse({ ...base, scopeType: 'PLANET' }).success).toBe(
             false

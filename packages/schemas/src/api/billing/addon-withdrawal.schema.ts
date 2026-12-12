@@ -18,12 +18,15 @@ export const OwnerRecurringAddonSchema = z.object({
     status: z.enum(['PENDING_AUTHORIZATION', 'ACTIVE']),
     targetId: z.uuid().nullable(),
     targetName: z.string().nullable(),
-    /** What the add-on attaches to (HOS-2988); drives the "how it applies" badge. */
-    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL']),
+    /**
+     * What the add-on attaches to (HOS-2988); drives the "how it applies" badge. Optional on the
+     * wire so a web build that reads an API from before this field keeps working (deploy order).
+     */
+    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL']).optional(),
     /** Verticals the add-on applies to; empty for an orphaned listing add-on that fits several. */
-    verticals: z.array(z.string().min(1)),
-    /** ISO date of the next charge of the add-on's own subscription; `null` when not written yet. */
-    nextRenewalAt: z.iso.datetime().nullable()
+    verticals: z.array(z.string().min(1)).optional(),
+    /** ISO date of the next charge of the add-on's own subscription; `null`/absent when unknown. */
+    nextRenewalAt: z.iso.datetime().nullable().optional()
 });
 
 /** Response for the owner recurring addon list. */

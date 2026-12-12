@@ -73,6 +73,8 @@ afterEach(() => {
 });
 
 describe('readOwnerRecurringAddons', () => {
+    const future = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+
     it('returns the catalog slug with the owner addon', async () => {
         rows.push({
             addonInstanceId: '2f0f3f6e-7d0b-4a55-9d0e-3d8f2a4b9c11',
@@ -103,7 +105,7 @@ describe('readOwnerRecurringAddons', () => {
             holdingRow({
                 scopeType: 'VERTICAL_SUBSCRIPTION',
                 compatibleVerticals: ['accommodation', 'venue'],
-                nextChargeAt: new Date('2026-12-31T03:00:00.000Z')
+                nextChargeAt: new Date(future)
             })
         );
 
@@ -115,12 +117,22 @@ describe('readOwnerRecurringAddons', () => {
         expect(result.items[0]).toMatchObject({
             scopeType: 'VERTICAL_SUBSCRIPTION',
             verticals: ['accommodation', 'venue'],
-            nextRenewalAt: '2026-12-31T03:00:00.000Z'
+            nextRenewalAt: future
         });
     });
 
     it('answers a null renewal when the add-on has no subscription date', async () => {
         rows.push(holdingRow({ nextChargeAt: null }));
+
+        const result = await readOwnerRecurringAddons({
+            userId: '3f0f3f6e-7d0b-4a55-9d0e-3d8f2a4b9c11'
+        });
+
+        expect(result.items[0]?.nextRenewalAt).toBeNull();
+    });
+
+    it('answers a null renewal when the stored charge date is already in the past', async () => {
+        rows.push(holdingRow({ nextChargeAt: new Date(Date.now() - 60_000) }));
 
         const result = await readOwnerRecurringAddons({
             userId: '3f0f3f6e-7d0b-4a55-9d0e-3d8f2a4b9c11'

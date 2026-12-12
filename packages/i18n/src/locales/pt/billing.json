@@ -1062,7 +1062,7 @@
             "target": "Destino",
             "confirm": "Confirmar"
         },
-        "filterVertical": "Filtrar complementos por segmento",
+        "filterVertical": "Filtrar complementos por verticais",
         "allVerticals": "Todas as verticais",
         "scope": {
             "listing": "Por anúncio",

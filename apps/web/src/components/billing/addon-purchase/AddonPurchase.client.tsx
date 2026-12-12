@@ -366,7 +366,6 @@ export function AddonPurchase(input: {
                 <AddonOfferList
                     locale={input.locale}
                     offers={offers}
-                    accountVerticals={accountVerticals}
                     catalogVerticals={catalogVerticals}
                     isActive={(candidate) =>
                         isOfferFullyActive({

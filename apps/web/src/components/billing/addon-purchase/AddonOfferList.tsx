@@ -9,6 +9,7 @@ import { getAddonDescription, getAddonName } from '@/lib/billing/addon-purchase'
 import {
     ADDON_STORE_VERTICALS,
     filterOffersByVertical,
+    isStoreAnchor,
     orderAddonOffers,
     storeVerticals,
     verticalFromLocation
@@ -29,8 +30,6 @@ type Translate = ReturnType<typeof createTranslations>['t'];
  */
 export function AddonOfferList(input: {
     readonly offers: readonly Offer[];
-    /** The account's verticals (D-5 order), or `null`/absent when unknown. */
-    readonly accountVerticals?: readonly string[] | null;
     /**
      * Each product's verticals in the catalog, before narrowing to the account's, keyed by
      * `productId`. The badge says what the add-on covers, not what this account happens to hold.
@@ -44,14 +43,7 @@ export function AddonOfferList(input: {
 }) {
     const [category, setCategory] = useState<string | null>('all');
     const [vertical, setVertical] = useState<string | null>(null);
-    const ordered = useMemo(
-        () =>
-            orderAddonOffers({
-                offers: input.offers,
-                accountVerticals: input.accountVerticals ?? null
-            }),
-        [input.offers, input.accountVerticals]
-    );
+    const ordered = useMemo(() => orderAddonOffers({ offers: input.offers }), [input.offers]);
     const catalogOf = (offer: Offer): readonly string[] =>
         input.catalogVerticals?.[offer.productId] ?? offer.compatibleVerticals;
     const chipVerticals = useMemo(
@@ -71,8 +63,12 @@ export function AddonOfferList(input: {
                 })
             );
         apply();
-        window.addEventListener('hashchange', apply);
-        return () => window.removeEventListener('hashchange', apply);
+        // Only a store anchor re-filters; an unrelated hash must not reset a chosen chip.
+        const onHashChange = () => {
+            if (isStoreAnchor({ hash: window.location.hash })) apply();
+        };
+        window.addEventListener('hashchange', onHashChange);
+        return () => window.removeEventListener('hashchange', onHashChange);
     }, [chipKey]);
     const categories = ADDON_CATEGORIES.filter((id) =>
         ordered.some((offer) => resolveAddonCategory(offer) === id)

@@ -156,26 +156,43 @@ describe('HOS-2988 unified store', () => {
         expect(screen.queryByText(/Add-ons for/)).toBeNull();
     });
 
-    it('orders the account verticals first, then by ascending price (D-5)', () => {
+    it('orders by ascending price inside each group (D-5)', () => {
         render(
             <AddonOfferList
                 offers={offers}
-                accountVerticals={['accommodation', 'venue']}
                 locale="en"
                 t={t}
                 onSelect={vi.fn()}
             />
         );
-        // Both groups are shown: packs first, then boosts; inside each, the D-5 order.
         const order = cardIds();
-        expect(order.indexOf('addon-offer-venue-cheap')).toBeLessThan(
-            order.indexOf('addon-offer-acc-mid')
-        );
+        // Packs (subscription-scoped) come before boosts; inside the boosts: 3000 < 5000 < 9000.
         expect(order.indexOf('addon-offer-multi')).toBeLessThan(
             order.indexOf('addon-offer-acc-mid')
         );
-        expect(order.indexOf('addon-offer-exp-dear')).toBeGreaterThan(
-            order.indexOf('addon-offer-acc-mid')
+        expect(order.indexOf('addon-offer-acc-mid')).toBeLessThan(
+            order.indexOf('addon-offer-exp-dear')
+        );
+    });
+
+    it('keeps a chosen chip when an unrelated hash changes, and re-filters on a store anchor', async () => {
+        render(
+            <AddonOfferList
+                offers={offers}
+                locale="en"
+                t={t}
+                onSelect={vi.fn()}
+            />
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Experiences' }));
+        expect(cardIds()).toEqual(['addon-offer-exp-dear']);
+        window.history.replaceState(null, '', '/#recurring-addons');
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+        expect(cardIds()).toEqual(['addon-offer-exp-dear']);
+        window.history.replaceState(null, '', '/#addons-venue');
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+        await waitFor(() =>
+            expect(cardIds().sort()).toEqual(['addon-offer-multi', 'addon-offer-venue-cheap'])
         );
     });
 
@@ -245,7 +262,6 @@ describe('HOS-2988 unified store', () => {
             <AddonOfferList
                 offers={[{ ...multi, compatibleVerticals: ['venue'] }]}
                 catalogVerticals={{ multi: ['accommodation', 'venue'] }}
-                accountVerticals={['venue']}
                 locale="en"
                 t={t}
                 onSelect={vi.fn()}

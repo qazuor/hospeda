@@ -27,13 +27,16 @@ export function describeAddonDestination(input: {
     readonly t: Translate;
 }): string {
     const { item, t } = input;
+    // An API from before HOS-2988 sends no scope: say only what is known.
+    if (item.scopeType === undefined) return item.targetName ?? '';
     if (item.scopeType === 'LISTING')
         return (
             item.targetName ?? t('billing.addonPurchase.recurringAddons.destination.listingGone')
         );
     if (item.scopeType === 'VERTICAL_SUBSCRIPTION') {
-        const [only] = item.verticals;
-        return item.verticals.length === 1 && only
+        const verticals = item.verticals ?? [];
+        const [only] = verticals;
+        return verticals.length === 1 && only
             ? t('billing.addonPurchase.recurringAddons.destination.subscription', undefined, {
                   vertical: t(resolveMySubscriptionVerticalLabelKey({ vertical: only }))
               })
@@ -61,6 +64,7 @@ export function RecurringAddonCard(input: {
     readonly onCancel: () => void;
 }) {
     const { item, locale, t } = input;
+    const destination = describeAddonDestination({ item, t });
     const renewal = item.nextRenewalAt
         ? t('billing.addonPurchase.renewal.next', undefined, {
               date: new Intl.DateTimeFormat(locale, {
@@ -90,18 +94,22 @@ export function RecurringAddonCard(input: {
                         })}
                     </span>
                 </p>
-                <AddonScopeBadge
-                    scopeType={item.scopeType}
-                    verticals={item.verticals}
-                    allVerticals={ADDON_STORE_VERTICALS}
-                    t={t}
-                />
-                <p
-                    className={styles.destination}
-                    data-testid="recurring-addon-destination"
-                >
-                    {describeAddonDestination({ item, t })}
-                </p>
+                {item.scopeType !== undefined && (
+                    <AddonScopeBadge
+                        scopeType={item.scopeType}
+                        verticals={item.verticals ?? []}
+                        allVerticals={ADDON_STORE_VERTICALS}
+                        t={t}
+                    />
+                )}
+                {destination && (
+                    <p
+                        className={styles.destination}
+                        data-testid="recurring-addon-destination"
+                    >
+                        {destination}
+                    </p>
+                )}
                 <p className={styles.facts}>
                     <span data-testid="recurring-addon-price">
                         {formatPrice({

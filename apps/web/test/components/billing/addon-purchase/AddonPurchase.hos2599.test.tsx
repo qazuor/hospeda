@@ -148,6 +148,47 @@ describe('HOS-2599 finding 1: add-ons follow the account verticals', () => {
         }
     });
 
+    it('D-5 through the real pipeline: drops foreign add-ons, then orders by ascending price', async () => {
+        offers.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    { ...experienceBoost, price: 100 },
+                    { ...accommodationPack, price: 900 },
+                    { ...venueSlot, price: 300 },
+                    {
+                        ...accommodationPack,
+                        productId: 'multi',
+                        slug: 'multi',
+                        price: 500,
+                        compatibleVerticals: ['accommodation', 'experience']
+                    }
+                ]
+            }
+        });
+        listMineWith([
+            subscription({ vertical: 'accommodation', status: 'ACTIVE' }),
+            subscription({ vertical: 'venue', status: 'ACTIVE' })
+        ]);
+        render(
+            <AddonPurchaseGate
+                locale="es"
+                returnOrderRequestId={null}
+                accountEmail="owner@example.test"
+                plansPath="planes"
+            />
+        );
+        await screen.findByTestId(`addon-offer-${accommodationPack.productId}`);
+        const ids = screen
+            .getAllByTestId(/^addon-offer-/)
+            .map((el) => el.getAttribute('data-testid'));
+        expect(ids).not.toContain(`addon-offer-${experienceBoost.productId}`);
+        const pos = (id: string) => ids.indexOf(`addon-offer-${id}`);
+        // Packs group (subscription-scoped), ascending price inside it.
+        expect(pos(venueSlot.productId)).toBeLessThan(pos('multi'));
+        expect(pos('multi')).toBeLessThan(pos(accommodationPack.productId));
+    });
+
     it('shows an experience owner only the experience add-ons', async () => {
         listMineWith([subscription({ vertical: 'experience', status: 'ACTIVE' })]);
         render(
