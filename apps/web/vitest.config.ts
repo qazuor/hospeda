@@ -65,6 +65,9 @@ export default defineConfig({
     test: {
         globals: true,
         environment: 'jsdom',
+        // HOS-2809 T-8.3: serialises the i18n catalog once per run; `test/setup.ts`
+        // loads a locale from it lazily instead of importing it in every file.
+        globalSetup: ['./test/global-setup-i18n.ts'],
         setupFiles: ['./test/setup.ts'],
         // SPEC-131: provide dummy API + site URLs so validateWebEnv() succeeds in jsdom
         // tests. Without these, apiClient.request() throws before reaching fetch() —
