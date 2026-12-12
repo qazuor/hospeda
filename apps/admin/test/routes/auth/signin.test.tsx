@@ -156,7 +156,7 @@ describe('/auth/signin page', () => {
     };
 
     const submitCredentials = async (): Promise<void> => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         await user.type(screen.getByLabelText('auth-ui.signIn.email'), 'staff@example.com');
         await user.type(screen.getByLabelText('auth-ui.signIn.password'), 'a-password');
         // Submit the form itself: in this page's jsdom tree a pointer click on

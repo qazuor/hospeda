@@ -184,7 +184,7 @@ describe('PostTagDeleteDialog', () => {
         );
 
         const onConfirm = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -225,7 +225,7 @@ describe('PostTagDeleteDialog', () => {
 
         const onConfirm = vi.fn();
         const onOpenChange = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>

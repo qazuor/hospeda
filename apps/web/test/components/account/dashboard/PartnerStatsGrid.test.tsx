@@ -80,7 +80,7 @@ describe('PartnerStatsGrid (HOS-2477)', () => {
     it('a failed read is «—» plus retry, never 0', async () => {
         mineStats.mockResolvedValueOnce({ ok: false, error: { status: 500, message: 'x' } });
         mineStats.mockResolvedValueOnce({ ok: true, data: { available: false } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { container } = render(<PartnerStatsGrid locale="es" />);
         const alert = await screen.findByRole('alert');
         const el = card(container, 'partnerStats') as HTMLElement;

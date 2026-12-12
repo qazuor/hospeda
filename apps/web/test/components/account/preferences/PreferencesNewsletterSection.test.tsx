@@ -35,7 +35,7 @@ describe('PreferencesNewsletterSection', () => {
     it('asks for confirmation before unsubscribing and sends nothing on cancel', async () => {
         // Arrange
         fetchMock.mockResolvedValue(statusResponse('active'));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PreferencesNewsletterSection
                 locale="es"
@@ -63,7 +63,7 @@ describe('PreferencesNewsletterSection', () => {
         fetchMock.mockImplementation(async (_url: string, init?: { method?: string }) =>
             init?.method === 'DELETE' ? { ok: true, status: 200 } : statusResponse('active')
         );
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PreferencesNewsletterSection
                 locale="es"
@@ -88,7 +88,7 @@ describe('PreferencesNewsletterSection', () => {
             if (statusReads === 2) return { ok: false, status: 500 };
             return statusResponse(statusReads === 1 ? 'unsubscribed' : 'pending_verification');
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PreferencesNewsletterSection
                 locale="es"

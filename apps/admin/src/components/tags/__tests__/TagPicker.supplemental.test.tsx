@@ -155,7 +155,7 @@ describe('TagPicker — supplemental (T-044)', () => {
             )
         );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -232,7 +232,7 @@ describe('TagPicker — supplemental (T-044)', () => {
             )
         );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -304,7 +304,7 @@ describe('TagPicker — supplemental (T-044)', () => {
             )
         );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -351,7 +351,7 @@ describe('TagPicker — supplemental (T-044)', () => {
         mockPermissions = [];
         setupHandlers();
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -387,7 +387,7 @@ describe('TagPicker — supplemental (T-044)', () => {
         mockPermissions = [];
         setupHandlers();
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -426,7 +426,7 @@ describe('TagPicker — supplemental (T-044)', () => {
         mockPermissions = [];
         setupHandlers({ quota: { used: 50, limit: 50 } });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>

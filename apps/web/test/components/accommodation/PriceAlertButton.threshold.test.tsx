@@ -61,7 +61,7 @@ function stubCreate(data: Record<string, unknown>) {
 }
 
 async function openDialog() {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<PriceAlertButton {...PROPS} />);
     const trigger = await screen.findByRole('button', { name: /avisame si baja el precio/i });
     await waitFor(() => expect(trigger).toBeEnabled());
@@ -190,7 +190,7 @@ describe('active alert card and cancel', () => {
 
     it('cancelling emits only the alert toast, never the favorites one', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PriceAlertButton {...PROPS} />);
         await user.click(await screen.findByRole('button', { name: 'Cancelar alerta' }));
         await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1));

@@ -209,7 +209,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
         expect(card().queryByTestId('subscription-cancellation-reason')).not.toBeInTheDocument();
     });
     it('TEST:1878:24b offers an optional reason and omits it from the mutation by default', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
         expect(card().getByText('Motivo de la baja (opcional)')).toBeInTheDocument();
         expect(mutateAsync).not.toHaveBeenCalled();
@@ -222,7 +222,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
         );
     });
     it('TEST:1878:24b sends a selected reason with the cancellation mutation', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
         const reasonSelect = card().getByTestId('subscription-cancellation-reason');
         await user.click(reasonSelect);
@@ -299,7 +299,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
     });
     it('409 CANCELLATION_ORIGIN_CHANGED leaves notice and requests a fresh preview', async () => {
         mutateAsync.mockRejectedValue(refusal(409, 'CANCELLATION_ORIGIN_CHANGED'));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
         await user.click(card().getByTestId('subscription-cancellation-confirm'));
         expect(await card().findByTestId('subscription-cancellation-notice')).toHaveTextContent(
@@ -310,7 +310,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
     });
     it('a different known act rejection blocks without confirming again', async () => {
         mutateAsync.mockRejectedValue(refusal(409, 'CANCELLATION_STATE_NOT_ALLOWED'));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
         await user.click(card().getByTestId('subscription-cancellation-confirm'));
         expect(await card().findByTestId('subscription-cancellation-blocked')).toHaveTextContent(
@@ -319,7 +319,7 @@ describe('TEST:1696:3 AC:1696:3 cancellation screen', () => {
         noConfirm();
     });
     it('success shows outcome, provider details, toast and no repeated confirm', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderScreen();
         await user.click(card().getByTestId('subscription-cancellation-confirm'));
         const result = await card().findByTestId('subscription-cancellation-result');

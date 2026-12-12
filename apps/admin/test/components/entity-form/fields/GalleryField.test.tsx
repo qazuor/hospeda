@@ -114,7 +114,7 @@ describe('GalleryField', () => {
     });
 
     it('removes the image from the gallery when the delete button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
         const images: GalleryImage[] = [buildImage('a', 0), buildImage('b', 1)];
 
@@ -219,7 +219,7 @@ describe('GalleryField — items loaded from the API without id/order', () => {
     it('removes exactly the targeted image when id is derived from url', async () => {
         // Regression: remove keyed off `img.id`, which was undefined for every
         // API-loaded item, so the filter matched none (or all) instead of one.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
 
         render(

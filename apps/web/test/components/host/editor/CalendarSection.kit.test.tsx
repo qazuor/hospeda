@@ -75,7 +75,7 @@ describe('CalendarSection on the kit', () => {
     it('shows the kit error state on a failed load and re-fetches on retry', async () => {
         // Arrange
         mockList.mockReturnValueOnce(Promise.resolve({ ok: false, error: { status: 500 } }));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         // Act
         render(<CalendarSection {...defaultProps} />);

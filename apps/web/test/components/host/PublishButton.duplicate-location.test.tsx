@@ -34,7 +34,7 @@ const renderButton = () =>
     );
 
 async function publish() {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderButton();
     await user.click(screen.getByRole('button', { name: 'Publicar de nuevo' }));
     await user.click(screen.getByRole('button', { name: 'Sí, publicar' }));
@@ -67,7 +67,7 @@ describe('PublishButton one-address rule (HOS-1810)', () => {
             }
         });
         await publish();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         await user.click(await screen.findByRole('button', { name: 'Pedir una excepción' }));
         expect(screen.getByTestId('location-exception-form')).toBeInTheDocument();
     });

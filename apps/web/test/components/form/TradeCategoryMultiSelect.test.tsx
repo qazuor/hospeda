@@ -102,7 +102,7 @@ const getInput = () => screen.getByRole('combobox');
 describe('TradeCategoryMultiSelect', () => {
     describe('ARIA contract (AC-1.8)', () => {
         it('should expose a combobox whose aria-expanded follows the listbox', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness />);
 
             expect(getInput()).toHaveAttribute('aria-expanded', 'false');
@@ -114,7 +114,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should render a multiselectable listbox with option[aria-selected]', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness initial={['plomeria']} />);
 
             await user.click(getInput());
@@ -132,7 +132,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should render group headers as role=group labelled by their header', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness />);
 
             await user.click(getInput());
@@ -144,7 +144,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should point aria-activedescendant at the highlighted option', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness />);
 
             await user.click(getInput());
@@ -158,7 +158,7 @@ describe('TradeCategoryMultiSelect', () => {
 
     describe('grouping and order (AC-1.1)', () => {
         it('should list groups and options in catalog order', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness />);
 
             await user.click(getInput());
@@ -174,7 +174,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should label options and headers in the page locale', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness locale="en" />);
 
             await user.click(getInput());
@@ -186,7 +186,7 @@ describe('TradeCategoryMultiSelect', () => {
 
     describe('search (AC-1.2, AC-1.3)', () => {
         it('should hide groups with no match while filtering', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness />);
 
             await user.type(getInput(), 'pozo');
@@ -199,7 +199,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should find a category through an accent-free keyword', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness />);
 
             await user.type(getInput(), 'AIRE');
@@ -208,7 +208,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should show the empty state plus the hint when nothing matches', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness />);
 
             await user.type(getInput(), 'zzzz');
@@ -221,7 +221,7 @@ describe('TradeCategoryMultiSelect', () => {
 
     describe('selection and chips (AC-1.4)', () => {
         it('should toggle an option on click and render a removable chip', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const spy = vi.fn();
             render(<Harness onChangeSpy={spy} />);
 
@@ -233,7 +233,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should deselect an already selected option when clicked again', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const spy = vi.fn();
             render(
                 <Harness
@@ -249,7 +249,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should remove a chip with its remove button', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const spy = vi.fn();
             render(
                 <Harness
@@ -265,7 +265,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should remove the last chip with Backspace on an empty input', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const spy = vi.fn();
             render(
                 <Harness
@@ -281,7 +281,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should NOT remove a chip with Backspace while there is text to delete', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const spy = vi.fn();
             render(
                 <Harness
@@ -299,7 +299,7 @@ describe('TradeCategoryMultiSelect', () => {
 
     describe('keyboard flow (AC-1.8)', () => {
         it('should open on ArrowDown and move the highlight with ArrowDown/ArrowUp', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness />);
 
             getInput().focus();
@@ -317,7 +317,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should toggle the highlighted option with Enter and keep the list open', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const spy = vi.fn();
             render(<Harness onChangeSpy={spy} />);
 
@@ -330,7 +330,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should toggle the highlighted option with Space when the input is empty', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const spy = vi.fn();
             render(<Harness onChangeSpy={spy} />);
 
@@ -342,7 +342,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should keep Space as a typed character while searching', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const spy = vi.fn();
             render(<Harness onChangeSpy={spy} />);
 
@@ -354,7 +354,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should close the list on Escape', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<Harness />);
 
             await user.click(getInput());
@@ -366,7 +366,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should not submit an enclosing form when Enter toggles an option', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
             render(
                 <form onSubmit={onSubmit}>
@@ -386,7 +386,7 @@ describe('TradeCategoryMultiSelect', () => {
         const TEN = LARGE[0]?.categories.slice(0, 10).map((c) => c.slug) ?? [];
 
         it('should disable unselected options once max is reached, with a visible reason', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(
                 <Harness
                     groups={LARGE}
@@ -404,7 +404,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should not select a disabled option', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const spy = vi.fn();
             render(
                 <Harness
@@ -422,7 +422,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should keep selected options deselectable at the limit', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const spy = vi.fn();
             render(
                 <Harness
@@ -442,7 +442,7 @@ describe('TradeCategoryMultiSelect', () => {
         });
 
         it('should not show the reason below the limit', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(
                 <Harness
                     groups={LARGE}

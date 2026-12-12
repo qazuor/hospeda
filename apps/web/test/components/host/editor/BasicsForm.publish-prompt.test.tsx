@@ -85,7 +85,7 @@ async function saveDescription(
     initialData: AccommodationEditData,
     hasMainImage: boolean
 ): Promise<void> {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(
         <BasicsForm
             locale="es"

@@ -319,7 +319,7 @@ describe('Accommodations table interactions', () => {
     describe('Sort params when column header clicked', () => {
         it('calls onSortChange with ascending sort when a sortable column header is clicked', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onSortChange = vi.fn();
             renderAccommodationsTable({ onSortChange });
 
@@ -335,7 +335,7 @@ describe('Accommodations table interactions', () => {
 
         it('toggles to descending sort on second click', async () => {
             // Arrange - start with ascending sort on name
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onSortChange = vi.fn();
             renderAccommodationsTable({
                 sort: [{ id: 'name', desc: false }],
@@ -354,7 +354,7 @@ describe('Accommodations table interactions', () => {
 
         it('clears sort on third click (cycle: asc -> desc -> none)', async () => {
             // Arrange - start with descending sort on name
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onSortChange = vi.fn();
             renderAccommodationsTable({
                 sort: [{ id: 'name', desc: true }],
@@ -436,7 +436,7 @@ describe('Accommodations table interactions', () => {
 
         it('clicking a different column sorts by that column', async () => {
             // Arrange - currently sorted by name
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onSortChange = vi.fn();
             renderAccommodationsTable({
                 sort: [{ id: 'name', desc: false }],
@@ -457,7 +457,7 @@ describe('Accommodations table interactions', () => {
     describe('Pagination - next page', () => {
         it('calls onPageChange with page 2 when next button is clicked', async () => {
             // Arrange - total exceeds one page
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onPageChange = vi.fn();
             renderAccommodationsTable({
                 rows: createTestRows(10),
@@ -517,7 +517,7 @@ describe('Accommodations table interactions', () => {
 
         it('calls onPageChange with previous page when prev button is clicked', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onPageChange = vi.fn();
             renderAccommodationsTable({
                 rows: createTestRows(10),
@@ -595,7 +595,7 @@ describe('Accommodations table interactions', () => {
 
         it('changes page size via select control', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onPageSizeChange = vi.fn();
             renderAccommodationsTable({
                 rows: createTestRows(10),
@@ -675,7 +675,7 @@ describe('Accommodations table interactions', () => {
     describe('Row edit action via linkHandler', () => {
         it('invokes the linkHandler callback when a linked cell is clicked', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onNavigate = vi.fn();
             const rows: readonly AccommodationRow[] = [
                 {
@@ -718,7 +718,7 @@ describe('Accommodations table interactions', () => {
 
         it('does not invoke linkHandler on columns without one', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onNavigate = vi.fn();
             const rows: readonly AccommodationRow[] = [
                 {

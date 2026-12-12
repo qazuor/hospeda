@@ -158,7 +158,7 @@ describe('DeleteOwnTagDialog', () => {
         );
 
         const onConfirm = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>
@@ -195,7 +195,7 @@ describe('DeleteOwnTagDialog', () => {
 
         const onConfirm = vi.fn();
         const onOpenChange = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <Wrapper>

@@ -54,7 +54,7 @@ const openPicker = async (user: ReturnType<typeof userEvent.setup>) => {
 // per-suite timeout to give the heavy render headroom on a slow runner.
 describe('PermissionPicker', () => {
     it('opens the dialog from the trigger', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPicker();
 
         expect(screen.queryByPlaceholderText(`${K}.searchPermissions`)).not.toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('PermissionPicker', () => {
     });
 
     it('grants a grantable permission (effect=grant)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { onAssign } = renderPicker();
         await openPicker(user);
 
@@ -77,7 +77,7 @@ describe('PermissionPicker', () => {
     });
 
     it('denies a role-inherited permission (effect=deny)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { onAssign } = renderPicker();
         await openPicker(user);
 
@@ -91,7 +91,7 @@ describe('PermissionPicker', () => {
     });
 
     it('shows existing grant/deny overrides as non-actionable badges', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPicker();
         await openPicker(user);
 
@@ -106,7 +106,7 @@ describe('PermissionPicker', () => {
     });
 
     it('flags broad/sensitive permissions with a warning', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPicker();
         await openPicker(user);
 

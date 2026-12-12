@@ -52,7 +52,7 @@ describe('Repeater', () => {
 
     it('moves a row with labelled buttons and never past either end', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { onMove } = renderRepeater();
 
         // Assert the ends
@@ -68,7 +68,7 @@ describe('Repeater', () => {
 
     it('asks before removing and removes only on confirm (HOS-2429)', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { onRemove } = renderRepeater();
 
         // Act: cancel first
@@ -90,7 +90,7 @@ describe('Repeater', () => {
 
     it('uses the caller confirmation copy when given', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderRepeater({
             getRemoveConfirm: () => ({
                 title: 'Quitar plato',
@@ -110,7 +110,7 @@ describe('Repeater', () => {
 
     it('adds through its button and honours canAdd', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { onAdd, rerender } = renderRepeater();
 
         // Act

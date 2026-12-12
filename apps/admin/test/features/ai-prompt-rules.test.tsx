@@ -255,7 +255,7 @@ describe('AI prompt editor — rules field (SPEC-214)', () => {
     });
 
     it('save button is enabled when only rules changed', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const items: PromptFixture[] = [
             {
                 id: 'v1',
@@ -284,7 +284,7 @@ describe('AI prompt editor — rules field (SPEC-214)', () => {
     });
 
     it('mutation payload includes rules when non-empty', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const createSpy = vi.fn();
         const items: PromptFixture[] = [
             {
@@ -325,7 +325,7 @@ describe('AI prompt editor — rules field (SPEC-214)', () => {
     });
 
     it('mutation payload omits rules when textarea is empty', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const createSpy = vi.fn();
         const items: PromptFixture[] = [
             {

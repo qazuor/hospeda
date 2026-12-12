@@ -65,7 +65,7 @@ describe('AiChatWidget mobile dock (TEST:1768:19)', () => {
     });
 
     it('keeps the FAB portal mounted while the panel is open and restores focus on close', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <AiChatWidget
                 entityType="accommodation"

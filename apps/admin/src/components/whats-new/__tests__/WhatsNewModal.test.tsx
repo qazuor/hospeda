@@ -224,7 +224,7 @@ describe('WhatsNewModal', () => {
     describe('"Entendido" button', () => {
         it('calls markSeen with displayed entry ids when clicked', async () => {
             setup([UNSEEN_HIGHLIGHT, SECOND_UNSEEN_HIGHLIGHT]);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onOpenChange = vi.fn();
 
             render(
@@ -248,7 +248,7 @@ describe('WhatsNewModal', () => {
 
         it('does not call markSeen when no entries are displayed', async () => {
             setup([SEEN_HIGHLIGHT]); // no unseen highlights
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <WhatsNewModal
@@ -273,7 +273,7 @@ describe('WhatsNewModal', () => {
     describe('ESC close', () => {
         it('calls markSeen when closed via ESC key', async () => {
             setup([UNSEEN_HIGHLIGHT]);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onOpenChange = vi.fn();
 
             render(
@@ -317,7 +317,7 @@ describe('WhatsNewModal', () => {
 
         it('marks that specific entry seen on close', async () => {
             setup([UNSEEN_HIGHLIGHT, SECOND_UNSEEN_HIGHLIGHT]);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <WhatsNewModal
@@ -378,7 +378,7 @@ describe('WhatsNewModal', () => {
 
         it('fires admin_whats_new_modal_closed on close', async () => {
             setup([UNSEEN_HIGHLIGHT]);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <WhatsNewModal

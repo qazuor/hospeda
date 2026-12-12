@@ -189,7 +189,7 @@ describe('CommentDetailPanel', () => {
 
     describe('Action buttons', () => {
         it('calls useModerateComment with APPROVED when Approve is clicked', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const comment = { ...baseComment, moderationState: ModerationStatusEnum.PENDING };
             render(<CommentDetailPanel comment={comment} />);
 
@@ -201,7 +201,7 @@ describe('CommentDetailPanel', () => {
         });
 
         it('calls useModerateComment with REJECTED when Reject is clicked', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const comment = { ...baseComment, moderationState: ModerationStatusEnum.PENDING };
             render(<CommentDetailPanel comment={comment} />);
 
@@ -213,7 +213,7 @@ describe('CommentDetailPanel', () => {
         });
 
         it('calls useSoftDeleteComment when Delete is clicked', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<CommentDetailPanel comment={baseComment} />);
 
             await user.click(screen.getByTestId('detail-delete-btn'));
@@ -221,7 +221,7 @@ describe('CommentDetailPanel', () => {
         });
 
         it('calls useRestoreComment when Restore is clicked (deleted comment)', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const comment = {
                 ...baseComment,
                 deletedAt: new Date('2025-06-02T00:00:00Z')
@@ -233,7 +233,7 @@ describe('CommentDetailPanel', () => {
         });
 
         it('opens the hard-delete AlertDialog when Hard-delete button is clicked', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<CommentDetailPanel comment={baseComment} />);
 
             await user.click(screen.getByTestId('detail-hard-delete-btn'));

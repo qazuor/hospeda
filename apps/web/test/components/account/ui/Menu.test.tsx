@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Menu, type MenuItem } from '../../../../src/components/account/ui';
 
 function setup(items: readonly MenuItem[]) {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(
         <div>
             <Menu

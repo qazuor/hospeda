@@ -217,7 +217,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             });
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>
@@ -276,7 +276,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             setupFetchMock({ initialItems, afterPatchItems: afterPatch });
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>
@@ -327,7 +327,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             setupFetchMock({ initialItems, afterPatchItems: afterPatch });
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>
@@ -451,7 +451,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             });
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>

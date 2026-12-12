@@ -109,7 +109,7 @@ describe('CalendarSyncLauncher', () => {
     });
 
     it('opens the connect dialog with the panel when entitled', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CalendarSyncLauncher {...props} />);
 
         await user.click(openButton());
@@ -122,7 +122,7 @@ describe('CalendarSyncLauncher', () => {
 
     it('opens the upgrade nudge (never the panel) when NOT entitled', async () => {
         mockHas.mockReturnValue(false);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CalendarSyncLauncher {...props} />);
 
         await user.click(openButton());
@@ -165,7 +165,7 @@ describe('CalendarSyncLauncher', () => {
     });
 
     it('closes the dialog on Escape', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CalendarSyncLauncher {...props} />);
 
         await user.click(openButton());

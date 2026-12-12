@@ -45,7 +45,7 @@ beforeEach(() => {
 
 describe('AC:B13a:6 — revocation confirmation (support for TEST:B13a:5)', () => {
     it('blocks empty and whitespace reasons, then posts the trimmed reason', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PermanentGrantRevocationConfirmation
                 preview={preview}

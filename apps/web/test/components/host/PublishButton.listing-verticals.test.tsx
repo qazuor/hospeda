@@ -48,7 +48,7 @@ function props(
 }
 
 async function confirm(vertical: 'venue' | 'experience', affordance = TRIAL) {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<PublishButton {...props(vertical, affordance)} />);
     await user.click(screen.getByRole('button', { name: 'Publicar' }));
     await user.click(screen.getByRole('button', { name: 'Sí, publicar' }));
@@ -64,7 +64,7 @@ describe('PublishButton listing verticals (TEST:1729:2, TEST:1729:3)', () => {
         'venue',
         'experience'
     ] as const)('publishes %s and only announces a real trial', async (vertical) => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PublishButton {...props(vertical)} />);
         await user.click(screen.getByRole('button', { name: 'Publicar' }));
         expect(screen.getByText(/prueba gratis/)).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe('PublishButton listing verticals (TEST:1729:2, TEST:1729:3)', () => {
         'venue',
         'experience'
     ] as const)('hides trial for %s when covered', async (vertical) => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PublishButton {...props(vertical, COVERED)} />);
         await user.click(screen.getByRole('button', { name: 'Publicar' }));
         expect(screen.queryByText(/prueba gratis/)).not.toBeInTheDocument();

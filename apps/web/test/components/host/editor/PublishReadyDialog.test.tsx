@@ -69,7 +69,7 @@ describe('PublishReadyDialog', () => {
     });
 
     it('publishes the accommodation it was given', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PublishReadyDialog {...props({ accommodationId: 'acc-42' })} />);
 
         await user.click(screen.getByText('Publicar ahora'));
@@ -84,7 +84,7 @@ describe('PublishReadyDialog', () => {
             ok: false,
             error: { status: 403, code: 'FORBIDDEN', message: 'subscription_required' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PublishReadyDialog {...props()} />);
 
         await user.click(screen.getByText('Publicar ahora'));
@@ -103,7 +103,7 @@ describe('PublishReadyDialog', () => {
             ok: false,
             error: { status: 403, code: 'FORBIDDEN', message: 'subscription_required' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PublishReadyDialog {...props({ startsTrial: true })} />);
 
         await user.click(screen.getByText('Publicar ahora'));
@@ -119,7 +119,7 @@ describe('PublishReadyDialog', () => {
             ok: false,
             error: { status: 500, code: 'INTERNAL_ERROR' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PublishReadyDialog {...props()} />);
 
         await user.click(screen.getByText('Publicar ahora'));
@@ -137,7 +137,7 @@ describe('PublishReadyDialog — row 21 "suscribite para publicar" (HOS-1492, AC
             ok: false,
             error: { status: 403, code: 'FORBIDDEN', message: 'subscription_required' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<PublishReadyDialog {...props()} />);
 
         // Act

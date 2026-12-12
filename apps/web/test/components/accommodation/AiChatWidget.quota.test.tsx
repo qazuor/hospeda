@@ -95,7 +95,7 @@ const PROPS = {
 };
 
 async function openPanel(props: Partial<typeof PROPS & { canConsult: boolean }> = {}) {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const view = render(
         <AiChatWidget
             {...PROPS}

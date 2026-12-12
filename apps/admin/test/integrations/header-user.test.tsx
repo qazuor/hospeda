@@ -167,7 +167,7 @@ describe('HeaderUser', () => {
     });
 
     it('should open dropdown on click', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<HeaderUser />);
 
         const button = screen.getByRole('button', { name: 'admin-nav.topbar.userMenu' });
@@ -178,7 +178,7 @@ describe('HeaderUser', () => {
     });
 
     it('should show user name and email in dropdown', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<HeaderUser />);
 
         await user.click(screen.getByRole('button', { name: 'admin-nav.topbar.userMenu' }));
@@ -188,7 +188,7 @@ describe('HeaderUser', () => {
     });
 
     it('should call signOut and redirect on sign out', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         // Mock window.location
         const originalLocation = window.location;
@@ -229,7 +229,7 @@ describe('HeaderUser', () => {
     });
 
     it('should navigate to profile on Profile click', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<HeaderUser />);
 
         await user.click(screen.getByRole('button', { name: 'admin-nav.topbar.userMenu' }));
@@ -239,7 +239,7 @@ describe('HeaderUser', () => {
     });
 
     it('should navigate to settings on Settings click', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<HeaderUser />);
 
         await user.click(screen.getByRole('button', { name: 'admin-nav.topbar.userMenu' }));

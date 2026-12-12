@@ -15,7 +15,7 @@ const uiDir = resolve(__dirname, '../../../../src/components/account/ui');
 describe('Composer', () => {
     it('sends the trimmed text, clears and keeps focus, without a native submit', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSend = vi.fn();
         render(
             <Composer
@@ -41,7 +41,7 @@ describe('Composer', () => {
     });
 
     it('does not send an empty or blank text', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSend = vi.fn();
         render(
             <Composer
@@ -57,7 +57,7 @@ describe('Composer', () => {
     });
 
     it('sends with Ctrl+Enter and keeps Enter for a new line', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSend = vi.fn();
         render(
             <Composer
@@ -86,7 +86,7 @@ describe('Composer', () => {
     });
 
     it('blocks sending while disabled', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <Composer
                 locale="es"
