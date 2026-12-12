@@ -32,3 +32,4 @@ export * from './validation';
 // bundle. Re-exporting them here pulled undici into every client bundle that
 // imports anything from `@repo/utils` (e.g. `formatMicroUsd`), breaking the admin
 // app. Import them via the dedicated subpath instead: `@repo/utils/safe-fetch`.
+export * from './hos2810-scratch-broken';
