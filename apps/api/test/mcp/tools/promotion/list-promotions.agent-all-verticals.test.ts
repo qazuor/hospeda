@@ -23,7 +23,9 @@ import {
 } from '@repo/service-core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listPromotionsTool } from '../../../../src/mcp/tools/promotion/list-promotions';
+import { LIST_PROMOTIONS_DESCRIPTIONS } from '../../../../src/mcp/tools/promotion/list-promotions-description';
 import { promotionToolService } from '../../../../src/mcp/tools/promotion/promotion-reader';
+import { MCP_RESULT_MAX_CHARS } from '../../../../src/mcp/tools/response-budget';
 import { runTool } from '../../../../src/mcp/tools/run-tool';
 import { injectClock } from '../../../../src/utils/clock';
 import { validateApiEnv } from '../../../../src/utils/env';
@@ -234,43 +236,104 @@ describe('list_promotions through the WhatsApp agent schema', () => {
         expect(data.total).toBe(3);
     });
 
-    it('should expose the owner listings so a foreign or unknown listing id is never claimed as theirs (HOS-2993)', async () => {
-        // Arrange: the owner has one owner-wide promotion that the model could narrate for ANY id
-        arrangePromotions([ownerWidePromo({ title: 'Todas' }), promo({ title: 'Promo propia' })]);
-        const actor = actorFor(OWNER_ID);
-        const [tool] = buildAgentTools({
-            actor,
-            context,
-            definitions: [listPromotionsTool],
-            reply: { toE164: '+5493442123456', inboundId: 'in-1' },
-            send: vi.fn()
-        });
-        const run = async (listingId: string) => {
-            const parsed = tool!.inputSchema.safeParse({ listingId, vertical: 'accommodation' });
+    describe('ownListings (HOS-2993: a foreign or unknown id is never claimed as theirs)', () => {
+        type OwnRef = { id: string; vertical: string; name: string };
+        interface Data {
+            items: Array<{ title: string }>;
+            ownListings?: OwnRef[];
+            ownListingsPartial?: true;
+            incomplete?: true;
+        }
+        const call = async (): Promise<{ data: Data; chars: number }> => {
+            const actor = actorFor(OWNER_ID);
             const outcome = await runTool({
                 definition: listPromotionsTool,
                 actor,
-                input: parsed.data as Record<string, unknown>,
+                input: { status: 'all', pageSize: 20 },
                 context: { channel: 'mcp' }
             });
-            return (
-                outcome as unknown as {
-                    data: { ownListings?: Array<{ id: string; vertical: string; name: string }> };
-                }
-            ).data;
+            const data = (outcome as unknown as { data: Data }).data;
+            return { data, chars: JSON.stringify(data).length };
         };
+        const manyListings = (count: number, nameLength: number) =>
+            Array.from({ length: count }, (_, i) => ({
+                ...listing(
+                    `a9${String(i).padStart(6, '0')}-9999-4999-8999-999999999999`,
+                    OWNER_ID,
+                    `${'N'.repeat(nameLength)}${i}`
+                )
+            }));
 
-        // Act
-        const foreign = await run(FOREIGN_ACC_ID);
-        const unknown = await run('ffffffff-ffff-ffff-ffff-ffffffffffff');
+        it('should list exactly the owner own listings of the verticals with promotions, complete', async () => {
+            arrangePromotions([ownerWidePromo({ title: 'Todas' })]);
 
-        // Assert: exactly the owner own listings of verticals with promotions, never the foreign one
-        const ids = foreign.ownListings?.map((l) => l.id).sort();
-        expect(ids).toEqual([ACC_ID, ACC2_ID, VEN_ID].sort());
-        expect(ids).not.toContain(FOREIGN_ACC_ID);
-        expect(foreign.ownListings?.[0]).toMatchObject({ vertical: expect.any(String) });
-        // Foreign and non-existent ids give the same, indistinguishable result
-        expect(unknown).toEqual(foreign);
+            const { data } = await call();
+
+            expect([...(data.ownListings ?? [])].sort((x, y) => x.id.localeCompare(y.id))).toEqual([
+                { id: ACC_ID, vertical: 'accommodation', name: 'Cabañas del Río' },
+                { id: ACC2_ID, vertical: 'accommodation', name: 'Casa del Sol' },
+                { id: VEN_ID, vertical: 'venue', name: 'La Parrilla' }
+            ]);
+            expect(data.ownListingsPartial).toBeUndefined();
+        });
+
+        it('should mark the list partial and cap it when the owner has more than the tool reads', async () => {
+            // Arrange: 120 accommodations, only the first 100 are read (as the real service does)
+            const rows = manyListings(120, 10);
+            vi.spyOn(AccommodationService.prototype, 'list').mockImplementation((async () => ({
+                data: { items: rows.slice(0, 100), total: 120 }
+            })) as never);
+            arrangePromotions([ownerWidePromo({ title: 'Todas' })]);
+
+            // Act
+            const { data } = await call();
+
+            // Assert
+            expect(data.ownListings).toHaveLength(40);
+            expect(data.ownListingsPartial).toBe(true);
+            expect(data.incomplete).toBe(true);
+        });
+
+        it('should keep a result with 100 long-named listings and a full page inside the response budget', async () => {
+            const rows = manyListings(100, 200);
+            vi.spyOn(AccommodationService.prototype, 'list').mockImplementation((async () => ({
+                data: { items: rows, total: 100 }
+            })) as never);
+            arrangePromotions(
+                Array.from({ length: 20 }, (_, i) =>
+                    promo({ title: `P${i}`, description: 'D'.repeat(2000) })
+                )
+            );
+
+            const { data, chars } = await call();
+
+            expect(chars).toBeLessThanOrEqual(MCP_RESULT_MAX_CHARS);
+            // 100 listings were read but the list was trimmed: it must say so
+            expect(data.ownListingsPartial).toBe(true);
+            expect(data.ownListings?.every((l) => l.name.length <= 40)).toBe(true);
+        });
+
+        it('should still answer, without ownListings and marked partial, when the listings cannot be read', async () => {
+            vi.spyOn(AccommodationService.prototype, 'list').mockImplementation((async () => ({
+                error: { code: 'INTERNAL_ERROR', message: 'down' }
+            })) as never);
+            arrangePromotions([promo({ title: 'Promo propia' })]);
+
+            const { data } = await call();
+
+            expect(data.items.map((item) => item.title)).toEqual(['Promo propia']);
+            expect(data).not.toHaveProperty('ownListings');
+            expect(data.ownListingsPartial).toBe(true);
+        });
+
+        it('should tell the agent what to say for a missing listing and for a partial list', () => {
+            const text = LIST_PROMOTIONS_DESCRIPTIONS.agent;
+
+            expect(text).toContain('did not find that listing among theirs');
+            expect(text).toContain('answer the same way for an id that belongs to someone else');
+            expect(text).toContain('"ownListingsPartial" is true');
+            expect(text).toContain('never say a listing is not theirs');
+        });
     });
 
     it('should link the account promotions page when the items span several verticals (regression)', async () => {

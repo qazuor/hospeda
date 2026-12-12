@@ -30,9 +30,11 @@ import {
     ServiceErrorCode,
     TouristAudienceEnum
 } from '@repo/schemas';
+import type { Actor } from '@repo/service-core';
 import { z } from 'zod';
 import { getClock } from '../../../utils/clock';
 import { env } from '../../../utils/env';
+import { apiLogger } from '../../../utils/logger';
 import { readOwnListingRow } from '../listing/get-listing';
 import { readMyListings } from '../listing/list-my-listings';
 import { listingRefusalLink, readListingRef } from '../listing/listing-refusal-actions';
@@ -72,6 +74,15 @@ export const LIST_PROMOTIONS_DEFAULT_PAGE_SIZE = 10;
 
 /** Reason of the refusal for a vertical that has no promotions. */
 export const NO_PROMOTIONS_FOR_VERTICAL_REASON = 'NO_PROMOTIONS_FOR_VERTICAL';
+
+/** Most own listings sent in `ownListings`; the rest are reported through `ownListingsPartial`. */
+export const LIST_PROMOTIONS_OWN_LISTINGS_MAX = 40;
+
+/** Own listings kept when even the capped list does not fit the response budget. */
+export const LIST_PROMOTIONS_OWN_LISTINGS_FALLBACK_MAX = 10;
+
+/** Characters of a listing name kept in `ownListings` (compact entries). */
+export const LIST_PROMOTIONS_OWN_LISTING_NAME_CHARS = 40;
 
 /** Description excerpt lengths tried in order until the page fits the response budget. */
 export const LIST_PROMOTIONS_TEXT_EXCERPT_STEPS: readonly number[] = [
@@ -201,12 +212,21 @@ export interface ListPromotionsResult {
     /** Promotions per state under the vertical and listing filters (the status filter does not narrow it). */
     readonly countsByStatus: Readonly<Record<PromotionStatus, number>>;
     /**
-     * Every listing the connected owner has in a vertical that has promotions.
-     * A listing id the person mentions that is not in this list is not theirs
-     * (or does not exist): say it was not found among their listings and do not
-     * present any promotion as belonging to it.
+     * The connected owner's listings in a vertical that has promotions (compact:
+     * names are cut, at most {@link LIST_PROMOTIONS_OWN_LISTINGS_MAX}). When
+     * `ownListingsPartial` is absent, a listing id the person mentions that is
+     * not in this list is not theirs (or does not exist): say it was not found
+     * among their listings and do not present any promotion as belonging to it.
+     * Omitted when the listings could not be read (then `ownListingsPartial`).
      */
-    readonly ownListings: readonly OwnListingRef[];
+    readonly ownListings?: readonly OwnListingRef[];
+    /**
+     * Present and `true` when `ownListings` is not the full list (cut, trimmed
+     * to fit, or unreadable): a listing missing from it may still be theirs, so
+     * never say it is not theirs; say you cannot confirm it from here and give
+     * the link.
+     */
+    readonly ownListingsPartial?: true;
     /** Present and `true` when the result may be partial: tell the user. */
     readonly incomplete?: true;
     /** Where the owner manages their promotions. */
@@ -353,18 +373,28 @@ function toSummaries(args: {
     });
 }
 
-/** Builds the page with the longest excerpt that keeps the result inside the response budget. */
+/**
+ * Builds the page with the longest excerpt that keeps the result inside the
+ * response budget. When even the shortest excerpt does not fit, the own
+ * listings list shrinks to its fallback size (and is reported as partial).
+ */
 function fitToBudget(args: {
-    readonly build: (input: { readonly textChars: number }) => ListPromotionsResult;
+    readonly build: (input: {
+        readonly textChars: number;
+        readonly ownListingsMax: number;
+    }) => ListPromotionsResult;
 }): ListPromotionsResult {
     const steps = LIST_PROMOTIONS_TEXT_EXCERPT_STEPS;
-    for (const textChars of steps.slice(0, -1)) {
-        const result = args.build({ textChars });
+    for (const textChars of steps) {
+        const result = args.build({ textChars, ownListingsMax: LIST_PROMOTIONS_OWN_LISTINGS_MAX });
         if (measureResultChars({ value: result }) <= MCP_RESULT_MAX_CHARS) {
             return result;
         }
     }
-    return args.build({ textChars: steps[steps.length - 1] ?? 0 });
+    return args.build({
+        textChars: steps[steps.length - 1] ?? 0,
+        ownListingsMax: LIST_PROMOTIONS_OWN_LISTINGS_FALLBACK_MAX
+    });
 }
 
 /** `true` when a promotion applies to the listing: its own target, or the owner-wide one of its vertical. */
@@ -376,6 +406,31 @@ function appliesToListing(args: {
 }): boolean {
     const { target, scopeVertical, vertical, listingId } = args;
     return target.kind === 'listing' ? target.id === listingId : scopeVertical === vertical;
+}
+
+/**
+ * The caller's own listings, `undefined` when they cannot be read (never
+ * throws): the promotions are still useful, so the tool degrades by omitting
+ * `ownListings` instead of failing.
+ */
+async function readOwnListingsSafely({ actor }: { readonly actor: Actor }) {
+    try {
+        const mine = await readMyListings({ actor });
+        if (mine.error) {
+            apiLogger.warn(
+                { code: mine.error.code },
+                'list_promotions could not read the owner listings; omitting ownListings'
+            );
+            return undefined;
+        }
+        return mine.data;
+    } catch (error) {
+        apiLogger.warn(
+            { error: error instanceof Error ? error.message : String(error) },
+            'list_promotions could not read the owner listings; omitting ownListings'
+        );
+        return undefined;
+    }
 }
 
 /**
@@ -471,23 +526,29 @@ export const listPromotionsTool = defineTool({
 
         let incomplete = read.data.truncated;
         const names = new Map<string, string>();
-        const mine = await readMyListings({ actor });
-        if (mine.error) {
-            return { error: mine.error };
-        }
+        const mine = await readOwnListingsSafely({ actor });
         const promotionVerticals = new Set(verticalScopes.map((scope) => scope.vertical));
-        const ownListings: OwnListingRef[] = [];
-        for (const listing of mine.data.listings) {
-            names.set(`${listing.vertical}:${listing.id}`, listing.name);
-            if (promotionVerticals.has(listing.vertical)) {
-                ownListings.push({
-                    id: listing.id,
-                    vertical: listing.vertical,
-                    name: listing.name
-                });
+        const allOwnListings: OwnListingRef[] = [];
+        let ownListingsUnreadable = false;
+        if (mine === undefined) {
+            ownListingsUnreadable = true;
+        } else {
+            for (const listing of mine.listings) {
+                names.set(`${listing.vertical}:${listing.id}`, listing.name);
+                if (promotionVerticals.has(listing.vertical)) {
+                    allOwnListings.push({
+                        id: listing.id,
+                        vertical: listing.vertical,
+                        name: excerptText({
+                            text: listing.name,
+                            maxChars: LIST_PROMOTIONS_OWN_LISTING_NAME_CHARS
+                        }).text
+                    });
+                }
             }
+            incomplete = incomplete || mine.hasMore;
         }
-        incomplete = incomplete || mine.data.hasMore;
+        const ownListingsHasMore = mine?.hasMore === true;
 
         const pausedByPlan = pageItems.some(({ entry, status: itemStatus }) =>
             isPausedByPlan({ status: itemStatus, vipPausedAt: entry.row.vipPausedAt })
@@ -520,17 +581,25 @@ export const listPromotionsTool = defineTool({
 
         return {
             data: fitToBudget({
-                build: ({ textChars }) => ({
-                    items: toSummaries({ entries: pageItems, names, textChars }),
-                    total: matching.length,
-                    page,
-                    pageSize,
-                    hasMore: page * pageSize < matching.length,
-                    countsByStatus,
-                    ownListings,
-                    ...(incomplete ? { incomplete: true as const } : {}),
-                    action
-                })
+                build: ({ textChars, ownListingsMax }) => {
+                    const ownListings = allOwnListings.slice(0, ownListingsMax);
+                    const ownListingsPartial =
+                        ownListingsUnreadable ||
+                        ownListingsHasMore ||
+                        ownListings.length < allOwnListings.length;
+                    return {
+                        items: toSummaries({ entries: pageItems, names, textChars }),
+                        total: matching.length,
+                        page,
+                        pageSize,
+                        hasMore: page * pageSize < matching.length,
+                        countsByStatus,
+                        ...(ownListingsUnreadable ? {} : { ownListings }),
+                        ...(ownListingsPartial ? { ownListingsPartial: true as const } : {}),
+                        ...(incomplete ? { incomplete: true as const } : {}),
+                        action
+                    };
+                }
             })
         };
     }

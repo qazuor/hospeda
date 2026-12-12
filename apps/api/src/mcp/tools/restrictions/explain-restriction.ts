@@ -22,7 +22,7 @@ import {
     describePortalDestination,
     type PortalListingVertical
 } from '@repo/portal-routes';
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { z } from 'zod';
 import { getClock } from '../../../utils/clock';
@@ -91,6 +91,11 @@ export interface ExplainRestrictionResult {
 export const EXPLAIN_RESTRICTION_VERTICAL_NOTE =
     'The link depends on the kind of listing. Ask the user which listing they mean (accommodation, venue or experience), then call explain_restriction again with its vertical and listingId from list_my_listings. Meanwhile give the reason.';
 
+/** `true` when the listing is published, so the owner can unpublish it. */
+function isPublished(listing: { readonly publicationStatus: PublicationStatusEnum }): boolean {
+    return listing.publicationStatus === PublicationStatusEnum.PUBLISHED;
+}
+
 /** The caller's own listings, `undefined` when they cannot be read (never throws). */
 async function readOwnListings({ actor }: { readonly actor: Actor }) {
     try {
@@ -147,7 +152,7 @@ export const explainRestrictionTool = defineTool({
     name: 'explain_restriction',
     title: 'Explicar por qué algo no se hace por chat',
     description:
-        'Explains why the assistant cannot do something from the chat and links the exact panel section where the owner does it. Call it whenever the user asks for something you cannot do, instead of answering only "no puedo". Pick the closest id: rename_listing (change the name of a listing), change_photos (upload or change photos), payments_and_plan (pay, change plan or cancel), edit_calendar (edit the calendar or opening hours), edit_promotion (create or edit a promotion), change_location (change address or location), delete_listing (delete or archive a listing), edit_translations (change translations), account_security (change account email or password), edit_listing_price (change the price of an accommodation or experience). Send "vertical" and "listingId" (from list_my_listings) when the user means a particular listing, so the link opens that listing. Answers with "decidedByHospeda", the approved "reason" and the "action" link. When decidedByHospeda is true, say it is a deliberate Hospeda decision; when false, say it cannot be done from the chat yet. When the result has an "offer", ALWAYS relay it as a question after the reason (it names the tool that does the alternative, for example set_listing_publication to unpublish a listing instead of deleting it); say it once, and only call that tool after the user accepts. Always give the reason and the link, in Spanish. If no id fits, use get_help.',
+        'Explains why the assistant cannot do something from the chat and links the exact panel section where the owner does it. Call it whenever the user asks for something you cannot do, instead of answering only "no puedo". Pick the closest id: rename_listing (change the name of a listing), change_photos (upload or change photos), payments_and_plan (pay, change plan or cancel), edit_calendar (edit the calendar or opening hours), edit_promotion (create or edit a promotion), change_location (change address or location), delete_listing (delete or archive a listing), edit_translations (change translations), account_security (change account email or password), edit_listing_price (change the price of an accommodation or experience). Send "vertical" and "listingId" (from list_my_listings) when the user means a particular listing, so the link opens that listing. Answers with "decidedByHospeda", the approved "reason" and the "action" link. When decidedByHospeda is true, say it is a deliberate Hospeda decision; when false, say it cannot be done from the chat yet. When the result has an "offer", it is something you CAN do instead (it names the tool, for example set_listing_publication to unpublish a listing instead of deleting it): after the reason, relay "offer.text" to the user as a question, and do not repeat the last sentence of the reason yourself. Only call that tool after the user accepts. Always give the reason and the link, in Spanish. If no id fits, use get_help.',
     inputSchema: ExplainRestrictionInputSchema,
     isWrite: false,
     emailUnverifiedOperation: 'READ_OWN',
@@ -161,8 +166,7 @@ export const explainRestrictionTool = defineTool({
             restrictionId: entry.id,
             kind: entry.kind,
             decidedByHospeda: isDecidedByHospeda({ kind: entry.kind }),
-            reason: entry.reason,
-            ...(entry.offer === undefined ? {} : { offer: entry.offer })
+            reason: entry.reason
         } as const;
 
         // An account-level page needs no listing: skip the read entirely.
@@ -173,6 +177,12 @@ export const explainRestrictionTool = defineTool({
             input.listingId === undefined
                 ? undefined
                 : listings?.find((listing) => listing.id === input.listingId);
+        // The offer needs something to act on: an own listing that can be unpublished.
+        const canOffer =
+            entry.offer !== undefined &&
+            (owned === undefined ? (listings ?? []).some(isPublished) : isPublished(owned));
+        const withOffer =
+            canOffer && entry.offer !== undefined ? { ...base, offer: entry.offer } : base;
         const verticals = [...new Set((listings ?? []).map((listing) => listing.vertical))];
         const vertical =
             owned?.vertical ??
@@ -192,7 +202,7 @@ export const explainRestrictionTool = defineTool({
             hasSubscription
         });
         if (!resolved.ok) {
-            return { data: { ...base, note: EXPLAIN_RESTRICTION_VERTICAL_NOTE } };
+            return { data: { ...withOffer, note: EXPLAIN_RESTRICTION_VERTICAL_NOTE } };
         }
         try {
             const url = buildPortalUrl({
@@ -202,7 +212,7 @@ export const explainRestrictionTool = defineTool({
             });
             return {
                 data: {
-                    ...base,
+                    ...withOffer,
                     action: {
                         url,
                         label: describePortalDestination({ destination: resolved.destination })
@@ -214,7 +224,7 @@ export const explainRestrictionTool = defineTool({
                 { error: error instanceof Error ? error.message : String(error) },
                 'explain_restriction could not build the panel link'
             );
-            return { data: base };
+            return { data: withOffer };
         }
     }
 });
