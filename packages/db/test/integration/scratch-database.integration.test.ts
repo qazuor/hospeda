@@ -1,3 +1,4 @@
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
@@ -8,7 +9,9 @@ import {
 
 const baseUrl = process.env.HOSPEDA_TEST_DATABASE_URL;
 if (!baseUrl) throw new Error('HOSPEDA_TEST_DATABASE_URL is required');
-const database = `hospeda_scratch_shutdown_${process.pid}`;
+// Run-scoped (HOS-2799 T-5.4): inside the namespace the suite teardown sweeps,
+// and unique per run, so a crash leaves nothing behind and no other run drops it.
+const database = runScopedDbName({ base: 'scratch_shutdown', env: process.env });
 const adminUrl = new URL(baseUrl);
 adminUrl.pathname = '/postgres';
 const scratchUrl = new URL(baseUrl);
