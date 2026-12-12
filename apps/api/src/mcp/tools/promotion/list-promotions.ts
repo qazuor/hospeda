@@ -172,6 +172,20 @@ export interface PromotionSummary {
     readonly redemptions: { readonly used: number; readonly max: number | null } | null;
 }
 
+/**
+ * One of the connected owner's own listings, in the result. Lets the model tell
+ * a listing that is theirs from a foreign or unknown id it was asked about
+ * (HOS-2993): the promotions must never be narrated for an id that is not here.
+ */
+export interface OwnListingRef {
+    /** Listing id. */
+    readonly id: string;
+    /** The listing's vertical. */
+    readonly vertical: ListingToolVertical;
+    /** The listing's name. */
+    readonly name: string;
+}
+
 /** Result of `list_promotions`. */
 export interface ListPromotionsResult {
     /** The requested page. */
@@ -186,6 +200,13 @@ export interface ListPromotionsResult {
     readonly hasMore: boolean;
     /** Promotions per state under the vertical and listing filters (the status filter does not narrow it). */
     readonly countsByStatus: Readonly<Record<PromotionStatus, number>>;
+    /**
+     * Every listing the connected owner has in a vertical that has promotions.
+     * A listing id the person mentions that is not in this list is not theirs
+     * (or does not exist): say it was not found among their listings and do not
+     * present any promotion as belonging to it.
+     */
+    readonly ownListings: readonly OwnListingRef[];
     /** Present and `true` when the result may be partial: tell the user. */
     readonly incomplete?: true;
     /** Where the owner manages their promotions. */
@@ -450,16 +471,23 @@ export const listPromotionsTool = defineTool({
 
         let incomplete = read.data.truncated;
         const names = new Map<string, string>();
-        if (pageItems.some(({ entry }) => entry.target.kind === 'listing')) {
-            const mine = await readMyListings({ actor });
-            if (mine.error) {
-                return { error: mine.error };
-            }
-            for (const listing of mine.data.listings) {
-                names.set(`${listing.vertical}:${listing.id}`, listing.name);
-            }
-            incomplete = incomplete || mine.data.hasMore;
+        const mine = await readMyListings({ actor });
+        if (mine.error) {
+            return { error: mine.error };
         }
+        const promotionVerticals = new Set(verticalScopes.map((scope) => scope.vertical));
+        const ownListings: OwnListingRef[] = [];
+        for (const listing of mine.data.listings) {
+            names.set(`${listing.vertical}:${listing.id}`, listing.name);
+            if (promotionVerticals.has(listing.vertical)) {
+                ownListings.push({
+                    id: listing.id,
+                    vertical: listing.vertical,
+                    name: listing.name
+                });
+            }
+        }
+        incomplete = incomplete || mine.data.hasMore;
 
         const pausedByPlan = pageItems.some(({ entry, status: itemStatus }) =>
             isPausedByPlan({ status: itemStatus, vipPausedAt: entry.row.vipPausedAt })
@@ -499,6 +527,7 @@ export const listPromotionsTool = defineTool({
                     pageSize,
                     hasMore: page * pageSize < matching.length,
                     countsByStatus,
+                    ownListings,
                     ...(incomplete ? { incomplete: true as const } : {}),
                     action
                 })

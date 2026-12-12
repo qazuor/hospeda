@@ -234,6 +234,45 @@ describe('list_promotions through the WhatsApp agent schema', () => {
         expect(data.total).toBe(3);
     });
 
+    it('should expose the owner listings so a foreign or unknown listing id is never claimed as theirs (HOS-2993)', async () => {
+        // Arrange: the owner has one owner-wide promotion that the model could narrate for ANY id
+        arrangePromotions([ownerWidePromo({ title: 'Todas' }), promo({ title: 'Promo propia' })]);
+        const actor = actorFor(OWNER_ID);
+        const [tool] = buildAgentTools({
+            actor,
+            context,
+            definitions: [listPromotionsTool],
+            reply: { toE164: '+5493442123456', inboundId: 'in-1' },
+            send: vi.fn()
+        });
+        const run = async (listingId: string) => {
+            const parsed = tool!.inputSchema.safeParse({ listingId, vertical: 'accommodation' });
+            const outcome = await runTool({
+                definition: listPromotionsTool,
+                actor,
+                input: parsed.data as Record<string, unknown>,
+                context: { channel: 'mcp' }
+            });
+            return (
+                outcome as unknown as {
+                    data: { ownListings?: Array<{ id: string; vertical: string; name: string }> };
+                }
+            ).data;
+        };
+
+        // Act
+        const foreign = await run(FOREIGN_ACC_ID);
+        const unknown = await run('ffffffff-ffff-ffff-ffff-ffffffffffff');
+
+        // Assert: exactly the owner own listings of verticals with promotions, never the foreign one
+        const ids = foreign.ownListings?.map((l) => l.id).sort();
+        expect(ids).toEqual([ACC_ID, ACC2_ID, VEN_ID].sort());
+        expect(ids).not.toContain(FOREIGN_ACC_ID);
+        expect(foreign.ownListings?.[0]).toMatchObject({ vertical: expect.any(String) });
+        // Foreign and non-existent ids give the same, indistinguishable result
+        expect(unknown).toEqual(foreign);
+    });
+
     it('should link the account promotions page when the items span several verticals (regression)', async () => {
         // Arrange: 2 accommodation promos and a venue one, as in the HOS-2925 P-08 smoke
         arrangePromotions([
