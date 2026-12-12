@@ -20,10 +20,7 @@
  *
  * `HOSPEDA_TEST_MAX_WORKERS=<1-32>` overrides either one, but only where the
  * variable reaches the config process. Under turbo that means it is listed in
- * `turbo.json` `globalPassThroughEnv`. `VITEST_MAX_FORKS` is a deprecated alias
- * with the same precedence, and it is NOT passed through turbo: turbo's strict
- * env mode strips it, so under `turbo run` it never reaches this file (measured
- * with turbo 2.11). It only works when vitest is invoked directly.
+ * `turbo.json` `globalPassThroughEnv`.
  *
  * Fail-closed: an invalid override (not an integer from 1 to 32) throws when the
  * config loads, so a typo stops the run instead of silently using another value.
@@ -39,9 +36,6 @@ export const LOCAL_WORKER_CAP = 3;
 
 /** Largest accepted value for an explicit override (spec HOS-2799 section 7.1). */
 const MAX_OVERRIDE_WORKERS = 32;
-
-/** Default maxForks used by the deprecated {@link resolveMaxForks} wrapper. */
-const LEGACY_DEFAULT_FORKS = 3;
 
 /** Input for {@link resolveTestWorkers}. */
 export interface ResolveTestWorkersInput {
@@ -66,7 +60,7 @@ export interface ResolveTestWorkersOutput {
      * Which input decided `workers`: an override variable, the config's `ci`
      * value (GitHub Actions only), or its capped `local` value.
      */
-    readonly source: 'HOSPEDA_TEST_MAX_WORKERS' | 'VITEST_MAX_FORKS' | 'ci' | 'local';
+    readonly source: 'HOSPEDA_TEST_MAX_WORKERS' | 'ci' | 'local';
 }
 
 const positiveInt = z.number().int().min(1);
@@ -98,8 +92,7 @@ function readOverride({
 /**
  * Resolves how many vitest workers one config may use.
  *
- * Precedence: `HOSPEDA_TEST_MAX_WORKERS` > `VITEST_MAX_FORKS` (deprecated alias,
- * same tier, loses when both are set) > `ci` (only when `GITHUB_ACTIONS === 'true'`;
+ * Precedence: `HOSPEDA_TEST_MAX_WORKERS` > `ci` (only when `GITHUB_ACTIONS === 'true'`;
  * `CI=true` alone does not count) > `min(local, LOCAL_WORKER_CAP)`.
  *
  * On GitHub Actions only, logs one line per call:
@@ -123,8 +116,6 @@ export function resolveTestWorkers(input: ResolveTestWorkersInput): ResolveTestW
             raw: env.HOSPEDA_TEST_MAX_WORKERS
         });
         if (primary !== undefined) return { workers: primary, source: 'HOSPEDA_TEST_MAX_WORKERS' };
-        const legacy = readOverride({ name: 'VITEST_MAX_FORKS', raw: env.VITEST_MAX_FORKS });
-        if (legacy !== undefined) return { workers: legacy, source: 'VITEST_MAX_FORKS' };
         if (env.GITHUB_ACTIONS === 'true') return { workers: ci, source: 'ci' };
         return { workers: Math.min(local, LOCAL_WORKER_CAP), source: 'local' };
     })();
@@ -137,23 +128,6 @@ export function resolveTestWorkers(input: ResolveTestWorkersInput): ResolveTestW
         console.log(`[test-workers] ${where}: ${resolved.workers} (${resolved.source})`);
     }
     return resolved;
-}
-
-/**
- * Reads the VITEST_MAX_FORKS env var and returns the parsed integer value.
- *
- * @deprecated Use {@link resolveTestWorkers}. Removed in F9 of the CI epic (HOS-2799).
- * @returns Number of vitest fork workers to use.
- */
-export function resolveMaxForks(): number {
-    const raw = process.env.VITEST_MAX_FORKS;
-    if (raw !== undefined) {
-        const parsed = Number.parseInt(raw, 10);
-        if (Number.isFinite(parsed) && parsed > 0) {
-            return parsed;
-        }
-    }
-    return LEGACY_DEFAULT_FORKS;
 }
 
 /**
