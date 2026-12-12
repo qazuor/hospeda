@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5142
+    {
+        id: '2026-12-12-addon-store-unified',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Todos los complementos en una sola tienda, con a qué y cómo aplica cada uno',
+            en: 'All add-ons in a single store, showing what each one applies to and how',
+            pt: 'Todos os complementos em uma única loja, com a que e como cada um se aplica'
+        },
+        body: {
+            es: 'En **Mi suscripción → Complementos** ya no hay una sección por vertical: todos los complementos están juntos, cada uno con su etiqueta de vertical (Alojamiento, Comer y salir, Experiencias) y de alcance (por suscripción o por ficha), y podés filtrarlos por vertical.\n\n**Tus complementos activos** ahora muestra a qué se aplica cada uno, su precio y la fecha de la próxima renovación. Y si hay un solo destino posible para el complemento, se elige solo y te mostramos cuál antes de pagar.',
+            en: 'In **My subscription → Add-ons** there is no longer one section per vertical: all add-ons are together, each labelled with its vertical (Accommodation, Eat & go out, Experiences) and scope (per subscription or per listing), and you can filter them by vertical.\n\n**Your active add-ons** now shows what each one applies to, its price and the next renewal date. And when there is only one possible destination for the add-on, it is picked for you and we show you which one before you pay.',
+            pt: 'Em **Minha assinatura → Complementos** não há mais uma seção por vertical: todos os complementos estão juntos, cada um com a etiqueta de vertical (Hospedagem, Comer e sair, Experiências) e de alcance (por assinatura ou por ficha), e você pode filtrá-los por vertical.\n\n**Seus complementos ativos** agora mostra a que cada um se aplica, o preço e a data da próxima renovação. E quando há um único destino possível para o complemento, ele é escolhido automaticamente e mostramos qual antes de você pagar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5027
     {
         id: '2026-12-09-assistant-explains-limits-and-links',
