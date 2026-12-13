@@ -5,9 +5,11 @@
  * does not contain them, and must not wipe them on save.
  */
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../helpers/render-with-providers';
+
+/** The page renders every AI feature card (about 1.7s locally), so CI shards need headroom over the 5s default. */
+const HEAVY_PAGE_TIMEOUT_MS = 20_000;
 
 const mutateAsync = vi.fn();
 const state = vi.hoisted(() => ({
@@ -92,34 +94,44 @@ describe('AI settings page (HOS-3018)', () => {
         );
     });
 
-    it('keeps stored values on save when the user touches nothing but one field', async () => {
-        mutateAsync.mockResolvedValue(buildSettings());
-        const user = userEvent.setup({ delay: null });
-        renderWithProviders(<Page />);
-        const temp = (await screen.findAllByLabelText('Temperature'))[0] as HTMLInputElement;
-        await user.type(temp, '1');
-        fireEvent.submit(temp.closest('form') as HTMLFormElement);
-        await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
-        const sent = mutateAsync.mock.calls[0]?.[0] as ReturnType<typeof buildSettings>['value'];
-        for (const id of ALL_FEATURES) {
-            const f = sent.features[id as keyof typeof sent.features] as ReturnType<typeof feature>;
-            expect(f.primaryProvider).toBe('openai');
-            expect(f.model).toBe('gpt-6-luna');
-            expect(f.params.reasoningEffort).toBe('none');
-        }
-    });
+    it(
+        'keeps stored values on save when the user touches nothing but one field',
+        async () => {
+            mutateAsync.mockResolvedValue(buildSettings());
+            renderWithProviders(<Page />);
+            const temp = (await screen.findAllByLabelText('Temperature'))[0] as HTMLInputElement;
+            fireEvent.change(temp, { target: { value: '1' } });
+            fireEvent.submit(temp.closest('form') as HTMLFormElement);
+            await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+            const sent = mutateAsync.mock.calls[0]?.[0] as ReturnType<
+                typeof buildSettings
+            >['value'];
+            for (const id of ALL_FEATURES) {
+                const f = sent.features[id as keyof typeof sent.features] as ReturnType<
+                    typeof feature
+                >;
+                expect(f.primaryProvider).toBe('openai');
+                expect(f.model).toBe('gpt-6-luna');
+                expect(f.params.reasoningEffort).toBe('none');
+            }
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
 
-    it('refuses to save when a feature has no provider or model', async () => {
-        const s = buildSettings();
-        (s.value.features as Record<string, unknown>).chat = feature({ primaryProvider: '' });
-        state.settings = s;
-        const user = userEvent.setup({ delay: null });
-        renderWithProviders(<Page />);
-        const temp = (await screen.findAllByLabelText('Temperature'))[0] as HTMLInputElement;
-        await user.type(temp, '1');
-        fireEvent.submit(temp.closest('form') as HTMLFormElement);
-        await waitFor(() => expect(addToast).toHaveBeenCalledTimes(1));
-        expect(addToast.mock.calls[0]?.[0]).toMatchObject({ variant: 'error' });
-        expect(mutateAsync).not.toHaveBeenCalled();
-    });
+    it(
+        'refuses to save when a feature has no provider or model',
+        async () => {
+            const s = buildSettings();
+            (s.value.features as Record<string, unknown>).chat = feature({ primaryProvider: '' });
+            state.settings = s;
+            renderWithProviders(<Page />);
+            const temp = (await screen.findAllByLabelText('Temperature'))[0] as HTMLInputElement;
+            fireEvent.change(temp, { target: { value: '1' } });
+            fireEvent.submit(temp.closest('form') as HTMLFormElement);
+            await waitFor(() => expect(addToast).toHaveBeenCalledTimes(1));
+            expect(addToast.mock.calls[0]?.[0]).toMatchObject({ variant: 'error' });
+            expect(mutateAsync).not.toHaveBeenCalled();
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
 });
