@@ -2,8 +2,13 @@ import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 import { DurationSequencer } from '../../vitest.duration-sequencer';
-import { resolveTestWorkers } from '../../vitest.shared.config';
+import { resolveStaticTestFiles, resolveTestWorkers } from '../../vitest.shared.config';
 import { DOM_TEST_FILES } from './test/dom-test-files';
+import {
+    STATIC_EXTRA_FILES,
+    STATIC_KEEP_IN_MAIN,
+    STATIC_TEST_PATTERNS
+} from './test/static-test-files';
 
 // SPEC-111: Astro 6 + @astrojs/react 5 bring @vitejs/plugin-react 5 transitively.
 // plugin-react v5 dropped auto resolve.dedupe for react/react-dom — combined
@@ -13,6 +18,21 @@ import { DOM_TEST_FILES } from './test/dom-test-files';
 // so we bypass it entirely and build a minimal Vite config sufficient for
 // component tests in jsdom. Aliases mirror astro.config.mjs.
 const rootDir = resolve(import.meta.dirname, '../../');
+
+// HOS-2809 T-8.3: serialises the i18n catalog once per run; `test/setup.ts` loads a
+// locale from it lazily instead of importing it in every file.
+const MAIN_GLOBAL_SETUP = ['./test/global-setup-i18n.ts'] as const;
+const MAIN_SETUP_FILES = ['./test/setup.ts'] as const;
+
+/** HOS-2799 T-7.6: the files of the `static` project, resolved once for all projects. */
+const staticTestFiles = resolveStaticTestFiles({
+    root: import.meta.dirname,
+    patterns: STATIC_TEST_PATTERNS,
+    // A DOM file needs jsdom and the setup: it stays in `unit-dom` even when named as a guard.
+    ignore: DOM_TEST_FILES,
+    extraFiles: STATIC_EXTRA_FILES,
+    keepInMain: STATIC_KEEP_IN_MAIN
+});
 
 export default defineConfig({
     cacheDir: resolve(import.meta.dirname, '../../.vite/web'),
@@ -66,10 +86,9 @@ export default defineConfig({
     },
     test: {
         globals: true,
-        // HOS-2809 T-8.3: serialises the i18n catalog once per run; `test/setup.ts`
-        // loads a locale from it lazily instead of importing it in every file.
-        globalSetup: ['./test/global-setup-i18n.ts'],
-        setupFiles: ['./test/setup.ts'],
+        // HOS-2799 T-7.6: `globalSetup` and `setupFiles` live in the two main projects
+        // below, not here. Inline projects inherit this block and CONCATENATE arrays, so
+        // a root value could not be removed for the `static` project.
         // SPEC-131: provide dummy API + site URLs so validateWebEnv() succeeds in jsdom
         // tests. Without these, apiClient.request() throws before reaching fetch() —
         // bypassing vi.stubGlobal('fetch', ...) mocks and producing incorrect error state
@@ -104,20 +123,35 @@ export default defineConfig({
         // inherit this config and concatenate arrays, so a root `include` would
         // leak into both projects. Both run in the same `test` task, so
         // `--shard` still splits across them.
+        //
+        // HOS-2799 T-7.6: a third project, `static`, runs the source-reading tests
+        // (`test/static-test-files.ts`) in `node` with NO setupFiles and no globalSetup.
+        // `unit-node` excludes exactly that resolved list, so each file runs once.
         projects: [
             {
                 test: {
                     name: 'unit-node',
                     environment: 'node',
+                    globalSetup: [...MAIN_GLOBAL_SETUP],
+                    setupFiles: [...MAIN_SETUP_FILES],
                     include: ['test/**/*.test.ts', 'src/**/*.test.ts', 'integrations/**/*.test.ts'],
-                    exclude: [...DOM_TEST_FILES]
+                    exclude: [...DOM_TEST_FILES, ...staticTestFiles]
                 }
             },
             {
                 test: {
                     name: 'unit-dom',
                     environment: 'jsdom',
+                    globalSetup: [...MAIN_GLOBAL_SETUP],
+                    setupFiles: [...MAIN_SETUP_FILES],
                     include: ['test/**/*.test.tsx', 'src/**/*.test.tsx', ...DOM_TEST_FILES]
+                }
+            },
+            {
+                test: {
+                    name: 'static',
+                    environment: 'node',
+                    include: [...staticTestFiles]
                 }
             }
         ],

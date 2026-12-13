@@ -97,7 +97,7 @@
         "apps/web/test/pages/false-claims-copy.test.ts",
         "apps/web/test/pages/home-food-events-tile.test.ts",
         "apps/web/test/pages/hos-2611-create-actions.source.test.ts",
-        "apps/web/test/pages/hos2667-visual-bugs.test.tsx",
+        "apps/web/test/pages/hos2667-visual-bugs.guard.test.ts",
         "apps/web/test/pages/integraciones/google-calendar.test.ts",
         "apps/web/test/pages/legal-arrepentimiento.test.ts",
         "apps/web/test/pages/legal-pages-copy.test.ts",
