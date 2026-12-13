@@ -63,15 +63,18 @@ import { join, resolve } from 'node:path';
  * sweep config (HOS-2803 T-2.2), + `@repo/test-db` (HOS-2806 T-5.1).
  */
 const MIN_CONFIGS = 42;
-const CONFIG_FILE = /(?:^|\/)vitest[^/]*\.config[^/]*\.[cm]?[jt]s$/;
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]s$/;
-const SCAN_ROOTS = ['apps/', 'packages/', 'scripts/', 'infra/'] as const;
+/** A vitest config file name. Exported, with the next two, for the pre-commit runner (HOS-2808). */
+export const CONFIG_FILE = /(?:^|\/)vitest[^/]*\.config[^/]*\.[cm]?[jt]s$/;
+/** A test file: never a config, even when its name matches {@link CONFIG_FILE}. */
+export const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]s$/;
+/** Roots whose configs predicates (a), (b) and (c) read. */
+export const SCAN_ROOTS = ['apps/', 'packages/', 'scripts/', 'infra/'] as const;
 
 /**
  * Root-level configs read by predicate (c) only. They do not go through the
  * worker helper themselves, so (a) and (b) would misjudge them.
  */
-const ROOT_RETRY_CONFIGS = ['vitest.config.ts', 'vitest.shared.config.ts'] as const;
+export const ROOT_RETRY_CONFIGS = ['vitest.config.ts', 'vitest.shared.config.ts'] as const;
 
 /**
  * Configs allowed to keep a `retry` for now, each with the task that removes it.
