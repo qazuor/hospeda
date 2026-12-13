@@ -25,15 +25,12 @@ import {
     createS37IncreaseCase,
     S37_INCREASE_TARGET_AMOUNT_MINOR
 } from './support/plan-migration-increase-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 import {
     cleanupS37Cases,
     createS37MigrationCase,
     S37_DAY,
     S37_NEXT_CHARGE_AT
 } from './support/plan-migration-s37-fixtures.js';
-
-registerPlanMigrationNoticeSerial();
 
 const db = getServiceTestDb();
 /** S37_DAY is seven local days before the seeded next charge day. */

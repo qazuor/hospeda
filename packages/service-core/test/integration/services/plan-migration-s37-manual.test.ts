@@ -22,7 +22,6 @@ import { createScheduledChangeApplier } from '../../../src/services/billing/subs
 import { openDueManualInstallments } from '../../../src/services/billing/subscription/open-manual-installment.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { seedPlanChangePromo } from './support/plan-change-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 import {
     cleanupS37Cases,
     createS37MigrationCase,
@@ -31,8 +30,6 @@ import {
     type S37Case,
     trackS37Recipient
 } from './support/plan-migration-s37-fixtures.js';
-
-registerPlanMigrationNoticeSerial();
 
 const db = getServiceTestDb();
 
@@ -182,7 +179,7 @@ describe('TEST:B12:5 AC:B12:5 S37 sobre un pagador manual: no relee ni muta', ()
         });
 
         // MP5 is a global batch, and other files (manual-installment-open, b7-manual-payer-arrears)
-        // seed MANUAL principals without sharing this file's serial lock. Keep the real query
+        // seed MANUAL principals that may still be in this worker's database. Keep the real query
         // but scope its result to this case, so this run never opens installments on their rows.
         const findDue = manualPaymentModel.findDueManualSubscriptions.bind(manualPaymentModel);
         const ownRowsOnly = vi

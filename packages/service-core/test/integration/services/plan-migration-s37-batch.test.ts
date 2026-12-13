@@ -13,7 +13,6 @@ import {
 import { applyPlanMigrationUpcomingNotice } from '../../../src/services/billing/plan-migration/plan-migration-upcoming-notice.js';
 import { runPlanMigrationS37 } from '../../../src/services/billing/plan-migration/run-plan-migration-s37.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 import {
     cleanupS37Cases,
     createS37MigrationCase,
@@ -21,8 +20,6 @@ import {
 } from './support/plan-migration-s37-fixtures.js';
 
 // PM-511: the S37 batch walks the same PENDIENTE rows as the HOS-1613 notice batch.
-registerPlanMigrationNoticeSerial();
-
 const db = getServiceTestDb();
 afterEach(cleanupS37Cases);
 afterAll(closeServiceTestPool);

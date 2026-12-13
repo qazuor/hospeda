@@ -19,7 +19,6 @@ import { pauseSubscription } from '../../../src/services/billing/subscription/pa
 import { requestPlanChange } from '../../../src/services/billing/subscription/request-plan-change.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { migrationClock } from './support/plan-migration-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 import {
     cleanupS37Cases,
     createS37MigrationCase,
@@ -28,8 +27,6 @@ import {
     type S37Case
 } from './support/plan-migration-s37-fixtures.js';
 import { seedScheduledChange } from './support/scheduled-change-fixtures.js';
-
-registerPlanMigrationNoticeSerial();
 
 const db = getServiceTestDb();
 const complements = {

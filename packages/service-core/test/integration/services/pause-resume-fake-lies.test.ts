@@ -9,13 +9,10 @@ import {
     retirePauseRows,
     seedPausePrincipal
 } from './support/pause-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 
-// S10 is a GLOBAL batch: it resumes every due pause in the shared database, not
-// just this file's row. Serialize with the other batch-driving files and assert
-// only on this file's subscription.
-registerPlanMigrationNoticeSerial();
-
+// S10 is a GLOBAL batch: it resumes every due pause in the worker's database, not
+// just this file's row (earlier files of the same worker may have left some), so
+// assert only on this file's subscription.
 const complements = {
     addonPolicy: async () => {
         throw new Error('Unexpected addon policy');
