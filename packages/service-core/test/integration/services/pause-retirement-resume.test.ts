@@ -15,9 +15,6 @@ import {
     setMigrationTargetCycle
 } from './support/plan-migration-fixtures.js';
 import { localDayInstant } from './support/plan-migration-increase-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
-
-registerPlanMigrationNoticeSerial();
 
 const db = getServiceTestDb();
 /** Destination list price seeded through action 19 for the retirement. */

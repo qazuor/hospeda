@@ -26,7 +26,6 @@ import { createRecordedAmountMutationDecisions } from '../../../src/services/bil
 import { createCutExpectedAmountPolicy } from '../../../src/services/billing/reconciliation/sweep/comparisons/expected-amount.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { seedPlanChangePromo } from './support/plan-change-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 import {
     cleanupS37Cases,
     createS37MigrationCase,
@@ -34,8 +33,6 @@ import {
     S37_NEXT_CHARGE_AT,
     type S37Case
 } from './support/plan-migration-s37-fixtures.js';
-
-registerPlanMigrationNoticeSerial();
 
 const db = getServiceTestDb();
 const PROMO = { discountKind: 'FIXED', value: 1_000 } as const;

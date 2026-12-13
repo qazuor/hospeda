@@ -27,7 +27,6 @@ import {
     setMigrationTargetCycle
 } from './support/plan-migration-fixtures.js';
 import { localDayInstant, shiftLocalDay } from './support/plan-migration-increase-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 import {
     cleanupS37Cases,
     createS37MigrationCase,
@@ -52,8 +51,6 @@ import {
  *
  * Clauses 1, 8, 9 and 10 are NOT rewritten here (D-5): they run in this run's gate and are cited.
  */
-
-registerPlanMigrationNoticeSerial();
 
 const db = getServiceTestDb();
 /** Announcement (migrationClock) plus 60 notice days ends on 2026-12-10; S37_NEXT_CHARGE_AT is 2026-12-11. */

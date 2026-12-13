@@ -14,13 +14,15 @@ import { resolveTestWorkers } from '../../vitest.shared.config';
  *   template (`hospeda_it_sc_<wt6>_<run4>_w<pool>`, HOS-2799 F5): the
  *   globalSetup ensures the template, the first setupFile clones, the teardown
  *   drops this run's clones. Names are namespaced per worktree and run, so no
- *   other suite or worktree can drop them.
+ *   other suite or worktree can drop them. A worker runs one file at a time
+ *   on its own database, so files never need to serialize against each other
+ *   (the old `sweep-serial-setup.ts` advisory locks were removed, T-5.6).
  * - Declares which sources `--coverage` measures (HOS-1960). Coverage is OFF by
  *   default and only turned on by `test:integration:coverage`, which CI runs on
  *   PRs to `main`: the real-DB suite is what exercises most of
  *   `services/billing/**`, and the unit run alone measures it at ~72%.
- * - Uses `pool: 'forks'` with `maxWorkers: 3` so tests run in parallel; each
- *   test wraps its body in a rollback-isolated transaction. (Vitest 4 / HOS-28:
+ * - Uses `pool: 'forks'` with `maxWorkers` from the helper (CI 3, local 2) so
+ *   files run in parallel; each test wraps its body in a rollback-isolated transaction. (Vitest 4 / HOS-28:
  *   the old `poolOptions.forks.maxForks` is now top-level `maxWorkers`, and the
  *   default `singleFork: false` no longer needs to be stated.)
  */
@@ -36,7 +38,7 @@ export default defineConfig({
         setupFiles: [
             // FIRST: clones this worker's database before any test module reads its URL.
             '@repo/test-db/vitest-worker-setup',
-            path.resolve(__dirname, 'test/integration/services/sweep-serial-setup.ts')
+            path.resolve(__dirname, 'test/integration/services/require-db-setup.ts')
         ],
         globalSetup: [path.resolve(__dirname, 'test/integration/services/global-setup.ts')],
         testTimeout: 30_000,

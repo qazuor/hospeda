@@ -30,9 +30,6 @@ import {
     createPriceIncreaseCase,
     migrationClock
 } from './support/plan-migration-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
-
-registerPlanMigrationNoticeSerial();
 
 type IncreaseCase = Awaited<ReturnType<typeof createPriceIncreaseCase>>;
 const migrationIds: string[] = [];

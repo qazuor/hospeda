@@ -26,9 +26,6 @@ import {
     createAnnouncedExitCase
 } from './support/plan-migration-exit-fixtures.js';
 import { createPriceIncreaseCase, migrationClock } from './support/plan-migration-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
-
-registerPlanMigrationNoticeSerial();
 
 const db = getServiceTestDb();
 const clock = { now: () => new Date('2026-10-11T13:00:00.000Z') };

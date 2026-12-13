@@ -21,9 +21,6 @@ import {
     scopeRow
 } from './support/paused-increase-fixtures.js';
 import { localDayInstant } from './support/plan-migration-increase-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
-
-registerPlanMigrationNoticeSerial();
 
 afterEach(async () => {
     vi.restoreAllMocks();
