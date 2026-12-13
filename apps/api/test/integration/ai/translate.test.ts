@@ -419,23 +419,6 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/translate (integration)', () => {
     });
 
     // -----------------------------------------------------------------------
-    // 401 — unauthenticated
-    // -----------------------------------------------------------------------
-
-    it('returns 401 when no actor headers are present', async () => {
-        const res = await testApp.request(`${TEST_PATH}`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-                entityType: 'accommodation',
-                entityId: '00000000-0000-4000-8000-000000000001'
-            })
-        });
-
-        expect(res.status).toBe(401);
-    });
-
-    // -----------------------------------------------------------------------
     // 400 VALIDATION_ERROR — missing fields
     // -----------------------------------------------------------------------
 

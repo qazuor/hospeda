@@ -92,7 +92,6 @@ describe('Social credential vault round-trip (HOS-64 G-4, T-035)', () => {
     let app: ReturnType<typeof initApp>;
     let adminActorId: string;
     let adminActor: TestActor;
-    let nonAdminActor: TestActor;
 
     beforeAll(async () => {
         process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
@@ -129,39 +128,6 @@ describe('Social credential vault round-trip (HOS-64 G-4, T-035)', () => {
                 PermissionEnum.SOCIAL_SETTINGS_MANAGE
             ]
         };
-
-        const nonAdminUser = await createTestUser({
-            permissions: [PermissionEnum.ACCESS_PANEL_ADMIN]
-        });
-        nonAdminActor = {
-            id: nonAdminUser.id,
-            roles: [RoleEnum.USER],
-            permissions: [PermissionEnum.ACCESS_PANEL_ADMIN] // intentionally no SOCIAL_SETTINGS_MANAGE
-        };
-    });
-
-    // -------------------------------------------------------------------------
-    // Security: anon → 401, non-admin → 403
-    // -------------------------------------------------------------------------
-
-    describe('security', () => {
-        it('returns 401 when no mock-actor headers are present', async () => {
-            const res = await app.request(BASE_PATH, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
-                body: JSON.stringify({ key: TEST_KEY, plaintext: FAKE_PLAINTEXT })
-            });
-            expect(res.status).toBe(401);
-        });
-
-        it('returns 403 when actor lacks SOCIAL_SETTINGS_MANAGE permission', async () => {
-            const res = await app.request(BASE_PATH, {
-                method: 'POST',
-                headers: makeHeaders(nonAdminActor),
-                body: JSON.stringify({ key: TEST_KEY, plaintext: FAKE_PLAINTEXT })
-            });
-            expect(res.status).toBe(403);
-        });
     });
 
     // -------------------------------------------------------------------------

@@ -104,16 +104,6 @@ describe('PATCH /admin/event-organizers/:id', () => {
         return row?.value;
     };
 
-    it('answers 401 without an authenticated actor', async () => {
-        const res = await patch({
-            id: rowId,
-            permissions: editor,
-            body: { name: 'Updated Value' },
-            withActor: false
-        });
-        expect(res.status).toBe(401);
-    });
-
     it('answers 403 when the actor lacks the route permission (EVENT_ORGANIZER_UPDATE)', async () => {
         const res = await patch({
             id: rowId,

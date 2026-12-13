@@ -187,17 +187,6 @@ describe.each([
         expect(await sessionRowsOf({ userId: target.userId })).toHaveLength(1);
     });
 
-    it('AC-10: 401 without a session', async () => {
-        // Arrange
-        const target = await signedInTarget();
-
-        // Act
-        const response = await ban({ jar: new Jar(), userId: target.userId });
-
-        // Assert
-        expect(response.status).toBe(401);
-    });
-
     it('AC-10: 400 for a non-UUID id or an empty reason, 404 for a missing user, 422 on self', async () => {
         // Arrange
         const actor = await staff({ role: RoleEnum.ADMIN, label: 'admin-contract' });

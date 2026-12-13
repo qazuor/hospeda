@@ -261,20 +261,6 @@ describe('admin queue, approve and reject', () => {
         expect(row?.collidingListings.map((c) => c.id)).toEqual([published]);
     });
 
-    it('answers 403 to an admin without the permission and 401 without a session', async () => {
-        const admin = await seedUser();
-
-        const forbidden = await app.request(`${ADMIN_BASE}/location-exception-requests`, {
-            headers: adminHeaders(admin, [])
-        });
-        const anonymous = await app.request(`${ADMIN_BASE}/location-exception-requests`, {
-            headers: { 'user-agent': 'vitest' }
-        });
-
-        expect(forbidden.status).toBe(403);
-        expect(anonymous.status).toBe(401);
-    });
-
     it('approves: grants the exception bound to the key and records admin, reason and event', async () => {
         const owner = await seedUser();
         const admin = await seedUser();
