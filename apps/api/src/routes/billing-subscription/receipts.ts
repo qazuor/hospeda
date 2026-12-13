@@ -81,7 +81,13 @@ export const protectedListOwnReceiptsRoute = createProtectedRoute({
                 amountMinor: receipt.amountMinor,
                 currency: receipt.currency,
                 conceptKind: receipt.concept.kind,
-                conceptName: receipt.concept.name
+                conceptName: receipt.concept.name,
+                refund: receipt.refund
+                    ? {
+                          refundedAmountMinor: receipt.refund.refundedAmountMinor,
+                          refundedAt: receipt.refund.refundedAt?.toISOString() ?? null
+                      }
+                    : null
             }))
         };
     }

@@ -1,6 +1,20 @@
 import { z } from 'zod';
 
 /**
+ * What was given back for the payment a receipt was issued for (HOS-3027). Absent
+ * (`null` on the receipt) when nothing was refunded. A refund equal to the receipt's
+ * amount is a full one; a smaller one is partial and the web derives what remains.
+ */
+export const OwnReceiptRefundSchema = z.object({
+    /** Total refunded so far, in the currency's minor unit. Always positive. */
+    refundedAmountMinor: z.number().int().positive(),
+    /** When the last refund was executed; null when the record carries no date. */
+    refundedAt: z.string().datetime().nullable()
+});
+/** The refund state of one receipt. */
+export type OwnReceiptRefund = z.infer<typeof OwnReceiptRefundSchema>;
+
+/**
  * One receipt in the authenticated account's own list (HOS-2566). Amounts are in
  * the currency's minor unit; a manual payment stores none, so both are null.
  */
@@ -11,7 +25,9 @@ export const OwnReceiptSchema = z.object({
     amountMinor: z.number().int().nonnegative().nullable(),
     currency: z.string().length(3).nullable(),
     conceptKind: z.enum(['PLAN', 'ADDON']),
-    conceptName: z.string().nullable()
+    conceptName: z.string().nullable(),
+    /** Refund state of the payment, or `null` when nothing was refunded (HOS-3027). */
+    refund: OwnReceiptRefundSchema.nullable()
 });
 /** One receipt of the account's own list. */
 export type OwnReceipt = z.infer<typeof OwnReceiptSchema>;

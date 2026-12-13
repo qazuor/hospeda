@@ -146,10 +146,31 @@ describe('GET receipts', () => {
                 amountMinor: 500000,
                 currency: 'ARS',
                 conceptKind: 'PLAN',
-                conceptName: 'Pro'
+                conceptName: 'Pro',
+                refund: null
             }
         ]);
         expect(mocks.listOwn).toHaveBeenCalledWith({ userId: OWNER });
+    });
+
+    it('lists a refunded receipt with the refunded amount and date (HOS-3027)', async () => {
+        mocks.listOwn.mockResolvedValueOnce([
+            {
+                ...stored,
+                refund: {
+                    refundedAmountMinor: 200000,
+                    refundedAt: new Date('2026-12-13T21:44:00.000Z')
+                }
+            }
+        ]);
+        const response = await app(OWNER, [PermissionEnum.BILLING_VIEW_OWN]).request(
+            '/protected/billing-subscription/receipts'
+        );
+        const body = await response.json();
+        const [receipt] = (body.data ?? body).receipts;
+        expect(receipt.amountMinor).toBe(500000);
+        expect(receipt.refund.refundedAmountMinor).toBe(200000);
+        expect(receipt.refund.refundedAt).toBe('2026-12-13T21:44:00.000Z');
     });
 
     it('returns an empty list to an account with no receipts', async () => {
