@@ -1,7 +1,8 @@
 /**
  * `@repo/billing-verticals-contract/testing`: the test-only subpath (contract
  * §7.1, items 3 and 4). No production build imports it:
- * `test/testing-never-in-production.test.ts` checks it.
+ * the `contract-testing-never-in-production` rule of `pnpm check:package-scanners`
+ * checks it.
  *
  * - The simulators of each side: programmable in-memory fakes of the two
  *   interfaces, behind the validation gate.

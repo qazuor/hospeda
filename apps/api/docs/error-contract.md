@@ -523,7 +523,8 @@ read decision.
   may not construct a 403, and a route that delegates existence to
   `service.getById` may not hand-write its own not-found message. Both
   mutation-tested against the original defects.
-- [`packages/service-core/test/utils/write-path-existence-disclosure.guard.test.ts`](../../../packages/service-core/test/utils/write-path-existence-disclosure.guard.test.ts)
+- `pnpm check:package-scanners`, rule `write-path-existence-disclosure`
+  ([`scripts/package-scanners/rules-service-core.ts`](../../../scripts/package-scanners/rules-service-core.ts))
   — HOS-706, the WRITE half, and a sibling of the guard above rather than a
   duplicate: the refusal is built in `packages/service-core`, where no pattern
   over `apps/api/src/routes` can see it. Two assertions: the injected permission

@@ -48,8 +48,8 @@
  *   health.
  *
  * The table is INLINED rather than imported so this migration stays a frozen
- * historical record (same convention as 0030). `test/poi-tourism-weights.test.ts`
- * asserts the baseline fixtures still agree with it.
+ * historical record (same convention as 0030). The `seed-poi-tourism-weights` rule of
+ * `pnpm check:package-scanners` asserts the baseline fixtures still agree with it.
  *
  * ## Three category corrections
  *
