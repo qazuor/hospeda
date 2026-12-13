@@ -20,7 +20,7 @@
  * brings people in is the product. Asking for the wrong `purpose` here would
  * return a perfectly good symbol belonging to another document and silently
  * merge two scan counts, which is why
- * `test/utils/entity-qr-purpose.guard.test.ts` accounts for this call site by
+ * the `entity-qr-purpose` rule of `scripts/check-api-static-guards.ts` accounts for this call site by
  * name.
  *
  * @module routes/experience/protected/qrCode

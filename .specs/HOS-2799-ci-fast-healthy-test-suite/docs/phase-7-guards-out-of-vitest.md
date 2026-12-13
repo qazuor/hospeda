@@ -72,6 +72,75 @@ the bun suites run only when their inputs change.
 - **Wiring:** its own Guards step and in `check:guards` (spec section 6.4 wiring rule).
   `check-ci-guard-wiring` (T-3.7) enforces it.
 
+#### T-7.2 inventory (measured on `staging` at `df5f8f841d`)
+
+**Method.** Of the 1,796 api unit test files (`apps/api/test` and `apps/api/src`, integration
+and e2e excluded), 127 read files (`readFileSync`, `readdirSync`, `readFile`, `globSync`). 91
+of them use no `initApp`, `vi.mock`, `vi.fn`, `vi.spyOn` or `.request(`. Each of the 91 was
+read and classified by what it imports.
+
+**Ported: 59 files into 58 rules** of `scripts/check-api-static-guards.ts` (rule modules under
+`scripts/api-static-guards/`). They import only `node:*` and `vitest` (one also `glob`).
+`venue-public-list-no-contact-info` and `experience-public-list-no-contact-info` were the same
+rule for two verticals and are merged into `public-list-no-contact-info`. Each rule keeps its
+original header and blind spots. The inline detector cases of the old files are in
+`scripts/__tests__/check-api-static-guards.helpers.test.ts`. The 59 files are the rows of the
+deletion ledger below.
+
+**Left for T-7.6 (static, but a plain script would be lossy): 13.**
+
+| File (`apps/api/test/…`) | Why it stays in vitest |
+|---|---|
+| `static-guards/image-size-patched.guard.test.ts` | Resolves the installed `image-size` through Node's module resolution (`createRequire`). The fixture overlay cannot model installed packages. |
+| `static-guards/better-auth-expo-bundled.guard.test.ts` | Same: its last case resolves the installed plugin's entries and walks their chunks. |
+| `guards/no-umami-write-credential.guard.test.ts` | Imports `ENV_REGISTRY` (`@repo/config`). |
+| `lib/auth-email-layout-wiring.guard.test.ts` | Imports `AUTH_EMAIL_KEYS` from `src`. |
+| `cron/entity-views-retention.guard.test.ts` | Imports `ENTITY_VIEWS_RETENTION_DAYS` (`@repo/service-core`). |
+| `routes/video-gate-shape.guard.test.ts` | Imports `LISTING_SECTIONS` (`@repo/schemas`). |
+| `routes/conversation-pending-message-leak.guard.test.ts` | Walks the runtime Zod schemas of `@repo/schemas`. |
+| `utils/error-contract.guard.test.ts` | Imports `MAPPED_HTTP_STATUSES` from `src` and a test helper. |
+| `routes/u1-gate-inventory.guard.test.ts` | TypeScript AST (`typescript`). |
+| `scripts/scripts-tsx-load.test.ts` | TypeScript AST. |
+| `scripts/tsx-jsx-coverage.guard.test.ts` | TypeScript AST. |
+| `static-guards/integration-suite-coverage.guard.test.ts` | Imports the integration vitest config and suite module. |
+| `scripts/ai-sweep-feature-coverage.guard.test.ts` | Imports the AI sweep generator and `@repo/schemas`. |
+
+**Not static guards: 19.** They import and run product code (or a database), and read files
+only as fixtures or as one half of a mixed test. T-7.6's split of mixed files decides whether
+any has a static half worth moving: `cron/conversation-email-urls.test.ts`,
+`cron/email-outbox-template-registry.guard.test.ts`, `cron/mp-cron-stagger.guard.test.ts`,
+`integration/trial/trial-clock.test.ts` (database), `lib/auth-admin-access.test.ts`,
+`lib/indexnow-visibility.test.ts`, `mcp/tools/activity-labels.registry.test.ts`,
+`mcp/tools/required-permissions.registry.test.ts`, `routes/ai/protected/poi-allowlist.test.ts`,
+`routes/email-unverified-staff-bypass.guard.test.ts`, `scripts/ai-sweep-contexts-parity.test.ts`,
+`scripts/ai-sweep-tasks-parity.test.ts`, `services/listing-brochure-render.test.ts`,
+`services/listing-brochure.test.ts`, `utils/provider-watch/provider-watch-measurement-id.test.ts`,
+`utils/zod-i18n-flow.test.ts`, `whatsapp/agent/confirmation-resolver-cancel-and-ownership.test.ts`,
+`whatsapp/channel/ogg-opus-duration.test.ts`, `whatsapp/copy-link-review.test.ts`.
+
+Guard-named files that read no file at all (registry and prompt-key checks over runtime values,
+for example `mcp/tool-names-registry.guard.test.ts`) are outside T-7.2's scope.
+
+**Wiring.** `pnpm check:api-static-guards` is its own step at the end of `Guards (1/2)` and is
+in `pnpm check:guards`. `Guards (1/2)` is the lighter job: 230 s against 315 s for
+`Guards (2/2)` on staging run 49085199948. `check-ci-guard-wiring` is green.
+
+**Fixtures.** Every rule has a passing fixture and a failing one in
+`scripts/__tests__/check-api-static-guards.test.ts`. The passing fixture is the real tree. The
+failing one is the real tree with one overlaid change. A failing fixture whose replacement no
+longer applies fails the test. A fixture must also fail through the rule's predicate, not
+through the rule crashing.
+
+**Real-source mutations.** Each was reverted after the run. The script exited 1 and named the
+rule for these seven: `listing-qr-sheet-no-entitlement-gate`, `entity-qr-purpose`,
+`auth-handler-lockout-gate`, `ai-usage-chat-consumer`, `protected-get-write-permission`,
+`coverage-step-coverage` and `payment-provider-traffic-class`.
+
+**Known gap (accepted with T-7.7).** The failing fixtures read real api files. A PR that
+touches only `apps/api` skips `test:scripts`. If such a PR removes the text a fixture
+replaces, the next push to `staging` catches it, not the PR. The guards themselves still run on
+every PR, in their own Guards step.
+
 ### T-7.3 web clusters
 
 Port these clusters, each to one script:
@@ -207,6 +276,9 @@ Every port adds the script first, then deletes the tests in the same PR, with CI
 |---|---|---|
 | web unit summed wall (full miss) | 4172 s | |
 | api unit summed wall (full miss) | 3073 s | |
+| api unit test files (T-7.2) | 1408 | 1349 |
+| `check:api-static-guards` wall, local (T-7.2) | | 3.0 s (58 rules) |
+| its tests in `test:scripts`, local (T-7.2) | | 5.7 s (81 tests, 2 files) |
 | Guards jobs | | |
 | Pre-commit wall (1 staged `.ts`) | | |
 
@@ -214,4 +286,62 @@ Every port adds the script first, then deletes the tests in the same PR, with CI
 
 | Deleted / merged (path > test) | Category | Justification | Mutation check | PR |
 |---|---|---|---|---|
-| | | | | |
+| `apps/api/test/cron/one-time-charge-no-clock.guard.test.ts` | api static guard | (d) rule `one-time-charge-no-clock` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/guards/ai-quota-month-argentina.guard.test.ts` | api static guard | (d) rule `ai-quota-month-argentina` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/guards/ai-usage-chat-consumer.guard.test.ts` | api static guard | (d) rule `ai-usage-chat-consumer` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture + real-source mutation | T-7.2 |
+| `apps/api/test/guards/payment-provider-traffic-class.guard.test.ts` | api static guard | (d) rule `payment-provider-traffic-class` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture + real-source mutation | T-7.2 |
+| `apps/api/test/lib/auth-cookie-prefix-wiring.guard.test.ts` | api static guard | (d) rule `auth-cookie-prefix-wiring` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/lib/auth-partner-claim-hook.test.ts` | api static guard | (d) rule `auth-partner-claim-hook` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/lib/auth-schema-validation.guard.test.ts` | api static guard | (d) rule `auth-schema-validation` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/lib/lead-intake-wiring.guard.test.ts` | api static guard | (d) rule `lead-intake-wiring` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/mcp/tools/promotion/list-promotions.vertical-agnostic.guard.test.ts` | api static guard | (d) rule `list-promotions-vertical-agnostic` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/admin-list-search-schema.guard.test.ts` | api static guard | (d) rule `admin-list-search-schema` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/ai/quota-enforcement.test.ts` | api static guard | (d) rule `ai-quota-enforcement` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/auth/handler.lockout-gate.guard.test.ts` | api static guard | (d) rule `auth-handler-lockout-gate` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture + real-source mutation | T-7.2 |
+| `apps/api/test/routes/chargeback-detection-wiring.guard.test.ts` | api static guard | (d) rule `chargeback-detection-wiring` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/content-edit-gate-coverage.guard.test.ts` | api static guard | (d) rule `content-edit-gate-coverage` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/coverage-step-coverage.guard.test.ts` | api static guard | (d) rule `coverage-step-coverage` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture + real-source mutation | T-7.2 |
+| `apps/api/test/routes/email-unverified-declarations.guard.test.ts` | api static guard | (d) rule `email-unverified-declarations` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/faq-payload-schema.guard.test.ts` | api static guard | (d) rule `faq-payload-schema` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/host-trade/usage-endpoint-shape.guard.test.ts` | api static guard | (d) rule `host-trade-usage-endpoint-shape` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/isverified-badge-gate.guard.test.ts` | api static guard | (d) rule `isverified-badge-gate` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/listing-admin-action-parity.guard.test.ts` | api static guard | (d) rule `listing-admin-action-parity` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/listing-content-call.guard.test.ts` | api static guard | (d) rule `listing-content-call` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/listing-moderation-permission.guard.test.ts` | api static guard | (d) rule `listing-moderation-permission` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/media/remove-media-deletes-asset.guard.test.ts` | api static guard | (d) rule `remove-media-deletes-asset` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/partners/partner-billing-setup-gate.guard.test.ts` | api static guard | (d) rule `partner-billing-setup-gate` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/partners/partner-empty-presence-gate.guard.test.ts` | api static guard | (d) rule `partner-empty-presence-gate` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/partners/partner-presence-moderation-gate.guard.test.ts` | api static guard | (d) rule `partner-presence-moderation-gate` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/partners/partner-role-never-revoked.guard.test.ts` | api static guard | (d) rule `partner-role-never-revoked` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/partners/partner-stats-gates.guard.test.ts` | api static guard | (d) rule `partner-stats-gates` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/plan-change-route-requires-succession-wiring.guard.test.ts` | api static guard | (d) rule `plan-change-succession-wiring` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/protected-get-write-permission.guard.test.ts` | api static guard | (d) rule `protected-get-write-permission` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture + real-source mutation | T-7.2 |
+| `apps/api/test/routes/provider-watch-admin-gate.guard.test.ts` | api static guard | (d) rule `provider-watch-admin-gate` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/public-read-floor-coverage.guard.test.ts` | api static guard | (d) rule `public-read-floor-coverage` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/public-review-overall-rating.guard.test.ts` | api static guard | (d) rule `public-review-overall-rating` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/public-review-readers.guard.test.ts` | api static guard | (d) rule `public-review-readers` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/rich-description-strip.guard.test.ts` | api static guard | (d) rule `rich-description-strip` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/routes/webhooks/mercadopago-ports-callers.test.ts` | api static guard | (d) rule `mercadopago-ports-callers` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/services/ai-context/venue-no-video.test.ts` | api static guard | (d) rule `ai-context-no-video` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/services/calendar-sync/revocation-port-registration.guard.test.ts` | api static guard | (d) rule `calendar-revocation-port-registration` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/services/email-preview/email-assets-registration.guard.test.ts` | api static guard | (d) rule `email-assets-registration` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/services/partner-application/partner-link-claim.static.test.ts` | api static guard | (d) rule `partner-link-claim-constant-time` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/static-guards/cached-public-routes-guest-actor.guard.test.ts` | api static guard | (d) rule `cached-public-routes-guest-actor` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/static-guards/experience-public-list-no-contact-info.guard.test.ts` | api static guard | (d) rule `public-list-no-contact-info` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/static-guards/listing-qr-sheet-no-entitlement-gate.guard.test.ts` | api static guard | (d) rule `listing-qr-sheet-no-entitlement-gate` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture + real-source mutation | T-7.2 |
+| `apps/api/test/static-guards/no-cache-ttl-route-option.guard.test.ts` | api static guard | (d) rule `no-cache-ttl-route-option` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/static-guards/protected-routes-resolve-session-actor.test.ts` | api static guard | (d) rule `protected-routes-resolve-session-actor` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/static-guards/utm-only-through-helper.guard.test.ts` | api static guard | (d) rule `utm-only-through-helper` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/static-guards/venue-public-list-no-contact-info.guard.test.ts` | api static guard | (d) rule `public-list-no-contact-info` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/static-guards/venue-public-reads-gate-menu-file.guard.test.ts` | api static guard | (d) rule `venue-public-reads-gate-menu-file` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/utils/app-import-timeout.guard.test.ts` | api static guard | (d) rule `app-import-timeout` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/utils/effective-set-coverage-invalidation.guard.test.ts` | api static guard | (d) rule `effective-set-coverage-invalidation` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/utils/email-sender.guard.test.ts` | api static guard | (d) rule `email-sender-deployment-marker` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/utils/entity-qr-purpose.guard.test.ts` | api static guard | (d) rule `entity-qr-purpose` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture + real-source mutation | T-7.2 |
+| `apps/api/test/utils/existence-disclosure.guard.test.ts` | api static guard | (d) rule `existence-disclosure` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/utils/listing-access/accommodation-import-access-ports.guard.test.ts` | api static guard | (d) rule `accommodation-import-access-ports` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/utils/listing-faq-visibility.guard.test.ts` | api static guard | (d) rule `listing-faq-visibility` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/utils/listing-featured/featured-sync-listener.guard.test.ts` | api static guard | (d) rule `featured-sync-listener` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/utils/listing-publication/ports-completeness.test.ts` | api static guard | (d) rule `listing-publication-ports-completeness` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/utils/zod-barrel.guard.test.ts` | api static guard | (d) rule `zod-barrel` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |
+| `apps/api/test/whatsapp/linking/link-service.static.test.ts` | api static guard | (d) rule `whatsapp-link-service-no-contact-info` of `scripts/check-api-static-guards.ts`, CI step "Check the apps/api static guards (HOS-2808)" in Guards (1/2) | failing fixture | T-7.2 |

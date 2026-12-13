@@ -16,7 +16,7 @@
  * fails: both routes answer 200, both symbols scan. `mints the SAME code the
  * printable sheet mints` below is the assertion that sees it, by executing both
  * routes and comparing the two `getOrCreateForEntity` calls argument for
- * argument. `test/utils/entity-qr-purpose.guard.test.ts` is its static half.
+ * argument. The `entity-qr-purpose` rule of `scripts/check-api-static-guards.ts` is its static half.
  *
  * ## Why the app is one mounted route rather than `initApp()`
  *
