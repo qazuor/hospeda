@@ -289,7 +289,8 @@ against `test/contracts/entities.contract.test.ts` alone (`CI=true`), and revert
 a backup; none was committed. The count is the number of registered services whose
 covering case failed. It equals the number of services that run that case: the rest
 declare it `notApplicable`, with a reason, in their registry entry. Baseline:
-1011 passed, 4 skipped (1031 passed once the owner-refusal case landed).
+1011 passed, 4 skipped (1031 once the owner-refusal case landed, 1122 once the
+lifecycle missing-actor case landed).
 
 | ID | Mutation | Contract case that failed | Services failing |
 |---|---|---|---|
@@ -297,7 +298,7 @@ declare it `notApplicable`, with a reason, in their registry entry. Baseline:
 | M-getbyid-path | getById always takes `findOne` | `getById > returns the row through the exact SPEC-083 read path` | 20 (every service with relations) |
 | M-internal-error | `base.service.ts` maps an unexpected error to NOT_FOUND | `getById` / `list` / `softDelete > maps a model (write) failure to INTERNAL_ERROR` | 51 / 50 / 44 |
 | M-restore-error | restore maps a `model.restore` failure to NOT_FOUND | `restore > maps a model write failure to INTERNAL_ERROR` | 47 |
-| M-actor | `validateActor` accepts a missing actor | `create` / `getById` / `list > rejects a missing actor with UNAUTHORIZED` | 44 / 51 / 50 |
+| M-actor | `validateActor` accepts a missing actor | `create` / `getById` / `list` / `softDelete` / `restore > rejects a missing actor with UNAUTHORIZED …` | 44 / 51 / 50 / 44 / 47 |
 | M-validation | schema failures are ignored | `create > rejects an invalid payload with VALIDATION_ERROR before any write` | 44 |
 | M-create-gate | create skips `_canCreate` | `create > denies an actor without the create permission (FORBIDDEN)` | 38 |
 | M-list-gate | list skips `_canList` | `list > denies an actor without the list permission (FORBIDDEN)` | 29 |
