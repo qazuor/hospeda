@@ -215,11 +215,11 @@
                 "packages/schemas/test/entities/destinationReview/destinationReview.crud.schema.test.ts": 1,
                 "packages/schemas/test/entities/destinationReview/destinationReview.schema.test.ts": 2,
                 "packages/schemas/test/fixtures/destination.fixtures.ts": 1,
+                "packages/service-core/test/contracts/entries/places.entries.ts": 1,
                 "packages/service-core/test/services/destination/updateStatsFromReview.test.ts": 1,
                 "packages/service-core/test/services/destinationReview/create.test.ts": 1,
                 "packages/service-core/test/services/destinationReview/destinationReview.helpers.test.ts": 7,
                 "packages/service-core/test/services/destinationReview/destinationReview.moderation.test.ts": 2,
-                "packages/service-core/test/services/destinationReview/list.test.ts": 2,
                 "packages/service-core/test/services/destinationReview/listByUser.test.ts": 1,
                 "packages/service-core/test/services/destinationReview/listWithUser.test.ts": 1,
                 "packages/seed/test/poi-pipeline/categories-ac3.test.ts": 1,
@@ -393,5 +393,5 @@
         }
     },
     "historyWordFiles": 8,
-    "ledgerFingerprint": "8a6fc2e66489ae7ad19cab7884f28bd80befc3242e8fcf33328ebe230f0a4051"
+    "ledgerFingerprint": "2c8f9f6d712c00a5a520c980dce0c99003d15c30243712138f930e0c78f41059"
 }
