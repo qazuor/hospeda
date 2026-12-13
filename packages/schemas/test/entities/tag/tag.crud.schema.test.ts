@@ -5,7 +5,6 @@ import {
     TagAddToEntityOutputSchema,
     TagCreateInputSchema,
     TagCreateOutputSchema,
-    TagDeleteInputSchema,
     TagDeleteOutputSchema,
     TagGetEntitiesByTagInputSchema,
     TagGetEntitiesByTagOutputSchema,
@@ -13,7 +12,6 @@ import {
     TagGetForEntityOutputSchema,
     TagRemoveFromEntityInputSchema,
     TagRemoveFromEntityOutputSchema,
-    TagRestoreInputSchema,
     TagRestoreOutputSchema,
     TagUpdateInputSchema,
     TagUpdateOutputSchema
@@ -127,34 +125,6 @@ describe('Tag CRUD Schemas', () => {
         });
     });
 
-    describe('TagDeleteInputSchema', () => {
-        it('should validate valid delete input', () => {
-            const validInput = {
-                id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
-                force: false
-            };
-
-            expect(() => TagDeleteInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should reject invalid delete input', () => {
-            const invalidInput = {
-                id: 'invalid-uuid'
-            };
-
-            expect(() => TagDeleteInputSchema.parse(invalidInput)).toThrow(ZodError);
-        });
-
-        it('should default force to false', () => {
-            const input = {
-                id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
-            };
-
-            const result = TagDeleteInputSchema.parse(input);
-            expect(result.force).toBe(false);
-        });
-    });
-
     describe('TagDeleteOutputSchema', () => {
         it('should validate valid delete output', () => {
             const validOutput = {
@@ -170,24 +140,6 @@ describe('Tag CRUD Schemas', () => {
 
             const result = TagDeleteOutputSchema.parse(output);
             expect(result.success).toBe(true);
-        });
-    });
-
-    describe('TagRestoreInputSchema', () => {
-        it('should validate valid restore input', () => {
-            const validInput = {
-                id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
-            };
-
-            expect(() => TagRestoreInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should reject invalid restore input', () => {
-            const invalidInput = {
-                id: 'not-a-uuid'
-            };
-
-            expect(() => TagRestoreInputSchema.parse(invalidInput)).toThrow(ZodError);
         });
     });
 

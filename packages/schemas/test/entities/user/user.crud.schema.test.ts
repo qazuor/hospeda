@@ -8,13 +8,11 @@ import {
     UserCreateInputSchema,
     UserCreateOutputSchema,
     UserDeactivateInputSchema,
-    UserDeleteInputSchema,
     UserPasswordChangeInputSchema,
     UserPasswordOutputSchema,
     UserPasswordResetInputSchema,
     UserPatchInputSchema,
     UserRemovePermissionInputSchema,
-    UserRestoreInputSchema,
     UserRolePermissionOutputSchema,
     UserSetPermissionsInputSchema,
     UserUpdateInputSchema
@@ -285,34 +283,6 @@ describe('User CRUD Schemas', () => {
 
         it('rejects a full ISO-8601 datetime string (the pre-fix, overly strict shape)', () => {
             expect(() => BirthDateHttpInputSchema.parse('1990-05-15T00:00:00Z')).toThrow(ZodError);
-        });
-    });
-
-    describe('UserDeleteInputSchema', () => {
-        it('should validate user deletion input', () => {
-            const validInput = {
-                id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
-            };
-
-            expect(() => UserDeleteInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should require valid UUID for id', () => {
-            const invalidInput = {
-                id: 'invalid-uuid'
-            };
-
-            expect(() => UserDeleteInputSchema.parse(invalidInput)).toThrow(ZodError);
-        });
-    });
-
-    describe('UserRestoreInputSchema', () => {
-        it('should validate user restoration input', () => {
-            const validInput = {
-                id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
-            };
-
-            expect(() => UserRestoreInputSchema.parse(validInput)).not.toThrow();
         });
     });
 

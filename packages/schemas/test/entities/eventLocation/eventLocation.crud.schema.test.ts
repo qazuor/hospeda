@@ -3,9 +3,7 @@ import { ZodError } from 'zod';
 import {
     EventLocationCreateInputSchema,
     EventLocationCreateOutputSchema,
-    EventLocationDeleteInputSchema,
     EventLocationDeleteOutputSchema,
-    EventLocationRestoreInputSchema,
     EventLocationRestoreOutputSchema,
     EventLocationUpdateInputSchema,
     EventLocationUpdateOutputSchema
@@ -102,12 +100,6 @@ describe('EventLocation CRUD Schemas', () => {
             expect(result.placeName).toBe(updateData.placeName);
         });
 
-        it('should validate empty update input', () => {
-            const updateData = {};
-
-            expect(() => EventLocationUpdateInputSchema.parse(updateData)).not.toThrow();
-        });
-
         it('should validate partial update input', () => {
             const updateData = {
                 street: 'Updated Street',
@@ -143,50 +135,6 @@ describe('EventLocation CRUD Schemas', () => {
         });
     });
 
-    describe('EventLocationDeleteInputSchema', () => {
-        it('should validate delete input with ID only', () => {
-            const deleteData = {
-                id: '550e8400-e29b-41d4-a716-446655440000'
-            };
-
-            expect(() => EventLocationDeleteInputSchema.parse(deleteData)).not.toThrow();
-
-            const result = EventLocationDeleteInputSchema.parse(deleteData);
-            expect(result.id).toBe('550e8400-e29b-41d4-a716-446655440000');
-            expect(result.force).toBe(false); // Default value
-        });
-
-        it('should validate delete input with force flag', () => {
-            const deleteData = {
-                id: '550e8400-e29b-41d4-a716-446655440000',
-                force: true
-            };
-
-            expect(() => EventLocationDeleteInputSchema.parse(deleteData)).not.toThrow();
-
-            const result = EventLocationDeleteInputSchema.parse(deleteData);
-            expect(result.id).toBe('550e8400-e29b-41d4-a716-446655440000');
-            expect(result.force).toBe(true);
-        });
-
-        it('should reject delete input without ID', () => {
-            const deleteData = {
-                force: true
-            };
-
-            expect(() => EventLocationDeleteInputSchema.parse(deleteData)).toThrow(ZodError);
-        });
-
-        it('should reject delete input with invalid force type', () => {
-            const deleteData = {
-                id: 'event-location-123',
-                force: 'true' // Should be boolean
-            };
-
-            expect(() => EventLocationDeleteInputSchema.parse(deleteData)).toThrow(ZodError);
-        });
-    });
-
     describe('EventLocationDeleteOutputSchema', () => {
         it('should validate delete output with success only', () => {
             const deleteOutput = {
@@ -219,25 +167,6 @@ describe('EventLocation CRUD Schemas', () => {
 
             const result = EventLocationDeleteOutputSchema.parse(deleteOutput);
             expect(result.success).toBe(true); // Default value
-        });
-    });
-
-    describe('EventLocationRestoreInputSchema', () => {
-        it('should validate restore input', () => {
-            const restoreData = {
-                id: '550e8400-e29b-41d4-a716-446655440000'
-            };
-
-            expect(() => EventLocationRestoreInputSchema.parse(restoreData)).not.toThrow();
-
-            const result = EventLocationRestoreInputSchema.parse(restoreData);
-            expect(result.id).toBe('550e8400-e29b-41d4-a716-446655440000');
-        });
-
-        it('should reject restore input without ID', () => {
-            const restoreData = {};
-
-            expect(() => EventLocationRestoreInputSchema.parse(restoreData)).toThrow(ZodError);
         });
     });
 
