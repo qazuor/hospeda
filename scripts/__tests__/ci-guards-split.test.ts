@@ -247,7 +247,7 @@ describe('CI Guards split (HOS-2802, T-1.7)', () => {
             'Reject commercial values in billing code (GUARD:G7)',
             'Check successor first charge after its window (GUARD:G-R1-B)',
             'Check no path reactivates or refunds a retained succession payment (GUARD:G-R1-D)',
-            'Check schema drift (SPEC-178)',
+            'Check seed dual-write rule (HOS-25 T-024)',
             'Test scripts/ tooling and guards'
         ];
         const at = order.map((name) => block.indexOf(name));
