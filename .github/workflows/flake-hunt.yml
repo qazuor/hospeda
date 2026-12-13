@@ -263,6 +263,7 @@ jobs:
         run: |
           PG=${{ job.services.postgres.id }}
           docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET max_locks_per_transaction = 1024"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET max_connections = 200"
           docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET fsync = off"
           docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET synchronous_commit = off"
           docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET full_page_writes = off"
@@ -272,9 +273,15 @@ jobs:
             sleep 1
           done
           docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW max_locks_per_transaction" | grep -qx 1024
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW max_connections" | grep -qx 200
           docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW fsync" | grep -qx off
           docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW synchronous_commit" | grep -qx off
           docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW full_page_writes" | grep -qx off
+      # Same step as ci.yml `test-integration` (HOS-2799 T-5.7): the migration-keyed
+      # template DB is built once here, before the suite's workers start, against the
+      # job-level HOSPEDA_TEST_DATABASE_URL. Fatal on failure.
+      - name: Build the integration template database
+        run: pnpm --filter @repo/test-db exec tsx src/cli.ts ensure-template
       - uses: ./.github/actions/flake-hunt-attempt
         with:
           attempt: ${{ matrix.attempt }}
