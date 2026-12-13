@@ -38,10 +38,7 @@ import {
     setMigrationTargetCycle
 } from './support/plan-migration-fixtures.js';
 import { localDayInstant, shiftLocalDay } from './support/plan-migration-increase-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 import { S37_NEXT_CHARGE_AT } from './support/plan-migration-s37-fixtures.js';
-
-registerPlanMigrationNoticeSerial();
 
 const db = getServiceTestDb();
 const migrationIds: string[] = [];

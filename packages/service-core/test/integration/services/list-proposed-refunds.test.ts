@@ -6,9 +6,8 @@
  *
  * The rows this file seeds are created in year 2099, one second apart, so they always sort after
  * every other suite's rows (which use real dates): the block is the tail of the list. Reads anchor
- * on that tail and never compare page contents against a whole-list snapshot, because parallel
- * workers may insert `MARK_PROPOSAL` refunds at any moment (not every writer holds the HOS-2406
- * serial lock).
+ * on that tail and never compare page contents against a whole-list snapshot, because earlier files
+ * of the same worker may have left `MARK_PROPOSAL` refunds in its database (HOS-2406).
  */
 import { eq, idempotencyKeys, reconciliationMarks, refundCalls, refunds } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';

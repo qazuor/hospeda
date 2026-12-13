@@ -21,7 +21,6 @@ import { requestPlanChange } from '../../../src/services/billing/subscription/re
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { seedPlanChangePromo } from './support/plan-change-fixtures.js';
 import { migrationClock } from './support/plan-migration-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
 import {
     cleanupS37Cases,
     createS37MigrationCase,
@@ -29,8 +28,6 @@ import {
     S37_NEXT_CHARGE_AT,
     type S37Case
 } from './support/plan-migration-s37-fixtures.js';
-
-registerPlanMigrationNoticeSerial();
 
 const db = getServiceTestDb();
 

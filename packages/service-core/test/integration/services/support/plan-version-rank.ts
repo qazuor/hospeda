@@ -3,7 +3,9 @@
  *
  * `uq_plan_version_sellable_current_rank` (`packages/db/src/schemas/vertical/plan-catalog.dbschema.ts`)
  * is a partial unique index on `(vertical, rank)` applied while the version is sellable AND
- * current, and the integration database is shared by every worker of a run. Seeding that rank with
+ * current. The integration database was shared by every worker of a run; since HOS-2799 F5 each
+ * worker owns its database, but the files one worker runs still share it one after another and a
+ * file's committed rows can outlive it, so ranks must stay unique per run. Seeding that rank with
  * a `Math`-module random draw of about `1e8` gave two concurrent workers a birthday-collision
  * window (~1 in a few thousand runs lost one test to `23505`); this helper replaces that draw with
  * values that are **unique per run by construction** — not probabilistically rare: impossible to

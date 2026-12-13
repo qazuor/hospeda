@@ -28,9 +28,6 @@ import {
     S37_INCREASE_TARGET_AMOUNT_MINOR,
     shiftLocalDay
 } from './support/plan-migration-increase-fixtures.js';
-import { registerPlanMigrationNoticeSerial } from './support/plan-migration-notice-serial.js';
-
-registerPlanMigrationNoticeSerial();
 
 const db = getServiceTestDb();
 /** Announcement local day + 60: the monthly customer's charge on the deadline itself. */
