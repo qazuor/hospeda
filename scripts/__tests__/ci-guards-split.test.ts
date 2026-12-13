@@ -416,7 +416,8 @@ describe('CI Guards split (HOS-2802, T-1.7)', () => {
 /**
  * Fixture suites that overlay real apps/** files. `test:scripts` is skipped on a PR that
  * misses `scripts_tests` (an apps-only PR), so Guards (1/2) runs each in a step of its own
- * with no `if:`: HOS-2808 T-7.2 (api static guards) and T-7.4 (package scanners).
+ * with no `if:`: HOS-2808 T-7.2 (api static guards), T-7.4 (package scanners) and T-7.3
+ * (apps/web source contracts).
  */
 const UNCONDITIONAL_FIXTURE_SUITES = [
     {
@@ -432,6 +433,16 @@ const UNCONDITIONAL_FIXTURE_SUITES = [
             'scripts/__tests__/check-package-scanners.test.ts',
             'scripts/__tests__/check-package-scanners.mutations.test.ts',
             'scripts/__tests__/check-package-scanners.helpers.test.ts'
+        ]
+    },
+    {
+        guard: 'check-web-source-contracts',
+        files: [
+            'scripts/__tests__/check-web-cache-contract.test.ts',
+            'scripts/__tests__/check-web-retired-surfaces.test.ts',
+            'scripts/__tests__/check-web-css.test.ts',
+            'scripts/__tests__/check-web-listing-composition.test.ts',
+            'scripts/__tests__/check-web-i18n-usage.test.ts'
         ]
     }
 ] as const;
