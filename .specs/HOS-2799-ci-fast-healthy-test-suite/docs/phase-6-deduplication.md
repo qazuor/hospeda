@@ -506,3 +506,25 @@ and strict-mode rejections are entity-specific.
 - On-demand coverage of `src/entities/**/*.crud.schema.ts` from the crud test files:
   lines 52.59% → 80.50% (the registry imports every schema it registers), branches
   and functions unchanged (11.5%, 16.21%).
+
+**db mock chains — recount on `origin/staging` `bc51875109`: nothing deleted.**
+`packages/db/test` holds 156 unit test files outside `test/integration`. None asserts
+call order (`invocationCallOrder`, `toHaveBeenNthCalledWith`, `toHaveBeenCalledBefore`:
+zero hits). A scan of every `it` block whose expectations only target builder mocks
+(`select`/`from`/`where`/… or `getDb`/`tx`), optionally plus a passthrough
+`expect(result)`, finds 20 builder-only and 16 builder-plus-passthrough blocks. Read
+one by one, they split into two groups, and both are kept:
+
+- **Behaviour, not order.** tx threading (`destination.hierarchy` `uses tx client…`,
+  `revalidation-log`, `sponsorshipLevel`, `sponsorshipPackage`, `exchange-rate`
+  `…tx client for both subquery and outer query`), `limit`/`offset` propagation,
+  soft-delete `includeDeleted`, the absence of optional filters (`appLogEntry`,
+  `auditLogEntry` `listEntries`, which spy on `findAll` and inspect the `where`),
+  order-by boundaries, relation flags, logging. These fail when the behaviour breaks.
+- **Real mock chains, no db integration coverage.** `exchange-rate.model.test.ts`
+  (`findLatestRate`, `findLatestRates`, `findRateHistory`, `findManualOverrides`) and
+  `destination.hierarchy.test.ts` (`findChildren`, `findByPath`, which also assert
+  `logQuery`). `git grep` finds no `*integration*` test in the repo that calls any of
+  these six methods; `ExchangeRateModel` appears in `packages/db/test/integration`
+  only in `hos-701-model-table-name-registration.integration.test.ts`, which checks
+  the table name. The rule keeps a test whose method no integration test covers.
