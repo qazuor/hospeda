@@ -430,6 +430,126 @@ several runs before AC-F7-6 can be called met.
 
 Measure the Guards jobs and the unit shards, and complete the ledger.
 
+#### T-7.8 result
+
+**Method.** Same as F8 and T-7.6: the vitest `Duration` line of each package's `test`
+task, summed over the 5 unit shards. A shard counts only if its log shows
+`cache miss, executing` inside that package's `##[group]`, and a run counts only if all 5
+shards missed for the package. A cache hit replays the log of the run that filled the cache,
+so its `Duration` is that other run's, not a new measurement. Runs with coverage are kept
+apart. `@repo/service-core` is summed the same way as a control.
+
+- **Why PR runs count.** A `push` to `staging` usually hits: its tree is the merge ref the
+  PR run already tested, and the turbo cache is remote. The first push on `a7eaa66a45`
+  (49116557763) hit on every shard. Of the 24 staging pushes before it, 10 missed (one
+  only on 4 of 5 web shards).
+  F8 measured on PR runs for the same reason.
+- **Why no extra dispatch.** A plain `workflow_dispatch` on an already-tested SHA has the
+  same turbo hash (`test` hashes `VITEST_SHARD` and `VITEST_ARGS`, not the event or the
+  SHA), so it hits. The one dispatch on `a7eaa66a45` (49116701545) missed only because
+  `coverage-watch` sent it with `coverage=true`.
+- **Before** is every full-miss run on code without any F7 unit change: staging pushes and PR
+  runs whose base predates `39bc3a62ab` (T-7.2, 2026-12-13 10:24Z), back to 2026-12-12 22:52Z.
+  Run 49059796578 is left out (failed, web 4/5).
+- **Control.** service-core changed little (T-7.4 deleted 22 of its files), and the ratio
+  package ÷ service-core on the same run is stable: web/sc 1.425–1.486 and api/sc
+  1.534–1.632 over the 12 before runs, against ±12% for the raw sums.
+
+**Unit wall, summed over 5 shards, full miss, no coverage.**
+
+| Run | Event, SHA / base | web | web setup (est.) | api | service-core | web/sc | api/sc |
+|---|---|---|---|---|---|---|---|
+| 49036787911 | push `3ae13bd276` | 4494 s | 405 s | 4861 s | 3024 s | 1.486 | 1.607 |
+| 49041361649 | push `212fa483ea` | 3900 s | 351 s | 4260 s | 2636 s | 1.480 | 1.616 |
+| 49045652519 | push `6ea1387935` | 4659 s | 410 s | 5051 s | 3249 s | 1.434 | 1.555 |
+| 49051836557 | push `acc37745fb` | 4369 s | 374 s | 4684 s | 3012 s | 1.451 | 1.555 |
+| 49067201880 | push `c54e00df4e` | 4354 s | 399 s | 4746 s | 2936 s | 1.483 | 1.616 |
+| 49071894327 | push `b9ce830d74` | 3844 s | 339 s | 4221 s | 2602 s | 1.477 | 1.622 |
+| 49073759792 | push `947322c136` | 4015 s | 361 s | 4405 s | 2729 s | 1.471 | 1.614 |
+| 49081211485 | PR (whats-new dates) | 3669 s | 330 s | 4044 s | 2478 s | 1.481 | 1.632 |
+| 49082495936 | PR (seed 0201 fix) | 4603 s | 398 s | 4956 s | 3231 s | 1.425 | 1.534 |
+| 49085882052 | PR T-7.1 | 4263 s | 373 s | 4649 s | 2915 s | 1.462 | 1.595 |
+| 49093642509 | PR (HOS-2803 isolation) | 4235 s | 374 s | 4578 s | 2922 s | 1.449 | 1.567 |
+| 49096873254 | PR (HOS-2803 tour flake) | 4457 s | 384 s | 4737 s | 3028 s | 1.472 | 1.564 |
+| **Before, median (range), n = 12** | | **4309 s** (3669–4659) | 374 s | **4667 s** (4044–5051) | 2929 s | **1.472** (1.425–1.486) | **1.601** (1.534–1.632) |
+| 49114654592 | PR T-7.3, last run (tree = `a7eaa66a45`) | 2928 s | 217 s | 3699 s | hit | n/a | n/a |
+| 49116913401 | PR #5216, base `a7eaa66a45` | 4045 s | 251 s | 3981 s | 2906 s | 1.392 | 1.370 |
+| **After, median (range), n = 2** | | **3487 s** (2928–4045) | 234 s | **3840 s** (3699–3981) | | 1.392 | 1.370 |
+
+**With coverage (one pair, apart).** Dispatch 48946559112 (2026-12-12, post-F8, pre-F7): web
+5022 s, api 4599 s, sc 4199 s. Dispatch 49116701545 (`a7eaa66a45`): web 4454 s, api 4427 s,
+sc 3349 s. The raw sums fall 11% and 4%, but sc fell 20% between the two, so the ratios rise
+(web/sc 1.196 → 1.330). One pair on different runners says nothing either way.
+
+**Reading.**
+
+- **api fell.** Both after runs are below all 12 before runs, and the median fell 18%
+  (4667 → 3840 s). On the run with the control, api/sc is 1.370, against 1.534–1.632 before
+  (−14%). The api suite lost 59 files (1408 → 1349) to T-7.2, and 31 more moved to `static`.
+- **web fell less, and that is not proven beyond noise.** One after run (2928 s) is below the
+  whole before range. The other (4045 s) is inside it. On that run, web/sc is 1.392, just under
+  the before minimum of 1.425 (−5% against the median). Two runs are not enough to call a 5%
+  drop real when the raw sums swing ±12%.
+- **What did fall, measurably:**
+  - the files in jsdom-capable projects (`unit-node` 784 → 485, total 1650 → 1625);
+  - the estimated setup seconds, 374 s → 217–251 s (setup share 8.6–9.2% → 6.2–7.4% per
+    shard);
+  - the ported files' local wall (31.6 s → 11.7 s, T-7.3).
+- **The spec's "before" (4172 s / 3073 s)** came from a different method (F8 says so too), so
+  it is not compared here. The same-method before is the table above.
+
+**Guards jobs (G-12: ≤ 300 s each).** Duration = `completedAt − startedAt`.
+
+| Runs | Guards (1/2) | Guards (2/2) | Over 300 s |
+|---|---|---|---|
+| Before F7: 15 staging pushes, 2026-12-12 21:04Z to 2026-12-13 05:52Z | median 235 s (204–316 s) | median 274 s (214–316 s) | 1/2: 4 of 15; 2/2: 6 of 15 |
+| After: push 49116557763 | 351 s | 320 s | both |
+| After: push 49120007770 (`d5a0d89f45`) | 348 s | 321 s | both |
+| After: dispatch 49116701545 (coverage) | 266 s | 326 s | 2/2 |
+| After: PR 49114654592 | 255 s | 271 s | none |
+| After: PR 49116913401 | 291 s | 277 s | none |
+
+- G-12 was not met before F7 either: 10 of 30 Guards jobs went over 300 s.
+- **What F7 added.** The 10 HOS-2808 steps in Guards (1/2) add 35 s on push 49116557763. They
+  are the T-7.2 to T-7.4 checks and their fixture tests. The single step in Guards (2/2) adds 1 s.
+- **What dominates.** The largest single step is pre-existing: `Check business line
+  decisions and readers (G-FAC-03)`, at 62–94 s. In Guards (2/2), `Test scripts/ tooling and
+  guards` takes 147 s on a push.
+- **T-7.7's saving.** It applies only to PRs whose diff misses the `scripts_tests` filter.
+  Both after PR runs matched the filter, so their Guards (2/2) ran the suites.
+- **Step by step.** Push 49120007770 (348 s) set against pre-F7 push 49045652519 (316 s):
+  every common step is within a few seconds, and the 10 new F7 steps add 36 s. The rest of
+  the before spread (204–316 s) is runner speed. On a slow runner the 36 s push Guards (1/2)
+  past 300 s.
+- **Verdict.** G-12 is not met.
+
+**Pre-commit (AC-F7-1), owner's machine** (Ryzen 7 7435HS, 16 threads, warm, 3 runs each).
+The worktree was on `a7eaa66a45`. Each run appended a line to the file, staged it, ran
+`sh -e .husky/pre-commit` as husky does, then `git reset` and restore. No commit was made.
+
+| Staged | Hook wall | `tsx scripts/precommit/cli.ts` process | Guards run | Guard time (runner's own line) |
+|---|---|---|---|---|
+| one `.md` (`docs/guides/test-performance.md`) | 1.45–1.48 s | 0.22–0.24 s | 0 of 5 | — |
+| one api test (`apps/api/test/routes/accommodation-add-media.test.ts`) | 1.18–1.21 s | 0.25–0.27 s | 4 of 5 | 27–30 ms |
+
+- The rest of the hook is lint-staged: biome for `.ts`, markdownlint for `.md`. The runner's
+  part is the tsx start-up plus under 30 ms of guard work.
+- **Mutation.** Staging a new `packages/service-core/src` file that imports and calls raw
+  `ilike` from `drizzle-orm` made the runner exit 1. It named both lines:
+  `1 of 5 ran in 11 ms, 1 failed`.
+
+**AC-F7-5 evidence.**
+
+- **Skipped on a web-only PR.** PR #5203 changed only
+  `apps/web/src/components/ContactForm.module.css`, on a base that already had T-7.7. On run
+  49075744503, `Guards (2/2)` (job 150959404145 for `changes`, job 150959444402 for the
+  guards) skipped steps 58–63. Those are `test:scripts`, bun setup, the two installs and the
+  two hops CLI suites. Every guard step before them ran.
+- **Ran on a push.** On push 49116557763 (`a7eaa66a45`), job 151088080039 ran the same six
+  steps (59–64), all `success`.
+- **Gap.** No organic web-only PR to `staging` has run since T-7.7 merged. #5203 is the only
+  evidence.
+
 ## Acceptance criteria
 
 - **AC-F7-1.** The pre-commit runner runs only guards whose globs match staged files. A
@@ -447,6 +567,19 @@ Measure the Guards jobs and the unit shards, and complete the ledger.
   run.
 - **AC-F7-6.** The web and api unit wall times (summed shards, full miss) fall. Record the
   numbers. The Guards jobs stay ≤ 300 s each (G-12).
+
+### Status (T-7.8, 2026-12-13)
+
+| AC | Status | Evidence |
+|---|---|---|
+| AC-F7-1 | Met | `.md`: 0 of 5 guards ran, hook 1.45–1.48 s. One api test: 4 of 5 ran in 27–30 ms, runner process 0.25–0.27 s, hook 1.18–1.21 s. Both are ≤ 2 s (T-7.8 result). |
+| AC-F7-2 | Met | The hook has no repo-wide grep; `ilike` appears only in a comment. A staged raw `ilike` import and call made the runner exit 1 (T-7.8 result). |
+| AC-F7-3 | Met | Each of the 167 (d) rows records a failing fixture, a real-source mutation, or both. The fixture suites also hold passing cases; this was spot-checked in `check-admin-route-permissions.test.ts` and `extract-zod-keys-floor.test.ts`, not audited row by row. `check-ci-guard-wiring` is green on push 49116557763 (Guards (1/2), step 53), and each F7 script has its own step there (steps 68–77, plus admin route permissions in Guards (2/2)). |
+| AC-F7-4 | Met | 168 ledger rows. 167 are (d), each naming its script and CI step. 1 is (b), the feedback `describe.skipIf` blocks that no CI job enables. |
+| AC-F7-5 | Met, one sample | Skipped on web-only PR #5203 (run 49075744503, job 150959444402, steps 58–63). Ran on push 49116557763 (job 151088080039, steps 59–64). |
+| AC-F7-6, api wall | Met (n = 2) | Median 4667 → 3840 s (−18%). Both after runs are below all 12 before runs. api/sc 1.601 → 1.370. |
+| AC-F7-6, web wall | Not demonstrable beyond noise | Median 4309 → 3487 s, but one of the two after runs is inside the before range. web/sc 1.472 → 1.392 (−5%, one run). Setup and the file counts did fall. |
+| AC-F7-6, G-12 | Not met | Guards (1/2) 351 s and Guards (2/2) 320 s on push 49116557763. Both after pushes ran over 300 s in both jobs (351/320 s and 348/321 s); 5 of the 10 after jobs are over, against 10 of 30 before F7. F7 adds 35 s to Guards (1/2). |
 
 ## Risks and mitigations
 
@@ -510,8 +643,9 @@ Every port adds the script first, then deletes the tests in the same PR, with CI
 
 | Metric | Before | After |
 |---|---|---|
-| web unit summed wall (full miss) | 4172 s | |
-| api unit summed wall (full miss) | 3073 s | |
+| web unit summed wall (full miss) | 4172 s (spec, other method); same method: median 4309 s, 3669–4659 s (12 runs) | median 3487 s, 2928–4045 s (2 runs: 49114654592, 49116913401). Not beyond noise; web/sc 1.472 → 1.392 (T-7.8) |
+| api unit summed wall (full miss) | 3073 s (spec, other method); same method: median 4667 s, 4044–5051 s (12 runs) | median 3840 s, 3699–3981 s (2 runs), −18%; api/sc 1.601 → 1.370 (T-7.8) |
+| web setup seconds, summed (est.) | median 374 s, 330–410 s | 217–251 s (T-7.8) |
 | api unit test files (T-7.2) | 1408 | 1349 |
 | `check:api-static-guards` wall, local (T-7.2) | | 3.0 s (58 rules) |
 | its tests in `test:scripts`, local (T-7.2) | | 5.7 s (81 tests, 2 files) |
@@ -524,10 +658,38 @@ Every port adds the script first, then deletes the tests in the same PR, with CI
 | the 25 ported files in vitest vs their 5 scripts, local (T-7.3) | 3.51 s (cache 0.86, retired 0.95, css 0.35, listing 0.30, i18n 1.06) | 2.60 s (0.06 + 2.10 + 0.17 + 0.16 + 0.11) |
 | the moved files, unit-node vs `static`, local (T-7.3) | 31.6 s (295 files) | 11.7 s (294 files) |
 | full web `static` project, local (T-7.3) | | 86.1 s (500 files, 6,931 tests) |
-| Guards jobs | | |
-| Pre-commit wall (1 staged `.ts`) | | |
+| Guards jobs | (1/2) median 235 s, (2/2) median 274 s; 10 of 30 jobs over 300 s (15 staging pushes) | pushes 49116557763 and 49120007770: 351/320 s and 348/321 s; 5 of 10 jobs over 300 s over 5 runs. G-12 not met (T-7.8) |
+| Pre-commit wall (1 staged api test `.ts`) | | hook 1.18–1.21 s; runner 0.25–0.27 s, of which guards 27–30 ms (4 of 5) |
+| Pre-commit wall (1 staged `.md`) | | hook 1.45–1.48 s (markdownlint); runner 0.22–0.24 s, 0 guards |
+
+## Result
+
+- **Delivered.**
+  - 168 vitest files left the unit shards, as one row each in the ledger below: api 59,
+    web 25, packages 77, admin 7.
+  - 167 of them are now rules in CI-wired scripts. One was a dead `skipIf`.
+  - The static tests that stay in vitest run in a node-only `static` project: web 500 files,
+    api 31.
+  - Pre-commit runs only the guards that match the staged files, in under 0.3 s of runner
+    time.
+  - `test:scripts` and the bun suites skip on PRs whose diff misses their inputs.
+- **Wall time.**
+  - The api unit sum fell beyond noise: −18% median, and both after runs are below every
+    before run.
+  - The web unit sum did not fall beyond noise in two runs. web/sc fell about 5%, and setup
+    seconds fell from about 374 s to 217–251 s.
+  - Re-check web over the next full-miss runs. Use the package ÷ service-core ratio: it
+    varies ±2–3%, against ±12% for the raw sum.
+- **G-12 is not met.** It was not met before F7 either (10 of 30 jobs over 300 s). F7 put
+  about 35 s of new steps in Guards (1/2), and both pushes since took 348–351 s / 320–321 s. The
+  biggest steps predate F7: G-FAC-03 at 62–94 s, and `test:scripts` at 147 s on pushes.
+  Rebalancing the two Guards jobs, or splitting into a third, is outside F7's scope. It
+  stays open against G-12.
 
 ## Deletion ledger
+
+**Totals.** 168 rows: api static guards 59 (T-7.2), web source contracts 25 (T-7.3), package
+scanners 77 (T-7.4), admin route permissions 7 (T-7.5). Justification: 167 (d), 1 (b).
 
 | Deleted / merged (path > test) | Category | Justification | Mutation check | PR |
 |---|---|---|---|---|
