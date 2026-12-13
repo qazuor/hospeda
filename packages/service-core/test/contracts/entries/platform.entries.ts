@@ -363,7 +363,9 @@ export const PLATFORM_CRUD_ENTRIES: readonly CrudContractInput[] = [
         listWhere: ({ actor }) => ({ userId: actor.id }),
         notApplicable: {
             restore:
-                'Price alerts do not support restore: _canRestore always refuses; covered by test/services/alert/alert-subscription.service.test.ts.'
+                'Price alerts do not support restore: _canRestore always refuses; covered by test/services/alert/alert-subscription.service.test.ts.',
+            'softDelete.ownerDenied':
+                'The owner may delete their own alert without a permission (checkCanAccessAlert).'
         }
     }
 ];

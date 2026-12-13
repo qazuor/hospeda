@@ -140,7 +140,11 @@ export const LISTINGS_CRUD_ENTRIES: readonly CrudContractInput[] = [
             restore: [PermissionEnum.VENUE_EDIT_ALL]
         },
         getByIdRelations: { venue: true, user: true },
-        listRelations: { venue: true, user: true }
+        listRelations: { venue: true, user: true },
+        notApplicable: {
+            'softDelete.ownerDenied':
+                'The review author may delete their own review without VENUE_EDIT_ALL (_canSoftDelete).'
+        }
     },
     {
         name: 'ExperienceReviewService',
@@ -156,6 +160,10 @@ export const LISTINGS_CRUD_ENTRIES: readonly CrudContractInput[] = [
             restore: [PermissionEnum.EXPERIENCE_EDIT_ALL]
         },
         getByIdRelations: { experience: true, user: true },
-        listRelations: { experience: true, user: true }
+        listRelations: { experience: true, user: true },
+        notApplicable: {
+            'softDelete.ownerDenied':
+                'The review author may delete their own review without EXPERIENCE_EDIT_ALL (_canSoftDelete).'
+        }
     }
 ];

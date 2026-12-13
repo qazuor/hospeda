@@ -25,16 +25,22 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { BaseCrudService } from '../../src/base/base.crud.service';
 import type { Actor, ListOptions } from '../../src/types';
 import { createModelMock, type StandardModelMock } from '../utils/modelMockFactory';
+import { expectedWriteRefusal, rowOwner } from './contract-ownership';
+
+export { asModel } from './contract-ownership';
 
 /** The generic operations the contract exercises. */
 export type CrudContractOperation = 'create' | 'getById' | 'list' | 'softDelete' | 'restore';
 
 /**
- * What an entry may declare not applicable: a whole operation, or only the success
- * case of soft delete / restore (when an after-hook needs collaborators the model
- * mock cannot stand in for; the refusal and not-found cases still run).
+ * What an entry may declare not applicable: a whole operation, or one case of soft
+ * delete / restore. `.success` when an after-hook needs collaborators the model mock
+ * cannot stand in for; `.ownerDenied` when the service lets an owner act on their own
+ * row without the operation's permission.
  */
-export type CrudContractOptOut = CrudContractOperation | 'softDelete.success' | 'restore.success';
+export type CrudContractOptOut =
+    | CrudContractOperation
+    | `${'softDelete' | 'restore'}.${'success' | 'ownerDenied'}`;
 
 /** Minimal result shape every `BaseCrudService` method returns (`ServiceOutput`). */
 export interface CrudContractOutput {
@@ -320,6 +326,7 @@ export function runCrudContract(input: CrudContractInput): void {
                 operation: 'softDelete',
                 granted: permissions.softDelete,
                 skipSuccess: notApplicable['softDelete.success'] !== undefined,
+                skipOwnerDenied: notApplicable['softDelete.ownerDenied'] !== undefined,
                 getModel: () => model,
                 getService: () => service,
                 actorFor,
@@ -333,6 +340,7 @@ export function runCrudContract(input: CrudContractInput): void {
                 operation: 'restore',
                 granted: permissions.restore,
                 skipSuccess: notApplicable['restore.success'] !== undefined,
+                skipOwnerDenied: notApplicable['restore.ownerDenied'] !== undefined,
                 getModel: () => model,
                 getService: () => service,
                 actorFor,
@@ -348,6 +356,7 @@ interface LifecycleCasesInput {
     readonly operation: 'softDelete' | 'restore';
     readonly granted: readonly PermissionEnum[] | null;
     readonly skipSuccess: boolean;
+    readonly skipOwnerDenied: boolean;
     readonly getModel: () => StandardModelMock;
     readonly getService: () => CrudContractService;
     readonly actorFor: (granted: readonly PermissionEnum[] | null) => Actor;
@@ -361,6 +370,10 @@ interface LifecycleCasesInput {
  */
 function registerLifecycleCases(input: LifecycleCasesInput): void {
     const { operation, granted, skipSuccess, getModel, getService, actorFor, deniedActor } = input;
+    // The owner of a row built for a permitted actor; known at registration time.
+    const owner = granted?.length
+        ? rowOwner(input.makeEntity({ actor: actorFor(granted) }))
+        : undefined;
     const isSoftDelete = operation === 'softDelete';
     const deletedAt = new Date('2026-01-01T00:00:00.000Z');
 
@@ -446,35 +459,19 @@ function registerLifecycleCases(input: LifecycleCasesInput): void {
                 expect(model[operation]).not.toHaveBeenCalled();
             });
         }
+
+        if (owner !== undefined && !input.skipOwnerDenied) {
+            it(`refuses the row's own owner without the ${operation} permission (FORBIDDEN)`, async () => {
+                const model = getModel();
+                const entity = actionable(actorFor(granted));
+                const ownerActor: Actor = { ...actorFor([]), id: owner };
+                model.findById.mockResolvedValue(entity);
+
+                const result = await run(ownerActor, entity.id);
+
+                expect(result.error?.code).toBe('FORBIDDEN');
+                expect(model[operation]).not.toHaveBeenCalled();
+            });
+        }
     });
-}
-
-/** Row fields that name the row's owner on the write path (HOS-706). */
-const OWNER_FIELDS = ['ownerId', 'authorId', 'userId'] as const;
-
-/**
- * The code a refused write answers. HOS-706: a refusal on a row that belongs to
- * somebody else must not confirm the row exists, so it answers NOT_FOUND; a
- * refusal on an unowned row (or the actor's own) stays FORBIDDEN.
- */
-function expectedWriteRefusal(input: {
-    readonly entity: CrudContractEntity;
-    readonly actor: Actor;
-}): 'FORBIDDEN' | 'NOT_FOUND' {
-    const owner = OWNER_FIELDS.map((field) => input.entity[field]).find(
-        (value): value is string => typeof value === 'string' && value.length > 0
-    );
-    return owner !== undefined && owner !== input.actor.id ? 'NOT_FOUND' : 'FORBIDDEN';
-}
-
-/**
- * Hands a model double (the generic {@link createModelMock} or a narrower stub) to a
- * service constructor that expects its concrete model type. The contract only
- * drives the methods the double carries.
- *
- * @param model - The double.
- * @returns The same object, typed as the model the service expects.
- */
-export function asModel<M>(model: object): M {
-    return model as unknown as M;
 }
