@@ -26,8 +26,9 @@ export const OwnReceiptSchema = z.object({
     currency: z.string().length(3).nullable(),
     conceptKind: z.enum(['PLAN', 'ADDON']),
     conceptName: z.string().nullable(),
-    /** Refund state of the payment, or `null` when nothing was refunded (HOS-3027). */
-    refund: OwnReceiptRefundSchema.nullable()
+    /** Refund state of the payment, or `null`/absent when nothing was refunded (HOS-3027). Optional so a rolling deploy that
+     * serves a payload from before this field still parses. */
+    refund: OwnReceiptRefundSchema.nullable().optional()
 });
 /** One receipt of the account's own list. */
 export type OwnReceipt = z.infer<typeof OwnReceiptSchema>;
