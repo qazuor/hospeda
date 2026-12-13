@@ -413,64 +413,78 @@ describe('CI Guards split (HOS-2802, T-1.7)', () => {
     });
 });
 
-/** The fixture tests of `check:api-static-guards`; they overlay real apps/api files. */
-const API_STATIC_FIXTURE_FILES = [
-    'scripts/__tests__/check-api-static-guards.test.ts',
-    'scripts/__tests__/check-api-static-guards.helpers.test.ts'
+/**
+ * Fixture suites that overlay real apps/** files. `test:scripts` is skipped on a PR that
+ * misses `scripts_tests` (an apps-only PR), so Guards (1/2) runs each in a step of its own
+ * with no `if:`: HOS-2808 T-7.2 (api static guards) and T-7.4 (package scanners).
+ */
+const UNCONDITIONAL_FIXTURE_SUITES = [
+    {
+        guard: 'check-api-static-guards',
+        files: [
+            'scripts/__tests__/check-api-static-guards.test.ts',
+            'scripts/__tests__/check-api-static-guards.helpers.test.ts'
+        ]
+    },
+    {
+        guard: 'check-package-scanners',
+        files: [
+            'scripts/__tests__/check-package-scanners.test.ts',
+            'scripts/__tests__/check-package-scanners.mutations.test.ts',
+            'scripts/__tests__/check-package-scanners.helpers.test.ts'
+        ]
+    }
 ] as const;
 
-/**
- * HOS-2808 T-7.2. `test:scripts` is skipped on an api-only PR, so Guards (1/2) runs the api
- * static guard fixtures in a step of its own with no `if:`. Empty means that step is there.
- */
-function apiStaticFixtureStepViolations({ ci }: { readonly ci: string }): readonly string[] {
+/** Empty means guards-1 runs every file of `files` in one step with no `if:`. */
+function fixtureStepViolations({
+    ci,
+    guard,
+    files
+}: {
+    readonly ci: string;
+    readonly guard: string;
+    readonly files: readonly string[];
+}): readonly string[] {
     const steps = stepsOfJob({ lines: jobBodyLines({ source: ci, job: 'guards-1' }) });
-    const runsBoth = steps.filter((step) =>
+    const runsAll = steps.filter((step) =>
         step.commands.some(
             (command) =>
                 /^pnpm exec vitest run\b/.test(command) &&
-                API_STATIC_FIXTURE_FILES.every((file) => command.includes(file))
+                files.every((file) => command.includes(file))
         )
     );
-    if (runsBoth.length === 0) {
-        return ['guards-1 has no step running both check-api-static-guards fixture files'];
-    }
-    return runsBoth.some((step) => !/^\s*if:/m.test(step.text))
+    if (runsAll.length === 0) return [`guards-1 has no step running every ${guard} fixture file`];
+    return runsAll.some((step) => !/^\s*if:/m.test(step.text))
         ? []
-        : ['the guards-1 step running the check-api-static-guards fixtures has an `if:`'];
+        : [`the guards-1 step running the ${guard} fixtures has an \`if:\``];
 }
 
-describe('api static guard fixtures run on every PR (HOS-2808 T-7.2)', () => {
-    const STEP_RUN = `        run: pnpm exec vitest run --config scripts/vitest.config.ts ${API_STATIC_FIXTURE_FILES.join(' ')}\n`;
+describe.each(UNCONDITIONAL_FIXTURE_SUITES)('$guard fixtures run on every PR (HOS-2808)', ({
+    guard,
+    files
+}) => {
+    const STEP_RUN = `        run: pnpm exec vitest run --config scripts/vitest.config.ts ${files.join(' ')}\n`;
+    const check = (ci: string): readonly string[] => fixtureStepViolations({ ci, guard, files });
 
     it('is sound on the real workflow', () => {
-        expect(apiStaticFixtureStepViolations({ ci: ciYml })).toEqual([]);
+        expect(check(ciYml)).toEqual([]);
     });
 
     it('fails when the step is gone', () => {
         const ci = mutate({ source: ciYml, from: STEP_RUN, to: '        run: echo gone\n' });
-        expect(apiStaticFixtureStepViolations({ ci })).toEqual([
-            'guards-1 has no step running both check-api-static-guards fixture files'
-        ]);
+        expect(check(ci)).toEqual([`guards-1 has no step running every ${guard} fixture file`]);
     });
 
-    it('fails when the step drops one of the two files', () => {
-        const ci = mutate({
-            source: ciYml,
-            from: STEP_RUN,
-            to: `        run: pnpm exec vitest run --config scripts/vitest.config.ts ${API_STATIC_FIXTURE_FILES[0]}\n`
-        });
-        expect(apiStaticFixtureStepViolations({ ci })).toHaveLength(1);
+    it('fails when the step drops one of its files', () => {
+        const to = `        run: pnpm exec vitest run --config scripts/vitest.config.ts ${files.slice(0, -1).join(' ')}\n`;
+        expect(check(mutate({ source: ciYml, from: STEP_RUN, to }))).toHaveLength(1);
     });
 
     it('fails when the step is gated on run_scripts_tests', () => {
-        const ci = mutate({
-            source: ciYml,
-            from: STEP_RUN,
-            to: `        if: needs.changes.outputs.run_scripts_tests != 'false'\n${STEP_RUN}`
-        });
-        expect(apiStaticFixtureStepViolations({ ci })).toEqual([
-            'the guards-1 step running the check-api-static-guards fixtures has an `if:`'
+        const to = `        if: needs.changes.outputs.run_scripts_tests != 'false'\n${STEP_RUN}`;
+        expect(check(mutate({ source: ciYml, from: STEP_RUN, to }))).toEqual([
+            `the guards-1 step running the ${guard} fixtures has an \`if:\``
         ]);
     });
 });
