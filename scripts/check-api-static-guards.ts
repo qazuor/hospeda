@@ -50,6 +50,7 @@ import { PUBLIC_RULES } from './api-static-guards/rules-public.js';
 import { ROUTE_INVENTORY_RULES } from './api-static-guards/rules-route-inventory.js';
 import { WIRING_RULES } from './api-static-guards/rules-wiring.js';
 import { WIRING_SCAN_RULES } from './api-static-guards/rules-wiring-scan.js';
+import { invokedDirectly } from './lib/invoked-directly.js';
 
 /** Every api static rule, in report order. */
 export const API_STATIC_RULES: readonly ApiStaticRule[] = [
@@ -116,7 +117,7 @@ export function run(
     return { exitCode: 0, output: lines.join('\n'), results };
 }
 
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+if (invokedDirectly(import.meta.url)) {
     const started = performance.now();
     const { exitCode, output } = run();
     const seconds = ((performance.now() - started) / 1000).toFixed(2);

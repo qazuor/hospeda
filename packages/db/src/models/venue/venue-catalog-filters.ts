@@ -20,8 +20,8 @@
  * import with `No "relations" export is defined on the "drizzle-orm" mock`,
  * pointing at an unrelated file (`tag.dbschema.ts`) in an unrelated package.
  * `models/` already imports dbschemas, so putting them here adds no coupling
- * that was not already there. `test/db-utils-barrel-stays-schema-free.test.ts`
- * is the guard that keeps the invariant from being broken silently again.
+ * that was not already there. The `db-utils-barrel-stays-schema-free` rule of
+ * `pnpm check:package-scanners` is the guard that keeps the invariant from being broken silently again.
  *
  * ## Why these live here and not in `VenueModel.search`
  *

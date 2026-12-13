@@ -561,7 +561,7 @@ export const AccommodationProtectedSchema = AccommodationSchema.pick({
     //     a premium-carrying fixture, so it holds whichever schema the parent
     //     names — including a swap to the admin tier, which carries the pair too.
     //     It iterates the relation fields that exist TODAY, by name.
-    //   - `nested-embed.guard.test.ts` covers the two shapes that test cannot
+    //   - the `accommodation-nested-embed` rule of `pnpm check:package-scanners` covers the two shapes that test cannot
     //     iterate: a FOURTH embedder file, and a SECOND relation added to an
     //     existing one. It reasons about identifiers over
     //     `packages/schemas/src/entities` only, so a relation built from a

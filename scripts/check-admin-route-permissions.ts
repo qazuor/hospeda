@@ -57,6 +57,7 @@ import type { Dirent } from 'node:fs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { stripComments } from './check-permissive-status-asserts.js';
+import { invokedDirectly } from './lib/invoked-directly.js';
 
 /** Routes directory, relative to the repo root. */
 export const ROUTES_DIR = 'apps/admin/src/routes';
@@ -414,6 +415,6 @@ export function run({ rootDir }: { readonly rootDir: string }): number {
     return 0;
 }
 
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+if (invokedDirectly(import.meta.url)) {
     process.exit(run({ rootDir: process.cwd() }));
 }
