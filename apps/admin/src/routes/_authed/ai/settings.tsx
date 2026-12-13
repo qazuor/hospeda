@@ -13,7 +13,7 @@
 import { AlertCircleIcon, LoaderIcon, SaveIcon } from '@repo/icons';
 import { useForm } from '@tanstack/react-form';
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -28,7 +28,9 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import {
+    type AiFeatureId,
     type AiProviderId,
+    type AiSettingsValue,
     FEATURE_LABELS,
     useAiCredentialsQuery,
     useAiSettingsQuery,
@@ -45,9 +47,15 @@ import {
 } from './-components/ai-settings-features.utils';
 import {
     applyProviderToAllFeatures,
+    buildModelOptions,
     buildProviderOptions,
     filterRenderableModels
 } from './-components/ai-settings-provider.utils';
+import {
+    buildTouchedKey,
+    type GuardedField,
+    validateSettingsForSave
+} from './-components/ai-settings-save-guard.utils';
 
 export const Route = createFileRoute('/_authed/ai/settings')({
     component: AiSettingsPage
@@ -90,11 +98,47 @@ function AiSettingsPage() {
     // "Guardar" to persist).
     const [bulkProviderId, setBulkProviderId] = useState<AiProviderId>('stub');
 
+    // HOS-3018: values loaded from the server, and the select fields the operator
+    // actually edited since. Together they let the save guard refuse a payload that
+    // changed something nobody touched.
+    const baselineRef = useRef<AiSettingsValue>(DEFAULT_SETTINGS);
+    const touchedRef = useRef<Set<string>>(new Set());
+    const markTouched = (featureId: AiFeatureId, field: GuardedField) => {
+        touchedRef.current.add(buildTouchedKey({ featureId, field }));
+    };
+
     const form = useForm({
         defaultValues: DEFAULT_SETTINGS,
         onSubmit: async ({ value }) => {
+            const guard = validateSettingsForSave({
+                values: value,
+                baseline: baselineRef.current,
+                touched: touchedRef.current,
+                featureIds: ALL_FEATURES
+            });
+            if (!guard.ok) {
+                addToast({
+                    title: t('admin-pages.ai.settings.saveErrorTitle'),
+                    message:
+                        guard.reason === 'missing'
+                            ? t('admin-pages.ai.settings.saveBlockedMissing', {
+                                  count: guard.featureIds.length,
+                                  features: guard.featureIds
+                                      .map((id) => FEATURE_LABELS[id])
+                                      .join(', ')
+                              })
+                            : t('admin-pages.ai.settings.saveBlockedUntouched', {
+                                  field: guard.field,
+                                  feature: FEATURE_LABELS[guard.featureId]
+                              }),
+                    variant: 'error'
+                });
+                return;
+            }
             try {
                 const saved = await updateMutation.mutateAsync(value);
+                baselineRef.current = toFormValues(saved.value);
+                touchedRef.current.clear();
                 form.reset(toFormValues(saved.value));
                 addToast({
                     title: 'Configuración guardada',
@@ -115,6 +159,8 @@ function AiSettingsPage() {
     // Seed form once settings load
     useEffect(() => {
         if (settingsResponse) {
+            baselineRef.current = toFormValues(settingsResponse.value);
+            touchedRef.current.clear();
             form.reset(toFormValues(settingsResponse.value));
         }
     }, [settingsResponse, form]);
@@ -242,9 +288,10 @@ function AiSettingsPage() {
                                             <Label>Proveedor</Label>
                                             <Select
                                                 value={bulkProviderId}
-                                                onValueChange={(val) =>
-                                                    setBulkProviderId(val as AiProviderId)
-                                                }
+                                                onValueChange={(val) => {
+                                                    // Radix emits '' spuriously (HOS-3018); never a real choice.
+                                                    if (val) setBulkProviderId(val as AiProviderId);
+                                                }}
                                             >
                                                 <SelectTrigger className="mt-2 w-56">
                                                     <SelectValue placeholder="Seleccioná un proveedor..." />
@@ -270,6 +317,9 @@ function AiSettingsPage() {
                                                     providerId: bulkProviderId,
                                                     featureIds: ALL_FEATURES
                                                 });
+                                                for (const id of ALL_FEATURES) {
+                                                    markTouched(id, 'primaryProvider');
+                                                }
                                             }}
                                         >
                                             Aplicar a todas las features
@@ -326,7 +376,10 @@ function AiSettingsPage() {
                                                 const options = buildProviderOptions({
                                                     knownProviders,
                                                     currentValue: field.state.value,
-                                                    providers: providersMap
+                                                    providers: providersMap,
+                                                    notListedSuffix: t(
+                                                        'admin-pages.ai.settings.notListed'
+                                                    )
                                                 });
                                                 const isStub = field.state.value === 'stub';
                                                 const isProviderDisabled =
@@ -338,11 +391,21 @@ function AiSettingsPage() {
                                                         <Label>Proveedor principal</Label>
                                                         <Select
                                                             value={field.state.value}
-                                                            onValueChange={(val) =>
+                                                            onValueChange={(val) => {
+                                                                // Radix emits '' when `value`
+                                                                // changes before its native
+                                                                // option registers (HOS-3018);
+                                                                // it must never wipe the stored
+                                                                // provider.
+                                                                if (!val) return;
+                                                                markTouched(
+                                                                    featureId,
+                                                                    'primaryProvider'
+                                                                );
                                                                 field.handleChange(
                                                                     val as AiProviderId
-                                                                )
-                                                            }
+                                                                );
+                                                            }}
                                                         >
                                                             <SelectTrigger className="mt-2">
                                                                 <SelectValue placeholder="Seleccioná un proveedor..." />
@@ -414,11 +477,12 @@ function AiSettingsPage() {
                                                             <Input
                                                                 id={`model-${featureId}`}
                                                                 value={field.state.value}
-                                                                onChange={(e) =>
+                                                                onChange={(e) => {
+                                                                    markTouched(featureId, 'model');
                                                                     field.handleChange(
                                                                         e.target.value
-                                                                    )
-                                                                }
+                                                                    );
+                                                                }}
                                                                 onBlur={field.handleBlur}
                                                                 placeholder="gpt-4o-mini"
                                                                 className="mt-2"
@@ -441,20 +505,29 @@ function AiSettingsPage() {
                                                         <Label>Modelo</Label>
                                                         <Select
                                                             value={field.state.value}
-                                                            onValueChange={(val) =>
-                                                                field.handleChange(val)
-                                                            }
+                                                            onValueChange={(val) => {
+                                                                // See the provider select (HOS-3018).
+                                                                if (!val) return;
+                                                                markTouched(featureId, 'model');
+                                                                field.handleChange(val);
+                                                            }}
                                                         >
                                                             <SelectTrigger className="mt-2">
                                                                 <SelectValue placeholder="Seleccioná un modelo..." />
                                                             </SelectTrigger>
                                                             <SelectContent className="z-[1001]">
-                                                                {models.map((model) => (
+                                                                {buildModelOptions({
+                                                                    models,
+                                                                    currentValue: field.state.value,
+                                                                    notListedSuffix: t(
+                                                                        'admin-pages.ai.settings.notListed'
+                                                                    )
+                                                                }).map((option) => (
                                                                     <SelectItem
-                                                                        key={model}
-                                                                        value={model}
+                                                                        key={option.value}
+                                                                        value={option.value}
                                                                     >
-                                                                        {model}
+                                                                        {option.label}
                                                                     </SelectItem>
                                                                 ))}
                                                             </SelectContent>
@@ -564,13 +637,16 @@ function AiSettingsPage() {
                                             </Label>
                                             <Select
                                                 value={field.state.value ?? 'provider-default'}
-                                                onValueChange={(value) =>
+                                                onValueChange={(value) => {
+                                                    // See the provider select (HOS-3018).
+                                                    if (!value) return;
+                                                    markTouched(featureId, 'reasoningEffort');
                                                     field.handleChange(
                                                         value === 'provider-default'
                                                             ? undefined
                                                             : (value as typeof field.state.value)
-                                                    )
-                                                }
+                                                    );
+                                                }}
                                             >
                                                 <SelectTrigger
                                                     id={`reasoning-${featureId}`}
