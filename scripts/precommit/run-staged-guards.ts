@@ -14,6 +14,11 @@
  * A commit that stages nothing a guard covers (a `.md` file alone) runs zero guards.
  *
  * Exit codes: 0 = every matched guard passed (or none matched); 1 = a guard failed.
+ *
+ * This module has no "am I the entry point" check: comparing `import.meta.url` (percent-
+ * encoded) with `process.argv[1]` (raw) is false for a repo path holding a space or a
+ * non-ASCII character, which made the hook skip every guard and exit 0. The hook runs
+ * `cli.ts`, which calls {@link main} unconditionally.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -204,8 +209,4 @@ export async function main({
         io: createGitIo({ rootDir })
     });
     return exitCode;
-}
-
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
-    process.exit(await main());
 }

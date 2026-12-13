@@ -35,8 +35,15 @@ pnpm exec lint-staged
 # is a fast subset, never the gate, and never `check:guards` (spec section 6.4).
 # `tsx` resolves through the PATH husky sets, not `pnpm exec`: no pnpm dependency check
 # runs, so the hook needs no TTY. Registry: scripts/precommit/registry.ts.
+# Exit 127 means the shell could not find `tsx`: no guard ran, so the commit is blocked
+# with that cause named, never reported as a guard failure.
 echo "🔍 Running staged-file guards..."
-if ! tsx scripts/precommit/run-staged-guards.ts; then
+GUARDS_STATUS=0
+tsx scripts/precommit/cli.ts || GUARDS_STATUS=$?
+if [ "$GUARDS_STATUS" -eq 127 ]; then
+  echo "❌ tsx was not found on PATH, so the staged-file guards could not run. Run 'pnpm install' and commit again."
+  exit 1
+elif [ "$GUARDS_STATUS" -ne 0 ]; then
   echo "❌ A staged-file guard failed. Fix the files named above."
   exit 1
 fi
