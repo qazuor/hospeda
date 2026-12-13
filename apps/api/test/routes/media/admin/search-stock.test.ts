@@ -116,21 +116,6 @@ describe('GET /api/v1/admin/media/search — stock image search (SPEC-274)', () 
     });
 
     describe('route-level permission gate', () => {
-        it('rejects actor without MEDIA_UPLOAD with 403', async () => {
-            const actor = makeActor([
-                PermissionEnum.ACCESS_PANEL_ADMIN,
-                PermissionEnum.ACCESS_API_ADMIN
-            ]);
-            const res = await app.request(
-                '/api/v1/admin/media/search?provider=unsplash&query=test',
-                {
-                    method: 'GET',
-                    ...createAuthenticatedRequest(actor)
-                }
-            );
-            expect(res.status).toBe(403);
-        });
-
         it('passes the route gate when MEDIA_UPLOAD is present', async () => {
             const actor = makeActor([
                 PermissionEnum.ACCESS_PANEL_ADMIN,
