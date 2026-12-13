@@ -1,10 +1,16 @@
-/** Freeze every vertical write route and its coverage-step decision (AC:V5:9). */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+/**
+ * @file coverage-step-inventory.ts
+ * @description The frozen inventory of vertical write routes and their coverage-step
+ * decision (AC:V5:9), moved verbatim from
+ * `apps/api/test/routes/coverage-step-coverage.guard.test.ts` (HOS-2808 T-7.2). Keys are
+ * relative to `apps/api/src/routes`. Each route either declares its `listingAccess`
+ * operation or is exempt with the reason (the reasons are kept in their original wording).
+ */
 
-const ROUTES_DIR = join(import.meta.dirname, '../../src/routes');
-const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string }>> = {
+/** Route → its listing-access operation, or the reason it has none. */
+export const COVERAGE_STEP_INVENTORY: Readonly<
+    Record<string, { readonly operation: string } | { readonly exempt: string }>
+> = {
     'accommodation/admin/addFaq.ts': { operation: 'EDIT' },
     'accommodation/admin/addFeaturedMedia.ts': { operation: 'EDIT' },
     'accommodation/admin/addMedia.ts': { operation: 'EDIT' },
@@ -213,58 +219,3 @@ const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'
     }
 };
-
-function routeFiles(dir: string, prefix = ''): string[] {
-    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
-        if (entry.isDirectory()) return routeFiles(join(dir, entry.name), relative);
-        return entry.name.endsWith('.ts') && entry.name !== 'index.ts' ? [relative] : [];
-    });
-}
-
-const hasWriteMethod = /method:\s*'(?:post|put|patch|delete)'/;
-const accessOperation =
-    /^\s*listingAccess:\s*\{[^}]*operation:\s*'(CREATE|EDIT|PUBLISH|UNPUBLISH|DELETE|REACTIVATE)'/m;
-
-describe('AC:V5:9 TEST:V5:10 coverage step on every vertical write route', () => {
-    it('keeps section step 4b before coverage step 5', () => {
-        const resolver = readFileSync(
-            join(
-                import.meta.dirname,
-                '../../../../packages/verticals/src/authorization/resolve-listing-access.ts'
-            ),
-            'utf8'
-        );
-        const sectionGate = resolver.indexOf("evaluatedSteps.push('4b')");
-        const coverageGate = resolver.indexOf('OPERATION_PASSES_STEP5[args.operation]');
-        expect(sectionGate).toBeGreaterThan(-1);
-        expect(coverageGate).toBeGreaterThan(sectionGate);
-    });
-    const actual = ['accommodation', 'venue', 'experience']
-        .flatMap((vertical) => routeFiles(join(ROUTES_DIR, vertical), vertical))
-        .filter((file) => hasWriteMethod.test(readFileSync(join(ROUTES_DIR, file), 'utf8')))
-        .sort();
-
-    it('discovers exactly the frozen 147 route files', () => {
-        expect(actual).toEqual(Object.keys(EXPECTED).sort());
-        expect(Object.keys(EXPECTED)).toHaveLength(147);
-    });
-
-    it('keeps the listingAccess matcher instrumented', () => {
-        const known = readFileSync(join(ROUTES_DIR, 'accommodation/admin/addFaq.ts'), 'utf8');
-        expect(accessOperation.exec(known)?.[1]).toBe('EDIT');
-    });
-
-    it.each(
-        Object.entries(EXPECTED)
-    )('%s declares its frozen step or exemption', (file, expected) => {
-        const source = readFileSync(join(ROUTES_DIR, file), 'utf8');
-        const operation = accessOperation.exec(source)?.[1];
-        if ('operation' in expected) {
-            expect(operation).toBe(expected.operation);
-        } else {
-            expect(expected.exempt.length).toBeGreaterThan(0);
-            expect(operation).toBeUndefined();
-        }
-    });
-});

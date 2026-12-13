@@ -49,7 +49,7 @@
  * The `resolveEntityQrScanUrl` CALL stays in each route file, with its
  * `EntityTypeEnum` and `QrCodePurposeEnum` spelled as literals. Moving it here
  * would collapse six call sites into one with a variable `entityType`, and
- * `test/utils/entity-qr-purpose.guard.test.ts` — the guard that exists because
+ * the `entity-qr-purpose` rule of `scripts/check-api-static-guards.ts` — the guard that exists because
  * flipping a `purpose` leaves every test green and prints the wrong
  * destination on paper — reads exactly those literals. A shared helper that
  * blinded that guard would trade a small duplication for the defect the guard

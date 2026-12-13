@@ -517,7 +517,7 @@ read decision.
 - [`test/utils/http-status-to-code.guard.test.ts`](../test/utils/http-status-to-code.guard.test.ts)
   — every status carries its code on both formatters, and no 4xx is
   `INTERNAL_ERROR`.
-- [`test/utils/existence-disclosure.guard.test.ts`](../test/utils/existence-disclosure.guard.test.ts)
+- [`scripts/check-api-static-guards.ts`](../../../scripts/check-api-static-guards.ts), rule `existence-disclosure`
   — HOS-600, for routes that check ownership themselves rather than through the
   middleware. Two assertions: a branch comparing a row's owner to `actor.id`
   may not construct a 403, and a route that delegates existence to

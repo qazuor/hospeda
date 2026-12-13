@@ -19,7 +19,7 @@
  * through `QrCodeService` directly. `LISTING` — this one — goes on the DOOR and
  * opens the ficha, and it is free. `purpose` is the third part of the identity
  * that keeps the lookup from handing one surface the other's code, which is what
- * `test/utils/entity-qr-purpose.guard.test.ts` accounts for by name.
+ * the `entity-qr-purpose` rule of `scripts/check-api-static-guards.ts` accounts for by name.
  *
  * @module routes/venue/protected/qrCode
  */

@@ -21,7 +21,7 @@
  * - the position of section-presence step 4b, which is after step 4 and before
  *   this declared step-5 coverage gate;
  * - which routes must run the chain: that is AC:V5:9, the frozen list of
- *   `apps/api/test/routes/coverage-step-coverage.guard.test.ts` (TEST:V5:10);
+ *   `coverage-step-coverage` in `scripts/check-api-static-guards.ts` (TEST:V5:10);
  * - whether the value declared for each operation is the right one under
  *   V5.md §3.5: the tests of `@repo/verticals` cover that;
  * - the 25 administrative actions (rule 3 of §3.2 is a different question);

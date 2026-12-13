@@ -320,7 +320,7 @@ function buildAuth() {
              * **Authorization never reads this column.** "Is this user an admin"
              * is `PermissionEnum` resolved from `user_role`. A second source of
              * truth for it is the class of bug HOS-296 exists to remove, which
-             * is why `test/lib/auth-schema-validation.guard.test.ts` also fails
+             * is why the `auth-schema-validation` rule of `scripts/check-api-static-guards.ts` also fails
              * on any `user.role` read in production code.
              *
              * The `roles` map below is retained because the plugin validates

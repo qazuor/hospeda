@@ -709,6 +709,15 @@ jobs:
       # GUARD:G2 halves (a) and (b) (HOS-1463, AC:V5:22). Its own step, like every guard here.
       - name: Check every domain operation declares its vertical and reads it from the resource (GUARD:G2 a, b)
         run: pnpm check:vertical-context
+      # HOS-2808 T-7.2. Its own step, like every guard here. The apps/api static
+      # guards that used to be vitest files (text scans with no app, no mocks), one
+      # named rule each; the rule headers say what each cannot see. ~3 s.
+      - name: Check the apps/api static guards (HOS-2808)
+        run: pnpm check:api-static-guards
+      # Its fixtures overlay real apps/api files, so they run on every PR, unlike
+      # test:scripts, which the `scripts_tests` filter skips on an api-only PR.
+      - name: Test the apps/api static guards' fixtures (HOS-2808)
+        run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-api-static-guards.test.ts scripts/__tests__/check-api-static-guards.helpers.test.ts
 
   # ------------------------------------------------------------------
   # Guards (2/2). The second half of the Guards job, split in two by
