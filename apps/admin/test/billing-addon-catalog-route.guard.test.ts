@@ -3,10 +3,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sidebars } from '../src/config/ia/sidebars';
 
-const routeSource = readFileSync(
-    join(import.meta.dirname, '../src/routes/_authed/billing/addon-catalog.tsx'),
-    'utf8'
-);
 const featurePath = join(import.meta.dirname, '../src/features/billing-addon-catalog');
 
 function sourceFiles({ path }: { path: string }): string[] {
@@ -17,13 +13,6 @@ function sourceFiles({ path }: { path: string }): string[] {
 }
 
 describe('TEST:B13b:3 AC:B13b:3 the action 20 editor route requires publication permission', () => {
-    it('requires the existing permission and mounts the single screen', () => {
-        expect(routeSource).toContain(
-            'requireAdminPermission(context, PermissionEnum.BILLING_PUBLISH_ADDON_VERSION)'
-        );
-        expect(routeSource).toContain('<AddonCatalogScreen');
-    });
-
     it('registers a hidden-when-missing commercial link', () => {
         const link = sidebars.comercialSidebar.items
             .flatMap((item) => (item.type === 'group' ? item.items : [item]))

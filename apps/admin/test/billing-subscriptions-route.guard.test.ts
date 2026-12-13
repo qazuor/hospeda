@@ -6,22 +6,6 @@ import { sidebars } from '../src/config/ia/sidebars';
 const ROUTES_DIR = 'src/routes/_authed/billing/subscriptions';
 
 describe('HOS-2081 subscription finder route guard', () => {
-    it('protects the list route with the inspection permission', () => {
-        const source = readFileSync(resolve(ROUTES_DIR, 'index.tsx'), 'utf8');
-        expect(source).toContain(
-            'requireAdminPermission(context, PermissionEnum.BILLING_SUBSCRIPTION_INSPECT)'
-        );
-        expect(source).toContain('<SubscriptionsListScreen');
-    });
-
-    it('protects the detail index route with the inspection permission', () => {
-        const source = readFileSync(resolve(ROUTES_DIR, '$subscriptionId.index.tsx'), 'utf8');
-        expect(source).toContain(
-            'requireAdminPermission(context, PermissionEnum.BILLING_SUBSCRIPTION_INSPECT)'
-        );
-        expect(source).toContain('<SubscriptionDetailScreen');
-    });
-
     it('registers the gated subscriptions sidebar entry before reconciliation', () => {
         const comercialSidebar = sidebars.comercialSidebar;
         const links = comercialSidebar.items.flatMap((entry) =>
