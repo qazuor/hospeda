@@ -1195,6 +1195,14 @@
             "viewLabel": "View receipt no. {{number}}",
             "kindPlan": "Subscription",
             "kindAddon": "Add-on",
+            "refund": {
+                "badgeFull": "Refunded",
+                "badgePartial": "Partially refunded",
+                "detailFull": "Refunded on {{date}}: {{refunded}}",
+                "detailFullNoDate": "Refunded: {{refunded}}",
+                "detailPartial": "Refunded on {{date}}: {{refunded}} of {{total}}. {{remaining}} remains",
+                "detailPartialNoDate": "Refunded: {{refunded}} of {{total}}. {{remaining}} remains"
+            },
             "page": {
                 "title": "Receipt",
                 "loading": "Preparing your receipt…",
