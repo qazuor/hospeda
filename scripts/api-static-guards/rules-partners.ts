@@ -1,3 +1,9 @@
+/**
+ * @file rules-partners.ts
+ * @description api static guards over partners, host trade benefit usages and WhatsApp
+ * linking (HOS-2808 T-7.2). Each rule keeps the header of the vitest file it replaces.
+ */
+
 import {
     API_SRC,
     type ApiStaticRule,
