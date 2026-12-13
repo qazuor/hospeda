@@ -200,9 +200,12 @@
     font-size: var(--app-caption-size);
     font-weight: 600;
     line-height: 1;
-    background-color: color-mix(in oklch, var(--bar-color) 18%, transparent);
+    /* OPAQUE (HOS-3023): the tint is mixed over the card colour, not over
+     * `transparent`. A translucent bar let the day dividers show through it, so
+     * they read as drawn on top of the strip. */
+    background-color: color-mix(in oklch, var(--bar-color) 18%, var(--core-card));
     color: color-mix(in oklch, var(--bar-color), var(--core-foreground) 40%);
-    border: 1px solid color-mix(in oklch, var(--bar-color) 40%, transparent);
+    border: 1px solid color-mix(in oklch, var(--bar-color) 40%, var(--core-card));
     box-sizing: border-box;
     overflow: hidden;
 }
@@ -307,15 +310,47 @@
     outline-offset: -1px;
 }
 
+/* Past days (HOS-3023): clearly disabled, not just a shade off. A flat muted
+ * fill, a dimmed struck-through number and the not-allowed cursor from
+ * `.day:disabled`. Both colours are tokens, so light and dark follow the theme. */
 .dayPast {
-    background-color: var(--core-background);
+    background-color: var(--muted);
     color: var(--core-muted-foreground);
     text-decoration: line-through;
 }
 
+.dayPast .dayNumber {
+    opacity: 0.55;
+}
+
+/* Today (HOS-3023): a ring around the day number and a brand-tinted cell. */
+.dayToday {
+    background-color: var(--brand-primary-a15);
+}
+
+.dayToday .dayNumber {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    margin: -0.15rem 0 0 -0.35rem;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-primary);
+    color: var(--primary-foreground);
+    font-weight: 700;
+}
+
 .dotPast {
-    background-color: var(--core-background);
+    background-color: var(--muted);
     border: 1px solid var(--core-muted-foreground);
+    opacity: 0.7;
+}
+
+.dotToday {
+    background-color: var(--brand-primary);
+    border: 1px solid var(--brand-primary);
 }
 
 .dotOutside {
