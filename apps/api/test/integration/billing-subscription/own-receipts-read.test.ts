@@ -514,7 +514,7 @@ describe('refund state of a receipt (HOS-3027)', () => {
             : null;
 
         expect(opened?.refund?.refundedAmountMinor).toBe(120_000);
-        expect(content?.refund?.title).toBe('Devolución registrada');
+        expect(content?.refund?.title).toBe('Con devolución');
         expect(content?.refund?.rows.map((row) => row.label)).toContain('Importe devuelto');
     });
 });

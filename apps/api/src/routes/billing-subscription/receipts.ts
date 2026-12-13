@@ -34,6 +34,7 @@ import {
     type OwnReceipt,
     readOwnReceipt
 } from '../../services/payment-receipt/receipt-read';
+import { describeReceiptRefund } from '../../services/payment-receipt/receipt-refund';
 import { buildReceiptResponse } from '../../services/payment-receipt/receipt-response';
 import { getActorFromContext } from '../../utils/actor';
 import { createProtectedRoute } from '../../utils/route-factory';
@@ -61,6 +62,20 @@ async function detailsOrEmpty(receipt: OwnReceipt): Promise<ReceiptDetails> {
     }
 }
 
+/** The refund of a receipt as the list sends it; the verdict comes from the helper the PDF uses. */
+function refundView(receipt: OwnReceipt) {
+    const verdict = describeReceiptRefund({ receipt });
+    if (!verdict) return null;
+    return {
+        kind: verdict.kind,
+        refundedAmountMinor: verdict.refundedAmountMinor,
+        refundedAt: verdict.refundedAt?.toISOString() ?? null,
+        totalMinor: verdict.totalMinor,
+        remainingMinor: verdict.remainingMinor,
+        currency: verdict.currency
+    };
+}
+
 /** List the receipts the authenticated account owns, newest first. */
 export const protectedListOwnReceiptsRoute = createProtectedRoute({
     method: 'get',
@@ -82,12 +97,7 @@ export const protectedListOwnReceiptsRoute = createProtectedRoute({
                 currency: receipt.currency,
                 conceptKind: receipt.concept.kind,
                 conceptName: receipt.concept.name,
-                refund: receipt.refund
-                    ? {
-                          refundedAmountMinor: receipt.refund.refundedAmountMinor,
-                          refundedAt: receipt.refund.refundedAt?.toISOString() ?? null
-                      }
-                    : null
+                refund: refundView(receipt)
             }))
         };
     }

@@ -33,10 +33,14 @@ export interface ReceiptRefundView {
     readonly remainingMinor: number | null;
     /** ISO instant of the refund, or null when the record has none. */
     readonly refundedAt: string | null;
+    /** Currency of the amounts; null when the receipt carries none. */
+    readonly currency: string | null;
 }
 
 /**
- * Describes the refund of one receipt.
+ * Describes the refund of one receipt. The verdict (full, partial or unknown), the total it was
+ * measured against and what remains are decided by the API with the helper the receipt PDF also
+ * uses, so the list never recomputes them and cannot disagree with the document.
  *
  * @param input.receipt - A receipt of the own-receipts list.
  * @returns The view, or `null` when the receipt was not refunded.
@@ -44,24 +48,16 @@ export interface ReceiptRefundView {
 export function describeReceiptRefund({
     receipt
 }: {
-    readonly receipt: Pick<OwnReceipt, 'amountMinor' | 'refund'>;
+    readonly receipt: Pick<OwnReceipt, 'refund'>;
 }): ReceiptRefundView | null {
-    const { refund, amountMinor } = receipt;
+    const { refund } = receipt;
     if (!refund) return null;
-    const kind =
-        amountMinor === null
-            ? 'unknown'
-            : refund.refundedAmountMinor < amountMinor
-              ? 'partial'
-              : 'full';
     return {
-        kind,
+        kind: refund.kind,
         refundedMinor: refund.refundedAmountMinor,
-        totalMinor: amountMinor,
-        remainingMinor:
-            kind === 'partial' && amountMinor !== null
-                ? amountMinor - refund.refundedAmountMinor
-                : null,
-        refundedAt: refund.refundedAt
+        totalMinor: refund.totalMinor,
+        remainingMinor: refund.remainingMinor,
+        refundedAt: refund.refundedAt,
+        currency: refund.currency
     };
 }

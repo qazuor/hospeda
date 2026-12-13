@@ -473,7 +473,7 @@ describe('buildReceiptContent refund block (HOS-3027)', () => {
         });
 
         expect(content.refund).toEqual({
-            title: 'Devolución registrada',
+            title: 'Con devolución',
             rows: [{ label: 'Importe devuelto', value: '$5.000,00' }]
         });
     });

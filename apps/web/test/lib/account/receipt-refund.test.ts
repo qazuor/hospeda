@@ -1,48 +1,56 @@
+import type { OwnReceipt } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { describeReceiptRefund } from '../../../src/lib/account/receipt-refund';
 
 const AT = '2026-12-13T21:44:00.000Z';
 
+const refund = (over: Partial<NonNullable<OwnReceipt['refund']>>): OwnReceipt['refund'] => ({
+    kind: 'full',
+    refundedAmountMinor: 1800000,
+    refundedAt: AT,
+    totalMinor: 1800000,
+    remainingMinor: null,
+    currency: 'ARS',
+    ...over
+});
+
 describe('describeReceiptRefund', () => {
-    it('describes a full refund with its amount and date', () => {
-        expect(
-            describeReceiptRefund({
-                receipt: {
-                    amountMinor: 1800000,
-                    refund: { refundedAmountMinor: 1800000, refundedAt: AT }
-                }
-            })
-        ).toEqual({
+    it('passes a full refund through with its amount, date and currency', () => {
+        expect(describeReceiptRefund({ receipt: { refund: refund({}) } })).toEqual({
             kind: 'full',
             refundedMinor: 1800000,
             totalMinor: 1800000,
             remainingMinor: null,
-            refundedAt: AT
+            refundedAt: AT,
+            currency: 'ARS'
         });
     });
 
-    it('describes a partial refund with the amount that remains', () => {
-        expect(
-            describeReceiptRefund({
-                receipt: {
-                    amountMinor: 1800000,
-                    refund: { refundedAmountMinor: 500000, refundedAt: AT }
-                }
-            })
-        ).toEqual({
-            kind: 'partial',
-            refundedMinor: 500000,
-            totalMinor: 1800000,
-            remainingMinor: 1300000,
-            refundedAt: AT
-        });
-    });
-
-    it('does not claim a full refund when the receipt has no amount to compare with', () => {
+    it('passes a partial refund through with what remains, as the API decided it', () => {
         const view = describeReceiptRefund({
             receipt: {
-                amountMinor: null,
-                refund: { refundedAmountMinor: 500000, refundedAt: null }
+                refund: refund({
+                    kind: 'partial',
+                    refundedAmountMinor: 500000,
+                    remainingMinor: 1300000
+                })
+            }
+        });
+        expect(view?.kind).toBe('partial');
+        expect(view?.refundedMinor).toBe(500000);
+        expect(view?.remainingMinor).toBe(1300000);
+    });
+
+    it('keeps an unknown verdict unknown, never full', () => {
+        const view = describeReceiptRefund({
+            receipt: {
+                refund: refund({
+                    kind: 'unknown',
+                    refundedAmountMinor: 500000,
+                    totalMinor: null,
+                    currency: null,
+                    refundedAt: null
+                })
             }
         });
         expect(view).toEqual({
@@ -50,13 +58,13 @@ describe('describeReceiptRefund', () => {
             refundedMinor: 500000,
             totalMinor: null,
             remainingMinor: null,
-            refundedAt: null
+            refundedAt: null,
+            currency: null
         });
     });
 
-    it('returns null for a receipt that was not refunded', () => {
-        expect(
-            describeReceiptRefund({ receipt: { amountMinor: 1800000, refund: null } })
-        ).toBeNull();
+    it('returns null for a receipt that was not refunded, or from an older API', () => {
+        expect(describeReceiptRefund({ receipt: { refund: null } })).toBeNull();
+        expect(describeReceiptRefund({ receipt: {} })).toBeNull();
     });
 });

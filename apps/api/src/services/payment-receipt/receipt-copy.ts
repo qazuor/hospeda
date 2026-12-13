@@ -50,7 +50,7 @@ export const RECEIPT_COPY = {
     noticeTitle: 'Comprobante no fiscal',
     refundedFull: 'Devuelto',
     refundedPartial: 'Devuelto parcialmente',
-    refundedUnknown: 'Devolución registrada',
+    refundedUnknown: 'Con devolución',
     refundDate: 'Fecha de devolución',
     refundAmount: 'Importe devuelto',
     refundRemaining: 'Importe que queda'

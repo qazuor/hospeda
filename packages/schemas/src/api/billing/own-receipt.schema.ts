@@ -6,6 +6,17 @@ import { z } from 'zod';
  * amount is a full one; a smaller one is partial and the web derives what remains.
  */
 export const OwnReceiptRefundSchema = z.object({
+    /**
+     * `full` when the refund equals the amount paid, `partial` when smaller, `unknown` when the
+     * amount paid is unknown. Decided once, server side, with the same helper the PDF uses.
+     */
+    kind: z.enum(['full', 'partial', 'unknown']),
+    /** The amount paid the verdict was measured against; null when unknown. */
+    totalMinor: z.number().int().nonnegative().nullable(),
+    /** What remains of the amount paid; set only for a partial refund. */
+    remainingMinor: z.number().int().nonnegative().nullable(),
+    /** Currency of the amounts above; null when the receipt carries none. */
+    currency: z.string().length(3).nullable(),
     /** Total refunded so far, in the currency's minor unit. Always positive. */
     refundedAmountMinor: z.number().int().positive(),
     /** When the last refund was executed; null when the record carries no date. */

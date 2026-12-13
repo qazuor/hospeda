@@ -9,6 +9,8 @@
  * @module services/payment-receipt/receipt-refund
  */
 
+import type { OwnReceipt } from './receipt-read.js';
+
 /** What was given back for one receipt. */
 export interface ReceiptRefund {
     /** Minor units, always positive. */
@@ -52,4 +54,59 @@ export function classifyReceiptRefund(input: {
 }): ReceiptRefundKind {
     if (input.totalMinor === null) return 'unknown';
     return input.refundedMinor < input.totalMinor ? 'partial' : 'full';
+}
+
+/** What the list and the PDF both say about a refunded receipt. One verdict, two surfaces. */
+export interface ReceiptRefundVerdict {
+    readonly kind: ReceiptRefundKind;
+    readonly refundedAmountMinor: number;
+    readonly refundedAt: Date | null;
+    /** The amount paid the verdict was measured against; null when unknown. */
+    readonly totalMinor: number | null;
+    /** What remains of the amount paid; set only for a partial refund. */
+    readonly remainingMinor: number | null;
+    readonly currency: string | null;
+}
+
+/**
+ * The amount paid of a receipt, as the document prints it: the snapshot's proven total when
+ * the receipt has one, else the payment amount. The only place this choice is made, so the
+ * list and the PDF can never classify a refund against different totals.
+ */
+export function resolveReceiptPaidTotal(input: {
+    readonly receipt: Pick<OwnReceipt, 'snapshot' | 'amountMinor' | 'currency'>;
+}): { readonly minor: number; readonly currency: string } | null {
+    const amounts = input.receipt.snapshot?.amounts ?? null;
+    if (amounts) return { minor: amounts.totalMinor, currency: amounts.currency };
+    const { amountMinor, currency } = input.receipt;
+    return amountMinor !== null && currency !== null ? { minor: amountMinor, currency } : null;
+}
+
+/**
+ * The refund verdict of a receipt, or `null` when it was not refunded.
+ *
+ * @param input.receipt - The receipt as read for its owner.
+ */
+export function describeReceiptRefund(input: {
+    readonly receipt: Pick<OwnReceipt, 'snapshot' | 'amountMinor' | 'currency' | 'refund'>;
+}): ReceiptRefundVerdict | null {
+    const { refund } = input.receipt;
+    if (!refund) return null;
+    const paid = resolveReceiptPaidTotal({ receipt: input.receipt });
+    const totalMinor = paid?.minor ?? null;
+    const kind = classifyReceiptRefund({
+        refundedMinor: refund.refundedAmountMinor,
+        totalMinor
+    });
+    return {
+        kind,
+        refundedAmountMinor: refund.refundedAmountMinor,
+        refundedAt: refund.refundedAt,
+        totalMinor,
+        remainingMinor:
+            kind === 'partial' && totalMinor !== null
+                ? totalMinor - refund.refundedAmountMinor
+                : null,
+        currency: paid?.currency ?? null
+    };
 }

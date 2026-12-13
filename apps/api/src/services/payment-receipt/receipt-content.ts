@@ -34,7 +34,7 @@ import {
 } from './receipt-copy.js';
 import type { ReceiptDetails } from './receipt-details-read.js';
 import type { OwnReceipt } from './receipt-read.js';
-import { classifyReceiptRefund } from './receipt-refund.js';
+import { describeReceiptRefund } from './receipt-refund.js';
 
 /** One label/value pair. */
 export interface ReceiptField {
@@ -166,36 +166,31 @@ function discountRows(input: {
 /** The refund block of the document (HOS-3027), or null when the receipt was not refunded. */
 function buildRefundBlock(input: {
     readonly receipt: OwnReceipt;
-    readonly totalMinor: number | null;
     readonly money: (minor: number) => string;
 }): ReceiptContent['refund'] {
-    const refund = input.receipt.refund;
-    if (!refund) return null;
-    const kind = classifyReceiptRefund({
-        refundedMinor: refund.refundedAmountMinor,
-        totalMinor: input.totalMinor
-    });
+    const verdict = describeReceiptRefund({ receipt: input.receipt });
+    if (!verdict) return null;
     const rows: ReceiptField[] = [];
-    if (refund.refundedAt) {
+    if (verdict.refundedAt) {
         rows.push({
             label: RECEIPT_COPY.refundDate,
-            value: formatReceiptDate({ date: refund.refundedAt })
+            value: formatReceiptDate({ date: verdict.refundedAt })
         });
     }
     rows.push({
         label: RECEIPT_COPY.refundAmount,
-        value: input.money(refund.refundedAmountMinor)
+        value: input.money(verdict.refundedAmountMinor)
     });
-    if (kind === 'partial' && input.totalMinor !== null) {
+    if (verdict.remainingMinor !== null) {
         rows.push({
             label: RECEIPT_COPY.refundRemaining,
-            value: input.money(input.totalMinor - refund.refundedAmountMinor)
+            value: input.money(verdict.remainingMinor)
         });
     }
     const title =
-        kind === 'full'
+        verdict.kind === 'full'
             ? RECEIPT_COPY.refundedFull
-            : kind === 'partial'
+            : verdict.kind === 'partial'
               ? RECEIPT_COPY.refundedPartial
               : RECEIPT_COPY.refundedUnknown;
     return { title, rows };
@@ -300,7 +295,7 @@ export function buildReceiptContent(input: {
         });
     }
 
-    const refund = buildRefundBlock({ receipt, totalMinor: paid?.minor ?? null, money });
+    const refund = buildRefundBlock({ receipt, money });
 
     return {
         numberLabel: `${RECEIPT_COPY.numberPrefix} ${number}`,

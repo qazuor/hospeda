@@ -46,7 +46,7 @@ const refundOf = (receipt: OwnReceipt) => {
     const view = describeReceiptRefund({ receipt });
     if (view === null) return null;
     // A legacy manual receipt has no currency; REFUND_FALLBACK_CURRENCY documents why pesos.
-    const currency = receipt.currency ?? REFUND_FALLBACK_CURRENCY;
+    const currency = view.currency ?? receipt.currency ?? REFUND_FALLBACK_CURRENCY;
     const params = {
         date: view.refundedAt ? dateOf(view.refundedAt) : '',
         refunded: moneyOf(view.refundedMinor, currency),

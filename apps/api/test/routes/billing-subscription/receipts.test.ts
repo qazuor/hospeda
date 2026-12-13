@@ -169,8 +169,14 @@ describe('GET receipts', () => {
         const body = await response.json();
         const [receipt] = (body.data ?? body).receipts;
         expect(receipt.amountMinor).toBe(500000);
-        expect(receipt.refund.refundedAmountMinor).toBe(200000);
-        expect(receipt.refund.refundedAt).toBe('2026-12-13T21:44:00.000Z');
+        expect(receipt.refund).toEqual({
+            kind: 'partial',
+            refundedAmountMinor: 200000,
+            refundedAt: '2026-12-13T21:44:00.000Z',
+            totalMinor: 500000,
+            remainingMinor: 300000,
+            currency: 'ARS'
+        });
     });
 
     it('returns an empty list to an account with no receipts', async () => {
