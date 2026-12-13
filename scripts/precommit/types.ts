@@ -6,13 +6,14 @@
  */
 
 /**
- * Status of one staged path, from `git diff --cached --name-status`.
+ * Status of one staged path, from `git diff --cached --name-status`. `T` is a type
+ * change (a file turned into a symlink, or back): the path still has staged content.
  *
  * A rename is reported as two entries: the old path as `D` and the new path as `R`
  * (with `previousPath`), so a guard that tracks per-file state (a ratchet baseline)
  * sees the old path disappear.
  */
-export type StagedStatus = 'A' | 'C' | 'M' | 'R' | 'D';
+export type StagedStatus = 'A' | 'C' | 'M' | 'R' | 'D' | 'T';
 
 /** One staged path. Paths are repo-relative and `/`-separated. */
 export interface StagedFile {

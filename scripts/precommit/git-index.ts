@@ -11,8 +11,8 @@
  *
  * - A path that contains a newline: `cat-file --batch` reads one name per line, so such
  *   a path is reported as absent.
- * - Type changes (`T`, a file turned into a symlink) and unmerged entries (`U`) are not
- *   listed: the diff filter is `ACMRD`.
+ * - Unmerged entries (`U`) are not listed: the diff filter is `ACMRDT`. A type change
+ *   (`T`) is listed; for a symlink the staged content is the link target text.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -51,7 +51,7 @@ export function parseNameStatus({ output }: { readonly output: string }): readon
         }
         const path = tokens[i + 1];
         if (path === undefined) break;
-        if (letter === 'A' || letter === 'M' || letter === 'D') {
+        if (letter === 'A' || letter === 'M' || letter === 'D' || letter === 'T') {
             files.push({ path, status: letter });
         }
         i += 2;
@@ -60,14 +60,14 @@ export function parseNameStatus({ output }: { readonly output: string }): readon
 }
 
 /**
- * Lists the staged paths (added, copied, modified, renamed, deleted).
+ * Lists the staged paths (added, copied, modified, renamed, deleted, type-changed).
  *
  * @param input.rootDir - Repo root
  */
 export function listStagedFiles({ rootDir }: { readonly rootDir: string }): readonly StagedFile[] {
     const output = execFileSync(
         'git',
-        ['diff', '--cached', '--name-status', '-z', '-M', '--diff-filter=ACMRD', '--no-ext-diff'],
+        ['diff', '--cached', '--name-status', '-z', '-M', '--diff-filter=ACMRDT', '--no-ext-diff'],
         { cwd: rootDir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
     );
     return parseNameStatus({ output });
