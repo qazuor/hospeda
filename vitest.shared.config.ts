@@ -28,7 +28,9 @@
  * @see docs/guides/test-performance.md for full rationale and re-measure procedure.
  */
 
-import { relative } from 'node:path';
+import { existsSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+import { globSync } from 'glob';
 import { z } from 'zod';
 
 /** Hard ceiling for workers on a developer machine (spec HOS-2799 section 6.5, rule L-3). */
@@ -128,6 +130,68 @@ export function resolveTestWorkers(input: ResolveTestWorkersInput): ResolveTestW
         console.log(`[test-workers] ${where}: ${resolved.workers} (${resolved.source})`);
     }
     return resolved;
+}
+
+/** Characters a glob reads as syntax; a resolved path must not carry them. */
+const GLOB_META = /[[\]{}()*?!]/;
+
+/** Input for {@link resolveStaticTestFiles}. */
+export interface ResolveStaticTestFilesInput {
+    /** Absolute package root; every path below is relative to it. */
+    readonly root: string;
+    /** Globs whose matches belong to the `static` project (e.g. `test/**\/*.guard.test.ts`). */
+    readonly patterns: readonly string[];
+    /** Globs never matched, whatever the patterns say (e.g. `test/e2e/**`). Not validated. */
+    readonly ignore?: readonly string[];
+    /**
+     * Test files that are not matched by `patterns` but belong to the `static` project.
+     * Each must exist and must not already be matched (fail-closed: a stale entry throws).
+     */
+    readonly extraFiles?: readonly string[];
+    /**
+     * Files matched by `patterns` that must stay in the main project because they need
+     * its setupFiles or environment. Each must be matched (fail-closed: a stale entry throws).
+     */
+    readonly keepInMain?: readonly string[];
+}
+
+/**
+ * Resolves the exact file list of a package's `static` vitest project (HOS-2799 T-7.6).
+ *
+ * The `static` project runs source-reading tests in `node` without setupFiles. Its files
+ * must also be EXCLUDED from the main project, and vitest's `exclude` cannot re-include a
+ * file, so both projects use this one resolved list: the static project includes it and
+ * the main project excludes it. A file therefore runs exactly once and is never dropped.
+ *
+ * @param input - Package root, globs, an explicit extra list and the files kept in main.
+ * @returns Sorted package-relative POSIX paths.
+ * @throws Error naming every stale `extraFiles` or `keepInMain` entry.
+ */
+export function resolveStaticTestFiles(input: ResolveStaticTestFilesInput): readonly string[] {
+    const { root, patterns, ignore = [], extraFiles = [], keepInMain = [] } = input;
+    const matched = new Set(
+        globSync([...patterns], { cwd: root, ignore: [...ignore], nodir: true, posix: true })
+    );
+    const problems: string[] = [];
+    for (const file of keepInMain) {
+        if (!matched.has(file))
+            problems.push(`keepInMain entry matches no static pattern: ${file}`);
+    }
+    for (const file of extraFiles) {
+        if (matched.has(file)) problems.push(`extraFiles entry is already matched: ${file}`);
+        else if (!existsSync(resolve(root, file)))
+            problems.push(`extraFiles entry does not exist: ${file}`);
+    }
+    const kept = new Set(keepInMain);
+    const files = [...[...matched].filter((file) => !kept.has(file)), ...extraFiles].sort();
+    // The list is handed to vitest's include/exclude, which read each entry as a glob.
+    for (const file of files) {
+        if (GLOB_META.test(file)) problems.push(`path has glob metacharacters: ${file}`);
+    }
+    if (problems.length > 0) {
+        throw new Error(`static vitest project (${root}):\n  ${problems.join('\n  ')}`);
+    }
+    return files;
 }
 
 /**
