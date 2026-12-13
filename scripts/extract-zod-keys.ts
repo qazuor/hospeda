@@ -477,6 +477,40 @@ function printVerificationReport(results: readonly LocaleVerificationResult[]): 
 }
 
 // ---------------------------------------------------------------------------
+// Floor (non-vacuity)
+// ---------------------------------------------------------------------------
+
+/** The smallest inventory that is not vacuous (was the floor of validation-key-sync.test.ts). */
+export const MIN_ZOD_KEYS = 100;
+
+/**
+ * Non-vacuity floor of `--verify`. Without it, a schemas glob that matches nothing leaves
+ * only the dynamic factory keys, and every locale "covers" them.
+ *
+ * @param args.staticFiles - Paths the static scan resolved (absolute or repo-relative)
+ * @param args.totalKeys - Unique keys in the inventory, static and dynamic
+ * @returns One message per floor that fails; empty when both hold
+ */
+export function inventoryFloorViolations(args: {
+    readonly staticFiles: readonly string[];
+    readonly totalKeys: number;
+}): string[] {
+    const schemaFiles = args.staticFiles.filter((file) =>
+        file.split(path.sep).join('/').includes('packages/schemas/src/')
+    );
+    return [
+        ...(schemaFiles.length > 0
+            ? []
+            : [
+                  'the static scan found no file under packages/schemas/src: the glob matched nothing'
+              ]),
+        ...(args.totalKeys >= MIN_ZOD_KEYS
+            ? []
+            : [`only ${args.totalKeys} zodError key(s) found, expected >= ${MIN_ZOD_KEYS}`])
+    ];
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -517,6 +551,11 @@ async function main(): Promise<void> {
     fs.writeFileSync(OUTPUT_FILE, `${JSON.stringify(inventory, null, 4)}\n`, 'utf8');
 
     if (verifyMode) {
+        const floor = inventoryFloorViolations({ staticFiles, totalKeys: allKeys.length });
+        if (floor.length > 0) {
+            for (const message of floor) console.error(`  [FAIL] ${message}`);
+            process.exit(1);
+        }
         const results = verifyKeysAgainstLocales(allKeys);
         const passed = printVerificationReport(results);
         if (!passed) {
@@ -528,7 +567,9 @@ async function main(): Promise<void> {
     }
 }
 
-main().catch((err: unknown) => {
-    console.error('Fatal error:', err);
-    process.exit(1);
-});
+if (process.argv[1] && import.meta.url === `file://${path.resolve(process.argv[1])}`) {
+    main().catch((err: unknown) => {
+        console.error('Fatal error:', err);
+        process.exit(1);
+    });
+}
