@@ -136,10 +136,7 @@ rule for these seven: `listing-qr-sheet-no-entitlement-gate`, `entity-qr-purpose
 `auth-handler-lockout-gate`, `ai-usage-chat-consumer`, `protected-get-write-permission`,
 `coverage-step-coverage` and `payment-provider-traffic-class`.
 
-**Known gap (accepted with T-7.7).** The failing fixtures read real api files. A PR that
-touches only `apps/api` skips `test:scripts`. If such a PR removes the text a fixture
-replaces, the next push to `staging` catches it, not the PR. The guards themselves still run on
-every PR, in their own Guards step.
+**Fixture step.** The fixture tests read real api files, so Guards (1/2) runs them on every PR in their own step, outside the filtered `test:scripts`.
 
 ### T-7.3 web clusters
 
