@@ -29,7 +29,7 @@ the budget for everything, not for one command.
 | Knob | Local default | CI default | Override | Where |
 |---|---|---|---|---|
 | vitest workers per process (unit) | `min(local, 3)`, 3 at most | the config's `ci` value, used only when `GITHUB_ACTIONS === 'true'` | `HOSPEDA_TEST_MAX_WORKERS=<1-32>` | `resolveTestWorkers()` in `vitest.shared.config.ts` |
-| vitest workers per process (integration) | 1 for `hospeda-api` (`fileParallelism: false`). `@repo/service-core`, `@repo/verticals`, `@repo/db` and `@repo/seed` use the helper (`local: 2`) | `hospeda-api` stays at 1. `@repo/service-core`, `@repo/verticals`, `@repo/db` and `@repo/seed` take their `ci` value (3) | `HOSPEDA_TEST_MAX_WORKERS` (all but `hospeda-api`) | each `vitest*integration*.config.ts` |
+| vitest workers per process (integration) | every integration suite (`hospeda-api`, `@repo/db`, `@repo/seed`, `@repo/service-core`, `@repo/verticals`) uses the helper (`local: 2`) | their `ci` value (3) | `HOSPEDA_TEST_MAX_WORKERS` (`=1` rolls a suite back to serial) | each `vitest*integration*.config.ts` |
 | turbo concurrency, `pnpm test` | 4 | `--concurrency=4` in `ci.yml` (unit shards) | `--concurrency` | root `package.json` |
 | turbo concurrency, `pnpm test:integration` | 2 | `--concurrency=10` on the integration "packages" leg only. The `service-core` and `hospeda-api` legs filter to one package and pass no flag | `--concurrency` | root `package.json` |
 | peak vitest workers, `pnpm test` | 4 x 3 = 12 | n/a | | |
@@ -179,6 +179,13 @@ from `@repo/test-db` (`packages/test-db/README.md`):
   old `sweep-serial-setup.ts`) is not needed, and an advisory lock taken on a
   worker database coordinates nothing outside that worker anyway. Rows an
   earlier file of the same worker committed can still be there.
+- **Redis (api only).** Each api worker gets `HOSPEDA_TEST_REDIS_URL` rewritten to
+  logical DB = its pool id. That isolates workers, not worktrees: two worktrees running
+  the api suite on one local Redis both use DBs 1..N. So a test never runs `FLUSHDB`
+  or wipes keys by pattern: it writes under a run-scoped key prefix (ioredis
+  `keyPrefix` with `HOSPEDA_TEST_RUN_ID`, as `mp-cooldown.redis.test.ts` does) and
+  deletes only the keys it wrote. The api workers run with
+  `--max-old-space-size=4096` (3 x 4 GB fits the 16 GB CI runner).
 - **Cleanup.** The teardown drops the run's worker databases; every globalSetup also
   drops other runs' worker databases older than 6 h with no connections (a crashed
   run). Templates are never dropped automatically: `pnpm test:db:prune-templates`

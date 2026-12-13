@@ -33,6 +33,7 @@ import {
     restoreEnv,
     seedOwner,
     seedPremiumCatalog,
+    unseedPremiumCatalog,
     WEBHOOK_PATH,
     waitForInboundStatus
 } from './whatsapp-flow.fixtures';
@@ -106,6 +107,7 @@ afterAll(async () => {
     graph.uninstall();
     restoreEnv();
     await testDb.clean();
+    if (catalog) await unseedPremiumCatalog(catalog);
     await testDb.teardown();
 });
 
