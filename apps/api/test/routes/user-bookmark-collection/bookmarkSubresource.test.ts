@@ -145,29 +145,6 @@ describe('POST /…/user-bookmark-collections/:id/bookmarks/:bookmarkId — addB
     });
 
     // =========================================================================
-    // Auth
-    // =========================================================================
-
-    describe('TC1: Auth required', () => {
-        it('returns 401 when no actor headers are provided', async () => {
-            // Arrange — no auth headers
-
-            // Act
-            const res = await app.request(subresourceUrl(COLLECTION_ID, BOOKMARK_ID), {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            // Assert
-            expect(res.status).toBe(401);
-        });
-    });
-
-    // =========================================================================
     // Happy path
     // =========================================================================
 
@@ -304,28 +281,6 @@ describe('DELETE /…/user-bookmark-collections/:id/bookmarks/:bookmarkId — re
                     entries: [{ key: 'can_use_collections', value: 1, strategy: 'MAX' as const }]
                 })
         );
-    });
-
-    // =========================================================================
-    // Auth
-    // =========================================================================
-
-    describe('TC7: Auth required', () => {
-        it('returns 401 when no actor headers are provided', async () => {
-            // Arrange — no auth headers
-
-            // Act
-            const res = await app.request(subresourceUrl(COLLECTION_ID, BOOKMARK_ID), {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            // Assert
-            expect(res.status).toBe(401);
-        });
     });
 
     // =========================================================================

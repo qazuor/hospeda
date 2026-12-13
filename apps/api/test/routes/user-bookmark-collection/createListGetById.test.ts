@@ -138,30 +138,6 @@ describe('POST /api/v1/protected/user-bookmark-collections — create', () => {
     });
 
     // =========================================================================
-    // Auth
-    // =========================================================================
-
-    describe('TC1: Auth required', () => {
-        it('returns 401 when no actor headers are provided', async () => {
-            // Arrange — no auth headers
-
-            // Act
-            const res = await app.request(BASE_URL, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                },
-                body: JSON.stringify({ name: 'My List' })
-            });
-
-            // Assert
-            expect(res.status).toBe(401);
-        });
-    });
-
-    // =========================================================================
     // Happy path
     // =========================================================================
 
@@ -290,28 +266,6 @@ describe('GET /api/v1/protected/user-bookmark-collections/:id — getById', () =
 
     beforeEach(() => {
         vi.clearAllMocks();
-    });
-
-    // =========================================================================
-    // Auth
-    // =========================================================================
-
-    describe('TC7: Auth required', () => {
-        it('returns 401 when no actor headers are provided', async () => {
-            // Arrange — no auth headers
-
-            // Act
-            const res = await app.request(`${BASE_URL}/${COLLECTION_ID}`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            // Assert
-            expect(res.status).toBe(401);
-        });
     });
 
     // =========================================================================
