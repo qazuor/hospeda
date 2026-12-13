@@ -182,8 +182,9 @@ Suite order: verticals (smallest) → db → seed → api → service-core.
 - **AC-F5-5.** The slowest api integration leg median is ≤ 480 s (G-5), or the measured
   number is handed to F9 for the shard decision.
 - **AC-F5-6.** S4 locally: at most 3 **vitest** processes at the peak (the vitest main
-  process plus 2 fork workers), and peak RSS sum ≤ the serial S4 baseline + 10% per
-  worker added. Record it. *Amended in T-5.8, see "AC-F5-6 amendment" below.*
+  process plus 2 fork workers), and peak summed RSS of a warm run ≤ the serial S4
+  baseline × (1 + 0.5 per worker added). Record it. *Amended in T-5.8 with the owner's
+  approval, see "AC-F5-6 amendment" below.*
 - **AC-F5-7.** After a full local run, `SELECT datname FROM pg_database WHERE datname LIKE 'hospeda_it_%' AND datname NOT LIKE 'hospeda_it_tpl_%'`
   returns no rows for that run id.
 - **AC-F5-8.** The guide documents the naming, the template reuse, how to prune templates,
@@ -299,14 +300,19 @@ T-0.9 baseline + 10% per worker added". Two parts of it could not be measured as
 - **Baseline.** T-0.9 measured S1-S3 only; S4 starts in F5. The amended baseline is a
   serial S4 run (`HOSPEDA_TEST_MAX_WORKERS=1`) on the same machine and day.
 
-The RSS clause is **not met** as worded. With 1 worker added the limit is 984.5 × 1.10 =
-1083 MB; the warm 2-worker runs peak at 1359-1367 MB (+38-39%), the cold ones at
-1838-1859 MB. Against T-5.3's serial run (1547 MB, PR #5191) the warm runs pass, which
-shows how noisy the serial number is. The cause is structural: the suite uses the forks
-pool, so each added worker is a whole node process (~380 MB here), and "+10% per worker"
-assumes workers share memory. Proposed, **pending the owner**: "peak summed RSS, warm run,
-≤ the serial S4 baseline × (1 + 0.5 per worker added)", which the warm runs meet (×1.39)
-and the cold runs do not (×1.87-1.89).
+- **RSS limit.** The original "+10% per worker added" was unreachable by construction:
+  the suite uses the forks pool, so each added worker is a whole node process (~380 MB
+  here), and "+10% per worker" assumes workers share memory. With 1 worker added it
+  allowed 984.5 × 1.10 = 1083 MB; the warm 2-worker runs peak at 1359-1367 MB
+  (+38-39%). The owner approved (2026-12-13) the amended clause: **peak summed RSS of a
+  warm run ≤ the serial S4 baseline × (1 + 0.5 per worker added)**, i.e. ≤ 1477 MB with
+  2 workers. The warm runs meet it (×1.39). **Met.**
+
+Cold runs (the first run in a fresh worktree, empty vite transform cache) peak at
+1838-1859 MB (×1.87-1.89), driven by the vitest main process (~930 MB vs ~460 MB warm).
+They are outside the clause by definition and recorded for reference. Against T-5.3's
+serial run (1547 MB, PR #5191) even the warm runs would pass, which shows how noisy a
+single serial number is: compare warm runs on the same machine and day.
 
 ### AC status at the close of F5
 
@@ -317,7 +323,7 @@ and the cold runs do not (×1.87-1.89).
 | AC-F5-3 | Met | `template reused` in 25-30 ms (globalSetup), runs above |
 | AC-F5-4 | Met | flake-hunt `repeat=10`, 3 workers, `with_postgres=true`, 0 failures: #5191 (verticals), #5192 (db, seed), #5194 (api), #5195 (service-core) |
 | AC-F5-5 | Handed to F9 | slowest api leg vitest 576 s, flake-hunt medians 400-446 s; F9 T-9.3 decides the shard count |
-| AC-F5-6 | Process clause met; RSS clause not met | see the amendment above |
+| AC-F5-6 | Met (amended, owner-approved) | 3 vitest processes; warm RSS ×1.39 ≤ ×1.5, see the amendment above |
 | AC-F5-7 | Met | only the template remained after the S4 runs |
 | AC-F5-8 | Met | `docs/guides/test-performance.md` "Integration databases", `packages/test-db/README.md` |
 
