@@ -114,6 +114,11 @@ pnpm test:db:prune-templates                                      # keeps the 3 
 
 `--admin-url=<url>` names the cluster; otherwise it is `HOSPEDA_TEST_DATABASE_URL`,
 else the local docker default. Either way the maintenance DB `postgres` is used.
+CI runs `ensure-template` as its own step in every integration leg (added by #5197).
+
+Rolling a suite back to serial: `HOSPEDA_TEST_MAX_WORKERS=1` (one worker DB per run).
+Concurrent runs from several worktrees need no `flock`: names carry the worktree hash
+and a per-run id. Guide: `docs/guides/test-performance.md`, "Integration databases".
 
 ## Tests
 

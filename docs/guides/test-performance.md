@@ -168,6 +168,12 @@ from `@repo/test-db` (`packages/test-db/README.md`):
   migration (or recipe) change builds it (extensions, `drizzle-kit migrate`, extras;
   every step fatal) under a cluster-wide advisory lock and logs `template built`;
   every later run logs `template reused` and its globalSetup takes well under a second.
+  `<hash8>` covers every file under `packages/db/src/migrations` (SQL, journal,
+  `extras/**`) plus the recipe (`TEMPLATE_RECIPE_VERSION`, the extension list,
+  `apply-postgres-extras.mjs`, `drizzle.config.ts`), so a change to any of them builds
+  a new template and a branch switch back reuses the old one. In CI each integration leg
+  builds it once in a step before vitest (`pnpm --filter @repo/test-db exec tsx src/cli.ts
+  ensure-template`, added by #5197), so workers never race the build.
 - **One database per vitest worker**, cloned from the template by the first setupFile
   (`@repo/test-db/vitest-worker-setup`): `hospeda_it_<api|db|sc|seed|vert>_<wt6>_<run4>_w<pool>`.
   `<wt6>` is a hash of the worktree root and `<run4>` is random, minted afresh by
@@ -180,7 +186,8 @@ from `@repo/test-db` (`packages/test-db/README.md`):
   worker database coordinates nothing outside that worker anyway. Rows an
   earlier file of the same worker committed can still be there.
 - **Redis (api only).** Each api worker gets `HOSPEDA_TEST_REDIS_URL` rewritten to
-  logical DB = its pool id. That isolates workers, not worktrees: two worktrees running
+  logical DB = its pool id, replacing any DB index you put in the URL. That isolates
+  workers, not worktrees: two worktrees running
   the api suite on one local Redis both use DBs 1..N. So a test never runs `FLUSHDB`
   or wipes keys by pattern: it writes under a run-scoped key prefix (ioredis
   `keyPrefix` with `HOSPEDA_TEST_RUN_ID`, as `mp-cooldown.redis.test.ts` does) and
@@ -208,9 +215,9 @@ from `@repo/test-db` (`packages/test-db/README.md`):
   dropped by strict env mode and never reach the suite; they only work with vitest run
   directly (`pnpm --filter <pkg> exec vitest run --config …`). Do not set them: the
   names are already unique per worktree and run.
-- **Redis** (api only): each worker rewrites `HOSPEDA_TEST_REDIS_URL` to logical DB
-  `<pool id>`, replacing any DB index you put in the URL. The isolation is per worker
-  only, not per worktree: worker 1 of two worktrees shares logical DB 1.
+- **Rolling a suite back to serial.** `HOSPEDA_TEST_MAX_WORKERS=1` runs any
+  integration suite with one worker (one worker database) for that run; to make it
+  permanent, set the suite config's `local`/`ci` values to 1. The template path stays.
 - The cluster is `HOSPEDA_TEST_DATABASE_URL` (any path; the maintenance DB `postgres`
   is used), else the local docker Postgres on 5436. `HOSPEDA_DATABASE_URL` never picks
   the cluster.
