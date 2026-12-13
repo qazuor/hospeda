@@ -8,15 +8,17 @@
  * ## Rules (same predicates as the shell script, line by line)
  *
  * 1. Import: a `.ts`/`.tsx` line under `apps/` or `packages/` (outside `dist/` and
- *    `examples/` directories) that holds `from 'drizzle-orm'` (or `"drizzle-orm"`) and
- *    the word `ilike`. Excluded when the `path:line:text` record contains
- *    `drizzle-helpers.ts`, `check-unsafe-ilike: ignore`, `.test.` or `.spec.`.
- * 2. Call: a `.ts`/`.tsx` line under one of {@link CALL_DIRS} that holds `\bilike(`.
- *    Excluded when the record contains `drizzle-helpers.ts` or
+ *    `examples/` directories) whose text holds `from 'drizzle-orm'` (or `"drizzle-orm"`)
+ *    and whose `path:line:text` record holds the word `ilike`. Excluded when the record
+ *    contains `drizzle-helpers.ts`, `check-unsafe-ilike: ignore`, `.test.` or `.spec.`.
+ * 2. Call: a `.ts`/`.tsx` line under one of {@link CALL_DIRS} whose text holds
+ *    `\bilike(`. Excluded when the record contains `drizzle-helpers.ts` or
  *    `check-unsafe-ilike: ignore`. Test files are NOT excluded here, as in the script.
  *
- * The exclusions match the `path:line:text` record because the script runs `grep -v` on
- * grep's `path:line:text` output; a marker in the path or in the text both exclude.
+ * Which part each predicate reads follows the script exactly. The first `grep -rn`
+ * matches the file TEXT; every later `grep` in the pipe (`\bilike\b`, and each `-v`)
+ * reads grep's `path:line:text` output, so the path counts too. That is why a
+ * `from 'drizzle-orm'` line in a file whose path holds the word `ilike` is reported.
  *
  * ## What it cannot see
  *
@@ -56,14 +58,23 @@ export interface IlikeViolation {
     readonly text: string;
 }
 
-function inImportScope(path: string): boolean {
+function inImportScope({ path }: { readonly path: string }): boolean {
     const segments = path.split('/');
     if (segments[0] !== 'apps' && segments[0] !== 'packages') return false;
     return !segments.slice(0, -1).some((segment) => IMPORT_EXCLUDED_DIRS.has(segment));
 }
 
-function inCallScope(path: string): boolean {
+function inCallScope({ path }: { readonly path: string }): boolean {
     return CALL_DIRS.some((dir) => path.startsWith(`${dir}/`));
+}
+
+/**
+ * True when the shell script reads this path under either rule (the CI scope).
+ *
+ * @param input.path - Repo-relative path
+ */
+export function isUnsafeIlikeScope({ path }: { readonly path: string }): boolean {
+    return SOURCE_FILE.test(path) && (inImportScope({ path }) || inCallScope({ path }));
 }
 
 /**
@@ -81,8 +92,8 @@ export function findUnsafeIlike({
     readonly source: string;
 }): readonly IlikeViolation[] {
     if (!SOURCE_FILE.test(file)) return [];
-    const checkImport = inImportScope(file);
-    const checkCall = inCallScope(file);
+    const checkImport = inImportScope({ path: file });
+    const checkCall = inCallScope({ path: file });
     if (!checkImport && !checkCall) return [];
     const out: IlikeViolation[] = [];
     source.split('\n').forEach((text, index) => {
@@ -91,7 +102,7 @@ export function findUnsafeIlike({
         if (
             checkImport &&
             IMPORT_FROM_DRIZZLE.test(text) &&
-            ILIKE_WORD.test(text) &&
+            ILIKE_WORD.test(record) &&
             !record.includes('.test.') &&
             !record.includes('.spec.')
         ) {

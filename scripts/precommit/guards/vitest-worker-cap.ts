@@ -21,6 +21,29 @@ import {
 } from '../../check-vitest-worker-cap.js';
 import type { GuardEntry, GuardResult } from '../types.js';
 
+/** True for a root config that only predicate (c) reads. */
+function isRootRetryConfig({ path }: { readonly path: string }): boolean {
+    return (ROOT_RETRY_CONFIGS as readonly string[]).includes(path);
+}
+
+/** True for a config that predicates (a), (b) and (c) read. */
+function isRootedConfig({ path }: { readonly path: string }): boolean {
+    return (
+        SCAN_ROOTS.some((root) => path.startsWith(root)) &&
+        CONFIG_FILE.test(path) &&
+        !TEST_FILE.test(path)
+    );
+}
+
+/**
+ * True when the CI guard reads this path under any predicate.
+ *
+ * @param input.path - Repo-relative path
+ */
+export function isWorkerCapScope({ path }: { readonly path: string }): boolean {
+    return isRootedConfig({ path }) || isRootRetryConfig({ path });
+}
+
 /** The registry entry. */
 export const vitestWorkerCapGuard: GuardEntry = {
     id: 'vitest-worker-cap',
@@ -33,11 +56,8 @@ export const vitestWorkerCapGuard: GuardEntry = {
         const messages: string[] = [];
         for (const file of files) {
             if (file.content === null) continue;
-            const isRoot = (ROOT_RETRY_CONFIGS as readonly string[]).includes(file.path);
-            const inRoots =
-                SCAN_ROOTS.some((root) => file.path.startsWith(root)) &&
-                CONFIG_FILE.test(file.path) &&
-                !TEST_FILE.test(file.path);
+            const isRoot = isRootRetryConfig({ path: file.path });
+            const inRoots = isRootedConfig({ path: file.path });
             const violations = [
                 ...(inRoots ? checkConfigSource({ file: file.path, source: file.content }) : []),
                 ...(inRoots || isRoot

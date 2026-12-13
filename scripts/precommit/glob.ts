@@ -15,6 +15,9 @@
 
 const REGEX_SPECIAL = /[.+^$()|[\]\\]/;
 
+/** Compiled globs, so matching a whole `git ls-files` listing compiles each glob once. */
+const COMPILED = new Map<string, RegExp>();
+
 /**
  * Converts one glob to an anchored regular expression.
  *
@@ -22,6 +25,8 @@ const REGEX_SPECIAL = /[.+^$()|[\]\\]/;
  * @returns A regex that matches the whole path
  */
 export function globToRegExp({ glob }: { readonly glob: string }): RegExp {
+    const cached = COMPILED.get(glob);
+    if (cached) return cached;
     let out = '';
     let inBrace = false;
     for (let i = 0; i < glob.length; i += 1) {
@@ -53,7 +58,9 @@ export function globToRegExp({ glob }: { readonly glob: string }): RegExp {
         }
     }
     if (inBrace) throw new Error(`glob has an unclosed "{": ${glob}`);
-    return new RegExp(`^${out}$`);
+    const regex = new RegExp(`^${out}$`);
+    COMPILED.set(glob, regex);
+    return regex;
 }
 
 /**

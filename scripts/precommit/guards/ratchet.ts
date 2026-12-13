@@ -38,9 +38,9 @@ export interface RatchetSpec {
     /** Repo-relative baseline path. */
     readonly baselinePath: string;
     /** Exact scope predicate of the CI guard. */
-    readonly inScope: (path: string) => boolean;
+    readonly inScope: (input: { readonly path: string }) => boolean;
     /** The CI guard's counter. */
-    readonly count: (source: string) => number;
+    readonly count: (input: { readonly source: string }) => number;
     /** What one counted item is, for messages ("permissive status assertion(s)"). */
     readonly what: string;
     /** How to fix a rise. */
@@ -49,7 +49,11 @@ export interface RatchetSpec {
     readonly updateCommand: string;
 }
 
-function parseBaseline(text: string | null | undefined): RatchetBaseline | null {
+function parseBaseline({
+    text
+}: {
+    readonly text: string | null | undefined;
+}): RatchetBaseline | null {
     if (text === null || text === undefined) return null;
     const parsed = JSON.parse(text) as Partial<RatchetBaseline>;
     return { files: parsed.files ?? {} };
@@ -71,9 +75,9 @@ export function checkRatchet({
     const baselineStaged = context.files.some(
         (file) => file.path === spec.baselinePath && file.status !== 'D'
     );
-    const baseline = parseBaseline(
-        context.readIndex({ paths: [spec.baselinePath] }).get(spec.baselinePath)
-    );
+    const baseline = parseBaseline({
+        text: context.readIndex({ paths: [spec.baselinePath] }).get(spec.baselinePath)
+    });
     if (!baseline) {
         return {
             ok: false,
@@ -85,13 +89,13 @@ export function checkRatchet({
 
     const toCheck = new Set<string>();
     for (const file of context.files) {
-        if (spec.inScope(file.path)) toCheck.add(file.path);
+        if (spec.inScope({ path: file.path })) toCheck.add(file.path);
     }
     if (baselineStaged) {
         for (const path of Object.keys(baseline.files)) toCheck.add(path);
-        const previous = parseBaseline(
-            context.readHead({ paths: [spec.baselinePath] }).get(spec.baselinePath)
-        );
+        const previous = parseBaseline({
+            text: context.readHead({ paths: [spec.baselinePath] }).get(spec.baselinePath)
+        });
         for (const path of Object.keys(previous?.files ?? {})) toCheck.add(path);
     }
     if (toCheck.size === 0) return { ok: true, messages: [] };
@@ -105,7 +109,9 @@ export function checkRatchet({
     for (const path of [...toCheck].sort()) {
         const file = staged.get(path);
         const source = file ? file.content : (fromIndex.get(path) ?? null);
-        const actual = source === null ? 0 : spec.count(source);
+        // A baseline entry outside the scope is never scanned by CI: it counts 0 there, so
+        // CI reports it missing. Count it 0 here too.
+        const actual = source === null || !spec.inScope({ path }) ? 0 : spec.count({ source });
         const entry = Object.hasOwn(baseline.files, path) ? baseline.files[path] : undefined;
         const allowed = entry?.count ?? 0;
         if (actual > allowed) {
