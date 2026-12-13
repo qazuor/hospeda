@@ -370,6 +370,40 @@ lifecycle missing-actor case landed).
 | M-restore-write | restore reports `count 0` after writing | `restore > restores an actionable row and returns count 1` | 45 |
 | M-lifecycle-notfound | `validateEntity` returns a missing row | `softDelete` / `restore > maps a missing row to NOT_FOUND without writing` | 44 / 47 |
 | M-owner-bypass | `_assertWritePermission` skips the permission hook when the actor owns the row | `softDelete` / `restore > refuses the row's own owner without the … permission (FORBIDDEN)` | 9 / 11 (every gated service with owned rows that does not opt out) |
+| M-foreign-granted | `AccommodationService._canSoftDelete` adds `if (actor.id !== entity.ownerId) throw NOT_FOUND` before `checkCanSoftDelete` | `softDelete > softDeletes a row another user owns when the actor holds the permission` | 1 / 1 (the mutated service; `softDeletes an actionable row` still PASSED under it) |
+| M-foreign-sponsor | `SponsorshipService._canRestore` refuses any actor whose id is not `sponsorUserId` | `restore > restores a row another user owns when the actor holds the permission` | 1 / 1 (the mutated service; `restores an actionable row` still PASSED under it) |
+| M-getbyid-optout | `scripts/check-getbyid-tests.sh` rule 6 disabled (both greps short-circuited with `false &&`) | `scripts/__tests__/check-getbyid-tests.test.ts`: the two entry opt-out cases and the contract-gate case | 3 / 3 (baseline and missing-entry cases stayed green) |
+
+**Review fix, foreign-row success (PR #5221).** The soft-delete and restore success
+cases ran with `actorFor(granted)`, whose id is `getMockId('user')`, the same id the
+factories stamp as `ownerId` / `authorId` / `userId` / `sponsorUserId` on accommodation,
+post, event, owner promotion and sponsorship rows. So "a holder of the `*_ANY`
+permission acts on somebody else's row" was never exercised, which the deleted
+`accommodation/softDelete.test.ts` covered with `createAdminActor`. The contract now
+registers `… a row another user owns when the actor holds the permission` per
+operation: the permitted actor's id is `FOREIGN_ACTOR_ID`, never a row owner. It runs
+for 83 of 91 registrations. The 8 skips are the 4 host-trade usage/review cases whose
+success case is already `notApplicable` (recount after-hook), and the 4 bookmark /
+bookmark-collection cases. Those declare `softDelete.foreignGranted` /
+`restore.foreignGranted`: they are owner-scoped, so the owner needs no permission
+(`[]`) and another user needs `*_VIEW_ANY`, which the empty grant cannot express. The
+lifecycle cases moved to `test/contracts/lifecycle-cases.ts` to keep
+`crud-contract.ts` under 500 lines. New baseline: 1209 passed, 12 skipped (1221).
+
+**Review fix, getById cannot be opted out of (PR #5221).** `getById` is no longer in
+the `CrudContractOptOut` type, the contract's getById block is no longer gated on
+`notApplicable.getById`, and `check-getbyid-tests.sh` rule 6 fails on an entry that
+declares a `getById` / `getById.<case>` key (line-start, quoted or one-line
+`{ getById: … }` form) or a contract that gates on `notApplicable.getById`. The
+script had no tests; `scripts/__tests__/check-getbyid-tests.test.ts` runs the real
+script from a fixture copy of service-core and mutates the copy per case. Its first
+run caught a gap in rule 6 itself: the line-start anchor missed the one-line form.
+
+**Review note, getById `toMatchObject` kept.** Switching the read-path assertion to
+`toEqual(entity)` (what the deleted amenity / eventLocation / feature tests used)
+fails for `HostTradeService` and `PartnerService`, whose read composition adds fields
+to the row (for example `partnerType: null`). `toMatchObject` stays so one case serves
+all 51 services; services whose output should equal the row exactly still pass it.
 
 Rules for what was deleted and what was kept:
 
