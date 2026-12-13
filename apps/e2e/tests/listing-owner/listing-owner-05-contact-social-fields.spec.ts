@@ -94,11 +94,10 @@ async function authenticateContext(
 
 test.describe('LISTING-OWNER-05: contact has a website; social includes linkedIn @p0 @listing-owner', () => {
     let venueId: string;
-    let originalLinkedIn: string | null;
 
     test.beforeAll(async () => {
-        const rows = await execSQL<{ id: string; social_networks: Record<string, string> | null }>(
-            'SELECT id, social_networks FROM venues WHERE slug = $1 LIMIT 1',
+        const rows = await execSQL<{ id: string }>(
+            'SELECT id FROM venues WHERE slug = $1 LIMIT 1',
             [VENUE_SLUG]
         );
         const row = rows[0];
@@ -106,23 +105,6 @@ test.describe('LISTING-OWNER-05: contact has a website; social includes linkedIn
             throw new Error(`Venue '${VENUE_SLUG}' not found — run e2e:seed first`);
         }
         venueId = row.id;
-        originalLinkedIn = row.social_networks?.linkedIn ?? null;
-    });
-
-    test.afterAll(async () => {
-        // Restore the social_networks.linkedIn value to whatever it was before.
-        if (originalLinkedIn === null) {
-            // Remove the linkedIn key from the JSON.
-            await execSQL(
-                "UPDATE venues SET social_networks = social_networks - 'linkedIn' WHERE slug = $1",
-                [VENUE_SLUG]
-            );
-        } else {
-            await execSQL(
-                "UPDATE venues SET social_networks = jsonb_set(COALESCE(social_networks, '{}'::jsonb), '{linkedIn}', $1::jsonb) WHERE slug = $2",
-                [JSON.stringify(originalLinkedIn), VENUE_SLUG]
-            );
-        }
     });
 
     test.beforeEach(async ({ page }) => {
@@ -184,6 +166,46 @@ test.describe('LISTING-OWNER-05: contact has a website; social includes linkedIn
         page,
         context
     }) => {
+        // HOS-2803 T-2.7: the snapshot and the restore belong to the ONE test
+        // that writes linkedIn. They used to live in the describe's
+        // beforeAll/afterAll, but under `fullyParallel` each worker runs its
+        // own copy of those hooks: the worker that ran only the read-only test
+        // above finished first and its afterAll deleted linkedIn between this
+        // test's PATCH and its reload (CI run 49037909411, attempt 1: PATCH
+        // 200 at 23:18:29.07, sibling test ended 23:18:29.17, reload read "").
+        const before = await execSQL<{ linked_in: string | null }>(
+            "SELECT social_networks ->> 'linkedIn' AS linked_in FROM venues WHERE id = $1",
+            [venueId]
+        );
+        const originalLinkedIn = before[0]?.linked_in ?? null;
+        try {
+            await fillSaveAndReloadLinkedIn({ page, context });
+        } finally {
+            if (originalLinkedIn === null) {
+                await execSQL(
+                    "UPDATE venues SET social_networks = social_networks - 'linkedIn' WHERE id = $1",
+                    [venueId]
+                );
+            } else {
+                await execSQL(
+                    "UPDATE venues SET social_networks = jsonb_set(COALESCE(social_networks, '{}'::jsonb), '{linkedIn}', $1::jsonb) WHERE id = $2",
+                    [JSON.stringify(originalLinkedIn), venueId]
+                );
+            }
+        }
+    });
+
+    /**
+     * Fills linkedIn, saves, re-opens the contact section and asserts the
+     * value persisted.
+     */
+    async function fillSaveAndReloadLinkedIn({
+        page,
+        context
+    }: {
+        readonly page: import('@playwright/test').Page;
+        readonly context: import('@playwright/test').BrowserContext;
+    }): Promise<void> {
         // ── Sign in as Julieta ───────────────────────────────────────────────
         const sessionCookie = await signInExistingUser(
             { email: JULIETA.email, password: JULIETA.password },
@@ -241,5 +263,5 @@ test.describe('LISTING-OWNER-05: contact has a website; social includes linkedIn
         const linkedInInputAfter = page.getByRole('textbox', { name: LINKEDIN_NAME });
         await expect(linkedInInputAfter).toBeVisible({ timeout: 10_000 });
         await expect(linkedInInputAfter).toHaveValue(newLinkedInUrl, { timeout: 10_000 });
-    });
+    }
 });
