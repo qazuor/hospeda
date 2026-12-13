@@ -432,6 +432,13 @@ missing `relations()` definitions, wrong `validRelationKeys`, incorrect
   `@repo/test-db` template and dropped on teardown, so it collides with no
   other suite, run or worktree (`docs/guides/test-performance.md`,
   "Integration databases").
+- A worker runs one file at a time on its own database, so files that drive a
+  GLOBAL batch (reconciliation sweep, S38 due changes, A3/A4 add-on passes,
+  plan-migration notices, manual installments) need no cross-file lock. The
+  advisory locks that serialized them on the old shared database
+  (`sweep-serial-setup.ts`, `plan-migration-notice-serial.ts`) were removed in
+  HOS-2799 T-5.6. Such a batch may still see rows an EARLIER file of the same
+  worker left committed, so keep asserting on your own rows only.
 
 ### Commands
 

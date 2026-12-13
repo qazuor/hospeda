@@ -174,6 +174,11 @@ from `@repo/test-db` (`packages/test-db/README.md`):
   every run's globalSetup as `HOSPEDA_TEST_RUN_ID` (an inherited value is ignored).
   Two worktrees, or two runs in one worktree, never share or drop each other's
   databases, so the old `flock` on a shared lock file is not needed any more.
+  A worker runs one file at a time, so no two files ever use one database at the
+  same moment: cross-file serialization (advisory locks such as service-core's
+  old `sweep-serial-setup.ts`) is not needed, and an advisory lock taken on a
+  worker database coordinates nothing outside that worker anyway. Rows an
+  earlier file of the same worker committed can still be there.
 - **Cleanup.** The teardown drops the run's worker databases; every globalSetup also
   drops other runs' worker databases older than 6 h with no connections (a crashed
   run). Templates are never dropped automatically: `pnpm test:db:prune-templates`
