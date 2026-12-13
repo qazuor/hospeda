@@ -47,7 +47,6 @@ export const STATIC_EXTRA_FILES: readonly string[] = [
     'src/lib/accommodation-listing-filters/__tests__/parse-listing-filters.test.ts',
     'test/beta-201-tourist-upsell-links.test.ts',
     'test/brand/wordmark-integration.test.ts',
-    'test/components/AccommodationCard.test.ts',
     'test/components/CategoryTiles.test.ts',
     'test/components/FilterSidebar.dock.test.ts',
     'test/components/GlobalAnnouncements.test.ts',

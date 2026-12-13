@@ -1,0 +1,4 @@
+{
+    "$comment": "HOS-2864 (HOS-2799 T-6.6). Subjects allowed to keep tests in two directories, each with its exact files and a reason. Frozen and shrink-only: scripts/check-one-test-location.ts fails when the list exceeds ALLOWLIST_CEILING. Born empty: every pair on origin/staging was merged or moved to one directory.",
+    "entries": []
+}
