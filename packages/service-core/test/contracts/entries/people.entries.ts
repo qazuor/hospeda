@@ -19,6 +19,14 @@ import { asEntity, makePlainActor } from './shared';
 
 const logger = () => ({ logger: createLoggerMock() });
 
+/**
+ * Why the foreign-row success case does not apply: the owner needs no permission
+ * (the entry grants `[]`), and a different user only gets through with the
+ * `*_VIEW_ANY` permission, which the empty grant cannot express.
+ */
+const OWNER_SCOPED =
+    'is owner-scoped: the owner needs no permission and another user needs *_VIEW_ANY';
+
 /** Contract entries for the user-owned services. */
 export const PEOPLE_CRUD_ENTRIES: readonly CrudContractInput[] = [
     {
@@ -56,7 +64,11 @@ export const PEOPLE_CRUD_ENTRIES: readonly CrudContractInput[] = [
             restore: []
         },
         getByIdRelations: { user: true },
-        listRelations: { user: true }
+        listRelations: { user: true },
+        notApplicable: {
+            'softDelete.foreignGranted': `UserBookmarkService.softDelete ${OWNER_SCOPED} (canAccessBookmark); covered by test/services/userBookmark/userBookmark.permissions.test.ts.`,
+            'restore.foreignGranted': `UserBookmarkService.restore ${OWNER_SCOPED} (canAccessBookmark); covered by test/services/userBookmark/userBookmark.permissions.test.ts.`
+        }
     },
     {
         name: 'UserBookmarkCollectionService',
@@ -89,6 +101,10 @@ export const PEOPLE_CRUD_ENTRIES: readonly CrudContractInput[] = [
             restore: []
         },
         getByIdRelations: { user: true },
-        listRelations: { user: true }
+        listRelations: { user: true },
+        notApplicable: {
+            'softDelete.foreignGranted': `UserBookmarkCollectionService.softDelete ${OWNER_SCOPED} (canAccessCollection); covered by test/services/userBookmarkCollection/userBookmarkCollection.permissions.test.ts.`,
+            'restore.foreignGranted': `UserBookmarkCollectionService.restore ${OWNER_SCOPED} (canAccessCollection); covered by test/services/userBookmarkCollection/userBookmarkCollection.permissions.test.ts.`
+        }
     }
 ];

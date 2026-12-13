@@ -4,6 +4,12 @@
 
 import type { Actor } from '../../src/types';
 
+/**
+ * Id of an actor who is never the owner of any row an entry's `makeEntity` builds:
+ * the denied actor, and the permitted actor acting on somebody else's row.
+ */
+export const FOREIGN_ACTOR_ID = '0d0d0d0d-0000-4000-8000-00000000f0e1';
+
 /** Row fields that name the row's owner on the write path (HOS-706). */
 const OWNER_FIELDS = ['ownerId', 'authorId', 'userId'] as const;
 

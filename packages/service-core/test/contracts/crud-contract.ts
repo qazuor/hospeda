@@ -25,7 +25,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { BaseCrudService } from '../../src/base/base.crud.service';
 import type { Actor, ListOptions } from '../../src/types';
 import { createModelMock, type StandardModelMock } from '../utils/modelMockFactory';
-import { expectedWriteRefusal, rowOwner } from './contract-ownership';
+import { FOREIGN_ACTOR_ID } from './contract-ownership';
+import { registerLifecycleCases } from './lifecycle-cases';
 
 export { asModel } from './contract-ownership';
 
@@ -36,11 +37,15 @@ export type CrudContractOperation = 'create' | 'getById' | 'list' | 'softDelete'
  * What an entry may declare not applicable: a whole operation, or one case of soft
  * delete / restore. `.success` when an after-hook needs collaborators the model mock
  * cannot stand in for; `.ownerDenied` when the service lets an owner act on their own
- * row without the operation's permission.
+ * row without the operation's permission; `.foreignGranted` when the rule is
+ * owner-only, so even a permitted actor cannot act on a row another user owns.
+ *
+ * `getById` is deliberately NOT opt-out-able: it is the SPEC-083 read-path coverage
+ * for every service, and `scripts/check-getbyid-tests.sh` fails on any attempt.
  */
 export type CrudContractOptOut =
-    | CrudContractOperation
-    | `${'softDelete' | 'restore'}.${'success' | 'ownerDenied'}`;
+    | Exclude<CrudContractOperation, 'getById'>
+    | `${'softDelete' | 'restore'}.${'success' | 'ownerDenied' | 'foreignGranted'}`;
 
 /** Minimal result shape every `BaseCrudService` method returns (`ServiceOutput`). */
 export interface CrudContractOutput {
@@ -120,8 +125,6 @@ export interface CrudContractInput {
 }
 
 const PAGE = 2;
-/** Id of the denied actor: never the owner of any row `makeEntity` builds. */
-const FOREIGN_ACTOR_ID = '0d0d0d0d-0000-4000-8000-00000000f0e1';
 const PAGE_SIZE = 5;
 
 /**
@@ -195,66 +198,64 @@ export function runCrudContract(input: CrudContractInput): void {
             });
         }
 
-        if (!notApplicable.getById) {
-            describe('getById', () => {
-                it('returns the row through the exact SPEC-083 read path', async () => {
-                    const actor = actorFor(permissions.view);
-                    const entity = input.makeEntity({ actor });
-                    const relations = input.getByIdRelations;
-                    if (relations) {
-                        model.findOneWithRelations.mockResolvedValue(entity);
-                    } else {
-                        model.findOne.mockResolvedValue(entity);
-                    }
+        describe('getById', () => {
+            it('returns the row through the exact SPEC-083 read path', async () => {
+                const actor = actorFor(permissions.view);
+                const entity = input.makeEntity({ actor });
+                const relations = input.getByIdRelations;
+                if (relations) {
+                    model.findOneWithRelations.mockResolvedValue(entity);
+                } else {
+                    model.findOne.mockResolvedValue(entity);
+                }
 
-                    const result = await service.getById(actor, entity.id);
+                const result = await service.getById(actor, entity.id);
 
-                    expect(result.error).toBeUndefined();
-                    expect(result.data).toMatchObject(entity);
-                    if (relations) {
-                        expect(model.findOneWithRelations).toHaveBeenCalledWith(
-                            { id: entity.id },
-                            relations,
-                            undefined
-                        );
-                        expect(model.findOne).not.toHaveBeenCalled();
-                    } else {
-                        expect(model.findOne).toHaveBeenCalledWith({ id: entity.id }, undefined);
-                        expect(model.findOneWithRelations).not.toHaveBeenCalled();
-                    }
-                });
-
-                it('maps a missing row to NOT_FOUND', async () => {
-                    const actor = actorFor(permissions.view);
-                    const entity = input.makeEntity({ actor });
-                    model.findOne.mockResolvedValue(null);
-                    model.findOneWithRelations.mockResolvedValue(null);
-
-                    const result = await service.getById(actor, entity.id);
-
-                    expect(result.data).toBeUndefined();
-                    expect(result.error?.code).toBe('NOT_FOUND');
-                });
-
-                it('maps a model failure to INTERNAL_ERROR', async () => {
-                    const actor = actorFor(permissions.view);
-                    const entity = input.makeEntity({ actor });
-                    model.findOne.mockRejectedValue(new Error('db down'));
-                    model.findOneWithRelations.mockRejectedValue(new Error('db down'));
-
-                    const result = await service.getById(actor, entity.id);
-
-                    expect(result.error?.code).toBe('INTERNAL_ERROR');
-                });
-
-                it('rejects a missing actor with UNAUTHORIZED before reading', async () => {
-                    const result = await service.getById(missingActor(), 'any-id');
-                    expect(result.error?.code).toBe('UNAUTHORIZED');
+                expect(result.error).toBeUndefined();
+                expect(result.data).toMatchObject(entity);
+                if (relations) {
+                    expect(model.findOneWithRelations).toHaveBeenCalledWith(
+                        { id: entity.id },
+                        relations,
+                        undefined
+                    );
                     expect(model.findOne).not.toHaveBeenCalled();
+                } else {
+                    expect(model.findOne).toHaveBeenCalledWith({ id: entity.id }, undefined);
                     expect(model.findOneWithRelations).not.toHaveBeenCalled();
-                });
+                }
             });
-        }
+
+            it('maps a missing row to NOT_FOUND', async () => {
+                const actor = actorFor(permissions.view);
+                const entity = input.makeEntity({ actor });
+                model.findOne.mockResolvedValue(null);
+                model.findOneWithRelations.mockResolvedValue(null);
+
+                const result = await service.getById(actor, entity.id);
+
+                expect(result.data).toBeUndefined();
+                expect(result.error?.code).toBe('NOT_FOUND');
+            });
+
+            it('maps a model failure to INTERNAL_ERROR', async () => {
+                const actor = actorFor(permissions.view);
+                const entity = input.makeEntity({ actor });
+                model.findOne.mockRejectedValue(new Error('db down'));
+                model.findOneWithRelations.mockRejectedValue(new Error('db down'));
+
+                const result = await service.getById(actor, entity.id);
+
+                expect(result.error?.code).toBe('INTERNAL_ERROR');
+            });
+
+            it('rejects a missing actor with UNAUTHORIZED before reading', async () => {
+                const result = await service.getById(missingActor(), 'any-id');
+                expect(result.error?.code).toBe('UNAUTHORIZED');
+                expect(model.findOne).not.toHaveBeenCalled();
+                expect(model.findOneWithRelations).not.toHaveBeenCalled();
+            });
+        });
 
         if (!notApplicable.list) {
             describe('list', () => {
@@ -327,6 +328,7 @@ export function runCrudContract(input: CrudContractInput): void {
                 granted: permissions.softDelete,
                 skipSuccess: notApplicable['softDelete.success'] !== undefined,
                 skipOwnerDenied: notApplicable['softDelete.ownerDenied'] !== undefined,
+                skipForeignGranted: notApplicable['softDelete.foreignGranted'] !== undefined,
                 getModel: () => model,
                 getService: () => service,
                 actorFor,
@@ -341,145 +343,12 @@ export function runCrudContract(input: CrudContractInput): void {
                 granted: permissions.restore,
                 skipSuccess: notApplicable['restore.success'] !== undefined,
                 skipOwnerDenied: notApplicable['restore.ownerDenied'] !== undefined,
+                skipForeignGranted: notApplicable['restore.foreignGranted'] !== undefined,
                 getModel: () => model,
                 getService: () => service,
                 actorFor,
                 deniedActor,
                 makeEntity: input.makeEntity
-            });
-        }
-    });
-}
-
-/** Input of {@link registerLifecycleCases}. */
-interface LifecycleCasesInput {
-    readonly operation: 'softDelete' | 'restore';
-    readonly granted: readonly PermissionEnum[] | null;
-    readonly skipSuccess: boolean;
-    readonly skipOwnerDenied: boolean;
-    readonly getModel: () => StandardModelMock;
-    readonly getService: () => CrudContractService;
-    readonly actorFor: (granted: readonly PermissionEnum[] | null) => Actor;
-    readonly deniedActor: () => Actor;
-    readonly makeEntity: CrudContractInput['makeEntity'];
-}
-
-/**
- * Registers the soft-delete or restore cases. The two are mirror images: soft
- * delete acts on a live row and is a no-op on a deleted one, restore the reverse.
- */
-function registerLifecycleCases(input: LifecycleCasesInput): void {
-    const { operation, granted, skipSuccess, getModel, getService, actorFor, deniedActor } = input;
-    // The owner of a row built for a permitted actor; known at registration time.
-    const owner = granted?.length
-        ? rowOwner(input.makeEntity({ actor: actorFor(granted) }))
-        : undefined;
-    const isSoftDelete = operation === 'softDelete';
-    const deletedAt = new Date('2026-01-01T00:00:00.000Z');
-
-    const actionable = (actor: Actor): CrudContractEntity => {
-        const entity = input.makeEntity({ actor });
-        return isSoftDelete ? { ...entity, deletedAt: null } : { ...entity, deletedAt };
-    };
-    const alreadyDone = (actor: Actor): CrudContractEntity => {
-        const entity = input.makeEntity({ actor });
-        return isSoftDelete ? { ...entity, deletedAt } : { ...entity, deletedAt: null };
-    };
-    const run = (actor: Actor, id: string): Promise<CrudContractOutput> =>
-        isSoftDelete ? getService().softDelete(actor, id) : getService().restore(actor, id);
-
-    describe(operation, () => {
-        it.skipIf(skipSuccess)(`${operation}s an actionable row and returns count 1`, async () => {
-            const model = getModel();
-            const actor = actorFor(granted);
-            const entity = actionable(actor);
-            model.findById.mockResolvedValue(entity);
-            model[operation].mockResolvedValue(1);
-
-            const result = await run(actor, entity.id);
-
-            expect(result.error).toBeUndefined();
-            expect(result.data).toEqual({ count: 1 });
-            if (isSoftDelete) {
-                expect(model.softDelete).toHaveBeenCalledWith(
-                    { id: entity.id },
-                    actor.id,
-                    undefined
-                );
-            } else {
-                expect(model.restore).toHaveBeenCalledWith({ id: entity.id }, undefined);
-            }
-        });
-
-        it('is a no-op (count 0) when the row is already in the target state', async () => {
-            const model = getModel();
-            const actor = actorFor(granted);
-            const entity = alreadyDone(actor);
-            model.findById.mockResolvedValue(entity);
-
-            const result = await run(actor, entity.id);
-
-            expect(result.data).toEqual({ count: 0 });
-            expect(model[operation]).not.toHaveBeenCalled();
-        });
-
-        it('maps a missing row to NOT_FOUND without writing', async () => {
-            const model = getModel();
-            const actor = actorFor(granted);
-            model.findById.mockResolvedValue(null);
-
-            const result = await run(actor, actionable(actor).id);
-
-            expect(result.error?.code).toBe('NOT_FOUND');
-            expect(model[operation]).not.toHaveBeenCalled();
-        });
-
-        it('rejects a missing actor with UNAUTHORIZED before writing', async () => {
-            const model = getModel();
-            const result = await run(null as unknown as Actor, actionable(actorFor(granted)).id);
-
-            expect(result.error?.code).toBe('UNAUTHORIZED');
-            expect(model.findById).not.toHaveBeenCalled();
-            expect(model[operation]).not.toHaveBeenCalled();
-        });
-
-        it('maps a model write failure to INTERNAL_ERROR', async () => {
-            const model = getModel();
-            const actor = actorFor(granted);
-            const entity = actionable(actor);
-            model.findById.mockResolvedValue(entity);
-            model[operation].mockRejectedValue(new Error('db down'));
-
-            const result = await run(actor, entity.id);
-
-            expect(result.error?.code).toBe('INTERNAL_ERROR');
-        });
-
-        if (granted) {
-            it(`denies an actor without the ${operation} permission (FORBIDDEN, or NOT_FOUND on a foreign row)`, async () => {
-                const model = getModel();
-                const denied = deniedActor();
-                const entity = actionable(actorFor(granted));
-                model.findById.mockResolvedValue(entity);
-
-                const result = await run(denied, entity.id);
-
-                expect(result.error?.code).toBe(expectedWriteRefusal({ entity, actor: denied }));
-                expect(model[operation]).not.toHaveBeenCalled();
-            });
-        }
-
-        if (owner !== undefined && !input.skipOwnerDenied) {
-            it(`refuses the row's own owner without the ${operation} permission (FORBIDDEN)`, async () => {
-                const model = getModel();
-                const entity = actionable(actorFor(granted));
-                const ownerActor: Actor = { ...actorFor([]), id: owner };
-                model.findById.mockResolvedValue(entity);
-
-                const result = await run(ownerActor, entity.id);
-
-                expect(result.error?.code).toBe('FORBIDDEN');
-                expect(model[operation]).not.toHaveBeenCalled();
             });
         }
     });
