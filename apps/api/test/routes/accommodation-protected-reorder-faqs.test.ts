@@ -15,7 +15,7 @@
  * Testing strategy: mock `@repo/service-core` (no DB), mock `getActorFromContext`
  * (fixed HOST owner actor), and mock the retired `entitlementMiddleware` (HOS-1416) to toggle
  * userEntitlements deterministically — mirrors
- * apps/api/test/routes/accommodation-protected-reorder-media.test.ts (actor +
+ * apps/api/test/routes/accommodation-media-tiers.test.ts (actor +
  * service mocking) and
  * apps/api/test/routes/user-bookmark-collection/entitlement-gate.integration.test.ts
  * (real entitlementMiddleware mock, since retired, for a true 403 ENTITLEMENT_REQUIRED check).

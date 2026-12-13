@@ -185,82 +185,12 @@ describe('GET /api/v1/public/accommodations/destination/:id/top-rated — schema
 
     describe('Schema unit tests — always run (no DB required)', () => {
         /**
-         * These tests call AccommodationPublicSchema.safeParse() directly.
-         * They ALWAYS run regardless of DB availability or HTTP response status,
-         * ensuring that a schema revert would be caught even in the DB-less CI env.
-         *
-         * Build a raw object that includes all known internal/audit fields and
-         * verify that AccommodationPublicSchema strips every one of them.
-         *
-         * UUID note: AccommodationIdSchema enforces RFC 4122 variant + version pattern
-         * (version 1-8, variant 89ab). Use a well-formed v4 UUID like
-         * '123e4567-e89b-12d3-a456-426614174000' in tests — all-zero UUIDs with
-         * a non-zero last segment (e.g. '...000000000001') fail the pattern.
+         * These tests call the schemas directly. They ALWAYS run regardless of DB
+         * availability or HTTP response status, ensuring that a schema revert would be
+         * caught even in the DB-less CI env.
          */
-        // Well-formed v4 UUIDs safe for use in schema unit tests
-        const TEST_UUID = '123e4567-e89b-12d3-a456-426614174000';
-        const TEST_UUID_2 = '123e4567-e89b-12d3-a456-426614174001';
-
-        it('AccommodationPublicSchema strips internal audit fields (createdById, updatedById, deletedAt, deletedById)', () => {
-            const raw = {
-                // Minimum required public fields
-                id: TEST_UUID,
-                slug: 'test-accommodation',
-                name: 'Test Accommodation',
-                type: 'CABIN',
-                summary: 'A short summary for testing purposes here.',
-                description:
-                    'A longer description that satisfies the minimum length requirement for accommodation.',
-                isFeatured: false,
-                destinationId: TEST_UUID_2,
-                // Internal/audit fields that must be stripped
-                createdById: TEST_UUID,
-                updatedById: TEST_UUID,
-                deletedAt: new Date(),
-                deletedById: TEST_UUID,
-                createdAt: new Date(),
-                updatedAt: new Date()
-            };
-
-            const result = AccommodationPublicSchema.safeParse(raw);
-            expect(result.success).toBe(true);
-            if (result.success) {
-                const data = result.data as Record<string, unknown>;
-                expect(data).not.toHaveProperty('createdById');
-                expect(data).not.toHaveProperty('updatedById');
-                expect(data).not.toHaveProperty('deletedAt');
-                expect(data).not.toHaveProperty('deletedById');
-            }
-        });
-
-        it('AccommodationPublicSchema strips adminInfo and publicationStatus', () => {
-            const raw = {
-                id: TEST_UUID,
-                slug: 'test-accommodation',
-                name: 'Test Accommodation',
-                type: 'CABIN',
-                summary: 'A short summary for testing purposes here.',
-                description:
-                    'A longer description that satisfies the minimum length requirement for accommodation.',
-                isFeatured: false,
-                destinationId: TEST_UUID_2,
-                // Admin-only fields that must be stripped
-                adminInfo: { notes: 'Internal admin note', favorite: true },
-                publicationStatus: 'MODERATED',
-                lastWarnedAt: new Date(),
-                translationMeta: { es: { name: { status: 'approved' } } }
-            };
-
-            const result = AccommodationPublicSchema.safeParse(raw);
-            expect(result.success).toBe(true);
-            if (result.success) {
-                const data = result.data as Record<string, unknown>;
-                expect(data).not.toHaveProperty('adminInfo');
-                expect(data).not.toHaveProperty('publicationStatus');
-                expect(data).not.toHaveProperty('lastWarnedAt');
-                expect(data).not.toHaveProperty('translationMeta');
-            }
-        });
+        // The two AccommodationPublicSchema strip checks this block used to repeat verbatim
+        // live once in `accommodation/public/similar.test.ts` > Schema unit tests (HOS-2807 T-6.5).
 
         it('Pagination envelope with zero results uses positive pageSize and totalPages=0 (no 500 on empty)', () => {
             /**
