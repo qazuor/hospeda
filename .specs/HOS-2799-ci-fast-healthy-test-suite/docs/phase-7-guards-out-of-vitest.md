@@ -481,7 +481,9 @@ apart. `@repo/service-core` is summed the same way as a control.
 sc 3349 s. The raw sums fall 11% and 4%, but sc fell 20% between the two, so the ratios rise
 (web/sc 1.196 → 1.330). One pair on different runners says nothing either way.
 
-**Reading.**
+**Reading.** The spec asked for at least 3 after runs. Only 2 full-miss, no-coverage runs on
+F7-complete code existed by 2026-12-13 15:07Z, after about 90 min of waiting. The one CI run
+that started in that window, push 49120007770, was a full cache hit.
 
 - **api fell.** Both after runs are below all 12 before runs, and the median fell 18%
   (4667 → 3840 s). On the run with the control, api/sc is 1.370, against 1.534–1.632 before
