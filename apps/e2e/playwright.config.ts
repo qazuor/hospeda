@@ -153,10 +153,23 @@ export default defineConfig({
                 // NOTE: the API parses these with z.coerce.boolean() === Boolean(str),
                 // so ANY non-empty string (even 'false') is TRUE. The empty string is
                 // the only value that coerces to false → OFF. Do NOT set these to 'false'.
+                //
+                // HOS-2803 T-2.7: the list must name EVERY configurable tier.
+                // `protected` (HOS-186) and `auth-session-read` were added
+                // after it and stayed on: the `protected` bucket (2000 req per
+                // fixed 15-min window, per IP) lives in the job's Redis, so the
+                // P0 step and the visual step that follows it fill ONE bucket.
+                // When a window boundary did not fall between them, the visual
+                // step got 429s mid-run: the dashboard stats showed "Reintentar"
+                // and the failed tour-progress read started the welcome tour,
+                // whose overlay then covered the drawer trigger.
                 API_RATE_LIMIT_ENABLED: '',
                 API_RATE_LIMIT_AUTH_ENABLED: '',
+                API_RATE_LIMIT_AUTH_SESSION_READ_ENABLED: '',
                 API_RATE_LIMIT_PUBLIC_ENABLED: '',
                 API_RATE_LIMIT_ADMIN_ENABLED: '',
+                API_RATE_LIMIT_PROTECTED_ENABLED: '',
+                API_RATE_LIMIT_WEBHOOK_ENABLED: '',
                 // TEST:B3:43 (HOS-1511): the built API must use the fake provider
                 // server and its file-backed adjustable clock from the spec helper.
                 HOSPEDA_MERCADO_PAGO_API_BASE_URL: 'http://127.0.0.1:18090',
