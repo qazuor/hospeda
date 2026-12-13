@@ -164,83 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
-    // origin: #5178
+    // origin: #4938, #4946
     {
-        id: '2026-12-12-addon-store-safer-withdrawal',
+        id: '2026-12-05-mobile-navigation-redesign',
         publishedAt: 'on-promotion',
         highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
+        section: 'traveler',
         title: {
-            es: 'Dar de baja un complemento ya no se confirma por un doble clic',
-            en: 'Cancelling an add-on can no longer be confirmed by a double click',
-            pt: 'Cancelar um complemento não é mais confirmado por um clique duplo'
+            es: 'Nueva navegación en el celular: botón «Menú», pestañas en Mi cuenta y Mis negocios',
+            en: 'New mobile navigation: a «Menu» button, tabs in My account and My businesses',
+            pt: 'Nova navegação no celular: botão «Menu», abas em Minha conta e Meus negócios'
         },
         body: {
-            es: 'En **Mi suscripción → Complementos**, al tocar «Dar de baja» la confirmación se abre con el foco en «Cancelar», y un doble clic ya no da de baja el complemento sin que lo leas.\n\nAdemás, todo complemento que ya tenés activo aparece en la tienda marcado como «Activo», y el destino elegido nombra la vertical una sola vez (por ejemplo, «Comer y salir · tu suscripción Básico»).',
-            en: 'In **My subscription → Add-ons**, when you cancel an add-on, the confirmation opens with the focus on «Cancel», and a double click no longer cancels the add-on before you read it.\n\nAlso, every add-on you already have shows up in the store marked as «Active», and the chosen destination names the vertical only once (for example, «Dining · your Basic subscription»).',
-            pt: 'Em **Minha assinatura → Complementos**, ao cancelar um complemento, a confirmação abre com o foco em «Cancelar», e um clique duplo não cancela mais o complemento sem que você leia.\n\nAlém disso, todo complemento que você já tem aparece na loja marcado como «Ativo», e o destino escolhido nomeia a vertical uma única vez (por exemplo, «Comer e sair · sua assinatura Básica»).'
+            es: 'En el celular, el avatar y el menú hamburguesa se reemplazaron por un solo botón **Menú**, con un contador rojo de lo que tenés para atender: mensajes sin leer, reseñas para responder y usos de beneficios para confirmar. Adentro encontrás «Ir a mi cuenta», las secciones del sitio y Publicar.\n\nTodas las páginas de Mi cuenta tienen abajo una barra de pestañas: Inicio, Mis negocios, Mis viajes y Mi perfil. Se esconde cuando bajás y vuelve cuando subís. Si publicás en Hospeda, **Mis negocios** junta todas tus fichas (alojamientos, locales y experiencias) en un solo lugar, y cada ficha tiene su página con lo que tenés para atender, el acceso para editarla, sus herramientas y «Ver la ficha como la ven los turistas».',
+            en: 'On your phone, the avatar and the hamburger menu are replaced by a single **Menu** button, with a red counter of what needs your attention: unread messages, reviews to answer and benefit usages to confirm. Inside you find «Go to my account», the site sections and Publish.\n\nEvery My account page has a tab bar at the bottom: Home, My businesses, My trips and My profile. It hides when you scroll down and comes back when you scroll up. If you publish on Hospeda, **My businesses** gathers all your listings (accommodations, venues and experiences) in one place, and each listing has its own page with what needs your attention, the way in to edit it, its tools and «See the listing as tourists see it».',
+            pt: 'No celular, o avatar e o menu de hambúrguer foram substituídos por um único botão **Menu**, com um contador vermelho do que você tem para resolver: mensagens não lidas, avaliações para responder e usos de benefícios para confirmar. Dentro você encontra «Ir para minha conta», as seções do site e Publicar.\n\nTodas as páginas de Minha conta têm embaixo uma barra de abas: Início, Meus negócios, Minhas viagens e Meu perfil. Ela se esconde quando você rola para baixo e volta quando você rola para cima. Se você publica no Hospeda, **Meus negócios** reúne todos os seus anúncios (hospedagens, locais e experiências) em um só lugar, e cada anúncio tem sua página com o que você tem para resolver, o acesso para editá-lo, suas ferramentas e «Ver o anúncio como os turistas veem».'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5179
-    {
-        id: '2026-12-12-whatsapp-quota-warning-offers-addon',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'El aviso del 80% de consultas de WhatsApp ahora te ofrece cómo sumar más',
-            en: 'The 80% WhatsApp usage warning now shows you how to get more',
-            pt: 'O aviso de 80% das consultas do WhatsApp agora mostra como conseguir mais'
-        },
-        body: {
-            es: 'Cuando usaste el 80% de las consultas de WhatsApp del mes, Hospedín te avisa y te pasa los enlaces para sumar más consultas con un complemento o pasarte a un plan con más, además del enlace a tu panel. Ya no te dice que esperes al mes que viene.\n\nAdemás, cuando Hospedín se presenta, aclara que es el asistente para quienes ya publican en Hospeda: alojamientos, locales de comer y salir, experiencias y otros negocios.',
-            en: 'When you have used 80% of your monthly WhatsApp queries, Hospedín warns you and sends links to add more queries with an add-on or move to a plan with more, plus a link to your panel. It no longer tells you to wait until next month.\n\nAlso, when Hospedín introduces itself, it makes clear it is the assistant for those who already publish on Hospeda: accommodations, places to eat and go out, experiences and other businesses.',
-            pt: 'Quando você usou 80% das consultas mensais do WhatsApp, o Hospedín avisa e envia os links para somar mais consultas com um complemento ou mudar para um plano com mais, além do link para o seu painel. Ele não diz mais para esperar até o mês que vem.\n\nAlém disso, quando o Hospedín se apresenta, deixa claro que é o assistente para quem já publica no Hospeda: hospedagens, lugares para comer e sair, experiências e outros negócios.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5165
-    {
-        id: '2026-12-12-whatsapp-link-code-copy-button',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'Ahora podés copiar con un botón el código para vincular WhatsApp',
-            en: 'You can now copy the WhatsApp link code with a button',
-            pt: 'Agora você pode copiar o código de vinculação do WhatsApp com um botão'
-        },
-        body: {
-            es: 'En Mi cuenta ▸ Asistentes de IA, cuando vinculás WhatsApp, el código de vinculación tiene al lado un botón «Copiar». Lo copia al portapapeles y te confirma con «Copiado al portapapeles», así lo pegás en WhatsApp sin errores de tipeo.',
-            en: 'In My account ▸ AI assistants, when you link WhatsApp, the link code now has a «Copy» button next to it. It copies the code to your clipboard and confirms with «Copied to clipboard», so you can paste it into WhatsApp without typos.',
-            pt: 'Em Minha conta ▸ Assistentes de IA, quando você vincula o WhatsApp, o código de vinculação agora tem ao lado um botão «Copiar». Ele copia o código para a área de transferência e confirma com «Copiado para a área de transferência», para você colar no WhatsApp sem erros de digitação.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5166
-    {
-        id: '2026-12-12-whatsapp-assistant-delete-and-foreign-listing-replies',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'El asistente de WhatsApp te orienta si pedís borrar una ficha y te avisa si consultás una que no es tuya',
-            en: 'The WhatsApp assistant guides you when you ask to delete a listing and tells you when you ask about one that is not yours',
-            pt: 'O assistente do WhatsApp orienta você quando pede para apagar uma ficha e avisa quando você consulta uma que não é sua'
-        },
-        body: {
-            es: 'Si le pedís al asistente que borre una ficha, te explica que eso se hace desde el panel, te pasa el enlace y te ofrece despublicarla (pausarla) ahí mismo desde el chat.\n\nSi le preguntás por una ficha que no es tuya, te dice con claridad que no la encontró entre las tuyas, en lugar de tratarla como si fuera tuya.',
-            en: 'If you ask the assistant to delete a listing, it explains that deleting is done from the panel, gives you the link, and offers to unpublish (pause) it right from the chat.\n\nIf you ask about a listing that is not yours, it plainly tells you it did not find it among yours, instead of treating it as yours.',
-            pt: 'Se você pedir ao assistente para apagar uma ficha, ele explica que isso é feito pelo painel, envia o link e se oferece para despublicá-la (pausá-la) direto pelo chat.\n\nSe você perguntar por uma ficha que não é sua, ele diz com clareza que não a encontrou entre as suas, em vez de tratá-la como se fosse sua.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5142
+    // origin: #5142, #5178, #5114, #5135
     {
         id: '2026-12-12-addon-store-unified',
         publishedAt: 'on-promotion',
@@ -249,53 +191,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'all-owners',
         title: {
             es: 'Todos los complementos en una sola tienda, con a qué y cómo aplica cada uno',
-            en: 'All add-ons in a single store, showing what each one applies to and how',
-            pt: 'Todos os complementos em uma única loja, com a que e como cada um se aplica'
+            en: 'All add-ons in one store, showing what each one applies to',
+            pt: 'Todos os complementos em uma só loja, mostrando a que se aplica cada um'
         },
         body: {
-            es: 'En **Mi suscripción → Complementos** ya no hay una sección por vertical: todos los complementos están juntos, cada uno con su etiqueta de vertical (Alojamiento, Comer y salir, Experiencias) y de alcance (por suscripción o por ficha), y podés filtrarlos por vertical.\n\n**Tus complementos activos** ahora muestra a qué se aplica cada uno, su precio y la fecha de la próxima renovación. Y si hay un solo destino posible para el complemento, se elige solo y te mostramos cuál antes de pagar.',
-            en: 'In **My subscription → Add-ons** there is no longer one section per vertical: all add-ons are together, each labelled with its vertical (Accommodation, Eat & go out, Experiences) and scope (per subscription or per listing), and you can filter them by vertical.\n\n**Your active add-ons** now shows what each one applies to, its price and the next renewal date. And when there is only one possible destination for the add-on, it is picked for you and we show you which one before you pay.',
-            pt: 'Em **Minha assinatura → Complementos** não há mais uma seção por vertical: todos os complementos estão juntos, cada um com a etiqueta de vertical (Hospedagem, Comer e sair, Experiências) e de alcance (por assinatura ou por ficha), e você pode filtrá-los por vertical.\n\n**Seus complementos ativos** agora mostra a que cada um se aplica, o preço e a data da próxima renovação. E quando há um único destino possível para o complemento, ele é escolhido automaticamente e mostramos qual antes de você pagar.'
+            es: 'En **Mi suscripción → Complementos** ya no hay una sección por vertical: todos los complementos están juntos, cada uno con su etiqueta de vertical (Alojamiento, Comer y salir, Experiencias) y de alcance (por ficha, por suscripción o por cuenta), y podés filtrarlos por vertical. Si hay un solo destino posible, se elige solo y te mostramos cuál antes de pagar.\n\n**Tus complementos activos** ahora muestra a qué se aplica cada uno, su precio y la fecha de la próxima renovación. Al volver de Mercado Pago, el complemento que pagaste aparece solo, sin recargar la página. Un complemento que ya tenés se ve en la tienda marcado como «Activo», y para darlo de baja la confirmación se abre con el foco en «Cancelar», así un doble clic no lo cancela sin que lo leas.',
+            en: 'In **My subscription → Add-ons** there is no longer one section per vertical: all add-ons are together, each with its vertical label (Accommodation, Food & nightlife, Experiences) and its scope label (per listing, per subscription or per account), and you can filter them by vertical. When there is only one possible destination, it is picked for you and we show it to you before you pay.\n\n**Your active add-ons** now shows what each one applies to, its price and its next renewal date. When you come back from Mercado Pago, the add-on you paid for shows up by itself, without reloading the page. An add-on you already have is marked «Active» in the store, and when you withdraw one, the confirmation opens with the focus on «Cancel», so a double click cannot withdraw it before you read it.',
+            pt: 'Em **Minha assinatura → Complementos** não há mais uma seção por vertical: todos os complementos ficam juntos, cada um com sua etiqueta de vertical (Hospedagem, Comer e sair, Experiências) e de alcance (por anúncio, por assinatura ou por conta), e você pode filtrá-los por vertical. Quando há um só destino possível, ele é escolhido sozinho e mostramos qual é antes de você pagar.\n\n**Seus complementos ativos** agora mostra a que se aplica cada um, o preço e a data da próxima renovação. Ao voltar do Mercado Pago, o complemento que você pagou aparece sozinho, sem recarregar a página. Um complemento que você já tem aparece na loja marcado como «Ativo», e para cancelá-lo a confirmação abre com o foco em «Voltar», assim um clique duplo não o cancela sem que você leia.'
         },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5025
-    {
-        id: '2026-12-09-whatsapp-fixed-reply-after-limit',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'Si llegás al límite de consultas del asistente de WhatsApp, ahora te responde con los pasos a seguir',
-            en: 'If you reach the WhatsApp assistant query limit, it now replies with the next steps',
-            pt: 'Se você atingir o limite de consultas do assistente do WhatsApp, ele agora responde com os próximos passos'
-        },
-        body: {
-            es: 'Cuando llegás al límite mensual o de prueba de consultas, el asistente ya no se queda en silencio. Después del aviso de corte, cada mensaje nuevo recibe una respuesta automática fija (como máximo una cada 10 minutos) que te dice que se alcanzó el límite y te lleva a los Complementos, a los planes de tu vertical y a tu panel.\n\nSi tu número no está vinculado, o tu plan no incluye el asistente, también te contesta con un aviso en lugar de callarse.',
-            en: 'When you reach the monthly or trial query limit, the assistant no longer goes silent. After the cut-off notice, every new message gets a fixed automatic reply (at most one every 10 minutes) telling you the limit was reached and linking you to add-ons (Complementos), your vertical’s plans and your panel.\n\nIf your number is not linked, or your plan does not include the assistant, it also answers with a notice instead of staying silent.',
-            pt: 'Quando você atinge o limite mensal ou de teste de consultas, o assistente não fica mais em silêncio. Depois do aviso de corte, cada nova mensagem recebe uma resposta automática fixa (no máximo uma a cada 10 minutos) que informa que o limite foi atingido e leva você aos Complementos, aos planos do seu vertical e ao seu painel.\n\nSe o seu número não estiver vinculado, ou o seu plano não incluir o assistente, ele também responde com um aviso em vez de ficar em silêncio.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4705
-    {
-        id: '2026-11-23-ai-assistants-for-publishers-only',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'Los asistentes de IA son para quienes publican en Hospeda',
-            en: 'AI assistants are for people who publish on Hospeda',
-            pt: 'Os assistentes de IA são para quem publica no Hospeda'
-        },
-        body: {
-            es: 'La sección «Asistentes de IA» de Mi cuenta y la conexión de Claude o ChatGPT con tu cuenta quedan reservadas para las cuentas que publican en Hospeda. Si publicás, seguís conectando y desconectando tus asistentes con normalidad. Una cuenta de viajero ya no ve esa sección y no puede conectar un asistente de IA.',
-            en: 'The «AI assistants» section in My account and the connection of Claude or ChatGPT to your account are now reserved for accounts that publish on Hospeda. If you publish, you keep connecting and disconnecting your assistants as usual. A traveller-only account no longer sees that section and cannot connect an AI assistant.',
-            pt: 'A seção «Assistentes de IA» de Minha conta e a conexão do Claude ou do ChatGPT com a sua conta ficam reservadas às contas que publicam no Hospeda. Se você publica, continua conectando e desconectando seus assistentes normalmente. Uma conta somente de viajante não vê mais essa seção e não pode conectar um assistente de IA.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5027
     {
@@ -305,54 +209,16 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
         title: {
-            es: 'Si el asistente no puede hacer algo, te explica por qué y te lleva al lugar exacto del panel',
-            en: 'When the assistant cannot do something, it explains why and takes you to the exact place in the panel',
-            pt: 'Quando o assistente não pode fazer algo, ele explica o motivo e leva você ao lugar exato do painel'
+            es: 'Si tu asistente de IA no puede hacer algo, te explica por qué y te lleva al lugar exacto del panel',
+            en: 'If your AI assistant cannot do something, it explains why and takes you to the exact place in the panel',
+            pt: 'Se o seu assistente de IA não puder fazer algo, ele explica por quê e leva você ao lugar exato do painel'
         },
         body: {
-            es: 'Si le pedís al asistente de WhatsApp (o a una IA conectada por MCP) algo que no puede hacer desde el chat, como cambiar el nombre de una ficha, las fotos, el plan, los pagos o los precios, te explica que es una decisión de Hospeda, por qué, y te deja el enlace a la sección exacta del panel donde lo hacés vos (si es de tu ficha, a la sección exacta del editor).\n\nTambién te puede decir los precios actuales de los planes de tu vertical, cambiar el nivel de precios de tu local (Económico, Moderado, Elevado, Premium) con una vista previa y Enviar, y avisarte si una ficha está completa para publicarse (fotos, fechas bloqueadas).',
-            en: 'If you ask the WhatsApp assistant (or an AI connected through MCP) for something it cannot do from the chat, such as renaming a listing, changing photos, your plan, payments or prices, it explains that it is a Hospeda decision, why, and gives you the link to the exact section of the panel where you do it yourself (for your own listing, the exact section of the editor).\n\nIt can also tell you the current plan prices for your vertical, change your venue’s price level (Económico, Moderado, Elevado, Premium) with a preview and Enviar, and tell you whether a listing is complete for publishing (photos, blocked dates).',
-            pt: 'Se você pedir ao assistente do WhatsApp (ou a uma IA conectada por MCP) algo que ele não pode fazer pelo chat, como mudar o nome de uma ficha, as fotos, o plano, os pagamentos ou os preços, ele explica que é uma decisão do Hospeda, o motivo, e deixa o link para a seção exata do painel onde você mesmo faz isso (se for da sua ficha, a seção exata do editor).\n\nEle também pode dizer os preços atuais dos planos do seu vertical, mudar o nível de preços do seu local (Económico, Moderado, Elevado, Premium) com uma prévia e Enviar, e avisar se uma ficha está completa para ser publicada (fotos, datas bloqueadas).'
+            es: 'Si le pedís a tu asistente de IA conectado algo que no puede hacer desde el chat, como cambiar el nombre de una ficha, las fotos, el plan, los pagos o los precios, te explica que es una decisión de Hospeda, por qué, y te deja el enlace a la sección exacta del panel donde lo hacés vos (si es de tu ficha, a la sección exacta del editor).\n\nTambién te puede decir los precios actuales de los planes de tu vertical, cambiar el nivel de precios de tu local (Económico, Moderado, Elevado, Premium) con una vista previa para confirmar, y avisarte si una ficha está completa para publicarse (fotos, fechas bloqueadas).',
+            en: 'If you ask your connected AI assistant for something it cannot do from the chat, such as changing a listing name, photos, your plan, payments or prices, it explains that it is a Hospeda decision and why, and gives you the link to the exact panel section where you do it yourself (for a listing, the exact section of the editor).\n\nIt can also tell you the current prices of your vertical plans, change the price level of your venue (Económico, Moderado, Elevado, Premium) with a preview for you to confirm, and tell you whether a listing is complete enough to publish (photos, blocked dates).',
+            pt: 'Se você pedir ao seu assistente de IA conectado algo que ele não pode fazer pelo chat, como mudar o nome de um anúncio, as fotos, o plano, os pagamentos ou os preços, ele explica que é uma decisão do Hospeda e por quê, e deixa o link para a seção exata do painel onde você mesmo faz isso (se for do seu anúncio, a seção exata do editor).\n\nTambém pode dizer os preços atuais dos planos da sua vertical, mudar o nível de preços do seu local (Económico, Moderado, Elevado, Premium) com uma prévia para você confirmar, e avisar se um anúncio está completo para ser publicado (fotos, datas bloqueadas).'
         },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5048
-    {
-        id: '2026-12-09-whatsapp-number-already-linked',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'Si tu número de WhatsApp ya está vinculado a otra cuenta, podés pedir una revisión',
-            en: 'If your WhatsApp number is already linked to another account, you can request a review',
-            pt: 'Se o seu número de WhatsApp já estiver vinculado a outra conta, você pode pedir uma revisão'
-        },
-        body: {
-            es: 'Si intentás vincular tu número y ya está vinculado a otra cuenta de Hospeda (por ejemplo, un número que usaste antes), el asistente te avisa sin decirte de qué cuenta se trata y te ofrece el botón «Pedir revisión». El equipo de Hospeda lo revisa: si libera el número, te llega un mensaje de WhatsApp para que mandes un código nuevo desde tu panel; si no, te explica cómo comunicarte con Hospeda. Si tu cuenta ya tiene otro número vinculado, te indica que primero lo desvincules desde tu panel.',
-            en: 'If you try to link your number and it is already linked to another Hospeda account (for example, a number you used before), the assistant lets you know without revealing which account it is and offers a «Request review» button. The Hospeda team reviews it: if they free the number, you get a WhatsApp message telling you to send a new code from your panel; if not, it explains how to contact Hospeda. If your account already has another number linked, it tells you to unlink it first from your panel.',
-            pt: 'Se você tentar vincular seu número e ele já estiver vinculado a outra conta da Hospeda (por exemplo, um número que você usou antes), o assistente avisa sem dizer de qual conta se trata e oferece o botão «Pedir revisão». A equipe da Hospeda analisa: se liberar o número, você recebe uma mensagem de WhatsApp para enviar um novo código pelo seu painel; se não, explica como entrar em contato com a Hospeda. Se a sua conta já tiver outro número vinculado, o assistente avisa que você deve desvinculá-lo primeiro pelo seu painel.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5041, #5052, #5067, #5078, #5082
-    {
-        id: '2026-12-09-whatsapp-voice-notes',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'El asistente de WhatsApp ahora entiende notas de voz',
-            en: 'The WhatsApp assistant now understands voice notes',
-            pt: 'O assistente do WhatsApp agora entende notas de voz'
-        },
-        body: {
-            es: 'Ahora podés dictarle: el asistente transcribe tu nota de voz y te responde por texto. Si le pedís por audio que responda la consulta de un huésped, la vista previa dice «Lo transcribí de tu audio: revisalo antes de enviarlo» y te muestra el texto exacto antes de que toques **Enviar**. Las notas de voz que superan el límite de duración se rechazan con un aviso amable, cada nota cuenta como una sola interacción y el audio no se guarda.',
-            en: 'You can now dictate to it: the assistant transcribes your voice note and answers in text. If you ask by voice note for it to reply to a guest inquiry, the preview says «I transcribed this from your audio: review it before sending» and shows you the exact text before you tap **Send**. Voice notes longer than the limit are politely refused, each voice note counts as a single interaction, and the audio is not stored.',
-            pt: 'Agora você pode ditar para ele: o assistente transcreve sua nota de voz e responde por texto. Se você pedir por áudio que ele responda à consulta de um hóspede, a pré-visualização diz «Transcrevi do seu áudio: revise antes de enviar» e mostra o texto exato antes de você tocar em **Enviar**. Notas de voz que passam do limite de duração são recusadas com um aviso educado, cada nota conta como uma única interação e o áudio não é armazenado.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5040, #5087
     {
@@ -362,16 +228,16 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
         title: {
-            es: 'Pedile a tu asistente el resumen del período que quieras',
-            en: 'Ask your assistant for the summary of the period you want',
-            pt: 'Peça ao seu assistente o resumo do período que quiser'
+            es: 'Pedile a tu asistente de IA el resumen del período que quieras',
+            en: 'Ask your AI assistant for the summary of any period',
+            pt: 'Peça ao seu assistente de IA o resumo do período que quiser'
         },
         body: {
-            es: 'Si le preguntás al asistente (WhatsApp o MCP) «cómo me fue los últimos 15 días» o «resumen del mes pasado», ahora te devuelve el resumen de exactamente ese rango: los últimos N días hasta 90, este mes o el mes anterior. Siempre te aclara las fechas exactas que cubre.',
-            en: 'If you ask the assistant (WhatsApp or MCP) «how did I do in the last 15 days» or «summary of last month», it now returns the summary for exactly that range: the last N days up to 90, this month or the previous month. It always states the exact dates it covers.',
-            pt: 'Se você perguntar ao assistente (WhatsApp ou MCP) «como me saí nos últimos 15 dias» ou «resumo do mês passado», ele agora devolve o resumo exatamente desse período: os últimos N dias até 90, este mês ou o mês anterior. Ele sempre informa as datas exatas cobertas.'
+            es: 'Si le preguntás a tu asistente de IA conectado «cómo me fue los últimos 15 días» o «resumen del mes pasado», las visitas y las reseñas nuevas del resumen cubren exactamente ese rango: los últimos N días hasta 90, este mes o el mes anterior. Siempre te aclara las fechas exactas. Las consultas sin responder y los favoritos muestran su valor actual.',
+            en: 'If you ask your connected AI assistant «how did I do in the last 15 days» or «summary of last month», the views and new reviews in the summary cover exactly that range: the last N days up to 90, this month or the previous month. It always tells you the exact dates. Unanswered inquiries and favorites show their current value.',
+            pt: 'Se você perguntar ao seu assistente de IA conectado «como fui nos últimos 15 dias» ou «resumo do mês passado», as visitas e as avaliações novas do resumo cobrem exatamente esse período: os últimos N dias até 90, este mês ou o mês anterior. Ele sempre informa as datas exatas. As consultas sem resposta e os favoritos mostram o valor atual.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5045, #5052, #5109
     {
@@ -381,54 +247,35 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         roles: ['HOST'],
         section: 'accommodation',
         title: {
-            es: 'Respondé las reseñas de tu alojamiento desde WhatsApp o tu asistente de IA',
-            en: 'Reply to your accommodation reviews from WhatsApp or your AI assistant',
-            pt: 'Responda às avaliações da sua hospedagem pelo WhatsApp ou pelo seu assistente de IA'
+            es: 'Respondé las reseñas de tu alojamiento desde tu asistente de IA',
+            en: 'Reply to your accommodation reviews from your AI assistant',
+            pt: 'Responda às avaliações da sua hospedagem pelo seu assistente de IA'
         },
         body: {
-            es: 'Desde WhatsApp, o desde un asistente de IA conectado por MCP, podés responder una reseña de tu alojamiento. El asistente te muestra una vista previa con el texto exacto y un extracto de la reseña, y publica la respuesta solo cuando tocás «Enviar»; con «Cancelar» se descarta. Las respuestas que frena el filtro de moderación quedan pendientes. También podés pedirle que te liste las reseñas que todavía no respondiste.',
-            en: 'From WhatsApp, or from an AI assistant connected through MCP, you can reply to a review of your accommodation. The assistant shows you a preview with the exact text and an excerpt of the review, and publishes the reply only when you tap «Enviar»; «Cancelar» discards it. Replies caught by the moderation filter stay pending. You can also ask it to list the reviews you have not answered yet.',
-            pt: 'Pelo WhatsApp, ou por um assistente de IA conectado por MCP, você pode responder a uma avaliação da sua hospedagem. O assistente mostra uma prévia com o texto exato e um trecho da avaliação, e só publica a resposta quando você toca em «Enviar»; «Cancelar» a descarta. As respostas retidas pelo filtro de moderação ficam pendentes. Você também pode pedir que ele liste as avaliações que ainda não foram respondidas.'
+            es: 'Desde un asistente de IA conectado podés responder una reseña de tu alojamiento. Te muestra una vista previa con el texto exacto y un extracto de la reseña, y publica la respuesta solo cuando lo confirmás; si cancelás, se descarta. Las respuestas que frena el filtro de moderación quedan pendientes. También podés pedirle que te liste las reseñas que todavía no respondiste.',
+            en: 'From a connected AI assistant you can reply to a review of your accommodation. It shows you a preview with the exact text and an excerpt of the review, and publishes the reply only when you confirm; if you cancel, it is discarded. Replies held back by the moderation filter stay pending. You can also ask it to list the reviews you have not answered yet.',
+            pt: 'Em um assistente de IA conectado você pode responder a uma avaliação da sua hospedagem. Ele mostra uma prévia com o texto exato e um trecho da avaliação, e só publica a resposta quando você confirma; se você cancelar, ela é descartada. As respostas retidas pelo filtro de moderação ficam pendentes. Você também pode pedir que ele liste as avaliações que você ainda não respondeu.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5039, #5122
     {
         id: '2026-12-09-assistant-lists-promotions',
         publishedAt: 'on-promotion',
         highlight: false,
-        roles: ['HOST', 'VENUE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'Consultá tus promociones desde WhatsApp o tu asistente de IA',
-            en: 'Check your promotions from WhatsApp or your AI assistant',
-            pt: 'Consulte suas promoções pelo WhatsApp ou pelo seu assistente de IA'
-        },
-        body: {
-            es: 'El asistente de WhatsApp y los asistentes de IA conectados por MCP ahora te cuentan qué promociones tenés. Por defecto muestran las activas, y si se lo pedís también las pausadas, las vencidas o todas. De cada una te dicen a qué alojamiento o espacio aplica, la franja horaria semanal si tiene, y te dan un enlace a la sección Promociones. Si la lista es larga, la recorre por páginas.',
-            en: 'The WhatsApp assistant and AI assistants connected through MCP now tell you which promotions you have. By default they show the active ones, and if you ask they also show paused, expired or all of them. For each one they say which listing it applies to and the weekly time window if it has one, and give you a link to the Promotions section. If the list is long, it goes through it page by page.',
-            pt: 'O assistente do WhatsApp e os assistentes de IA conectados por MCP agora contam quais promoções você tem. Por padrão mostram as ativas e, se você pedir, também as pausadas, as vencidas ou todas. De cada uma dizem a qual anúncio ela se aplica e a faixa de horário semanal, se houver, e dão um link para a seção Promoções. Se a lista for longa, ela é percorrida por páginas.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5137, #4951, #4967
-    {
-        id: '2026-12-11-whatsapp-hospedin-welcome-and-menu',
-        publishedAt: 'on-promotion',
-        highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
         title: {
-            es: 'Conocé a Hospedín, tu asistente de WhatsApp',
-            en: 'Meet Hospedín, your WhatsApp assistant',
-            pt: 'Conheça o Hospedín, seu assistente no WhatsApp'
+            es: 'Consultá tus promociones desde tu asistente de IA',
+            en: 'Check your promotions from your AI assistant',
+            pt: 'Consulte suas promoções pelo seu assistente de IA'
         },
         body: {
-            es: 'Ahora podés manejar tus fichas, consultas, reseñas y estadísticas escribiéndole a Hospeda por WhatsApp. Lo vinculás desde «Asistentes de IA» en Mi cuenta, y el panel te muestra cuántas consultas te quedan en el mes. Al vincular tu número, el asistente se presenta como Hospedín y te cuenta qué puede hacer por tu cuenta. Y si escribís «menu», se abre un menú de dos niveles (Mis fichas, Reseñas, Consultas, Promociones, Estadísticas, Mi plan, Beneficios y Ayuda, y después las acciones de cada tema) para que elijas qué hacer sin tener que escribir.',
-            en: 'You can now manage your listings, inquiries, reviews and statistics by messaging Hospeda on WhatsApp. You link it from «AI assistants» in My account, and the panel shows how many queries you have left this month. When you link your number, the assistant introduces itself as Hospedín and tells you what it can do for your account. And if you write «menu», a two-level menu opens (My listings, Reviews, Inquiries, Promotions, Statistics, My plan, Benefits and Help, then the actions for each topic) so you can pick what to do without typing.',
-            pt: 'Agora você pode gerenciar suas fichas, consultas, avaliações e estatísticas escrevendo para a Hospeda no WhatsApp. Você vincula em «Assistentes de IA» na Minha conta, e o painel mostra quantas consultas ainda restam no mês. Ao vincular o seu número, o assistente se apresenta como Hospedín e conta o que pode fazer pela sua conta. E se você escrever «menu», abre-se um menu de dois níveis (Minhas fichas, Avaliações, Consultas, Promoções, Estatísticas, Meu plano, Benefícios e Ajuda, e depois as ações de cada tema) para você escolher o que fazer sem precisar digitar.'
+            es: 'Los asistentes de IA conectados ahora te cuentan qué promociones tenés. Por defecto muestran las activas, y si se lo pedís también las pausadas, las vencidas o todas. De cada una te dicen a qué alojamiento, local o experiencia aplica, la franja horaria semanal si tiene, y te dan un enlace a la sección Promociones. Si la lista es larga, la recorre por páginas.',
+            en: 'Connected AI assistants can now tell you which promotions you have. By default they show the active ones, and if you ask they also show the paused, the expired or all of them. For each one they tell you which accommodation, venue or experience it applies to and its weekly time slot if it has one, and give you a link to the Promotions section. If the list is long, they go through it page by page.',
+            pt: 'Os assistentes de IA conectados agora contam quais promoções você tem. Por padrão mostram as ativas e, se você pedir, também as pausadas, as vencidas ou todas. De cada uma dizem a que hospedagem, local ou experiência se aplica e a faixa de horário semanal, se houver, e dão um link para a seção Promoções. Se a lista for longa, eles a percorrem página por página.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5134
     {
@@ -439,15 +286,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'all-owners',
         title: {
             es: 'Las novedades ahora vienen separadas por tipo de aviso',
-            en: 'What’s new now comes grouped by type of listing',
+            en: 'Hospeda updates now come grouped by type of listing',
             pt: 'As novidades agora vêm separadas por tipo de anúncio'
         },
         body: {
-            es: 'El mail semanal de novedades agrupa lo nuevo en secciones como «Para tus alojamientos», «Para tus locales», «Para todos tus avisos» y «Como viajero», así encontrás rápido lo que te toca. En **Mi cuenta → Novedades** cada novedad muestra a qué aplica y podés filtrarlas por sección.',
-            en: 'The weekly What’s New email groups updates into sections such as “For your accommodations”, “For your venues”, “For all your listings” and “As a traveler”, so you quickly find what applies to you. In **My account → What’s new** each update shows what it applies to and you can filter them by section.',
-            pt: 'O e-mail semanal de novidades agrupa o que há de novo em seções como «Para suas hospedagens», «Para seus locais», «Para todos os seus anúncios» e «Como viajante», para você encontrar rápido o que é seu. Em **Minha conta → Novidades** cada novidade mostra a que se aplica e você pode filtrá-las por seção.'
+            es: 'El mail semanal de novedades agrupa lo nuevo en secciones como «Para tus alojamientos», «Para tus locales», «Para todos tus avisos» y «Como viajero», así encontrás rápido lo que te toca. En **Mi cuenta → Novedades de Hospeda** cada novedad muestra a qué aplica y podés filtrarlas por sección.',
+            en: 'The weekly updates email groups what is new into sections such as «For your accommodations», «For your venues», «For all your listings» and «As a traveler», so you quickly find what applies to you. In **My account → Hospeda updates** each update shows what it applies to, and you can filter them by section.',
+            pt: 'O e-mail semanal de novidades agrupa o que há de novo em seções como «Para as suas hospedagens», «Para os seus estabelecimentos», «Para todos os seus anúncios» e «Como viajante», para você encontrar rápido o que é para você. Em **Minha conta → Novidades do Hospeda** cada novidade mostra a que se aplica e você pode filtrá-las por seção.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5065, #5125, #5129
     {
@@ -462,106 +309,13 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'O painel de administração agora tem sua própria sessão, separada do site'
         },
         body: {
-            es: 'Podés estar logueado en el panel con una cuenta y en la web pública con otra, en el mismo navegador, y cerrar sesión en una no te saca de la otra. El panel tiene su propia pantalla de ingreso con email y contraseña; si te olvidás la contraseña, usás la recuperación de la web y volvés al ingreso del panel.',
-            en: 'You can be signed in to the admin panel with one account and to the public website with another, in the same browser, and signing out of one does not sign you out of the other. The panel has its own sign-in page with email and password; if you forget your password, you use the website’s recovery and come back to the admin sign-in.',
-            pt: 'Você pode estar logado no painel com uma conta e no site público com outra, no mesmo navegador, e sair de uma não tira você da outra. O painel tem sua própria tela de login com e-mail e senha; se você esquecer a senha, usa a recuperação do site e volta para o login do painel.'
+            es: 'Podés estar logueado en el panel con una cuenta y en la web pública con otra, en el mismo navegador, y cerrar sesión en una no te saca de la otra. El panel tiene su propia pantalla de ingreso con email y contraseña; si te olvidás la contraseña, usás la recuperación de la web y volvés al ingreso del panel.\n\nLa primera vez tenés que volver a ingresar al panel: las sesiones anteriores se cierran una sola vez.',
+            en: 'You can be signed in to the admin panel with one account and to the public website with another, in the same browser, and signing out of one does not sign you out of the other. The panel has its own sign-in page with email and password; if you forget your password, you use the website password recovery and then go back to the panel sign-in.\n\nThe first time, you will have to sign in to the panel again: the previous sessions are closed once.',
+            pt: 'Você pode estar conectado no painel com uma conta e no site público com outra, no mesmo navegador, e sair de uma não desconecta você da outra. O painel tem sua própria tela de login com e-mail e senha; se você esquecer a senha, usa a recuperação do site e volta para o login do painel.\n\nNa primeira vez você precisará entrar de novo no painel: as sessões anteriores são encerradas uma única vez.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5114, #5135
-    {
-        id: '2026-12-11-addon-shows-after-checkout',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'El complemento que pagaste aparece apenas volvés de Mercado Pago',
-            en: 'The add-on you paid for shows up as soon as you return from Mercado Pago',
-            pt: 'O complemento que você pagou aparece assim que você volta do Mercado Pago'
-        },
-        body: {
-            es: 'Cuando volvés de pagar un complemento, **Tus complementos activos** muestra «procesando» mientras Mercado Pago confirma el pago, y el complemento aparece en la lista solo, sin recargar la página.',
-            en: 'When you come back from paying for an add-on, **Your active add-ons** shows «processing» while Mercado Pago confirms the payment, and the add-on appears in the list on its own, without reloading the page.',
-            pt: 'Quando você volta de pagar um complemento, **Seus complementos ativos** mostra «processando» enquanto o Mercado Pago confirma o pagamento, e o complemento aparece na lista sozinho, sem recarregar a página.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5113
-    {
-        id: '2026-12-11-experience-whatsapp-taps',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['EXPERIENCE_OWNER'],
-        section: 'experience',
-        title: {
-            es: 'Los toques en el WhatsApp de tus experiencias ahora se cuentan',
-            en: 'Taps on your experiences’ WhatsApp are now counted',
-            pt: 'Os toques no WhatsApp das suas experiências agora são contados'
-        },
-        body: {
-            es: 'Cuando alguien toca «Escribir por WhatsApp» en la ficha de tu experiencia, el toque aparece como canal en «Contactos y favoritos» de tu panel, junto al teléfono y el sitio web, y también en el asistente de IA.',
-            en: 'When someone taps “Write on WhatsApp” on your experience’s page, the tap shows up as a channel in “Contacts and favorites” on your dashboard, next to phone and website, and in the AI assistant too.',
-            pt: 'Quando alguém toca em “Escrever pelo WhatsApp” na página da sua experiência, o toque aparece como canal em “Contatos e favoritos” no seu painel, junto com telefone e site, e também no assistente de IA.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5121, #5123, #5124
-    {
-        id: '2026-12-11-whats-new-newsletter-see-all-link',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        section: 'traveler',
-        title: {
-            es: 'El mail de novedades ahora te lleva a todas las novedades',
-            en: 'The news email now takes you to all the news',
-            pt: 'O e-mail de novidades agora leva você a todas as novidades'
-        },
-        body: {
-            es: 'Al final de cada mail semanal de novedades encontrás «¿Querés ver todas las novedades? Miralas acá», que abre la lista completa en Mi cuenta. Y el primer mail que recibís incluye también las novedades de la semana anterior, para que no te pierdas nada.',
-            en: 'At the end of every weekly news email you will find «Want to see all the news? See them here», which opens the full list in My account. Your first email also includes the news from the week before, so you do not miss anything.',
-            pt: 'No final de cada e-mail semanal de novidades você encontra «Quer ver todas as novidades? Veja aqui», que abre a lista completa em Minha conta. E o primeiro e-mail que você recebe também inclui as novidades da semana anterior, para você não perder nada.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5119
-    {
-        id: '2026-12-11-signup-newsletter-checkbox',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        section: 'traveler',
-        title: {
-            es: 'Elegir si querés recibir novedades al registrarte es más claro',
-            en: 'Choosing whether to get news when you sign up is clearer',
-            pt: 'Escolher se quer receber novidades ao se cadastrar ficou mais claro'
-        },
-        body: {
-            es: 'La casilla «Quiero recibir novedades por email» del registro ahora tiene el mismo estilo que el resto del formulario, se marca fácil con el dedo en el celular y ya no se mueve mientras carga la página.',
-            en: 'The «I want to receive news by email» checkbox on the sign-up form now matches the rest of the form, is easy to tap on a phone and no longer moves while the page loads.',
-            pt: 'A caixa «Quero receber novidades por e-mail» do cadastro agora tem o mesmo estilo do resto do formulário, é fácil de marcar com o dedo no celular e não se move mais enquanto a página carrega.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5120
-    {
-        id: '2026-12-11-admin-newsletter-template-dynamic-block',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        section: 'editor',
-        title: {
-            es: 'Las plantillas recurrentes del newsletter muestran bien su contenido',
-            en: 'Recurring newsletter templates now show their content correctly',
-            pt: 'Os modelos recorrentes da newsletter agora mostram seu conteúdo corretamente'
-        },
-        body: {
-            es: 'Al abrir una plantilla recurrente, el bloque dinámico y el tipo de contenido aparecen tal como están guardados, por ejemplo «Novedades». Guardar una versión nueva sin tocar nada ya no cambia el bloque.',
-            en: 'When you open a recurring template, the dynamic block and the content type appear exactly as saved, for example «News». Saving a new version without changes no longer alters the block.',
-            pt: 'Ao abrir um modelo recorrente, o bloco dinâmico e o tipo de conteúdo aparecem exatamente como foram salvos, por exemplo «Novidades». Salvar uma nova versão sem alterações não muda mais o bloco.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5074
+    // origin: #5074, #5121, #5123, #5124, #5050
     {
         id: '2026-12-10-weekly-whats-new-newsletter',
         publishedAt: 'on-promotion',
@@ -569,33 +323,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'traveler',
         title: {
             es: 'Las novedades de Hospeda, una vez por semana en tu mail',
-            en: 'Hospeda news, once a week in your inbox',
+            en: 'Hospeda updates, once a week in your inbox',
             pt: 'As novidades do Hospeda, uma vez por semana no seu e-mail'
         },
         body: {
-            es: 'Cada semana te mandamos por mail las novedades de Hospeda que te sirven. Si no hay nada nuevo, no te escribimos. Podés darte de baja cuando quieras desde el mismo mail o desde Mi cuenta.',
-            en: 'Every week we email you the Hospeda news that matter to you. If there is nothing new, we do not write. You can unsubscribe at any time from the email itself or from My account.',
-            pt: 'Toda semana enviamos por e-mail as novidades do Hospeda que importam para você. Se não houver nada novo, não escrevemos. Você pode cancelar quando quiser pelo próprio e-mail ou em Minha conta.'
+            es: 'Cada semana te mandamos por mail las novedades de Hospeda que te sirven. Si no hay nada nuevo, no te escribimos. Al final de cada mail encontrás «¿Querés ver todas las novedades? Miralas acá», que abre la lista completa en Mi cuenta. Cada resumen trae un link para dejar de recibir solo ese resumen sin darte de baja de todo; los que dejaste de recibir aparecen en Mi cuenta → Newsletter por mail, y desde ahí podés volver a recibirlos.',
+            en: 'Every week we email you the Hospeda updates that are useful to you. If there is nothing new, we do not write. At the end of each email you will find «Want to see all the news? See them here», which opens the full list in My account. Each digest has a link to stop receiving only that digest without unsubscribing from everything; the ones you stopped receiving are listed in My account → Email newsletter, where you can turn them back on.',
+            pt: 'Toda semana enviamos por e-mail as novidades do Hospeda que servem para você. Se não houver nada novo, não escrevemos. No final de cada e-mail você encontra «Quer ver todas as novidades? Veja aqui», que abre a lista completa em Minha conta. Cada resumo traz um link para deixar de receber só aquele resumo sem cancelar tudo; os que você deixou de receber aparecem em Minha conta → Newsletter por e-mail, e de lá você pode voltar a recebê-los.'
         },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5050
-    {
-        id: '2026-12-10-per-newsletter-unsubscribe',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        section: 'traveler',
-        title: {
-            es: 'Dejá de recibir un resumen sin darte de baja de todo',
-            en: 'Stop one digest without unsubscribing from everything',
-            pt: 'Pare de receber um resumo sem cancelar tudo'
-        },
-        body: {
-            es: 'Cada resumen que te llega por mail trae un link para dejar de recibir solo ese resumen. Los que dejaste de recibir aparecen en Mi cuenta → Newsletter por mail, y desde ahí podés volver a recibirlos.',
-            en: 'Every digest we email you has a link to stop receiving just that digest. The ones you stopped are listed in My account → Email newsletter, where you can turn them back on.',
-            pt: 'Cada resumo que chega por e-mail traz um link para deixar de receber só esse resumo. Os que você deixou de receber aparecem em Minha conta → Newsletter por e-mail, e de lá você pode voltar a recebê-los.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5092, #5108
     {
@@ -610,30 +346,30 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Um aviso quando o Cloudinary se aproxima do limite do plano'
         },
         body: {
-            es: 'La nueva página **Uso de Cloudinary** muestra los créditos consumidos, medidos cada hora. Al llegar al 80 % te avisamos por email y en Sentry, una sola vez por día. Si se llega al tope, el runbook explica cómo pausar solo las subidas nuevas de video sin cortar las fotos.',
-            en: 'The new **Cloudinary usage** page shows the credits used, measured every hour. At 80 % we alert you by email and in Sentry, at most once a day. If the limit is reached, the runbook explains how to pause only new video uploads without cutting off photos.',
-            pt: 'A nova página **Uso do Cloudinary** mostra os créditos consumidos, medidos a cada hora. Ao chegar a 80 % avisamos você por email e no Sentry, uma única vez por dia. Se o limite for atingido, o runbook explica como pausar apenas os novos envios de vídeo sem cortar as fotos.'
+            es: 'La nueva página **Uso de Cloudinary** muestra los créditos consumidos, medidos cada hora. Al llegar al 80 % te avisamos por email y en Sentry, una sola vez por día.',
+            en: 'The new **Cloudinary Usage** page shows the credits used, measured every hour. At 80 % we alert you by email and in Sentry, once a day.',
+            pt: 'A nova página **Uso do Cloudinary** mostra os créditos consumidos, medidos a cada hora. Ao chegar a 80 % avisamos você por e-mail e no Sentry, uma única vez por dia.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5075
+    // origin: #5075, #4978, #5113
     {
         id: '2026-12-10-advanced-stats-venues-experiences',
         publishedAt: 'on-promotion',
         highlight: false,
-        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
         title: {
-            es: 'Estadísticas avanzadas para locales y experiencias',
-            en: 'Advanced statistics for venues and experiences',
-            pt: 'Estatísticas avançadas para locais e experiências'
+            es: 'Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu ficha',
+            en: 'See how many times your contact channels were tapped and how many people saved your listing',
+            pt: 'Veja quantas vezes tocaram nos seus canais de contato e quantas pessoas salvaram seu anúncio'
         },
         body: {
-            es: 'En **Contactos y favoritos** ahora podés ver cuántas veces tocaron el teléfono, la web y tus otros canales de contacto, y cuántas personas guardaron tu ficha. Vienen incluidas en el plan Premium de comer y salir y de experiencias, y con Básico o Profesional las podés sumar con el complemento mensual **Estadísticas avanzadas**, para todas tus fichas de esa vertical.',
-            en: 'In **Contacts and favorites** you can now see how many times people tapped your phone, website and other contact channels, and how many people saved your listing. They are included in the Premium plan for eat and go out and for experiences, and on Basic or Professional you can add them with the monthly **Advanced statistics** add-on, for all your listings in that vertical.',
-            pt: 'Em **Contatos e favoritos** agora você pode ver quantas vezes tocaram no telefone, no site e nos seus outros canais de contato, e quantas pessoas salvaram seu anúncio. Elas vêm incluídas no plano Premium de comer e sair e de experiências, e no Básico ou Profissional você pode adicioná-las com o complemento mensal **Estatísticas avançadas**, para todos os seus anúncios dessa vertical.'
+            es: 'En **Contactos y favoritos**, dentro del panel de tus alojamientos, locales o experiencias, ves por período cuántas veces tocaron el teléfono, el WhatsApp, la web y tus otros canales de contacto, y cuántas personas guardaron tu ficha. Varios toques de la misma persona en media hora cuentan como uno.\n\nVienen incluidas en el plan Premium de cada vertical. Con Básico o Profesional las sumás con el complemento mensual **Estadísticas avanzadas** de tu vertical, para todas tus fichas de esa vertical.',
+            en: 'In **Contacts and favorites**, inside the panel of your accommodations, venues or experiences, you see by period how many times the phone, WhatsApp, website and your other contact channels were tapped, and how many people saved your listing. Several taps from the same person within half an hour count as one.\n\nThey are included in the Premium plan of each vertical. With Basic or Professional you can add them with the monthly **Advanced statistics** add-on of your vertical, for all your listings in that vertical.',
+            pt: 'Em **Contatos e favoritos**, dentro do painel das suas hospedagens, locais ou experiências, você vê por período quantas vezes tocaram no telefone, no WhatsApp, no site e nos seus outros canais de contato, e quantas pessoas salvaram seu anúncio. Vários toques da mesma pessoa em meia hora contam como um.\n\nEstão incluídas no plano Premium de cada vertical. Com Básico ou Profissional você pode somá-las com o complemento mensal **Estatísticas avançadas** da sua vertical, para todos os seus anúncios dessa vertical.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5080, #5146
     {
@@ -647,9 +383,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Os anúncios têm um cabeçalho mais claro'
         },
         body: {
-            es: 'En alojamientos, comer y salir y experiencias, el nombre ocupa todo el ancho y los botones de guardar, compartir y comparar quedan juntos al lado de la ubicación. En el celular esos botones están siempre a mano en la barra de abajo, y al bajar por la ficha el encabezado se achica a dos líneas: el nombre arriba y el tipo con la ubicación abajo. En los listados, el título también queda visible al bajar.',
-            en: 'On accommodation, eat & drink and experience listings, the name takes the full width and the save, share and compare buttons sit together next to the location. On your phone those buttons are always at hand in the bottom bar, and as you scroll the header shrinks to two lines: the name on top, and the type and location below. On listing pages the title also stays visible as you scroll.',
-            pt: 'Em acomodações, comer e sair e experiências, o nome ocupa toda a largura e os botões de salvar, compartilhar e comparar ficam juntos ao lado da localização. No celular esses botões estão sempre à mão na barra de baixo, e ao rolar o anúncio o cabeçalho diminui para duas linhas: o nome em cima e o tipo com a localização embaixo. Nas listagens, o título também continua visível ao rolar.'
+            es: 'En alojamientos, comer y salir y experiencias, el nombre ocupa todo el ancho y los botones de guardar, compartir y comparar quedan juntos al lado de la ubicación. En el celular esos botones están siempre a mano en la barra de abajo, y al bajar por la ficha el encabezado se achica a dos líneas: el nombre arriba y el tipo con la ubicación abajo.',
+            en: 'On accommodation, eat & drink and experience listings, the name takes the full width and the save, share and compare buttons sit together next to the location. On your phone those buttons are always at hand in the bottom bar, and as you scroll the header shrinks to two lines: the name on top, and the type and location below.',
+            pt: 'Em acomodações, comer e sair e experiências, o nome ocupa toda a largura e os botões de salvar, compartilhar e comparar ficam juntos ao lado da localização. No celular esses botões estão sempre à mão na barra de baixo, e ao rolar o anúncio o cabeçalho diminui para duas linhas: o nome em cima e o tipo com a localização embaixo.'
         },
         translations: { en: 'declared', pt: 'declared' }
     },
@@ -672,119 +408,6 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5091
-    {
-        id: '2026-12-10-db-timeout-probe-crons',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        section: 'editor',
-        title: {
-            es: 'Dos crons manuales para comprobar los cortes de la base de datos',
-            en: 'Two manual crons to check the database cut-offs',
-            pt: 'Dois crons manuais para verificar os cortes do banco de dados'
-        },
-        body: {
-            es: 'En **Crons** ahora hay dos tareas manuales, `db-timeouts-probe-budget` y `db-timeouts-probe-idle`. Al dispararlas, comprueban que la base corta una consulta que se pasa de su presupuesto y una transacción que queda quieta más de 30 segundos, y muestran el resultado.',
-            en: '**Crons** now has two manual jobs, `db-timeouts-probe-budget` and `db-timeouts-probe-idle`. When you trigger them, they check that the database cuts off a query that exceeds its budget and a transaction left idle for more than 30 seconds, and they show the result.',
-            pt: 'Em **Crons** agora há duas tarefas manuais, `db-timeouts-probe-budget` e `db-timeouts-probe-idle`. Ao dispará-las, elas verificam que o banco corta uma consulta que excede seu orçamento e uma transação que fica parada por mais de 30 segundos, e mostram o resultado.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5072
-    {
-        id: '2026-12-10-favorites-stats-only-real-listings',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'Tus favoritos ahora cuentan solo guardados reales',
-            en: 'Your favorites now count only real saves',
-            pt: 'Seus favoritos agora contam só salvamentos reais'
-        },
-        body: {
-            es: 'En **Contactos y favoritos**, solo se suman los guardados de fichas que existen y están publicadas. Guardar una ficha que no existe o no está publicada se rechaza y ya no infla tus estadísticas.',
-            en: 'In **Contacts and favorites**, only saves of listings that exist and are published are counted. Saving a listing that does not exist or is not published is rejected and no longer inflates your stats.',
-            pt: 'Em **Contatos e favoritos**, só contam os salvamentos de anúncios que existem e estão publicados. Salvar um anúncio que não existe ou não está publicado é rejeitado e não infla mais suas estatísticas.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5073
-    {
-        id: '2026-12-10-own-video-addon-for-basico',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST'],
-        section: 'accommodation',
-        title: {
-            es: 'Sumá tu propio video al alojamiento con el plan Básico',
-            en: 'Add your own video to your listing on the Basic plan',
-            pt: 'Adicione seu próprio vídeo à hospedagem com o plano Básico'
-        },
-        body: {
-            es: 'Si tenés el plan Básico, en **Complementos** ahora aparece **Video propio para tu alojamiento**. Con ese complemento podés subir tu propio video en MP4 a tu ficha. Los planes Profesional y Premium ya incluyen la subida de video.',
-            en: 'If you are on the Basic plan, **Add-ons** now shows **Your own video for your listing**. With that add-on you can upload your own MP4 video to your listing. The Professional and Premium plans already include video upload.',
-            pt: 'Se você está no plano Básico, em **Complementos** agora aparece **Vídeo próprio para sua hospedagem**. Com esse complemento você pode enviar seu próprio vídeo em MP4 para o seu anúncio. Os planos Profissional e Premium já incluem o envio de vídeo.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5069
-    {
-        id: '2026-12-10-owner-stats-selector-no-purged',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'El selector de publicaciones ya no muestra fichas eliminadas',
-            en: 'The listing selector no longer shows deleted listings',
-            pt: 'O seletor de anúncios não mostra mais anúncios excluídos'
-        },
-        body: {
-            es: 'En **Contactos y favoritos**, el selector **Publicación** lista solo tus fichas vigentes, una sola vez cada una. Ya no vas a terminar en un panel todo en cero por elegir una ficha que eliminaste.',
-            en: 'In **Contacts and favorites**, the **Listing** selector now lists only your live listings, each one once. You will no longer land on an all-zero panel by picking a listing you deleted.',
-            pt: 'Em **Contatos e favoritos**, o seletor **Publicação** lista apenas seus anúncios ativos, cada um uma única vez. Você não vai mais cair em um painel zerado ao escolher um anúncio que excluiu.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #5068
-    {
-        id: '2026-12-10-tourist-vip-card-copy',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        section: 'traveler',
-        title: {
-            es: 'La tarjeta del plan Turista VIP ahora dice lo que realmente suma',
-            en: 'The Tourist VIP plan card now says what it actually adds',
-            pt: 'O cartão do plano Turista VIP agora diz o que ele realmente acrescenta'
-        },
-        body: {
-            es: 'La tarjeta del plan **Turista VIP** ahora está pensada para quien viaja seguido y quiere todos los beneficios. Contactar al anfitrión por WhatsApp no es parte del VIP: lo puede hacer cualquier viajero que haya iniciado sesión.',
-            en: 'The **Tourist VIP** plan card is now aimed at people who travel often and want all the benefits. Contacting the host on WhatsApp is not part of VIP: any signed-in traveller can do it.',
-            pt: 'O cartão do plano **Turista VIP** agora é pensado para quem viaja com frequência e quer todos os benefícios. Falar com o anfitrião pelo WhatsApp não faz parte do VIP: qualquer viajante com login pode fazer isso.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4978
-    {
-        id: '2026-12-07-listing-contact-clicks-and-favorites',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST'],
-        section: 'accommodation',
-        title: {
-            es: 'Mirá cuántas veces tocaron tu WhatsApp, teléfono y web',
-            en: 'See how many times people tapped your WhatsApp, phone and website',
-            pt: 'Veja quantas vezes tocaram no seu WhatsApp, telefone e site'
-        },
-        body: {
-            es: 'En **Mis alojamientos**, el bloque **Contactos y favoritos** muestra cuántas veces tocaron cada medio de contacto de tu ficha y cuántas personas la guardaron en favoritos, por período. Si alguien toca varias veces seguidas, cuenta una. Disponible con las estadísticas avanzadas de tu plan.',
-            en: 'In **My accommodations**, the **Contacts and favorites** block shows how many times each contact channel of your listing was tapped and how many people saved it to their favorites, per period. Repeated taps in a row count once. Available with your plan’s advanced statistics.',
-            pt: 'Em **Minhas hospedagens**, o bloco **Contatos e favoritos** mostra quantas vezes cada meio de contato do seu anúncio foi tocado e quantas pessoas o salvaram nos favoritos, por período. Vários toques seguidos contam como um. Disponível com as estatísticas avançadas do seu plano.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
     // origin: #4966
     {
         id: '2026-12-06-open-receipt-from-email',
@@ -799,9 +422,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         body: {
             es: 'El botón **Ver recibo** del mail de pago ahora abre el PDF directo, sin pedirte que inicies sesión. El enlace sirve solo para ese recibo. Tus recibos siguen en **Mi suscripción**.',
             en: 'The **View receipt** button in the payment email now opens the PDF directly, without asking you to sign in. The link works only for that receipt. Your receipts are still in **My subscription**.',
-            pt: 'O botão **Ver recibo** do e-mail de pagamento agora abre o PDF direto, sem pedir login. O link serve só para esse recibo. Seus recibos continuam em **Minha assinatura**.'
+            pt: 'O botão **Ver recibo** do e-mail de pagamento agora abre o PDF direto, sem pedir que você faça login. O link serve só para esse recibo. Seus recibos continuam em **Minha assinatura**.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4965
     {
@@ -817,28 +440,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         body: {
             es: 'Cuando recibís un mail por un mensaje nuevo, ahora nombra a quien escribió y muestra la hora de Argentina. Si pedís el enlace para volver a una consulta, el mail te lleva directo a la conversación.',
             en: 'When you get an email about a new message, it now names who wrote it and shows the time in Argentina. If you ask for the link to get back to an inquiry, the email takes you straight to the conversation.',
-            pt: 'Quando você recebe um e-mail por uma mensagem nova, ele agora mostra quem escreveu e o horário da Argentina. Se você pedir o link para voltar a uma consulta, o e-mail leva direto à conversa.'
+            pt: 'Quando você recebe um e-mail por uma mensagem nova, ele agora mostra quem escreveu e o horário da Argentina. Se você pedir o link para voltar a uma consulta, o e-mail leva você direto à conversa.'
         },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4976
-    {
-        id: '2026-12-08-upload-your-own-mp4-video',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST'],
-        section: 'accommodation',
-        title: {
-            es: 'Subí tu propio video MP4 a tu alojamiento',
-            en: 'Upload your own MP4 video to your listing',
-            pt: 'Envie seu próprio vídeo MP4 para a sua hospedagem'
-        },
-        body: {
-            es: 'En **Fotos**, la sección **Video propio (MP4)** acepta un video de hasta 60 segundos y 50 MB desde el plan Profesional. Se publica cuando lo aprueba el equipo de Hospeda, y en tu ficha se carga recién cuando el turista le da play.',
-            en: 'In **Photos**, the **Own video (MP4)** section accepts a video of up to 60 seconds and 50 MB from the Professional plan. It is published once the Hospeda team approves it, and on your listing it only loads when the tourist presses play.',
-            pt: 'Em **Fotos**, a seção **Vídeo próprio (MP4)** aceita um vídeo de até 60 segundos e 50 MB a partir do plano Profissional. Ele é publicado quando a equipe da Hospeda o aprova, e na sua ficha só é carregado quando o turista aperta o play.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4973
     {
@@ -850,14 +454,14 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         title: {
             es: 'Llevá tu calendario de Hospeda a Airbnb, Booking y Google',
             en: 'Take your Hospeda calendar to Airbnb, Booking and Google',
-            pt: 'Leve seu calendário da Hospeda para o Airbnb, o Booking e o Google'
+            pt: 'Leve seu calendário do Hospeda para o Airbnb, o Booking e o Google'
         },
         body: {
             es: 'En **Calendario** → **Conectar calendarios externos** → **Exportar tu calendario**, generá un link iCal y pegalo en Airbnb, Booking o Google Calendar. Los días que bloqueás en Hospeda aparecen ahí como no disponibles. Disponible desde el plan Profesional.',
             en: 'In **Calendar** → **Connect external calendars** → **Export your calendar**, generate an iCal link and paste it into Airbnb, Booking or Google Calendar. The days you block on Hospeda show up there as unavailable. Available from the Professional plan.',
-            pt: 'Em **Calendário** → **Conectar calendários externos** → **Exportar seu calendário**, gere um link iCal e cole no Airbnb, no Booking ou no Google Agenda. Os dias que você bloqueia na Hospeda aparecem lá como indisponíveis. Disponível a partir do plano Profissional.'
+            pt: 'Em **Calendário** → **Conectar calendários externos** → **Exportar seu calendário**, gere um link iCal e cole no Airbnb, no Booking ou no Google Agenda. Os dias que você bloqueia no Hospeda aparecem lá como indisponíveis. Disponível a partir do plano Profissional.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4978
     {
@@ -872,11 +476,11 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Veja quantos anfitriões entraram em contato com você pelo diretório'
         },
         body: {
-            es: 'Si ofrecés servicios en el directorio de proveedores, tu panel de proveedor tiene una pestaña nueva, **Estadísticas**, con cuántas veces otros anfitriones tocaron tu botón de contacto. Solo lo ves vos, y cada anfitrión cuenta una vez por intervalo.',
-            en: 'If you offer services in the provider directory, your provider panel has a new tab, **Statistics**, showing how many times other hosts tapped your contact button. Only you can see it, and each host counts once per interval.',
-            pt: 'Se você oferece serviços no diretório de fornecedores, seu painel de fornecedor tem uma nova aba, **Estatísticas**, com quantas vezes outros anfitriões tocaram no seu botão de contato. Só você vê, e cada anfitrião conta uma vez por intervalo.'
+            es: 'Si ofrecés servicios en el directorio de proveedores, en **Mi ficha de proveedor** hay una pestaña nueva, **Estadísticas**, con cuántas veces otros anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Solo lo ves vos, y si el mismo anfitrión toca varias veces en media hora, cuenta una.',
+            en: 'If you offer services in the provider directory, **My provider listing** has a new tab, **Statistics**, with how many times other hosts tapped your phone, WhatsApp, website or email from the directory. Only you can see it, and if the same host taps several times within half an hour, it counts as one.',
+            pt: 'Se você oferece serviços no diretório de fornecedores, em **Minha ficha de fornecedor** há uma nova aba, **Estatísticas**, com quantas vezes outros anfitriões tocaram no seu telefone, WhatsApp, site ou e-mail pelo diretório. Só você vê isso, e se o mesmo anfitrião tocar várias vezes em meia hora, conta como um.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4975
     {
@@ -892,10 +496,10 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Con la sesión iniciada ya podés escribirle por WhatsApp al dueño de alojamientos, locales de comer y salir y experiencias. No hace falta el plan VIP.',
-            en: 'When you are signed in you can now message the owner of accommodations, places to eat and go out, and experiences on WhatsApp. No VIP plan needed.',
-            pt: 'Com a sessão iniciada, agora você pode mandar mensagem pelo WhatsApp ao dono de hospedagens, lugares para comer e sair e experiências. Não precisa do plano VIP.'
+            en: 'When you are signed in you can now message the owner of accommodations, food & nightlife venues and experiences on WhatsApp. No VIP plan needed.',
+            pt: 'Com a sessão iniciada, agora você pode mandar mensagem pelo WhatsApp ao dono de hospedagens, locais de comer e sair e experiências. Não precisa do plano VIP.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5001
     {
@@ -906,110 +510,34 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'editor',
         title: {
             es: 'Asentá desde la suscripción una devolución hecha por fuera',
-            en: 'Record an out-of-flow refund from the subscription itself',
-            pt: 'Registre a partir da assinatura uma devolução feita por fora'
+            en: 'Record a refund made outside Hospeda from the subscription itself',
+            pt: 'Registre pela própria assinatura uma devolução feita por fora'
         },
         body: {
             es: 'La ficha de cada suscripción, también la de un complemento, tiene una pantalla «Reembolsos» que lista sus pagos. Si devolviste uno desde el panel de Mercado Pago, lo asentás ahí mismo, sin esperar a la conciliación de la madrugada, y el barrido ya no abre una marca por ese pago.',
-            en: 'Every subscription page, a complement one included, now has a «Reembolsos» screen that lists its payments. If you refunded one from the Mercado Pago panel, you record it right there without waiting for the overnight reconciliation, and the sweep no longer opens a mark for that payment.',
-            pt: 'A ficha de cada assinatura, inclusive a de um complemento, tem uma tela «Reembolsos» que lista os pagamentos. Se você devolveu um pelo painel do Mercado Pago, registra ali mesmo, sem esperar a conciliação da madrugada, e a varredura não abre mais uma marca por esse pagamento.'
+            en: 'Every subscription page, including an add-on subscription, has a «Refunds» screen that lists its payments. If you refunded one from the Mercado Pago panel, you record it right there without waiting for the overnight reconciliation, and the sweep no longer opens a mark for that payment.',
+            pt: 'A ficha de cada assinatura, inclusive a de um complemento, tem uma tela «Devoluções» que lista os pagamentos. Se você devolveu um pelo painel do Mercado Pago, registra ali mesmo, sem esperar a conciliação da madrugada, e a varredura não abre mais uma marca para esse pagamento.'
         },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4998
-    {
-        id: '2026-12-07-revocation-discards-scheduled-plan-change',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        section: 'editor',
-        title: {
-            es: 'Revocar una suscripción también descarta su cambio de plan programado',
-            en: 'Revoking a subscription also discards its scheduled plan change',
-            pt: 'Revogar uma assinatura também descarta a mudança de plano agendada'
-        },
-        body: {
-            es: 'Cuando revocás una suscripción por derecho de arrepentimiento y tenía un cambio de plan programado, ese cambio se descarta en el mismo acto. Ya no queda un cambio pendiente sobre una suscripción cancelada.',
-            en: 'When you revoke a subscription under the right of withdrawal and it had a scheduled plan change, that change is discarded in the same step. A cancelled subscription no longer keeps a pending change.',
-            pt: 'Quando você revoga uma assinatura pelo direito de arrependimento e ela tinha uma mudança de plano agendada, essa mudança é descartada no mesmo ato. Uma assinatura cancelada não fica mais com uma mudança pendente.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4992, #4993, #4994, #5002, #4991, #5012
-    {
-        id: '2026-12-07-whatsapp-assistant-smarter',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'El asistente de WhatsApp entiende más y te responde mejor',
-            en: 'The WhatsApp assistant understands more and answers better',
-            pt: 'O assistente do WhatsApp entende mais e responde melhor'
-        },
-        body: {
-            es: 'Ahora podés preguntarle cuántas consultas de WhatsApp te quedan y cuándo termina la prueba gratis, y te dice el número y la fecha reales, sin cobros inventados, y al final te deja el enlace al panel «Asistentes de IA» de Mi cuenta. Entiende su propio aviso de «40 de 50», te deja cambiar los horarios por WhatsApp con una vista previa para confirmar, y si tenés más de una ficha te pregunta cuál. Sabe si tocaste Enviar o Cancelar, y si contestás «sí» te avisa que toques Enviar.\n\nTe aclara que es un asistente de IA, y podés mandar el código de vinculación dentro de una frase.',
-            en: 'You can now ask how many WhatsApp queries you have left and when the free trial ends, and it gives you the real number and date, with no invented charges, and ends with a link to the "AI assistants" panel in My account. It understands its own "40 of 50" notice, lets you change opening hours by WhatsApp with a preview to confirm, and asks which listing when you have more than one. It knows whether you tapped Enviar or Cancelar, and if you reply "yes" it tells you to tap Enviar.\n\nIt states plainly that it is an AI assistant, and you can send the link code inside a sentence.',
-            pt: 'Agora você pode perguntar quantas consultas de WhatsApp ainda tem e quando termina o teste grátis, e ele diz o número e a data reais, sem cobranças inventadas, e no final deixa o link para o painel «Assistentes de IA» da Minha conta. Ele entende o próprio aviso de «40 de 50», deixa você mudar os horários pelo WhatsApp com uma prévia para confirmar, e se você tem mais de uma ficha pergunta qual. Ele sabe se você tocou em Enviar ou Cancelar, e se você responder que sim por texto, avisa para tocar em Enviar.\n\nEle deixa claro que é um assistente de IA, e você pode enviar o código de vinculação dentro de uma frase.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4996
-    {
-        id: '2026-12-07-ai-panel-usage-counter-refresh',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        section: 'all-owners',
-        title: {
-            es: 'El panel de asistentes de IA actualiza el contador al instante',
-            en: 'The AI assistants panel updates the usage counter right away',
-            pt: 'O painel de assistentes de IA atualiza o contador na hora'
-        },
-        body: {
-            es: 'Cuando vinculás o desvinculás WhatsApp, el contador de uso del panel de asistentes de IA se actualiza enseguida, sin que tengas que recargar la página.',
-            en: 'When you link or unlink WhatsApp, the usage counter in the AI assistants panel updates immediately, with no need to reload the page.',
-            pt: 'Quando você vincula ou desvincula o WhatsApp, o contador de uso do painel de assistentes de IA é atualizado imediatamente, sem precisar recarregar a página.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4996
     {
         id: '2026-12-07-venue-publish-from-editor-home',
         publishedAt: 'on-promotion',
         highlight: false,
-        roles: ['VENUE_OWNER'],
-        section: 'venue',
+        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
-            es: 'Publicá tu local desde la home del editor',
-            en: 'Publish your venue straight from the editor home',
-            pt: 'Publique seu local direto da home do editor'
+            es: 'Publicá tu local o experiencia desde la home del editor',
+            en: 'Publish your venue or experience from the editor home',
+            pt: 'Publique seu local ou experiência pela home do editor'
         },
         body: {
-            es: 'Cuando tu ficha en borrador está completa, en la home del editor aparece un botón Publicar debajo del mensaje «Tu ficha tiene todo lo necesario para publicarse». Antes de publicar te pide confirmación.',
-            en: 'When your draft listing is complete, a publish button appears on the editor home, below the message "Your listing has everything it needs to be published." It asks for confirmation before publishing.',
-            pt: 'Quando seu rascunho está completo, aparece um botão de publicar na home do editor, abaixo da mensagem «Seu anúncio tem tudo o que precisa para ser publicado.» Antes de publicar, ele pede confirmação.'
+            es: 'Cuando tu ficha en borrador está completa, en la home del editor aparece un botón **Publicar** junto al indicador de completitud, donde dice «Tu ficha tiene todo lo necesario para publicarse». Si tu ficha fue dada de baja por falta de pago, el botón dice «Publicar de nuevo». Antes de publicar te pide confirmación.',
+            en: 'When your draft listing is complete, the editor home shows a **Publish** button next to the completeness indicator, where it says «Your listing has everything it needs to be published». If your listing was taken down for lack of payment, the button says «Publish again». It asks you to confirm before publishing.',
+            pt: 'Quando seu anúncio em rascunho está completo, a home do editor mostra um botão **Publicar** ao lado do indicador de completude, onde diz «Seu anúncio tem tudo o que precisa para ser publicado». Se seu anúncio foi retirado por falta de pagamento, o botão diz «Publicar novamente». Antes de publicar, ele pede confirmação.'
         },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4983
-    {
-        id: '2026-12-07-admin-revocation-refund-fixes',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        section: 'editor',
-        title: {
-            es: 'Las devoluciones de pagos manuales y las rechazadas por Mercado Pago se ven claras',
-            en: 'Refunds of manual payments and refunds rejected by Mercado Pago are now clear',
-            pt: 'Os reembolsos de pagamentos manuais e os recusados pelo Mercado Pago ficam claros'
-        },
-        body: {
-            es: 'En la pantalla de revocación de una suscripción, la devolución de un pago manual ya no ofrece «Confirmar y enviar»: explica que se asienta con el formulario de asentar. Y las devoluciones que Mercado Pago rechazó sin que quedara registrado el motivo ahora aparecen con el aviso del rechazo y el formulario para asentarlas.',
-            en: 'On a subscription\'s revocation screen, the refund of a manual payment no longer offers "Confirm and send": it explains that it is settled with the settle form. And refunds that Mercado Pago rejected without the reason being recorded now appear with the rejection notice and the form to settle them.',
-            pt: 'Na tela de revogação de uma assinatura, o reembolso de um pagamento manual não oferece mais «Confirmar e enviar»: explica que ele é liquidado com o formulário de liquidação. E os reembolsos que o Mercado Pago recusou sem que o motivo ficasse registrado agora aparecem com o aviso da recusa e o formulário para liquidá-los.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4955
     {
@@ -1025,10 +553,10 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Preguntale a tu asistente de IA conectado a Hospeda «¿con qué cuenta estoy?» y te responde tu nombre, si está en el sitio real o en el de pruebas, y en qué rubros tenés publicaciones. No muestra tu email ni otros datos personales.',
-            en: 'Ask your AI assistant connected to Hospeda "which account am I on?" and it tells you your name, whether it is on the live site or the test one, and in which categories you have listings. It does not show your email or other personal data.',
-            pt: 'Pergunte ao seu assistente de IA conectado à Hospeda «em qual conta estou?» e ele responde seu nome, se está no site real ou no de testes, e em quais categorias você tem publicações. Ele não mostra seu e-mail nem outros dados pessoais.'
+            en: 'Ask your AI assistant connected to Hospeda «which account am I on?» and it tells you your name, whether it is on the live site or the test site, and in which categories you have listings. It does not show your email or other personal data.',
+            pt: 'Pergunte ao seu assistente de IA conectado ao Hospeda «em qual conta estou?» e ele responde seu nome, se está no site real ou no de testes, e em quais categorias você tem publicações. Ele não mostra seu e-mail nem outros dados pessoais.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4950
     {
@@ -1044,31 +572,12 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Cuando le preguntás a tu asistente cómo publicar, ahora también te trae qué hace falta para hacerlo. La ayuda sobre fotos explica que podés ampliar el tope con un pack de fotos o cambiando de plan, y cada enlace a los planes dice de qué rubro es.',
-            en: 'When you ask your assistant how to publish, it now also tells you what is needed to do it. The photo help explains that you can raise the limit with a photo pack or by changing plan, and each link to the plans says which category it belongs to.',
-            pt: 'Quando você pergunta ao seu assistente como publicar, agora ele também traz o que é preciso para isso. A ajuda sobre fotos explica que você pode ampliar o limite com um pacote de fotos ou mudando de plano, e cada link para os planos diz a que categoria pertence.'
+            en: 'When you ask your assistant how to publish, it now also tells you what you need in order to do it. The help on photos explains that you can raise the limit with a photo pack or by changing your plan, and each link to the plans says which category it is for.',
+            pt: 'Quando você pergunta ao seu assistente como publicar, agora ele também diz o que é preciso para isso. A ajuda sobre fotos explica que você pode ampliar o limite com um pacote de fotos ou mudando de plano, e cada link para os planos diz de qual categoria é.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #4953
-    {
-        id: '2026-12-06-admin-photos-foreign-listing',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        section: 'editor',
-        title: {
-            es: 'Ya podés agregar fotos a la galería de cualquier comercio o experiencia',
-            en: 'You can now add photos to the gallery of any venue or experience',
-            pt: 'Agora você pode adicionar fotos à galeria de qualquer comércio ou experiência'
-        },
-        body: {
-            es: 'Desde el admin, agregar una foto a la galería de un comercio o una experiencia de otro dueño ya no da error. La foto queda pendiente de aprobación y no se ve en la ficha pública hasta que la aprueben. Si la subida se rechaza, el aviso explica el motivo.',
-            en: 'From the admin, adding a photo to the gallery of a venue or experience owned by someone else no longer fails. The photo stays pending approval and is not shown on the public page until it is approved. If the upload is rejected, the notice explains why.',
-            pt: 'No admin, adicionar uma foto à galeria de um comércio ou de uma experiência de outro dono não dá mais erro. A foto fica pendente de aprovação e não aparece na página pública até ser aprovada. Se o envio for recusado, o aviso explica o motivo.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4952
+    // origin: #4952, #4983
     {
         id: '2026-12-06-admin-confirm-revocation-refunds',
         publishedAt: 'on-promotion',
@@ -1076,34 +585,16 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         roles: ['ADMIN', 'SUPER_ADMIN'],
         section: 'editor',
         title: {
-            es: 'Las devoluciones de una revocación se confirman desde su pantalla',
-            en: 'Revocation refunds are confirmed from their own screen',
-            pt: 'As devoluções de uma revogação são confirmadas na própria tela'
+            es: 'Las devoluciones de una revocación se resuelven desde su pantalla',
+            en: 'Revocation refunds are resolved from their own screen',
+            pt: 'As devoluções de uma revogação são resolvidas na própria tela'
         },
         body: {
-            es: 'En la pantalla de revocación de una suscripción, cada devolución abierta ofrece «Confirmar y enviar», con el mismo diálogo que las devoluciones propuestas. Al asentar o confirmar, la lista se actualiza sola, y las pantallas de devoluciones se ven en tu idioma desde el principio.',
-            en: 'On a subscription\'s revocation screen, each open refund offers "Confirm and send", with the same dialog as proposed refunds. When you settle or confirm, the list refreshes by itself, and the refund screens show in your language from the start.',
-            pt: 'Na tela de revogação de uma assinatura, cada devolução aberta oferece «Confirmar e enviar», com o mesmo diálogo das devoluções propostas. Ao liquidar ou confirmar, a lista se atualiza sozinha, e as telas de devoluções aparecem no seu idioma desde o início.'
+            es: 'En la pantalla de revocación de una suscripción, cada devolución abierta de un pago con Mercado Pago ofrece «Confirmar y enviar». Las de pagos manuales no se confirman: se asientan con el formulario de asentar, y la pantalla lo explica. Las que Mercado Pago rechazó aparecen con el aviso del rechazo, aunque no haya quedado el motivo, y con el formulario para asentarlas. Al asentar o confirmar, la lista se actualiza sola.',
+            en: "On a subscription's revocation screen, each open refund of a Mercado Pago payment offers «Confirm and send». Refunds of manual payments are not confirmed: they are settled with the settle form, and the screen explains it. Refunds that Mercado Pago rejected show the rejection notice, even if no reason was recorded, together with the form to settle them. When you settle or confirm, the list refreshes by itself.",
+            pt: 'Na tela de revogação de uma assinatura, cada devolução aberta de um pagamento com Mercado Pago oferece «Confirmar e enviar». As de pagamentos manuais não são confirmadas: são liquidadas com o formulário de liquidação, e a tela explica isso. As que o Mercado Pago recusou aparecem com o aviso da recusa, mesmo sem motivo registrado, e com o formulário para liquidá-las. Ao liquidar ou confirmar, a lista se atualiza sozinha.'
         },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4954
-    {
-        id: '2026-12-06-venue-map-loads-clean',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        section: 'traveler',
-        title: {
-            es: 'El mapa de la ficha de un comercio carga sin errores',
-            en: 'The venue page map loads without errors',
-            pt: 'O mapa da página de um comércio carrega sem erros'
-        },
-        body: {
-            es: 'El mapa de ubicación de las fichas de comercios y experiencias ahora carga de forma más limpia, en el celular y en la computadora.',
-            en: 'The location map on venue and experience pages now loads more cleanly, on mobile and on desktop.',
-            pt: 'O mapa de localização das páginas de comércios e experiências agora carrega de forma mais limpa, no celular e no computador.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4281, #4286
     {
@@ -1118,11 +609,11 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Avisamos você por e-mail antes de o preço do seu plano mudar'
         },
         body: {
-            es: 'Cuando el precio de tu plan va a cambiar, te mandamos un mail unos días antes del próximo cobro con el precio actual, el nuevo y la fecha desde la que rige. Si pagás con tarjeta, Mercado Pago también te avisa del cambio de monto.',
-            en: 'When your plan price is about to change, we email you a few days before your next charge with the current price, the new one and the date it starts. If you pay by card, Mercado Pago also notifies you of the amount change.',
-            pt: 'Quando o preço do seu plano vai mudar, enviamos um e-mail alguns dias antes da próxima cobrança com o preço atual, o novo e a data de início. Se você paga com cartão, o Mercado Pago também avisa sobre a mudança de valor.'
+            es: 'Cuando el precio de tu plan va a cambiar, te avisamos por mail con anticipación: primero un aviso con el precio actual, el nuevo y la fecha desde la que rige, y después recordatorios a medida que se acerca esa fecha. Si pagás con tarjeta, Mercado Pago también te avisa del cambio de monto.',
+            en: 'When your plan price is going to change, we email you well in advance: first a notice with the current price, the new one and the date it applies from, and then reminders as that date gets closer. If you pay by card, Mercado Pago also notifies you of the amount change.',
+            pt: 'Quando o preço do seu plano vai mudar, avisamos você por e-mail com antecedência: primeiro um aviso com o preço atual, o novo e a data a partir da qual vale, e depois lembretes conforme essa data se aproxima. Se você paga com cartão, o Mercado Pago também avisa sobre a mudança de valor.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4657, #4649, #4663, #4674
     {
@@ -1137,10 +628,10 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Rediseñamos Mi cuenta: menú lateral y encabezado nuevos, tarjetas y avisos más claros, estados vacíos con una acción principal y una barra «Mi cuenta» fija en el celular. Todas las páginas (inicio, alojamientos, suscripción, consultas, favoritos, perfil y ayuda) comparten ahora el mismo estilo.',
-            en: 'We redesigned My account: a new side menu and header, clearer cards and notices, empty states with a main action and a sticky "My account" bar on mobile. Every page (home, listings, subscription, inquiries, favourites, profile and help) now shares the same style.',
+            en: 'We redesigned My account: a new side menu and header, clearer cards and notices, empty states with one main action and a sticky «My account» bar on mobile. Every page (home, accommodations, subscription, inquiries, favorites, profile and help) now shares the same style.',
             pt: 'Redesenhamos a Minha conta: novo menu lateral e cabeçalho, cartões e avisos mais claros, estados vazios com uma ação principal e uma barra «Minha conta» fixa no celular. Todas as páginas (início, hospedagens, assinatura, consultas, favoritos, perfil e ajuda) agora compartilham o mesmo estilo.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4655, #4661, #4665
     {
@@ -1151,15 +642,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'all-owners',
         title: {
             es: 'Un centro de ayuda dentro de Mi cuenta',
-            en: 'A help centre inside My account',
+            en: 'A help center inside My account',
             pt: 'Uma central de ajuda dentro da Minha conta'
         },
         body: {
             es: 'En Mi cuenta → Ayuda encontrás artículos paso a paso para publicar en Hospeda, con buscador e índice de cada artículo. Además, los botones «?» de Suscripción y Complementos te llevan directo al artículo que explica esa pantalla.',
-            en: 'In My account → Help you will find step-by-step articles on publishing on Hospeda, with a search box and a table of contents for each article. The "?" buttons in Subscription and Add-ons also take you straight to the article that explains that screen.',
-            pt: 'Em Minha conta → Ajuda você encontra artigos passo a passo para publicar na Hospeda, com busca e índice em cada artigo. Além disso, os botões «?» de Assinatura e Complementos levam direto ao artigo que explica essa tela.'
+            en: 'In My account → Help you will find step-by-step articles on publishing on Hospeda, with a search box and a table of contents for each article. The «?» buttons in Subscription and Add-ons also take you straight to the article that explains that screen.',
+            pt: 'Em Minha conta → Ajuda você encontra artigos passo a passo para publicar no Hospeda, com busca e índice em cada artigo. Além disso, os botões «?» de Assinatura e Complementos levam direto ao artigo que explica essa tela.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4324
     {
@@ -1170,15 +661,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'partner',
         title: {
             es: 'Tu cuota a pagar, a la vista en tu panel de aliado',
-            en: 'Your installment due, visible in your partner panel',
+            en: 'Your installment to pay, visible in your partner panel',
             pt: 'Sua parcela a pagar, à vista no seu painel de parceiro'
         },
         body: {
-            es: 'Si pagás tu plan de aliado por transferencia, en Mi cuenta → Aliado ves una tarjeta «Tu cuota a pagar» con el plan, el monto, la fecha de vencimiento y cómo pagarla. También te avisamos por mail cuando se abre una cuota.',
-            en: 'If you pay your partner plan by bank transfer, My account → Partner shows an "Installment due" card with the plan, amount, due date and how to pay it. We also email you when an installment opens.',
-            pt: 'Se você paga seu plano de parceiro por transferência, em Minha conta → Parceiro aparece um cartão «Parcela a pagar» com o plano, o valor, o vencimento e como pagá-la. Também avisamos por e-mail quando uma parcela é aberta.'
+            es: 'Si pagás tu plan de aliado por transferencia, en Mi cuenta → Mi ficha de aliado ves una tarjeta «Tu cuota a pagar» con el plan, el monto (o el aviso de que el equipo te lo confirma), la fecha de vencimiento y cómo pagarla. También te avisamos por mail cuando se abre una cuota.',
+            en: 'If you pay your partner plan by bank transfer, My account → My partner listing shows a «Your installment to pay» card with the plan, the amount (or a note that the team will confirm it), the due date and how to pay it. We also email you when an installment opens.',
+            pt: 'Se você paga seu plano de parceiro por transferência, em Minha conta → Minha ficha de parceiro aparece um cartão «Sua parcela a pagar» com o plano, o valor (ou o aviso de que a equipe vai confirmá-lo), o vencimento e como pagá-la. Também avisamos por e-mail quando uma parcela é aberta.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4360, #4431, #4797, #4800, #4802, #4809, #4816
     {
@@ -1197,7 +688,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "Connect your AI assistant to your Hospeda account and ask it in the chat to show your accommodations, venues and experiences, change the description, hours or contact details, pause or resume a listing, read your guests' inquiries and give you your stats. To answer an inquiry, the assistant shows you the text and sends it only once you confirm. It is included at no extra cost in every plan. The steps to connect it and the list of connected assistants are in My account → AI assistants, where you can disconnect one at any time.",
             pt: 'Conecte seu assistente de IA à sua conta da Hospeda e peça no chat que mostre suas hospedagens, estabelecimentos e experiências, mude a descrição, os horários ou os dados de contato, pause ou reative um anúncio, leia as consultas dos hóspedes e mostre suas estatísticas. Para responder uma consulta, o assistente mostra o texto e só envia quando você confirma. Está incluído sem custo extra em todos os planos. Os passos para conectá-lo e a lista de assistentes conectados ficam em Minha conta → Assistentes de IA, onde você pode desconectar um quando quiser.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4865, #4875
     {
@@ -1216,7 +707,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'The "View receipt" button in the "We received your payment" email now opens the receipt PDF directly (it asks you to sign in first if needed). The receipt also has a new Hospeda-branded design with all the payment details.',
             pt: 'O botão «Ver recibo» do e-mail «Recebemos o seu pagamento» agora abre o PDF do recibo diretamente (pede para você entrar na conta, se for preciso). Além disso, o recibo ganhou um novo design com a identidade da Hospeda e todos os dados do pagamento.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4867
     {
@@ -1235,7 +726,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "Open the «⋯» menu on your published listing and choose «QR code». There you see the code and download an A4 sheet with a Hospeda sticker showing your place's name, ready to cut out and stick on the door or counter. When you publish a listing for the first time, we let you know it is ready.",
             pt: 'Abra o menu «⋯» do seu anúncio publicado e escolha «Código QR». Lá você vê o código e baixa uma folha A4 com um adesivo da Hospeda com o nome do seu lugar, para recortar e colar na porta ou no balcão. Quando você publica um anúncio pela primeira vez, avisamos que ele já está pronto.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4817
     {
@@ -1247,14 +738,14 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         title: {
             es: 'Ahora podés responder las reseñas de tu alojamiento',
             en: "You can now reply to your accommodation's reviews",
-            pt: 'Agora você pode responder às avaliações do seu alojamento'
+            pt: 'Agora você pode responder às avaliações da sua hospedagem'
         },
         body: {
             es: 'En **Mi cuenta > Reseñas recibidas** ves las reseñas de tus alojamientos y respondés a cada huésped. Podés editar o eliminar tu respuesta, volver a responder y filtrar las reseñas **Sin responder**. Tu respuesta se muestra en la ficha pública. Responder está incluido en los planes de alojamiento que lo ofrecen.',
-            en: "In **My account > Received reviews** you see your accommodations' reviews and reply to each guest. You can edit or delete your reply, reply again, and filter the reviews **Unanswered**. Your reply is shown on the public listing. Replying is included in the accommodation plans that offer it.",
-            pt: 'Em **Minha conta > Avaliações recebidas** você vê as avaliações dos seus alojamentos e responde a cada hóspede. Você pode editar ou excluir sua resposta, responder de novo e filtrar as avaliações **Sem resposta**. Sua resposta aparece na página pública. Responder está incluído nos planos de alojamento que o oferecem.'
+            en: "In **My account > Received reviews** you see your accommodations' reviews and reply to each guest. You can edit or delete your reply, reply again, and filter to see only the **Unanswered** reviews. Your reply is shown on the public listing. Replying is included in the accommodation plans that offer it.",
+            pt: 'Em **Minha conta > Avaliações recebidas** você vê as avaliações das suas hospedagens e responde a cada hóspede. Você pode editar ou excluir sua resposta, responder de novo e filtrar as avaliações **Sem resposta**. Sua resposta aparece na página pública. Responder está incluído nos planos de hospedagem que oferecem esse recurso.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4845, #4843, #4837
     {
@@ -1273,7 +764,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you create a price alert you can set a percentage drop or simply the price you want to pay, and you instantly see the price at which we will notify you. The active alert shows that threshold. Also, the notice about saving favorites without an account is now easier to read on your phone.',
             pt: 'Ao criar um alerta de preço, você pode definir uma porcentagem de queda ou diretamente o preço que quer pagar, e vê na hora a que preço vamos avisar. O alerta ativo mostra esse limite. Além disso, o aviso para salvar favoritos sem conta agora se lê melhor no celular.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4834
     {
@@ -1292,7 +783,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'The **My account** dashboard has a **Plan** card next to your properties and messages. It shows your current plan and the next step, such as «Your next charge is in 4 days», with a link to **My subscription**.',
             pt: 'O painel de **Minha conta** tem um cartão **Plano** ao lado das suas propriedades e mensagens. Ele mostra o seu plano atual e o próximo passo, como «Sua próxima cobrança é em 4 dias», com um link para **Minha assinatura**.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4830
     {
@@ -1311,7 +802,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you save a text in Spanish, we translate it into English and Portuguese. If you correct a translation in the **Translations** section, it stays yours and is never overwritten; if you later change the Spanish, we warn you it may be outdated and you can regenerate it with **Translate with AI**. It works the same for accommodations, venues and experiences.',
             pt: 'Quando você salva um texto em espanhol, nós o traduzimos para o inglês e o português. Se você corrigir uma tradução na seção **Traduções**, ela fica sua e nunca é sobrescrita; se depois você mudar o espanhol, avisamos que pode estar desatualizada e você pode gerá-la de novo com **Traduzir com IA**. Funciona igual para hospedagens, estabelecimentos e experiências.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4826
     {
@@ -1329,7 +820,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'On mobile, the action bar shows a label under each icon, and the price card has a button that matches the channel (Call, Write an email or Ask for price). VIP features are marked before you tap them, you can compare using checkboxes and the AI chat shows your monthly quota.',
             pt: 'No celular, a barra de ações mostra o nome sob cada ícone, e o cartão de preço tem um botão conforme o canal (Ligar, Escrever um e-mail ou Pedir preço). Os recursos VIP são marcados antes de você tocar neles, você pode comparar com caixas de seleção e o chat de IA mostra sua cota mensal.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4799
     {
@@ -1348,7 +839,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'Creating a venue or an experience now asks only for a name, category, summary and destination. A draft is created and the editor opens, telling you what is still missing to publish, such as the description.',
             pt: 'O cadastro de um comércio ou de uma experiência agora pede apenas nome, categoria, resumo e destino. Um rascunho é criado e o editor abre, avisando o que falta para publicar, como a descrição.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4714, #4715, #4718, #4720, #4735, #4737, #4739, #4747, #4754, #4755, #4758, #4759, #4766, #4781, #4784
     {
@@ -1359,14 +850,14 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         title: {
             es: 'Las fichas de alojamientos, experiencias y comer y salir son más fáciles de recorrer',
             en: 'Accommodation, experience and food and nightlife pages are easier to browse',
-            pt: 'As páginas de hospedagens, experiências e gastronomia e saídas ficaram mais fáceis de explorar'
+            pt: 'As páginas de hospedagens, experiências e comer e sair ficaram mais fáceis de explorar'
         },
         body: {
             es: 'Las pestañas de sección quedan fijas al bajar, las comodidades y la descripción larga se resumen con «Ver todas» y «Leer más», y cada alojamiento muestra a su anfitrión y sus reseñas destacadas. Las fotos se abren al instante en pantalla completa, sobre un fondo más oscuro. Además, las tres fichas siguen ahora el mismo orden y el mismo encabezado: el contacto aparece en un solo bloque con los logos de cada red, los locales muestran su mapa y su agenda junto a la carta en «Lo que ofrece», y las experiencias muestran el punto de encuentro en el mapa. En el celular, una barra fija abajo junta Consultar, WhatsApp, Llamar, Favorito, Compartir y Comparar.',
             en: 'Section tabs stay fixed as you scroll, amenities and long descriptions are summarized with «See all» and «Read more», and each accommodation shows its host and featured reviews. Photos open instantly in full screen, over a darker background. The three pages now also follow the same order and the same header: contact details sit in a single block with the logo of each network, venues show their map and their schedule next to the menu under «What they offer», and experiences show the meeting point on the map. On mobile, a bar fixed at the bottom gathers Ask, WhatsApp, Call, Favorite, Share and Compare.',
             pt: 'As abas de seção ficam fixas ao rolar, as comodidades e a descrição longa são resumidas com «Ver todas» e «Ler mais», e cada hospedagem mostra seu anfitrião e suas avaliações em destaque. As fotos abrem na hora em tela cheia, sobre um fundo mais escuro. Além disso, as três páginas agora seguem a mesma ordem e o mesmo cabeçalho: o contato fica em um único bloco com o logo de cada rede, os estabelecimentos mostram seu mapa e sua agenda junto ao cardápio em «O que oferece», e as experiências mostram o ponto de encontro no mapa. No celular, uma barra fixa embaixo reúne Consultar, WhatsApp, Ligar, Favorito, Compartilhar e Comparar.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4732
     {
@@ -1383,9 +874,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         body: {
             es: 'Si no tenés un plan activo, ahora podés despublicar o pausar una ficha. En alojamientos, desde «Más acciones → Despublicar»; en comercios y experiencias, a través del asistente de IA. Para volver a publicarla sigue haciendo falta un plan.',
             en: 'If you have no active plan, you can now unpublish or pause a listing. For accommodations, use "More actions → Unpublish"; for venues and experiences, use the AI assistant. Publishing it again still requires a plan.',
-            pt: 'Se você não tem um plano ativo, agora pode despublicar ou pausar um anúncio. Em acomodações, use «Mais ações → Despublicar»; em estabelecimentos e experiências, use o assistente de IA. Para publicá-lo novamente ainda é necessário um plano.'
+            pt: 'Se você não tem um plano ativo, agora pode despublicar ou pausar um anúncio. Em hospedagens, use «Mais ações → Despublicar»; em estabelecimentos e experiências, use o assistente de IA. Para publicá-lo novamente ainda é necessário um plano.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4713
     {
@@ -1403,7 +894,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'The home page shows its content sooner and the main image appears in less than half the time. We also improved the contrast and labels of several buttons so the site is easier to use with screen readers.',
             pt: 'A página inicial mostra seu conteúdo antes e a imagem principal aparece em menos da metade do tempo. Também melhoramos o contraste e os rótulos de vários botões para que o site seja mais fácil de usar com leitores de tela.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4414
     {
@@ -1422,7 +913,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'If you pay by card, you can ask for a smaller plan from My subscription. The change is scheduled for your next charge date, the next charge already comes at the new price, and until then you keep everything in your current plan.',
             pt: 'Se você paga com cartão, pode pedir um plano menor em Minha assinatura. A mudança fica programada para a sua próxima data de cobrança, a próxima cobrança já sai com o preço novo e, até lá, você mantém tudo o que o seu plano atual oferece.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4618, #4636
     {
@@ -1441,7 +932,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In **Buy add-ons** you pick a 7- or 30-day visibility boost and the listing you want to highlight, and pay once on Mercado Pago, without entering your card on Hospeda. If the listing is not published, we tell you before you pay.',
             pt: 'Em **Comprar complementos** você escolhe um impulso de visibilidade de 7 ou 30 dias e o anúncio que quer destacar, e paga uma só vez no Mercado Pago, sem informar o cartão no Hospeda. Se o anúncio não estiver publicado, avisamos antes de pagar.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4594, #4543, #4550, #4607, #4609
     {
@@ -1460,7 +951,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In your venue editor, «Promotions» lets you create, pause and reactivate discounts and offers: up to 5 active at a time with Professional, no limit with Premium. Paused ones do not count toward the limit. If your plan does not include them, the section tells you which plan unlocks them and takes you to compare plans.',
             pt: 'No editor do seu local, «Promoções» permite criar, pausar e reativar descontos e ofertas: até 5 ativas ao mesmo tempo com Profissional, sem limite com Premium. As pausadas não contam para o limite. Se o seu plano não as inclui, a seção mostra a partir de qual plano estão disponíveis e leva você a comparar planos.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4541, #4608
     {
@@ -1479,7 +970,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you add a promotion you can turn on a weekly window, for example Thursday from 22 to 01, even past midnight. Your page shows the schedule and, while the window is on, both your page and your venue card in the listing say "Now".',
             pt: 'Ao cadastrar uma promoção você pode ativar uma faixa semanal, por exemplo quinta das 22 à 01, mesmo depois da meia-noite. A página mostra o horário e, enquanto a faixa está vigente, tanto a página quanto o cartão do seu local na listagem dizem «Agora».'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4528
     {
@@ -1498,7 +989,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In **My business → Events** you can paste the link to the ticketing site where you already sell tickets (Passline, Venti or your own website). On your listing, that event shows a «Buy tickets» button that opens the sale in a new tab.',
             pt: 'Em **Meu comércio → Eventos** você pode colar o link da plataforma onde já vende os ingressos (Passline, Venti ou seu site). Na ficha, esse evento mostra o botão «Comprar ingresso», que abre a venda em uma nova aba.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4457
     {
@@ -1516,7 +1007,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you ask AI search for something like "a cabin for 4 with a pool in Colón", it now always applies the destination, type, number of guests and amenities you named. Before, one of them could sometimes be dropped without notice.',
             pt: 'Quando você pede à busca com IA algo como «cabana para 4 com piscina em Colón», agora ela sempre aplica o destino, o tipo, a quantidade de hóspedes e os serviços que você mencionou. Antes, às vezes algum se perdia sem aviso.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4308, #4329
     {
