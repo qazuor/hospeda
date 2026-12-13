@@ -85,7 +85,8 @@ scripts:
 #     Guards job, which is never filtered, so the guard's verdict on the real tree still
 #     runs on every PR. What escapes is a test assertion that goes beyond that verdict
 #     over an app tree, for example the floors and name variety in
-#     check-form-error-cleared-on-submit.test.ts.
+#     check-form-error-cleared-on-submit.test.ts, or a failing fixture of
+#     check-api-static-guards.test.ts whose replaced text an api-only PR removed.
 #   - git history. The client-tools cutoff tests derive a SHA from `git log`.
 #   - a path a test assembles at run time. The gate test only scans string literals.
 scripts_tests:
