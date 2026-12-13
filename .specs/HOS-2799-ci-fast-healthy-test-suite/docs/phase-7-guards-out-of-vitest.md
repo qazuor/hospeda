@@ -168,6 +168,9 @@ under `scripts/package-scanners/`. About 3 s on the real tree. Its fixture tests
 failing overlay per rule, the real tree passing, 34 directory scans failing both when
 their directory is absent and when it is emptied, the two optional directories staying
 green when absent, and the in-file detector cases of the originals ported verbatim.
+Those fixtures overlay real `apps/**` files, which the `scripts_tests` filter does not
+match, so like T-7.2's they run in an unconditional step of Guards (1/2), `Test the package
+scanners' fixtures (HOS-2808 T-7.4)`, pinned in `scripts/__tests__/ci-guards-split.test.ts`.
 
 **Re-count (worktree cut from `origin/staging` at `ebf101fcd0`).** 204 test files under
 `packages/*` read files from disk. 81 of them use no `vi.mock`/`vi.fn`/`vi.spyOn` and
