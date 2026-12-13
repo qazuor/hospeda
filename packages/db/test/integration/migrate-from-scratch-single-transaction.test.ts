@@ -6,12 +6,15 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { protectScratchPool, waitForNoConnections } from './support/scratch-database.ts';
 
 const pkgDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const SCRATCH_DB = `hospeda_scratch_migrate_${process.pid}`;
+// Run-scoped (HOS-2799 T-5.4): inside the namespace the suite teardown sweeps,
+// and unique per run, so a crash leaves nothing behind and no other run drops it.
+const SCRATCH_DB = runScopedDbName({ base: 'scratch_migrate', env: process.env });
 
 function urlFor({ database }: { readonly database: string }): string {
     const base = process.env.HOSPEDA_TEST_DATABASE_URL;

@@ -182,9 +182,9 @@ async function terminateBackends(adminPool: Pool, dbName: string): Promise<void>
  *
  * `CREATE DATABASE ... TEMPLATE` refuses while anything is connected to the
  * template, hence the `pg_terminate_backend` sweep first. That is safe here:
- * the carril runs with `fileParallelism: false`, so no other test file is
- * executing, and any connection still open on the template is a leaked pool
- * from a file that already finished.
+ * the template is this worker's own database (HOS-2799 F5), and a worker runs
+ * one file at a time, so any connection still open on it is a leaked pool from
+ * a file that already finished. Other workers use other databases.
  */
 async function cloneDatabase(
     adminPool: Pool,
