@@ -462,7 +462,7 @@ never says "no plan". Approved gallery photos beyond the cap stay editable and
 carry «No se muestra: superás tu tope», computed with the same
 `partitionGalleryByCap` the public projector uses. Every API error goes through
 `translateApiError`. The venue/experience-only `MediaSection` was deleted;
-`test/static-guards/no-legacy-listing-media-section.test.ts` keeps it from
+rule `no-legacy-listing-media-section` of `scripts/check-web-retired-surfaces.ts` keeps it from
 coming back.
 
 ### Auth UI
@@ -1204,7 +1204,7 @@ would otherwise re-derive wrongly:
   This exists because the issue was CAUSED by a stale link: HOS-1032 repointed
   eighteen call sites at a 301 whose target had changed meaning, and one of them
   was the "Publicar" button. **A link to a redirect is a link whose destination
-  somebody else can move** — `test/static-guards/no-links-to-superseded-publish-urls.guard.test.ts`
+  somebody else can move** — rule `no-links-to-superseded-publish-urls` of `scripts/check-web-retired-surfaces.ts`
   fails CI on a new one.
 - **The pages read the session, so they can never be edge-cached.** They live
   under the `publicar` segment, which is in `SESSION_OPTIONAL_SEGMENTS` and must
