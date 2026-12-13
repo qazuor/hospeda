@@ -4,14 +4,13 @@
  * Two layers. A static guard over the route source pins the authorization
  * declaration and the literal `/replies` path (a permission that silently
  * changed would otherwise leave every runtime test green, because
- * `test/setup.ts` mocks `@repo/db` wholesale). A runtime check proves the route
- * is registered and refuses a guest.
+ * `test/setup.ts` mocks `@repo/db` wholesale). Registration is pinned by
+ * `test/route-manifest/route-manifest.test.ts` and the guest 401 by
+ * `test/routes/tier-gates.table.test.ts` (HOS-2860).
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { initApp } from '../../src/app.js';
-import type { AppOpenAPI } from '../../src/types.js';
+import { describe, expect, it } from 'vitest';
 
 const listRepliesSource = readFileSync(
     resolve(
@@ -32,21 +31,5 @@ describe('admin reply moderation queue: authorization declaration', () => {
     it('reads the queue through the admin service, not the host write service', () => {
         expect(listRepliesSource).toContain('AccommodationReviewReplyAdminService');
         expect(listRepliesSource).not.toContain('AccommodationReviewReplyService,');
-    });
-});
-
-describe('admin reply moderation queue: runtime registration', () => {
-    let app: AppOpenAPI;
-
-    beforeAll(() => {
-        app = initApp();
-    });
-
-    it('is registered and refuses a guest', async () => {
-        const res = await app.request('/api/v1/admin/accommodations/reviews/replies', {
-            headers: { 'user-agent': 'vitest', accept: 'application/json' }
-        });
-
-        expect(res.status).toBe(401);
     });
 });
