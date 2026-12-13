@@ -222,7 +222,7 @@ the value the plugin injects, no plugin role grants any plugin action
 
 Never read `user.role` / `session.user.role` for anything: authorization is
 `actor.permissions` (`PermissionEnum`) resolved from `user_role`.
-`test/lib/auth-schema-validation.guard.test.ts` enforces both that validation stays on
+The `auth-schema-validation` rule of `scripts/check-api-static-guards.ts` enforces both that validation stays on
 and that nothing in production code reads the placeholder. Details:
 [`packages/db/CLAUDE.md`](../../packages/db/CLAUDE.md#usersrole--a-better-auth-placeholder-not-a-role-hos-1932).
 

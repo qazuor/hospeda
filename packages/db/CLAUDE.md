@@ -713,7 +713,7 @@ Rules:
 - **Always NULL.** `user.create.before` in `apps/api/src/lib/auth.ts` strips the value the
   plugin injects. Granting or revoking a role never touches this column.
 - **Never read it for authorization.** Authorization is `PermissionEnum` resolved from
-  `user_role`. `apps/api/test/lib/auth-schema-validation.guard.test.ts` fails on any
+  `user_role`. The `auth-schema-validation` rule of `scripts/check-api-static-guards.ts` fails on any
   `user.role` / `session.user.role` read in production code, and `pnpm check:role-never-decides`
   covers role-constant comparisons.
 - **Do not re-add an enum, a NOT NULL or a default.** That would turn the placeholder into the
