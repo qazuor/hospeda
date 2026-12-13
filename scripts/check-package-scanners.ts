@@ -36,6 +36,7 @@
 
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { invokedDirectly } from './lib/invoked-directly.js';
 import {
     createSourceTree,
     type ScannerRule,
@@ -123,7 +124,7 @@ export function run(
     return { exitCode: 0, output: lines.join('\n'), results };
 }
 
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+if (invokedDirectly(import.meta.url)) {
     const started = performance.now();
     const { exitCode, output } = run();
     const seconds = ((performance.now() - started) / 1000).toFixed(2);

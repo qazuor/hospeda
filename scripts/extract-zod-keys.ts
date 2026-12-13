@@ -18,6 +18,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { glob } from 'glob';
+import { invokedDirectly } from './lib/invoked-directly.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -567,7 +568,7 @@ async function main(): Promise<void> {
     }
 }
 
-if (process.argv[1] && import.meta.url === `file://${path.resolve(process.argv[1])}`) {
+if (invokedDirectly(import.meta.url)) {
     main().catch((err: unknown) => {
         console.error('Fatal error:', err);
         process.exit(1);
