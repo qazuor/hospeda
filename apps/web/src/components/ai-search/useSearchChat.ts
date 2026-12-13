@@ -82,6 +82,10 @@ export interface UseSearchChatParams {
  *   "a search ran and matched zero results" — the panel uses this to decide
  *   whether to show the empty-results copy instead of just hiding the whole
  *   results section. Reset to `false` by `reset()`.
+ * @property typeFallback - HOS-3016: the accommodation type(s) the search asked
+ *   for when it matched NOTHING and was retried without them. `null` on every
+ *   other turn. When set, `results` are the retry's results and the panel must
+ *   say the requested type had no matches (never present them as exact).
  * @property currentReply - Streamed reply text accumulator (shown live while streaming).
  * @property isStreaming - True from `send()` until `done` / `error` arrives.
  * @property conversationId - Server conversation id from the last `done` event (nullable).
@@ -104,6 +108,7 @@ export interface UseSearchChatReturn {
     readonly results: ReadonlyArray<AccommodationPublic>;
     readonly resultsLoading: boolean;
     readonly hasSearched: boolean;
+    readonly typeFallback: ReadonlyArray<string> | null;
     readonly currentReply: string;
     readonly isStreaming: boolean;
     readonly conversationId: string | null;
@@ -170,6 +175,7 @@ interface SearchChatState {
     readonly results: ReadonlyArray<AccommodationPublic>;
     readonly resultsLoading: boolean;
     readonly hasSearched: boolean;
+    readonly typeFallback: ReadonlyArray<string> | null;
     readonly currentReply: string;
     readonly isStreaming: boolean;
     readonly conversationId: string | null;
@@ -189,6 +195,7 @@ const INITIAL_STATE: SearchChatState = {
     results: [],
     resultsLoading: false,
     hasSearched: false,
+    typeFallback: null,
     currentReply: '',
     isStreaming: false,
     conversationId: null,
@@ -279,6 +286,20 @@ function filtersParamsToApiParams(
     return out;
 }
 
+/**
+ * Splits the (already comma-joined) `type` search param into its values.
+ *
+ * @param value - The `type` entry of the serialized search params.
+ * @returns The accommodation type enum values, empty when the filter is unset.
+ */
+function splitTypeParam(value: unknown): ReadonlyArray<string> {
+    if (typeof value !== 'string') return [];
+    return value
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => part !== '');
+}
+
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
 /**
@@ -319,16 +340,47 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
      */
     const fetchAccommodations = useCallback(
         async (searchParams: AiSearchChatFiltersEvent['params']): Promise<void> => {
-            setState((prev) => ({ ...prev, resultsLoading: true, hasSearched: true, error: null }));
+            setState((prev) => ({
+                ...prev,
+                resultsLoading: true,
+                hasSearched: true,
+                typeFallback: null,
+                error: null
+            }));
             const apiParams = filtersParamsToApiParams(searchParams);
             const result = await accommodationsApi.list(
                 apiParams as Parameters<typeof accommodationsApi.list>[0]
             );
             if (result.ok) {
                 const paginatedData = result.data as PaginatedResponse<AccommodationPublic>;
+                let items = paginatedData.items ?? [];
+                let typeFallback: ReadonlyArray<string> | null = null;
+
+                // HOS-3016: a type filter that matches nothing is the commonest
+                // way an AI search comes back empty (the model picked a type the
+                // catalog does not use). Retry once without it so the user sees
+                // close alternatives, and record what was dropped so the panel
+                // says so instead of passing the alternatives off as exact.
+                const droppedTypes = splitTypeParam(apiParams.type);
+                if (items.length === 0 && droppedTypes.length > 0) {
+                    const { type: _dropped, ...relaxedParams } = apiParams;
+                    const retry = await accommodationsApi.list(
+                        relaxedParams as Parameters<typeof accommodationsApi.list>[0]
+                    );
+                    if (retry.ok) {
+                        const retryItems =
+                            (retry.data as PaginatedResponse<AccommodationPublic>).items ?? [];
+                        if (retryItems.length > 0) {
+                            items = retryItems;
+                            typeFallback = droppedTypes;
+                        }
+                    }
+                }
+
                 setState((prev) => ({
                     ...prev,
-                    results: paginatedData.items ?? [],
+                    results: items,
+                    typeFallback,
                     resultsLoading: false
                 }));
             } else {
@@ -423,6 +475,7 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
                                 // Deliberately empty — the conflict means no
                                 // destination satisfies both constraints.
                                 results: [],
+                                typeFallback: null,
                                 resultsLoading: false,
                                 hasSearched: true,
                                 error: null
@@ -656,6 +709,7 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
         results: state.results,
         resultsLoading: state.resultsLoading,
         hasSearched: state.hasSearched,
+        typeFallback: state.typeFallback,
         currentReply: state.currentReply,
         isStreaming: state.isStreaming,
         conversationId: state.conversationId,
