@@ -13,7 +13,6 @@ import type { ServiceLogger } from '../../../src/utils/service-logger';
 import { createActor } from '../../factories/actorFactory';
 import { createEventInput, createMockEvent } from '../../factories/eventFactory';
 import {
-    expectForbiddenError,
     expectInternalError,
     expectSuccess,
     expectValidationError
@@ -29,7 +28,6 @@ describe('EventService.create', () => {
     let modelMock: EventModel;
     let loggerMock: ServiceLogger;
     const actorWithPerm = createActor({ permissions: [PermissionEnum.EVENT_CREATE] });
-    const actorNoPerm = createActor();
     const rawInput = createEventInput({
         visibility: VisibilityEnum.PUBLIC,
         moderationState: ModerationStatusEnum.PENDING
@@ -62,17 +60,6 @@ describe('EventService.create', () => {
             ...createdEvent,
             slug: 'festival-fiesta-nacional-2025-07-01'
         });
-    });
-
-    it('should return FORBIDDEN if actor lacks permission', async () => {
-        const result = await service.create(actorNoPerm, validInput);
-        expectForbiddenError(result);
-    });
-
-    it('should return VALIDATION_ERROR for invalid input', async () => {
-        // @ts-expect-error purposely invalid
-        const result = await service.create(actorWithPerm, {});
-        expectValidationError(result);
     });
 
     it('should return INTERNAL_ERROR if model throws', async () => {

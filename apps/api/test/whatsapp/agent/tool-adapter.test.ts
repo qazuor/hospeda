@@ -208,6 +208,44 @@ describe('buildAgentTools', () => {
         expect(readHandler).toHaveBeenCalledWith(expect.objectContaining({ actor, context }));
     });
 
+    it('should pass the refusal link and help topic to the model (AC-11)', async () => {
+        const linkedTool = defineTool({
+            name: 'fake_linked_read',
+            title: 'Fake linked read',
+            description: 'reads',
+            inputSchema: z.object({ listingId: z.uuid() }).strict(),
+            isWrite: false,
+            emailUnverifiedOperation: 'READ_OWN',
+            refusalAction: () => ({ destination: { kind: 'ownerListings', vertical: 'venue' } }),
+            handler: async () => ({
+                error: {
+                    code: ServiceErrorCode.NOT_FOUND,
+                    message: 'x',
+                    helpTopicId: 'listing-missing'
+                }
+            })
+        });
+        const [tool] = buildAgentTools({ ...channel, actor, context, definitions: [linkedTool] });
+        const { output } = await tool!.execute({ input: { listingId: LISTING } });
+        expect(output).toMatchObject({
+            status: 'error',
+            actionUrl: expect.stringMatching(/\/es\/mi-cuenta\/comercio\/$/),
+            actionLabel: 'Ver mis publicaciones',
+            helpTopicId: 'listing-missing'
+        });
+    });
+
+    it('should add no link fields when the failure carries none', async () => {
+        readHandler.mockReset();
+        readHandler.mockResolvedValue({
+            error: { code: ServiceErrorCode.NOT_FOUND, message: 'x' }
+        });
+        const [tool] = buildAgentTools({ ...channel, actor, context, definitions: [readTool] });
+        const { output } = await tool!.execute({ input: { listingId: LISTING } });
+        expect(output).not.toHaveProperty('actionUrl');
+        expect(output).not.toHaveProperty('helpTopicId');
+    });
+
     it('should return read data as the output on success', async () => {
         readHandler.mockReset();
         readHandler.mockResolvedValue({ data: { name: 'Casa' } });

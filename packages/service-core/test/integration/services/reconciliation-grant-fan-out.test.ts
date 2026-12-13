@@ -18,7 +18,7 @@ import {
 import { revokePermanentGrant } from '../../../src/services/billing/grant/permanent-grant-revoke.js';
 import { runGrantFanOutCheck } from '../../../src/services/billing/reconciliation/sweep/grant-fan-out-check.js';
 import { runZeroCallChecks } from '../../../src/services/billing/reconciliation/sweep/zero-call-checks.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     addonPolicyFromTx,
     seedCoveragePlanVersion,
@@ -200,179 +200,176 @@ afterEach(async () => {
     vi.restoreAllMocks();
 });
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B9a:14 — the third zero-call check: incomplete grant fan-out (AC:B9a:14)',
-    () => {
-        it('E1: opens S13 mark, then resume cancels and next run does not reopen or accumulate', async () => {
-            const s = await setup();
-            const id = await principal(s.userId);
-            const heartbeat = vi.fn(async () => undefined);
-            const first = await check(true, heartbeat);
-            expect(grantResult(first)?.marksOpened).toBeGreaterThanOrEqual(1);
-            expect(heartbeat).toHaveBeenCalled();
-            expect(
-                (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
-            ).toHaveLength(1);
-            const opened = (await openedEventsOf(id)).length;
-            expect(opened).toBe(1);
-            expect(providerCalls).toBe(0);
-            await resumePermanentGrant(
-                { permanentGrantId: s.grant.permanentGrantId, actor: grantSignerActor(s.signerId) },
-                s.ports
-            );
-            const [row] = await getServiceTestDb()
-                .select({ status: subscriptions.status })
-                .from(subscriptions)
-                .where(eq(subscriptions.id, id));
-            expect(row?.status).toBe('CANCELLED');
-            const second = await check();
-            expect(grantResult(second)?.marksOpened).toBe(0);
-            expect(grantResult(second)?.marksAccumulated).toBe(0);
-            expect(
-                (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
-            ).toHaveLength(1);
-            expect(await openedEventsOf(id)).toHaveLength(opened);
-            const pageHeartbeat = vi.fn(async () => undefined);
-            await runGrantFanOutCheck(
-                { correlationId: crypto.randomUUID(), pageSize: 1 },
-                { heartbeat: pageHeartbeat }
-            );
-            expect(pageHeartbeat).toHaveBeenCalled();
-        });
+describe('TEST:B9a:14 — the third zero-call check: incomplete grant fan-out (AC:B9a:14)', () => {
+    it('E1: opens S13 mark, then resume cancels and next run does not reopen or accumulate', async () => {
+        const s = await setup();
+        const id = await principal(s.userId);
+        const heartbeat = vi.fn(async () => undefined);
+        const first = await check(true, heartbeat);
+        expect(grantResult(first)?.marksOpened).toBeGreaterThanOrEqual(1);
+        expect(heartbeat).toHaveBeenCalled();
+        expect(
+            (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
+        ).toHaveLength(1);
+        const opened = (await openedEventsOf(id)).length;
+        expect(opened).toBe(1);
+        expect(providerCalls).toBe(0);
+        await resumePermanentGrant(
+            { permanentGrantId: s.grant.permanentGrantId, actor: grantSignerActor(s.signerId) },
+            s.ports
+        );
+        const [row] = await getServiceTestDb()
+            .select({ status: subscriptions.status })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, id));
+        expect(row?.status).toBe('CANCELLED');
+        const second = await check();
+        expect(grantResult(second)?.marksOpened).toBe(0);
+        expect(grantResult(second)?.marksAccumulated).toBe(0);
+        expect(
+            (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
+        ).toHaveLength(1);
+        expect(await openedEventsOf(id)).toHaveLength(opened);
+        const pageHeartbeat = vi.fn(async () => undefined);
+        await runGrantFanOutCheck(
+            { correlationId: crypto.randomUUID(), pageSize: 1 },
+            { heartbeat: pageHeartbeat }
+        );
+        expect(pageHeartbeat).toHaveBeenCalled();
+    });
 
-        it('E2: repeats on the same mark without resuming', async () => {
-            const s = await setup();
-            const id = await principal(s.userId);
-            await check();
-            const second = await check();
-            expect(grantResult(second)?.marksAccumulated).toBeGreaterThanOrEqual(1);
-            expect(
-                (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
-            ).toHaveLength(1);
-            expect(await openedEventsOf(id)).toHaveLength(2);
-        });
+    it('E2: repeats on the same mark without resuming', async () => {
+        const s = await setup();
+        const id = await principal(s.userId);
+        await check();
+        const second = await check();
+        expect(grantResult(second)?.marksAccumulated).toBeGreaterThanOrEqual(1);
+        expect(
+            (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
+        ).toHaveLength(1);
+        expect(await openedEventsOf(id)).toHaveLength(2);
+    });
 
-        it('E3: marks a live USER addon complement and stops after S20 resumes', async () => {
-            const s = await setup(true);
-            const addon = await seedS20Addon({
-                fake: s.fake,
-                userId: s.userId,
-                vertical: V,
-                targetId: null,
-                scopeType: 'USER',
-                compatibleVerticals: [V]
-            });
-            subjects.push(addon.complementId);
-            const first = await check();
-            expect(grantResult(first)?.marksOpened).toBeGreaterThanOrEqual(1);
-            expect(
-                (await marksOf(addon.complementId)).filter(
-                    ({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO'
-                )
-            ).toHaveLength(1);
-            await resumePermanentGrant(
-                { permanentGrantId: s.grant.permanentGrantId, actor: grantSignerActor(s.signerId) },
-                s.ports
-            );
-            const [row] = await getServiceTestDb()
-                .select({ status: subscriptions.status })
-                .from(subscriptions)
-                .where(eq(subscriptions.id, addon.complementId));
-            expect(row?.status).toBe('CANCELLED');
-            const second = await check();
-            expect(grantResult(second)?.marksOpened).toBe(0);
-            expect(grantResult(second)?.marksAccumulated).toBe(0);
+    it('E3: marks a live USER addon complement and stops after S20 resumes', async () => {
+        const s = await setup(true);
+        const addon = await seedS20Addon({
+            fake: s.fake,
+            userId: s.userId,
+            vertical: V,
+            targetId: null,
+            scopeType: 'USER',
+            compatibleVerticals: [V]
         });
+        subjects.push(addon.complementId);
+        const first = await check();
+        expect(grantResult(first)?.marksOpened).toBeGreaterThanOrEqual(1);
+        expect(
+            (await marksOf(addon.complementId)).filter(
+                ({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO'
+            )
+        ).toHaveLength(1);
+        await resumePermanentGrant(
+            { permanentGrantId: s.grant.permanentGrantId, actor: grantSignerActor(s.signerId) },
+            s.ports
+        );
+        const [row] = await getServiceTestDb()
+            .select({ status: subscriptions.status })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, addon.complementId));
+        expect(row?.status).toBe('CANCELLED');
+        const second = await check();
+        expect(grantResult(second)?.marksOpened).toBe(0);
+        expect(grantResult(second)?.marksAccumulated).toBe(0);
+    });
 
-        it('E4: keeps a complement live when includesAddons is false', async () => {
-            const s = await setup(false);
-            const addon = await seedS20Addon({
-                fake: s.fake,
-                userId: s.userId,
-                vertical: V,
-                targetId: null,
-                scopeType: 'USER',
-                compatibleVerticals: [V]
-            });
-            subjects.push(addon.complementId);
-            await check();
-            expect(
-                (await marksOf(addon.complementId)).filter(
-                    ({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO'
-                )
-            ).toHaveLength(0);
+    it('E4: keeps a complement live when includesAddons is false', async () => {
+        const s = await setup(false);
+        const addon = await seedS20Addon({
+            fake: s.fake,
+            userId: s.userId,
+            vertical: V,
+            targetId: null,
+            scopeType: 'USER',
+            compatibleVerticals: [V]
         });
+        subjects.push(addon.complementId);
+        await check();
+        expect(
+            (await marksOf(addon.complementId)).filter(
+                ({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO'
+            )
+        ).toHaveLength(0);
+    });
 
-        it('E5: does not mark a LISTING targeting another vertical despite product compatibility', async () => {
-            const s = await setup(true);
-            listingVertical = OTHER;
-            const addon = await seedS20Addon({
-                fake: s.fake,
-                userId: s.userId,
-                vertical: OTHER,
-                targetId: crypto.randomUUID(),
-                scopeType: 'LISTING',
-                compatibleVerticals: [V, OTHER]
-            });
-            subjects.push(addon.complementId);
-            await check();
-            expect(
-                (await marksOf(addon.complementId)).filter(
-                    ({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO'
-                )
-            ).toHaveLength(0);
+    it('E5: does not mark a LISTING targeting another vertical despite product compatibility', async () => {
+        const s = await setup(true);
+        listingVertical = OTHER;
+        const addon = await seedS20Addon({
+            fake: s.fake,
+            userId: s.userId,
+            vertical: OTHER,
+            targetId: crypto.randomUUID(),
+            scopeType: 'LISTING',
+            compatibleVerticals: [V, OTHER]
         });
+        subjects.push(addon.complementId);
+        await check();
+        expect(
+            (await marksOf(addon.complementId)).filter(
+                ({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO'
+            )
+        ).toHaveLength(0);
+    });
 
-        it('E6: ignores a principal beneath a revoked grant', async () => {
-            const s = await setup();
-            await revokePermanentGrant(
-                {
-                    permanentGrantId: s.grant.permanentGrantId,
-                    reason: 'test revocation',
-                    actor: grantSignerActor(s.signerId)
-                },
-                s.ports
-            );
-            const id = await principal(s.userId);
-            await check();
-            expect(
-                (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
-            ).toHaveLength(0);
-        });
+    it('E6: ignores a principal beneath a revoked grant', async () => {
+        const s = await setup();
+        await revokePermanentGrant(
+            {
+                permanentGrantId: s.grant.permanentGrantId,
+                reason: 'test revocation',
+                actor: grantSignerActor(s.signerId)
+            },
+            s.ports
+        );
+        const id = await principal(s.userId);
+        await check();
+        expect(
+            (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
+        ).toHaveLength(0);
+    });
 
-        it('E7: ignores a principal in another vertical', async () => {
-            const s = await setup();
-            const id = await principal(s.userId, OTHER);
-            await check();
-            expect(
-                (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
-            ).toHaveLength(0);
-        });
+    it('E7: ignores a principal in another vertical', async () => {
+        const s = await setup();
+        const id = await principal(s.userId, OTHER);
+        await check();
+        expect(
+            (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
+        ).toHaveLength(0);
+    });
 
-        it('E8: scans S13 without orphanhood and skips S20 without failure', async () => {
-            const s = await setup(true);
-            const id = await principal(s.userId);
-            const addon = await seedS20Addon({
-                fake: s.fake,
-                userId: s.userId,
-                vertical: V,
-                targetId: null,
-                scopeType: 'USER',
-                compatibleVerticals: [V]
-            });
-            subjects.push(addon.complementId);
-            const summary = await check(false);
-            expect(
-                (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
-            ).toHaveLength(1);
-            expect(
-                (await marksOf(addon.complementId)).filter(
-                    ({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO'
-                )
-            ).toHaveLength(0);
-            expect(
-                summary.failures.filter(({ check: name }) => name === 'GRANT_FAN_OUT_INCOMPLETE')
-            ).toHaveLength(0);
+    it('E8: scans S13 without orphanhood and skips S20 without failure', async () => {
+        const s = await setup(true);
+        const id = await principal(s.userId);
+        const addon = await seedS20Addon({
+            fake: s.fake,
+            userId: s.userId,
+            vertical: V,
+            targetId: null,
+            scopeType: 'USER',
+            compatibleVerticals: [V]
         });
-    }
-);
+        subjects.push(addon.complementId);
+        const summary = await check(false);
+        expect(
+            (await marksOf(id)).filter(({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO')
+        ).toHaveLength(1);
+        expect(
+            (await marksOf(addon.complementId)).filter(
+                ({ reason }) => reason === 'FAN_OUT_DE_GRANT_INCOMPLETO'
+            )
+        ).toHaveLength(0);
+        expect(
+            summary.failures.filter(({ check: name }) => name === 'GRANT_FAN_OUT_INCOMPLETE')
+        ).toHaveLength(0);
+    });
+});

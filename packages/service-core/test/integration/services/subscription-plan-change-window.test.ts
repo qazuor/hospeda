@@ -8,7 +8,6 @@ import {
     closeServiceTestPool,
     getServiceTestDb,
     getServiceTestPool,
-    isServiceTestDbAvailable,
     withServiceTestTransaction
 } from './helpers.js';
 import {
@@ -29,7 +28,7 @@ const creditPredecessor = (subscriptionId: string) =>
 afterEach(retirePlanChanges);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:18 plan change window', () => {
+describe('TEST:B8b:18 plan change window', () => {
     it('rejects at 23 hours without creating or authorizing a successor', async () => {
         const seeded = await seedPlanChange({ nextChargeAt: chargeAt, rankRelation: 'LOWER' });
         await creditPredecessor(seeded.predecessor.id);

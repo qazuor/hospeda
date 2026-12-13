@@ -10,7 +10,7 @@
  */
 
 import { findHelpArticle } from '@repo/help';
-import { EMAIL_PUBLIC_SITE_URL } from '../../email-assets.js';
+import { resolveEmailSiteOrigin } from '../../email-assets.js';
 
 /** Most links the footer shows. */
 export const EMAIL_MAX_HELP_LINKS = 4;
@@ -32,7 +32,7 @@ export interface EmailHelpLink {
     readonly id: string;
     /** Article title from its frontmatter. */
     readonly title: string;
-    /** Absolute URL of the article page (always production, like every footer link). */
+    /** Absolute URL of the article page (the configured site origin, like every footer link). */
     readonly href: string;
 }
 
@@ -40,10 +40,10 @@ export interface EmailHelpLink {
  * Absolute URL of a help article page.
  *
  * @param input - The article id.
- * @returns `https://hospeda.com.ar/es/mi-cuenta/ayuda/<id>/`.
+ * @returns `<site origin>/es/mi-cuenta/ayuda/<id>/` (production until `configureEmailAssets` runs).
  */
 export function buildEmailHelpArticleUrl(input: { readonly id: string }): string {
-    return `${EMAIL_PUBLIC_SITE_URL}/es/mi-cuenta/ayuda/${input.id}/`;
+    return `${resolveEmailSiteOrigin()}/es/mi-cuenta/ayuda/${input.id}/`;
 }
 
 /**

@@ -13,6 +13,7 @@ import { identifyUser, markVisitorAnonymous, resetUser } from '@/lib/analytics/u
 import { fetchApi } from '@/lib/api/client';
 import { signOut as authSignOut, useSession } from '@/lib/auth-client';
 import type { AuthState as ServerAuthState } from '@/lib/auth-session';
+import { ADMIN_SIGNIN_PATH } from '@/lib/auth-signin-redirect';
 import { isSentryInitialized, setSentryUser } from '@/lib/sentry';
 import { adminLogger } from '../utils/logger';
 
@@ -303,7 +304,10 @@ export function AuthProvider({ children, initialAuthState }: AuthProviderProps) 
     }, []);
 
     /**
-     * Sign out
+     * Sign out of the ADMIN session and land on the admin login (HOS-2766
+     * AC-15). Only the admin cookie is cleared: the web session of the same
+     * browser stays signed in. The navigation happens even when the call
+     * fails, so the user is never left on a page that looks signed in.
      */
     const handleSignOut = async (): Promise<void> => {
         try {
@@ -312,6 +316,9 @@ export function AuthProvider({ children, initialAuthState }: AuthProviderProps) 
             await authSignOut();
         } catch (error) {
             adminLogger.error('Sign out error', error);
+        }
+        if (typeof window !== 'undefined') {
+            window.location.href = ADMIN_SIGNIN_PATH;
         }
     };
 

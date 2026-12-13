@@ -13,9 +13,14 @@ export const WHATSAPP_OUTBOUND_KINDS = [
     'not_in_plan',
     'quota_warning_80',
     'quota_cut_off',
+    'quota_limit_reply',
     'expired_action',
     'non_text',
-    'apology'
+    'apology',
+    // HOS-2939: the link review flow (acknowledgement, approved, rejected).
+    'link_review_ack',
+    'link_review_resolved',
+    'link_review_rejected'
 ] as const;
 
 /** One value of {@link WHATSAPP_OUTBOUND_KINDS}. */
@@ -61,7 +66,8 @@ export const whatsappOutboundMessages = pgTable(
         }),
         /**
          * HOS-2783 spec 6.7: identity of the quota-term set a quota notice
-         * (`quota_warning_80`, `quota_cut_off`) was sent for, e.g.
+         * (`quota_warning_80`, `quota_cut_off`, and HOS-2921's
+         * `quota_limit_reply`, which carries the key of its cut-off) was sent for, e.g.
          * `monthly@2026-12-01T03:00:00.000Z|trial:venue@2026-11-10T03:00:00.000Z`.
          * A notice repeats only for a NEW set, never inside the same one. `null`
          * for every other kind and for notices sent before the column existed.

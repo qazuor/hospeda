@@ -107,8 +107,12 @@ export interface GraphOutbound {
 export interface GraphFake {
     /** Everything sent to `graph.facebook.com/.../messages`, in order. */
     readonly sent: GraphOutbound[];
-    /** Mark-as-read calls (message ids). */
+    /** Plain mark-as-read calls (message ids). */
     readonly reads: string[];
+    /** Mark-as-read calls that also show the typing indicator (message ids). */
+    readonly typings: string[];
+    /** Reactions (`<message id> <emoji>`). */
+    readonly reactions: string[];
     /** Any request to a host other than the Graph API (must stay empty). */
     readonly strays: string[];
     readonly reset: () => void;
@@ -124,6 +128,8 @@ export interface GraphFake {
 export function installGraphFake(): GraphFake {
     const sent: GraphOutbound[] = [];
     const reads: string[] = [];
+    const typings: string[] = [];
+    const reactions: string[] = [];
     const strays: string[] = [];
     let counter = 0;
 
@@ -136,12 +142,15 @@ export function installGraphFake(): GraphFake {
         }
         const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
         if (payload.status === 'read') {
-            reads.push(String(payload.message_id));
+            (payload.typing_indicator ? typings : reads).push(String(payload.message_id));
             return Response.json({ success: true });
         }
         counter += 1;
         const wamid = `wamid.OUT.${counter}`;
-        if (payload.type === 'interactive') {
+        if (payload.type === 'reaction') {
+            const reaction = payload.reaction as { message_id: string; emoji: string };
+            reactions.push(`${reaction.message_id} ${reaction.emoji}`);
+        } else if (payload.type === 'interactive') {
             const interactive = payload.interactive as {
                 body: { text: string };
                 action: { buttons: { reply: { id: string; title: string } }[] };
@@ -169,10 +178,14 @@ export function installGraphFake(): GraphFake {
     return {
         sent,
         reads,
+        typings,
+        reactions,
         strays,
         reset: () => {
             sent.length = 0;
             reads.length = 0;
+            typings.length = 0;
+            reactions.length = 0;
             strays.length = 0;
         },
         uninstall: () => vi.unstubAllGlobals()
@@ -187,6 +200,32 @@ export function installGraphFake(): GraphFake {
 export interface PremiumCatalog {
     readonly planId: string;
     readonly versionId: string;
+    /** Ids of the `plan_version_entitlement` rows data-migration 0202 inserted. */
+    readonly grantedEntitlementIds: readonly string[];
+    /** Ids of the `plan_version_limit` rows data-migration 0202 inserted. */
+    readonly grantedLimitIds: readonly string[];
+}
+
+/** The two keys data-migration 0202 grants. */
+const WHATSAPP_ENTITLEMENT_KEY = 'whatsapp_assistant_access';
+const WHATSAPP_LIMIT_KEY = 'max_whatsapp_interactions_per_month';
+
+/** Ids of every catalog row that carries one of the two WhatsApp keys right now. */
+async function whatsappGrantRowIds(): Promise<{
+    readonly entitlements: readonly string[];
+    readonly limits: readonly string[];
+}> {
+    const db = getDb();
+    const ids = async (query: ReturnType<typeof sql>): Promise<string[]> => {
+        const result = (await db.execute(query)) as unknown as { rows: { id: string }[] };
+        return result.rows.map((row) => row.id);
+    };
+    return {
+        entitlements: await ids(
+            sql`SELECT id FROM plan_version_entitlement WHERE key = ${WHATSAPP_ENTITLEMENT_KEY}`
+        ),
+        limits: await ids(sql`SELECT id FROM plan_version_limit WHERE key = ${WHATSAPP_LIMIT_KEY}`)
+    };
 }
 
 /**
@@ -239,6 +278,7 @@ export async function seedPremiumCatalog(): Promise<PremiumCatalog> {
     if (already.length > 0)
         throw new Error('Premium already holds the WhatsApp key before 0202 ran');
 
+    const before = await whatsappGrantRowIds();
     await db.transaction(async (tx) => {
         await grantMigration.up({
             db: tx,
@@ -248,7 +288,37 @@ export async function seedPremiumCatalog(): Promise<PremiumCatalog> {
             helpers: {}
         } as unknown as Parameters<typeof grantMigration.up>[0]);
     });
-    return { planId: found.planId, versionId: found.versionId };
+    const after = await whatsappGrantRowIds();
+    return {
+        planId: found.planId,
+        versionId: found.versionId,
+        grantedEntitlementIds: after.entitlements.filter((id) => !before.entitlements.includes(id)),
+        grantedLimitIds: after.limits.filter((id) => !before.limits.includes(id))
+    };
+}
+
+/**
+ * Removes exactly the catalog rows {@link seedPremiumCatalog} made 0202 insert.
+ *
+ * The plan catalog survives `testDb.clean()` (migration-owned), and every file a
+ * vitest worker runs shares that worker's database (HOS-2799 T-5.5). Without this,
+ * the next WhatsApp file on the same worker finds the key already granted and
+ * {@link seedPremiumCatalog} refuses to run. The catalog rows are immutable
+ * (extras 041), so the delete bypasses their triggers with
+ * `session_replication_role = replica`, local to this transaction.
+ *
+ * @param catalog - What {@link seedPremiumCatalog} returned.
+ */
+export async function unseedPremiumCatalog(catalog: PremiumCatalog): Promise<void> {
+    await getDb().transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL session_replication_role = 'replica'`);
+        for (const id of catalog.grantedEntitlementIds) {
+            await tx.execute(sql`DELETE FROM plan_version_entitlement WHERE id = ${id}`);
+        }
+        for (const id of catalog.grantedLimitIds) {
+            await tx.execute(sql`DELETE FROM plan_version_limit WHERE id = ${id}`);
+        }
+    });
 }
 
 /** One seeded owner. */

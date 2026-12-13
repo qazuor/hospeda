@@ -64,13 +64,18 @@ import {
     type VenueListingStats,
     VenueStatsWindowSchema
 } from '@repo/schemas';
-import { getLocalDayWindow } from '@repo/utils';
+import { getLocalDayWindow, getUtcInstantForLocalMidnight } from '@repo/utils';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { entityNotFoundError } from '../../utils/not-found.js';
 import { hasPermission } from '../../utils/permission.js';
+import {
+    type GetStatsForOwnListingsInRangeInput,
+    GetStatsForOwnListingsInRangeSchema,
+    getOldestRetainedViewDate
+} from './entityView.range.js';
 
 // ---------------------------------------------------------------------------
 // Input schema for the capture method (service-layer extension of the HTTP body)
@@ -116,11 +121,15 @@ const EntityViewServiceCaptureSchema = EntityViewCaptureInputSchema.extend({
 const WINDOW_DAYS: Record<'7d' | '30d', number> = { '7d': 7, '30d': 30 };
 
 /**
- * Days `entity_views` rows are kept before the purge cron hard-deletes them
- * (`apps/api/src/cron/jobs/entity-views-purge.job.ts`, 95 days). Reads must not
- * ask for data older than this.
+ * Days `entity_views` rows are kept before the purge cron hard-deletes them.
+ * The single source of truth: the purge cron
+ * (`apps/api/src/cron/jobs/entity-views-purge.job.ts`) imports this constant,
+ * and reads must not ask for data older than it (HOS-2371, D-4).
+ *
+ * 90-day widest panel window (HOS-2261) + 30-day margin for missed nightly
+ * runs = 120 days (owner decision 2026-11-16, HOS-2256 OQ-2).
  */
-const ENTITY_VIEWS_RETENTION_DAYS = 95;
+export const ENTITY_VIEWS_RETENTION_DAYS = 120;
 
 /** Window lengths of the per-listing comparison read, in days. */
 const LISTING_COMPARISON_WINDOW_DAYS: Record<'1d' | '7d' | '30d' | '90d', number> = {
@@ -1277,6 +1286,85 @@ export class EntityViewService extends BaseService {
     }
 
     /**
+     * Returns view-count statistics for every listing the actor owns in one
+     * vertical, over the Argentina calendar days `from`..`to` (both inclusive),
+     * as ONE aggregation (HOS-2371), so `unique` is distinct visitors over the
+     * whole range, not a per-day sum.
+     *
+     * **Authorization:** accommodations need `ACCOMMODATION_VIEW_OWN` (like
+     * {@link getStatsForHostAccommodations}); venues and experiences are gated
+     * by ownership alone (like {@link getStatsForOwnListings}). `actor.id`
+     * resolves the owned ids; no owner id is accepted.
+     *
+     * **Retention:** a range starting before the oldest day still kept
+     * ({@link ENTITY_VIEWS_RETENTION_DAYS}) is rejected with
+     * `VALIDATION_ERROR` naming that day; it never answers a smaller number.
+     *
+     * **Zero-view normalization:** owned listings without views are added back
+     * as `{ unique: 0, total: 0 }`.
+     *
+     * @param input - Actor, vertical and the inclusive local day range.
+     * @returns One `EntityViewStats` entry per owned listing.
+     */
+    public async getStatsForOwnListingsInRange(
+        input: GetStatsForOwnListingsInRangeInput
+    ): Promise<ServiceOutput<EntityViewStats[]>> {
+        const { actor, ...params } = input;
+        return this.runWithLoggingAndValidation({
+            methodName: 'getStatsForOwnListingsInRange',
+            input: { actor, ...params },
+            schema: GetStatsForOwnListingsInRangeSchema,
+            execute: async (validated, validatedActor) => {
+                if (
+                    validated.entityType === EntityTypeEnum.ACCOMMODATION &&
+                    !hasPermission(validatedActor, PermissionEnum.ACCOMMODATION_VIEW_OWN)
+                ) {
+                    throw new ServiceError(
+                        ServiceErrorCode.FORBIDDEN,
+                        'Permission denied: ACCOMMODATION_VIEW_OWN required to view accommodation stats'
+                    );
+                }
+                if (validated.from > validated.to) {
+                    throw new ServiceError(
+                        ServiceErrorCode.VALIDATION_ERROR,
+                        `Invalid range: from ${validated.from} is after to ${validated.to}`
+                    );
+                }
+                const oldest = getOldestRetainedViewDate({
+                    retentionDays: ENTITY_VIEWS_RETENTION_DAYS,
+                    now: validated.now ?? new Date()
+                });
+                if (validated.from < oldest) {
+                    throw new ServiceError(
+                        ServiceErrorCode.VALIDATION_ERROR,
+                        `Views are only kept for ${ENTITY_VIEWS_RETENTION_DAYS} days: the oldest day available is ${oldest}`
+                    );
+                }
+
+                const ownerModel =
+                    validated.entityType === EntityTypeEnum.ACCOMMODATION
+                        ? this.accommodationModel
+                        : this.listingModelFor(validated.entityType);
+                const ownedIds = await ownerModel.findIdsByOwnerId(validatedActor.id);
+                if (ownedIds.length === 0) {
+                    return [];
+                }
+
+                const modelStats = await this.model.getStatsForEntitiesInRange({
+                    entityType: validated.entityType,
+                    entityIds: ownedIds,
+                    from: getUtcInstantForLocalMidnight({ date: validated.from }),
+                    toExclusive: getUtcInstantForLocalMidnight({
+                        date: nextLocalDate(validated.to)
+                    })
+                });
+
+                return normalizeStats(ownedIds, modelStats);
+            }
+        });
+    }
+
+    /**
      * Returns a gap-filled daily view-count series for every venue or
      * experience listing owned by the actor (HOS-734). Mirrors
      * {@link getDailySeriesForHostAccommodations}.
@@ -1328,7 +1416,7 @@ export class EntityViewService extends BaseService {
      * caller can compare them (HOS-2184 `get_listing_stats`).
      *
      * One model query covers both periods (`2 * window` days, within the
-     * 95-day retention of `entity_views`); the gap-filled result is then split
+     * 120-day retention of `entity_views`); the gap-filled result is then split
      * in two. For the 90-day window the previous period would reach back 180
      * days, past the retention, so only the current window is queried and
      * `previous` is `null`. Both periods use the same local-calendar-day bucketing as
@@ -1400,6 +1488,14 @@ function normalizeStats(
 ): EntityViewStats[] {
     const statsMap = new Map<string, EntityViewStats>(modelStats.map((s) => [s.entityId, s]));
     return requestedIds.map((id) => statsMap.get(id) ?? { entityId: id, unique: 0, total: 0 });
+}
+
+/** The calendar day after `date` (`YYYY-MM-DD`), by integer arithmetic anchored at UTC. */
+function nextLocalDate(date: string): string {
+    const [year, month, day] = date.split('-').map(Number);
+    return new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (day ?? 1) + 1))
+        .toISOString()
+        .slice(0, 10);
 }
 
 /** All trackable entity types, in stable order for zero-fill iteration. */

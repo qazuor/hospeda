@@ -31,7 +31,7 @@
 
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -149,10 +149,13 @@ function buildHeaders(options: { auth?: boolean } = {}): Record<string, string> 
 describe('PUT /api/v1/protected/accommodations/:id/faqs/reorder — reorderFaqs (HOS-393)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         setEntitled(true);
-        app = initApp();
         mockReorderFaqs.mockResolvedValue({ data: { success: true }, error: undefined });
     });
 

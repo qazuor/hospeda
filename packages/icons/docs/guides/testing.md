@@ -544,7 +544,7 @@ import userEvent from '@testing-library/user-event';
 
 describe('SearchIcon keyboard navigation', () => {
   it('icon button is keyboard accessible', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const handleClick = vi.fn();
 
     const { getByRole } = render(
@@ -569,7 +569,7 @@ describe('SearchIcon keyboard navigation', () => {
   });
 
   it('shows focus indicator', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
 
     const { getByRole } = render(
       <button
@@ -624,7 +624,7 @@ describe('AccommodationCard', () => {
   });
 
   it('favorite button works correctly', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onFavorite = vi.fn();
 
     render(<AccommodationCard onFavorite={onFavorite} />);
@@ -665,13 +665,13 @@ describe('SearchForm', () => {
     const searchButton = screen.getByRole('button', { name: /search/i });
     expect(searchButton).toBeInTheDocument();
 
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await user.click(searchButton);
     expect(onSearch).toHaveBeenCalled();
   });
 
   it('clear button removes input', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<SearchForm />);
 
     const input = screen.getByRole('textbox');
@@ -716,7 +716,7 @@ container.querySelector('.search-icon');
 import userEvent from '@testing-library/user-event';
 
 test('icon button click', async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const handleClick = vi.fn();
 
   render(
@@ -731,7 +731,7 @@ test('icon button click', async () => {
 });
 
 test('icon button hover', async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const handleHover = vi.fn();
 
   render(
@@ -1264,7 +1264,7 @@ describe('AccommodationIcon', () => {
 
   describe('Interactive Usage', () => {
     it('works as clickable element', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       const handleClick = vi.fn();
 
       render(
@@ -1280,7 +1280,7 @@ describe('AccommodationIcon', () => {
     });
 
     it('shows focus indicator on keyboard navigation', async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
 
       render(
         <button

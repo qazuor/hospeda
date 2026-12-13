@@ -22,6 +22,7 @@ import {
     RULE_MESSAGE,
     run
 } from '../check-sdk-outside-adapter.js';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SERVICE = 'apps/api/src/services/subscription-checkout.ts';
@@ -189,11 +190,7 @@ describe('G12 wiring', () => {
         readonly scripts: Readonly<Record<string, string>>;
     };
     const ci = readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8').split('\n');
-    const start = ci.indexOf('  guards:');
-    const end = ci.findIndex(
-        (line, index) => index > start && /^ {2}[A-Za-z0-9_-]+:\s*$/.test(line)
-    );
-    const guardsJob = start === -1 ? '' : ci.slice(start, end === -1 ? undefined : end).join('\n');
+    const guardsJob = guardsJobsBlock(ci.join('\n'));
 
     it('has its own script and is part of pnpm check:guards', () => {
         expect(rootPkg.scripts['check:sdk-outside-adapter']).toBe(

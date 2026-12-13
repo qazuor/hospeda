@@ -61,7 +61,7 @@
             "owner-pro": "quien maneja varias propiedades y ya recibe reservas seguido",
             "owner-premium": "quien vive de alquilar y necesita todas las herramientas y el mayor alcance",
             "tourist-free": "quien está empezando a mirar alojamientos y quiere guardar algunos favoritos",
-            "tourist-vip": "quien viaja seguido y quiere todos los beneficios y el contacto directo con el anfitrión",
+            "tourist-vip": "quien viaja seguido y quiere todos los beneficios",
             "venue-basico": "quien recién publica su local y quiere estar en el mapa",
             "venue-pro": "quien ya tiene clientela y quiere mantener su ficha al día",
             "venue-premium": "quien maneja un local con mucho movimiento y público que habla varios idiomas",
@@ -220,8 +220,8 @@
             "title": "Antes de empezar",
             "1": {
                 "q": "¿Cuánto cuesta usar Hospeda?",
-                "a_one": "Crear tu cuenta es gratis: guardás hasta 5 favoritos, escribís reseñas y podés escribir por WhatsApp a quienes cargaron su número. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones y comparador, con {{count}} día de prueba.",
-                "a_other": "Crear tu cuenta es gratis: guardás hasta 5 favoritos, escribís reseñas y podés escribir por WhatsApp a quienes cargaron su número. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones y comparador, con {{count}} días de prueba."
+                "a_one": "Crear tu cuenta es gratis: guardás hasta 5 favoritos, comparás alojamientos, escribís reseñas y podés escribir por WhatsApp a quienes cargaron su número. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones y un comparador con más capacidad, con {{count}} día de prueba.",
+                "a_other": "Crear tu cuenta es gratis: guardás hasta 5 favoritos, comparás alojamientos, escribís reseñas y podés escribir por WhatsApp a quienes cargaron su número. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones y un comparador con más capacidad, con {{count}} días de prueba."
             },
             "2": {
                 "q": "¿Me cobran comisión por reservar?",

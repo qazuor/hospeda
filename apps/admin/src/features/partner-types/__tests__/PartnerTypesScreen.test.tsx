@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for the partner type catalog screen (HOS-2336).
  *

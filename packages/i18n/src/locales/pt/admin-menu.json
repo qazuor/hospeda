@@ -82,7 +82,8 @@
         "subscriptionPause": "Pausa",
         "subscriptionPlanChange": "Mudança de plano",
         "subscriptionCourtesy": "Cortesia",
-        "subscriptionRefunds": "Devoluções"
+        "subscriptionRefunds": "Devoluções",
+        "cloudinaryUsage": "Uso do Cloudinary"
     },
     "notifications": "Notificações",
     "access": {
@@ -115,6 +116,7 @@
         "credentials": "Credenciais",
         "prompts": "Prompts",
         "playground": "Playground",
-        "conversations": "Conversas"
+        "conversations": "Conversas",
+        "whatsappLinkReviews": "Vínculos do WhatsApp"
     }
 }

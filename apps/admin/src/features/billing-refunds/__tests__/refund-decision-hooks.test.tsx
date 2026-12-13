@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** Tests for the action 13 mutations: the request each one sends and what it refreshes. */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

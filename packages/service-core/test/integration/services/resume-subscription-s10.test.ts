@@ -21,7 +21,7 @@ import { endDuePauses } from '../../../src/services/billing/subscription/end-due
 import { readPauseQuota } from '../../../src/services/billing/subscription/pause-quota.js';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
 import { resumeSubscription } from '../../../src/services/billing/subscription/resume-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { retireComplementRows, seedCommittedComplement } from './support/complement-fixtures.js';
 import {
     adjustablePauseHarness,
@@ -97,7 +97,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:3 S10 principal return', () => {
+describe('TEST:B8b:3 S10 principal return', () => {
     it('runs S38 surplus selection before its CHANGED notice on the S10 path', async () => {
         const harness = adjustablePauseHarness();
         const principal = await seedPausePrincipal({ harness });

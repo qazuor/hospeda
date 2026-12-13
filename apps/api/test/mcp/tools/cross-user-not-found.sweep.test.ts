@@ -36,6 +36,7 @@ import {
     VerticalEnum
 } from '@repo/schemas';
 import {
+    AccommodationReviewReplyService,
     AccommodationService,
     type Actor,
     ConversationService,
@@ -131,6 +132,7 @@ vi.mock('../../../src/utils/accommodation-catalog-relations', () => ({
 
 import { handleMcpToolCall } from '../../../src/lib/mcp/bind-tool';
 import { buildMcpAuthInfo } from '../../../src/lib/mcp/caller';
+import { promotionToolService } from '../../../src/mcp/tools/promotion/promotion-reader';
 import { MCP_TOOL_DEFINITIONS } from '../../../src/mcp/tools/registry';
 import { TOOL_NOT_FOUND_MESSAGE } from '../../../src/mcp/tools/tool-errors';
 import { clearSlidingWindowStore } from '../../../src/middlewares/rate-limit';
@@ -171,7 +173,8 @@ const CALLERS: readonly Caller[] = [
             roles: [RoleEnum.HOST],
             permissions: [
                 PermissionEnum.CONVERSATION_VIEW_OWN,
-                PermissionEnum.CONVERSATION_REPLY_OWN
+                PermissionEnum.CONVERSATION_REPLY_OWN,
+                PermissionEnum.OWNER_PROMOTION_VIEW_OWN
             ],
             emailVerified: true
         } as unknown as Actor
@@ -253,7 +256,10 @@ function buildForbiddenSpies() {
         getThread: vi.spyOn(ConversationService.prototype, 'getThread'),
         markRead: vi.spyOn(ConversationService.prototype, 'markReadByOwner'),
         confirmUsage: vi.spyOn(HostTradeUsageService.prototype, 'confirmUsage'),
-        rejectUsage: vi.spyOn(HostTradeUsageService.prototype, 'rejectUsage')
+        rejectUsage: vi.spyOn(HostTradeUsageService.prototype, 'rejectUsage'),
+        // HOS-2926: `reply_review` must refuse before its dry run or its write.
+        prepareReviewReply: vi.spyOn(AccommodationReviewReplyService.prototype, 'prepareReply'),
+        respondToReview: vi.spyOn(AccommodationReviewReplyService.prototype, 'respond')
     };
 }
 
@@ -397,7 +403,19 @@ function arrange(world: World) {
         .spyOn(HostTradeUsageService.prototype, 'undoRejection')
         .mockImplementation(usageRefusal as never);
 
-    return { ...spies, getById, findOwned, listForOwner, getAnswerableUsage, undoRejection };
+    const promotionList = vi
+        .spyOn(promotionToolService, 'list')
+        .mockResolvedValue({ data: { items: [], total: 0 } } as never);
+
+    return {
+        ...spies,
+        getById,
+        findOwned,
+        listForOwner,
+        getAnswerableUsage,
+        undoRejection,
+        promotionList
+    };
 }
 
 type Spies = ReturnType<typeof arrange>;
@@ -410,8 +428,12 @@ interface IdToolCase {
     readonly variant: string;
     /** Raw `tools/call` arguments naming the foreign resource. */
     readonly args: Readonly<Record<string, unknown>>;
-    /** `not-found`: an error result. `empty-page`: a filter that matches nothing. */
-    readonly expects: 'not-found' | 'empty-page';
+    /**
+     * `not-found`: an error result. `empty-page`: a filter that matches nothing.
+     * `uniform-fallback`: a normal answer that is the same for a foreign and a
+     * missing id and never carries the id (`explain_restriction`, HOS-2922 AC-7).
+     */
+    readonly expects: 'not-found' | 'empty-page' | 'uniform-fallback';
     /** Extra assertions on what the tool asked of its collaborators. */
     readonly verify?: (input: { readonly spies: Spies; readonly actor: Actor }) => void;
 }
@@ -458,6 +480,38 @@ const ID_TOOL_CASES: readonly IdToolCase[] = [
     ),
     ...listingCases('get_listing_stats', (vertical) => ({ vertical, listingId: LISTING_ID })),
     ...listingCases('list_reviews', (vertical) => ({ vertical, listingId: LISTING_ID })),
+    ...(
+        [
+            ['preview', {}],
+            ['send with a token', { confirmationToken: 'a-token-the-caller-somehow-holds' }]
+        ] as const
+    ).map(
+        ([variant, extra]): IdToolCase => ({
+            tool: 'reply_review',
+            variant,
+            args: {
+                vertical: VerticalEnum.ACCOMMODATION,
+                listingId: LISTING_ID,
+                reviewId: 'e9999999-9999-4999-8999-999999999999',
+                text: 'Gracias por tu reseña.',
+                ...extra
+            },
+            expects: 'not-found'
+        })
+    ),
+    // list_promotions refuses a vertical without promotions up front (HOS-2925 AC-11), so the
+    // not-found answer is swept for the verticals that have them.
+    ...listingCases('list_promotions', (vertical) => ({ vertical, listingId: LISTING_ID })).filter(
+        (toolCase) => toolCase.variant !== VerticalEnum.EXPERIENCE
+    ),
+    ...VERTICALS.map(
+        (vertical): IdToolCase => ({
+            tool: 'explain_restriction',
+            variant: vertical,
+            args: { restrictionId: 'rename_listing', vertical, listingId: LISTING_ID },
+            expects: 'uniform-fallback'
+        })
+    ),
     {
         tool: 'get_inquiry',
         variant: 'inquiry',
@@ -560,6 +614,8 @@ const NO_RESOURCE_INPUT_TOOLS: Readonly<Record<string, string>> = {
     list_amenities_and_features: 'reads the public catalog; the vertical is its only input',
     get_help:
         "answers from the static help catalog; its topicId names a catalog entry, and the editor links it builds come only from the caller's own listings",
+    get_plan_prices:
+        'reads the public plan catalog, the same data as the pricing page; the vertical is its only input (HOS-2909)',
     get_listing_creation_guide:
         "reads the public catalog and the caller's own drafts; the vertical is its only input",
     create_listing:
@@ -606,7 +662,7 @@ const WRITE_SPY_KEYS = [
     'createMessage'
 ] as const;
 
-const DATA_READ_SPIES = ['getThread', 'markRead'] as const;
+const DATA_READ_SPIES = ['getThread', 'markRead', 'promotionList'] as const;
 
 describe('the registry is swept', () => {
     it('classifies every registered tool as id-taking (swept) or id-free (listed with a reason)', () => {
@@ -751,7 +807,10 @@ describe('cross-user not found, tool by tool', () => {
 
                             // Assert: indistinguishable from "does not exist"
                             expect(result).toEqual(baseline);
-                            if (toolCase.expects === 'empty-page') {
+                            if (toolCase.expects === 'uniform-fallback') {
+                                expect(result.isError).not.toBe(true);
+                                expect(JSON.stringify(result.content)).not.toContain(LISTING_ID);
+                            } else if (toolCase.expects === 'empty-page') {
                                 expect(result.isError).not.toBe(true);
                                 const [block] = result.content as { text: string }[];
                                 expect(JSON.parse(block?.text ?? 'null').inquiries).toEqual([]);

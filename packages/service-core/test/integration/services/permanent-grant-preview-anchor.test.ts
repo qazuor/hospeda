@@ -15,7 +15,7 @@ import {
 } from '../../../src/services/billing/grant/permanent-grant.service.js';
 import { previewPermanentGrantAnchor } from '../../../src/services/billing/grant/permanent-grant-preview.js';
 import { revokePermanentGrant } from '../../../src/services/billing/grant/permanent-grant-revoke.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     createPreviewScenario,
     otherPreviewVertical,
@@ -47,7 +47,7 @@ async function grantBase(
     );
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('AC:B13a:6 (support) — anchor preview', () => {
+describe('AC:B13a:6 (support) — anchor preview', () => {
     it('projects an active charge, a deferred balance and two preapprovals; the act matches without preview writes', async () => {
         const s = await createPreviewScenario();
         const grant = await grantBase(s, true);

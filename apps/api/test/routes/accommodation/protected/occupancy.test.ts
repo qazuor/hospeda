@@ -248,10 +248,10 @@ describe('GET /:id/occupancy (protected)', () => {
         });
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         const app = buildApp(guestActor, [protectedGetOccupancyRoute]);
         const res = await app.request(`/${ACCOMMODATION_ID}/occupancy`);
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
         expect(mockGetOwnerOccupancyForAccommodation).not.toHaveBeenCalled();
     });
 
@@ -302,14 +302,14 @@ describe('POST /:id/occupancy (protected)', () => {
         });
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         const app = buildApp(guestActor, [protectedAddOccupancyRoute]);
         const res = await app.request(`/${ACCOMMODATION_ID}/occupancy`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ accommodationId: ACCOMMODATION_ID, date: '2026-07-10' })
         });
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
         expect(mockAddOccupancy).not.toHaveBeenCalled();
     });
 
@@ -418,7 +418,7 @@ describe('PATCH /:id/occupancy/batch (protected)', () => {
         expect(res.status).toBe(400);
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         const app = buildApp(guestActor, [protectedBatchOccupancyRoute]);
         const res = await app.request(`/${ACCOMMODATION_ID}/occupancy/batch`, {
             method: 'PATCH',
@@ -429,7 +429,7 @@ describe('PATCH /:id/occupancy/batch (protected)', () => {
                 isBlocked: true
             })
         });
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
         expect(mockBatchToggleOccupancy).not.toHaveBeenCalled();
     });
 
@@ -499,12 +499,12 @@ describe('DELETE /:id/occupancy/:date (protected)', () => {
         expect(body.data).toEqual({ deleted: false });
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         const app = buildApp(guestActor, [protectedRemoveOccupancyRoute]);
         const res = await app.request(`/${ACCOMMODATION_ID}/occupancy/2026-07-10`, {
             method: 'DELETE'
         });
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
         expect(mockRemoveOccupancy).not.toHaveBeenCalled();
     });
 

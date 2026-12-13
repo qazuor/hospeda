@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for SyncModelsSection (HOS-94 T-011/T-012).
  *

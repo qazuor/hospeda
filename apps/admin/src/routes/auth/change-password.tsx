@@ -28,6 +28,7 @@ import {
     mapApiErrorToTranslationKey
 } from '@/features/auth/components/password-validation';
 import { useTranslations } from '@/hooks/use-translations';
+import { adminFetch } from '@/lib/api/admin-fetch';
 import { fetchAuthSession } from '@/lib/auth-session';
 import { type AuthBackgroundImage, getRandomAuthImage } from '../../utils/auth-images';
 
@@ -114,11 +115,13 @@ function ForcedChangePasswordPage() {
             try {
                 const apiUrl = env.VITE_API_URL;
 
-                const response = await fetch(`${apiUrl}/api/v1/protected/auth/change-password`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify({ currentPassword, newPassword })
+                const response = await adminFetch({
+                    url: `${apiUrl}/api/v1/protected/auth/change-password`,
+                    init: {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ currentPassword, newPassword })
+                    }
                 });
 
                 if (!response.ok) {

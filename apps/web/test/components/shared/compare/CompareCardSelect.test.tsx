@@ -330,6 +330,24 @@ describe('CompareCardSelect — toggle outcomes', () => {
         expect(arg.type).toBe('warning');
         expect(arg.action).toBeUndefined();
     });
+
+    it('names the bigger catalog plan with a «Ver planes» action at the limit (HOS-2961)', () => {
+        setGuard({ toggle: () => ({ action: 'blocked', reason: 'limit' }) });
+
+        render(
+            <CompareCardSelect
+                {...buildProps({ upgrades: [{ name: 'Plan Mayor', capacity: 9 }] })}
+            />
+        );
+        fireEvent.click(screen.getByRole('checkbox'));
+
+        const arg = mockAddToast.mock.calls[0]?.[0];
+        expect(arg.message).toContain('Plan Mayor');
+        expect(arg.action).toEqual({
+            label: 'Ver planes',
+            href: `/es/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`
+        });
+    });
 });
 
 // ---------------------------------------------------------------------------

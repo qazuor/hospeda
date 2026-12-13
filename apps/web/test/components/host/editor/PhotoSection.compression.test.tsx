@@ -140,6 +140,8 @@ async function selectGalleryFile(file: File): Promise<void> {
     render(<PhotoSection {...defaultProps} />);
     await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
     const input = document.querySelector('#gallery-image-input') as HTMLInputElement;
+    // The input stays disabled until the media list resolves, so wait before firing the change.
+    await waitFor(() => expect(input).toBeEnabled());
     fireEvent.change(input, { target: { files: [file] } });
 }
 

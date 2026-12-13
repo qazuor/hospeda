@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * PoiDestinationRelationManager — component tests (HOS-144 T-022).
  *

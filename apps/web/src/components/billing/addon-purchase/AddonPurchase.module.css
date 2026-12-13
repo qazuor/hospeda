@@ -82,3 +82,10 @@
 .offerPrice {
     font-variant-numeric: tabular-nums;
 }
+
+/* HOS-2988: what step 2 resolved to on its own, under the step name. */
+.stepDetail {
+    display: block;
+    font: var(--app-caption);
+    color: var(--core-muted-foreground);
+}

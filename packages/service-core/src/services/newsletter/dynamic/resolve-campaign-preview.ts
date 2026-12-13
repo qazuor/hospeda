@@ -43,6 +43,7 @@ export async function resolveCampaignPreview(input: {
     const { content, report } = await resolveCampaignContentWithReport({
         doc: campaign.bodyJson,
         port: input.port,
+        runSnapshot: campaign.runId == null ? undefined : { bodyJson: campaign.resolvedBodyJson },
         now: input.now ?? new Date()
     });
     const rendered = await renderCampaignContent({

@@ -17,8 +17,6 @@ export interface AddonPurchaseGateProps {
     readonly accountEmail: string;
     /** Where «Ver planes» goes (`resolveEmptySubscriptionPlansPath`, owner decision 2). */
     readonly plansPath: string;
-    /** Restrict purchase to a subscription section's vertical without a second gate read. */
-    readonly onlyVertical?: string;
 }
 
 /** What the gate knows about the account's subscriptions. */
@@ -36,6 +34,9 @@ type GateState = 'LOADING' | 'NONE' | 'SOME';
  * authority), and a return from Mercado Pago skips the read entirely: there is
  * an order to settle.
  *
+ * HOS-2988: one gate for the whole store (the per-vertical sections are gone); the add-ons
+ * page filters by vertical inside the store.
+ *
  * HOS-2599: the same read tells which verticals the account works in, so the
  * flow offers only the add-ons the catalog marks compatible with them. When the
  * verticals are unknown (failed read, return from Mercado Pago) every add-on
@@ -48,17 +49,14 @@ export function AddonPurchaseGate({
     locale,
     returnOrderRequestId,
     accountEmail,
-    plansPath,
-    onlyVertical
+    plansPath
 }: AddonPurchaseGateProps) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
-    const [state, setState] = useState<GateState>(
-        returnOrderRequestId || onlyVertical ? 'SOME' : 'LOADING'
-    );
+    const [state, setState] = useState<GateState>(returnOrderRequestId ? 'SOME' : 'LOADING');
     const [accountVerticals, setAccountVerticals] = useState<readonly string[] | null>(null);
 
     useEffect(() => {
-        if (returnOrderRequestId || onlyVertical) return;
+        if (returnOrderRequestId) return;
         let alive = true;
         const read = async () => {
             try {
@@ -77,7 +75,7 @@ export function AddonPurchaseGate({
         return () => {
             alive = false;
         };
-    }, [returnOrderRequestId, onlyVertical]);
+    }, [returnOrderRequestId]);
 
     if (state === 'LOADING') {
         return (
@@ -116,7 +114,7 @@ export function AddonPurchaseGate({
             locale={locale}
             returnOrderRequestId={returnOrderRequestId}
             accountEmail={accountEmail}
-            accountVerticals={onlyVertical ? [onlyVertical] : accountVerticals}
+            accountVerticals={accountVerticals}
         />
     );
 }

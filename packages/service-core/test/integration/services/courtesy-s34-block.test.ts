@@ -2,7 +2,7 @@ import { courtesyGrants, eq, subscriptionPauses } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { grantTemporaryCourtesy } from '../../../src/services/billing/subscription/grant-temporary-courtesy.service.js';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { retireCourtesyFixtures, seedCourtesyPrincipal } from './support/courtesy-fixtures.js';
 import { addonPolicyFromTx } from './support/coverage-fixtures.js';
 import { pausePlanPolicy } from './support/pause-fixtures.js';
@@ -11,7 +11,7 @@ const db = getServiceTestDb();
 afterEach(retireCourtesyFixtures);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B9b:8 S34 and customer pause block', () => {
+describe('TEST:B9b:8 S34 and customer pause block', () => {
     it('extends the same grant and pause by two more months without another provider call', async () => {
         const s = await seedCourtesyPrincipal();
         const input = { subscriptionId: s.subscriptionId, grantedBy: s.userId, reason: 'S34 test' };

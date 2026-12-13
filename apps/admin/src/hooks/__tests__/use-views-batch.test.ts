@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Unit tests for useViewsBatch hook (SPEC-197 T-017/T-018).
  *

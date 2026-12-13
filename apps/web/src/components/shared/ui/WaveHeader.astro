@@ -28,16 +28,23 @@ interface Props {
    * (SPEC-046 GAP-046-09a).
    */
   readonly paddingTop?: 'listing' | 'detail';
+  /**
+   * Breadcrumb row density (HOS-2987). `tight` trims the row to 12px above and
+   * 4px below (css-var-themes.css) for pages that put the back button on the
+   * breadcrumb's own line. Default `default` keeps the original spacing.
+   */
+  readonly breadcrumbs?: 'default' | 'tight';
   /** Extra CSS classes on the root element. */
   readonly class?: string;
 }
 
-const { paddingTop = 'listing', class: className } = Astro.props;
+const { paddingTop = 'listing', breadcrumbs = 'default', class: className } = Astro.props;
 ---
 
 <div
   class:list={['wave-header', className]}
   data-wave-padding={paddingTop}
+  data-wave-breadcrumbs={breadcrumbs}
   data-wave-header
 >
   {/* Sticky band: sticks below navbar for the full page scroll */}
@@ -103,6 +110,9 @@ const { paddingTop = 'listing', class: className } = Astro.props;
       // would be focusable-but-invisible in compact. `inert` is toggled per
       // state in apply() to fix that (HOS-84 review High-1).
       const compactHideEls = bar.querySelectorAll<HTMLElement>('.wh-compact-hide');
+      // The breadcrumb slot collapses in compact too (max-height: 0), so its
+      // links must leave the tab order with it (HOS-2987 review).
+      const breadcrumbsEl = header.querySelector<HTMLElement>('.wave-header__breadcrumbs');
       // Same contract, mobile only (`wh-compact-hide-mobile`): collapsed — and
       // therefore inert — only while compact AND below 768px.
       const mobileHideEls = bar.querySelectorAll<HTMLElement>('.wh-compact-hide-mobile');
@@ -137,6 +147,7 @@ const { paddingTop = 'listing', class: className } = Astro.props;
         // hidden; the whole bar does once it is slid out of view (hidden).
         const collapsed = next === 'compact' || next === 'hidden';
         for (const el of compactHideEls) el.inert = collapsed;
+        if (breadcrumbsEl) breadcrumbsEl.inert = collapsed;
         syncMobileInert();
         bar.inert = slidOut;
       };
@@ -270,7 +281,7 @@ const { paddingTop = 'listing', class: className } = Astro.props;
 
   .wave-header__breadcrumbs {
     padding-top: var(--wave-header-padding-top, 3rem);
-    padding-bottom: 0.75rem;
+    padding-bottom: var(--wave-header-breadcrumbs-padding-bottom, 0.75rem);
     overflow: hidden;
     /* Animation ceiling, NOT a design clamp: the only reason this property is
        set at all is to give the compact collapse (`max-height: 0`) something

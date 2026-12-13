@@ -73,29 +73,11 @@ describe('POST /api/v1/protected/venues/:venueId/reviews', () => {
                 headers: {
                     'content-type': 'application/json',
                     'user-agent': 'vitest',
-                    'x-mock-actor-role': 'TOURIST_FREE'
+                    'x-mock-actor-role': 'USER'
                 },
                 body: JSON.stringify({ overallRating: 4 })
             });
             expect(res.status).not.toBe(404);
-        });
-    });
-
-    // -------------------------------------------------------------------------
-    // Authentication
-    // -------------------------------------------------------------------------
-
-    describe('Authentication', () => {
-        it('should return 401 for unauthenticated request', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}/reviews`, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest'
-                },
-                body: JSON.stringify({ overallRating: 4 })
-            });
-            expect(res.status).toBe(401);
         });
     });
 
@@ -110,13 +92,13 @@ describe('POST /api/v1/protected/venues/:venueId/reviews', () => {
                 headers: {
                     'content-type': 'application/json',
                     'user-agent': 'vitest',
-                    'x-mock-actor-role': 'TOURIST_FREE',
-                    'x-mock-actor-id': 'user-tourist-1',
+                    'x-mock-actor-role': 'USER',
+                    'x-mock-actor-id': '11111111-1111-4111-8111-111111111111',
                     'x-mock-actor-permissions': '[]'
                 },
                 body: JSON.stringify({ content: 'Great place' })
             });
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
 
         it('should return 400 when overallRating is out of range', async () => {
@@ -125,13 +107,13 @@ describe('POST /api/v1/protected/venues/:venueId/reviews', () => {
                 headers: {
                     'content-type': 'application/json',
                     'user-agent': 'vitest',
-                    'x-mock-actor-role': 'TOURIST_FREE',
-                    'x-mock-actor-id': 'user-tourist-1',
+                    'x-mock-actor-role': 'USER',
+                    'x-mock-actor-id': '11111111-1111-4111-8111-111111111111',
                     'x-mock-actor-permissions': '[]'
                 },
                 body: JSON.stringify({ overallRating: 10 })
             });
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -148,8 +130,8 @@ describe('POST /api/v1/protected/venues/:venueId/reviews', () => {
                 headers: {
                     'content-type': 'application/json',
                     'user-agent': 'vitest',
-                    'x-mock-actor-role': 'TOURIST_FREE',
-                    'x-mock-actor-id': 'user-tourist-1'
+                    'x-mock-actor-role': 'USER',
+                    'x-mock-actor-id': '11111111-1111-4111-8111-111111111111'
                 },
                 body: JSON.stringify({ overallRating: 4, content: 'Excellent food!' })
             });

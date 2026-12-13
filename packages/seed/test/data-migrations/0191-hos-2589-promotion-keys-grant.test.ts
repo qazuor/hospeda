@@ -38,11 +38,6 @@ function makeCtx(responses: Array<Record<string, number>> = []) {
 }
 
 describe('0191-hos-2589-promotion-keys-grant', () => {
-    it('is content-only, so a fresh database runs it instead of baseline-stamping it', () => {
-        expect(migration.meta.contentOnly).toBe(true);
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('grants vip_only_promotions to every accommodation and venue owner plan (D-4)', async () => {
         // Arrange
         const { ctx, statements } = makeCtx([

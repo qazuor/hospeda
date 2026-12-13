@@ -50,8 +50,10 @@ import type {
     StreamTextResult
 } from './ai-provider.interface.js';
 import { NotImplementedError } from './ai-provider.interface.js';
+import { transcribeWithOpenAiCompatible } from './openai-transcription.js';
 import { runSdkAgent } from './run-sdk-agent.js';
 import type { RunAgentRequest, RunAgentResponse } from './tool-calling.types.js';
+import type { TranscribeAudioRequest, TranscribeAudioResponse } from './transcription.types.js';
 
 // ---------------------------------------------------------------------------
 // OpenAI Moderation REST response shape (minimal, internal)
@@ -199,6 +201,9 @@ export class OpenAiAdapter implements AiProvider {
      */
     private readonly hasCustomBaseUrl: boolean;
 
+    /** Custom OpenAI-compatible API root, when one was given. */
+    private readonly baseURL: string | undefined;
+
     // -------------------------------------------------------------------------
     // Constructor
     // -------------------------------------------------------------------------
@@ -215,6 +220,7 @@ export class OpenAiAdapter implements AiProvider {
     constructor({ apiKey, baseURL }: OpenAiAdapterOptions) {
         this.apiKey = apiKey;
         this.hasCustomBaseUrl = baseURL !== undefined;
+        this.baseURL = baseURL;
         this.provider = createOpenAI({ apiKey, ...(baseURL === undefined ? {} : { baseURL }) });
     }
 
@@ -590,6 +596,25 @@ export class OpenAiAdapter implements AiProvider {
                 maxRetries: 0,
                 ...(effort ? { providerOptions: { openai: { reasoningEffort: effort } } } : {})
             }
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // transcribeAudio (HOS-2923)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Transcribes audio through the OpenAI-compatible `/audio/transcriptions`
+     * endpoint of this adapter's provider (OpenAI, or the `baseURL` one).
+     *
+     * @param input - Audio bytes, media type, model and language.
+     * @returns The transcript and the duration/usage the provider reports.
+     */
+    transcribeAudio(input: TranscribeAudioRequest): Promise<TranscribeAudioResponse> {
+        return transcribeWithOpenAiCompatible({
+            apiKey: this.apiKey,
+            ...(this.baseURL === undefined ? {} : { baseURL: this.baseURL }),
+            request: input
         });
     }
 

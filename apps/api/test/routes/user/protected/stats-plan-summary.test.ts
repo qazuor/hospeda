@@ -71,9 +71,10 @@ beforeEach(() => {
 
 describe('readAccountPlanSummary', () => {
     it('only lists statuses that exist in SUBSCRIPTION_STATUSES', () => {
-        for (const status of OWN_PLAN_STATUSES) {
-            expect(SUBSCRIPTION_STATUSES).toContain(status);
-        }
+        const unknown = OWN_PLAN_STATUSES.filter(
+            (value) => !(SUBSCRIPTION_STATUSES as readonly string[]).includes(value)
+        );
+        expect(unknown).toEqual([]);
     });
 
     it('counts a PAUSED principal as live (it is queried and accepted)', async () => {

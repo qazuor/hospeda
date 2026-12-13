@@ -1,369 +1,171 @@
 /**
- * Integration tests for DELETE /api/v1/protected/exchange-rates/:id endpoint
- * Tests deletion of manual exchange rate overrides with validation
+ * Tests for DELETE /api/v1/admin/exchange-rates/:id (remove manual override)
+ *
+ * Verifies auth enforcement (401), permission checks (403), id validation (400),
+ * the service hand-off and the service-error mapping (404 not found, 400 for a rate
+ * that is not a manual override). The service is stubbed on the prototype, so no
+ * database is needed.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { ExchangeRateService } from '@repo/service-core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app.js';
 import type { AppOpenAPI } from '../../../src/types.js';
+import {
+    actorHeaders,
+    installMethod,
+    RATE_ID,
+    restoreInstalledMethods,
+    serviceError,
+    UA_HEADERS
+} from './exchange-rate-route-fixtures.js';
 
-describe('DELETE /api/v1/protected/exchange-rates/:id', () => {
+// Test-environment alignment: `handleRouteError` imports `ServiceError` from
+// `@repo/service-core/types` while the route imports it from `@repo/service-core`, and
+// the global mock in `test/setup.ts` makes those two different classes, so a refusal
+// thrown inside the handler fails `instanceof` and maps to 500. Same alignment as
+// `test/routes/ai/chat-route.test.ts`.
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError
+}));
+
+describe('DELETE /api/v1/admin/exchange-rates/:id', () => {
     let app: AppOpenAPI;
-    const baseUrl = '/api/v1/protected/exchange-rates';
-    const validManualOverrideId = '12345678-1234-4567-8901-123456789012'; // Assume this is a manual override
-    const nonManualRateId = '87654321-4321-4321-8765-876543218765'; // Assume this is NOT a manual override
+    const baseUrl = '/api/v1/admin/exchange-rates';
     const nonExistentId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+
+    const deleteHeaders = actorHeaders({
+        role: 'ADMIN',
+        permissions: ['access.apiAdmin', 'exchange_rate.delete']
+    });
+
+    const insufficientHeaders = actorHeaders({
+        role: 'ADMIN',
+        permissions: ['access.apiAdmin', 'exchange_rate.view']
+    });
+
+    const del = (id: string, headers: Record<string, string>) =>
+        app.request(`${baseUrl}/${id}`, { method: 'DELETE', headers });
+
+    const stubRemove = () =>
+        installMethod({ proto: ExchangeRateService.prototype, name: 'removeManualOverride' });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    describe('Success Cases (204)', () => {
-        it('should delete manual override with valid ID', async () => {
-            try {
-                const response = await app.request(`${baseUrl}/${validManualOverrideId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json',
-                        Authorization: 'Bearer mock-admin-token'
-                    }
-                });
+    afterEach(() => {
+        vi.restoreAllMocks();
+        restoreInstalledMethods();
+    });
 
-                // Expect 204 No Content for successful deletion
-                expect([204, 200, 401, 403, 404]).toContain(response.status);
+    describe('Success cases', () => {
+        it('deletes a manual override with a valid id and answers 204 with no body', async () => {
+            const remove = stubRemove().mockResolvedValue({ data: undefined });
 
-                if (response.status === 204) {
-                    // No content for successful deletion
-                    const text = await response.text();
-                    expect(text).toBe('');
-                } else if (response.status === 200) {
-                    // Some implementations might return 200 with null body
-                    const data = await response.json();
-                    expect(data).toBeDefined();
-                }
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            const res = await del(RATE_ID, deleteHeaders);
+
+            expect(res.status).toBe(204);
+            expect(await res.text()).toBe('');
+            expect(remove).toHaveBeenCalledWith(expect.anything(), { id: RATE_ID });
         });
 
-        it('should include proper headers in response', async () => {
-            try {
-                const response = await app.request(`${baseUrl}/${validManualOverrideId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json',
-                        Authorization: 'Bearer mock-admin-token'
-                    }
-                });
+        it.each([
+            'ffffffff-ffff-4fff-8fff-ffffffffffff',
+            '00000001-0000-4000-8000-000000000001',
+            '12345678-1234-4567-a901-123456789012'
+        ])('accepts the edge-case uuid %s', async (id) => {
+            const remove = stubRemove().mockResolvedValue({ data: undefined });
 
-                expect([204, 200, 401, 403, 404]).toContain(response.status);
+            const res = await del(id, deleteHeaders);
 
-                // Should have content-type even for 204
-                const contentType = response.headers.get('content-type');
-                if (response.status === 200) {
-                    expect(contentType).toContain('application/json');
-                }
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(204);
+            expect(remove).toHaveBeenCalledWith(expect.anything(), { id });
         });
     });
 
-    describe('Validation Errors (400)', () => {
-        it('should return 400 for invalid UUID format', async () => {
-            const invalidIds = [
-                'invalid-uuid',
-                '123',
-                'not-a-uuid',
-                '12345678-1234-1234-1234-123456789012', // Invalid version
-                'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx',
-                '',
-                'g2345678-1234-4567-8901-123456789012'
-            ];
+    describe('Validation errors (400)', () => {
+        it.each([
+            'invalid-uuid',
+            '123',
+            'not-a-uuid',
+            '12345678-1234-1234-1234-123456789012',
+            'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx',
+            'g2345678-1234-4567-8901-123456789012'
+        ])('returns 400 VALIDATION_ERROR for the malformed id %s', async (id) => {
+            const remove = stubRemove();
 
-            for (const invalidId of invalidIds) {
-                try {
-                    const response = await app.request(`${baseUrl}/${invalidId}`, {
-                        method: 'DELETE',
-                        headers: {
-                            'user-agent': 'vitest',
-                            Accept: 'application/json',
-                            Authorization: 'Bearer mock-admin-token'
-                        }
-                    });
+            const res = await del(id, deleteHeaders);
 
-                    expect([400, 404, 401, 403]).toContain(response.status);
-
-                    if (response.status === 400) {
-                        const data = await response.json();
-                        expect(data).toHaveProperty('success', false);
-                        expect(data).toHaveProperty('error');
-                        expect(data.error).toHaveProperty('message');
-                        expect(data.error.message).toMatch(/Invalid.*ID.*format|UUID|invalid/i);
-                    }
-                } catch (error: unknown) {
-                    if (error && typeof error === 'object' && 'status' in error) {
-                        expect([401, 403]).toContain((error as { status: number }).status);
-                    } else {
-                        throw error;
-                    }
-                }
-            }
+            expect(res.status).toBe(400);
+            const body = await res.json();
+            expect(body.success).toBe(false);
+            expect(body.error.code).toBe('VALIDATION_ERROR');
+            expect(remove).not.toHaveBeenCalled();
         });
 
-        it('should return 400 when trying to delete non-manual rate', async () => {
-            try {
-                const response = await app.request(`${baseUrl}/${nonManualRateId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json',
-                        Authorization: 'Bearer mock-admin-token'
-                    }
-                });
+        it('returns 400 VALIDATION_ERROR when the rate is not a manual override', async () => {
+            stubRemove().mockResolvedValue(serviceError('VALIDATION_ERROR'));
 
-                // Should return 400 or 403 when trying to delete non-manual override
-                expect([400, 403, 404, 401]).toContain(response.status);
+            const res = await del(RATE_ID, deleteHeaders);
 
-                if (response.status === 400) {
-                    const data = await response.json();
-                    expect(data).toHaveProperty('success', false);
-                    expect(data).toHaveProperty('error');
-                    expect(data.error.message).toMatch(/manual.*override|cannot.*delete/i);
-                }
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(400);
+            const body = await res.json();
+            expect(body.success).toBe(false);
+            expect(body.error.code).toBe('VALIDATION_ERROR');
         });
     });
 
-    describe('Resource Not Found (404)', () => {
-        it('should return 404 for non-existent exchange rate', async () => {
-            try {
-                const response = await app.request(`${baseUrl}/${nonExistentId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json',
-                        Authorization: 'Bearer mock-admin-token'
-                    }
-                });
+    describe('Resource not found (404)', () => {
+        it('returns 404 NOT_FOUND for a non-existent exchange rate', async () => {
+            stubRemove().mockResolvedValue(serviceError('NOT_FOUND'));
 
-                expect([404, 401, 403]).toContain(response.status);
+            const res = await del(nonExistentId, deleteHeaders);
 
-                if (response.status === 404) {
-                    const data = await response.json();
-                    expect(data).toHaveProperty('success', false);
-                    expect(data).toHaveProperty('error');
-                    expect(data.error.message).toMatch(/not found|does not exist/i);
-                }
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.success).toBe(false);
+            expect(body.error.code).toBe('NOT_FOUND');
         });
     });
 
     describe('Authorization (401/403)', () => {
-        it('should return 401 without authentication token', async () => {
-            try {
-                const response = await app.request(`${baseUrl}/${validManualOverrideId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json'
-                        // No Authorization header
-                    }
-                });
+        it('returns 401 UNAUTHORIZED without authentication', async () => {
+            const remove = stubRemove();
 
-                // 404 is acceptable if route not registered yet (T-029 will register it)
-                expect([401, 403, 404]).toContain(response.status);
+            const res = await del(RATE_ID, UA_HEADERS);
 
-                if (response.status !== 404) {
-                    const data = await response.json();
-                    expect(data).toHaveProperty('success', false);
-                    expect(data).toHaveProperty('error');
-                }
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(401);
+            const body = await res.json();
+            expect(body.success).toBe(false);
+            expect(body.error.code).toBe('UNAUTHORIZED');
+            expect(remove).not.toHaveBeenCalled();
         });
 
-        it('should return 403 without required permission', async () => {
-            try {
-                const response = await app.request(`${baseUrl}/${validManualOverrideId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json',
-                        Authorization: 'Bearer mock-user-token' // User without EXCHANGE_RATE_DELETE permission
-                    }
-                });
+        it('returns 403 FORBIDDEN without EXCHANGE_RATE_DELETE', async () => {
+            const remove = stubRemove();
 
-                // 404 is acceptable if route not registered yet (T-029 will register it)
-                expect([403, 401, 404]).toContain(response.status);
+            const res = await del(RATE_ID, insufficientHeaders);
 
-                if (response.status === 403) {
-                    const data = await response.json();
-                    expect(data).toHaveProperty('success', false);
-                    expect(data).toHaveProperty('error');
-                    expect(data.error.message).toMatch(/permission|forbidden|access/i);
-                }
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
-        });
-
-        it('should require EXCHANGE_RATE_DELETE permission', async () => {
-            try {
-                const response = await app.request(`${baseUrl}/${validManualOverrideId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json',
-                        Authorization: 'Bearer mock-admin-token'
-                    }
-                });
-
-                // If authenticated with proper permissions, should succeed or return business logic errors
-                expect([204, 200, 400, 404, 401, 403]).toContain(response.status);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.success).toBe(false);
+            expect(body.error.code).toBe('FORBIDDEN');
+            expect(remove).not.toHaveBeenCalled();
         });
     });
 
     describe('Idempotency', () => {
-        it('should handle multiple deletion attempts gracefully', async () => {
-            try {
-                // First deletion
-                const response1 = await app.request(`${baseUrl}/${validManualOverrideId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json',
-                        Authorization: 'Bearer mock-admin-token'
-                    }
-                });
+        it('answers 404 to the second deletion of the same id', async () => {
+            stubRemove()
+                .mockResolvedValueOnce({ data: undefined })
+                .mockResolvedValueOnce(serviceError('NOT_FOUND'));
 
-                // Second deletion (should return 404 if first succeeded)
-                const response2 = await app.request(`${baseUrl}/${validManualOverrideId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json',
-                        Authorization: 'Bearer mock-admin-token'
-                    }
-                });
+            const first = await del(RATE_ID, deleteHeaders);
+            const second = await del(RATE_ID, deleteHeaders);
 
-                expect([204, 200, 404, 401, 403]).toContain(response1.status);
-                expect([204, 200, 404, 401, 403]).toContain(response2.status);
-
-                // If first succeeded, second should return 404
-                if ([204, 200].includes(response1.status)) {
-                    expect(response2.status).toBe(404);
-                }
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
-        });
-    });
-
-    describe('Edge Cases', () => {
-        it('should handle edge case UUIDs', async () => {
-            const edgeCaseIds = [
-                'ffffffff-ffff-4fff-8fff-ffffffffffff', // Max values
-                '00000001-0000-4000-8000-000000000001', // Min valid values
-                '12345678-1234-4567-a901-123456789012' // With hex letters
-            ];
-
-            for (const edgeId of edgeCaseIds) {
-                try {
-                    const response = await app.request(`${baseUrl}/${edgeId}`, {
-                        method: 'DELETE',
-                        headers: {
-                            'user-agent': 'vitest',
-                            Accept: 'application/json',
-                            Authorization: 'Bearer mock-admin-token'
-                        }
-                    });
-
-                    expect([204, 200, 400, 404, 401, 403]).toContain(response.status);
-
-                    if (response.status === 400) {
-                        const data = await response.json();
-                        expect(data).toHaveProperty('success', false);
-                        expect(data).toHaveProperty('error');
-                    }
-                } catch (error: unknown) {
-                    if (error && typeof error === 'object' && 'status' in error) {
-                        expect([401, 403]).toContain((error as { status: number }).status);
-                    } else {
-                        throw error;
-                    }
-                }
-            }
-        });
-    });
-
-    describe('Performance', () => {
-        it('should complete deletion within reasonable time', async () => {
-            try {
-                const startTime = Date.now();
-
-                const response = await app.request(`${baseUrl}/${validManualOverrideId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'user-agent': 'vitest',
-                        Accept: 'application/json',
-                        Authorization: 'Bearer mock-admin-token'
-                    }
-                });
-
-                const endTime = Date.now();
-                const duration = endTime - startTime;
-
-                expect([204, 200, 404, 401, 403]).toContain(response.status);
-                expect(duration).toBeLessThan(5000); // Should complete in less than 5 seconds
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(first.status).toBe(204);
+            expect(second.status).toBe(404);
         });
     });
 });

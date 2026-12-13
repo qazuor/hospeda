@@ -11,7 +11,7 @@ import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addo
 import { withdrawAddon } from '../../../src/services/billing/addon/withdraw-addon.service';
 import type { SinkFact } from '../../../src/services/billing/facts/billing-fact-sink';
 import { processProviderNotice } from '../../../src/services/billing/notice/process-provider-notice.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { payingPrincipal } from './support/addon-a2-fixtures';
 import { purchaseFixture, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import { retireWithdrawalFixtures, withdrawalFixture } from './support/addon-withdrawal-fixtures';
@@ -108,7 +108,7 @@ async function approveComplement(input: {
     );
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: A1, A2 and A3', () => {
+describe('HOS-1883 add-on facts: A1, A2 and A3', () => {
     it('A1 returns addon_checkout_started for a created recurring purchase (AC-1)', async () => {
         // Arrange
         const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
@@ -227,7 +227,7 @@ describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: A1, A2 and 
     });
 });
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: owner withdrawal (A5)', () => {
+describe('HOS-1883 add-on facts: owner withdrawal (A5)', () => {
     it('a paid ACTIVE withdrawal emits addon_cancelled OWNER_WITHDREW by the USER (AC-9)', async () => {
         // Arrange
         const s = await withdrawalFixture({ withCharge: true });

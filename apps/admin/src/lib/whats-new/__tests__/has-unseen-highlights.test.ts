@@ -23,6 +23,7 @@ function makeItem(overrides: Partial<WhatsNewItem> = {}): WhatsNewItem {
         highlight: false,
         title: 'Item title',
         body: 'Item body',
+        section: 'traveler' as const,
         seen: false,
         ...overrides
     };

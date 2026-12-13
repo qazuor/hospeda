@@ -230,6 +230,25 @@ describe('EntityInteractionService.capture', () => {
             expect(findExperience).toHaveBeenCalledOnce();
         });
 
+        it('records a signed-in WhatsApp tap on an experience that publishes a number (HOS-2973)', async () => {
+            findExperience.mockResolvedValue({
+                ...publishedAccommodation,
+                contactInfo: { whatsapp: '+5493442123456' }
+            });
+
+            const result = await service.capture({
+                ...accommodationInput,
+                entityType: EntityTypeEnum.EXPERIENCE,
+                kind: EntityInteractionKindEnum.WHATSAPP_CLICK,
+                actorUserId: 'viewer'
+            });
+
+            expect(result).toEqual({ recorded: true });
+            expect(insertInteraction).toHaveBeenCalledWith(
+                expect.objectContaining({ entityType: 'EXPERIENCE', kind: 'WHATSAPP_CLICK' })
+            );
+        });
+
         it.each([
             ['phone', EntityInteractionKindEnum.PHONE_CLICK, { website: 'https://example.com' }],
             ['website', EntityInteractionKindEnum.WEBSITE_CLICK, { mobilePhone: '+5493442123456' }],

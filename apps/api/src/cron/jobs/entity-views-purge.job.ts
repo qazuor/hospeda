@@ -13,25 +13,22 @@
  * `entity_views`, `partner_logo_clicks` and `entity_interactions`. Cost
  * accepted: pseudonymised hashes live 25 days longer.
  *
+ * The constant is owned by `EntityViewService` (`@repo/service-core`) and imported
+ * here, so the purge horizon and the read-side retention check cannot diverge
+ * (HOS-2371).
+ *
  * Schedule: Nightly at 3:30 Buenos Aires time — in the existing off-peak maintenance band
  * (03:00–04:00 Buenos Aires time) but 30 minutes after the 3:00 Buenos Aires time batch, avoiding thundering herd.
  *
  * @module cron/jobs/entity-views-purge
  */
 
+import { ENTITY_VIEWS_RETENTION_DAYS } from '@repo/service-core';
 import type { StatementBudgetTx } from '../statement-budget.js';
 import type { CronJobDefinition } from '../types.js';
 
 /** Whole-job budget; each bulk statement may use all of it (HOS-2781). */
 const JOB_TIMEOUT_MS = 120_000;
-
-/**
- * TTL threshold in days for the telemetry tables this job purges.
- *
- * 90-day widest panel window (HOS-2261) + 30-day margin for missed nightly
- * runs = 120 days (owner decision 2026-11-16, HOS-2256 OQ-2).
- */
-const ENTITY_VIEWS_RETENTION_DAYS = 120;
 
 /**
  * Wall-clock budget of the LAST rollup attempt before the interaction deletes

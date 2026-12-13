@@ -100,4 +100,25 @@ describe('revokeUserSessions', () => {
 
         expect(result.revokedCount).toBe(2);
     });
+
+    it('reads the count from rowCount, the shape node-postgres returns for a DELETE', async () => {
+        // HOS-2766: the ban route reports `revokedSessionCount`. A DELETE without
+        // RETURNING resolves to a QueryResult `{ rowCount }` on node-postgres,
+        // not an array, so reading only `.length` reported 0 for every real call.
+        const whereSpy = vi.fn().mockResolvedValue({ rowCount: 3, rows: [] });
+        mockGetDb.mockReturnValue({ delete: vi.fn().mockReturnValue({ where: whereSpy }) });
+
+        const result = await revokeUserSessions({ userId: DELETED_USER_ID });
+
+        expect(result.revokedCount).toBe(3);
+    });
+
+    it('reports 0 when the driver gives no count at all', async () => {
+        const whereSpy = vi.fn().mockResolvedValue({ rowCount: null, rows: [] });
+        mockGetDb.mockReturnValue({ delete: vi.fn().mockReturnValue({ where: whereSpy }) });
+
+        const result = await revokeUserSessions({ userId: DELETED_USER_ID });
+
+        expect(result.revokedCount).toBe(0);
+    });
 });

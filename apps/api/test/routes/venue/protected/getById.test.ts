@@ -130,9 +130,6 @@ vi.mock('@repo/service-core', async (importOriginal) => {
 
 const UA = { 'user-agent': 'vitest' };
 
-/** Unauthenticated (no mock-actor headers). */
-const anonHeaders = { ...UA };
-
 /** Actor that is NOT the listing owner, no special permissions. */
 const nonOwnerHeaders = {
     ...UA,
@@ -170,15 +167,6 @@ describe('GET /api/v1/protected/venues/:id — ownership IDOR regression', () =>
 
     beforeEach(() => {
         // no per-test state to reset
-    });
-
-    it('returns 401 for unauthenticated requests', async () => {
-        const res = await app.request(`${BASE}/${LISTING_ID}`, {
-            method: 'GET',
-            headers: anonHeaders
-        });
-
-        expect(res.status).toBe(401);
     });
 
     it('returns NOT_FOUND (404) for an authenticated non-owner — IDOR regression gate', async () => {

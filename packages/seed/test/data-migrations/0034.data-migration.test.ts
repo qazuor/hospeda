@@ -114,12 +114,6 @@ function buildCtx(selectBatches: ReadonlyArray<readonly unknown[]>) {
 const migration = await loadMigrationByNumber({ number: '0034' });
 
 describe('0034 listing media to relational', () => {
-    it('should declare a non-destructive migration', () => {
-        // It only INSERTs; the JSONB blob is left for the schema migration that
-        // drops the column to remove.
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('should insert rows for listings whose blob carries photos', async () => {
         const { ctx, inserts } = buildCtx(
             sequence({

@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { run } from '../check-system-actor-factory';
+import { findSystemActorBuilds, mayBuildSystemActor, run } from '../check-system-actor-factory';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const tempRoot = path.join(REPO_ROOT, '.hoja/tmp');
@@ -129,11 +130,36 @@ describe('TEST:V5:15 GUARD:G19', () => {
         expect(scripts['check:guards']).toContain('pnpm check:system-actor-factory');
         expect(scripts['check:guards'].trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toBeDefined();
         expect(guardsJob).toContain(
             'name: Check system actors are built only by the factory (GUARD:G19)'
         );
         expect(guardsJob).toContain('run: pnpm check:system-actor-factory');
+    });
+});
+
+describe('G19 pre-filter (HOS-2808)', () => {
+    it('still finds builds whose names are spelled with escapes', () => {
+        // Arrange: the source spells neither name as written.
+        const source = [
+            'const a = { _\\u0069sSystemActor: true };',
+            'const b = Object.values(Perm\\u0069ssionEnum);'
+        ].join('\n');
+
+        // Act
+        const marks = findSystemActorBuilds({ file: 'x.ts', source }).map((f) => f.mark);
+
+        // Assert
+        expect(source.includes('_isSystemActor') || source.includes('PermissionEnum')).toBe(false);
+        expect(marks).toEqual(['a', 'b']);
+    });
+
+    it('skips only sources with neither name nor a backslash', () => {
+        expect(mayBuildSystemActor({ source: 'const a = 1;' }).mayBuild).toBe(false);
+        expect(mayBuildSystemActor({ source: 'x._isSystemActor = true' }).mayBuild).toBe(true);
+        expect(mayBuildSystemActor({ source: 'Object.values(PermissionEnum)' }).mayBuild).toBe(
+            true
+        );
     });
 });

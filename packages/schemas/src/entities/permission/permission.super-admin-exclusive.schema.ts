@@ -4,12 +4,13 @@ import { PermissionEnum } from '../../enums/permission.enum.js';
 export const SUPER_ADMIN_ONLY_PERMISSION_REASON = 'SUPER_ADMIN_ONLY_PERMISSION';
 
 /**
- * Closed set of permissions that come only with the `SUPER_ADMIN` role
+ * SUPER_ADMIN-only permissions tied to the administrative action rows
  * (V5.md:873-880). Each owning piece must add its permission here whenever a
  * row among the nine actions acquires a permission: ACC_17 through ACC_22,
- * ACC_26, ACC_1, or ACC_2.
+ * ACC_26, ACC_1, or ACC_2. `packages/verticals` cross-checks this list against
+ * those rows in both directions.
  */
-export const SUPER_ADMIN_EXCLUSIVE_PERMISSIONS = [
+export const SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS = [
     PermissionEnum.MAINTENANCE_MODE_WRITE,
     PermissionEnum.USER_MANAGE_SUPER_ADMIN_ROLE,
     PermissionEnum.BILLING_GRANT_COMPLIMENTARY,
@@ -17,6 +18,27 @@ export const SUPER_ADMIN_EXCLUSIVE_PERMISSIONS = [
     PermissionEnum.BILLING_SET_CYCLE_PRICE,
     PermissionEnum.BILLING_PUBLISH_ADDON_VERSION,
     PermissionEnum.BILLING_MIGRATE_PLAN
+] as const;
+
+/**
+ * SUPER_ADMIN-only permissions that belong to no administrative action row.
+ * `USER_BLOCK_PRIVILEGED` gates banning a user who can block users (HOS-2766
+ * owner decision D-10); it is outside the NUCLEO/08 action catalog, so it must
+ * not take part in the action-row cross-check.
+ */
+export const SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS = [
+    PermissionEnum.USER_BLOCK_PRIVILEGED
+] as const;
+
+/**
+ * Closed set of permissions that come only with the `SUPER_ADMIN` role: the
+ * action-row list followed by the non-action list. Direct assignment of any of
+ * them to a role or user is refused, and effective-permission resolution
+ * subtracts them from every non-SUPER_ADMIN actor.
+ */
+export const SUPER_ADMIN_EXCLUSIVE_PERMISSIONS = [
+    ...SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS,
+    ...SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS
 ] as const;
 
 /** A permission that can be held only through the `SUPER_ADMIN` role. */

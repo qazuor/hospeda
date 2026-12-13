@@ -80,10 +80,12 @@ vi.mock('@repo/schemas', async (importOriginal) => {
 
 function renderForm({
     returnUrl = '/es/mi-cuenta/',
-    setPasswordUrl = '/es/mi-cuenta/agregar-contrasena/'
+    setPasswordUrl = '/es/mi-cuenta/agregar-contrasena/',
+    canChooseNewsletter = true
 }: {
     returnUrl?: string;
     setPasswordUrl?: string;
+    canChooseNewsletter?: boolean;
 } = {}) {
     return render(
         <ProfileCompletion
@@ -91,6 +93,7 @@ function renderForm({
             apiUrl="http://localhost:3001"
             returnUrl={returnUrl}
             setPasswordUrl={setPasswordUrl}
+            canChooseNewsletter={canChooseNewsletter}
         />
     );
 }
@@ -217,6 +220,7 @@ describe('ProfileCompletion (HOS-190 slice 3 — useZodForm migration)', () => {
         renderForm();
         fillRequiredFields();
 
+        expect(screen.getByRole('checkbox', { name: /novedades/i })).toBeChecked();
         submit();
 
         await waitFor(() => {
@@ -230,6 +234,7 @@ describe('ProfileCompletion (HOS-190 slice 3 — useZodForm migration)', () => {
         expect(body.firstName).toBe('Maria');
         expect(body.lastName).toBe('Fernanda');
         expect(body.acceptedTerms).toBe(true);
+        expect(body.newsletterOptIn).toBe(true);
         // The `.strict()` mocked schema would have thrown/failed safeParse if
         // an unexpected key leaked in — asserting the exact key set catches
         // payload drift (e.g. a leftover `terms` key from the old validator).
@@ -240,8 +245,8 @@ describe('ProfileCompletion (HOS-190 slice 3 — useZodForm migration)', () => {
                 'firstName',
                 'lastName',
                 'locale',
-                'theme',
-                'newsletterOptIn'
+                'newsletterOptIn',
+                'theme'
             ].sort()
         );
         // HOS-1966: defaults to the theme the visitor is already seeing
@@ -253,6 +258,19 @@ describe('ProfileCompletion (HOS-190 slice 3 — useZodForm migration)', () => {
         });
 
         window.location = originalLocation;
+    });
+
+    it('hides the newsletter checkbox and omits consent when signup already recorded a choice', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) });
+        vi.stubGlobal('fetch', fetchMock);
+        renderForm({ canChooseNewsletter: false });
+        fillRequiredFields();
+
+        expect(screen.queryByRole('checkbox', { name: /novedades/i })).not.toBeInTheDocument();
+        submit();
+
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body)).not.toHaveProperty('newsletterOptIn');
     });
 });
 

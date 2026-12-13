@@ -82,6 +82,110 @@ describe('WhatsAppWebhookPayloadSchema', () => {
         });
     });
 
+    it('parses an interactive list reply with its row id (HOS-2971)', () => {
+        // Arrange
+        const payload = {
+            object: 'whatsapp_business_account',
+            entry: [
+                wrap({
+                    messages: [
+                        {
+                            from: '5491123456789',
+                            id: 'wamid.LIST',
+                            timestamp: '1733400002',
+                            type: 'interactive',
+                            interactive: {
+                                type: 'list_reply',
+                                list_reply: {
+                                    id: 'wa_menu:cat:reviews',
+                                    title: 'Reseñas',
+                                    description: 'Ver y responder reseñas'
+                                }
+                            }
+                        }
+                    ]
+                })
+            ]
+        };
+
+        // Act
+        const message =
+            WhatsAppWebhookPayloadSchema.parse(payload).entry[0]?.changes[0]?.value.messages?.[0];
+
+        // Assert
+        expect(message?.type === 'interactive' && message.interactive.list_reply).toEqual({
+            id: 'wa_menu:cat:reviews',
+            title: 'Reseñas',
+            description: 'Ver y responder reseñas'
+        });
+        expect(message?.type === 'interactive' && message.interactive.button_reply).toBeUndefined();
+    });
+
+    it('parses a voice note as an audio message with its media id (HOS-2923)', () => {
+        // Arrange
+        const payload = {
+            object: 'whatsapp_business_account',
+            entry: [
+                wrap({
+                    messages: [
+                        {
+                            from: '5491123456789',
+                            id: 'wamid.AUDIO',
+                            timestamp: '1733400003',
+                            type: 'audio',
+                            audio: {
+                                id: 'media-audio-1',
+                                mime_type: 'audio/ogg; codecs=opus',
+                                sha256: 'x',
+                                voice: true
+                            }
+                        }
+                    ]
+                })
+            ]
+        };
+
+        // Act
+        const message =
+            WhatsAppWebhookPayloadSchema.parse(payload).entry[0]?.changes[0]?.value.messages?.[0];
+
+        // Assert
+        expect(message).toMatchObject({
+            type: 'audio',
+            audio: { id: 'media-audio-1', mime_type: 'audio/ogg; codecs=opus', voice: true }
+        });
+    });
+
+    it('degrades an audio message without a media id to other instead of rejecting the batch', () => {
+        // Arrange
+        const payload = {
+            object: 'whatsapp_business_account',
+            entry: [
+                wrap({
+                    messages: [
+                        {
+                            from: '5491123456789',
+                            id: 'wamid.AUDIO',
+                            timestamp: '1733400003',
+                            type: 'audio',
+                            audio: { mime_type: 'audio/ogg' }
+                        }
+                    ]
+                })
+            ]
+        };
+
+        // Act
+        const result = WhatsAppWebhookPayloadSchema.safeParse(payload);
+
+        // Assert
+        expect(result.success).toBe(true);
+        expect(result.data?.entry[0]?.changes[0]?.value.messages?.[0]).toMatchObject({
+            type: 'other',
+            originalType: 'audio'
+        });
+    });
+
     it('keeps an unsupported message type as other, with its original type', () => {
         // Arrange
         const payload = {
@@ -203,5 +307,35 @@ describe('WhatsAppWebhookPayloadSchema', () => {
 
         // Assert
         expect(result.success).toBe(false);
+    });
+
+    it('degrades an audio whose media id exceeds the 255-char column to other', () => {
+        // Arrange
+        const payload = {
+            object: 'whatsapp_business_account',
+            entry: [
+                wrap({
+                    messages: [
+                        {
+                            from: '5491123456789',
+                            id: 'wamid.LONG',
+                            timestamp: '1733400003',
+                            type: 'audio',
+                            audio: { id: 'x'.repeat(256), mime_type: 'audio/ogg' }
+                        }
+                    ]
+                })
+            ]
+        };
+
+        // Act
+        const result = WhatsAppWebhookPayloadSchema.safeParse(payload);
+
+        // Assert
+        expect(result.success).toBe(true);
+        expect(result.data?.entry[0]?.changes[0]?.value.messages?.[0]).toMatchObject({
+            type: 'other',
+            originalType: 'audio'
+        });
     });
 });

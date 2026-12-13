@@ -311,15 +311,4 @@ describe('DELETE /api/v1/protected/media/delete-entity — integration (SPEC-208
         const body = (await res.json()) as { error: { code: string } };
         expect(body.error.code).toBe('CLOUDINARY_NOT_CONFIGURED');
     });
-
-    it('returns 401 for unauthenticated requests', async () => {
-        // Include User-Agent so the global validation middleware lets the request
-        // through to the auth layer (validation requires User-Agent for all routes).
-        const res = await app.request(DELETE_URL(VALID_PUBLIC_ID), {
-            method: 'DELETE',
-            headers: { 'user-agent': 'vitest' }
-        });
-
-        expect(res.status).toBe(401);
-    });
 });

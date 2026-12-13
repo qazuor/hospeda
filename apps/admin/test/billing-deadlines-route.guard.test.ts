@@ -4,14 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { sidebars } from '../src/config/ia/sidebars';
 
 describe('AC:1704:13 TEST:1704:12 billing deadlines route guard', () => {
-    it('protects and renders the deadlines screen', () => {
-        const source = readFileSync(resolve('src/routes/_authed/billing/deadlines.tsx'), 'utf8');
-        expect(source).toContain(
-            'requireAdminPermission(context, PermissionEnum.MAINTENANCE_MODE_WRITE)'
-        );
-        expect(source).toContain('<DeadlinesScreen');
-    });
-
     it('adds the permission-gated menu link and avoids importing domain internals', () => {
         const comercialSidebar = sidebars.comercialSidebar;
         const item = comercialSidebar.items

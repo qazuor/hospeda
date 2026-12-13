@@ -1,5 +1,6 @@
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
+import { DurationSequencer } from '../../vitest.duration-sequencer';
 import { resolveTestWorkers } from '../../vitest.shared.config';
 
 export default defineConfig({
@@ -8,9 +9,12 @@ export default defineConfig({
         globals: false,
         environment: 'node',
         pool: 'forks',
-        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+        // ci: 4 measured in HOS-2809 T-8.6: 10/10 green, median 899 s against 1027 s at 3
+        // and 1196 s at 2 (flake-hunt runs 48950827460, 48943945988, 48947819885).
+        maxWorkers: resolveTestWorkers({ ci: 4, local: 3, configPath: import.meta.filename })
             .workers,
-        retry: 1,
+        // HOS-2799 T-9.2: CI shards split by measured duration (test-durations/).
+        sequence: { sequencer: DurationSequencer },
         include: ['test/**/*.test.ts'],
         // SPEC-080 real-DB integration tests live under
         // `test/integration/services/**` and run via `pnpm test:integration`

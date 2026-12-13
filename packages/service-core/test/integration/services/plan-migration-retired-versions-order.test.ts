@@ -3,7 +3,7 @@ import { createPlanCatalogInverse } from '@repo/verticals';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { listRetiredPlanVersions } from '../../../src/services/billing/plan-migration/plan-migration-retired-versions.service.js';
 import type { Actor } from '../../../src/types/index.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { startCyclePriceCustomer } from './support/cycle-price-fixtures.js';
 import {
     cleanupPlanMigrationCases,
@@ -44,25 +44,22 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'HOS-1616 O-2 el listado de versiones retiradas ordena por clientes vivos y desempata por id',
-    () => {
-        it('ordena por clientes vivos, el más anclado primero', async () => {
-            const three = await createPlanMigrationCase();
-            await startExtraCustomer(three.predecessorBillingOptionId);
-            await startExtraCustomer(three.predecessorBillingOptionId);
-            const one = await createPlanMigrationCase();
-            expect(await listedIds(three.actor, [three.planVersionId, one.planVersionId])).toEqual([
-                three.planVersionId,
-                one.planVersionId
-            ]);
-        });
+describe('HOS-1616 O-2 el listado de versiones retiradas ordena por clientes vivos y desempata por id', () => {
+    it('ordena por clientes vivos, el más anclado primero', async () => {
+        const three = await createPlanMigrationCase();
+        await startExtraCustomer(three.predecessorBillingOptionId);
+        await startExtraCustomer(three.predecessorBillingOptionId);
+        const one = await createPlanMigrationCase();
+        expect(await listedIds(three.actor, [three.planVersionId, one.planVersionId])).toEqual([
+            three.planVersionId,
+            one.planVersionId
+        ]);
+    });
 
-        it('desempata por id ascendente cuando el conteo es el mismo', async () => {
-            const first = await createPlanMigrationCase();
-            const second = await createPlanMigrationCase();
-            const ids = [first.planVersionId, second.planVersionId];
-            expect(await listedIds(first.actor, ids)).toEqual([...ids].sort());
-        });
-    }
-);
+    it('desempata por id ascendente cuando el conteo es el mismo', async () => {
+        const first = await createPlanMigrationCase();
+        const second = await createPlanMigrationCase();
+        const ids = [first.planVersionId, second.planVersionId];
+        expect(await listedIds(first.actor, ids)).toEqual([...ids].sort());
+    });
+});

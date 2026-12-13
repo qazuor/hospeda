@@ -157,6 +157,11 @@ describe('buildAccommodationHeader', () => {
 });
 
 describe('buildVenueHeader', () => {
+    it('carries the raw venue type so the badge can pick its icon (HOS-2962)', () => {
+        const props = buildVenueHeader({ ...base, venue: venue() });
+        expect(props.badges[0]).toMatchObject({ kind: 'type', venueType: 'BAR' });
+    });
+
     it('links the location line when the payload carries the destination slug (AC-9)', () => {
         const props = buildVenueHeader({
             ...base,
@@ -196,6 +201,11 @@ describe('buildVenueHeader', () => {
 });
 
 describe('buildExperienceHeader', () => {
+    it('carries the raw experience type so the badge can pick its icon (HOS-2962)', () => {
+        const props = buildExperienceHeader({ ...base, experience: experience() });
+        expect(props.badges[0]).toMatchObject({ kind: 'type', experienceType: 'TOUR' });
+    });
+
     it('maps the experience without compare, price or duration', () => {
         const props = buildExperienceHeader({
             ...base,

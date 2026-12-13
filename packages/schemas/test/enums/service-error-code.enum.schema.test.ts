@@ -81,3 +81,12 @@ describe('ServiceErrorCodeSchema', () => {
         }
     });
 });
+
+describe('ServiceErrorCode LINK_REVIEW_NOT_PENDING (HOS-2939)', () => {
+    it('should expose LINK_REVIEW_NOT_PENDING with a stable literal value', () => {
+        expect(ServiceErrorCode.LINK_REVIEW_NOT_PENDING).toBe('LINK_REVIEW_NOT_PENDING');
+        expect(ServiceErrorCodeSchema.parse('LINK_REVIEW_NOT_PENDING')).toBe(
+            ServiceErrorCode.LINK_REVIEW_NOT_PENDING
+        );
+    });
+});

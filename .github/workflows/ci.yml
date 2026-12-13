@@ -68,6 +68,9 @@ permissions:
 env:
   HOSPEDA_DATABASE_URL: ${{ secrets.HOSPEDA_DATABASE_URL }}
   HOSPEDA_BETTER_AUTH_SECRET: ${{ secrets.HOSPEDA_BETTER_AUTH_SECRET }}
+  # HOS-2766: admin Better Auth instance secret. Must differ from the web one.
+  # CI-only placeholder, not a real secret (no GitHub secret exists for it).
+  HOSPEDA_BETTER_AUTH_ADMIN_SECRET: 'ci-placeholder-better-auth-ADMIN-secret-min-32-chars'
   # URL vars below feed build-time env validation (apps/admin runs Zod
   # z.string().url() during `vite build`; apps/web validates PUBLIC_* in its
   # Astro build). Dependabot-triggered workflow runs execute WITHOUT access to
@@ -145,6 +148,151 @@ env:
   TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
 
 jobs:
+  # ------------------------------------------------------------------
+  # Which parts of the repo this run touches (HOS-2799 F9, T-9.1). ~10 s.
+  #
+  # Only a pull_request to a base other than `main` is filtered. Pushes,
+  # PRs to `main`, dispatches and any other event get `all=true`, so the
+  # full suite still runs on every push to staging and on every promotion
+  # (AC-F9-2). The filters live in scripts/ci/paths-filters.yml; the
+  # `run_*` outputs are the ONLY place a gate condition is written: the
+  # gated jobs read them in `if:`, and `ci-pass` reads them to tell a job
+  # skipped by the filter from one skipped because a dependency failed.
+  # Every gate is fail-closed: an unreadable count, an empty file list or
+  # a list shorter than the PR reports (API truncation) means a full run.
+  # Guards, Lint, Typecheck, Build, SAST and Dependency Audit are never
+  # gated: they are cheap and are the safety net. Inside `Guards (2/2)`,
+  # only the script and bun test suites read `run_scripts_tests` (T-7.7);
+  # every guard step still runs on every event.
+  # ------------------------------------------------------------------
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # dorny/paths-filter lists a PR's files through the REST API.
+      pull-requests: read
+    env:
+      FILTERED: ${{ github.event_name == 'pull_request' && github.base_ref != 'main' }}
+    outputs:
+      all: ${{ steps.derive.outputs.all }}
+      code: ${{ steps.derive.outputs.code }}
+      docs_only: ${{ steps.derive.outputs.docs_only }}
+      api: ${{ steps.derive.outputs.api }}
+      web: ${{ steps.derive.outputs.web }}
+      admin: ${{ steps.derive.outputs.admin }}
+      packages: ${{ steps.derive.outputs.packages }}
+      db_migrations: ${{ steps.derive.outputs.db_migrations }}
+      scripts: ${{ steps.derive.outputs.scripts }}
+      workflows: ${{ steps.derive.outputs.workflows }}
+      run_unit: ${{ steps.derive.outputs.run_unit }}
+      run_integration: ${{ steps.derive.outputs.run_integration }}
+      run_csp: ${{ steps.derive.outputs.run_csp }}
+      scripts_tests: ${{ steps.derive.outputs.scripts_tests }}
+      run_scripts_tests: ${{ steps.derive.outputs.run_scripts_tests }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.FILTERED == 'true'
+        with:
+          sparse-checkout: scripts/ci/paths-filters.yml
+          sparse-checkout-cone-mode: false
+      - name: Match changed files against the path filters
+        id: filter
+        if: env.FILTERED == 'true'
+        # A transient API error must not turn CI Pass red: the counts then come out
+        # empty and the derive step falls back to a full run (all=true).
+        continue-on-error: true
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: scripts/ci/paths-filters.yml
+          predicate-quantifier: some-with-excludes
+      - name: Derive gate outputs
+        id: derive
+        # Every value reaches the script through env, never inlined, so
+        # scripts/__tests__/ci-changes-gates.test.ts can execute this exact script.
+        env:
+          PR_CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          ANY_COUNT: ${{ steps.filter.outputs.any_count }}
+          DOCS_COUNT: ${{ steps.filter.outputs.docs_count }}
+          F_API: ${{ steps.filter.outputs.api }}
+          F_WEB: ${{ steps.filter.outputs.web }}
+          F_ADMIN: ${{ steps.filter.outputs.admin }}
+          F_PACKAGES: ${{ steps.filter.outputs.packages }}
+          F_DB_MIGRATIONS: ${{ steps.filter.outputs.db_migrations }}
+          F_SCRIPTS: ${{ steps.filter.outputs.scripts }}
+          F_WORKFLOWS: ${{ steps.filter.outputs.workflows }}
+          F_SCRIPTS_TESTS: ${{ steps.filter.outputs.scripts_tests }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          is_count() { [[ "${1:-}" =~ ^[0-9]+$ ]]; }
+          all=true
+          reason='not a pull request to a base other than main'
+          if [ "${FILTERED:-}" = "true" ]; then
+            if ! is_count "${ANY_COUNT:-}" || ! is_count "${DOCS_COUNT:-}" || ! is_count "${PR_CHANGED_FILES:-}"; then
+              reason='a file count is missing or unreadable'
+            elif [ "$ANY_COUNT" -eq 0 ]; then
+              reason='the filter saw no changed file'
+            elif [ "$PR_CHANGED_FILES" -ge 3000 ]; then
+              # The REST API lists at most 3000 files, and renames count twice in
+              # dorny's list, so near the cap the truncation check below is blind.
+              reason="the PR changes $PR_CHANGED_FILES files (API cap is 3000)"
+            elif [ "$ANY_COUNT" -lt "$PR_CHANGED_FILES" ]; then
+              reason="the filter saw $ANY_COUNT files but the PR changes $PR_CHANGED_FILES (truncated list)"
+            else
+              all=false
+              reason="filtered over $ANY_COUNT changed files"
+            fi
+          fi
+          # A filter is false only when the action said exactly "false".
+          flag() { if [ "$all" = "true" ] || [ "${1:-}" != "false" ]; then echo true; else echo false; fi; }
+          api=$(flag "${F_API:-}")
+          web=$(flag "${F_WEB:-}")
+          admin=$(flag "${F_ADMIN:-}")
+          packages=$(flag "${F_PACKAGES:-}")
+          db_migrations=$(flag "${F_DB_MIGRATIONS:-}")
+          scripts=$(flag "${F_SCRIPTS:-}")
+          workflows=$(flag "${F_WORKFLOWS:-}")
+          scripts_tests=$(flag "${F_SCRIPTS_TESTS:-}")
+          if [ "$all" = "true" ]; then
+            code=true
+            docs_only=false
+          else
+            code=$([ "$ANY_COUNT" -gt "$DOCS_COUNT" ] && echo true || echo false)
+            docs_only=$([ "$DOCS_COUNT" -ge "$ANY_COUNT" ] && echo true || echo false)
+          fi
+          any_true() { for v in "$@"; do [ "$v" = "true" ] && { echo true; return; }; done; echo false; }
+          run_unit=$(any_true "$all" "$code")
+          run_integration=$(any_true "$all" "$api" "$packages" "$db_migrations" "$workflows")
+          run_csp=$(any_true "$all" "$web" "$workflows")
+          run_scripts_tests=$(any_true "$all" "$scripts_tests")
+          {
+            echo "all=$all"
+            echo "code=$code"
+            echo "docs_only=$docs_only"
+            echo "api=$api"
+            echo "web=$web"
+            echo "admin=$admin"
+            echo "packages=$packages"
+            echo "db_migrations=$db_migrations"
+            echo "scripts=$scripts"
+            echo "workflows=$workflows"
+            echo "run_unit=$run_unit"
+            echo "run_integration=$run_integration"
+            echo "run_csp=$run_csp"
+            echo "scripts_tests=$scripts_tests"
+            echo "run_scripts_tests=$run_scripts_tests"
+          } | tee -a "$GITHUB_OUTPUT"
+          echo "reason: $reason"
+          {
+            echo "### Changes"
+            echo ""
+            echo "- all: \`$all\` ($reason)"
+            echo "- unit shards: \`$run_unit\` · integration legs: \`$run_integration\` · CSP headers: \`$run_csp\`"
+            echo "- script and bun suites (Guards 2/2): \`$run_scripts_tests\`"
+          } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
   # ------------------------------------------------------------------
   # Fast feedback: linting, formatting, code style. ~2 min.
   # ------------------------------------------------------------------
@@ -247,10 +395,16 @@ jobs:
   # ------------------------------------------------------------------
   # Repository-wide guard scripts + i18n/docs parity checks (SPEC-103
   # T-036: consolidated from `guards` + `docs` jobs to amortise the
-  # ~30s setup overhead per job. ~3 min total.
+  # ~30s setup overhead per job).
+  #
+  # Guards (1/2). HOS-2802 (T-1.7) split that job in two parallel jobs,
+  # `guards-1` and `guards-2` (further down), balanced by measured step
+  # time at ~5 min each. A guard step belongs to exactly ONE of the two;
+  # `ci-pass` needs both. Moving a step across the cut changes the time
+  # of both jobs: re-measure with `ci-timings --jobs Guards`.
   # ------------------------------------------------------------------
-  guards:
-    name: Guards
+  guards-1:
+    name: Guards (1/2)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -434,11 +588,24 @@ jobs:
       # why (b). Its message names which predicate failed.
       - name: Check the fake provider lies only from its closed list (GUARD:G15)
         run: pnpm check:fake-lies
+      # GUARD:HOS-2766 (AC-17). Its own step, like every guard here: being listed in
+      # `pnpm check:guards` is NOT what makes a guard run in this job. `apps/api/src`
+      # never spells a Better Auth base path by hand (`/api/auth`, `/api/admin-auth`);
+      # it builds them from `@repo/config`, so a new middleware cannot cover only the
+      # web instance. Its header lists what it cannot see.
+      - name: Check no hand-written Better Auth base path in apps/api/src (GUARD:HOS-2766)
+        run: pnpm check:auth-base-path-literals
       # HOS-2801 (CI epic HOS-2799, T-0.3). Its own step, like every guard here. Every
       # vitest config sets its workers through `resolveTestWorkers`, so the local cap
       # and the HOSPEDA_TEST_MAX_WORKERS override reach it; a numeric `maxWorkers` fails.
+      # HOS-2803 (T-2.9) added predicate (c): no `retry` in any vitest config.
       - name: Check every vitest config caps its workers (HOS-2801)
         run: pnpm check:vitest-worker-cap
+      # HOS-2803 (CI epic HOS-2799, T-2.9). Its own step, like every guard here. The
+      # flake-hunt request file (.github/flake-hunt.request.json) belongs to its
+      # throwaway flake-hunt/** branch; a PR that carries it to staging or main fails.
+      - name: Check no flake-hunt request file is committed (HOS-2803)
+        run: pnpm check:no-flake-hunt-request
       # HOS-2802 (CI epic HOS-2799, T-1.2). Its own step, like every guard here. CI shards
       # vitest through the VITEST_SHARD env var, never a `-- --shard` passthrough (turbo
       # hashes passthrough args into every task, `build` included, so each shard rebuilt
@@ -454,6 +621,12 @@ jobs:
       # and on a test task definition that drops `$TURBO_DEFAULT$`.
       - name: Check turbo test inputs cover every external read (HOS-2802)
         run: pnpm check:turbo-test-inputs
+      # HOS-2804 (CI epic HOS-2799, T-3.7, OQ-9). Its own step, like every guard here. One
+      # guard replaces the 21 `*-exit-ci-wiring` tests: every guard in `check:guards` is a
+      # step of a Guards job and the reverse, `CI Pass` needs and judges every job, and the
+      # test-integration job runs every package that has a `test:integration` script.
+      - name: Check ci.yml wires every guard, CI Pass and every integration package (HOS-2804)
+        run: pnpm check:ci-guard-wiring
       # HOS-2326 (spec HOS-2335 AC-C5, owner decision D-1). Its own step, like every guard here.
       # The API keeps its own copy of the owner portal's paths for the links on assistant
       # refusals; this fails when a page the copy points at is renamed or deleted in
@@ -536,14 +709,112 @@ jobs:
       # GUARD:G2 halves (a) and (b) (HOS-1463, AC:V5:22). Its own step, like every guard here.
       - name: Check every domain operation declares its vertical and reads it from the resource (GUARD:G2 a, b)
         run: pnpm check:vertical-context
-      # GUARD:G19 (HOS-1459, AC:V5:13). Its own step, like every guard here.
-      # A system actor must be built by createSystemActor in @repo/service-core.
-      - name: Check system actors are built only by the factory (GUARD:G19)
-        run: pnpm check:system-actor-factory
+      # HOS-2808 T-7.2. Its own step, like every guard here. The apps/api static
+      # guards that used to be vitest files (text scans with no app, no mocks), one
+      # named rule each; the rule headers say what each cannot see. ~3 s.
+      - name: Check the apps/api static guards (HOS-2808)
+        run: pnpm check:api-static-guards
+      # Its fixtures overlay real apps/api files, so they run on every PR, unlike
+      # test:scripts, which the `scripts_tests` filter skips on an api-only PR.
+      - name: Test the apps/api static guards' fixtures (HOS-2808)
+        run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-api-static-guards.test.ts scripts/__tests__/check-api-static-guards.helpers.test.ts
+      # HOS-2808 T-7.4: the package scanners (static guard tests of packages/*/test that
+      # only read files) and the seed fixture consistency checks, moved out of vitest into
+      # one script over a tree read once (~3 s). Its own step, like every guard here.
+      - name: Check package scanners and seed fixtures (HOS-2808 T-7.4)
+        run: pnpm check:package-scanners
+      # Its fixtures overlay real apps/** and packages/** files, so they run on every PR,
+      # unlike test:scripts, which the `scripts_tests` filter skips on an apps-only PR.
+      - name: Test the package scanners' fixtures (HOS-2808 T-7.4)
+        run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-package-scanners.test.ts scripts/__tests__/check-package-scanners.mutations.test.ts scripts/__tests__/check-package-scanners.helpers.test.ts
+      # HOS-2808 T-7.3: the apps/web source-contract clusters that used to be vitest
+      # files, one script per cluster. Each its own step, like every guard here; the
+      # rule headers say what each cannot see. All five together take under 3 s.
+      - name: Check the apps/web cache contract (HOS-2808 T-7.3)
+        run: pnpm check:web-cache-contract
+      - name: Check the apps/web retired surfaces (HOS-2808 T-7.3)
+        run: pnpm check:web-retired-surfaces
+      - name: Check the apps/web CSS rules (HOS-2808 T-7.3)
+        run: pnpm check:web-css
+      - name: Check the apps/web listing composition (HOS-2808 T-7.3)
+        run: pnpm check:web-listing-composition
+      - name: Check the apps/web i18n usage (HOS-2808 T-7.3)
+        run: pnpm check:web-i18n-usage
+      # Their fixtures overlay real apps/web and packages/i18n files, so they run on every
+      # PR, unlike test:scripts, which the `scripts_tests` filter skips on a web-only PR.
+      - name: Test the apps/web source-contract fixtures (HOS-2808 T-7.3)
+        run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-web-cache-contract.test.ts scripts/__tests__/check-web-retired-surfaces.test.ts scripts/__tests__/check-web-css.test.ts scripts/__tests__/check-web-listing-composition.test.ts scripts/__tests__/check-web-i18n-usage.test.ts
+      # HOS-2808 T-7.8 rebalance: the four steps below moved here from Guards (2/2),
+      # which ran 306 s against Guards (1/2)'s 230 s on run 49134812453 (G-12 caps each
+      # job at 300 s). Each needs only the checkout and the pnpm install, so either
+      # job can run it. Measured there: schema drift 16 s, env registry parity 9 s,
+      # G-R1-F 8 s, type-cast count 7 s.
       # GUARD:G-R1-F (HOS-1527, AC:B3:26). Its own step, like every guard here.
       # Opening, lifting, payment attachment and courtesy close keep their catalog rules.
       - name: Check reconciliation mark discipline (GUARD:G-R1-F)
         run: pnpm check:reconciliation-mark-discipline
+      - name: Check 'as unknown as' type-cast count (SPEC-039)
+        run: bash scripts/check-type-casts.sh
+      # Runs drizzle-kit generate offline and reverts what it wrote. It fails when
+      # packages/db/src/migrations is dirty before it starts; no step of this job
+      # writes there.
+      - name: Check schema drift (SPEC-178)
+        run: bash scripts/check-schema-drift.sh
+      - name: Env registry parity (SPEC-035)
+        run: pnpm env:check:registry
+
+  # ------------------------------------------------------------------
+  # Guards (2/2). The second half of the Guards job, split in two by
+  # HOS-2802 (T-1.7) so the two run in parallel: one job took ~8.5 min,
+  # each half takes ~5 min. The cut started contiguous (this job is the
+  # tail of the old one, in the same order) and is balanced by measured
+  # step time (docs: .specs/HOS-2799-ci-fast-healthy-test-suite/docs/
+  # phase-1-ci-quick-wins.md, "T-1.7 implementation"). HOS-2808 T-7.8
+  # moved four independent steps from here to the end of `guards-1`
+  # (docs: phase-7-guards-out-of-vitest.md).
+  #
+  # It repeats the same preparation as `guards-1` (checkout with full
+  # history, diff baseline, setup), about 60 s, because the steps below
+  # read CI_BASELINE_SHA and run on the pnpm install. A guard step lives
+  # in exactly ONE of the two jobs, and `ci-pass` needs both
+  # (scripts/__tests__/ci-guards-split.test.ts enforces both).
+  #
+  # It needs `changes` only to read `run_scripts_tests`, which skips the
+  # script and bun test suites at the end when a PR misses their inputs
+  # (HOS-2799 T-7.7). `!cancelled()` keeps the job, and every guard in it,
+  # running even when `changes` failed. The steps then see an empty flag,
+  # and an empty flag means "run".
+  # ------------------------------------------------------------------
+  guards-2:
+    name: Guards (2/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: changes
+    if: ${{ !cancelled() }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history, for the same reason as `guards-1`: the seed dual-write
+          # and migration guards below diff the PR base ref against HEAD.
+          fetch-depth: 0
+      - name: Resolve diff baseline
+        # Sets CI_BASELINE_SHA, read by the drop-column and seed dual-write
+        # steps below. Same step as in `guards-1`.
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          BASELINE_REF: ${{ inputs.baseline_ref }}
+        run: bash scripts/resolve-ci-baseline.sh
+      - uses: ./.github/actions/setup
+      # GUARD:G19 (HOS-1459, AC:V5:13). Its own step, like every guard here.
+      # A system actor must be built by createSystemActor in @repo/service-core.
+      - name: Check system actors are built only by the factory (GUARD:G19)
+        run: pnpm check:system-actor-factory
+      # HOS-2808 (CI epic HOS-2799, T-7.5). Its own step, like every guard here. Every admin
+      # route `beforeLoad` declares a real PermissionEnum member (or a named access gate),
+      # and the routes the retired per-route tests pinned keep their permission and screen.
+      - name: Check admin route permissions (HOS-2808)
+        run: pnpm check:admin-route-permissions
       # GUARD:HELD-ROWS (HOS-2179 D1). Every reader of payments.addonInstanceId tells a
       # mark-held page-charge row from the purchase's payment, or is allowlisted with a reason.
       - name: Check held payment readers (GUARD:HELD-ROWS)
@@ -598,8 +869,6 @@ jobs:
       # makes a guard run in this job (see the note further down).
       - name: Check CI serves local media placeholders (HOS-1144)
         run: bash scripts/check-local-media-placeholders.sh
-      - name: Check 'as unknown as' type-cast count (SPEC-039)
-        run: bash scripts/check-type-casts.sh
       - name: Check service getById test pattern (SPEC-083)
         run: bash scripts/check-getbyid-tests.sh
       - name: Check no CSP nonce remains in .astro sources (HOS-369)
@@ -729,16 +998,27 @@ jobs:
       # skips sit in a frozen shrink-only allowlist, resolved by HOS-2804.
       - name: Check for disabled tests (.only/.skip) (HOS-2801)
         run: pnpm check:no-disabled-tests
+      # HOS-2805 (CI epic HOS-2799, T-4.5). Its own step, like every guard here. A shrink-only
+      # ratchet over permissive status assertions in apps/api/test (`toContain(res.status)`,
+      # `if (res.status === 200)`): a count may only fall, and a fall must shrink
+      # scripts/baselines/permissive-status-asserts.json in the same PR.
+      - name: Check permissive status assertions only decrease (HOS-2805)
+        run: pnpm check:permissive-status-asserts
+      # HOS-2809 (CI epic HOS-2799, T-8.5). A shrink-only ratchet over `userEvent.setup()` calls
+      # without a `delay` option in apps/ and packages/ tests: the default waits a real timer per
+      # interaction. A count may only fall, and a fall must shrink
+      # scripts/baselines/user-event-delay.json in the same PR.
+      - name: Check userEvent.setup always sets delay (HOS-2809)
+        run: pnpm check:user-event-delay
       - name: Verify i18n key sync (GAP-010)
         run: npx tsx scripts/extract-zod-keys.ts --verify
       - name: Verify i18n locale parity (SPEC-096 T-065)
         run: pnpm --filter @repo/i18n check-locales
       - name: Verify every translation key used in code exists (HOS-619)
         run: pnpm check:i18n-keys
-      - name: Check schema drift (SPEC-178)
-        run: bash scripts/check-schema-drift.sh
       # Its own step, like every guard here: being listed in `pnpm check:guards` is NOT what makes a guard run in this job.
-      # This is the additive-only migrations half of GATE:FP.3; the drift guard above is the separate other condition.
+      # This is the additive-only migrations half of GATE:FP.3; the schema drift guard (SPEC-178,
+      # in Guards (1/2) since HOS-2808 T-7.8) is the separate other condition.
       - name: Check a phase branch adds only additive migrations (GATE:FP.3, TEST:V8b:8)
         run: pnpm check:additive-migrations
       - name: Check DROP COLUMN ships with a release-gap marker (HOS-601)
@@ -765,8 +1045,6 @@ jobs:
             exit 1
           fi
           echo "OK: no admin-tier API calls in apps/web/src"
-      - name: Env registry parity (SPEC-035)
-        run: pnpm env:check:registry
       - name: Env examples drift guard (SPEC-235)
         run: pnpm env:check:examples
       # Scans source for process.env.X reads with no registry entry (both
@@ -789,7 +1067,15 @@ jobs:
       # `github-actions` (annotations + native summary) is named again next to
       # the JSON one. The JSON reporter writes `.vitest-report/scripts.json`
       # at the repo root (outputFile resolves against the config root, scripts/).
+      #
+      # HOS-2799 T-7.7: this step and the five bun steps below are skipped when a PR
+      # to a base other than main changes none of their inputs
+      # (`scripts_tests` in scripts/ci/paths-filters.yml, which also lists what that
+      # filter cannot see). A push, a PR to main and a dispatch always run them, and
+      # an empty flag (`changes` failed) runs them too: only an exact 'false' skips.
+      # A skipped step leaves the job green, so `CI Pass` is unaffected.
       - name: Test scripts/ tooling and guards
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         run: pnpm test:scripts --reporter=default --reporter=github-actions --reporter=json --outputFile.json=../.vitest-report/scripts.json
       # `hops` (scripts/server-tools) is the third suite that ran nowhere, and
       # the one that matters most: it is the tool operators point at
@@ -803,23 +1089,28 @@ jobs:
       #
       # Cheap in practice: ~0.5s to install, ~0.4s to run the ~300 tests.
       - name: Set up bun (for scripts/server-tools)
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         uses: oven-sh/setup-bun@v2
       - name: Install server-tools dependencies
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         # Its deps (execa, @clack/prompts) are NOT installed by the root pnpm
         # install. Without this step 13 tests fail with "Cannot find package",
         # which reads like a broken suite and is not one.
         working-directory: scripts/server-tools
         run: bun install --frozen-lockfile
       - name: Test the hops CLI (scripts/server-tools)
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         working-directory: scripts/server-tools
         run: bun test
       # scripts/client-tools is the local twin of server-tools: same shape, same
       # runtime, same reason to live outside the pnpm workspace. The bun setup
       # above is shared, so this only costs its own install + run.
       - name: Install client-tools dependencies
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         working-directory: scripts/client-tools
         run: bun install --frozen-lockfile
       - name: Test the local hops CLI (scripts/client-tools)
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         working-directory: scripts/client-tools
         run: bun test
       # HOS-2801 (T-0.1): per-file duration data. Summary + upload are
@@ -922,8 +1213,20 @@ jobs:
     # hash, not by duration, so shards are inherently uneven; if this keeps
     # creeping, rebalance the heaviest files (admin component + userEvent
     # suites) rather than just raising the cap again.
-    timeout-minutes: 30
-    needs: build
+    #
+    # The job cap is 50 for the COVERAGE path only (pushes and PRs to `main`, and
+    # the on-demand dispatch): v8 instrumentation already took the slowest shard to
+    # 29 min on 2026-12-07 and past 30 on 2026-12-11, which cancelled shards and
+    # left every promotion PR red. The everyday path keeps its 30 min through the
+    # step-level cap on "Run tests without coverage" below. A job-level expression
+    # is not used because ci-timings.ts and the flake-hunt test read this value as
+    # a plain number. The durable fix is duration-based sharding (HOS-2799 F9).
+    timeout-minutes: 50
+    needs: [build, changes]
+    # HOS-2799 T-9.1: skipped when the PR changes docs only (`run_unit` = all || code).
+    # No status function on purpose: the implicit success() also skips the job when
+    # build fails, and ci-pass then reads `skipped` with run_unit=true as a failure.
+    if: needs.changes.outputs.run_unit == 'true'
     # Workers on CI come from each config's `ci` value through resolveTestWorkers()
     # (vitest.shared.config.ts); HOSPEDA_TEST_MAX_WORKERS overrides it and reaches the
     # configs through turbo.json globalPassThroughEnv. The old job-level
@@ -1021,6 +1324,9 @@ jobs:
         # path above instead — see HOS-613.
         # See coverage variant above for why --passWithNoTests is NOT
         # injected here from CI.
+        # The everyday cap: the job allows 50 for the coverage path (see the job's
+        # timeout-minutes), this step keeps the no-coverage run at 30.
+        timeout-minutes: 30
         shell: bash
         run: |
           pnpm turbo run test --concurrency=4 2>&1 | tee "$RUNNER_TEMP/turbo.log"
@@ -1064,8 +1370,7 @@ jobs:
   # HOS-1775: the API suite is the critical path (204 files took 39.5 min
   # alone on 2026-10-26, while db/service-core/seed/verticals finished
   # together in ~16 min) and HOS-1891 added ~128 more files to it. So the
-  # job is a matrix: one leg runs every other package plus the cutover DB
-  # tests, and the API suite is split by `vitest --shard` across the rest.
+  # job is a matrix: one leg runs every other package, and the API suite is split by `vitest --shard` across the rest.
   # Each leg gets its own Postgres service, so the shards never share a DB.
   # CI Pass reads `needs.test-integration.result`, which is `success` only
   # when every leg succeeds.
@@ -1073,7 +1378,7 @@ jobs:
   # 2026-11-29: the `packages` leg ran 28.6 min against its 30 min ceiling and
   # was cut on #4874/#4876 and several staging pushes with every suite green.
   # Measured split of that leg: db + seed + verticals + the rest 10.4 min,
-  # @repo/service-core 15.9 min, cutover DB tests 0.9 min. service-core now has
+  # @repo/service-core 15.9 min, cutover DB tests 0.9 min (since retired). service-core now has
   # its own two legs (`vitest --shard`, like the API), which leaves the
   # `packages` leg at about 13 min. Each leg has its own Postgres service and
   # its own ephemeral test databases, so shards never share a DB.
@@ -1107,7 +1412,10 @@ jobs:
     # 18.2 min (packages 14.5, API shards 11-18.2). 30 keeps ~1.6x headroom;
     # when a leg nears it, add a shard instead of raising this again.
     timeout-minutes: 30
-    needs: build
+    needs: [build, changes]
+    # HOS-2799 T-9.1: `run_integration` = all || api || packages || db_migrations ||
+    # workflows. Same implicit success() reasoning as test-unit.
+    if: needs.changes.outputs.run_integration == 'true'
     # HOS-2802 T-1.3: `test:integration` is cached by turbo (turbo.json), so a push
     # whose tree equals an already-green PR merge result replays the suites instead
     # of running them. Its inputs are the package files plus every external file the
@@ -1166,10 +1474,19 @@ jobs:
       # synchronous_commit and full_page_writes. The container is disposable and dies
       # with the job, so a crash loses nothing that matters, and the suites stop paying
       # for WAL flushes on every commit and every migration.
+      #
+      # max_connections 200 (HOS-2799 T-5.7): every suite runs 3 vitest workers, each on
+      # its own cloned DB with its own pools, and the `packages` leg runs db, seed and
+      # verticals at once (9 workers). The per-file pools add up past the default 100
+      # in the worst case (verticals' lock tests open 12 + 8 on purpose, seed files open
+      # several default-10 pools), and shrinking them would break the tests that need
+      # that concurrency. 200 needs the same restart as max_locks_per_transaction; the
+      # resource sampler below records the real peak per leg.
       - name: Tune the integration Postgres (locks, no durability)
         run: |
           PG=${{ job.services.postgres.id }}
           docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET max_locks_per_transaction = 1024"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET max_connections = 200"
           docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET fsync = off"
           docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET synchronous_commit = off"
           docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET full_page_writes = off"
@@ -1179,9 +1496,31 @@ jobs:
             sleep 1
           done
           docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW max_locks_per_transaction" | grep -qx 1024
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW max_connections" | grep -qx 200
           docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW fsync" | grep -qx off
           docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW synchronous_commit" | grep -qx off
           docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW full_page_writes" | grep -qx off
+      # HOS-2799 T-5.7: memory and connection log of the leg (risk R-F5-4, runner OOM
+      # with 3 workers). Detached, one sample every 10 s; the report step below puts
+      # the peaks in the job summary. A measurement, never a gate.
+      - name: Start the resource sampler (${{ matrix.suite }})
+        continue-on-error: true
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/ci/sample-runner-resources.sh start "$RUNNER_TEMP/resource-usage.log" "$PG_CONTAINER"
+      # HOS-2799 T-5.7: build (or reuse) the migration-keyed template DB once, before
+      # any vitest worker starts, so the workers never race the build. In the
+      # `packages` leg db, seed and verticals start at once and would otherwise queue
+      # on the template's advisory lock while one of them migrates. Each globalSetup
+      # still calls ensureTemplate, which is then a fast reuse. Fatal on failure: no
+      # template means no suite can run. Same cluster URL as the test steps.
+      # HOSPEDA_DATABASE_URL is blanked so the workflow-level secret never reaches the
+      # recipe (it sets its own per template anyway).
+      - name: Build the integration template database
+        run: pnpm --filter @repo/test-db exec tsx src/cli.ts ensure-template
+        env:
+          HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
+          HOSPEDA_DATABASE_URL: ''
       # service-core is split out of the generic step (HOS-1960) so that on PRs to
       # `main` it can run with coverage instead of twice. Everywhere else it runs
       # exactly as before, just as its own step.
@@ -1268,19 +1607,6 @@ jobs:
       - name: Warn when a build task missed the turbo cache (${{ matrix.suite }})
         if: always()
         run: bash scripts/ci/warn-turbo-build-miss.sh "$RUNNER_TEMP/turbo.log"
-      # U3 (HOS-1426): the cutover script's database tests build the OLD schema from
-      # the pre-cutover `main` commit (PRE_CUTOVER_MAIN_SHA in
-      # scripts/__tests__/cutover-db/scratch-db.ts; main moved past V6 on 2026-10-30,
-      # #3914), so that exact commit must exist in this shallow checkout. They
-      # create and drop their own scratch databases on the same service.
-      - name: Fetch the pre-cutover main commit for the old-schema chain (cutover tests)
-        if: matrix.suite == 'packages'
-        run: git fetch --depth=1 origin c52c57b58749267adf1f2de519574f14571b4125
-      - name: Cutover script database tests (U3)
-        if: matrix.suite == 'packages'
-        run: pnpm test:cutover-db --reporter=default --reporter=github-actions --reporter=json --outputFile.json=../.vitest-report/cutover-db.json
-        env:
-          HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # HOS-2801 (T-0.1): per-file duration data. Artifact names cannot hold the
       # `/` of the matrix suite label, so the job index names the leg.
       - name: Summarize vitest durations (${{ matrix.suite }})
@@ -1298,6 +1624,21 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
+      - name: Report peak memory and connections (${{ matrix.suite }})
+        if: always()
+        continue-on-error: true
+        env:
+          LEG: ${{ matrix.suite }}
+        run: bash scripts/ci/sample-runner-resources.sh report "$RUNNER_TEMP/resource-usage.log" "Runner resources (integration $LEG)"
+      - name: Upload the resource log (integration ${{ matrix.suite }})
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: resource-usage-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/resource-usage.log
+          if-no-files-found: ignore
+          retention-days: 7
 
   # ------------------------------------------------------------------
   # Coverage threshold check. Downloads the per-shard raw coverage
@@ -1459,7 +1800,10 @@ jobs:
     name: CSP Headers
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: build
+    needs: [build, changes]
+    # HOS-2799 T-9.1: `run_csp` = all || web || workflows. Same implicit success()
+    # reasoning as test-unit.
+    if: needs.changes.outputs.run_csp == 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -1492,10 +1836,12 @@ jobs:
     runs-on: ubuntu-latest
     if: always()
     needs:
+      - changes
       - lint
       - dependency-audit
       - sast
-      - guards
+      - guards-1
+      - guards-2
       - build
       - typecheck
       - test-unit
@@ -1504,23 +1850,51 @@ jobs:
       - csp-headers
     steps:
       - name: Aggregate result
-        # coverage-check is intentionally skipped on PRs targeting
-        # staging and on staging pushes (the threshold gate only applies
-        # to main), so accept "skipped" as a passing result for that one
-        # job. On a PR targeting main it runs for real and must pass.
-        # Every other job must report "success".
+        # Every job must report "success", with two kinds of exception:
+        #
+        # - coverage-check is intentionally skipped on PRs targeting staging and on
+        #   staging pushes (the threshold gate only applies to main), so "skipped" is
+        #   accepted for it. On a PR targeting main it runs for real and must pass.
+        # - The jobs gated by the `changes` job (HOS-2799 T-9.1) may be "skipped" ONLY
+        #   when the matching `run_*` output is exactly "false". A gated job skipped
+        #   for any other reason (build failed, `changes` failed, an output went
+        #   missing) is a failure: an empty or unexpected value counts as "must run".
+        #
+        # The gate flags come in through env, never inlined, so
+        # scripts/__tests__/ci-pass-verdict.test.ts can execute this exact script.
+        env:
+          RUN_UNIT: ${{ needs.changes.outputs.run_unit }}
+          RUN_INTEGRATION: ${{ needs.changes.outputs.run_integration }}
+          RUN_CSP: ${{ needs.changes.outputs.run_csp }}
+        shell: bash
         run: |
-          if [ "${{ needs.lint.result }}" != "success" ] \
-            || [ "${{ needs.dependency-audit.result }}" != "success" ] \
-            || [ "${{ needs.sast.result }}" != "success" ] \
-            || [ "${{ needs.guards.result }}" != "success" ] \
-            || [ "${{ needs.build.result }}" != "success" ] \
-            || [ "${{ needs.typecheck.result }}" != "success" ] \
-            || [ "${{ needs.test-unit.result }}" != "success" ] \
-            || [ "${{ needs.test-integration.result }}" != "success" ] \
-            || [ "${{ needs.csp-headers.result }}" != "success" ] \
-            || ( [ "${{ needs.coverage-check.result }}" != "success" ] \
-                 && [ "${{ needs.coverage-check.result }}" != "skipped" ] ); then
+          failed=0
+          # judge <job> <result> [may-skip: true|false]
+          judge() {
+            if [ "$2" = "success" ]; then
+              echo "ok      $1: success"
+            elif [ "$2" = "skipped" ] && [ "${3:-false}" = "true" ]; then
+              echo "ok      $1: skipped (allowed)"
+            else
+              echo "FAILED  $1: ${2:-<empty>}"
+              failed=1
+            fi
+          }
+          # A gated job may skip only when its run_* flag is exactly "false".
+          may_skip() { [ "${1:-}" = "false" ] && echo true || echo false; }
+          judge changes "${{ needs.changes.result }}"
+          judge lint "${{ needs.lint.result }}"
+          judge dependency-audit "${{ needs.dependency-audit.result }}"
+          judge sast "${{ needs.sast.result }}"
+          judge guards-1 "${{ needs.guards-1.result }}"
+          judge guards-2 "${{ needs.guards-2.result }}"
+          judge build "${{ needs.build.result }}"
+          judge typecheck "${{ needs.typecheck.result }}"
+          judge test-unit "${{ needs.test-unit.result }}" "$(may_skip "${RUN_UNIT:-}")"
+          judge test-integration "${{ needs.test-integration.result }}" "$(may_skip "${RUN_INTEGRATION:-}")"
+          judge csp-headers "${{ needs.csp-headers.result }}" "$(may_skip "${RUN_CSP:-}")"
+          judge coverage-check "${{ needs.coverage-check.result }}" true
+          if [ "$failed" -ne 0 ]; then
             echo "❌ One or more checks failed"
             exit 1
           fi

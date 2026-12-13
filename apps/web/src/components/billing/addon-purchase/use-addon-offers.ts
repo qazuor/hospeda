@@ -1,5 +1,5 @@
 import type { AddonOffersResponse } from '@repo/schemas';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
 import { visibleApiMessage } from '@/lib/api-errors';
 import { offersForAccountVerticals } from '@/lib/billing/addon-account-verticals';
@@ -16,9 +16,16 @@ export function useAddonOffers(input: {
     readonly t: ReturnType<typeof createTranslations>['t'];
     readonly setView: (view: AddonPurchaseView) => void;
     readonly setError: (error: string | null) => void;
-}): { readonly offers: readonly Offer[] } {
+}): {
+    readonly offers: readonly Offer[];
+    /** Each offered product's verticals in the catalog, before narrowing (HOS-2988 badge). */
+    readonly catalogVerticals: Readonly<Record<string, readonly string[]>>;
+} {
     const { accountVerticals, returnOrderRequestId, t, setView, setError } = input;
     const [offers, setOffers] = useState<readonly Offer[]>([]);
+    const [catalogVerticals, setCatalogVerticals] = useState<
+        Readonly<Record<string, readonly string[]>>
+    >({});
 
     useEffect(() => {
         let alive = true;
@@ -27,11 +34,17 @@ export function useAddonOffers(input: {
             .then((result) => {
                 if (!alive) return;
                 if (result.ok) {
+                    const offered = offersForAccountVerticals({
+                        offers: purchasableOffers(result.data.items),
+                        accountVerticals
+                    });
+                    setCatalogVerticals(
+                        Object.fromEntries(
+                            offered.map((item) => [item.productId, item.compatibleVerticals])
+                        )
+                    );
                     setOffers(
-                        offersForAccountVerticals({
-                            offers: purchasableOffers(result.data.items),
-                            accountVerticals
-                        }).map((item) => ({
+                        offered.map((item) => ({
                             ...item,
                             compatibleVerticals: item.compatibleVerticals.filter(
                                 (vertical) =>
@@ -59,5 +72,5 @@ export function useAddonOffers(input: {
         };
     }, [returnOrderRequestId, t, accountVerticals, setView, setError]);
 
-    return { offers };
+    return useMemo(() => ({ offers, catalogVerticals }), [offers, catalogVerticals]);
 }

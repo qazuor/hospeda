@@ -88,7 +88,7 @@ describe('AccountToastRegion', () => {
     });
 
     it('pauses the store timer on hover and resumes on leave', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const pause = vi.spyOn(store, 'pauseToast');
         const resume = vi.spyOn(store, 'resumeToast');
         render(<AccountToastRegion locale="es" />);
@@ -103,7 +103,7 @@ describe('AccountToastRegion', () => {
     });
 
     it('closes from the translated close button without taking focus', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AccountToastRegion locale="es" />);
         act(() => {
             store.addToast({ type: 'success', message: 'Listo', duration: 60_000 });

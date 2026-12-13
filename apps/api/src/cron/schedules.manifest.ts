@@ -278,6 +278,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         description: 'Weekly cleanup of E2E test assets uploaded to Cloudinary.'
     },
     {
+        name: 'cloudinary-usage-watch',
+        displayName: 'Vigilancia de uso de Cloudinary',
+        category: 'media',
+        schedule: '17 * * * *',
+        description:
+            'Hourly Cloudinary credit usage check; alerts on the admin page, by email and in Sentry at HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT (default 80) (HOS-2952).'
+    },
+    {
         name: 'conversation-notification',
         displayName: 'Aviso de mensajes',
         category: 'notifications',
@@ -305,6 +313,24 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         category: 'notifications',
         schedule: '0 9 * * *',
         description: 'Email guests with conversation access tokens nearing expiry.'
+    },
+    {
+        name: 'db-timeouts-probe-budget',
+        displayName: 'Sonda de timeouts de BD: presupuesto de statement',
+        category: 'system',
+        schedule: '0 0 1 1 *',
+        scheduled: false,
+        description:
+            'Manual only (HOS-2950). Runs pg_sleep under a statement budget and expects SQLSTATE 57014, then an exhausted budget that refuses SQL. Touches no data.'
+    },
+    {
+        name: 'db-timeouts-probe-idle',
+        displayName: 'Sonda de timeouts de BD: idle en transacción',
+        category: 'system',
+        schedule: '0 0 1 1 *',
+        scheduled: false,
+        description:
+            'Manual only (HOS-2950). Holds a transaction idle for 35s on the API pool and expects the server to terminate it (SQLSTATE 25P03). Touches no data.'
     },
     {
         name: 'cron-run-purge',
@@ -454,6 +480,20 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         schedule: '*/5 * * * *',
         description:
             'Close newsletter campaigns whose deliveries have all resolved (status sending → sent).'
+    },
+    {
+        name: 'newsletter-schedule-tick',
+        displayName: 'Corridas de newsletters recurrentes',
+        category: 'notifications',
+        schedule: '*/5 * * * *',
+        description: 'Process due recurring newsletter schedules and reconcile stale claims.'
+    },
+    {
+        name: 'newsletter-signup-reconciliation',
+        displayName: 'Conciliación de suscripciones de registro',
+        category: 'notifications',
+        schedule: '*/5 * * * *',
+        description: 'Reconcile outstanding newsletter consent captured during signup.'
     },
     {
         name: 'notification-log-purge',

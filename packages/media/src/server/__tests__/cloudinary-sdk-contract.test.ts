@@ -24,7 +24,9 @@ describe('cloudinary SDK contract', () => {
                 'cloudinary.api.delete_resources_by_prefix',
                 cloudinary.api.delete_resources_by_prefix
             ],
-            ['cloudinary.api.ping', cloudinary.api.ping]
+            ['cloudinary.api.ping', cloudinary.api.ping],
+            // HOS-2952: the usage watcher reads the account credits.
+            ['cloudinary.api.usage', cloudinary.api.usage]
         ];
 
         // Act + Assert: each entry must be a callable function on the real SDK.

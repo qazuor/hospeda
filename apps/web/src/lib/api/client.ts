@@ -4,6 +4,7 @@
  */
 import { locales as SUPPORTED_LOCALES } from '@repo/i18n/web';
 import { getApiUrl, getInternalApiUrl, getInternalRequestSecret } from '../env';
+import { notifyPendingItemsStale } from '../pending-items-cache';
 import { getOrSetCached } from './ssr-cache';
 import type {
     ApiError,
@@ -138,6 +139,11 @@ function parseError({ status, body }: { status: number; body?: unknown }): ApiEr
     };
 }
 
+/** True for a `/api/v1/protected/*` path (the tier the pending items depend on). */
+function isProtectedPath({ path }: { readonly path: string }): boolean {
+    return path.startsWith('/api/v1/protected/');
+}
+
 /**
  * Execute a fetch request with timeout and error handling.
  */
@@ -249,6 +255,13 @@ async function request<T>({
                     ok: false,
                     error: parseError({ status: response.status, body: responseBody })
                 };
+            }
+
+            // A successful mutation on a protected path can change what the
+            // visitor has pending (a saved draft, a read conversation, an answered
+            // review). One choke point here beats a call in every island.
+            if (method !== 'GET' && isProtectedPath({ path })) {
+                notifyPendingItemsStale();
             }
 
             // HOS-2009: `no-store` on a 2xx is the API's degraded-state signal

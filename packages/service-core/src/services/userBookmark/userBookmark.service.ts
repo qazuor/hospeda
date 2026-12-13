@@ -1,8 +1,16 @@
-import { EntityFavoriteActivityModel, UserBookmarkModel, userBookmarks } from '@repo/db';
+import {
+    AccommodationModel,
+    EntityFavoriteActivityModel,
+    ExperienceModel,
+    UserBookmarkModel,
+    userBookmarks,
+    VenueModel
+} from '@repo/db';
 import type { UserBookmark } from '@repo/schemas';
 import {
     EntityTypeEnum,
     PermissionEnum,
+    PublicationStatusEnum,
     ServiceErrorCode,
     type UserBookmarkCountByEntityInput,
     UserBookmarkCountByEntityInputSchema,
@@ -38,6 +46,16 @@ import {
 } from './userBookmark.permissions';
 
 /**
+ * Listing models used to check that a favorited listing exists and is public.
+ * Only `findOne` is needed, so tests can inject minimal stand-ins.
+ */
+export interface ListingModels {
+    readonly accommodation: Pick<AccommodationModel, 'findOne'>;
+    readonly venue: Pick<VenueModel, 'findOne'>;
+    readonly experience: Pick<ExperienceModel, 'findOne'>;
+}
+
+/**
  * Service for managing user bookmarks (favorites).
  * Implements business logic, permissions, and hooks for UserBookmark entities.
  * @extends BaseCrudService
@@ -71,15 +89,52 @@ export class UserBookmarkService extends BaseCrudService<
 
     private activityModelLazy: EntityFavoriteActivityModel | undefined;
     private readonly activityModelOverride: EntityFavoriteActivityModel | undefined;
+    private listingModelsLazy: ListingModels | undefined;
+    private readonly listingModelsOverride: ListingModels | undefined;
 
     constructor(
         ctx: ServiceConfig,
         model?: UserBookmarkModel,
-        activityModel?: EntityFavoriteActivityModel
+        activityModel?: EntityFavoriteActivityModel,
+        listingModels?: ListingModels
     ) {
         super(ctx, UserBookmarkService.ENTITY_NAME);
         this.model = model ?? new UserBookmarkModel();
         this.activityModelOverride = activityModel;
+        this.listingModelsOverride = listingModels;
+    }
+
+    /** Resolved lazily for the same reason as `activityModel`. */
+    private get listingModels(): ListingModels {
+        this.listingModelsLazy ??= this.listingModelsOverride ?? {
+            accommodation: new AccommodationModel(),
+            venue: new VenueModel(),
+            experience: new ExperienceModel()
+        };
+        return this.listingModelsLazy;
+    }
+
+    /**
+     * True when the listing exists, is not soft-deleted and is PUBLISHED: the
+     * same criterion `EntityInteractionService.capture` applies (HOS-2935).
+     */
+    private async isPublicListing(input: {
+        readonly entityType: EntityTypeEnum;
+        readonly entityId: string;
+    }): Promise<boolean> {
+        const where = { id: input.entityId };
+        const models = this.listingModels;
+        const listing =
+            input.entityType === EntityTypeEnum.ACCOMMODATION
+                ? await models.accommodation.findOne(where)
+                : input.entityType === EntityTypeEnum.EXPERIENCE
+                  ? await models.experience.findOne(where)
+                  : await models.venue.findOne(where);
+        return (
+            !!listing &&
+            !listing.deletedAt &&
+            listing.publicationStatus === PublicationStatusEnum.PUBLISHED
+        );
     }
 
     /** Resolved lazily so suites that mock `@repo/db` and never save a favorite are unaffected. */
@@ -114,6 +169,17 @@ export class UserBookmarkService extends BaseCrudService<
             entityType === EntityTypeEnum.EXPERIENCE;
         if (!isListing) {
             return this.create(actor, data);
+        }
+        // HOS-2935: a missing, deleted or non-public listing answers NOT_FOUND (never
+        // 403, so the response confirms nothing about ids the actor cannot see) and
+        // writes neither the bookmark nor the owner-facing activity row.
+        if (!(await this.isPublicListing({ entityType, entityId: data.entityId }))) {
+            return {
+                error: new ServiceError(
+                    ServiceErrorCode.NOT_FOUND,
+                    `Listing ${data.entityId} not found`
+                )
+            };
         }
         return withServiceTransaction(async (ctx) => {
             // Serialize concurrent saves of the same (user, entity): without a unique

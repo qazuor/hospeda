@@ -22,7 +22,7 @@
         "check": "biome check --write .",
         "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest",
-        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests --coverage",
+        "test:coverage": "vitest run --coverage ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "clean": "rm -rf node_modules && rm -rf dist"
     },
     "dependencies": {

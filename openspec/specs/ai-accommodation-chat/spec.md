@@ -181,7 +181,7 @@ Source spec: `.qtm/specs/SPEC-200-ai-accommodation-chat/spec.md` (DRAFT-2, 1,366
   - `apps/api/test/services/accommodation-ai-context.test.ts` — Markdown assembly, all caps (800/10/20/20), NOT_FOUND, system-prompt content assertions (AC-2.1..2.3).
   - `apps/web/src/hooks/__tests__/useAccommodationChat.test.ts` — state machine + `hasPartialContent` (AC-6.1..6.3).
   - `apps/web/src/lib/api/__tests__/ai-chat-stream.test.ts` — SSE parser, AbortSignal, non-2xx (AC-6.4).
-- **Integration (1 file)**: `apps/api/test/integration/ai/chat-route.test.ts` — AC-1, AC-2, AC-3, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14, AC-17, AC-18.
+- **Integration (1 file)**: `apps/api/test/routes/ai/chat-route.test.ts` — AC-1, AC-2, AC-3, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14, AC-17, AC-18.
 - **Component (1 file)**: `apps/web/src/components/accommodation/__tests__/AiChatWidget.test.tsx` — FAB + panel + a11y behaviour.
 - **Hook (1 file)**: `useAccommodationChat.test.ts` (counted in unit; verified for `StubProvider [stub:flagged]` scenario).
 - **E2E (2 scenarios minimum, Playwright)**: (1) happy path (FAB open → streamed token → disclaimer visible); (2) post-stream moderation (`StubProvider [stub:flagged]` env → partial content discarded → neutral error shown).
@@ -208,7 +208,7 @@ Source spec: `.qtm/specs/SPEC-200-ai-accommodation-chat/spec.md` (DRAFT-2, 1,366
 | NEW | `apps/api/src/routes/ai/protected/chat.ts` |
 | MODIFIED | `apps/api/src/routes/ai/protected/index.ts` (uncomment SPEC-200 slot at line 45) |
 | NEW | `apps/api/test/services/accommodation-ai-context.test.ts` |
-| NEW | `apps/api/test/integration/ai/chat-route.test.ts` |
+| NEW | `apps/api/test/routes/ai/chat-route.test.ts` |
 | NEW | `apps/web/src/lib/api/ai-chat-stream.ts` (+ tests) |
 | NEW | `apps/web/src/hooks/useAccommodationChat.ts` (+ tests) |
 | NEW | `apps/web/src/components/accommodation/AiChatFab.tsx` + `.module.css` |

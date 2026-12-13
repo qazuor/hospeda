@@ -138,7 +138,11 @@ const KNOWN_SYSTEM_FALLBACK_KEYS: readonly string[] = [
     'TAG_VIEW_ALL_USER_TAGS',
     'THEME_EDIT',
     'TRANSLATIONS_MANAGE',
-    'TRIAL_EXTEND'
+    'TRIAL_EXTEND',
+    // HOS-2939 (D-4): deliberate. A WhatsApp assistant moderation action filed
+    // next to MCP_ACTIVITY_VIEW and AI_CONVERSATION_VIEW_ANY; the assistant has
+    // no permission family of its own.
+    'WHATSAPP_LINK_REVIEW_MANAGE'
 ];
 
 const KEY_BY_VALUE = new Map(Object.entries(PermissionEnum).map(([key, value]) => [value, key]));

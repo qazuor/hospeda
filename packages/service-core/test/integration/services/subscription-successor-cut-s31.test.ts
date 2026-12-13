@@ -12,12 +12,7 @@ import { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, describe, expect, it } from 'vitest';
 import { runWithSuccessorCut } from '../../../src/services/billing/subscription/successor-cut-after-commit';
 import { createSuccessorCutter } from '../../../src/services/billing/subscription/successor-cutter';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
 import { readInstance } from './support/addon-orphan-fixtures';
 import {
     frozenClock,
@@ -31,7 +26,7 @@ import { cutNow, seedSuccessorCutCase, successorCutPorts } from './support/succe
 
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:13 S31 successor cut', () => {
+describe('TEST:B8b:13 S31 successor cut', () => {
     it('(a) abandons a pending successor and preserves both succession links', async () => {
         await withServiceTestTransaction(async (tx) => {
             const ids = await seedSuccessorCutCase(tx, {

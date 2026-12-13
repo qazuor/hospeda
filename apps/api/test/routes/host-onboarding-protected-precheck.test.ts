@@ -16,7 +16,7 @@
  */
 import { type PermissionEnum, RoleEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoisted mocks
@@ -97,6 +97,10 @@ describe('GET /api/v1/protected/host-onboarding/precheck (BETA-197)', () => {
     let app: AppOpenAPI;
     const actor = buildUserActor();
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         mockResolve.mockResolvedValue({
@@ -107,7 +111,6 @@ describe('GET /api/v1/protected/host-onboarding/precheck (BETA-197)', () => {
             drafts: [],
             decision: 'create_direct'
         });
-        app = initApp();
     });
 
     it('0 drafts + quota available -> create_direct', async () => {

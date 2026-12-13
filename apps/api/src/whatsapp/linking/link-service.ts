@@ -99,7 +99,17 @@ export type BindFromInboundResult =
     | { readonly status: 'too_many_attempts' }
     | { readonly status: 'conflict'; readonly conflictsOn: 'user' | 'phone' };
 
-const hashCode = (code: string): string => createHash('sha256').update(code).digest('hex');
+/**
+ * sha256 hex digest of a canonical link code: the only form a code is stored
+ * or remembered in (HOS-2939 reuses it for the review context).
+ *
+ * @param code - Canonical `HOS-XXXX-XXXX` code.
+ * @returns The hex digest.
+ */
+export const hashLinkCode = (code: string): string =>
+    createHash('sha256').update(code).digest('hex');
+
+const hashCode = hashLinkCode;
 
 /**
  * Extracts a link code from an inbound text, tolerant to case, spaces, dashes

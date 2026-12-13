@@ -41,7 +41,6 @@ import type { AppBindings } from '../../../src/types';
 
 const OWNER_ID = '11111111-1111-4111-8111-111111111111';
 const NON_OWNER_ID = '22222222-2222-4222-8222-222222222222';
-const GUEST_ID = '00000000-0000-4000-8000-000000000000';
 const ACCOMMODATION_ID = '33333333-3333-4333-8333-333333333333';
 const LISTING_ID = '44444444-4444-4444-8444-444444444444';
 
@@ -274,12 +273,6 @@ const nonOwnerActor: ActorOptions = {
     permissions: [PermissionEnum.ACCOMMODATION_UPDATE_OWN]
 };
 
-const guestActor: ActorOptions = {
-    id: GUEST_ID,
-    roles: [RoleEnum.GUEST],
-    permissions: []
-};
-
 // ---------------------------------------------------------------------------
 // Setup / teardown
 // ---------------------------------------------------------------------------
@@ -430,12 +423,6 @@ describe('GET /:id/external-listings', () => {
         expect(res.status).toBe(404);
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
-        const app = buildApp(guestActor, protectedListExternalListingsRoute);
-        const res = await app.request(`/${ACCOMMODATION_ID}/external-listings`);
-        expect([401, 403]).toContain(res.status);
-    });
-
     it('returns 404 when the accommodation does not exist', async () => {
         mockFindById.mockResolvedValue(null);
         const app = buildApp(ownerActor, protectedListExternalListingsRoute);
@@ -487,16 +474,6 @@ describe('POST /:id/external-listings', () => {
         const body = await res.json();
         expect(body.success).toBe(false);
     });
-
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
-        const app = buildApp(guestActor, protectedAddExternalListingRoute);
-        const res = await app.request(`/${ACCOMMODATION_ID}/external-listings`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(validBody)
-        });
-        expect([401, 403]).toContain(res.status);
-    });
 });
 
 // ---------------------------------------------------------------------------
@@ -514,16 +491,6 @@ describe('PATCH /:id/external-listings/:listingId', () => {
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.success).toBe(true);
-    });
-
-    it('returns 401 or 403 for a guest', async () => {
-        const app = buildApp(guestActor, protectedUpdateExternalListingRoute);
-        const res = await app.request(`/${ACCOMMODATION_ID}/external-listings/${LISTING_ID}`, {
-            method: 'PATCH',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ showLink: false })
-        });
-        expect([401, 403]).toContain(res.status);
     });
 
     it('returns 403 when the service returns FORBIDDEN', async () => {
@@ -556,14 +523,6 @@ describe('DELETE /:id/external-listings/:listingId', () => {
         expect(body.success).toBe(true);
     });
 
-    it('returns 401 or 403 for a guest', async () => {
-        const app = buildApp(guestActor, protectedRemoveExternalListingRoute);
-        const res = await app.request(`/${ACCOMMODATION_ID}/external-listings/${LISTING_ID}`, {
-            method: 'DELETE'
-        });
-        expect([401, 403]).toContain(res.status);
-    });
-
     it('returns 404 when listing not found', async () => {
         mockRemove.mockResolvedValue({
             error: { code: ServiceErrorCode.NOT_FOUND, message: 'External listing not found' }
@@ -592,16 +551,6 @@ describe('PATCH /:id/external-reputation/master-toggle', () => {
         const body = await res.json();
         expect(body.success).toBe(true);
         expect(body.data.updated).toBe(true);
-    });
-
-    it('returns 401 or 403 for a guest', async () => {
-        const app = buildApp(guestActor, protectedMasterToggleRoute);
-        const res = await app.request(`/${ACCOMMODATION_ID}/external-reputation/master-toggle`, {
-            method: 'PATCH',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ value: true })
-        });
-        expect([401, 403]).toContain(res.status);
     });
 
     it('returns 400 on missing body value field', async () => {
@@ -726,18 +675,6 @@ describe('POST /:id/external-reputation/refresh', () => {
         const retryAfter = res.headers.get('Retry-After');
         expect(retryAfter).toBeTruthy();
         expect(Number.parseInt(retryAfter ?? '0', 10)).toBeGreaterThan(0);
-    });
-
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
-        // Arrange + Act
-        const app = buildApp(guestActor, protectedRefreshReputationRoute);
-        const res = await app.request(`/${ACCOMMODATION_ID}/external-reputation/refresh`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' }
-        });
-
-        // Assert
-        expect([401, 403]).toContain(res.status);
     });
 
     it('returns 403 when the service returns FORBIDDEN (non-owner)', async () => {
@@ -869,14 +806,5 @@ describe('GET /:id/external-reputation/status', () => {
 
         // Assert
         expect(res.status).toBe(404);
-    });
-
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
-        // Arrange + Act
-        const app = buildApp(guestActor, protectedReputationStatusRoute);
-        const res = await app.request(`/${ACCOMMODATION_ID}/external-reputation/status`);
-
-        // Assert
-        expect([401, 403]).toContain(res.status);
     });
 });

@@ -18,7 +18,7 @@
 
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Mock the curated data module (the real file has an empty array; we need
@@ -30,6 +30,7 @@ vi.mock('../../../src/data/whats-new/whats-new', () => ({
             id: 'entry-admin-only',
             publishedAt: '2026-06-01T00:00:00Z',
             highlight: true,
+            section: 'editor',
             roles: ['ADMIN', 'SUPER_ADMIN'],
             title: { es: 'Solo admins', en: 'Admins only' },
             body: { es: 'Cuerpo admin', en: 'Admin body' }
@@ -38,6 +39,7 @@ vi.mock('../../../src/data/whats-new/whats-new', () => ({
             id: 'entry-all-roles',
             publishedAt: '2026-05-20T00:00:00Z',
             highlight: false,
+            section: 'traveler',
             // no roles → universal. Carries all three locales so the
             // `?locale=` query param test (HOS-964 follow-up) can assert
             // against `pt` too, not just the pre-existing `en`.
@@ -48,6 +50,7 @@ vi.mock('../../../src/data/whats-new/whats-new', () => ({
             id: 'entry-before-baseline',
             publishedAt: '2026-01-01T00:00:00Z',
             highlight: false,
+            section: 'traveler',
             title: { es: 'Antiguo' },
             body: { es: 'Este es antiguo' }
         },
@@ -55,6 +58,7 @@ vi.mock('../../../src/data/whats-new/whats-new', () => ({
             id: 'entry-host-only',
             publishedAt: '2026-05-25T00:00:00Z',
             highlight: true,
+            section: 'accommodation',
             roles: ['HOST'],
             // No 'en' key — used to test es fallback when languageAdmin = 'en'
             title: { es: 'Solo HOST' },
@@ -68,12 +72,14 @@ vi.mock('../../../src/data/whats-new/whats-new', () => ({
             id: 'entry-future-highlight',
             publishedAt: '2099-01-01T00:00:00Z',
             highlight: true,
+            section: 'traveler',
             title: { es: 'Del futuro' },
             body: { es: 'Todavía no debería verse' }
         }
     ]
 }));
 
+import { whatsNewEntries } from '../../../src/data/whats-new/whats-new';
 import { getWhatsNewHandler } from '../../../src/routes/whats-new/protected/getWhatsNew';
 
 // ---------------------------------------------------------------------------
@@ -585,6 +591,63 @@ describe('getWhatsNewHandler (SPEC-175 T-006)', () => {
             const ids = result.items.map((i) => i.id);
             expect(ids).toContain('entry-before-baseline');
             expect(ids).toContain('entry-all-roles');
+        });
+    });
+
+    describe('sections (HOS-2985)', () => {
+        const state = { onboarding: { whatsNew: { baselineAt: BASELINE_AT, seenIds: [] } } };
+        // Added only here: with a `provider` entry in the catalog the handler looks up
+        // provider ownership, and the suites above must not depend on that lookup.
+        const providerEntry = {
+            id: 'entry-provider',
+            publishedAt: '2026-05-22T00:00:00Z',
+            highlight: false,
+            section: 'provider' as const,
+            roles: ['HOST' as const],
+            title: { es: 'Para proveedores' },
+            body: { es: 'Cuerpo proveedores' }
+        };
+        beforeEach(() => {
+            whatsNewEntries.push(providerEntry);
+        });
+        afterEach(() => {
+            whatsNewEntries.splice(whatsNewEntries.indexOf(providerEntry), 1);
+        });
+
+        it('returns the section of every item', async () => {
+            const result = await getWhatsNewHandler(
+                buildCtx(buildHostActor()),
+                buildSvc({ settings: state }) as never,
+                async () => false
+            );
+
+            const sections = Object.fromEntries(result.items.map((i) => [i.id, i.section]));
+            expect(sections['entry-all-roles']).toBe('traveler');
+            expect(sections['entry-host-only']).toBe('accommodation');
+        });
+
+        it('shows a provider entry to an account that owns a provider listing, even without HOST', async () => {
+            const owner = { ...buildHostActor(), roles: [RoleEnum.USER] };
+            const ownsProviderListing = vi.fn().mockResolvedValue(true);
+
+            const result = await getWhatsNewHandler(
+                buildCtx(owner),
+                buildSvc({ settings: state }) as never,
+                ownsProviderListing
+            );
+
+            expect(ownsProviderListing).toHaveBeenCalledWith({ userId: owner.id });
+            expect(result.items.map((i) => i.id)).toContain('entry-provider');
+        });
+
+        it('hides the provider entry from a HOST who owns no provider listing', async () => {
+            const result = await getWhatsNewHandler(
+                buildCtx(buildHostActor()),
+                buildSvc({ settings: state }) as never,
+                async () => false
+            );
+
+            expect(result.items.map((i) => i.id)).not.toContain('entry-provider');
         });
     });
 

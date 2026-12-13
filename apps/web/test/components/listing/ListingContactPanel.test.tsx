@@ -275,7 +275,7 @@ describe('ListingContactPanel', () => {
     });
 
     it('keeps both summary links as fallbacks until the panel is ready, then opens by keyboard', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const summary = (
             <MobileBookingSummaryActions
                 listingId={props.accommodation.id}
@@ -346,7 +346,7 @@ describe('ListingContactPanel', () => {
         const trigger = screen.getByRole('link', { name: 'Escribir por WhatsApp' });
         expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
         trigger.focus();
-        await userEvent.setup().keyboard('{Enter}');
+        await userEvent.setup({ delay: null }).keyboard('{Enter}');
 
         const dialog = within(screen.getByRole('dialog'));
         const upsell = dialog.getByRole('link', { name: 'Iniciá sesión' });

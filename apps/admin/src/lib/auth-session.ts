@@ -2,14 +2,17 @@
  * Server-side session validation for Better Auth.
  *
  * Provides a TanStack Start server function that validates the current
- * user session by forwarding cookies to the Better Auth API endpoint.
+ * user session by forwarding cookies to the ADMIN Better Auth instance
+ * (`ADMIN_AUTH_BASE_PATH`, HOS-2766) with the admin surface header.
  * Used by route beforeLoad guards to protect authenticated routes.
  *
  * @module auth-session
  */
 
+import { ADMIN_AUTH_BASE_PATH } from '@repo/config';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
+import { adminFetch } from './api/admin-fetch';
 
 /**
  * Auth state returned by the session validation
@@ -81,7 +84,7 @@ const UNAUTHENTICATED_STATE: AuthState = {
  * nothing here assumes a fixed wire shape: it may arrive already parsed (a
  * plain object, over an in-process call) or as a JSON string (a stringified
  * column value serialized across the HTTP hop `resolveAuthSession` makes to
- * `/api/auth/get-session`). Anything else resolves to `null`.
+ * the admin `get-session`). Anything else resolves to `null`.
  *
  * @param rawSettings - The session user's raw `settings` value, of unknown shape.
  * @returns The settings record, or `null`.
@@ -192,15 +195,16 @@ export async function resolveAuthSession({
             headers['X-Internal-Request'] = internalRequestSecret;
         }
 
+        // HOS-2766: the admin has its own Better Auth instance. adminFetch adds
+        // the admin surface header, so `/auth/me` also resolves the ADMIN
+        // session (the web session of the same browser is never read here).
         const [sessionResponse, meResponse] = await Promise.all([
-            fetch(`${apiUrl}/api/auth/get-session`, {
-                headers
-            }),
+            adminFetch({ url: `${apiUrl}${ADMIN_AUTH_BASE_PATH}/get-session`, init: { headers } }),
             // Non-fatal: a failing /auth/me must neither reject the pair nor
             // fail auth — fall back to `null` and empty permissions.
-            fetch(`${apiUrl}/api/v1/public/auth/me`, {
-                headers
-            }).catch(() => null)
+            adminFetch({ url: `${apiUrl}/api/v1/public/auth/me`, init: { headers } }).catch(
+                () => null
+            )
         ]);
 
         if (!sessionResponse.ok) {

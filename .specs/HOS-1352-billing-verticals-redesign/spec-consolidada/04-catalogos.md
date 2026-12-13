@@ -242,12 +242,15 @@ es literalmente una señal de deuda cruzando a verticales.
 - **`PRE_TRIAL` es el estado más poblado del sistema** y es un estado real, no la ausencia de
   uno: es donde vive quien entró a la vertical y todavía no publicó, con borradores ilimitados,
   sin capacidades comerciales y sin consumir trial (`DEC-TRIAL-007`).
-- **No existe transición de vuelta a `PRE_TRIAL` ni a `TRIAL_ACTIVE` desde `TRIAL_EXPIRED`.**
-  Es lo que hace cumplir al §10.2. Un trial consumido no se devuelve ni siquiera si la ficha que
+- **No existe transición de vuelta a `PRE_TRIAL` desde `TRIAL_EXPIRED`, y a `TRIAL_ACTIVE` existe
+  sólo como `T9`**, un acto administrativo con permiso, motivo y auditoría (HOS-2966, abajo).
+  Es lo que hace cumplir al §10.2. Fuera de `T9`, un trial consumido no se devuelve ni siquiera si la ficha que
   lo disparó se borra — con la consecuencia ya registrada de que alguien puede quedarse sin
   ficha y sin trial (`E-TRIAL-04`, capítulo 11 (épica de verticales)).
 - **La extensión sólo entra por T4**, o sea sólo durante `TRIAL_ACTIVE`. El §32 es terminal:
-  *«Solo válido durante `TRIAL_ACTIVE`. Nunca después. Backend debe rechazar.»*
+  *«Solo válido durante `TRIAL_ACTIVE`. Nunca después. Backend debe rechazar.»* Después existe
+  sólo como `T9`, un acto administrativo con permiso, motivo y auditoría, que no es una extensión
+  sino una reapertura (HOS-2966).
 - **`T6` es `T1` para quien ya está cubierto, y sin él el trial queda colgado.** Alguien puede
   contratar **antes** de publicar: el día que publica, `T1` dispararía sobre alguien que ya tiene
   un título y lo dejaría en `TRIAL_ACTIVE` **con dos fuentes de clase `TÍTULO` a la vez** — la de
@@ -288,8 +291,10 @@ es literalmente una señal de deuda cruzando a verticales.
 - **T4 re-agenda la campaña previa**, no la deja como estaba. Si el trial se extiende 10 días y
   el aviso de «faltan 2 días» ya salió, el cliente tiene que recibirlo de nuevo contra la fecha
   nueva. El cruce inverso —la campaña de recuperación ya disparada y el trial extendido después—
-  **no existe**: esa campaña arranca en T3 y T4 exige `TRIAL_ACTIVE`, así que entre las dos no hay
-  camino (`E-TRIAL-03`, disuelto por el capítulo 11 (épica de verticales) §7).
+  existe sólo como `T9`, un acto administrativo con permiso, motivo y auditoría: esa campaña
+  arranca en T3 y T4 exige `TRIAL_ACTIVE`, así que entre las dos no hay camino
+  (`E-TRIAL-03`, disuelto por el capítulo 11 (épica de verticales) §7), y `T9` retira la campaña
+  de recuperación y agenda la previa contra la fecha nueva (HOS-2966).
 
 Origen: .specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/03-maquinas-de-estado.md:52, .specs/HOS-1353-verticales-capacidades-y-autorizacion/descomposicion.md:64, .specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/03-maquinas-de-estado.md:91, .specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/03-maquinas-de-estado.md:281, .specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/03-maquinas-de-estado.md:328, .specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/03-maquinas-de-estado.md:365
 
@@ -545,6 +550,21 @@ Origen: .specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/03-maquinas-d
 - **efectos** (efectos): **crea la fila de `trial`, consumida**, sin reloj y sin campaña — igual que `T6`, con otro disparador (owner 2026-09-25; FASE 9 completa, decisión 6c, `R12-OWNER-1`)
 
 Origen: .specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/03-maquinas-de-estado.md:59, .specs/HOS-1353-verticales-capacidades-y-autorizacion/descomposicion.md:64
+
+<a id="trans-v-t9"></a>
+
+### `TRANS:V:T9` · `T9` — `TRIAL_EXPIRED` → `TRIAL_ACTIVE`
+
+- **Pieza dueña**: HOS-2966 (`.specs/HOS-2966-admin-reopen-expired-trial/spec.md`), después del corte
+- **Decisión**: [HOS-2966](01-decisiones-vigentes.md#own-hos-2966-reabrir-trial-vencido)
+- **Test mínimo**: integración con DB, en la pieza dueña.
+- **desde** (estado origen): `TRIAL_EXPIRED`
+- **evento** (disparador): un administrador pide reabrir la prueba de otra persona, con motivo obligatorio
+- **hacia** (estado destino): `TRIAL_ACTIVE`
+- **condición** (guardas): la acción administrativa 11 autorizada en el paso 3 (`ACC_11`, permiso `TRIAL_EXTEND`, nunca sobre la propia cuenta ni por un actor de sistema)
+- **efectos** (efectos): la fecha de fin pasa a ser el instante del acto más los días pedidos (`started_at` no cambia); **retira la campaña de recuperación** y **agenda la campaña previa** contra la fecha nueva; escribe el evento `trial.reopened` (origen `SUPER_ADMIN`, motivo, estado y fecha de fin anteriores y nuevos, días); después del commit emite el cambio de cobertura (`CHANGED`), y **la publicación la restituye `PB3`** por el cambio de `cubierto` (§9). Es una excepción explícita y auditada al §10.2: ningún otro actor llega a esta fila
+
+Origen: .specs/HOS-2966-admin-reopen-expired-trial/spec.md §6.2
 
 ## Publicación de la ficha (`V/03` §9)
 

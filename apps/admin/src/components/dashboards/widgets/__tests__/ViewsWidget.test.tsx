@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for ViewsWidget component (SPEC-197 T-013..T-015).
  *
@@ -377,7 +376,7 @@ describe('ViewsWidget — HOST happy path and window toggle (AC-2)', () => {
                 envelope({ success: true, data: [{ entityId: 'acc-001', unique: 3, total: 15 }] })
             );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const client = makeClient();
         render(
             <Wrapper client={client}>

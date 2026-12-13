@@ -21,6 +21,7 @@ import {
     parseStringArray,
     snakeToCamel
 } from '../purge-content-columns-scan';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (file: string) => readFileSync(path.join(REPO_ROOT, file), 'utf8');
@@ -302,7 +303,7 @@ describe('TEST:4.3:4 GUARD:G-FAC-10 - the purge covers every content column', ()
         );
         expect(scripts['check:guards']).toContain('pnpm check:purge-content-columns');
         const ci = read('.github/workflows/ci.yml');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toBeDefined();
         expect(guardsJob).toContain(
             'name: Check the purge covers every content column of a listing (GUARD:G-FAC-10)'

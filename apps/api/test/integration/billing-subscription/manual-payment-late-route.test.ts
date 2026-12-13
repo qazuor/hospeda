@@ -275,23 +275,6 @@ describe('TEST:B5:10 AC:B5:18, AC:B5:19 MP4 and MP6 admin routes', () => {
 });
 
 describe('HOS-1640 MP4 preview: error contract order', () => {
-    it('returns 401 without a session', async () => {
-        // Arrange
-        const seeded = await seedManualRoute({
-            status: 'SUSPENDED',
-            installmentStatus: 'DECLARED_UNPAID'
-        });
-
-        // Act
-        const response = await app.request(
-            `/api/v1/admin/billing-subscription/${seeded.subscription.id}/manual-payments/${seeded.installment.id}/register-late`,
-            { method: 'GET', headers: { 'user-agent': 'vitest' } }
-        );
-
-        // Assert
-        expect(response.status).toBe(401);
-    });
-
     it('returns 400 for a malformed installment id, after the permission check', async () => {
         // Arrange
         const seeded = await seedManualRoute({

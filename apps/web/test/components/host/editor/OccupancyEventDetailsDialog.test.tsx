@@ -130,7 +130,7 @@ describe('OccupancyEventDetailsDialog', () => {
 
     it('closes from both the header icon and the footer button', async () => {
         const { onClose } = renderDialog();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         // Two controls share the name "Cerrar" — the header's icon button and
         // the footer's. That is deliberate: they perform the same action, so

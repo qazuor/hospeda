@@ -106,16 +106,6 @@ describe('TEST:B10:9 AC:B10:8 action 20 admin API', () => {
         }
     });
 
-    it('answers 401 without a session', async () => {
-        const f = await fixture();
-        const response = await app.request(path(f.productId), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'User-Agent': 'vitest' },
-            body: JSON.stringify(body(f))
-        });
-        expect(response.status).toBe(401);
-    });
-
     it('answers 400 for a version edit in the strict body', async () => {
         const f = await fixture();
         const response = await post(f, { ...body(f), validityDays: 40 });

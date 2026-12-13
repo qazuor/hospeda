@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for BottomNav Component (SPEC-154 T-026).
  *

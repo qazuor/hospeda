@@ -49,11 +49,13 @@ const PRICING_PATH_BY_VERTICAL: Record<PublishVerticalSlug, string> = {
 	experience: 'planes/experiencias/precios'
 };
 
-/** The three origins, in the order the line states them. */
+/** The origins, in the order the line states them. */
 const ORIGIN_KEYS = [
 	['base', 'account.subscription.trialSummary.origins.base'],
 	['promo', 'account.subscription.trialSummary.origins.promo'],
-	['support', 'account.subscription.trialSummary.origins.support']
+	['support', 'account.subscription.trialSummary.origins.support'],
+	['reopen', 'account.subscription.trialSummary.origins.reopen'],
+	['uncovered', 'account.subscription.trialSummary.origins.uncovered']
 ] as const;
 
 const { locale, entries, liveSubscriptionVerticals, audience = 'owner' } = Astro.props;

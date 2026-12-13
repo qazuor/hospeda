@@ -104,6 +104,7 @@ describe('get_owner_summary', () => {
         expect(schema).not.toHaveProperty('oneOf');
         expect(schema).not.toHaveProperty('anyOf');
         expect(getOwnerSummaryTool.inputSchema.safeParse({ period: '90d' }).success).toBe(false);
+        expect(getOwnerSummaryTool.inputSchema.safeParse({}).success).toBe(true);
         expect(getOwnerSummaryTool.inputSchema.safeParse({ id: 'x' }).success).toBe(false);
     });
 
@@ -216,7 +217,7 @@ describe('get_owner_summary', () => {
             expect(mocks.fixRequests).not.toHaveBeenCalledWith(
                 expect.objectContaining({ vertical: VerticalEnum.EXPERIENCE })
             );
-            expect(entityViewService.getStatsForOwnListings).not.toHaveBeenCalledWith(
+            expect(entityViewService.getStatsForOwnListingsInRange).not.toHaveBeenCalledWith(
                 expect.objectContaining({ entityType: 'EXPERIENCE' })
             );
         });

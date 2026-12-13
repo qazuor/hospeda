@@ -15,7 +15,7 @@
 
 .row > a {
     position: relative;
-    margin-block-end: var(--space-4);
+    margin-block-end: var(--listing-bar-label-room, var(--space-4));
 }
 
 .label {

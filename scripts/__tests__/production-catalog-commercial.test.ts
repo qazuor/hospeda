@@ -107,7 +107,7 @@ describe('production catalog prices (billing_option)', () => {
 });
 
 describe('production catalog add-ons', () => {
-    it('loads fourteen add-ons, twelve of them sellable, and leaves the properties pack out', () => {
+    it('loads seventeen add-ons, sixteen of them sellable, and leaves the properties pack out', () => {
         const [addon, version, entitlement, limit, product] = buildAddonLoads();
         expect(addon.rows.map((row) => row[1])).toEqual([
             'extra-accommodations-5',
@@ -123,14 +123,18 @@ describe('production catalog add-ons', () => {
             'visibility-boost-experience-7d',
             'visibility-boost-experience-30d',
             'whatsapp-assistant',
-            'accommodation-video-upload'
+            'accommodation-video-upload',
+            'advanced-stats-accommodation',
+            'advanced-stats-venue',
+            'advanced-stats-experience'
         ]);
         expect(addon.rows.some((row) => row[1] === 'extra-properties-5')).toBe(false);
-        expect(version.rows).toHaveLength(14);
+        expect(version.rows).toHaveLength(17);
         expect(entitlement.rows.map((row) => row[2])).toEqual([
             ...Array(6).fill('featured_listing'),
             'whatsapp_assistant_access',
-            'can_upload_accommodation_video'
+            'can_upload_accommodation_video',
+            ...Array(3).fill('view_advanced_stats')
         ]);
         expect(limit.rows.map((row) => `${row[2]}+${row[3]}`)).toEqual([
             'max_accommodations+5',
@@ -153,7 +157,11 @@ describe('production catalog add-ons', () => {
             '500000 UNA_VEZ null {venue}',
             '1500000 UNA_VEZ null {venue}',
             '500000 UNA_VEZ null {experience}',
-            '1500000 UNA_VEZ null {experience}'
+            '1500000 UNA_VEZ null {experience}',
+            '700000 PERIODICO monthly {accommodation}',
+            '800000 PERIODICO monthly {accommodation}',
+            '800000 PERIODICO monthly {venue}',
+            '800000 PERIODICO monthly {experience}'
         ]);
     });
 
@@ -196,6 +204,50 @@ describe('production catalog add-ons', () => {
         });
     });
 
+    it.each([
+        'accommodation',
+        'venue',
+        'experience'
+    ])('sells the %s advanced-statistics add-on monthly over every listing of the vertical (HOS-2938)', (vertical) => {
+        // Arrange
+        const definition = PRODUCTION_ADDON_CATALOG.find(
+            ({ slug }) => slug === `advanced-stats-${vertical}`
+        );
+
+        // Assert
+        expect(definition?.version).toEqual({
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null,
+            scopeType: 'VERTICAL_SUBSCRIPTION',
+            entitlements: ['view_advanced_stats'],
+            limits: []
+        });
+        expect(definition?.product).toEqual({
+            price: 800_000,
+            chargeKind: 'PERIODICO',
+            cycle: 'monthly',
+            compatibleVerticals: [vertical]
+        });
+    });
+
+    it('sells the own-video upload add-on for ARS 7.000 a month, listing-scoped (HOS-2957)', () => {
+        const [addon, version, , , product] = buildAddonLoads();
+        const definition = PRODUCTION_ADDON_CATALOG.find(
+            ({ slug }) => slug === 'accommodation-video-upload'
+        );
+        const addonId = addon.rows.find((row) => row[1] === 'accommodation-video-upload')?.[0];
+
+        expect(definition?.product).toEqual({
+            price: 700_000,
+            chargeKind: 'PERIODICO',
+            cycle: 'monthly',
+            compatibleVerticals: ['accommodation']
+        });
+        expect(definition?.version.scopeType).toBe('LISTING');
+        expect(product.rows.filter((row) => row[1] === addonId)).toHaveLength(1);
+        expect(version.rows.some((row) => row[1] === addonId)).toBe(true);
+    });
+
     it('a periodic product never sells a fixed-days version (extras 046)', () => {
         const [, version, , , product] = buildAddonLoads();
         const validity = new Map(version.rows.map((row) => [row[0], row[2]]));
@@ -215,7 +267,8 @@ describe('migration 0176 and GUARD:G18', () => {
                 slug !== 'extra-photos-venue-20' &&
                 slug !== 'extra-photos-experience-20' &&
                 slug !== 'whatsapp-assistant' &&
-                slug !== 'accommodation-video-upload'
+                slug !== 'accommodation-video-upload' &&
+                !slug.startsWith('advanced-stats-')
         );
         const loads = [buildBillingOptionLoad(), ...buildAddonLoads({ addons: originalAddons })];
         expect(sql.slice(sql.indexOf('\n') + 1)).toBe(
@@ -227,7 +280,7 @@ describe('migration 0176 and GUARD:G18', () => {
         const result = run();
         expect(result.exitCode, result.output).toBe(0);
         expect(result.output).toContain('billing_option 24 row(s)');
-        expect(result.output).toContain('addon_product 12 row(s)');
+        expect(result.output).toContain('addon_product 16 row(s)');
     });
 
     it('mutation: without 0176 G18 is red and names every sellable plan option', () => {

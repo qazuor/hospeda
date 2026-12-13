@@ -5,7 +5,8 @@
     "globalPassThroughEnv": [
         "HOSPEDA_TEST_MAX_WORKERS",
         "HOSPEDA_TEST_DB_PREFIX",
-        "GITHUB_ACTIONS"
+        "GITHUB_ACTIONS",
+        "SENTRY_AUTH_TOKEN"
     ],
     "globalEnv": [
         "NODE_ENV",
@@ -65,7 +66,12 @@
         "test": {
             "dependsOn": ["build"],
             "outputs": [],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.shared.config.ts"],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**"
+            ],
             "env": ["VITEST_SHARD", "VITEST_ARGS"]
         },
         "hospeda-api#test": {
@@ -74,6 +80,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -110,6 +118,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -145,6 +155,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -177,6 +189,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -209,6 +223,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -242,6 +258,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -274,6 +292,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -306,6 +326,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -338,6 +360,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -370,6 +394,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -402,6 +428,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "!$TURBO_ROOT$/**/node_modules/**",
                 "!$TURBO_ROOT$/**/dist/**",
@@ -432,8 +460,14 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/package.json",
                 "$TURBO_ROOT$/pnpm-workspace.yaml",
+                "$TURBO_ROOT$/packages/i18n/src/locales/es/accommodations.json",
+                "$TURBO_ROOT$/packages/i18n/src/locales/es/experience.json",
+                "$TURBO_ROOT$/scripts/check-help-values.ts",
+                "$TURBO_ROOT$/scripts/check-help-catalog.ts",
                 "!$TURBO_ROOT$/**/node_modules/**",
                 "!$TURBO_ROOT$/**/dist/**",
                 "!$TURBO_ROOT$/**/.turbo/**",
@@ -463,6 +497,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/packages/seed/src/data/pointOfInterest/**",
                 "$TURBO_ROOT$/packages/seed/src/manifest-required.json",
                 "$TURBO_ROOT$/packages/service-core/src/services/billing/promo/**",
@@ -497,6 +533,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/packages/seed/src/data/event/**",
                 "$TURBO_ROOT$/packages/seed/src/catalog/**",
                 "$TURBO_ROOT$/packages/i18n/src/locales/**",
@@ -532,6 +570,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/web/src/pages/**",
                 "$TURBO_ROOT$/apps/web/package.json",
                 "!$TURBO_ROOT$/**/node_modules/**",
@@ -563,6 +603,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
                 "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
                 "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**",
@@ -595,8 +637,43 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/packages/db/src/**",
                 "$TURBO_ROOT$/packages/schemas/src/**",
+                "!$TURBO_ROOT$/**/node_modules/**",
+                "!$TURBO_ROOT$/**/dist/**",
+                "!$TURBO_ROOT$/**/.turbo/**",
+                "!$TURBO_ROOT$/**/.output/**",
+                "!$TURBO_ROOT$/**/.astro/**",
+                "!$TURBO_ROOT$/**/.tanstack/**",
+                "!$TURBO_ROOT$/**/.vitest-report/**",
+                "!$TURBO_ROOT$/apps/*/coverage/**",
+                "!$TURBO_ROOT$/packages/*/coverage/**",
+                "!$TURBO_ROOT$/**/routeTree.gen.ts",
+                "!$TURBO_ROOT$/packages/i18n/src/types.ts",
+                "!$TURBO_ROOT$/**/build/**",
+                "!$TURBO_ROOT$/**/tmp/**",
+                "!$TURBO_ROOT$/**/.vite/**",
+                "!$TURBO_ROOT$/**/test-results/**",
+                "!$TURBO_ROOT$/**/playwright-report/**",
+                "!$TURBO_ROOT$/**/.next/**",
+                "!$TURBO_ROOT$/**/.nitro/**",
+                "!$TURBO_ROOT$/**/.vinxi/**",
+                "!$TURBO_ROOT$/**/*.tsbuildinfo"
+            ],
+            "env": ["VITEST_SHARD", "VITEST_ARGS"]
+        },
+        "@repo/design-tokens#test": {
+            "dependsOn": ["build"],
+            "outputs": [],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
+                "$TURBO_ROOT$/apps/web/src/lib/colors.ts",
+                "$TURBO_ROOT$/apps/web/src/styles/components.css",
                 "!$TURBO_ROOT$/**/node_modules/**",
                 "!$TURBO_ROOT$/**/dist/**",
                 "!$TURBO_ROOT$/**/.turbo/**",
@@ -626,6 +703,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/docs/deployment/first-time-setup.md",
                 "$TURBO_ROOT$/scripts/check-seed-dual-write.sh",
                 "$TURBO_ROOT$/scripts/production-catalog/**",
@@ -661,7 +740,12 @@
         "test:coverage": {
             "dependsOn": ["build"],
             "outputs": ["coverage/**"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.shared.config.ts"],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**"
+            ],
             "env": ["VITEST_SHARD", "VITEST_ARGS"]
         },
         "hospeda-api#test:coverage": {
@@ -670,6 +754,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -706,6 +792,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -741,6 +829,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -773,6 +863,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -805,6 +897,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -838,6 +932,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -870,6 +966,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -902,6 +1000,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -934,6 +1034,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -966,6 +1068,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "$TURBO_ROOT$/packages/**",
                 "$TURBO_ROOT$/scripts/**",
@@ -998,6 +1102,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**",
                 "!$TURBO_ROOT$/**/node_modules/**",
                 "!$TURBO_ROOT$/**/dist/**",
@@ -1028,8 +1134,14 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/package.json",
                 "$TURBO_ROOT$/pnpm-workspace.yaml",
+                "$TURBO_ROOT$/packages/i18n/src/locales/es/accommodations.json",
+                "$TURBO_ROOT$/packages/i18n/src/locales/es/experience.json",
+                "$TURBO_ROOT$/scripts/check-help-values.ts",
+                "$TURBO_ROOT$/scripts/check-help-catalog.ts",
                 "!$TURBO_ROOT$/**/node_modules/**",
                 "!$TURBO_ROOT$/**/dist/**",
                 "!$TURBO_ROOT$/**/.turbo/**",
@@ -1059,6 +1171,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/packages/seed/src/data/pointOfInterest/**",
                 "$TURBO_ROOT$/packages/seed/src/manifest-required.json",
                 "$TURBO_ROOT$/packages/service-core/src/services/billing/promo/**",
@@ -1093,6 +1207,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/packages/seed/src/data/event/**",
                 "$TURBO_ROOT$/packages/seed/src/catalog/**",
                 "$TURBO_ROOT$/packages/i18n/src/locales/**",
@@ -1128,6 +1244,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/web/src/pages/**",
                 "$TURBO_ROOT$/apps/web/package.json",
                 "!$TURBO_ROOT$/**/node_modules/**",
@@ -1159,6 +1277,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
                 "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
                 "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**",
@@ -1191,8 +1311,43 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/packages/db/src/**",
                 "$TURBO_ROOT$/packages/schemas/src/**",
+                "!$TURBO_ROOT$/**/node_modules/**",
+                "!$TURBO_ROOT$/**/dist/**",
+                "!$TURBO_ROOT$/**/.turbo/**",
+                "!$TURBO_ROOT$/**/.output/**",
+                "!$TURBO_ROOT$/**/.astro/**",
+                "!$TURBO_ROOT$/**/.tanstack/**",
+                "!$TURBO_ROOT$/**/.vitest-report/**",
+                "!$TURBO_ROOT$/apps/*/coverage/**",
+                "!$TURBO_ROOT$/packages/*/coverage/**",
+                "!$TURBO_ROOT$/**/routeTree.gen.ts",
+                "!$TURBO_ROOT$/packages/i18n/src/types.ts",
+                "!$TURBO_ROOT$/**/build/**",
+                "!$TURBO_ROOT$/**/tmp/**",
+                "!$TURBO_ROOT$/**/.vite/**",
+                "!$TURBO_ROOT$/**/test-results/**",
+                "!$TURBO_ROOT$/**/playwright-report/**",
+                "!$TURBO_ROOT$/**/.next/**",
+                "!$TURBO_ROOT$/**/.nitro/**",
+                "!$TURBO_ROOT$/**/.vinxi/**",
+                "!$TURBO_ROOT$/**/*.tsbuildinfo"
+            ],
+            "env": ["VITEST_SHARD", "VITEST_ARGS"]
+        },
+        "@repo/design-tokens#test:coverage": {
+            "dependsOn": ["build"],
+            "outputs": ["coverage/**"],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
+                "$TURBO_ROOT$/apps/web/src/lib/colors.ts",
+                "$TURBO_ROOT$/apps/web/src/styles/components.css",
                 "!$TURBO_ROOT$/**/node_modules/**",
                 "!$TURBO_ROOT$/**/dist/**",
                 "!$TURBO_ROOT$/**/.turbo/**",
@@ -1222,6 +1377,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/docs/deployment/first-time-setup.md",
                 "$TURBO_ROOT$/scripts/check-seed-dual-write.sh",
                 "$TURBO_ROOT$/scripts/production-catalog/**",

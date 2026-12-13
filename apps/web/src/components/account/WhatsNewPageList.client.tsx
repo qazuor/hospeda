@@ -5,6 +5,10 @@
  * pill, title, markdown body), with kit `Skeleton` while loading, kit
  * `ErrorState` with a retry, kit `EmptyState` and a kit `Pagination` (load
  * more) so the ~50 entries of the catalog do not render at once (HOS-2449).
+ *
+ * Opening the page marks every unseen entry as seen (not only the visible ones),
+ * while the rows that were unseen on arrival keep their "new" marker until the
+ * reader leaves.
  */
 
 import { SparkleIcon } from '@repo/icons';
@@ -15,7 +19,8 @@ import { useWhatsNew } from '@/hooks/use-whats-new';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { renderMarkdownToHtml } from '@/lib/whats-new/render-markdown';
-import { EmptyState, ErrorState, Pagination, Skeleton, StatusPill } from './ui';
+import { sectionLabelKey, sectionsPresent } from '@/lib/whats-new/sections';
+import { EmptyState, ErrorState, FilterChips, Pagination, Skeleton, StatusPill } from './ui';
 import styles from './WhatsNewPageList.module.css';
 
 /**
@@ -53,16 +58,34 @@ function WhatsNewPageBody({
     const { t } = createTranslations(locale);
     const { items, isLoading, error, markSeen } = useWhatsNew();
     const [visibleCount, setVisibleCount] = useState(WHATS_NEW_PAGE_SIZE);
-    const visibleItems = useMemo(() => items.slice(0, visibleCount), [items, visibleCount]);
+    // HOS-2985: filter by section. `null` is "all". The list keeps the API's date
+    // order (newest first), so filtering never reorders.
+    const [section, setSection] = useState<string | null>(null);
+    const sections = useMemo(() => sectionsPresent({ items }), [items]);
+    const filteredItems = useMemo(
+        () => (section === null ? items : items.filter((item) => item.section === section)),
+        [items, section]
+    );
+    const visibleItems = useMemo(
+        () => filteredItems.slice(0, visibleCount),
+        [filteredItems, visibleCount]
+    );
 
-    // Only entries the reader can actually see are marked as seen: an entry
-    // hidden behind "show more" keeps its "new" badge until it is revealed.
+    // Ids that were unseen when the list first loaded. Visiting the page marks EVERY
+    // unseen entry as seen, whether or not it is on screen (pagination, section
+    // filter): the badges count all of them, so marking only the visible ones left
+    // the counter stuck forever. The rows keep their "new" marker for this visit by
+    // reading this snapshot instead of `item.seen`, which flips as soon as the
+    // optimistic update lands. `null` until the list has loaded.
+    const [unseenOnLoad, setUnseenOnLoad] = useState<ReadonlySet<string> | null>(null);
+
     useEffect(() => {
-        const unseenIds = visibleItems.filter((item) => !item.seen).map((item) => item.id);
-        if (unseenIds.length > 0) {
-            markSeen(unseenIds);
-        }
-    }, [visibleItems, markSeen]);
+        if (isLoading || error) return;
+        const unseenIds = items.filter((item) => !item.seen).map((item) => item.id);
+        if (unseenIds.length === 0) return;
+        setUnseenOnLoad((previous) => previous ?? new Set(unseenIds));
+        markSeen(unseenIds);
+    }, [items, isLoading, error, markSeen]);
 
     if (isLoading) {
         return (
@@ -95,6 +118,28 @@ function WhatsNewPageBody({
 
     return (
         <div className={styles.page}>
+            {sections.length > 1 && (
+                <FilterChips
+                    label={t('account.whatsNewPanel.filterLabel')}
+                    mode="single"
+                    value={section ?? 'all'}
+                    onChange={(next) => {
+                        setSection(next === null || next === 'all' ? null : next);
+                        setVisibleCount(WHATS_NEW_PAGE_SIZE);
+                    }}
+                    items={[
+                        {
+                            value: 'all',
+                            label: t('account.whatsNewPanel.filterAll'),
+                            exclusive: true
+                        },
+                        ...sections.map((value) => ({
+                            value,
+                            label: t(sectionLabelKey({ section: value }))
+                        }))
+                    ]}
+                />
+            )}
             <ol className={styles.list}>
                 {visibleItems.map((item) => (
                     <li
@@ -103,17 +148,18 @@ function WhatsNewPageBody({
                     >
                         <WhatsNewEntry
                             item={item}
+                            isNew={unseenOnLoad ? unseenOnLoad.has(item.id) : !item.seen}
                             locale={locale}
                         />
                     </li>
                 ))}
             </ol>
-            {items.length > visibleItems.length && (
+            {filteredItems.length > visibleItems.length && (
                 <div className={styles.more}>
                     <p className={styles.count}>
                         {t('account.whatsNewPanel.showingCount', undefined, {
                             shown: visibleItems.length,
-                            total: items.length
+                            total: filteredItems.length
                         })}
                     </p>
                     <Pagination
@@ -122,7 +168,7 @@ function WhatsNewPageBody({
                         onLoadMore={async () => {
                             const added = Math.min(
                                 WHATS_NEW_PAGE_SIZE,
-                                items.length - visibleCount
+                                filteredItems.length - visibleCount
                             );
                             setVisibleCount((count) => count + WHATS_NEW_PAGE_SIZE);
                             return { addedCount: added };
@@ -136,10 +182,12 @@ function WhatsNewPageBody({
 
 interface WhatsNewEntryProps {
     readonly item: WhatsNewItem;
+    /** Whether the row carries the "new" marker (unseen when the page loaded). */
+    readonly isNew: boolean;
     readonly locale: SupportedLocale;
 }
 
-function WhatsNewEntry({ item, locale }: WhatsNewEntryProps) {
+function WhatsNewEntry({ item, isNew, locale }: WhatsNewEntryProps) {
     const { t } = createTranslations(locale);
     const bodyHtml = useMemo(() => renderMarkdownToHtml(item.body), [item.body]);
 
@@ -162,7 +210,7 @@ function WhatsNewEntry({ item, locale }: WhatsNewEntryProps) {
     return (
         <article
             className={styles.entry}
-            data-seen={item.seen ? 'true' : undefined}
+            data-seen={isNew ? undefined : 'true'}
         >
             {item.image && (
                 <img
@@ -175,7 +223,14 @@ function WhatsNewEntry({ item, locale }: WhatsNewEntryProps) {
             )}
 
             <div className={styles.meta}>
-                {!item.seen && <StatusPill tone="info">{t('account.status.new')}</StatusPill>}
+                {isNew && <StatusPill tone="info">{t('account.status.new')}</StatusPill>}
+                {item.section && (
+                    <StatusPill tone="neutral">
+                        <span data-whats-new-section={item.section}>
+                            {t(sectionLabelKey({ section: item.section }))}
+                        </span>
+                    </StatusPill>
+                )}
                 <time
                     className={styles.date}
                     dateTime={item.publishedAt}

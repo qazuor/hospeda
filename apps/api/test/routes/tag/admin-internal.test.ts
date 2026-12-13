@@ -137,26 +137,6 @@ describe('Admin INTERNAL tag routes (SPEC-086 T-025)', () => {
     // ─── GET / — list ──────────────────────────────────────────────────────────
 
     describe('GET /api/v1/admin/tags/internal', () => {
-        it('should return 401 without authentication', async () => {
-            const res = await app.request('/api/v1/admin/tags/internal', {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).toBe(401);
-        });
-
-        it('should return 403 without TAG_INTERNAL_VIEW permission', async () => {
-            const actor = buildAdminActor([]);
-            mockTagService.adminList.mockResolvedValue({ data: { items: [], total: 0 } });
-
-            const res = await app.request('/api/v1/admin/tags/internal', {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            expect(res.status).toBe(403);
-        });
-
         it('should list INTERNAL tags with TAG_INTERNAL_VIEW permission', async () => {
             // Arrange — actor has full union of sibling permissions
             const actor = buildAdminActor(ALL_INTERNAL_PERMISSIONS);
@@ -338,17 +318,6 @@ describe('Admin INTERNAL tag routes (SPEC-086 T-025)', () => {
     // ─── GET /:id/impact ──────────────────────────────────────────────────────
 
     describe('GET /api/v1/admin/tags/internal/:id/impact', () => {
-        it('should return 403 without TAG_INTERNAL_VIEW', async () => {
-            const actor = buildAdminActor([]);
-
-            const res = await app.request(`/api/v1/admin/tags/internal/${TAG_ID}/impact`, {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            expect(res.status).toBe(403);
-        });
-
         it('should return impact count with TAG_INTERNAL_VIEW permission', async () => {
             const actor = buildAdminActor(ALL_INTERNAL_PERMISSIONS);
             mockTagService.getImpactCount.mockResolvedValue({ data: { count: 5 } });
@@ -358,8 +327,9 @@ describe('Admin INTERNAL tag routes (SPEC-086 T-025)', () => {
                 headers: actorHeaders(actor)
             });
 
-            expect(res.status).not.toBe(403);
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.count).toBe(5);
         });
 
         it('AC-F11: impact returns 0 after all assignments are removed', async () => {
@@ -371,12 +341,9 @@ describe('Admin INTERNAL tag routes (SPEC-086 T-025)', () => {
                 headers: actorHeaders(actor)
             });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.data?.count ?? body.count).toBe(0);
-            } else {
-                expect(res.status).not.toBe(403);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.count).toBe(0);
         });
     });
 

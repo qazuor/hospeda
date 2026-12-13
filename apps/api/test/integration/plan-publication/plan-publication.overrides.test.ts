@@ -137,6 +137,7 @@ describe('HOS-1655 V2.4a — trial overrides and Tourist floor DO exception', ()
                         { key: 'save_favorites' },
                         { key: 'write_reviews' },
                         { key: 'read_reviews' },
+                        { key: 'can_compare_accommodations' },
                         { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                         { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                         { key: 'subscribe_to_plan' },
@@ -145,7 +146,9 @@ describe('HOS-1655 V2.4a — trial overrides and Tourist floor DO exception', ()
                     limits: [
                         { key: 'max_favorites', value: 5 },
                         { key: 'max_ai_search_per_month', value: 10 },
-                        { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                        { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                        { key: 'max_free_visible_promotions', value: 3 },
+                        { key: 'max_compare_items', value: 2 }
                     ]
                 }
             })
@@ -157,24 +160,27 @@ describe('HOS-1655 V2.4a — trial overrides and Tourist floor DO exception', ()
         // straight from the DB. Any `+1` on a value or quota in the service
         // must break these exact assertions.
         const effects = await readStoredEffects(published.id);
-        expect(effects.entitlements).toHaveLength(7);
+        expect(effects.entitlements).toHaveLength(8);
         expect(effects.entitlements).toEqual(
             expect.arrayContaining([
                 { key: 'save_favorites', planQuota: null, trialQuota: null },
                 { key: 'write_reviews', planQuota: null, trialQuota: null },
                 { key: 'read_reviews', planQuota: null, trialQuota: null },
+                { key: 'can_compare_accommodations', planQuota: null, trialQuota: null },
                 { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                 { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                 { key: 'subscribe_to_plan', planQuota: null, trialQuota: null },
                 { key: 'recover_own_listing', planQuota: null, trialQuota: null }
             ])
         );
-        expect(effects.limits).toHaveLength(3);
+        expect(effects.limits).toHaveLength(5);
         expect(effects.limits).toEqual(
             expect.arrayContaining([
                 { key: 'max_favorites', value: 5 },
                 { key: 'max_ai_search_per_month', value: 10 },
-                { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                { key: 'max_free_visible_promotions', value: 3 },
+                { key: 'max_compare_items', value: 2 }
             ])
         );
     });
@@ -200,6 +206,7 @@ describe('HOS-1655 V2.4a — trial overrides and Tourist floor DO exception', ()
                         { key: 'save_favorites' },
                         { key: 'write_reviews' },
                         { key: 'read_reviews' },
+                        { key: 'can_compare_accommodations' },
                         { key: 'ai_search', planQuota: 10, trialQuota: 10 },
                         { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
                         { key: 'subscribe_to_plan' },
@@ -208,7 +215,9 @@ describe('HOS-1655 V2.4a — trial overrides and Tourist floor DO exception', ()
                     limits: [
                         { key: 'max_favorites', value: 6 },
                         { key: 'max_ai_search_per_month', value: 10 },
-                        { key: 'max_ai_chat_consumer_per_month', value: 10 }
+                        { key: 'max_ai_chat_consumer_per_month', value: 10 },
+                        { key: 'max_free_visible_promotions', value: 3 },
+                        { key: 'max_compare_items', value: 2 }
                     ]
                 }
             })

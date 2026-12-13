@@ -18,7 +18,7 @@ import { listActionableReconciliationMarks } from '../../../src/services/billing
 import { liftReconciliationMarkByAdmin } from '../../../src/services/billing/reconciliation/lift-reconciliation-mark-by-admin.service';
 import { openReconciliationMark } from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service';
 import { confirmRefund } from '../../../src/services/billing/refund/confirm-refund.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import {
     activationPagePayments,
@@ -30,8 +30,6 @@ import {
     retirePageMarks
 } from './support/one-time-page-fixtures';
 import { seedAdminActor } from './support/refund-fixtures';
-
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -153,7 +151,7 @@ async function liftByAdmin(
 
 describe('HOS-2179 D1 a held-charge mark closes only through a refund', () => {
     for (const reason of ['DIVERGENCIA_DE_MONTO', 'COBRO_DUPLICADO', 'MARK_23'] as const) {
-        it.skipIf(skip)(`${reason}: action 7 refuses to resolve the held charge`, async () => {
+        it(`${reason}: action 7 refuses to resolve the held charge`, async () => {
             // Arrange
             const { s, held } = await heldChargeFor(reason);
             const before = await markRow(held.markId);
@@ -181,7 +179,7 @@ describe('HOS-2179 D1 a held-charge mark closes only through a refund', () => {
         });
     }
 
-    it.skipIf(skip)('still lets action 7 resolve and lift any other mark', async () => {
+    it('still lets action 7 resolve and lift any other mark', async () => {
         // Arrange: an activated purchase whose activation payment hangs from a CONTRACARGO mark.
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
@@ -219,7 +217,7 @@ describe('HOS-2179 D1 a held-charge mark closes only through a refund', () => {
         expect((await markRow(opened.mark.id)).liftedAt).not.toBeNull();
     });
 
-    it.skipIf(skip)('lifts the held-charge mark once a refund settles its payment', async () => {
+    it('lifts the held-charge mark once a refund settles its payment', async () => {
         // Arrange
         const { s, held } = await heldChargeFor('COBRO_DUPLICADO');
         const { id: refundId } = await proposedRefund(held.payment.id);

@@ -95,7 +95,7 @@ describe('AvatarUpload — advanced coverage (T-067)', () => {
     });
 
     it('clicking Remove calls onChange(null) and does not leave a pending error', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
 
         render(

@@ -101,6 +101,16 @@ export const closeDatabase = async (): Promise<void> => {
 };
 
 /**
+ * Returns the API connection pool, or `null` before initialization.
+ *
+ * Exposed for the manual DB timeout probes (HOS-2950), which must check a client out
+ * directly to observe the errors the server raises on it.
+ */
+export const getDatabasePool = (): Pool | null => {
+    return pool;
+};
+
+/**
  * Checks if the database has been initialized
  */
 export const isDatabaseInitialized = (): boolean => {

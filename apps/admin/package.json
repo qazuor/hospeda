@@ -12,7 +12,7 @@
         "serve": "vite preview",
         "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest",
-        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --coverage --passWithNoTests",
+        "test:coverage": "vitest run --coverage ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:ui": "vitest --ui",
         "test:visual:install": "playwright install chromium --with-deps",
         "test:visual:baseline": "playwright test --config=playwright-visual.config.ts --update-snapshots",

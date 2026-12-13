@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `ListingPurgeOnRequestCard` (HOS-1493, action 23, AC:V8a:9).
  *
@@ -86,7 +85,7 @@ function renderCard(onPurged = vi.fn()) {
 }
 
 async function openDialog() {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await user.click(screen.getByTestId('listing-purge-on-request'));
     const dialog = await screen.findByTestId('listing-purge-on-request-dialog');
     return { user, dialog };

@@ -108,7 +108,7 @@ describe('RegisterUsageForm — initial state', () => {
 
 describe('RegisterUsageForm — submitting', () => {
     it('sends the picked date as a plain YYYY-MM-DD string, with no note', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         await user.click(submitButton());
@@ -122,7 +122,7 @@ describe('RegisterUsageForm — submitting', () => {
     });
 
     it('sends an earlier date exactly as picked, without shifting the day', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         const dateInput = screen.getByLabelText(/qué día fue el servicio/i);
@@ -135,7 +135,7 @@ describe('RegisterUsageForm — submitting', () => {
     });
 
     it('trims the note and sends it when the host wrote one', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         await user.type(screen.getByLabelText(/nota/i), '  cambio de cerradura  ');
@@ -146,7 +146,7 @@ describe('RegisterUsageForm — submitting', () => {
     });
 
     it('omits a whitespace-only note rather than sending an empty string', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         await user.type(screen.getByLabelText(/nota/i), '    ');
@@ -157,7 +157,7 @@ describe('RegisterUsageForm — submitting', () => {
     });
 
     it('refuses a future service date locally, without spending a request', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         const dateInput = screen.getByLabelText(/qué día fue el servicio/i);
@@ -173,7 +173,7 @@ describe('RegisterUsageForm — submitting', () => {
 
 describe('RegisterUsageForm — outcomes', () => {
     it('confirms with the provider named, and links to the usages section', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         await user.click(submitButton());
@@ -191,7 +191,7 @@ describe('RegisterUsageForm — outcomes', () => {
     });
 
     it('replaces the form with the confirmation, so the usage cannot be sent twice', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         await user.click(submitButton());
@@ -209,7 +209,7 @@ describe('RegisterUsageForm — outcomes', () => {
                 message: 'A pending usage already exists for this pair'
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         await user.click(submitButton());
@@ -229,7 +229,7 @@ describe('RegisterUsageForm — outcomes', () => {
                 message: 'Declaration is suspended for this provider'
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         await user.click(submitButton());
@@ -243,7 +243,7 @@ describe('RegisterUsageForm — outcomes', () => {
             ok: false,
             error: { status: 500, code: 'INTERNAL_ERROR', message: 'boom' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         await user.click(submitButton());

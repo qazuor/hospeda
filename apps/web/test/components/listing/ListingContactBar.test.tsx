@@ -132,54 +132,26 @@ describe('ListingContactBar', () => {
     it.each([
         { amount: null, onRequest: false },
         { amount: 155500, onRequest: true }
-    ])('shows a quote CTA for $amount / onRequest=$onRequest', (price) => {
-        render(
+    ])('HOS-2964: no price shows no price text, only the single «Consultar» button for $amount / onRequest=$onRequest', (price) => {
+        const { container } = render(
             <ListingContactBar
                 {...props}
                 price={{ ...props.price, ...price } as ListingContactBarProps['price']}
             />
         );
 
-        expect(screen.getByText('Consultar precio')).toBeInTheDocument();
+        expect(screen.queryByText(/Consultar precio|Pedir precio/)).not.toBeInTheDocument();
         expect(screen.queryByText(/155\.500|\/noche/)).not.toBeInTheDocument();
+        expect(container.querySelector('[data-price-state]')).toBeNull();
+        expect(screen.getAllByLabelText('Consultar')).toHaveLength(1);
     });
 
-    it('HOS-2607: «Consultar precio» is a light status label, never the bold amount', () => {
-        // Arrange
-        const { container } = render(
-            <ListingContactBar
-                {...props}
-                price={{ ...props.price, onRequest: true } as ListingContactBarProps['price']}
-            />
-        );
-        const css = readFileSync(
-            resolve(
-                __dirname,
-                '../../../src/components/listing/contact/ListingContactBar.module.css'
-            ),
-            'utf8'
-        );
-        const ruleOf = (cls: string): string =>
-            css.match(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    it('HOS-2964: a priced bar shows the amount and never «Pedir precio» nor «Consultar precio»', () => {
+        const { container } = render(<ListingContactBar {...props} />);
 
-        // Act
-        const line = container.querySelector('p');
-        const label = screen.getByText('Consultar precio');
-
-        // Assert: it is not the <strong> amount, and carries the on-request state.
-        expect(line).toHaveAttribute('data-price-state', 'on-request');
-        expect(line?.querySelector('strong')).toBeNull();
-        expect(label.tagName).toBe('SPAN');
-        expect(label.className).toMatch(/onRequest/);
-        // Lighter and smaller than the amount, on the amount's line box (same bar height).
-        const onRequest = ruleOf('onRequest');
-        const amount = ruleOf('amount');
-        expect(onRequest).toMatch(/font-size:\s*var\(--text-sm\)/);
-        expect(onRequest).toMatch(/font-weight:\s*600/);
-        expect(onRequest).toMatch(/color:\s*var\(--core-muted-foreground\)/);
-        expect(onRequest).toMatch(/line-height:\s*calc\(var\(--text-lg\)\s*\*\s*1\.1\)/);
-        expect(amount).toMatch(/font-size:\s*var\(--text-lg\)/);
-        expect(amount).toMatch(/line-height:\s*1\.1/);
+        expect(container.querySelector('[data-price-state="amount"] strong')).not.toBeNull();
+        expect(screen.queryByText(/Pedir precio|Consultar precio/)).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/Pedir precio|Consultar precio/)).not.toBeInTheDocument();
     });
 
     it('HOS-2607: a priced line keeps the amount state', () => {
@@ -232,6 +204,35 @@ describe('ListingContactBar', () => {
         }
         expect(overrides.some(([, , body]) => /align-items:\s*flex-end/.test(body ?? ''))).toBe(
             true
+        );
+    });
+
+    it('HOS-2972: the ai-chat button and the icon buttons lift by ONE variable the bar owns', () => {
+        // The icon buttons hang their labels below the circle (margin-block-end);
+        // the ai-chat button holds its label inside the circle. Unless both lift
+        // by the same room, the button sits 16px under the circles' centre.
+        const read = (rel: string): string =>
+            readFileSync(resolve(__dirname, '../../../src/components', rel), 'utf8').replace(
+                /\/\*[\s\S]*?\*\//g,
+                ''
+            );
+        const bar = read('listing/contact/ListingContactBar.module.css');
+        const buttons = read('listing/contact/ListingActionBarButtons.module.css');
+        const fab = read('accommodation/AiChatFab.module.css');
+
+        // Declared once, on the dock row that holds the bar (so only listing pages get it).
+        const owner = [...bar.matchAll(/([^{}]*mobile-dock__row[^{}]*)\{([^{}]*)\}/g)].find(
+            ([, , body]) => /--listing-bar-label-room:\s*var\(--space-4\)/.test(body ?? '')
+        );
+        expect(owner).toBeDefined();
+        expect(owner?.[1]).toMatch(/:has\(\.bar\)/);
+        // Read by the icon buttons' label room.
+        expect(buttons).toMatch(
+            /\.row > a\s*\{[^}]*margin-block-end:\s*var\(--listing-bar-label-room,\s*var\(--space-4\)\)/
+        );
+        // Read by the docked ai-chat button, defaulting to no lift without the bar.
+        expect(fab).toMatch(
+            /\[data-mobile-dock\]\)\s*\.fab\s*\{[^}]*margin-block-end:\s*var\(--listing-bar-label-room,\s*0px\)/
         );
     });
 

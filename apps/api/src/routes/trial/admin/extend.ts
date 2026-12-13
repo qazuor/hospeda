@@ -12,6 +12,7 @@ import { createRouter } from '../../../utils/create-app';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { getTrialMachinePorts } from '../../../utils/trial/trial-machine-ports';
+import { adminReopenTrialRoute } from './reopen';
 
 /** Administrative action 11: audited T4 outside redemption and ceiling policy. */
 export const adminExtendTrialRoute = createAdminRoute({
@@ -76,5 +77,6 @@ export const adminExtendTrialRoute = createAdminRoute({
 
 const router = createRouter();
 router.route('/', adminExtendTrialRoute);
+router.route('/', adminReopenTrialRoute);
 
 export { router as adminTrialRoutes };

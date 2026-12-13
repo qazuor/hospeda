@@ -166,7 +166,8 @@ export async function prepareVisualPage(input: {
  * network is idle, every eager (`load`/`idle`) Astro island has hydrated (Astro drops the `ssr`
  * attribute once it does), web fonts have loaded, and the theme attribute is
  * the one under test. Asserting the theme is what stops a dark baseline from
- * silently being a light one.
+ * silently being a light one. It also fails when any request of the load was
+ * answered 429, because a rate-limited page renders error states.
  *
  * @param input.page - The prepared page.
  * @param input.path - Path to open (e.g. `/es/mi-cuenta/`).
@@ -179,6 +180,15 @@ export async function settleVisualPage(input: {
     readonly theme: VisualTheme;
 }): Promise<number> {
     const { page, path, theme } = input;
+    // HOS-2803 T-2.7: a rate-limited API call does not fail the page, it
+    // changes it (a "Reintentar" stat card, a welcome tour started because its
+    // seen-state read failed). Collect 429s so the test names the cause instead
+    // of failing later on a pixel diff or a covered click target.
+    const rateLimited: string[] = [];
+    const onResponse = (res: { status(): number; url(): string }): void => {
+        if (res.status() === 429) rateLimited.push(res.url());
+    };
+    page.on('response', onResponse);
     const response = await page.goto(`${VISUAL_WEB_URL}${path}`, { waitUntil: 'networkidle' });
     // Only eager islands: `client:media` islands for the other breakpoint and
     // `client:visible` islands off-screen legitimately never hydrate.
@@ -198,6 +208,12 @@ export async function settleVisualPage(input: {
     } else {
         await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
     }
+    page.off('response', onResponse);
+    expect(
+        rateLimited,
+        'the API answered 429 while the page loaded: a rate-limit tier is on in the e2e harness ' +
+            '(playwright.config.ts webServer env), so the page renders error states'
+    ).toEqual([]);
     return response?.status() ?? 0;
 }
 

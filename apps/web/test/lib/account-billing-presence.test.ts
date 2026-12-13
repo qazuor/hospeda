@@ -9,7 +9,10 @@ vi.mock('@/lib/api/endpoints-protected-addons', () => ({
     billingAddonApi: { listRecurringAddons }
 }));
 
-const input = { userId: 'owner-a', cookieHeader: 'test-session' };
+// The module keeps a private per-user cache, so a fresh userId per test isolates
+// the cases without re-evaluating the module (and its import chain) every time.
+let userSequence = 0;
+let input = { userId: 'owner-a', cookieHeader: 'test-session' };
 const response = (subscriptions: unknown[]) => ({
     ok: true,
     data: { subscriptions, deferredCourtesies: [], declinedSignups: [], expiredDeclinedSignups: [] }
@@ -24,12 +27,16 @@ const activeAddon = {
     currency: 'ARS',
     status: 'ACTIVE',
     targetId: null,
-    targetName: null
+    targetName: null,
+    scopeType: 'VERTICAL_SUBSCRIPTION',
+    verticals: ['accommodation'],
+    nextRenewalAt: null
 };
 
 describe('hasBillingPresence', () => {
     beforeEach(() => {
-        vi.resetModules();
+        userSequence += 1;
+        input = { userId: `owner-a-${userSequence}`, cookieHeader: 'test-session' };
         vi.resetAllMocks();
         vi.useFakeTimers();
         listMine.mockResolvedValue(response([]));
@@ -68,6 +75,14 @@ describe('hasBillingPresence', () => {
         vi.advanceTimersByTime(60_001);
         listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [] } });
         expect(await hasBillingPresence(input)).toBe(false);
+    });
+
+    it('keeps the account visible when the API predates the HOS-2988 fields (deploy order)', async () => {
+        const { hasBillingPresence } = await import('@/lib/account-billing-presence');
+        const { scopeType, verticals, nextRenewalAt, ...oldShape } = activeAddon;
+        expect([scopeType, verticals, nextRenewalAt]).toHaveLength(3);
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [oldShape] } });
+        expect(await hasBillingPresence(input)).toBe(true);
     });
 
     it('does not count pending add-ons as active', async () => {

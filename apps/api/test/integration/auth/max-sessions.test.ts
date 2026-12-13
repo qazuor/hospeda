@@ -8,21 +8,19 @@ import { eq, sessions, users } from '@repo/db';
  * When a user exceeds the limit, the oldest session is deleted automatically
  * so the new sign-in succeeds. The evicted session becomes invalid.
  *
+ * HOS-2766: the cap is per surface (web and admin each keep their own 10).
+ * Every sign-in here is on the web instance; the cross-surface cases live in
+ * `dual-instance-sessions.test.ts` (AC-5).
+ *
  * Runs under vitest.config.e2e.ts via `pnpm test:e2e`.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
+import { MAX_SESSIONS_PER_USER } from '../../../src/lib/auth-session-hooks';
 import type { AppOpenAPI } from '../../../src/types';
 import { validateApiEnv } from '../../../src/utils/env';
 import { forceVerifyEmail } from '../../e2e/helpers/auth-helpers';
 import { testDb } from '../../e2e/setup/test-database';
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-/** Must match MAX_SESSIONS_PER_USER in apps/api/src/lib/auth.ts */
-const MAX_SESSIONS_PER_USER = 10;
 
 // ---------------------------------------------------------------------------
 // Shared state

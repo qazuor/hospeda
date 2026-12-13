@@ -1,0 +1,71 @@
+---
+/**
+ * @file ListingBreadcrumbRow.astro
+ * @description The breadcrumb slot of the three listing detail pages
+ * (accommodation, venue, experience; HOS-2987). One line: the history-aware
+ * «Volver» button on the left, a hairline, then the breadcrumb trail. It
+ * replaces the separate back row that used to sit in the content slot of
+ * `ListingHeader`, 29px of height of its own.
+ *
+ * The row lives in the WaveHeader `breadcrumbs` slot, so it collapses with the
+ * breadcrumbs when the band turns compact. `wh-compact-hide` on the button wrapper
+ * makes it inert there (WaveHeader toggles `inert`), so a collapsed button never
+ * stays focusable. Below 768px the button is dropped when the page opens with a
+ * mobile gallery (the `‹ Parent` crumb covers it), the same rule the old back
+ * row followed.
+ */
+import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import HeaderBackButton from '@/components/shared/ui/HeaderBackButton.astro';
+import type { BreadcrumbInputItem } from '@/lib/navigation/breadcrumb-trail';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    readonly locale: SupportedLocale;
+    /** Target of the back button (the vertical's listing page). */
+    readonly backHref: string;
+    /** Full trail, excluding home, current page last. */
+    readonly items: readonly BreadcrumbInputItem[];
+    /** Drops the back button below 768px (the page opens with a mobile gallery). */
+    readonly hideBackOnMobile: boolean;
+}
+
+const { locale, backHref, items, hideBackOnMobile } = Astro.props;
+---
+
+<div class:list={['listing-breadcrumb-row', { 'listing-breadcrumb-row--no-mobile-back': hideBackOnMobile }]}>
+    <div class="listing-breadcrumb-row__back wh-compact-hide">
+        <HeaderBackButton href={backHref} locale={locale} />
+    </div>
+    <div class="listing-breadcrumb-row__trail">
+        <Breadcrumbs locale={locale} items={items} />
+    </div>
+</div>
+
+<style>
+    .listing-breadcrumb-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3, 12px);
+        min-width: 0;
+    }
+
+    .listing-breadcrumb-row__back {
+        flex: none;
+        display: flex;
+        align-items: center;
+        /* Hairline between the button and the trail. */
+        padding-inline-end: var(--space-3, 12px);
+        border-inline-end: 1px solid var(--border);
+    }
+
+    .listing-breadcrumb-row__trail {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    @media (max-width: 767px) {
+        .listing-breadcrumb-row--no-mobile-back .listing-breadcrumb-row__back {
+            display: none;
+        }
+    }
+</style>

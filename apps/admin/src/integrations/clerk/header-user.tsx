@@ -30,6 +30,7 @@ import {
 } from '@/hooks/use-tours';
 import { useTranslations } from '@/hooks/use-translations';
 import { signOut } from '@/lib/auth-client';
+import { ADMIN_SIGNIN_PATH } from '@/lib/auth-signin-redirect';
 import { getInitialsFromName } from '@/lib/avatar-utils';
 
 /**
@@ -92,9 +93,9 @@ export function HeaderUser() {
         setIsOpen(false);
         await signOut();
         if (typeof window !== 'undefined') {
-            // SPEC-182: land on the admin root after sign-out; the _authed
-            // guard redirects the unauthenticated user to the unified web signin.
-            window.location.href = '/';
+            // HOS-2766 AC-15: land on the admin's own login; the web session
+            // of the same browser is untouched.
+            window.location.href = ADMIN_SIGNIN_PATH;
         }
     };
 

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `useSubscriptionRevocation` (HOS-1678, action 8 with reason revocation).
  *

@@ -20,10 +20,7 @@
  *
  * `HOSPEDA_TEST_MAX_WORKERS=<1-32>` overrides either one, but only where the
  * variable reaches the config process. Under turbo that means it is listed in
- * `turbo.json` `globalPassThroughEnv`. `VITEST_MAX_FORKS` is a deprecated alias
- * with the same precedence, and it is NOT passed through turbo: turbo's strict
- * env mode strips it, so under `turbo run` it never reaches this file (measured
- * with turbo 2.11). It only works when vitest is invoked directly.
+ * `turbo.json` `globalPassThroughEnv`.
  *
  * Fail-closed: an invalid override (not an integer from 1 to 32) throws when the
  * config loads, so a typo stops the run instead of silently using another value.
@@ -31,7 +28,9 @@
  * @see docs/guides/test-performance.md for full rationale and re-measure procedure.
  */
 
-import { relative } from 'node:path';
+import { existsSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+import { globSync } from 'glob';
 import { z } from 'zod';
 
 /** Hard ceiling for workers on a developer machine (spec HOS-2799 section 6.5, rule L-3). */
@@ -39,9 +38,6 @@ export const LOCAL_WORKER_CAP = 3;
 
 /** Largest accepted value for an explicit override (spec HOS-2799 section 7.1). */
 const MAX_OVERRIDE_WORKERS = 32;
-
-/** Default maxForks used by the deprecated {@link resolveMaxForks} wrapper. */
-const LEGACY_DEFAULT_FORKS = 3;
 
 /** Input for {@link resolveTestWorkers}. */
 export interface ResolveTestWorkersInput {
@@ -66,7 +62,7 @@ export interface ResolveTestWorkersOutput {
      * Which input decided `workers`: an override variable, the config's `ci`
      * value (GitHub Actions only), or its capped `local` value.
      */
-    readonly source: 'HOSPEDA_TEST_MAX_WORKERS' | 'VITEST_MAX_FORKS' | 'ci' | 'local';
+    readonly source: 'HOSPEDA_TEST_MAX_WORKERS' | 'ci' | 'local';
 }
 
 const positiveInt = z.number().int().min(1);
@@ -98,8 +94,7 @@ function readOverride({
 /**
  * Resolves how many vitest workers one config may use.
  *
- * Precedence: `HOSPEDA_TEST_MAX_WORKERS` > `VITEST_MAX_FORKS` (deprecated alias,
- * same tier, loses when both are set) > `ci` (only when `GITHUB_ACTIONS === 'true'`;
+ * Precedence: `HOSPEDA_TEST_MAX_WORKERS` > `ci` (only when `GITHUB_ACTIONS === 'true'`;
  * `CI=true` alone does not count) > `min(local, LOCAL_WORKER_CAP)`.
  *
  * On GitHub Actions only, logs one line per call:
@@ -123,8 +118,6 @@ export function resolveTestWorkers(input: ResolveTestWorkersInput): ResolveTestW
             raw: env.HOSPEDA_TEST_MAX_WORKERS
         });
         if (primary !== undefined) return { workers: primary, source: 'HOSPEDA_TEST_MAX_WORKERS' };
-        const legacy = readOverride({ name: 'VITEST_MAX_FORKS', raw: env.VITEST_MAX_FORKS });
-        if (legacy !== undefined) return { workers: legacy, source: 'VITEST_MAX_FORKS' };
         if (env.GITHUB_ACTIONS === 'true') return { workers: ci, source: 'ci' };
         return { workers: Math.min(local, LOCAL_WORKER_CAP), source: 'local' };
     })();
@@ -139,21 +132,66 @@ export function resolveTestWorkers(input: ResolveTestWorkersInput): ResolveTestW
     return resolved;
 }
 
+/** Characters a glob reads as syntax; a resolved path must not carry them. */
+const GLOB_META = /[[\]{}()*?!]/;
+
+/** Input for {@link resolveStaticTestFiles}. */
+export interface ResolveStaticTestFilesInput {
+    /** Absolute package root; every path below is relative to it. */
+    readonly root: string;
+    /** Globs whose matches belong to the `static` project (e.g. `test/**\/*.guard.test.ts`). */
+    readonly patterns: readonly string[];
+    /** Globs never matched, whatever the patterns say (e.g. `test/e2e/**`). Not validated. */
+    readonly ignore?: readonly string[];
+    /**
+     * Test files that are not matched by `patterns` but belong to the `static` project.
+     * Each must exist and must not already be matched (fail-closed: a stale entry throws).
+     */
+    readonly extraFiles?: readonly string[];
+    /**
+     * Files matched by `patterns` that must stay in the main project because they need
+     * its setupFiles or environment. Each must be matched (fail-closed: a stale entry throws).
+     */
+    readonly keepInMain?: readonly string[];
+}
+
 /**
- * Reads the VITEST_MAX_FORKS env var and returns the parsed integer value.
+ * Resolves the exact file list of a package's `static` vitest project (HOS-2799 T-7.6).
  *
- * @deprecated Use {@link resolveTestWorkers}. Removed in F9 of the CI epic (HOS-2799).
- * @returns Number of vitest fork workers to use.
+ * The `static` project runs source-reading tests in `node` without setupFiles. Its files
+ * must also be EXCLUDED from the main project, and vitest's `exclude` cannot re-include a
+ * file, so both projects use this one resolved list: the static project includes it and
+ * the main project excludes it. A file therefore runs exactly once and is never dropped.
+ *
+ * @param input - Package root, globs, an explicit extra list and the files kept in main.
+ * @returns Sorted package-relative POSIX paths.
+ * @throws Error naming every stale `extraFiles` or `keepInMain` entry.
  */
-export function resolveMaxForks(): number {
-    const raw = process.env.VITEST_MAX_FORKS;
-    if (raw !== undefined) {
-        const parsed = Number.parseInt(raw, 10);
-        if (Number.isFinite(parsed) && parsed > 0) {
-            return parsed;
-        }
+export function resolveStaticTestFiles(input: ResolveStaticTestFilesInput): readonly string[] {
+    const { root, patterns, ignore = [], extraFiles = [], keepInMain = [] } = input;
+    const matched = new Set(
+        globSync([...patterns], { cwd: root, ignore: [...ignore], nodir: true, posix: true })
+    );
+    const problems: string[] = [];
+    for (const file of keepInMain) {
+        if (!matched.has(file))
+            problems.push(`keepInMain entry matches no static pattern: ${file}`);
     }
-    return LEGACY_DEFAULT_FORKS;
+    for (const file of extraFiles) {
+        if (matched.has(file)) problems.push(`extraFiles entry is already matched: ${file}`);
+        else if (!existsSync(resolve(root, file)))
+            problems.push(`extraFiles entry does not exist: ${file}`);
+    }
+    const kept = new Set(keepInMain);
+    const files = [...[...matched].filter((file) => !kept.has(file)), ...extraFiles].sort();
+    // The list is handed to vitest's include/exclude, which read each entry as a glob.
+    for (const file of files) {
+        if (GLOB_META.test(file)) problems.push(`path has glob metacharacters: ${file}`);
+    }
+    if (problems.length > 0) {
+        throw new Error(`static vitest project (${root}):\n  ${problems.join('\n  ')}`);
+    }
+    return files;
 }
 
 /**

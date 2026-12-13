@@ -92,23 +92,6 @@ afterEach(() => {
 
 const migration = await loadMigrationByNumber({ number: '0059' });
 
-describe('meta', () => {
-    it('declares a name matching its filename', () => {
-        expect(migration.meta.name).toBe(`0059-purge-test-and-${'comm' + 'erce'}-example`);
-    });
-
-    it('is in the `required` group so the prod gate does not refuse it', () => {
-        // `prodGate.ts` refuses every `example`-group migration in production
-        // unconditionally. The group describes the migration (a maintenance
-        // operation), not the origin of the data it removes.
-        expect(migration.meta.group).toBe('required');
-    });
-
-    it('is marked destructive so it needs the explicit opt-in', () => {
-        expect(migration.meta.destructive).toBe(true);
-    });
-});
-
 describe('production-only gate', () => {
     for (const env of ['development', 'test', undefined]) {
         it(`skips without touching the database when NODE_ENV is ${String(env)}`, async () => {

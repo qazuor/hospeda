@@ -12,11 +12,7 @@ import { ADDON_LISTING_SOFT_DELETED } from '../../../src/services/billing/addon/
 import { withdrawAddon } from '../../../src/services/billing/addon/withdraw-addon.service';
 import { endScheduledServices } from '../../../src/services/billing/subscription/end-scheduled-services.service';
 import { ServiceError } from '../../../src/types';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 import {
     orphanNow,
     orphanPorts,
@@ -69,158 +65,155 @@ function expectTypedRejection(error: unknown): void {
     });
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'HOS-2128 cancelling addons of a soft-deleted listing fails closed',
-    () => {
-        it('runOrphanhood: a LISTING addon over a deleted listing is a typed rejection and nothing is cancelled', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const { userId } = await seedOrphanOwner(tx);
-                const { subscriptionId } = await seedPrincipal(tx, {
-                    userId,
-                    vertical: V,
-                    status: 'CANCELLED'
-                });
-                const { instanceId } = await seedOrphanInstance(tx, {
-                    ownerId: userId,
-                    scopeType: 'LISTING',
-                    compatibleVerticals: [V],
-                    status: 'ACTIVE',
-                    targetId: crypto.randomUUID()
-                });
-                const ports = { ...orphanPorts(tx).ports, listing: deletedListing };
-
-                // Act
-                const error = await inSavepoint(tx, (inner) =>
-                    runOrphanhood({ tx: inner, subscriptionId, now: orphanNow }, ports)
-                );
-
-                // Assert
-                expectTypedRejection(error);
-                expect((await readInstance(tx, instanceId)).status).toBe('ACTIVE');
-            });
-        });
-
-        it('withdrawAddon: a deleted listing is a typed rejection; instance, complement and provider stay untouched', async () => {
+describe('HOS-2128 cancelling addons of a soft-deleted listing fails closed', () => {
+    it('runOrphanhood: a LISTING addon over a deleted listing is a typed rejection and nothing is cancelled', async () => {
+        await withServiceTestTransaction(async (tx) => {
             // Arrange
-            const s = await withdrawalFixture({
-                listing: { id: crypto.randomUUID(), vertical: V }
+            const { userId } = await seedOrphanOwner(tx);
+            const { subscriptionId } = await seedPrincipal(tx, {
+                userId,
+                vertical: V,
+                status: 'CANCELLED'
             });
-            if (!s.complementId) throw new Error('Complement missing');
-            const ports = {
-                ...s.ports,
-                orphanhood: { ...s.ports.orphanhood, listing: deletedListing }
-            };
+            const { instanceId } = await seedOrphanInstance(tx, {
+                ownerId: userId,
+                scopeType: 'LISTING',
+                compatibleVerticals: [V],
+                status: 'ACTIVE',
+                targetId: crypto.randomUUID()
+            });
+            const ports = { ...orphanPorts(tx).ports, listing: deletedListing };
 
             // Act
-            const error = await withdrawAddon(
-                { actor: s.actor, instanceId: s.instanceId },
-                ports
-            ).catch((rejected: unknown) => rejected);
+            const error = await inSavepoint(tx, (inner) =>
+                runOrphanhood({ tx: inner, subscriptionId, now: orphanNow }, ports)
+            );
 
             // Assert
             expectTypedRejection(error);
-            expect((await s.readInstance())?.status).toBe('ACTIVE');
-            expect((await s.readComplement())?.status).not.toBe('CANCELLED');
-            expect(s.cancel).not.toHaveBeenCalled();
-            expect(s.coverage).not.toHaveBeenCalled();
+            expect((await readInstance(tx, instanceId)).status).toBe('ACTIVE');
         });
+    });
 
-        it('S12 principals: the principal with a deleted-listing addon rolls back and fails; the next principal is still ended', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const h = serviceEndHarness();
-                const failedOwner = (await seedOrphanOwner(tx)).userId;
-                const failed = await seedServiceEndPrincipal(tx, {
-                    userId: failedOwner,
-                    vertical: V,
-                    status: 'CANCEL_SCHEDULED',
-                    serviceEndsAt: new Date(serviceEndPast.getTime() - 86_400_000)
-                });
-                const deleted = await seedOrphanInstance(tx, {
-                    ownerId: failedOwner,
-                    scopeType: 'LISTING',
-                    compatibleVerticals: [V],
-                    status: 'ACTIVE',
-                    targetId: crypto.randomUUID()
-                });
-                const okOwner = (await seedOrphanOwner(tx)).userId;
-                const ok = await seedServiceEndPrincipal(tx, {
-                    userId: okOwner,
-                    vertical: V,
-                    status: 'CANCEL_SCHEDULED',
-                    serviceEndsAt: serviceEndPast
-                });
-                const { ports } = serviceEndPorts(tx, h);
+    it('withdrawAddon: a deleted listing is a typed rejection; instance, complement and provider stay untouched', async () => {
+        // Arrange
+        const s = await withdrawalFixture({
+            listing: { id: crypto.randomUUID(), vertical: V }
+        });
+        if (!s.complementId) throw new Error('Complement missing');
+        const ports = {
+            ...s.ports,
+            orphanhood: { ...s.ports.orphanhood, listing: deletedListing }
+        };
 
-                // Act
-                const run = await endScheduledServices(
-                    { limit: 100, db: tx },
-                    { ...ports, listing: deletedListing }
-                );
+        // Act
+        const error = await withdrawAddon(
+            { actor: s.actor, instanceId: s.instanceId },
+            ports
+        ).catch((rejected: unknown) => rejected);
 
-                // Assert
-                expect(run.principals).toStrictEqual({ cancelled: 1, failed: 1 });
-                const failedRow = run.rows.find((r) => r.subscriptionId === failed.subscriptionId);
-                expect(failedRow?.outcome).toBe('FAILED');
-                expect(failedRow?.error).toBe(
-                    'An addon targets a deleted listing; nothing was cancelled'
-                );
-                expect((await readSubscription(tx, failed.subscriptionId)).status).toBe(
-                    'CANCEL_SCHEDULED'
-                );
-                expect((await readInstance(tx, deleted.instanceId)).status).toBe('ACTIVE');
-                expect((await readSubscription(tx, ok.subscriptionId)).status).toBe('CANCELLED');
+        // Assert
+        expectTypedRejection(error);
+        expect((await s.readInstance())?.status).toBe('ACTIVE');
+        expect((await s.readComplement())?.status).not.toBe('CANCELLED');
+        expect(s.cancel).not.toHaveBeenCalled();
+        expect(s.coverage).not.toHaveBeenCalled();
+    });
+
+    it('S12 principals: the principal with a deleted-listing addon rolls back and fails; the next principal is still ended', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const h = serviceEndHarness();
+            const failedOwner = (await seedOrphanOwner(tx)).userId;
+            const failed = await seedServiceEndPrincipal(tx, {
+                userId: failedOwner,
+                vertical: V,
+                status: 'CANCEL_SCHEDULED',
+                serviceEndsAt: new Date(serviceEndPast.getTime() - 86_400_000)
             });
-        });
-
-        it('S12 complements: the complement whose addon targets a deleted listing rolls back and fails; the other is still ended', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const h = serviceEndHarness();
-                const failedOwner = (await seedOrphanOwner(tx)).userId;
-                const failed = await seedServiceEndComplement(tx, {
-                    userId: failedOwner,
-                    vertical: V,
-                    status: 'CANCEL_SCHEDULED',
-                    serviceEndsAt: new Date(serviceEndPast.getTime() - 86_400_000)
-                });
-                const deleted = await seedOrphanInstance(tx, {
-                    ownerId: failedOwner,
-                    scopeType: 'LISTING',
-                    compatibleVerticals: [V],
-                    status: 'ACTIVE',
-                    targetId: crypto.randomUUID(),
-                    complementSubscriptionId: failed.subscriptionId
-                });
-                const okOwner = (await seedOrphanOwner(tx)).userId;
-                const ok = await seedComplement(tx, {
-                    userId: okOwner,
-                    vertical: V,
-                    status: 'CANCEL_SCHEDULED',
-                    serviceEndsAt: serviceEndPast,
-                    withLink: false
-                });
-                const { ports } = serviceEndPorts(tx, h);
-
-                // Act
-                const run = await endScheduledServices(
-                    { limit: 100, db: tx },
-                    { ...ports, listing: deletedListing }
-                );
-
-                // Assert
-                expect(run.complements).toStrictEqual({ cancelled: 1, failed: 1 });
-                const failedRow = run.rows.find((r) => r.subscriptionId === failed.subscriptionId);
-                expect(failedRow?.error).toBe(
-                    'An addon targets a deleted listing; nothing was cancelled'
-                );
-                expect((await readSubscription(tx, failed.subscriptionId)).status).toBe(
-                    'CANCEL_SCHEDULED'
-                );
-                expect((await readInstance(tx, deleted.instanceId)).status).toBe('ACTIVE');
-                expect((await readSubscription(tx, ok.subscriptionId)).status).toBe('CANCELLED');
+            const deleted = await seedOrphanInstance(tx, {
+                ownerId: failedOwner,
+                scopeType: 'LISTING',
+                compatibleVerticals: [V],
+                status: 'ACTIVE',
+                targetId: crypto.randomUUID()
             });
+            const okOwner = (await seedOrphanOwner(tx)).userId;
+            const ok = await seedServiceEndPrincipal(tx, {
+                userId: okOwner,
+                vertical: V,
+                status: 'CANCEL_SCHEDULED',
+                serviceEndsAt: serviceEndPast
+            });
+            const { ports } = serviceEndPorts(tx, h);
+
+            // Act
+            const run = await endScheduledServices(
+                { limit: 100, db: tx },
+                { ...ports, listing: deletedListing }
+            );
+
+            // Assert
+            expect(run.principals).toStrictEqual({ cancelled: 1, failed: 1 });
+            const failedRow = run.rows.find((r) => r.subscriptionId === failed.subscriptionId);
+            expect(failedRow?.outcome).toBe('FAILED');
+            expect(failedRow?.error).toBe(
+                'An addon targets a deleted listing; nothing was cancelled'
+            );
+            expect((await readSubscription(tx, failed.subscriptionId)).status).toBe(
+                'CANCEL_SCHEDULED'
+            );
+            expect((await readInstance(tx, deleted.instanceId)).status).toBe('ACTIVE');
+            expect((await readSubscription(tx, ok.subscriptionId)).status).toBe('CANCELLED');
         });
-    }
-);
+    });
+
+    it('S12 complements: the complement whose addon targets a deleted listing rolls back and fails; the other is still ended', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const h = serviceEndHarness();
+            const failedOwner = (await seedOrphanOwner(tx)).userId;
+            const failed = await seedServiceEndComplement(tx, {
+                userId: failedOwner,
+                vertical: V,
+                status: 'CANCEL_SCHEDULED',
+                serviceEndsAt: new Date(serviceEndPast.getTime() - 86_400_000)
+            });
+            const deleted = await seedOrphanInstance(tx, {
+                ownerId: failedOwner,
+                scopeType: 'LISTING',
+                compatibleVerticals: [V],
+                status: 'ACTIVE',
+                targetId: crypto.randomUUID(),
+                complementSubscriptionId: failed.subscriptionId
+            });
+            const okOwner = (await seedOrphanOwner(tx)).userId;
+            const ok = await seedComplement(tx, {
+                userId: okOwner,
+                vertical: V,
+                status: 'CANCEL_SCHEDULED',
+                serviceEndsAt: serviceEndPast,
+                withLink: false
+            });
+            const { ports } = serviceEndPorts(tx, h);
+
+            // Act
+            const run = await endScheduledServices(
+                { limit: 100, db: tx },
+                { ...ports, listing: deletedListing }
+            );
+
+            // Assert
+            expect(run.complements).toStrictEqual({ cancelled: 1, failed: 1 });
+            const failedRow = run.rows.find((r) => r.subscriptionId === failed.subscriptionId);
+            expect(failedRow?.error).toBe(
+                'An addon targets a deleted listing; nothing was cancelled'
+            );
+            expect((await readSubscription(tx, failed.subscriptionId)).status).toBe(
+                'CANCEL_SCHEDULED'
+            );
+            expect((await readInstance(tx, deleted.instanceId)).status).toBe('ACTIVE');
+            expect((await readSubscription(tx, ok.subscriptionId)).status).toBe('CANCELLED');
+        });
+    });
+});

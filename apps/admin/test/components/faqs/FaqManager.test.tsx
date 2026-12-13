@@ -201,7 +201,7 @@ describe('FaqManager', () => {
     // ── Add FAQ: show/hide form ───────────────────────────────────────────────
     it('should show the add form when the add button is clicked', async () => {
         setupHookMocks([]);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(<FaqManager {...defaultProps} />);
 
@@ -213,7 +213,7 @@ describe('FaqManager', () => {
 
     it('should hide the add form when cancel is clicked', async () => {
         setupHookMocks([]);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(<FaqManager {...defaultProps} />);
 
@@ -232,7 +232,7 @@ describe('FaqManager', () => {
         setupHookMocks([], {
             createOverrides: { mutate: createMutate }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(<FaqManager {...defaultProps} />);
 
@@ -261,7 +261,7 @@ describe('FaqManager', () => {
     // ── Add FAQ: validation errors ────────────────────────────────────────────
     it('should show validation errors when the form is submitted with empty fields', async () => {
         setupHookMocks([]);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(<FaqManager {...defaultProps} />);
 
@@ -280,7 +280,7 @@ describe('FaqManager', () => {
             options?.onSuccess?.();
         });
         setupHookMocks([], { createOverrides: { mutate: createMutate } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(<FaqManager {...defaultProps} />);
 
@@ -318,7 +318,7 @@ describe('FaqManager', () => {
         setupHookMocks([sampleFaq1], {
             deleteOverrides: { mutate: deleteMutate }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(<FaqManager {...defaultProps} />);
 
@@ -404,7 +404,7 @@ describe('FaqManager', () => {
         setupHookMocks([], {
             createOverrides: { isError: true }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(<FaqManager {...defaultProps} />);
         await user.click(screen.getByText('admin-pages.faqs.actions.add'));
@@ -449,7 +449,7 @@ describe('FaqCategoryCombobox', () => {
             );
         }
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Wrapper />);
 
         const input = screen.getByLabelText('Categoría');

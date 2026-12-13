@@ -34,7 +34,6 @@ import {
     SANDBOX_ACCOUNT_READ_ONLY_MESSAGE
 } from '../middlewares/sandbox-account-guard';
 import { apiLogger } from '../utils/logger';
-import { AUTH_BASE_PATH } from './mcp-well-known';
 
 /** Reads `users.is_sandbox_account`; throws when it cannot answer. */
 export type ReadSandboxFlag = (input: { readonly userId: string }) => Promise<boolean>;
@@ -43,6 +42,12 @@ export type ReadSandboxFlag = (input: { readonly userId: string }) => Promise<bo
 export interface CreateSandboxAccountAuthGuardArgs {
     /** The flag reader (production: `readSandboxAccountFlag`). */
     readonly readSandboxFlag: ReadSandboxFlag;
+    /**
+     * Mount path of the Better Auth instance this plugin guards
+     * (`WEB_AUTH_BASE_PATH` or `ADMIN_AUTH_BASE_PATH`). The hook only sees the
+     * path relative to it, and the HTTP allowlist is written in absolute paths.
+     */
+    readonly basePath: string;
 }
 
 /** Methods that never change state. */
@@ -52,11 +57,12 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
  * Builds the Better Auth plugin that refuses a sandbox session's account
  * mutations outside the allowlist.
  *
- * @param args - The flag reader
+ * @param args - The flag reader and the instance's base path
  * @returns The plugin
  */
 export function createSandboxAccountAuthGuard({
-    readSandboxFlag
+    readSandboxFlag,
+    basePath
 }: CreateSandboxAccountAuthGuardArgs): BetterAuthPlugin {
     return {
         id: 'hospeda-sandbox-account-guard',
@@ -69,7 +75,7 @@ export function createSandboxAccountAuthGuard({
                         if (method === undefined || SAFE_METHODS.has(method)) {
                             return; // a server-side call, or a read
                         }
-                        const path = `${AUTH_BASE_PATH}${ctx.path}`;
+                        const path = `${basePath}${ctx.path}`;
                         if (isAllowedForSandboxActor({ method, path })) {
                             return;
                         }

@@ -238,7 +238,7 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
     it('opens the paid-plan popover on click and restores focus on dismissal', async () => {
         mockGetEffectiveSet.mockResolvedValue({ entitlements: {}, limits: {}, failed: false });
         mockAlertsList.mockResolvedValue({ ok: true, data: { items: [] } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const href = window.location.href;
         render(<PriceAlertButton {...PROPS} />);
         const trigger = await screen.findByRole('button', {
@@ -254,7 +254,7 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
         expect(trigger).toHaveFocus();
     });
     it('posts the percentage only after confirmation and shows the saved alert and toast', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockAlertsList.mockResolvedValue({ ok: true, data: { items: [] } });
         const fetchMock = vi.fn().mockResolvedValue(
             new Response(
@@ -288,7 +288,7 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
         );
     });
     it('translates an ENTITLEMENT_REQUIRED refusal and hides the API English message', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockAlertsList.mockResolvedValue({ ok: true, data: { items: [] } });
         vi.stubGlobal(
             'fetch',
@@ -317,7 +317,7 @@ describe('TEST:B13a:25 PriceAlertButton effective-set gate', () => {
     });
 
     it('maps PRICE_ALERT_NO_PRICE to its own message, not the generic validation text (HOS-2671)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         mockAlertsList.mockResolvedValue({ ok: true, data: { items: [] } });
         vi.stubGlobal(
             'fetch',

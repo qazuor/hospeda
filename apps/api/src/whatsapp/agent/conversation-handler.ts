@@ -9,11 +9,16 @@
  *    silence, no gate, no model, no tool, row finished.
  * 2. A button reply goes to {@link ConversationHandlerDeps.resolveButton}: no
  *    model, no gate, never counted. Its text is never given to the model, not
- *    even when the payload is missing.
+ *    even when the payload is missing. HOS-2971: a «menu» row (`wa_menu:`) and
+ *    the «menu» keyword are answered in code (`menu/menu-turn.ts`); an action
+ *    row goes on as a text whose body is the action's own prompt.
  * 3. A text whose 24 h reply window already closed (a late recovery) finishes
  *    without a gate or a model call. Otherwise it goes through the gate
  *    (T-046): silent sends nothing, a deny sends its notice, and the agent is
  *    not called for either.
+ *    A voice note is transcribed only past both (HOS-2923, `voice-note-turn.ts`).
+ *    Past the gate the typing indicator shows until the first send, and a voice
+ *    note gets a 👀 reaction first (removed if refused; best effort, `presence.ts`).
  * 4. The agent runs with the stored history and the tools the user may use.
  *    Every model step is metered (`whatsapp_assistant_step`).
  * 5. The answer is sent, the turn is stored, and ONE `ai_usage` row
@@ -40,38 +45,35 @@
  * @module whatsapp/agent/conversation-handler
  */
 
-import {
-    AiCeilingHitError,
-    type AiToolCallRecord,
-    type RunAgentMeteringOptions
-} from '@repo/ai-core';
-import { type AiMessageToolCall, type WhatsappLinkModel, whatsappLinkModel } from '@repo/db';
+import { AiCeilingHitError, type RunAgentMeteringOptions } from '@repo/ai-core';
+import { type WhatsappLinkModel, whatsappLinkModel } from '@repo/db';
 import type { AiMessage } from '@repo/schemas';
 import { apiLogger } from '../../utils/logger';
 import { WHATSAPP_WINDOW_MS } from '../channel/outbound-sender';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/phone';
 import { WHATSAPP_COPY } from '../copy';
-import type { WhatsAppGateNotice } from '../gate/whatsapp-assistant-gate';
+import type { WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
+import { isMenuKeyword, isMenuPayload } from '../menu/menu-catalog';
+import { handleMenuKeyword, handleMenuTap } from '../menu/menu-turn';
 import type { ConversationPort } from '../processing/inbound-processor';
 import { buildWhatsAppToolContext } from './channel-context';
-import type { ButtonReplyResult } from './confirmation-resolver';
-import {
-    buildButtonOutcomeNote,
-    buildPendingContext,
-    buildQuotaNoticeNote,
-    neutralizeSystemMarker
-} from './conversation-context';
+import { buildPendingContext, neutralizeSystemMarker } from './conversation-context';
 import {
     type ConversationHandlerDeps,
     errorText,
     type HandleLinkedMessageInput,
+    recordButtonOutcome,
     recordInteraction,
     releaseNoticeSlot,
     sendBestEffort,
     sendFinalReply,
+    sendQuotaNotice,
     type Turn,
+    toStoredToolCalls,
     WHATSAPP_STEP_FEATURE
 } from './conversation-turn';
+import { reactToVoiceNote, startTypingIndicator } from './presence';
+import { hearVoiceNote } from './voice-note-turn';
 
 export {
     type ConversationHandlerDeps,
@@ -107,64 +109,6 @@ async function handleButton(turn: Turn): Promise<void> {
 }
 
 /**
- * Stores one assistant-side note in the history so the next turn knows what
- * happened outside the model (HOS-2902 button taps, HOS-2903 quota notices).
- * Best effort: whatever the note records already happened, so a failure here is
- * logged only.
- */
-async function storeNote(input: {
-    readonly turn: Turn;
-    readonly text: string;
-    readonly failure: string;
-}): Promise<void> {
-    const { turn, text, failure } = input;
-    try {
-        const { conversationId } = await turn.deps.history.getOrCreateConversation({
-            userId: turn.userId
-        });
-        await turn.deps.history.appendNote({ conversationId, text });
-    } catch (error) {
-        apiLogger.warn({
-            message: failure,
-            inboundId: turn.inbound.id,
-            error: errorText(error)
-        });
-    }
-}
-
-/** Stores the tap in the history so the next turn knows it happened (HOS-2902). */
-async function recordButtonOutcome(input: {
-    readonly turn: Turn;
-    readonly result: ButtonReplyResult;
-}): Promise<void> {
-    const { turn, result } = input;
-    await storeNote({
-        turn,
-        text: buildButtonOutcomeNote({ outcome: result.outcome, toolName: result.toolName }),
-        failure: 'WhatsApp button outcome not stored in the history'
-    });
-}
-
-/**
- * Sends a quota notice (80% warning or cut-off) and, when it left, stores it in
- * the history (HOS-2903): the model never saw these, so asked "what is 40 of
- * 50?" it could not tell it was the system's own notice.
- */
-async function sendQuotaNotice(input: {
-    readonly turn: Turn;
-    readonly notice: WhatsAppGateNotice;
-}): Promise<void> {
-    const { turn, notice } = input;
-    const delivered = await sendBestEffort({ turn, ...notice });
-    if (!delivered) return;
-    await storeNote({
-        turn,
-        text: buildQuotaNoticeNote({ noticeText: notice.text }),
-        failure: 'WhatsApp quota notice not stored in the history'
-    });
-}
-
-/**
  * The system prompt plus, while previews wait for a tap, the block that tells
  * the model so (HOS-2901). A failed read degrades to the plain prompt.
  */
@@ -188,33 +132,13 @@ async function systemWithPendingContext(turn: Turn): Promise<string> {
     }
 }
 
-/** Maps the run's tool calls to what the history stores (never raw tool output). */
-function toStoredToolCalls(records: readonly AiToolCallRecord[]): AiMessageToolCall[] {
-    return records.map((record) => {
-        const input =
-            typeof record.input === 'object' && record.input !== null
-                ? (record.input as Record<string, unknown>)
-                : {};
-        const base = { toolName: record.toolName, stepIndex: record.stepIndex, input };
-        if (record.status === 'error') {
-            return { ...base, status: 'error', errorMessage: record.error };
-        }
-        // The adapter hands a refusal (not found, validation) to the model as data.
-        const refusal = record.output as { status?: unknown; message?: unknown } | null;
-        if (refusal?.status === 'error') {
-            return {
-                ...base,
-                status: 'error',
-                errorMessage: typeof refusal.message === 'string' ? refusal.message : 'refused'
-            };
-        }
-        return { ...base, status: 'ok' };
-    });
-}
-
 /** Runs the model for one text. Returns `null` when the run itself failed. */
-async function runAgentTurn(input: { readonly turn: Turn; readonly text: string }) {
-    const { turn, text } = input;
+async function runAgentTurn(input: {
+    readonly turn: Turn;
+    readonly text: string;
+    readonly fromVoiceNote: boolean;
+}) {
+    const { turn, text, fromVoiceNote } = input;
     const { deps, userId, toE164, inbound, actor } = turn;
 
     // Infrastructure reads before any send: an error here propagates for a retry.
@@ -237,7 +161,8 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
         actor,
         context: buildWhatsAppToolContext({ locale: 'es' }),
         now: deps.now,
-        reply: { toE164, inboundId: inbound.id }
+        reply: { toE164, inboundId: inbound.id },
+        fromVoiceNote
     });
 
     const startedAt = deps.now();
@@ -311,11 +236,15 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
     }
 }
 
-/** A text message: gate, agent, answer, history, count (spec 6.5 steps 3-6). */
+/**
+ * A text or a voice note: gate, (transcription), agent, answer, history, count
+ * (spec 6.5 steps 3-6; HOS-2923 spec 8.3 for the voice note).
+ */
 async function handleText(turn: Turn): Promise<void> {
     const { deps, inbound, userId } = turn;
+    const isVoiceNote = inbound.type === 'audio';
     const text = neutralizeSystemMarker({ text: inbound.body?.trim() ?? '' });
-    if (text.length === 0) {
+    if (!isVoiceNote && text.length === 0) {
         await sendBestEffort({ turn, kind: 'non_text', text: WHATSAPP_COPY.nonText });
         return;
     }
@@ -331,7 +260,7 @@ async function handleText(turn: Turn): Promise<void> {
         return;
     }
 
-    const gate = await deps.evaluateGate({ userId, now: deps.now() });
+    const gate = await deps.evaluateGate({ userId, phone: turn.toE164, now: deps.now() });
     if (gate.decision === 'silent') {
         apiLogger.info({
             message: 'WhatsApp gate stayed silent',
@@ -345,19 +274,50 @@ async function handleText(turn: Turn): Promise<void> {
         await sendQuotaNotice({ turn, notice: gate.notice });
         return;
     }
-    if (gate.decision === 'deny_not_in_plan') {
+    if (gate.decision === 'deny_not_in_plan' || gate.decision === 'deny_limit_reply') {
+        // A fixed reply: no agent, no usage row, no quota consumption (HOS-2921).
         const delivered = await sendBestEffort({
             turn,
             kind: gate.notice.kind,
-            text: gate.notice.text
+            text: gate.notice.text,
+            // The fixed limit reply is stored with the quota set of its cut-off.
+            ...(gate.notice.quotaKey ? { quotaKey: gate.notice.quotaKey } : {})
         });
         // The slot was claimed before the send: a notice that never left must
-        // not cost the user the next 24 hours of it.
+        // not cost the user the next 10 minutes of it.
         if (!delivered) await releaseNoticeSlot({ turn, release: gate.release });
         return;
     }
 
-    const run = await runAgentTurn({ turn, text });
+    // From here the agent answers. A voice note gets its 👀 FIRST, then "typing"
+    // until the first send (both best effort).
+    if (isVoiceNote) reactToVoiceNote({ turn });
+    const typing = startTypingIndicator({ turn });
+    try {
+        await answerWithAgent({ turn: typing.turn, gate, text, isVoiceNote });
+    } finally {
+        typing.stop();
+    }
+}
+
+/** Past the gate: (transcription), agent, answer, history, count. */
+async function answerWithAgent(input: {
+    readonly turn: Turn;
+    readonly gate: Extract<WhatsAppGateResult, { decision: 'allow' | 'allow_with_warning' }>;
+    readonly text: string;
+    readonly isVoiceNote: boolean;
+}): Promise<void> {
+    const { turn, gate, isVoiceNote } = input;
+    const { deps, inbound } = turn;
+    let text = input.text;
+    if (isVoiceNote) {
+        // Past the window and the gate only: an unanswered audio is never paid for.
+        const heard = await hearVoiceNote(turn);
+        if (heard === null) return;
+        text = heard;
+    }
+
+    const run = await runAgentTurn({ turn, text, fromVoiceNote: isVoiceNote });
     const fail = async (): Promise<void> => {
         await sendBestEffort({ turn, kind: 'reply', text: WHATSAPP_COPY.internalFailure });
     };
@@ -439,7 +399,17 @@ export async function handleLinkedMessage(input: HandleLinkedMessageInput): Prom
         return;
     }
     const turn: Turn = { userId: link.userId, actor, toE164: link.phoneE164, inbound, deps };
-    if (inbound.type === 'interactive') return handleButton(turn);
+    if (inbound.type === 'interactive') {
+        if (!isMenuPayload({ payload: inbound.buttonPayload })) return handleButton(turn);
+        // HOS-2971: a menu row, resolved in code. An action is then answered by
+        // the agent exactly as if the owner had typed its prompt.
+        const tap = await handleMenuTap(turn);
+        if (tap.kind === 'answered') return;
+        return handleText({ ...turn, inbound: { ...inbound, type: 'text', body: tap.text } });
+    }
+    if (inbound.type === 'text' && isMenuKeyword({ text: inbound.body })) {
+        return handleMenuKeyword(turn);
+    }
     return handleText(turn);
 }
 

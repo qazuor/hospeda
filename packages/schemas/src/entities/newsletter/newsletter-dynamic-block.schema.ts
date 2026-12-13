@@ -1,4 +1,8 @@
 import { z } from 'zod';
+
+/** Maximum number of blocks a scheduled edition can pass to campaign dispatch. */
+export const MAX_NEWSLETTER_DYNAMIC_BLOCKS = 20;
+
 import {
     ENABLED_DYNAMIC_ENTITY_TYPES,
     NewsletterDynamicEntityTypeEnum
@@ -23,7 +27,10 @@ export const DYNAMIC_SOURCES_BY_ENTITY_TYPE: Readonly<
     [NewsletterDynamicEntityTypeEnum.POST]: [],
     [NewsletterDynamicEntityTypeEnum.EVENT]: [],
     [NewsletterDynamicEntityTypeEnum.EXPERIENCE]: [],
-    [NewsletterDynamicEntityTypeEnum.PARTNER]: []
+    [NewsletterDynamicEntityTypeEnum.PARTNER]: [],
+    [NewsletterDynamicEntityTypeEnum.WHATS_NEW]: [
+        NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
+    ]
 };
 
 /** Configuration stored inline in campaign documents and template block versions. */
@@ -46,7 +53,22 @@ export const DynamicBlockConfigSchema = z
         fillWithRepeats: z.boolean()
     })
     .superRefine((config, ctx) => {
-        if (config.minItems > config.count) {
+        if (config.entityType === NewsletterDynamicEntityTypeEnum.WHATS_NEW) {
+            if (config.minItems !== 1) {
+                ctx.addIssue({
+                    code: 'custom',
+                    path: ['minItems'],
+                    message: 'WHATS_NEW_REQUIRES_MIN_ITEMS_ONE'
+                });
+            }
+            if (config.ifBelowMin !== NewsletterIfBelowMinEnum.SKIP_RUN) {
+                ctx.addIssue({
+                    code: 'custom',
+                    path: ['ifBelowMin'],
+                    message: 'WHATS_NEW_REQUIRES_SKIP_RUN'
+                });
+            }
+        } else if (config.minItems > config.count) {
             ctx.addIssue({
                 code: 'custom',
                 path: ['minItems'],

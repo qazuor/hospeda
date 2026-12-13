@@ -43,27 +43,51 @@ let capturedSqlStrings: string[] = [];
  * If the queue is exhausted, subsequent calls return `{ rows: [] }`.
  */
 let queryResponses: Array<{ rows: unknown[] }> = [];
+const insertGuestIfMissing = vi.hoisted(() => vi.fn());
+const findFooterSubscription = vi.hoisted(() => vi.fn());
+const refreshGuestSubscription = vi.hoisted(() => vi.fn());
+const activateVerification = vi.hoisted(() => vi.fn());
 
 vi.mock('@repo/db', async (importOriginal) => {
     const original = await importOriginal<typeof import('@repo/db')>();
+    const getDb = vi.fn(() => ({
+        execute: vi.fn(async (sqlExpr: { queryChunks?: unknown[]; sql?: string }) => {
+            // Capture the SQL string for assertions
+            const rawSql =
+                typeof sqlExpr === 'object' && sqlExpr !== null && 'sql' in sqlExpr
+                    ? String(sqlExpr.sql)
+                    : JSON.stringify(sqlExpr);
+            capturedSqlStrings.push(rawSql);
+
+            // Return the next queued response
+            if (queryResponses.length > 0) {
+                return queryResponses.shift() as { rows: unknown[] };
+            }
+            return { rows: [] };
+        })
+    }));
     return {
         ...original,
-        getDb: vi.fn(() => ({
-            execute: vi.fn(async (sqlExpr: { queryChunks?: unknown[]; sql?: string }) => {
-                // Capture the SQL string for assertions
-                const rawSql =
-                    typeof sqlExpr === 'object' && sqlExpr !== null && 'sql' in sqlExpr
-                        ? String(sqlExpr.sql)
-                        : JSON.stringify(sqlExpr);
-                capturedSqlStrings.push(rawSql);
+        NewsletterSubscriberModel: class extends original.NewsletterSubscriberModel {
+            readonly insertGuestIfMissing = insertGuestIfMissing;
+            readonly findFooterSubscription = findFooterSubscription;
+            readonly refreshGuestSubscription = refreshGuestSubscription;
+            readonly activateVerification = activateVerification;
 
-                // Return the next queued response
-                if (queryResponses.length > 0) {
-                    return queryResponses.shift() as { rows: unknown[] };
-                }
-                return { rows: [] };
-            })
-        }))
+            override findEligibleForCampaign(
+                input: Parameters<
+                    InstanceType<
+                        typeof original.NewsletterSubscriberModel
+                    >['findEligibleForCampaign']
+                >[0]
+            ) {
+                return super.findEligibleForCampaign({
+                    ...input,
+                    tx: input.tx ?? (getDb() as unknown as ReturnType<typeof original.getDb>)
+                });
+            }
+        },
+        getDb
     };
 });
 
@@ -445,8 +469,7 @@ describe('NewsletterSubscriberService.verifyToken', () => {
         });
 
         enqueueResponse([makeSubscriberRow({ status: 'pending_verification' })]);
-        // UPDATE response
-        enqueueResponse([]);
+        activateVerification.mockResolvedValueOnce(makeSubscriberRow());
 
         const result = await svc.verifyToken(token);
 
@@ -468,7 +491,7 @@ describe('NewsletterSubscriberService.verifyToken', () => {
             secret: HMAC_SECRET
         });
         enqueueResponse([makeSubscriberRow({ status: 'pending_verification', userId })]);
-        enqueueResponse([]);
+        activateVerification.mockResolvedValueOnce(makeSubscriberRow({ userId }));
 
         await svc.verifyToken(token);
 
@@ -980,11 +1003,29 @@ describe('NewsletterSubscriberService.updatePreferences', () => {
 describe('NewsletterSubscriberService.subscribeGuest', () => {
     const GUEST_EMAIL = 'guest@example.com';
 
+    it('delegates preflight privacy and sends nothing when a concurrent link wins', async () => {
+        const { svc, dispatcher } = makeService();
+        findFooterSubscription.mockResolvedValueOnce({ id: SUBSCRIBER_ID, status: 'unsubscribed' });
+        refreshGuestSubscription.mockResolvedValueOnce(undefined);
+
+        const result = await svc.subscribeGuest({ email: GUEST_EMAIL });
+
+        expect(findFooterSubscription).toHaveBeenCalledWith({
+            email: GUEST_EMAIL,
+            channel: 'email'
+        });
+        expect(result.data?.status).toBe('already_pending');
+        expect(dispatcher.sendVerification).not.toHaveBeenCalled();
+    });
+
     it('inserts an anonymous pending row and sends verification when no row exists', async () => {
         const { svc, dispatcher } = makeService();
 
         enqueueResponse([]); // lookup
-        enqueueResponse([{ id: SUBSCRIBER_ID }]); // INSERT RETURNING id
+        insertGuestIfMissing.mockResolvedValueOnce({
+            id: SUBSCRIBER_ID,
+            status: 'pending_verification'
+        });
 
         const result = await svc.subscribeGuest({
             email: GUEST_EMAIL,
@@ -997,21 +1038,28 @@ describe('NewsletterSubscriberService.subscribeGuest', () => {
         expect(dispatcher.sendVerification).toHaveBeenCalledOnce();
         expect(dispatcher.sendWelcome).not.toHaveBeenCalled();
 
-        // INSERT must use NULL user_id for the anonymous row.
-        const insertSql = capturedSqlStrings.find((s) =>
-            s.includes('INSERT INTO newsletter_subscribers')
-        );
-        expect(insertSql).toBeDefined();
-        expect(insertSql).toContain('NULL');
+        expect(insertGuestIfMissing).toHaveBeenCalledWith({
+            row: expect.objectContaining({ email: GUEST_EMAIL, status: 'pending_verification' })
+        });
+    });
+
+    it('returns the same private response when an active account wins a concurrent guest insert', async () => {
+        const { svc, dispatcher } = makeService();
+        enqueueResponse([]);
+        insertGuestIfMissing.mockResolvedValueOnce({ id: null, status: 'already_pending' });
+
+        const result = await svc.subscribeGuest({ email: GUEST_EMAIL });
+
+        expect(result.data?.status).toBe('already_pending');
+        expect(result.error).toBeUndefined();
+        expect(dispatcher.sendVerification).not.toHaveBeenCalled();
     });
 
     it('refreshes the anonymous pending row and returns already_pending', async () => {
         const { svc, dispatcher } = makeService();
 
-        enqueueResponse([
-            { id: SUBSCRIBER_ID, userId: null, status: 'pending_verification', locale: 'es' }
-        ]);
-        enqueueResponse([]); // UPDATE response
+        findFooterSubscription.mockResolvedValueOnce(makeSubscriberRow({ userId: null }));
+        refreshGuestSubscription.mockResolvedValueOnce(makeSubscriberRow({ userId: null }));
 
         const result = await svc.subscribeGuest({ email: GUEST_EMAIL });
 
@@ -1022,10 +1070,10 @@ describe('NewsletterSubscriberService.subscribeGuest', () => {
     it('reactivates an anonymous unsubscribed row back to pending_verification', async () => {
         const { svc, dispatcher } = makeService();
 
-        enqueueResponse([
-            { id: SUBSCRIBER_ID, userId: null, status: 'unsubscribed', locale: 'es' }
-        ]);
-        enqueueResponse([]); // UPDATE response
+        findFooterSubscription.mockResolvedValueOnce(
+            makeSubscriberRow({ userId: null, status: 'unsubscribed' })
+        );
+        refreshGuestSubscription.mockResolvedValueOnce(makeSubscriberRow({ userId: null }));
 
         const result = await svc.subscribeGuest({ email: GUEST_EMAIL });
 
@@ -1036,7 +1084,11 @@ describe('NewsletterSubscriberService.subscribeGuest', () => {
     it('returns active idempotently when an active row already exists', async () => {
         const { svc, dispatcher } = makeService();
 
-        enqueueResponse([{ id: SUBSCRIBER_ID, userId: null, status: 'active', locale: 'es' }]);
+        findFooterSubscription.mockResolvedValueOnce({
+            id: SUBSCRIBER_ID,
+            status: 'active',
+            locale: 'es'
+        });
 
         const result = await svc.subscribeGuest({ email: GUEST_EMAIL });
 
@@ -1044,34 +1096,46 @@ describe('NewsletterSubscriberService.subscribeGuest', () => {
         expect(dispatcher.sendVerification).not.toHaveBeenCalled();
     });
 
-    it('blocks with NEWSLETTER_SUBSCRIBER_BLOCKED on a bounced row', async () => {
-        const { svc } = makeService();
+    it.each([
+        'bounced',
+        'complained'
+    ])('acknowledges anonymous %s without sending or changing history', async (status) => {
+        const { svc, dispatcher } = makeService();
 
-        enqueueResponse([{ id: SUBSCRIBER_ID, userId: null, status: 'bounced', locale: 'es' }]);
+        findFooterSubscription.mockResolvedValueOnce({
+            id: SUBSCRIBER_ID,
+            status,
+            locale: 'es'
+        });
 
         const result = await svc.subscribeGuest({ email: GUEST_EMAIL });
 
-        expect(result.error?.code).toBe('FORBIDDEN');
-        expect(result.error?.reason).toBe('NEWSLETTER_SUBSCRIBER_BLOCKED');
+        expect(result.data).toEqual({ status: 'already_pending' });
+        expect(refreshGuestSubscription).not.toHaveBeenCalled();
+        expect(dispatcher.sendVerification).not.toHaveBeenCalled();
     });
 
     // Privacy guard: a row linked to a real user must not be touched by the
     // guest flow — refreshing tokens or reactivating would spam the linked user.
-    it('does NOT send email when the matched row is linked to a real user (privacy guard)', async () => {
+    it.each([
+        'active',
+        'pending_verification',
+        'unsubscribed',
+        'bounced',
+        'complained'
+    ])('returns the neutral public response without writes or mail for account-owned %s', async (_status) => {
         const { svc, dispatcher } = makeService();
 
-        enqueueResponse([
-            {
-                id: SUBSCRIBER_ID,
-                userId: USER_ID, // <- linked
-                status: 'pending_verification',
-                locale: 'es'
-            }
-        ]);
+        findFooterSubscription.mockResolvedValueOnce({
+            id: null,
+            status: 'already_pending',
+            locale: null
+        });
 
         const result = await svc.subscribeGuest({ email: GUEST_EMAIL });
 
         expect(result.data?.status).toBe('already_pending');
+        expect(result.error).toBeUndefined();
         expect(dispatcher.sendVerification).not.toHaveBeenCalled();
 
         // No UPDATE either — the row stays exactly as it was.
@@ -1191,25 +1255,14 @@ describe('NewsletterSubscriberService.linkAnonymousSubscribersToUser', () => {
     it('links anonymous rows and promotes pending_verification rows when account email is verified', async () => {
         const { svc, dispatcher } = makeService();
 
-        // Lookup returns one pending row + one already-active row (e.g. the
-        // user had two subscription attempts that both produced anon rows).
         enqueueResponse([
-            {
-                id: '99999999-9999-4999-a999-999999999991',
-                status: 'pending_verification',
-                email: EMAIL,
-                channel: 'email',
-                locale: 'es'
-            },
-            {
+            makeSubscriberRow({ status: 'pending_verification' }),
+            makeSubscriberRow({
                 id: '99999999-9999-4999-a999-999999999992',
-                status: 'active',
-                email: EMAIL,
-                channel: 'email',
-                locale: 'es'
-            }
+                channel: 'whatsapp',
+                status: 'active'
+            })
         ]);
-        // UPDATE response (not consumed beyond captured SQL).
         enqueueResponse([]);
 
         const result = await svc.linkAnonymousSubscribersToUser({
@@ -1224,7 +1277,6 @@ describe('NewsletterSubscriberService.linkAnonymousSubscribersToUser', () => {
         expect(result.data?.promotedToActiveCount).toBe(1);
         expect(dispatcher.sendWelcome).toHaveBeenCalledOnce();
 
-        // SQL intent: the UPDATE should use the CASE/promotion form.
         const updateSql = capturedSqlStrings.find((s) =>
             s.includes('UPDATE newsletter_subscribers')
         );
@@ -1235,15 +1287,7 @@ describe('NewsletterSubscriberService.linkAnonymousSubscribersToUser', () => {
     it('links anonymous rows without promoting when account email is not verified', async () => {
         const { svc, dispatcher } = makeService();
 
-        enqueueResponse([
-            {
-                id: '99999999-9999-4999-a999-999999999991',
-                status: 'pending_verification',
-                email: EMAIL,
-                channel: 'email',
-                locale: 'es'
-            }
-        ]);
+        enqueueResponse([makeSubscriberRow({ status: 'pending_verification' })]);
         enqueueResponse([]);
 
         const result = await svc.linkAnonymousSubscribersToUser({
@@ -1257,8 +1301,6 @@ describe('NewsletterSubscriberService.linkAnonymousSubscribersToUser', () => {
         expect(result.data?.promotedToActiveCount).toBe(0);
         expect(dispatcher.sendWelcome).not.toHaveBeenCalled();
 
-        // SQL intent: the simpler UPDATE form (no CASE, just user_id +
-        // updated_at) — guarantees the row's lifecycle is untouched.
         const updateSql = capturedSqlStrings.find((s) =>
             s.includes('UPDATE newsletter_subscribers')
         );
@@ -1284,16 +1326,8 @@ describe('NewsletterSubscriberService.linkAnonymousSubscribersToUser', () => {
     it('links a bounced anonymous row without promoting it or dispatching welcome', async () => {
         const { svc, dispatcher } = makeService();
 
-        enqueueResponse([
-            {
-                id: '99999999-9999-4999-a999-999999999991',
-                status: 'bounced',
-                email: EMAIL,
-                channel: 'email',
-                locale: 'es'
-            }
-        ]);
-        enqueueResponse([]); // UPDATE response
+        enqueueResponse([makeSubscriberRow({ status: 'bounced' })]);
+        enqueueResponse([]);
 
         const result = await svc.linkAnonymousSubscribersToUser({
             userId: USER_ID,
@@ -1314,17 +1348,32 @@ describe('NewsletterSubscriberService.linkAnonymousSubscribersToUser', () => {
 // ===========================================================================
 
 describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
-    it('returns eligible ids and soft-capped count', async () => {
+    it('keeps the reservation audience and soft-cap count on one snapshot during a revert', async () => {
         const { svc } = makeService();
-
-        // First query: totalCandidates count
-        enqueueResponse([{ total: 5 }]);
-        // Second query: eligible ids (2 out of 5 are soft-capped)
-        enqueueResponse([{ id: 'id-1' }, { id: 'id-2' }, { id: 'id-3' }]);
+        // The first statement sees one candidate; another statement would see the reverted one too.
+        enqueueResponse([{ total: 1, eligible_ids: ['id-1'] }]);
+        enqueueResponse([{ id: 'id-1' }, { id: 'id-2' }]);
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7
+            excludeOptedOutOfScheduleId: '00000000-0000-4000-8000-000000000001'
+        });
+
+        expect(result.data).toEqual({
+            eligibleIds: ['id-1'],
+            softCappedCount: 0,
+            totalCandidates: 1
+        });
+        expect(capturedSqlStrings).toHaveLength(1);
+    });
+    it('returns eligible ids and soft-capped count', async () => {
+        const { svc } = makeService();
+
+        enqueueResponse([{ total: 5, eligible_ids: ['id-1', 'id-2', 'id-3'] }]);
+
+        const result = await svc.getEligibleForCampaign({
+            localeFilter: 'es',
+            weeklyCap: 2
         });
 
         expect(result.error).toBeUndefined();
@@ -1338,11 +1387,11 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
         const { svc } = makeService();
 
         // totalCandidates = 0
-        enqueueResponse([{ total: 0 }]);
+        enqueueResponse([{ total: 0, eligible_ids: null }]);
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'all',
-            softCapWindowDays: 7
+            weeklyCap: 2
         });
 
         expect(result.error).toBeUndefined();
@@ -1351,41 +1400,49 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
         expect(result.data?.totalCandidates).toBe(0);
     });
 
-    it('includes NOT EXISTS fragment in the SQL for soft-cap enforcement', async () => {
+    it('counts deliveries and pending reservations together', async () => {
         const { svc } = makeService();
 
-        enqueueResponse([{ total: 2 }]);
-        enqueueResponse([{ id: 'id-1' }, { id: 'id-2' }]);
+        enqueueResponse([{ total: 2, eligible_ids: ['id-1', 'id-2'] }]);
 
         await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7
+            weeklyCap: 2
         });
 
-        // The second captured SQL (eligible query) must contain NOT EXISTS
-        const eligibleSql = capturedSqlStrings[1] ?? '';
-        expect(eligibleSql.toLowerCase()).toContain('not exists');
+        const eligibleSql = capturedSqlStrings[0] ?? '';
+        expect(eligibleSql).toContain('SELECT count(*)');
+        expect(eligibleSql).toContain("d.status = 'pending'");
+        expect(eligibleSql).toContain('d.created_at >= statement_timestamp()');
+    });
+
+    it('counts against the policy captured by the original run version', async () => {
+        const { svc } = makeService();
+        enqueueResponse([{ total: 1, eligible_ids: ['id-1'] }]);
+
+        const result = await svc.getEligibleForCampaign({
+            localeFilter: 'es',
+            weeklyCap: 2
+        });
+
+        expect(result.error).toBeUndefined();
+        expect(capturedSqlStrings[0]).toContain("v.soft_cap_policy IS DISTINCT FROM 'ignore'");
     });
 
     it('adds a COALESCE-defaulted preferences JSONB filter when contentType is provided', async () => {
         const { svc } = makeService();
 
-        enqueueResponse([{ total: 5 }]);
-        enqueueResponse([{ id: 'id-1' }, { id: 'id-2' }, { id: 'id-3' }]);
+        enqueueResponse([{ total: 5, eligible_ids: ['id-1', 'id-2', 'id-3'] }]);
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7,
+            weeklyCap: 2,
             contentType: 'offers' as never
         });
 
         expect(result.error).toBeUndefined();
 
-        // Both the count and the eligible query must carry the preferences filter.
-        const countSql = capturedSqlStrings[0] ?? '';
-        const eligibleSql = capturedSqlStrings[1] ?? '';
-        expect(countSql).toContain('preferences->>');
-        expect(countSql).toContain('COALESCE');
+        const eligibleSql = capturedSqlStrings[0] ?? '';
         expect(eligibleSql).toContain('preferences->>');
         expect(eligibleSql).toContain('COALESCE');
     });
@@ -1393,18 +1450,15 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
     it('omits the preferences filter entirely when contentType is not provided', async () => {
         const { svc } = makeService();
 
-        enqueueResponse([{ total: 5 }]);
-        enqueueResponse([{ id: 'id-1' }]);
+        enqueueResponse([{ total: 5, eligible_ids: ['id-1'] }]);
 
         await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7
+            weeklyCap: 2
             // no contentType
         });
 
-        const countSql = capturedSqlStrings[0] ?? '';
-        const eligibleSql = capturedSqlStrings[1] ?? '';
-        expect(countSql).not.toContain('preferences');
+        const eligibleSql = capturedSqlStrings[0] ?? '';
         expect(eligibleSql).not.toContain('preferences');
     });
 
@@ -1413,7 +1467,7 @@ describe('NewsletterSubscriberService.getEligibleForCampaign', () => {
 
         const result = await svc.getEligibleForCampaign({
             localeFilter: 'es',
-            softCapWindowDays: 7,
+            weeklyCap: 2,
             contentType: 'unknown-content-type' as never
         });
 

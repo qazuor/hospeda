@@ -209,7 +209,7 @@ test.describe('GUEST-12: experience and venue contact bar @p1 @guest @discovery 
         await expect(trigger).toBeFocused();
     });
 
-    test('AC-2.8: an experience flagged «a consultar» shows «Consultar precio», never an amount', async ({
+    test('AC-2.8 / HOS-2964: an experience flagged «a consultar» shows no price text, only one «Consultar» button', async ({
         page
     }) => {
         await page.goto(experienceUrl({ slug: FIXTURES.experiencePriceOnRequest }), {
@@ -218,8 +218,8 @@ test.describe('GUEST-12: experience and venue contact bar @p1 @guest @discovery 
 
         const bar = page.locator(CONTACT_BAR);
         await expect(bar).toBeInViewport({ timeout: 15_000 });
-        await expect(bar.locator('p')).toHaveText(/Consultar precio/);
-        await expect(bar.locator('p')).not.toContainText('$');
+        await expect(bar.locator('p')).toHaveCount(0);
+        await expect(bar.getByText(/Consultar precio|Pedir precio/)).toHaveCount(0);
         await expect(bar.getByRole('link', { name: 'Consultar', exact: true })).toBeVisible();
     });
 

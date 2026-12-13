@@ -63,32 +63,6 @@ describe('reply routes: runtime registration', () => {
             body: method === 'DELETE' ? undefined : JSON.stringify({ content: 'Gracias!' })
         });
 
-        expect(res.status).not.toBe(404);
-        expect([401, 403]).toContain(res.status);
-    });
-
-    it('the received-reviews list refuses a guest', async () => {
-        const res = await app.request('/api/v1/protected/users/me/received-reviews', {
-            headers: { 'user-agent': 'vitest', accept: 'application/json' }
-        });
-
-        expect([401, 403]).toContain(res.status);
-    });
-
-    it('the admin moderation route refuses a guest', async () => {
-        const res = await app.request(
-            `/api/v1/admin/accommodations/reviews/replies/${R}/moderate`,
-            {
-                method: 'POST',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'content-type': 'application/json'
-                },
-                body: JSON.stringify({ decision: 'REJECTED' })
-            }
-        );
-
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 });

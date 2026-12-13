@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { ADMIN_AUTH_BASE_PATH } from '@repo/config';
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { execSQL, getDbPool } from './db-helpers.ts';
 import { ensureListingOwnerTrial } from './listing-owner-trial.ts';
@@ -23,6 +24,7 @@ import { ensureListingOwnerTrial } from './listing-owner-trial.ts';
 // Ports match apps/e2e/.env.e2e (SSOT). Override via HOSPEDA_E2E_API_URL / HOSPEDA_E2E_WEB_URL.
 const DEFAULT_API_BASE_URL = process.env.HOSPEDA_E2E_API_URL ?? 'http://localhost:18001';
 const DEFAULT_WEB_BASE_URL = process.env.HOSPEDA_E2E_WEB_URL ?? 'http://localhost:18321';
+const DEFAULT_ADMIN_BASE_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:18000';
 
 export type UserRole = 'USER' | 'HOST' | 'EDITOR' | 'ADMIN' | 'SUPER_ADMIN';
 
@@ -40,7 +42,17 @@ export interface CreatedUser {
      * privileged hat.
      */
     readonly roles: readonly UserRole[];
-    /** Better Auth session cookie value to attach to subsequent requests. */
+    /**
+     * Better Auth session cookie value to attach to subsequent requests.
+     *
+     * Always carries the WEB session (`/api/auth`). Since HOS-2766 the admin
+     * panel has its own Better Auth instance, and `/api/v1/admin/*` only reads
+     * the ADMIN session. So when {@link createUser} grants a staff hat
+     * (`EDITOR`, `ADMIN`, `SUPER_ADMIN`) it also signs in on the admin surface
+     * and appends that session's cookies here: one header then authenticates
+     * the account on both surfaces, because the two prefixes never collide.
+     * A plain or HOST account carries only the web session.
+     */
     readonly sessionCookie: string;
 }
 
@@ -54,17 +66,28 @@ export interface CreatedAccommodation {
 export interface ApiHelperConfig {
     readonly apiBaseUrl?: string;
     readonly webBaseUrl?: string;
+    /** Admin panel origin, sent as `Origin` on admin-surface sign-ins. */
+    readonly adminBaseUrl?: string;
 }
 
 function resolveBaseUrls(config?: ApiHelperConfig): {
     readonly apiBaseUrl: string;
     readonly webBaseUrl: string;
+    readonly adminBaseUrl: string;
 } {
     return {
         apiBaseUrl: config?.apiBaseUrl ?? DEFAULT_API_BASE_URL,
-        webBaseUrl: config?.webBaseUrl ?? DEFAULT_WEB_BASE_URL
+        webBaseUrl: config?.webBaseUrl ?? DEFAULT_WEB_BASE_URL,
+        adminBaseUrl: config?.adminBaseUrl ?? DEFAULT_ADMIN_BASE_URL
     };
 }
+
+/**
+ * Staff hats whose fixture accounts also get an admin-surface session from
+ * {@link createUser} (HOS-2766). They are the hats the suite drives the admin
+ * panel and the `/api/v1/admin/*` tier with.
+ */
+const ADMIN_SURFACE_ROLES: readonly UserRole[] = ['EDITOR', 'ADMIN', 'SUPER_ADMIN'];
 
 /**
  * Generate a short random hex token. Uses node:crypto (not Math.random) so the
@@ -301,10 +324,12 @@ export async function markAdminToursSeen(options: { readonly userId: string }): 
 }
 
 /**
- * Refreshes a user's session by signing in again with their credentials.
+ * Refreshes a user's WEB session by signing in again with their credentials.
+ * For the admin panel's session use {@link signInAdminSurface}.
  *
- * Better Auth still uses a cookie-based session cache (`better-auth.session_data`,
- * Max-Age=300s), but since HOS-296 **roles no longer travel in it**: `users.role`
+ * Better Auth still uses a cookie-based session cache (`<prefix>.session_data`,
+ * Max-Age=300s; the prefix is `better-auth` locally and `hospeda-staging` on
+ * staging, and `extractSessionCookie` keeps whatever prefix it gets), but since HOS-296 **roles no longer travel in it**: `users.role`
  * was dropped, so Better Auth's `additionalFields` (a plain column mapping) has
  * no role source at all, and `actorMiddleware` reads the hats from `user_role`
  * on every request. A role granted a millisecond ago is therefore visible to
@@ -353,6 +378,9 @@ export async function refreshSession(
  * with zero roles is a data bug the API logs loudly (see `actorMiddleware`), and
  * every real account holds `USER`.
  *
+ * A staff hat (`EDITOR`, `ADMIN`, `SUPER_ADMIN`) also gets an admin-surface
+ * session appended to `sessionCookie` (HOS-2766, see {@link CreatedUser}).
+ *
  * The session is re-minted after the grant. That is NOT what makes the role
  * visible any more (see {@link refreshSession} — roles are resolved per request
  * from `user_role`, not carried in the session cookie); it is kept only because
@@ -373,7 +401,10 @@ export async function createUser(
     if (options.role && options.role !== 'USER') {
         await setUserRole(user.id, options.role);
         const freshCookie = await refreshSession(user, config);
-        return { ...user, roles: ['USER', options.role], sessionCookie: freshCookie };
+        const sessionCookie = ADMIN_SURFACE_ROLES.includes(options.role)
+            ? `${freshCookie}; ${await signInAdminSurface({ user }, config)}`
+            : freshCookie;
+        return { ...user, roles: ['USER', options.role], sessionCookie };
     }
     return user;
 }
@@ -750,6 +781,45 @@ export async function signInExistingUser(
 }
 
 /**
+ * Signs a user in on the ADMIN panel's Better Auth instance (HOS-2766) and
+ * returns that session's cookies.
+ *
+ * Since HOS-2766 the admin has its own instance at `/api/admin-auth`, with its
+ * own cookie prefix (`hospeda-admin` locally, `hospeda-staging-admin` on
+ * staging) and secret. A web session no longer opens the admin panel or the
+ * `/api/v1/admin/*` tier; this cookie does. It sends the admin origin as
+ * `Origin`, the same as the admin's sign-in page, to pass Better Auth's CSRF
+ * check.
+ *
+ * @param input.user - Account to sign in (email + password).
+ * @param config - Optional base URL overrides.
+ * @returns The admin session cookie string (`name=value; name=value`), ready
+ *   for a `cookie` header or `page.context().addCookies()`.
+ * @throws Error when the sign-in fails or sets no cookie.
+ */
+export async function signInAdminSurface(
+    input: { readonly user: Pick<CreatedUser, 'email' | 'password'> },
+    config?: ApiHelperConfig
+): Promise<string> {
+    const { apiBaseUrl, adminBaseUrl } = resolveBaseUrls(config);
+    const response = await fetch(`${apiBaseUrl}${ADMIN_AUTH_BASE_PATH}/sign-in/email`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', Origin: adminBaseUrl },
+        body: JSON.stringify({ email: input.user.email, password: input.user.password })
+    });
+    if (!response.ok) {
+        throw new Error(
+            `signInAdminSurface: sign-in failed ${response.status} — ${await response.text()}`
+        );
+    }
+    const sessionCookie = extractSessionCookie(response.headers.get('set-cookie'));
+    if (!sessionCookie) {
+        throw new Error('signInAdminSurface: sign-in response missing session cookie');
+    }
+    return sessionCookie;
+}
+
+/**
  * Creates a conversation row for an authenticated guest on a specific accommodation.
  * The host is derived from the accommodation's owner_id — no host column exists.
  * Used by MSG-01 and resilience tests that need a pre-existing conversation.
@@ -777,16 +847,21 @@ export async function createConversation(options: {
 
 function extractSessionCookie(setCookieHeader: string | null): string | null {
     if (!setCookieHeader) return null;
-    // Better Auth emits TWO cookies: `better-auth.session_token` and
-    // `better-auth.session_data`. BOTH must be forwarded — sending only
+    // Better Auth emits TWO cookies: `<prefix>.session_token` and
+    // `<prefix>.session_data`. BOTH must be forwarded — sending only
     // session_token is not enough for the session to be recognized.
+    //
+    // The prefix is NOT fixed: `better-auth` (web, local/prod),
+    // `hospeda-staging` (web, staging), `hospeda-admin` and
+    // `hospeda-staging-admin` (the admin instance, HOS-2766). Nothing below
+    // matches on it: every cookie in the header is kept, whatever its name.
     //
     // Node.js fetch returns all Set-Cookie headers joined by `, `. We split
     // on `, ` boundaries before a new cookie name. Cookie names follow the
-    // pattern `[word chars].[word chars]` (e.g. `better-auth.session_data`),
-    // so the lookahead MUST include `.` in the character class — without it
-    // the regex fails to split at `better-auth.session_data=` and only the
-    // first cookie is extracted, causing 401 on all subsequent requests.
+    // pattern `[word chars].[word chars]` (e.g. `hospeda-admin.session_data`),
+    // so the lookahead MUST include `.` and `-` in the character class —
+    // without them the regex fails to split at the second cookie and only the
+    // first one is extracted, causing 401 on all subsequent requests.
     //
     // Better Auth URL-encodes cookie values in the Set-Cookie header
     // (e.g. `%3D` for `=`). The Cookie request header accepts the decoded

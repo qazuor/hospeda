@@ -427,9 +427,18 @@ missing `relations()` definitions, wrong `validRelationKeys`, incorrect
 
 - Docker running with PostgreSQL: `pnpm db:start`
 - `HOSPEDA_TEST_DATABASE_URL` available; it defaults to the same credentials
-  used by SPEC-061 in CI. The suite has its own global-setup that creates an
-  ephemeral `hospeda_service_integration_test` DB and drops it on teardown,
-  so it does not collide with SPEC-061's `hospeda_integration_test`.
+  used by SPEC-061 in CI. Each worker runs on its own database,
+  `hospeda_it_sc_<wt6>_<run4>_w<pool>`, cloned from the shared
+  `@repo/test-db` template and dropped on teardown, so it collides with no
+  other suite, run or worktree (`docs/guides/test-performance.md`,
+  "Integration databases").
+- A worker runs one file at a time on its own database, so files that drive a
+  GLOBAL batch (reconciliation sweep, S38 due changes, A3/A4 add-on passes,
+  plan-migration notices, manual installments) need no cross-file lock. The
+  advisory locks that serialized them on the old shared database
+  (`sweep-serial-setup.ts`, `plan-migration-notice-serial.ts`) were removed in
+  HOS-2799 T-5.6. Such a batch may still see rows an EARLIER file of the same
+  worker left committed, so keep asserting on your own rows only.
 
 ### Commands
 
@@ -443,9 +452,10 @@ matrix via turbo, including this package and `@repo/db` (SPEC-061).
 
 ### How It Works
 
-1. `test/integration/services/global-setup.ts` provisions the ephemeral
-   database, pushes the Drizzle schema via `drizzle-kit`, and applies
-   `apply-postgres-extras.sh` for triggers and materialized views.
+1. `test/integration/services/global-setup.ts` calls `setupIntegrationSuite`
+   (`@repo/test-db`), which ensures the template (versioned migrations and the
+   extras, every step fatal); the first setupFile clones each worker's
+   database from it.
 2. `helpers.ts` exposes `getServiceTestDb()`, `withServiceTestTransaction()`,
    and per-entity seed helpers (`seedAccommodation`, `seedPost`,
    `seedEvent`, `seedAccommodationReview`, `seedDestinationReview`,
@@ -467,11 +477,11 @@ matrix via turbo, including this package and `@repo/db` (SPEC-061).
   a mismatch (e.g., EventService currently loads only `{ organizer, location }`
   even though it conceptually has `author` and `tags`) is by design.
 
-### Skip Behavior
+### Missing database fails loud
 
-When `HOSPEDA_TEST_DATABASE_URL` is not set, every test is skipped via
-`it.skipIf(!isServiceTestDbAvailable())`. The exit code stays 0 so local
-dev workflows are not broken when Docker is down.
+When `HOSPEDA_TEST_DATABASE_URL` is not set in a worker, `requireServiceTestDb()`
+(called from the integration setup file) throws, so the suite fails instead of
+passing with every test skipped (HOS-2804). Start PostgreSQL with `pnpm db:start`.
 
 ### Schema Discoveries Worth Knowing
 

@@ -116,21 +116,6 @@ describe('GET /api/v1/admin/media/search — stock image search (SPEC-274)', () 
     });
 
     describe('route-level permission gate', () => {
-        it('rejects actor without MEDIA_UPLOAD with 403', async () => {
-            const actor = makeActor([
-                PermissionEnum.ACCESS_PANEL_ADMIN,
-                PermissionEnum.ACCESS_API_ADMIN
-            ]);
-            const res = await app.request(
-                '/api/v1/admin/media/search?provider=unsplash&query=test',
-                {
-                    method: 'GET',
-                    ...createAuthenticatedRequest(actor)
-                }
-            );
-            expect(res.status).toBe(403);
-        });
-
         it('passes the route gate when MEDIA_UPLOAD is present', async () => {
             const actor = makeActor([
                 PermissionEnum.ACCESS_PANEL_ADMIN,
@@ -147,16 +132,6 @@ describe('GET /api/v1/admin/media/search — stock image search (SPEC-274)', () 
             );
             // Route gate passes; handler may return 200/503 depending on config
             expect(res.status).not.toBe(403);
-        });
-    });
-
-    describe('provider configuration guard', () => {
-        it('returns 503 when provider keys are missing', async () => {
-            // Note: This test would require re-mocking env mid-test which is complex.
-            // The existence of the guard is verified by code review and the successful
-            // tests above confirm the route works when keys are present.
-            // For now, we skip this specific scenario in unit tests.
-            expect(true).toBe(true);
         });
     });
 

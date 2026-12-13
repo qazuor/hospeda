@@ -161,7 +161,7 @@ describe('CalendarSyncPanel', () => {
     it('calls connectGoogle with the current path as returnTo when connecting', async () => {
         mockStatus.mockResolvedValue(emptyStatus());
         mockConnectGoogle.mockResolvedValue({ ok: true, data: { authorizeUrl: '' } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -186,7 +186,7 @@ describe('CalendarSyncPanel', () => {
             ok: true,
             data: { connected: true, status: null }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -221,7 +221,7 @@ describe('CalendarSyncPanel', () => {
     // established pattern in ProfileCompletion.client.test.tsx.
     it('blocks connectIcal and shows a field error for a non-HTTPS feed URL', async () => {
         mockStatus.mockResolvedValue(emptyStatus());
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -242,7 +242,7 @@ describe('CalendarSyncPanel', () => {
 
     it('clears the feedUrl field error once the value is edited again', async () => {
         mockStatus.mockResolvedValue(emptyStatus());
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -272,7 +272,7 @@ describe('CalendarSyncPanel', () => {
                 message: 'We could not read that calendar feed. Double-check the URL and try again.'
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -335,7 +335,7 @@ describe('CalendarSyncPanel', () => {
             ok: true,
             data: { status: 'ok', removed: 1, inserted: 2 }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -363,7 +363,7 @@ describe('CalendarSyncPanel', () => {
             ok: true,
             data: { status: 'error', kind: 'terminal', message: 'gone' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -389,7 +389,7 @@ describe('CalendarSyncPanel', () => {
             data: { connections: [connectionRow({ provider: 'BOOKING' })] }
         });
         mockDisconnect.mockResolvedValue({ ok: true, data: { disconnected: true } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -413,7 +413,7 @@ describe('CalendarSyncPanel', () => {
             data: { connections: [connectionRow({ provider: 'AIRBNB' })] }
         });
         mockDisconnect.mockResolvedValue({ ok: true, data: { disconnected: true } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -435,7 +435,7 @@ describe('CalendarSyncPanel', () => {
             data: { connections: [connectionRow({ provider: 'GOOGLE_CALENDAR' })] }
         });
         mockDisconnect.mockResolvedValue({ ok: true, data: { disconnected: true } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -467,7 +467,7 @@ describe('CalendarSyncPanel', () => {
                 resolveSync = resolve;
             })
         );
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel
@@ -529,7 +529,7 @@ describe('CalendarSyncPanel', () => {
             ok: true,
             data: { connected: true, status: null }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <CalendarSyncPanel

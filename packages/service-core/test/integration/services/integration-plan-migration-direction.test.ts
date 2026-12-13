@@ -19,11 +19,7 @@ import {
 } from '@repo/db';
 import { afterAll, describe, expect, it } from 'vitest';
 import { applyScheduledChangeInTx } from '../../../src/services/billing/subscription/apply-scheduled-change.service.js';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 import { expectValid, insertPlan, insertUser, translate } from './integration-translators.kit';
 
 afterAll(closeServiceTestPool);
@@ -143,96 +139,86 @@ async function queueAndApply(input: {
 }
 
 describe('D-15: a plan migration applied by S38 is plan_migration', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a same-plan same-cycle PRICE_INCREASE applied by S38 → plan_migration through the real port',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const userId = await insertUser(tx, 'itr-migration');
-                const plan = await insertPlan(tx);
-                const next = await insertNextVersion({ tx, planId: plan.planId });
-                const subscriptionId = await insertActiveSubscription({ tx, userId, ...plan });
-                const participantId = await insertMigrationParticipant({
-                    tx,
-                    userId,
-                    subscriptionId,
-                    sourcePlanVersionId: plan.planVersionId,
-                    targetPlanVersionId: next.planVersionId
-                });
-
-                // Act
-                await queueAndApply({
-                    tx,
-                    subscriptionId,
-                    target: next,
-                    planMigrationSubscriptionId: participantId
-                });
-                const drafts = await translate({
-                    tx,
-                    table: 'subscription',
-                    rowId: subscriptionId
-                });
-
-                // Assert
-                expectValid(drafts);
-                const changed = drafts.filter(
-                    (draft) => draft.type === 'subscription.plan_changed'
-                );
-                expect(changed).toHaveLength(1);
-                expect(changed[0]?.occurredAt).toEqual(EFFECTIVE_AT);
-                expect(changed[0]?.naturalKey).toBe(
-                    `subscription.plan_changed:${subscriptionId}:${next.planVersionId}:${EFFECTIVE_AT.toISOString()}`
-                );
-                expect(changed[0]?.data).toMatchObject({
-                    direction: 'plan_migration',
-                    fromSubscriptionId: subscriptionId,
-                    toSubscriptionId: subscriptionId,
-                    from: { planVersionId: plan.planVersionId, listAmountMinor: 150000 },
-                    to: { planVersionId: next.planVersionId, listAmountMinor: 180000 },
-                    effectiveAt: EFFECTIVE_AT.toISOString()
-                });
+    it('a same-plan same-cycle PRICE_INCREASE applied by S38 → plan_migration through the real port', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const userId = await insertUser(tx, 'itr-migration');
+            const plan = await insertPlan(tx);
+            const next = await insertNextVersion({ tx, planId: plan.planId });
+            const subscriptionId = await insertActiveSubscription({ tx, userId, ...plan });
+            const participantId = await insertMigrationParticipant({
+                tx,
+                userId,
+                subscriptionId,
+                sourcePlanVersionId: plan.planVersionId,
+                targetPlanVersionId: next.planVersionId
             });
-        }
-    );
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a change the subscriber queued records no migration → the normal rules (cycle_change)',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const userId = await insertUser(tx, 'itr-migration');
-                const plan = await insertPlan(tx);
-                const annualOptionId = await insertAnnualOption({
-                    tx,
-                    planVersionId: plan.planVersionId
-                });
-                const subscriptionId = await insertActiveSubscription({ tx, userId, ...plan });
-
-                // Act
-                await queueAndApply({
-                    tx,
-                    subscriptionId,
-                    target: { planVersionId: plan.planVersionId, billingOptionId: annualOptionId },
-                    planMigrationSubscriptionId: null
-                });
-                const drafts = await translate({
-                    tx,
-                    table: 'subscription',
-                    rowId: subscriptionId
-                });
-
-                // Assert
-                expectValid(drafts);
-                const changed = drafts.filter(
-                    (draft) => draft.type === 'subscription.plan_changed'
-                );
-                expect(changed).toHaveLength(1);
-                expect(changed[0]?.data).toMatchObject({
-                    direction: 'cycle_change',
-                    from: { billingCycle: 'monthly', cycleMonths: 1 },
-                    to: { billingCycle: 'annual', cycleMonths: 12 }
-                });
+            // Act
+            await queueAndApply({
+                tx,
+                subscriptionId,
+                target: next,
+                planMigrationSubscriptionId: participantId
             });
-        }
-    );
+            const drafts = await translate({
+                tx,
+                table: 'subscription',
+                rowId: subscriptionId
+            });
+
+            // Assert
+            expectValid(drafts);
+            const changed = drafts.filter((draft) => draft.type === 'subscription.plan_changed');
+            expect(changed).toHaveLength(1);
+            expect(changed[0]?.occurredAt).toEqual(EFFECTIVE_AT);
+            expect(changed[0]?.naturalKey).toBe(
+                `subscription.plan_changed:${subscriptionId}:${next.planVersionId}:${EFFECTIVE_AT.toISOString()}`
+            );
+            expect(changed[0]?.data).toMatchObject({
+                direction: 'plan_migration',
+                fromSubscriptionId: subscriptionId,
+                toSubscriptionId: subscriptionId,
+                from: { planVersionId: plan.planVersionId, listAmountMinor: 150000 },
+                to: { planVersionId: next.planVersionId, listAmountMinor: 180000 },
+                effectiveAt: EFFECTIVE_AT.toISOString()
+            });
+        });
+    });
+
+    it('a change the subscriber queued records no migration → the normal rules (cycle_change)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const userId = await insertUser(tx, 'itr-migration');
+            const plan = await insertPlan(tx);
+            const annualOptionId = await insertAnnualOption({
+                tx,
+                planVersionId: plan.planVersionId
+            });
+            const subscriptionId = await insertActiveSubscription({ tx, userId, ...plan });
+
+            // Act
+            await queueAndApply({
+                tx,
+                subscriptionId,
+                target: { planVersionId: plan.planVersionId, billingOptionId: annualOptionId },
+                planMigrationSubscriptionId: null
+            });
+            const drafts = await translate({
+                tx,
+                table: 'subscription',
+                rowId: subscriptionId
+            });
+
+            // Assert
+            expectValid(drafts);
+            const changed = drafts.filter((draft) => draft.type === 'subscription.plan_changed');
+            expect(changed).toHaveLength(1);
+            expect(changed[0]?.data).toMatchObject({
+                direction: 'cycle_change',
+                from: { billingCycle: 'monthly', cycleMonths: 1 },
+                to: { billingCycle: 'annual', cycleMonths: 12 }
+            });
+        });
+    });
 });

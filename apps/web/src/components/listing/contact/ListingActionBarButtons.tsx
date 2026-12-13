@@ -24,6 +24,7 @@ import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.clie
 import { useListingConversationAction } from '@/hooks/use-listing-conversation-action';
 import { WebEvents } from '@/lib/analytics/events';
 import { trackEvent } from '@/lib/analytics/umami-client';
+import type { CompareCapacity, CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { openListingContactPanel } from '@/lib/listing-contact/listing-contact-events';
@@ -61,6 +62,9 @@ export interface ListingActionBarCompare {
     /** Public catalog names of the plans carrying the entitlement (HOS-2554). */
     readonly planName?: string | null;
     readonly planCapacity?: number;
+    /** Public catalog comparison facts (HOS-2761, `readComparePlan`). */
+    readonly freeCapacity?: CompareCapacity;
+    readonly upgrades?: readonly CompareUpgrade[];
 }
 
 /** Public, session-blind inputs of the action row. */
@@ -320,6 +324,8 @@ export function ListingActionBarButtons({
                         locale={locale}
                         planName={compare.planName}
                         planCapacity={compare.planCapacity}
+                        freeCapacity={compare.freeCapacity}
+                        upgrades={compare.upgrades}
                         compact
                         labels={{
                             add: t('accommodations.detail.listingContact.bar.actions.compareAdd'),

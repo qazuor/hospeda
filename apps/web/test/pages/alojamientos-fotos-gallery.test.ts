@@ -289,7 +289,7 @@ describe('BaseLayout.astro — GLightbox initialization script', () => {
         // render-blocking <link> on every page, because Astro hoists the CSS of
         // every module in a page's graph into <head> regardless. The stylesheet
         // now lives behind `?url` in `@/lib/load-glightbox` and is attached at
-        // runtime — see test/static-guards/lazy-vendor-css.test.ts, which is
+        // runtime — see rule lazy-vendor-css of scripts/check-web-css.ts, which is
         // what pins the `?url` form.
         expect(baseLayoutSrc).not.toContain("import('glightbox/dist/css/glightbox.min.css')");
         expect(baseLayoutSrc).toContain('loadGlightbox()');

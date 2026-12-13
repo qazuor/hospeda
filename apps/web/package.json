@@ -10,7 +10,7 @@
         "preview": "astro preview",
         "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest",
-        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --coverage --passWithNoTests",
+        "test:coverage": "vitest run --coverage ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "verify:csp": "node scripts/verify-csp-over-the-wire.mjs",
         "verify:zod-jitless": "node scripts/verify-zod-jitless-build.mjs",
         "lint": "biome check . && pnpm check-tokens && pnpm check:relative-colors",

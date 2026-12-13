@@ -34,7 +34,7 @@
  * reaches `z` through this module has already applied the patch.
  *
  * @see HOS-430
- * @see apps/api/test/utils/zod-barrel.guard.test.ts — keeps the old import from creeping back
+ * @see scripts/check-api-static-guards.ts (rule `zod-barrel`) — keeps the old import from creeping back
  */
 
 // Side-effect import: applies `.openapi()` to zod's prototype. Do NOT remove or

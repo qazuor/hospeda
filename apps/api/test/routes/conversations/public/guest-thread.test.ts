@@ -304,6 +304,8 @@ describe('GET /api/v1/public/conversations/guest/:token', () => {
         const res = await app.request('/guest/valid-token?limit=not-a-number');
 
         // Assert
-        expect([400, 200]).toContain(res.status); // coerce.number may return NaN and fail schema
+        expect(res.status).toBe(400); // coerce.number yields NaN, which the schema rejects
+        const body = (await res.json()) as { error: { code: string } };
+        expect(body.error.code).toBe('VALIDATION_ERROR');
     });
 });

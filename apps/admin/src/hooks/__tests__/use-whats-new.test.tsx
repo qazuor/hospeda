@@ -48,6 +48,7 @@ const UNSEEN_HIGHLIGHT = {
     highlight: true,
     title: 'New feature',
     body: 'Feature body',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -57,6 +58,7 @@ const SEEN_HIGHLIGHT = {
     highlight: true,
     title: 'Old feature',
     body: 'Old feature body',
+    section: 'traveler' as const,
     seen: true
 };
 
@@ -66,6 +68,7 @@ const UNSEEN_REGULAR = {
     highlight: false,
     title: 'Minor update',
     body: 'Minor update body',
+    section: 'traveler' as const,
     seen: false
 };
 

@@ -1,0 +1,21 @@
+{
+    "test/addon-catalog.test.ts": 45,
+    "test/ai-quota-events.test.ts": 17,
+    "test/attribution-own-origin.test.ts": 23,
+    "test/attribution-slugs.test.ts": 8,
+    "test/attribution-utm-edit.test.ts": 10,
+    "test/attribution-utm-query.test.ts": 29,
+    "test/attribution-with-utm.test.ts": 71,
+    "test/billing-catalog.test.ts": 63,
+    "test/entity-id-catalog.test.ts": 75,
+    "test/listing-contact-clicked.test.ts": 24,
+    "test/listing-detail-actions.test.ts": 33,
+    "test/listing-internal-entry.test.ts": 21,
+    "test/shared.test.ts": 49,
+    "test/umami-browser.test.ts": 23,
+    "test/umami-limits.test.ts": 29,
+    "test/umami-payload.test.ts": 243,
+    "test/umami-payload.totality.test.ts": 22,
+    "test/umami-server-bounds.test.ts": 127,
+    "test/umami-server.test.ts": 547
+}

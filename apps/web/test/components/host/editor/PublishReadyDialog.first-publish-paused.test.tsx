@@ -45,7 +45,7 @@ describe('PublishReadyDialog — first publish paused', () => {
                 message: 'Publishing new listings is temporarily paused.'
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PublishReadyDialog
                 isOpen

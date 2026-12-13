@@ -24,6 +24,8 @@ keywords:
   - "publicar experiencia"
   - "empezar a publicar"
   - "borrador"
+  - "mi ficha no aparece"
+  - "no aparece en el sitio"
 destinations:
   - kind: createListing
     vertical: accommodation

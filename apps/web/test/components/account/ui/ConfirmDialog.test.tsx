@@ -82,7 +82,7 @@ describe('ConfirmDialog', () => {
     });
 
     it('keeps the dialog open and shows a translated error when onConfirm rejects', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { onCancel } = renderConfirm({
             onConfirm: vi.fn().mockRejectedValue(new Error('raw API message'))
         });
@@ -121,7 +121,7 @@ describe('useConfirm', () => {
     }
 
     it('resolves true after the async confirm work', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onResult = vi.fn();
         render(<Harness onResult={onResult} />);
         await user.click(screen.getByText('ask'));
@@ -131,7 +131,7 @@ describe('useConfirm', () => {
     });
 
     it('resolves false on Escape', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onResult = vi.fn();
         render(<Harness onResult={onResult} />);
         await user.click(screen.getByText('ask'));

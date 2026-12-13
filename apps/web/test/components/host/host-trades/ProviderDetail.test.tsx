@@ -48,7 +48,7 @@ describe('ProviderDetail', () => {
     });
 
     it('opens the contact dialog from the Contactar button with a real tel link', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDetail();
 
         await user.click(screen.getByRole('button', { name: 'Contactar' }));
@@ -59,7 +59,7 @@ describe('ProviderDetail', () => {
     });
 
     it('offers an e-mail provider a mailto link', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderDetail({ contact: 'juan@example.com' });
 
         await user.click(screen.getByRole('button', { name: 'Contactar' }));

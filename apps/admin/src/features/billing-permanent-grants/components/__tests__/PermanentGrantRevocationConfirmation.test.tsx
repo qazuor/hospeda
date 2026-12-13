@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { type PermanentGrantRevocationPreviewResponse, VerticalEnum } from '@repo/schemas';
 import { render, screen } from '@testing-library/react';
@@ -45,7 +44,7 @@ beforeEach(() => {
 
 describe('AC:B13a:6 — revocation confirmation (support for TEST:B13a:5)', () => {
     it('blocks empty and whitespace reasons, then posts the trimmed reason', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PermanentGrantRevocationConfirmation
                 preview={preview}

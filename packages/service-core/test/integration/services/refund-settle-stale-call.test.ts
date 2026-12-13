@@ -16,7 +16,7 @@ import { completeCall } from '../../../src/services/billing/refund/refund-provid
 import { requestRefund } from '../../../src/services/billing/refund/request-refund.service.js';
 import { resendUnansweredRefundCalls } from '../../../src/services/billing/refund/resend-refund-call.service.js';
 import { retryRefundProviderCalls } from '../../../src/services/billing/refund/retry-refund-provider-calls.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { paymentRow, refundById } from './support/refund-fixtures.js';
 import { seedProviderCalls } from './support/refund-remainder-fixtures.js';
 import {
@@ -31,52 +31,47 @@ import {
 afterAll(closeServiceTestPool);
 afterEach(unregisterCaptureHook);
 
-const skip = !isServiceTestDbAvailable();
-
 describe('HOS-2538 action 14 settles a refund stuck on a call older than 24 hours', () => {
-    it.skipIf(skip)(
-        'closes it EXECUTED, answers the call SETTLED_EXTERNALLY and cites the panel refund',
-        async () => {
-            // Arrange
-            const stuck = await stuckRefund({ ageMs: PAST_LIMIT });
-            const reference = await panelRefund(stuck);
+    it('closes it EXECUTED, answers the call SETTLED_EXTERNALLY and cites the panel refund', async () => {
+        // Arrange
+        const stuck = await stuckRefund({ ageMs: PAST_LIMIT });
+        const reference = await panelRefund(stuck);
 
-            // Act
-            const result = await settle(stuck, reference);
+        // Act
+        const result = await settle(stuck, reference);
 
-            // Assert: the refund closes for its full amount, recorded as a panel refund.
-            const [call] = await callRows(stuck.refundId);
-            expect(result).toMatchObject({
-                acceptedAmount: 0,
-                remainderAmount: 6000,
-                settledStaleCallKeys: [call?.key]
-            });
-            expect(await refundById(stuck.refundId)).toMatchObject({
-                status: 'EXECUTED',
-                executedVia: 'EXTERNAL',
-                externalChannel: 'PROVIDER_PANEL',
-                externalRef: reference,
-                settledBy: stuck.settler.id,
-                confirmedBy: stuck.confirmer.id
-            });
-            expect((await paymentRow(stuck.credited.payment.id))?.refundedAmount).toBe(6000);
-            // The call is answered, with no provider id of its own.
-            expect(call).toMatchObject({
-                providerRefundId: null,
-                completedAt: stuck.credited.fixture.clock.now(),
-                result: {
-                    outcome: 'SETTLED_EXTERNALLY',
-                    code: 'SETTLED_EXTERNALLY',
-                    panelReference: reference
-                }
-            });
-            // The panel refund counts as cited, so no resend binds it to any call.
-            const cited = await readCitedProviderRefundIds({ db: getDb(), ids: [reference] });
-            expect(cited.has(reference)).toBe(true);
-        }
-    );
+        // Assert: the refund closes for its full amount, recorded as a panel refund.
+        const [call] = await callRows(stuck.refundId);
+        expect(result).toMatchObject({
+            acceptedAmount: 0,
+            remainderAmount: 6000,
+            settledStaleCallKeys: [call?.key]
+        });
+        expect(await refundById(stuck.refundId)).toMatchObject({
+            status: 'EXECUTED',
+            executedVia: 'EXTERNAL',
+            externalChannel: 'PROVIDER_PANEL',
+            externalRef: reference,
+            settledBy: stuck.settler.id,
+            confirmedBy: stuck.confirmer.id
+        });
+        expect((await paymentRow(stuck.credited.payment.id))?.refundedAmount).toBe(6000);
+        // The call is answered, with no provider id of its own.
+        expect(call).toMatchObject({
+            providerRefundId: null,
+            completedAt: stuck.credited.fixture.clock.now(),
+            result: {
+                outcome: 'SETTLED_EXTERNALLY',
+                code: 'SETTLED_EXTERNALLY',
+                panelReference: reference
+            }
+        });
+        // The panel refund counts as cited, so no resend binds it to any call.
+        const cited = await readCitedProviderRefundIds({ db: getDb(), ids: [reference] });
+        expect(cited.has(reference)).toBe(true);
+    });
 
-    it.skipIf(skip)('the settled call is never resent nor bound afterwards', async () => {
+    it('the settled call is never resent nor bound afterwards', async () => {
         // Arrange
         const stuck = await stuckRefund({ ageMs: PAST_LIMIT });
         const reference = await panelRefund(stuck);
@@ -120,7 +115,7 @@ describe('HOS-2538 action 14 settles a refund stuck on a call older than 24 hour
         );
     });
 
-    it.skipIf(skip)('a late answer without a refund id raises no alert', async () => {
+    it('a late answer without a refund id raises no alert', async () => {
         // Arrange
         const stuck = await stuckRefund({ ageMs: PAST_LIMIT });
         await settle(stuck, await panelRefund(stuck));
@@ -140,47 +135,44 @@ describe('HOS-2538 action 14 settles a refund stuck on a call older than 24 hour
         expect(await callRows(stuck.refundId)).toEqual([call]);
     });
 
-    it.skipIf(skip)(
-        "a settled call no longer counts as unanswered for the payment's other refunds",
-        async () => {
-            // Arrange: refund A is settled; then refund B of the same payment gets stuck too.
-            const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
-            await settle(stuck, await panelRefund(stuck, 4000));
-            const { refundId: other } = await requestRefund(
-                {
-                    source: { kind: 'PAYMENT', id: stuck.credited.payment.id },
-                    amount: 2000,
-                    reason: 'REVOCATION'
-                },
-                { clock: stuck.credited.fixture.clock }
-            );
-            await seedProviderCalls({
-                refundId: other,
-                confirmedBy: stuck.confirmer.id,
-                calls: [{ kind: 'UNANSWERED', amount: 2000 }],
-                at: stuck.credited.fixture.clock.now()
-            });
-            await getServiceTestDb()
-                .update(refundCalls)
-                .set({
-                    createdAt: new Date(stuck.credited.fixture.clock.now().getTime() - PAST_LIMIT)
-                })
-                .where(eq(refundCalls.refundId, other));
+    it("a settled call no longer counts as unanswered for the payment's other refunds", async () => {
+        // Arrange: refund A is settled; then refund B of the same payment gets stuck too.
+        const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
+        await settle(stuck, await panelRefund(stuck, 4000));
+        const { refundId: other } = await requestRefund(
+            {
+                source: { kind: 'PAYMENT', id: stuck.credited.payment.id },
+                amount: 2000,
+                reason: 'REVOCATION'
+            },
+            { clock: stuck.credited.fixture.clock }
+        );
+        await seedProviderCalls({
+            refundId: other,
+            confirmedBy: stuck.confirmer.id,
+            calls: [{ kind: 'UNANSWERED', amount: 2000 }],
+            at: stuck.credited.fixture.clock.now()
+        });
+        await getServiceTestDb()
+            .update(refundCalls)
+            .set({
+                createdAt: new Date(stuck.credited.fixture.clock.now().getTime() - PAST_LIMIT)
+            })
+            .where(eq(refundCalls.refundId, other));
 
-            // Act: A's answered call must not block B (OTHER_REFUND_CALL_UNANSWERED).
-            const settled = await settle(
-                { ...stuck, refundId: other, amount: 2000 },
-                await panelRefund(stuck, 2000),
-                2000
-            );
+        // Act: A's answered call must not block B (OTHER_REFUND_CALL_UNANSWERED).
+        const settled = await settle(
+            { ...stuck, refundId: other, amount: 2000 },
+            await panelRefund(stuck, 2000),
+            2000
+        );
 
-            // Assert
-            expect(settled.remainderAmount).toBe(2000);
-            expect((await paymentRow(stuck.credited.payment.id))?.refundedAmount).toBe(6000);
-        }
-    );
+        // Assert
+        expect(settled.remainderAmount).toBe(2000);
+        expect((await paymentRow(stuck.credited.payment.id))?.refundedAmount).toBe(6000);
+    });
 
-    it.skipIf(skip)('settles several stale calls next to an accepted part', async () => {
+    it('settles several stale calls next to an accepted part', async () => {
         // Arrange: 2500 accepted and credited at the fake, 1500 lost more than 24 hours ago.
         const stuck = await stuckRefund({
             amount: 4000,
@@ -204,7 +196,7 @@ describe('HOS-2538 action 14 settles a refund stuck on a call older than 24 hour
         expect(calls.filter((call) => call.result !== null)).toHaveLength(2);
     });
 
-    it.skipIf(skip)('the remainder must be the whole uncredited amount', async () => {
+    it('the remainder must be the whole uncredited amount', async () => {
         // Arrange
         const stuck = await stuckRefund({ ageMs: PAST_LIMIT });
         const reference = await panelRefund(stuck, 3000);
@@ -223,7 +215,7 @@ describe('HOS-2538 a call inside the 24 hours still belongs to «Retry with MP»
         ['exactly 24 hours old', REFUND_CALL_RETRY_LIMIT_MS],
         ['one hour old', 60 * 60 * 1000]
     ] as const) {
-        it.skipIf(skip)(`refuses a call ${label}: REFUND_CALL_UNANSWERED`, async () => {
+        it(`refuses a call ${label}: REFUND_CALL_UNANSWERED`, async () => {
             // Arrange
             const stuck = await stuckRefund({ ageMs });
             const reference = await panelRefund(stuck);
@@ -240,7 +232,7 @@ describe('HOS-2538 a call inside the 24 hours still belongs to «Retry with MP»
         });
     }
 
-    it.skipIf(skip)('one fresh call among stale ones refuses the whole settlement', async () => {
+    it('one fresh call among stale ones refuses the whole settlement', async () => {
         // Arrange
         const stuck = await stuckRefund({
             amount: 4000,
@@ -267,119 +259,107 @@ describe('HOS-2538 a call inside the 24 hours still belongs to «Retry with MP»
 });
 
 describe('HOS-2538 the cited panel refund must be free and the only candidate', () => {
-    it.skipIf(skip)(
-        'a panel refund another call already holds: EXTERNAL_REFERENCE_ALREADY_SETTLED',
-        async () => {
-            // Arrange: another refund of the payment has a call bound to that provider refund.
-            const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
-            const held = await panelRefund(stuck, 4000);
-            const { refundId: other } = await requestRefund(
-                {
-                    source: { kind: 'PAYMENT', id: stuck.credited.payment.id },
-                    amount: 4000,
-                    reason: 'REVOCATION'
-                },
-                { clock: stuck.credited.fixture.clock }
-            );
-            await seedProviderCalls({
-                refundId: other,
-                confirmedBy: stuck.confirmer.id,
-                calls: [{ kind: 'ACCEPTED', amount: 4000, providerRefundId: held }],
-                at: stuck.credited.fixture.clock.now()
-            });
+    it('a panel refund another call already holds: EXTERNAL_REFERENCE_ALREADY_SETTLED', async () => {
+        // Arrange: another refund of the payment has a call bound to that provider refund.
+        const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
+        const held = await panelRefund(stuck, 4000);
+        const { refundId: other } = await requestRefund(
+            {
+                source: { kind: 'PAYMENT', id: stuck.credited.payment.id },
+                amount: 4000,
+                reason: 'REVOCATION'
+            },
+            { clock: stuck.credited.fixture.clock }
+        );
+        await seedProviderCalls({
+            refundId: other,
+            confirmedBy: stuck.confirmer.id,
+            calls: [{ kind: 'ACCEPTED', amount: 4000, providerRefundId: held }],
+            at: stuck.credited.fixture.clock.now()
+        });
 
-            // Act
-            const settled = settle(stuck, held);
+        // Act
+        const settled = settle(stuck, held);
 
-            // Assert
-            await expect(settled).rejects.toMatchObject({
-                reason: 'EXTERNAL_REFERENCE_ALREADY_SETTLED'
-            });
-            await expectUntouched(stuck);
-        }
-    );
+        // Assert
+        await expect(settled).rejects.toMatchObject({
+            reason: 'EXTERNAL_REFERENCE_ALREADY_SETTLED'
+        });
+        await expectUntouched(stuck);
+    });
 
-    it.skipIf(skip)(
-        'a panel refund a call kept after the provider rejected it: EXTERNAL_REFERENCE_ALREADY_SETTLED',
-        async () => {
-            // Arrange: a call of another refund keeps the id only in its stored result.
-            const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
-            const reference = await panelRefund(stuck, 4000);
-            const db = getServiceTestDb();
-            await db.insert(idempotencyKeys).values({
-                key: `refund:${crypto.randomUUID()}:1`,
-                operation: 'REFUND_CREATE',
-                subjectId: crypto.randomUUID(),
-                result: {
-                    outcome: 'REJECTED',
-                    code: 'REJECTED_AFTER_ACCEPTANCE',
-                    providerRefundId: reference
-                },
-                completedAt: stuck.credited.fixture.clock.now()
-            });
+    it('a panel refund a call kept after the provider rejected it: EXTERNAL_REFERENCE_ALREADY_SETTLED', async () => {
+        // Arrange: a call of another refund keeps the id only in its stored result.
+        const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
+        const reference = await panelRefund(stuck, 4000);
+        const db = getServiceTestDb();
+        await db.insert(idempotencyKeys).values({
+            key: `refund:${crypto.randomUUID()}:1`,
+            operation: 'REFUND_CREATE',
+            subjectId: crypto.randomUUID(),
+            result: {
+                outcome: 'REJECTED',
+                code: 'REJECTED_AFTER_ACCEPTANCE',
+                providerRefundId: reference
+            },
+            completedAt: stuck.credited.fixture.clock.now()
+        });
 
-            // Act
-            const settled = settle(stuck, reference);
+        // Act
+        const settled = settle(stuck, reference);
 
-            // Assert
-            await expect(settled).rejects.toMatchObject({
-                reason: 'EXTERNAL_REFERENCE_ALREADY_SETTLED'
-            });
-            await expectUntouched(stuck);
-        }
-    );
+        // Assert
+        await expect(settled).rejects.toMatchObject({
+            reason: 'EXTERNAL_REFERENCE_ALREADY_SETTLED'
+        });
+        await expectUntouched(stuck);
+    });
 
-    it.skipIf(skip)(
-        'an uncited charge refund for the call amount: UNCITED_PROVIDER_REFUND_ON_CHARGE',
-        async () => {
-            // Arrange: the lost call landed after all (its refund is on the charge), and a person
-            // also refunded the same amount from the panel.
-            const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
-            const landed = await panelRefund(stuck, 4000);
-            const reference = await panelRefund(stuck, 4000);
+    it('an uncited charge refund for the call amount: UNCITED_PROVIDER_REFUND_ON_CHARGE', async () => {
+        // Arrange: the lost call landed after all (its refund is on the charge), and a person
+        // also refunded the same amount from the panel.
+        const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
+        const landed = await panelRefund(stuck, 4000);
+        const reference = await panelRefund(stuck, 4000);
 
-            // Act
-            const settled = settle(stuck, reference);
+        // Act
+        const settled = settle(stuck, reference);
 
-            // Assert
-            await expect(settled).rejects.toMatchObject({
-                code: 'ALREADY_EXISTS',
-                reason: 'UNCITED_PROVIDER_REFUND_ON_CHARGE',
-                message: expect.stringContaining(landed)
-            });
-            await expectUntouched(stuck);
-        }
-    );
+        // Assert
+        await expect(settled).rejects.toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'UNCITED_PROVIDER_REFUND_ON_CHARGE',
+            message: expect.stringContaining(landed)
+        });
+        await expectUntouched(stuck);
+    });
 
-    it.skipIf(skip)(
-        'another refund of the payment with an unanswered call: OTHER_REFUND_CALL_UNANSWERED',
-        async () => {
-            // Arrange
-            const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
-            const { refundId: other } = await requestRefund(
-                {
-                    source: { kind: 'PAYMENT', id: stuck.credited.payment.id },
-                    amount: 2000,
-                    reason: 'REVOCATION'
-                },
-                { clock: stuck.credited.fixture.clock }
-            );
-            await seedProviderCalls({
-                refundId: other,
-                confirmedBy: stuck.confirmer.id,
-                calls: [{ kind: 'UNANSWERED', amount: 2000 }],
-                at: stuck.credited.fixture.clock.now()
-            });
-            const reference = await panelRefund(stuck, 4000);
+    it('another refund of the payment with an unanswered call: OTHER_REFUND_CALL_UNANSWERED', async () => {
+        // Arrange
+        const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
+        const { refundId: other } = await requestRefund(
+            {
+                source: { kind: 'PAYMENT', id: stuck.credited.payment.id },
+                amount: 2000,
+                reason: 'REVOCATION'
+            },
+            { clock: stuck.credited.fixture.clock }
+        );
+        await seedProviderCalls({
+            refundId: other,
+            confirmedBy: stuck.confirmer.id,
+            calls: [{ kind: 'UNANSWERED', amount: 2000 }],
+            at: stuck.credited.fixture.clock.now()
+        });
+        const reference = await panelRefund(stuck, 4000);
 
-            // Act
-            const settled = settle(stuck, reference);
+        // Act
+        const settled = settle(stuck, reference);
 
-            // Assert
-            await expect(settled).rejects.toMatchObject({
-                reason: 'OTHER_REFUND_CALL_UNANSWERED'
-            });
-            await expectUntouched(stuck);
-        }
-    );
+        // Assert
+        await expect(settled).rejects.toMatchObject({
+            reason: 'OTHER_REFUND_CALL_UNANSWERED'
+        });
+        await expectUntouched(stuck);
+    });
 });

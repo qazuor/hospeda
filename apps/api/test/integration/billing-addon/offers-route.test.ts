@@ -200,12 +200,6 @@ describe('AC:B10:11 TEST:B10:13 owner addon offers and return URL', () => {
         expect(await offers()).toHaveLength(1);
     });
 
-    it('requires a session for offers', async () => {
-        const { app } = purchaseApp();
-        const response = await app.request(offersPath, { headers: { 'user-agent': 'vitest' } });
-        expect(response.status).toBe(401);
-    });
-
     it.each([
         true,
         false

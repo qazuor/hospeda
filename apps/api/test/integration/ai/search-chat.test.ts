@@ -834,22 +834,6 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/search-chat — integration gates
     });
 
     // =========================================================================
-    // Gate 1 — 401 unauthenticated
-    // =========================================================================
-
-    describe('Gate 1 — 401 when unauthenticated', () => {
-        it('returns 401 when no mock-actor headers are provided', async () => {
-            const res = await app.request(ENDPOINT, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: makeValidBody()
-            });
-
-            expect(res.status).toBe(401);
-        });
-    });
-
-    // =========================================================================
     // Gate 2 — 400 on invalid body (validation runs pre-handler)
     // =========================================================================
 

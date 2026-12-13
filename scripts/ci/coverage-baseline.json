@@ -1,0 +1,28 @@
+{
+    "source": {
+        "runId": 47762261432,
+        "branch": "staging",
+        "date": "2026-12-07",
+        "note": "F0 baseline (HOS-2801), lines % of the merged per-package coverage. Floors are copied from the 'Check coverage threshold' step of .github/workflows/ci.yml; keep both in step. A package drops when it is more than 0.5 pt under its baseline."
+    },
+    "packages": {
+        "apps/admin": { "lines": 68.24, "floor": 45 },
+        "apps/api": { "lines": 77.12, "floor": 70 },
+        "apps/mobile": { "lines": 79.71, "floor": 15 },
+        "apps/web": { "lines": 92.22, "floor": 55 },
+        "packages/ai-core": { "lines": 95.57, "floor": 90 },
+        "packages/auth-ui": { "lines": 97.14, "floor": 90 },
+        "packages/content-moderation": { "lines": 92.64, "floor": 90 },
+        "packages/feedback": { "lines": 91.75, "floor": 90 },
+        "packages/i18n": { "lines": 97.63, "floor": 90 },
+        "packages/icons": { "lines": 98.69, "floor": 90 },
+        "packages/media": { "lines": 95.44, "floor": 90 },
+        "packages/notifications": { "lines": 97.73, "floor": 90 },
+        "packages/schemas": { "lines": 96.05, "floor": 90 },
+        "packages/seed": { "lines": 94.96, "floor": 90 },
+        "packages/service-core": { "lines": 93.14, "floor": 88 },
+        "packages/tailwind-config": { "lines": 100.0, "floor": 90 },
+        "packages/typescript-config": { "lines": 100.0, "floor": 90 },
+        "packages/verticals": { "lines": 95.28, "floor": 90 }
+    }
+}

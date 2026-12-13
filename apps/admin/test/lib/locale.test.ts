@@ -1,10 +1,6 @@
 /**
- * Unit tests for the pure `pickLocaleFromAcceptLanguage` resolver.
- *
- * The server-function wrapper (`fetchPreferredLocale`) is not tested here —
- * it would require a TanStack Start request context. The pure function does
- * all the parsing/matching work, so testing it directly gives full coverage
- * of the interesting logic.
+ * Unit tests for the pure `pickLocaleFromAcceptLanguage` resolver, which does
+ * all the parsing/matching work of the admin locale module.
  */
 
 import { describe, expect, it } from 'vitest';

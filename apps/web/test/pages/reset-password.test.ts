@@ -60,4 +60,11 @@ describe('reset-password.astro page (SPEC-118)', () => {
     it('keeps a JSDoc header referencing SPEC-118', () => {
         expect(src).toContain('SPEC-118');
     });
+
+    it('lands on a validated callbackUrl after the reset (HOS-2766 AC-14)', () => {
+        expect(src).toContain("import { resolveResetSignInUrl } from '@/lib/auth-reset-callback'");
+        expect(src).toMatch(/rawCallbackUrl: Astro\.url\.searchParams\.get\('callbackUrl'\)/);
+        expect(src).toMatch(/fallbackSignInUrl: buildUrl\(\{ locale, path: 'auth\/signin' \}\)/);
+        expect(src).toMatch(/<ResetPassword[^>]+signInUrl=\{signInUrl\}/);
+    });
 });

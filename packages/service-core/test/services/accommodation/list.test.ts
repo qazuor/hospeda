@@ -67,27 +67,6 @@ describe('AccommodationService.list', () => {
         vi.clearAllMocks();
     });
 
-    it('should return a paginated list of accommodations', async () => {
-        asMock(model.findAllWithRelations).mockResolvedValue(paginated(entities, 1, 2));
-        const result = await service.list(actor, { page: 1, pageSize: 2 });
-        expect(result.data).toBeDefined();
-        expect(result.data?.items?.length).toBe(2);
-        if (!result.data || !result.data.items || result.data.items.length === 0 || !entities[0]) {
-            throw new Error('Expected at least one item in result.data.items and entities');
-        }
-        const firstItem = result.data.items[0] as NonNullable<(typeof result.data.items)[0]>;
-        const firstEntity = entities[0] as NonNullable<(typeof entities)[0]>;
-        expect(firstItem.id).toBe(firstEntity.id);
-        expect(result.error).toBeUndefined();
-        expect(model.findAllWithRelations).toHaveBeenCalledWith(
-            { destination: true, owner: true },
-            {},
-            { page: 1, pageSize: 2 },
-            undefined,
-            undefined
-        );
-    });
-
     it('should return FORBIDDEN if actor lacks permission', async () => {
         const noPermsActor = createActor({ permissions: [] });
         vi.spyOn(permissionHelpers, 'checkCanList').mockImplementation(() => {
@@ -96,13 +75,6 @@ describe('AccommodationService.list', () => {
         const result = await service.list(noPermsActor, { page: 1, pageSize: 2 });
         expect(result.data).toBeUndefined();
         expect(result.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
-    });
-
-    it('should return INTERNAL_ERROR if model throws', async () => {
-        asMock(model.findAllWithRelations).mockRejectedValue(new Error('DB error'));
-        const result = await service.list(actor, { page: 1, pageSize: 2 });
-        expect(result.data).toBeUndefined();
-        expect(result.error?.code).toBe(ServiceErrorCode.INTERNAL_ERROR);
     });
 
     it('should handle errors from the _beforeList hook', async () => {

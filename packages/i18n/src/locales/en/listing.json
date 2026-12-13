@@ -614,7 +614,7 @@
             "title": "Contacts and favorites",
             "listing": "Listing",
             "error": "We could not load the numbers. Please try again later.",
-            "locked": "With your plan's advanced stats you see how many times your contact channels were tapped and how many people saved your listing. The numbers keep adding up anyway: when you upgrade you also see the earlier ones.",
+            "locked": "With advanced stats you see how many times your contact channels were tapped and how many people saved your listing. Add them with an add-on or with a plan that includes them. The numbers keep adding up anyway: when you turn them on you also see the earlier ones.",
             "seePlans": "See plans",
             "clicksTitle": "Taps on your contact channels",
             "clicksTotal": "taps in total",
@@ -625,7 +625,9 @@
             "favoritesTitle": "Favorites",
             "activeSaves": "saved right now",
             "periodSaves": "people who saved it in the period",
-            "periodSavesHelp": "Counts each person once, even if they later removed it from their favorites."
+            "periodSavesHelp": "Counts each person once, even if they later removed it from their favorites.",
+            "upsellAddon": "Add {{name}} for {{price}} a month",
+            "upsellPlan": "Switch to {{plan}}"
         }
     },
     "notices": {

@@ -11,17 +11,19 @@ import type { CurrentBlockState } from './resolution.types.js';
  */
 export function buildCurrentFromPreviewSelection({
     previewSelection,
-    blockKeys
+    blockKeys,
+    pinSelection = false
 }: {
     readonly previewSelection?: NewsletterPreviewSelection;
     readonly blockKeys: readonly string[];
+    readonly pinSelection?: boolean;
 }): ReadonlyMap<string, CurrentBlockState> | undefined {
     if (!previewSelection?.length) return undefined;
     const known = new Set(blockKeys);
     const current = new Map<string, CurrentBlockState>();
     for (const { blockKey, itemIds } of previewSelection) {
         if (!known.has(blockKey)) continue;
-        current.set(blockKey, { itemIds: [...itemIds], manuallyEdited: false });
+        current.set(blockKey, { itemIds: [...itemIds], manuallyEdited: pinSelection });
     }
     return current;
 }

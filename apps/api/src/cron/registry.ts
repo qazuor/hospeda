@@ -19,10 +19,13 @@ import {
     calendarSyncGoogleJob,
     calendarSyncIcalJob,
     cloudinaryE2eCleanupJob,
+    cloudinaryUsageWatchJob,
     conversationNotificationJob,
     conversationTokenCleanupJob,
     conversationTokenReminderJob,
     cronRunPurgeJob,
+    dbTimeoutsProbeBudgetJob,
+    dbTimeoutsProbeIdleJob,
     destinationWeatherFetchJob,
     emailOutboxSenderJob,
     entityViewsPurgeJob,
@@ -42,6 +45,8 @@ import {
     mcpAuditRetentionJob,
     mediaOrphanCleanupJob,
     newsletterCloseCampaignsJob,
+    newsletterScheduleTickJob,
+    newsletterSignupReconciliationJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
     pageRevalidationJob,
@@ -99,11 +104,14 @@ export const cronJobs: CronJobDefinition[] = [
     manualInstallmentOpenJob,
     manualGraceExpiryJob,
     cloudinaryE2eCleanupJob,
+    cloudinaryUsageWatchJob,
     conversationNotificationJob,
     conversationTokenReminderJob,
     conversationTokenCleanupJob,
     unverifiedInquiryCleanupJob,
     newsletterCloseCampaignsJob,
+    newsletterScheduleTickJob,
+    newsletterSignupReconciliationJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
     // HOS-1423: the email outbox sender (unit U2).
@@ -156,7 +164,10 @@ export const cronJobs: CronJobDefinition[] = [
     // HOS-2185 T-027: WhatsApp messages 30 days, spent link codes and pending actions 1 day.
     whatsappMessageRetentionJob,
     // HOS-2185 T-026: backstop for lost fire-and-forget WhatsApp processing (AC-4, R-6).
-    whatsappInboundRecoveryJob
+    whatsappInboundRecoveryJob,
+    // HOS-2950: manual-only probes of the DB timeouts (never scheduled, touch no data).
+    dbTimeoutsProbeBudgetJob,
+    dbTimeoutsProbeIdleJob
 ];
 
 /**

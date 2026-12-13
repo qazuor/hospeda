@@ -1,363 +1,219 @@
 /**
- * Tests for GET /api/v1/admin/exchange-rates/history endpoint
- * Tests pagination, date range filtering, and permission enforcement
+ * Tests for GET /api/v1/admin/exchange-rates/history
+ *
+ * Verifies auth enforcement (401), permission checks (403), query validation (400),
+ * pagination and the filter hand-off to the service. The service is stubbed on the
+ * prototype, so no database is needed.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { ExchangeRateService } from '@repo/service-core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app.js';
 import type { AppOpenAPI } from '../../../src/types.js';
+import {
+    actorHeaders,
+    installMethod,
+    makeRate,
+    restoreInstalledMethods,
+    UA_HEADERS
+} from './exchange-rate-route-fixtures.js';
 
 describe('GET /api/v1/admin/exchange-rates/history', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/admin/exchange-rates/history';
 
+    const viewHeaders = actorHeaders({
+        role: 'ADMIN',
+        permissions: ['access.apiAdmin', 'exchange_rate.view']
+    });
+
+    const insufficientHeaders = actorHeaders({
+        role: 'ADMIN',
+        permissions: ['access.apiAdmin', 'exchange_rate.create']
+    });
+
+    const get = (path: string, headers: Record<string, string>) =>
+        app.request(path, { method: 'GET', headers });
+
+    const stubSearch = (items: readonly Record<string, unknown>[] = [makeRate()]) =>
+        installMethod({ proto: ExchangeRateService.prototype, name: 'search' }).mockResolvedValue({
+            data: { items, total: items.length }
+        });
+
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no authentication provided', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
+    afterEach(() => {
+        vi.restoreAllMocks();
+        restoreInstalledMethods();
+    });
 
-            expect(res.status).toBe(401);
-            const body = await res.json();
-            expect(body).toHaveProperty('error');
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 401 UNAUTHORIZED when no authentication is provided', async () => {
+        const search = stubSearch();
+
+        const res = await get(base, UA_HEADERS);
+
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
+        expect(search).not.toHaveBeenCalled();
+    });
+
+    it('returns 403 FORBIDDEN without EXCHANGE_RATE_VIEW', async () => {
+        const search = stubSearch();
+
+        const res = await get(base, insufficientHeaders);
+
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.code).toBe('FORBIDDEN');
+        expect(search).not.toHaveBeenCalled();
     });
 
     it('returns paginated history with default pagination', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token' // Mock token for tests
-                }
-            });
+        const search = stubSearch();
 
-            // Service may return 200 or 403 depending on mock auth setup
-            expect([200, 403]).toContain(res.status);
+        const res = await get(base, viewHeaders);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-                expect(body).toHaveProperty('pagination');
-                expect(body.pagination).toHaveProperty('page');
-                expect(body.pagination).toHaveProperty('pageSize');
-                expect(body.pagination).toHaveProperty('total');
-                expect(Array.isArray(body.data)).toBe(true);
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data.items).toHaveLength(1);
+        expect(body.data.pagination).toMatchObject({ page: 1, total: 1 });
+        expect(body.data.pagination).toHaveProperty('pageSize');
+        expect(search).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ page: 1 })
+        );
     });
 
-    it('accepts pagination parameters', async () => {
-        try {
-            const res = await app.request(`${base}?page=2&pageSize=10`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token'
-                }
-            });
+    it('forwards the pagination parameters to the service', async () => {
+        const search = stubSearch();
 
-            expect([200, 403]).toContain(res.status);
+        const res = await get(`${base}?page=2&pageSize=10`, viewHeaders);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.pagination.page).toBe(2);
-                expect(body.pagination.pageSize).toBe(10);
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data.pagination).toMatchObject({ page: 2, pageSize: 10 });
+        expect(search).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ page: 2, pageSize: 10 })
+        );
     });
 
-    it('accepts currency filters', async () => {
-        try {
-            const res = await app.request(`${base}?fromCurrency=USD&toCurrency=EUR`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token'
-                }
-            });
+    it('forwards the currency filters to the service', async () => {
+        const search = stubSearch();
 
-            expect([200, 403]).toContain(res.status);
+        const res = await get(`${base}?fromCurrency=USD&toCurrency=BRL`, viewHeaders);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        expect(search).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ fromCurrency: 'USD', toCurrency: 'BRL' })
+        );
     });
 
-    it('accepts rate type filter', async () => {
-        try {
-            const res = await app.request(`${base}?rateType=BUY`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token'
-                }
-            });
+    it('forwards the rate type filter to the service', async () => {
+        const search = stubSearch();
 
-            expect([200, 403]).toContain(res.status);
+        const res = await get(`${base}?rateType=blue`, viewHeaders);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        expect(search).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ rateType: 'blue' })
+        );
     });
 
-    it('accepts source filter', async () => {
-        try {
-            const res = await app.request(`${base}?source=MANUAL`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token'
-                }
-            });
+    it('forwards the source filter to the service', async () => {
+        const search = stubSearch();
 
-            expect([200, 403]).toContain(res.status);
+        const res = await get(`${base}?source=dolarapi`, viewHeaders);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        expect(search).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ source: 'dolarapi' })
+        );
     });
 
-    it('accepts date range filters', async () => {
-        try {
-            const fromDate = '2024-01-01';
-            const toDate = '2024-12-31';
+    it('maps the date range to fromDate and toDate for the service', async () => {
+        const search = stubSearch();
 
-            const res = await app.request(`${base}?from=${fromDate}&to=${toDate}`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token'
-                }
-            });
+        const res = await get(`${base}?from=2024-01-01&to=2024-12-31`, viewHeaders);
 
-            expect([200, 403]).toContain(res.status);
-
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        const filters = search.mock.calls[0]?.[1] as { fromDate: Date; toDate: Date };
+        expect(filters.fromDate).toEqual(new Date('2024-01-01'));
+        expect(filters.toDate).toEqual(new Date('2024-12-31'));
     });
 
-    it('accepts combined filters', async () => {
-        try {
-            const res = await app.request(
-                `${base}?fromCurrency=USD&toCurrency=ARS&rateType=SELL&source=API_LAYER&page=1&pageSize=20`,
-                {
-                    method: 'GET',
-                    headers: {
-                        'user-agent': 'vitest',
-                        accept: 'application/json',
-                        authorization: 'Bearer mock-admin-token'
-                    }
-                }
-            );
+    it('forwards combined filters and pagination to the service', async () => {
+        const search = stubSearch();
 
-            expect([200, 403]).toContain(res.status);
+        const res = await get(
+            `${base}?fromCurrency=USD&toCurrency=ARS&rateType=blue&source=exchangerate-api&page=1&pageSize=20`,
+            viewHeaders
+        );
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-                expect(body).toHaveProperty('pagination');
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data).toHaveProperty('items');
+        expect(body.data).toHaveProperty('pagination');
+        expect(search).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+                fromCurrency: 'USD',
+                toCurrency: 'ARS',
+                rateType: 'blue',
+                source: 'exchangerate-api',
+                page: 1,
+                pageSize: 20
+            })
+        );
     });
 
-    it('returns 400 for invalid date format', async () => {
-        try {
-            const res = await app.request(`${base}?from=invalid-date`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token'
-                }
-            });
+    it.each([
+        ['an invalid date format', 'from=invalid-date'],
+        ['an invalid currency', 'fromCurrency=INVALID'],
+        ['an invalid rate type (not a RateTypeEnum value)', 'rateType=SELL'],
+        ['an invalid source (not a SourceEnum value)', 'source=API_LAYER']
+    ])('returns 400 VALIDATION_ERROR for %s', async (_name, query) => {
+        const search = stubSearch();
 
-            // Auth middleware may deny access before validation occurs (403 before 400)
-            expect([400, 403]).toContain(res.status);
-            if (res.status === 400) {
-                const body = await res.json();
-                expect(body).toHaveProperty('error');
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        const res = await get(`${base}?${query}`, viewHeaders);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(search).not.toHaveBeenCalled();
     });
 
-    it('returns 400 for invalid currency', async () => {
-        try {
-            const res = await app.request(`${base}?fromCurrency=INVALID`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token'
-                }
-            });
+    it('rejects a page size over the maximum with 400', async () => {
+        const search = stubSearch();
 
-            // Auth middleware may deny access before validation occurs (403 before 400)
-            expect([400, 403]).toContain(res.status);
-            if (res.status === 400) {
-                const body = await res.json();
-                expect(body).toHaveProperty('error');
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        const res = await get(`${base}?pageSize=200`, viewHeaders);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(search).not.toHaveBeenCalled();
     });
 
-    it('enforces maximum page size limit', async () => {
-        try {
-            const res = await app.request(`${base}?pageSize=200`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token'
-                }
-            });
+    it('sets the security headers', async () => {
+        stubSearch();
 
-            expect([200, 403]).toContain(res.status);
+        const res = await get(base, viewHeaders);
 
-            if (res.status === 200) {
-                const body = await res.json();
-                // Page size should be clamped to MAX_PAGE_SIZE (100)
-                expect(body.pagination.pageSize).toBeLessThanOrEqual(100);
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+        expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
     });
 
-    it('includes required response headers', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token'
-                }
-            });
+    it('is not served from the response cache (admin tier)', async () => {
+        const search = stubSearch();
 
-            // Check security headers are present
-            expect(res.headers.get('x-content-type-options')).toBeDefined();
-            expect(res.headers.get('x-frame-options')).toBeDefined();
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
-    });
+        const first = await get(base, viewHeaders);
+        const second = await get(base, viewHeaders);
 
-    it('respects cache TTL configuration', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer mock-admin-token'
-                }
-            });
-
-            if (res.status === 200) {
-                // Cache-Control header may be set by the cache middleware
-                const cacheControl = res.headers.get('cache-control');
-                if (cacheControl) {
-                    expect(cacheControl).toBeDefined();
-                }
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(first.status).toBe(200);
+        expect(second.status).toBe(200);
+        expect(second.headers.get('x-cache')).not.toBe('HIT');
+        expect(search).toHaveBeenCalledTimes(2);
     });
 });

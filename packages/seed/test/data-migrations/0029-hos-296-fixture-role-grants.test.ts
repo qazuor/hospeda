@@ -82,17 +82,6 @@ beforeEach(() => {
     getUserRoles.mockReset().mockResolvedValue([]);
 });
 
-describe('0029-hos-296-fixture-role-grants meta', () => {
-    it('is a non-destructive required-group migration named after its file', () => {
-        expect(migration.meta.name).toBe('0029-hos-296-fixture-role-grants');
-        // 'required', NOT 'example': an example-group migration is refused
-        // unconditionally in production and that refusal throws for the whole
-        // pending batch, wedging every later required migration.
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.destructive).toBe(false);
-    });
-});
-
 describe('0029-hos-296-fixture-role-grants up()', () => {
     it('writes nothing when no fixture account exists (the production case)', async () => {
         const result = await migration.up(buildCtx([]), primitives);

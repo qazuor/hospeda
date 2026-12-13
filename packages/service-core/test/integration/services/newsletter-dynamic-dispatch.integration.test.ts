@@ -4,9 +4,15 @@ import {
     newsletterCampaignDeliveries,
     newsletterCampaigns,
     newsletterSubscribers,
+    sql,
     users
 } from '@repo/db';
-import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    NewsletterCampaignLocaleFilterEnum,
+    PermissionEnum,
+    RoleEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { DynamicSourcePort } from '../../../src/services/newsletter/dynamic/dynamic-source.port.js';
 import { persistCampaignDispatch } from '../../../src/services/newsletter/dynamic/persist-campaign-dispatch.js';
@@ -19,6 +25,7 @@ import {
     frozenContent
 } from '../../services/newsletter/dynamic/content.fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import { fixtureContentTypes, fixturePreferences } from './newsletter-audience.fixtures.js';
 
 const creatorId = randomUUID();
 const subscriberId = randomUUID();
@@ -30,7 +37,9 @@ async function createCampaign() {
             title: 'Dynamic dispatch test',
             subject: 'Frozen content',
             bodyJson: dynamicDocument(),
-            createdBy: creatorId
+            contentType: fixtureContentTypes.dispatch,
+            createdBy: creatorId,
+            updatedAt: new Date('2026-05-01T00:00:00Z')
         })
         .returning();
     if (!row) throw new Error('Campaign fixture was not inserted');
@@ -38,7 +47,128 @@ async function createCampaign() {
 }
 
 describe('dynamic campaign dispatch transaction (real PostgreSQL)', () => {
-    it('allows exactly one concurrent send and preserves the winning snapshot and counters', async () => {
+    it('rejects a stale send when a locale edit commits during content resolution', async () => {
+        const db = getServiceTestDb();
+        const campaign = await createCampaign();
+        const actor = {
+            id: creatorId,
+            roles: [RoleEnum.ADMIN],
+            permissions: [
+                PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
+                PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE
+            ]
+        };
+        const editor = new NewsletterCampaignService({});
+        const port = dynamicPort();
+        const loadCards = vi.fn(async (input: Parameters<typeof port.loadCards>[0]) => {
+            const edit = await editor.update(actor, {
+                id: campaign.id,
+                data: { localeFilter: NewsletterCampaignLocaleFilterEnum.PT }
+            });
+            expect(edit.data).toMatchObject({ status: 'draft', localeFilter: 'pt' });
+            return port.loadCards(input);
+        });
+        const enqueueBatches = vi.fn(async () => ({ data: { jobsEnqueued: 1 } }));
+        const sender = new NewsletterCampaignService(
+            {},
+            {
+                dynamicSourcePort: { ...port, loadCards },
+                deliveryService: {
+                    enqueueBatches,
+                    sendTestEmail: vi.fn(),
+                    sendTestEmailFromContent: vi.fn(),
+                    bulkSkipPending: vi.fn()
+                }
+            }
+        );
+
+        const result = await sender.send(actor, { id: campaign.id, ignoreSoftCap: true });
+
+        try {
+            expect(loadCards).toHaveBeenCalledOnce();
+            expect(result.error).toMatchObject({
+                code: ServiceErrorCode.ALREADY_EXISTS,
+                reason: 'CAMPAIGN_DRAFT_CHANGED'
+            });
+            expect(enqueueBatches).not.toHaveBeenCalled();
+            const [saved] = await db
+                .select()
+                .from(newsletterCampaigns)
+                .where(eq(newsletterCampaigns.id, campaign.id));
+            expect(saved).toMatchObject({
+                status: 'draft',
+                localeFilter: 'pt',
+                resolvedBodyJson: null
+            });
+            expect(
+                await db
+                    .select()
+                    .from(newsletterCampaignDeliveries)
+                    .where(eq(newsletterCampaignDeliveries.campaignId, campaign.id))
+            ).toEqual([]);
+        } finally {
+            await db.delete(newsletterCampaigns).where(eq(newsletterCampaigns.id, campaign.id));
+        }
+    });
+
+    it.each([
+        'update',
+        'softDelete'
+    ] as const)('rejects %s when dispatch wins the write race', async (operation) => {
+        const db = getServiceTestDb();
+        const campaign = await createCampaign();
+        const actor = {
+            id: creatorId,
+            roles: [RoleEnum.ADMIN],
+            permissions: [PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE]
+        };
+        const service = new NewsletterCampaignService({});
+        const startEdit = () =>
+            operation === 'update'
+                ? service.update(actor, { id: campaign.id, data: { subject: 'Stale edit' } })
+                : service.softDelete(actor, { id: campaign.id });
+        let edit: ReturnType<typeof startEdit> | undefined;
+        try {
+            await db.transaction(async (tx) => {
+                await tx
+                    .update(newsletterCampaigns)
+                    .set({ status: 'sending' })
+                    .where(eq(newsletterCampaigns.id, campaign.id));
+                edit = startEdit();
+                await expect
+                    .poll(async () => {
+                        const result = await db.execute<{ waiting: boolean }>(sql`
+                        SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                        WHERE datname = current_database() AND wait_event_type = 'Lock'
+                            AND query LIKE 'update "newsletter_campaigns"%') AS waiting
+                    `);
+                        return result.rows[0]?.waiting;
+                    })
+                    .toBe(true);
+            });
+        } finally {
+            await edit;
+        }
+        expect(await edit).toMatchObject({
+            error: {
+                code: ServiceErrorCode.ALREADY_EXISTS,
+                reason: 'CAMPAIGN_NOT_DRAFT'
+            }
+        });
+        const [saved] = await db
+            .select()
+            .from(newsletterCampaigns)
+            .where(eq(newsletterCampaigns.id, campaign.id));
+        expect(saved).toMatchObject({
+            status: 'sending',
+            subject: campaign.subject,
+            deletedAt: null
+        });
+    });
+    it.each([
+        undefined,
+        true
+    ])('allows exactly one concurrent send (ignoreSoftCap=%s)', async (ignoreSoftCap) => {
         const campaign = await createCampaign();
         let arrivals = 0;
         let release: () => void = () => undefined;
@@ -86,11 +216,11 @@ describe('dynamic campaign dispatch transaction (real PostgreSQL)', () => {
         const results = await Promise.all([
             makeService({ name: 'First snapshot' }).send(actor, {
                 id: campaign.id,
-                ignoreSoftCap: true
+                ignoreSoftCap
             }),
             makeService({ name: 'Second snapshot' }).send(actor, {
                 id: campaign.id,
-                ignoreSoftCap: true
+                ignoreSoftCap
             })
         ]);
         expect(results.filter((result) => result.data)).toHaveLength(1);
@@ -121,6 +251,9 @@ describe('dynamic campaign dispatch transaction (real PostgreSQL)', () => {
             .from(newsletterCampaignDeliveries)
             .where(eq(newsletterCampaignDeliveries.campaignId, campaign.id));
         expect(deliveries).toEqual([{ subscriberId, status: 'pending' }]);
+        await getServiceTestDb()
+            .delete(newsletterCampaigns)
+            .where(eq(newsletterCampaigns.id, campaign.id));
     });
     beforeAll(async () => {
         const db = getServiceTestDb();
@@ -136,7 +269,8 @@ describe('dynamic campaign dispatch transaction (real PostgreSQL)', () => {
             email: `${subscriberId}@dispatch.test`,
             status: 'active',
             channel: 'email',
-            locale: 'es'
+            locale: 'es',
+            preferences: fixturePreferences({ contentType: fixtureContentTypes.dispatch })
         });
     });
     afterAll(async () => {
@@ -150,12 +284,13 @@ describe('dynamic campaign dispatch transaction (real PostgreSQL)', () => {
     it('commits the JSONB snapshot and pending deliveries together', async () => {
         const campaign = await createCampaign();
         const resolvedAt = new Date('2026-11-26T12:00:00Z');
-        const ids = await persistCampaignDispatch({
+        const { deliveryIds } = await persistCampaignDispatch({
             campaignId: campaign.id,
-            eligibleIds: [subscriberId],
-            softCappedCount: 0,
+            expectedUpdatedAt: campaign.updatedAt,
+            assertOwnership: () => {},
+            resolveAudience: async () => ({ eligibleIds: [subscriberId], softCappedCount: 0 }),
             attributionSlug: 'dispatch-test',
-            resolvedBodyJson: frozenContent(),
+            resolution: { content: frozenContent() },
             resolvedAt
         });
         const [saved] = await getServiceTestDb()
@@ -173,7 +308,7 @@ describe('dynamic campaign dispatch transaction (real PostgreSQL)', () => {
             })
             .from(newsletterCampaignDeliveries)
             .where(eq(newsletterCampaignDeliveries.campaignId, campaign.id));
-        expect(deliveries).toEqual([{ id: ids[0], subscriberId, status: 'pending' }]);
+        expect(deliveries).toEqual([{ id: deliveryIds[0], subscriberId, status: 'pending' }]);
     });
 
     it('rolls back the delivery INSERT when the campaign UPDATE fails', async () => {
@@ -181,11 +316,12 @@ describe('dynamic campaign dispatch transaction (real PostgreSQL)', () => {
         await expect(
             persistCampaignDispatch({
                 campaignId: campaign.id,
-                eligibleIds: [subscriberId],
-                softCappedCount: 0,
+                expectedUpdatedAt: campaign.updatedAt,
+                assertOwnership: () => {},
+                resolveAudience: async () => ({ eligibleIds: [subscriberId], softCappedCount: 0 }),
                 // Fail after INSERT through the real varchar(64) constraint.
                 attributionSlug: 'x'.repeat(65),
-                resolvedBodyJson: frozenContent(),
+                resolution: { content: frozenContent() },
                 resolvedAt: new Date()
             })
         ).rejects.toThrow();

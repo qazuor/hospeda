@@ -472,6 +472,8 @@ export * from './tag/post-tag.permissions';
 export * from './tag/post-tag.service';
 export * from './tag/tag.service';
 export * from './trial';
+export type { ReadTargetPermissions } from './user/user.ban';
+export { CANNOT_BAN_SELF, TARGET_REQUIRES_USER_BLOCK_PRIVILEGED } from './user/user.ban';
 export * from './user/user.service';
 // HOS-296: grant/revoke primitives for the multi-role capability set
 export * from './user-role/index.js';

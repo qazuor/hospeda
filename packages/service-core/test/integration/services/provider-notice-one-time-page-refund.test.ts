@@ -10,12 +10,10 @@ import { FAKE_NOTICE_CHANNEL_HEADER } from '@repo/payments/fake';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { receiveProviderDelivery } from '../../../src/services/billing/notice/receive-provider-delivery.service';
 import { confirmRefund } from '../../../src/services/billing/refund/confirm-refund.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice';
 import { refundPageFixture, spendFirstPartialRefusal } from './support/refund-page-fixtures';
-
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -64,7 +62,7 @@ async function rows(s: Setup) {
 }
 
 describe('HOS-2179 §5.11 the notice of a refunded page charge executes its refund', () => {
-    it.skipIf(skip)('executes a confirmed total refund and refunds the payment', async () => {
+    it('executes a confirmed total refund and refunds the payment', async () => {
         // Arrange
         const s = await refundPageFixture();
         s.f.fake.takeDeliveries();
@@ -88,43 +86,39 @@ describe('HOS-2179 §5.11 the notice of a refunded page charge executes its refu
         });
     });
 
-    it.skipIf(skip)(
-        'executes a confirmed partial refund once, on a repeated notice too',
-        async () => {
-            // Arrange
-            const s = await refundPageFixture({ refundAmount: 4000 });
-            await spendFirstPartialRefusal({ f: s.f, chargeId: s.charge.chargeId });
-            s.f.fake.takeDeliveries();
-            await confirmRefund(
-                { actor: s.actor, refundId: s.refundId },
-                { clock: s.f.ports.clock, provider: s.f.fake }
+    it('executes a confirmed partial refund once, on a repeated notice too', async () => {
+        // Arrange
+        const s = await refundPageFixture({ refundAmount: 4000 });
+        await spendFirstPartialRefusal({ f: s.f, chargeId: s.charge.chargeId });
+        s.f.fake.takeDeliveries();
+        await confirmRefund(
+            { actor: s.actor, refundId: s.refundId },
+            { clock: s.f.ports.clock, provider: s.f.fake }
+        );
+        const [notice] = s.f.fake
+            .takeDeliveries()
+            .deliveries.filter(
+                (delivery) => delivery.headers[FAKE_NOTICE_CHANNEL_HEADER] !== 'secondary'
             );
-            const [notice] = s.f.fake
-                .takeDeliveries()
-                .deliveries.filter(
-                    (delivery) => delivery.headers[FAKE_NOTICE_CHANNEL_HEADER] !== 'secondary'
-                );
-            if (!notice) throw new Error('notice missing');
-            const ports = {
-                provider: s.f.fake,
-                clock: s.f.ports.clock,
-                beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
-                coverageNotices: { emitCoverageChanged: vi.fn(async () => {}) },
-                complements: { addonPolicy: s.f.ports.addonPolicy, listing: s.f.ports.listing }
-            };
-            const url = 'https://api.example.test/api/v1/webhooks/mercadopago?source_news=webhooks';
+        if (!notice) throw new Error('notice missing');
+        const ports = {
+            provider: s.f.fake,
+            clock: s.f.ports.clock,
+            beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
+            coverageNotices: { emitCoverageChanged: vi.fn(async () => {}) },
+            complements: { addonPolicy: s.f.ports.addonPolicy, listing: s.f.ports.listing }
+        };
+        const url = 'https://api.example.test/api/v1/webhooks/mercadopago?source_news=webhooks';
 
-            // Act
-            for (let i = 0; i < 2; i++)
-                await receiveProviderDelivery({ url, delivery: notice }, ports);
+        // Act
+        for (let i = 0; i < 2; i++) await receiveProviderDelivery({ url, delivery: notice }, ports);
 
-            // Assert
-            const after = await rows(s);
-            expect(after.refund?.status).toBe('EXECUTED');
-            expect(after.payment).toMatchObject({
-                status: 'PARTIALLY_REFUNDED',
-                refundedAmount: 4000
-            });
-        }
-    );
+        // Assert
+        const after = await rows(s);
+        expect(after.refund?.status).toBe('EXECUTED');
+        expect(after.payment).toMatchObject({
+            status: 'PARTIALLY_REFUNDED',
+            refundedAmount: 4000
+        });
+    });
 });

@@ -481,6 +481,11 @@ export class AccommodationReviewReplyService {
         return { error: { code: 'INTERNAL_ERROR', message: 'not mocked' } };
     }
 
+    /** HOS-2926: the `reply_review` preview's dry run. */
+    async prepareReply(_input: Record<string, unknown>) {
+        return { error: { code: 'INTERNAL_ERROR', message: 'not mocked' } };
+    }
+
     async editReply(_input: Record<string, unknown>) {
         return { error: { code: 'INTERNAL_ERROR', message: 'not mocked' } };
     }

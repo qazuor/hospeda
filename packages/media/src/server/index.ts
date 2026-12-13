@@ -15,6 +15,7 @@ export {
     ConfigurationError,
     InvalidFolderError
 } from './cloudinary.provider.js';
+export { parseCloudinaryUsage, UnreadableUsageReportError } from './cloudinary-usage.js';
 export type { MediaEnvironment } from './environment.js';
 export { resolveEnvironment } from './environment.js';
 export type {
@@ -37,12 +38,14 @@ export type {
     DeleteResult,
     HealthCheckResult,
     ImageProvider,
+    MediaUsageReport,
     UploadOptions,
     UploadResult,
+    UsageReportProvider,
     VideoDelivery,
     VideoDeliveryProvider
 } from './types.js';
-export { supportsVideoDelivery } from './types.js';
+export { supportsUsageReport, supportsVideoDelivery } from './types.js';
 export type {
     ValidateMediaFileInput,
     ValidationContext,

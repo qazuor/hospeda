@@ -273,7 +273,7 @@ table is attached are not captured; the PR 5 backfill builds the initial state.
 | `users` | INSERT; `email`, `display_name`, `first_name`, `last_name`, `contact_info`, `location`, lifecycle state | `user.created`, `user.updated`, `account.closed` |
 | `accommodations`, `venues`, `experiences` | INSERT; `name`, `slug`, contact and location columns, `destination_id`, `owner_id`, `publication_status` | `listing.created`, `listing.updated`, `listing.status_changed` |
 | `partners` | INSERT; `name`, `slug`, `contact_info`, `owner_user_id`, `presence_moderated`, `content_approved_at`, `revoked_at`, `deleted_at` | `listing.*` (mapping 8.6) |
-| `trial` | INSERT; `status`, `ends_at` | `trial.started`, `trial.extended`, `trial.ended` |
+| `trial` | INSERT; `status`, `ends_at` | `trial.started`, `trial.extended`, `trial.reopened`, `trial.ended` |
 | `subscription` | INSERT; `status`, `plan_version_id`, `billing_option_id`, `succeeded_by_id` (keys also copy `cancellation_reason`, `service_ends_at`, `succeeded_at`, `created_at`) | `subscription.created`, `subscription.status_changed`, `subscription.plan_changed` |
 | `covered_period` | INSERT; `released_at` | `payment.credited`, `payment.released` |
 | `refund` | `status` (keys also copy `executed_at`, D-14) | `payment.refunded` (`kind: 'refund'`) |
@@ -781,7 +781,8 @@ stays idempotent. Consumers deduplicate by `id`, never by `naturalKey` (contract
 | listing.status_changed | `listing.status_changed:<vertical>:<listingId>:<from>:<to>:<txid>:<factId>` (backfill: `…:backfill`) |
 | trial.started | `trial.started:<trialId>` |
 | trial.extended | `trial.extended:<trialId>:<endsAt>` |
-| trial.ended | `trial.ended:<trialId>` |
+| trial.reopened | `trial.reopened:<trialId>:<endsAt>` |
+| trial.ended | `trial.ended:<trialId>:<cycle endsAt>` |
 | subscription.created | `subscription.created:<subscriptionId>` |
 | subscription.status_changed | `subscription.status_changed:<subscriptionId>:<from>:<to>:<txid>:<factId>` (backfill: `…:backfill`) |
 | subscription.plan_changed | `subscription.plan_changed:<toSubscriptionId>:<toPlanVersionId>:<effectiveAt>` |

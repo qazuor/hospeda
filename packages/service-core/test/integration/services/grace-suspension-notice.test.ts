@@ -24,7 +24,7 @@ import {
     type SuspendForArrearsPorts,
     suspendForArrears
 } from '../../../src/services/billing/subscription/suspend-for-arrears.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     seedCoverageAddon,
     seedCoverageAddonInstance,
@@ -258,230 +258,209 @@ async function seedInheritingVenueTitle(userId: string) {
 }
 
 describe('TEST:B7:18 — the suspension notice names what is lost (AC:B7:30)', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a plan that inherits Tourist VIP, a live one-time addon and a live promo: one notice naming all of it',
-        async () => {
-            // Arrange
-            const s = await noticeFixture({ inheritsTouristVip: true });
-            const now = s.fixture.clock.now();
-            await seedAddon({
-                ownerId: s.userId,
-                name: 'Destacado de prueba',
-                endsAt: new Date(now.getTime() + 10 * DAY_MS)
-            });
-            await seedPromo({
-                userId: s.userId,
-                subscriptionId: s.subscriptionId,
-                remainingCharges: 2,
-                at: now
-            });
+    it('a plan that inherits Tourist VIP, a live one-time addon and a live promo: one notice naming all of it', async () => {
+        // Arrange
+        const s = await noticeFixture({ inheritsTouristVip: true });
+        const now = s.fixture.clock.now();
+        await seedAddon({
+            ownerId: s.userId,
+            name: 'Destacado de prueba',
+            endsAt: new Date(now.getTime() + 10 * DAY_MS)
+        });
+        await seedPromo({
+            userId: s.userId,
+            subscriptionId: s.subscriptionId,
+            remainingCharges: 2,
+            at: now
+        });
 
-            // Act
-            const result = await s.runS6();
+        // Act
+        const result = await s.runS6();
 
-            // Assert
-            expect(result).toEqual({
-                outcome: 'SUSPENDED',
-                subscriptionId: s.subscriptionId,
-                cancelCall: 'SENT'
-            });
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
-            const rows = await outboxOf(s.userId);
-            expect(rows).toHaveLength(1);
-            expect(rows[0]?.template).toBe('billing.arrears-suspension');
-            expect(rows[0]?.payload).toEqual({
-                subscriptionId: s.subscriptionId,
-                vertical: 'accommodation',
-                paymentMethod: 'CARD',
-                touristVipLost: true,
-                oneTimeAddons: [{ name: 'Destacado de prueba', remainingDays: 10 }],
-                promoLost: true
-            });
-        }
-    );
+        // Assert
+        expect(result).toEqual({
+            outcome: 'SUSPENDED',
+            subscriptionId: s.subscriptionId,
+            cancelCall: 'SENT'
+        });
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+        const rows = await outboxOf(s.userId);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.template).toBe('billing.arrears-suspension');
+        expect(rows[0]?.payload).toEqual({
+            subscriptionId: s.subscriptionId,
+            vertical: 'accommodation',
+            paymentMethod: 'CARD',
+            touristVipLost: true,
+            oneTimeAddons: [{ name: 'Destacado de prueba', remainingDays: 10 }],
+            promoLost: true
+        });
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a plan that does not inherit, no addons, no promo: the notice has none of those lines',
-        async () => {
-            // Arrange
-            const s = await noticeFixture();
+    it('a plan that does not inherit, no addons, no promo: the notice has none of those lines', async () => {
+        // Arrange
+        const s = await noticeFixture();
 
-            // Act
-            await s.runS6();
+        // Act
+        await s.runS6();
 
-            // Assert
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
-            const rows = await outboxOf(s.userId);
-            expect(rows).toHaveLength(1);
-            expect(rows[0]?.payload).toEqual({
-                subscriptionId: s.subscriptionId,
-                vertical: 'accommodation',
-                paymentMethod: 'CARD',
-                touristVipLost: false,
-                oneTimeAddons: [],
-                promoLost: false
-            });
-        }
-    );
+        // Assert
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+        const rows = await outboxOf(s.userId);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.payload).toEqual({
+            subscriptionId: s.subscriptionId,
+            vertical: 'accommodation',
+            paymentMethod: 'CARD',
+            touristVipLost: false,
+            oneTimeAddons: [],
+            promoLost: false
+        });
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'another live title of the same user still inherits: the Tourist VIP is not lost',
-        async () => {
-            // Arrange
-            const s = await noticeFixture({ inheritsTouristVip: true });
-            await seedInheritingVenueTitle(s.userId);
+    it('another live title of the same user still inherits: the Tourist VIP is not lost', async () => {
+        // Arrange
+        const s = await noticeFixture({ inheritsTouristVip: true });
+        await seedInheritingVenueTitle(s.userId);
 
-            // Act
-            await s.runS6();
+        // Act
+        await s.runS6();
 
-            // Assert
-            const rows = await outboxOf(s.userId);
-            expect(rows).toHaveLength(1);
-            expect(rows[0]?.payload).toEqual({
-                subscriptionId: s.subscriptionId,
-                vertical: 'accommodation',
-                paymentMethod: 'CARD',
-                touristVipLost: false,
-                oneTimeAddons: [],
-                promoLost: false
-            });
-        }
-    );
+        // Assert
+        const rows = await outboxOf(s.userId);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.payload).toEqual({
+            subscriptionId: s.subscriptionId,
+            vertical: 'accommodation',
+            paymentMethod: 'CARD',
+            touristVipLost: false,
+            oneTimeAddons: [],
+            promoLost: false
+        });
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a periodic addon, an expired one-time addon, one of another vertical and a spent promo do not count',
-        async () => {
-            // Arrange
-            const s = await noticeFixture({ inheritsTouristVip: true });
-            const now = s.fixture.clock.now();
-            await seedAddon({
-                ownerId: s.userId,
-                name: 'Periódico',
-                endsAt: new Date(now.getTime() + 5 * DAY_MS),
-                chargeKind: 'PERIODICO'
-            });
-            await seedAddon({
-                ownerId: s.userId,
-                name: 'Vencido',
-                endsAt: new Date(now.getTime() - DAY_MS)
-            });
-            await seedAddon({
-                ownerId: s.userId,
-                name: 'Otra vertical',
-                endsAt: new Date(now.getTime() + 5 * DAY_MS),
-                compatibleVerticals: ['venue']
-            });
-            await seedAddon({
-                ownerId: s.userId,
-                name: 'Vigente',
-                endsAt: new Date(now.getTime() + 2 * DAY_MS + HOUR_MS)
-            });
-            await seedPromo({
-                userId: s.userId,
-                subscriptionId: s.subscriptionId,
-                remainingCharges: 0,
-                at: now
-            });
+    it('a periodic addon, an expired one-time addon, one of another vertical and a spent promo do not count', async () => {
+        // Arrange
+        const s = await noticeFixture({ inheritsTouristVip: true });
+        const now = s.fixture.clock.now();
+        await seedAddon({
+            ownerId: s.userId,
+            name: 'Periódico',
+            endsAt: new Date(now.getTime() + 5 * DAY_MS),
+            chargeKind: 'PERIODICO'
+        });
+        await seedAddon({
+            ownerId: s.userId,
+            name: 'Vencido',
+            endsAt: new Date(now.getTime() - DAY_MS)
+        });
+        await seedAddon({
+            ownerId: s.userId,
+            name: 'Otra vertical',
+            endsAt: new Date(now.getTime() + 5 * DAY_MS),
+            compatibleVerticals: ['venue']
+        });
+        await seedAddon({
+            ownerId: s.userId,
+            name: 'Vigente',
+            endsAt: new Date(now.getTime() + 2 * DAY_MS + HOUR_MS)
+        });
+        await seedPromo({
+            userId: s.userId,
+            subscriptionId: s.subscriptionId,
+            remainingCharges: 0,
+            at: now
+        });
 
-            // Act
-            await s.runS6();
+        // Act
+        await s.runS6();
 
-            // Assert
-            const rows = await outboxOf(s.userId);
-            expect(rows).toHaveLength(1);
-            expect(rows[0]?.payload).toEqual({
-                subscriptionId: s.subscriptionId,
-                vertical: 'accommodation',
-                paymentMethod: 'CARD',
-                touristVipLost: true,
-                oneTimeAddons: [{ name: 'Vigente', remainingDays: 3 }],
-                promoLost: false
-            });
-        }
-    );
+        // Assert
+        const rows = await outboxOf(s.userId);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.payload).toEqual({
+            subscriptionId: s.subscriptionId,
+            vertical: 'accommodation',
+            paymentMethod: 'CARD',
+            touristVipLost: true,
+            oneTimeAddons: [{ name: 'Vigente', remainingDays: 3 }],
+            promoLost: false
+        });
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'the sweep over a row whose authorization the provider already cancelled: same notice once, no second cancel',
-        async () => {
-            // Arrange
-            const s = await noticeFixture({ inheritsTouristVip: true });
-            await s.fixture.provider.cancel({
-                authorizationId: s.fixture.started.authorizationId
-            });
-            const cancel = vi.spyOn(s.fixture.provider, 'cancel');
+    it('the sweep over a row whose authorization the provider already cancelled: same notice once, no second cancel', async () => {
+        // Arrange
+        const s = await noticeFixture({ inheritsTouristVip: true });
+        await s.fixture.provider.cancel({
+            authorizationId: s.fixture.started.authorizationId
+        });
+        const cancel = vi.spyOn(s.fixture.provider, 'cancel');
 
-            // Act
-            await s.runSweep();
-            await s.runSweep();
+        // Act
+        await s.runSweep();
+        await s.runSweep();
 
-            // Assert
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
-            expect(cancel).not.toHaveBeenCalled();
-            const rows = await outboxOf(s.userId);
-            expect(rows).toHaveLength(1);
-            expect(rows[0]?.template).toBe('billing.arrears-suspension');
-            expect(rows[0]?.payload).toEqual({
-                subscriptionId: s.subscriptionId,
-                vertical: 'accommodation',
-                paymentMethod: 'CARD',
-                touristVipLost: true,
-                oneTimeAddons: [],
-                promoLost: false
-            });
-        }
-    );
+        // Assert
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+        expect(cancel).not.toHaveBeenCalled();
+        const rows = await outboxOf(s.userId);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.template).toBe('billing.arrears-suspension');
+        expect(rows[0]?.payload).toEqual({
+            subscriptionId: s.subscriptionId,
+            vertical: 'accommodation',
+            paymentMethod: 'CARD',
+            touristVipLost: true,
+            oneTimeAddons: [],
+            promoLost: false
+        });
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'the sweep over an already-cancelled authorization does not block on a notice not yet sent',
-        async () => {
-            // Arrange
-            const s = await noticeFixture({ deliver: false });
-            await s.fixture.provider.cancel({
-                authorizationId: s.fixture.started.authorizationId
-            });
-            const cancel = vi.spyOn(s.fixture.provider, 'cancel');
+    it('the sweep over an already-cancelled authorization does not block on a notice not yet sent', async () => {
+        // Arrange
+        const s = await noticeFixture({ deliver: false });
+        await s.fixture.provider.cancel({
+            authorizationId: s.fixture.started.authorizationId
+        });
+        const cancel = vi.spyOn(s.fixture.provider, 'cancel');
 
-            // Act
-            await s.runSweep();
+        // Act
+        await s.runSweep();
 
-            // Assert
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
-            expect(cancel).not.toHaveBeenCalled();
-            const rows = await outboxOf(s.userId);
-            expect(rows).toHaveLength(1);
-            expect(rows[0]?.status).not.toBe('sent');
-            expect(rows[0]?.payload).toEqual({
-                subscriptionId: s.subscriptionId,
-                vertical: 'accommodation',
-                paymentMethod: 'CARD',
-                touristVipLost: false,
-                oneTimeAddons: [],
-                promoLost: false
-            });
-        }
-    );
+        // Assert
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+        expect(cancel).not.toHaveBeenCalled();
+        const rows = await outboxOf(s.userId);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.status).not.toBe('sent');
+        expect(rows[0]?.payload).toEqual({
+            subscriptionId: s.subscriptionId,
+            vertical: 'accommodation',
+            paymentMethod: 'CARD',
+            touristVipLost: false,
+            oneTimeAddons: [],
+            promoLost: false
+        });
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'the blocking branch is unchanged: a notice not yet sent on an authorized mandate defers without cancelling',
-        async () => {
-            // Arrange
-            const s = await noticeFixture({ deliver: false });
-            const cancel = vi.spyOn(s.fixture.provider, 'cancel');
+    it('the blocking branch is unchanged: a notice not yet sent on an authorized mandate defers without cancelling', async () => {
+        // Arrange
+        const s = await noticeFixture({ deliver: false });
+        const cancel = vi.spyOn(s.fixture.provider, 'cancel');
 
-            // Act
-            const result = await s.runS6();
+        // Act
+        const result = await s.runS6();
 
-            // Assert
-            expect(result).toEqual({
-                outcome: 'DEFERRED',
-                subscriptionId: s.subscriptionId,
-                reason: 'NOTICE_NOT_SENT'
-            });
-            expect(cancel).not.toHaveBeenCalled();
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('GRACE_PERIOD');
-            const rows = await outboxOf(s.userId);
-            expect(rows).toHaveLength(1);
-            expect(rows[0]?.template).toBe('billing.arrears-suspension');
-        }
-    );
+        // Assert
+        expect(result).toEqual({
+            outcome: 'DEFERRED',
+            subscriptionId: s.subscriptionId,
+            reason: 'NOTICE_NOT_SENT'
+        });
+        expect(cancel).not.toHaveBeenCalled();
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('GRACE_PERIOD');
+        const rows = await outboxOf(s.userId);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.template).toBe('billing.arrears-suspension');
+    });
 });

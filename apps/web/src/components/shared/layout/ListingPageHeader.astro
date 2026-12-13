@@ -90,6 +90,35 @@ const { tagline, title, subtitle, class: className } = Astro.props;
 			margin var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease);
 	}
 
+	/* Compact band (HOS-2987): the shared wh-compact-title step (16-20px) read too
+	   small next to the page. 22-24px, one ellipsised line; the detail pages'
+	   compact title is 24-26px, so the two families stay one step apart. The long
+	   selector outranks the global .wh-compact-title rule on specificity. */
+	:global(.wave-header.wave-header--compact) .listing-page-header .listing-page-header__title {
+		font-size: clamp(1.375rem, 2.2vw, 1.5rem);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	/* Compact band, vertical centring (HOS-2987). The shared band padding is
+	   asymmetric (1.7rem / 1.1rem) and the collapsed tagline / subtitle keep their
+	   margins (max-height: 0 does not remove a margin), so the title sat ~7px below
+	   the band's centre. Symmetric padding plus zeroed margins centre it exactly;
+	   the margin transition already on both rules animates the change. */
+	:global(.wave-header.wave-header--compact .wave-header__content:has(.listing-page-header)) {
+		padding-top: 1.375rem;
+		padding-bottom: 1.375rem;
+	}
+
+	:global(.wave-header--compact) .listing-page-header__tagline {
+		margin-bottom: 0;
+	}
+
+	:global(.wave-header--compact) .listing-page-header__subtitle {
+		margin-top: 0;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.listing-page-header__tagline,
 		.listing-page-header__title,

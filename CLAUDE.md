@@ -296,8 +296,9 @@ root.
   - The legacy `syncFeaturedByEntitlementFor{Owner,Accommodation}`
     (`packages/service-core/src/services/accommodation/accommodation.sync-featured-by-entitlement.ts`)
     still has no production caller and is dead code.
-  - One-time (`UNA_VEZ`) visibility add-ons are hidden from the web purchase page
-    (`apps/web/src/lib/billing/addon-purchase.ts`) until HOS-2179.
+  - One-time (`UNA_VEZ`) visibility add-ons are sold on the web purchase page since
+    HOS-2179, paid on a Mercado Pago payment page (`purchasableOffers` in
+    `apps/web/src/lib/billing/addon-purchase.ts`).
   - Public reads serialize `isFeatured` from that flag alone, through
     `resolvePublicIsFeatured` (`apps/api/src/utils/accommodation-featured.ts`).
   - There is still no owner-facing toggle (HOS-929).
@@ -306,8 +307,8 @@ root.
   sweep uses it to find a loose preapproval. No code may read it as the payer's
   identity.
 - **Every page in `src/pages` must stay session-blind.**
-  `apps/web/test/pages/cacheable-pages-are-session-blind.guard.test.ts` enforces it
-  over all of `src/pages`. That is why per-user billing state on the plans pages is a
+  Rule `cacheable-pages-are-session-blind` of `scripts/check-web-cache-contract.ts`
+  (`pnpm check:web-cache-contract`) enforces it over all of `src/pages`. That is why per-user billing state on the plans pages is a
   client island.
 
 #### Measured MercadoPago behaviour (kept because the adapter depends on it)
@@ -369,9 +370,13 @@ None of the pre-HOS-1352 job names survive. Examples are `dunning`,
 
 #### Guards
 
-Each guard below runs as its own step in the CI `Guards` job
-(`.github/workflows/ci.yml`) and is also chained into `pnpm check:guards`. Being in
-`check:guards` alone does NOT make a guard run in CI.
+Each guard below runs as its own step in one of the two parallel CI Guards jobs,
+`guards-1` (`Guards (1/2)`) and `guards-2` (`Guards (2/2)`) in
+`.github/workflows/ci.yml`, and is also chained into `pnpm check:guards`. Being in
+`check:guards` alone does NOT make a guard run in CI. A guard step lives in exactly
+one of the two jobs, `ci-pass` needs both, and `scripts/__tests__/ci-guards-split.test.ts`
+fails on a chained guard that neither job runs, a step in both, or a `ci-pass` that
+needs only one.
 
 - **Boundaries:**
   - `check-billing-verticals-boundary` (G14): billing and verticals import each
@@ -606,7 +611,7 @@ Operative rule (verifiable without judgment):
 1. The umbrella is cut from `staging`. Sub-epic/unit branches are cut from the **umbrella** and PR back into the **umbrella**, never into `staging` or `main`. Review happens on those PRs.
 2. `staging` is merged INTO the umbrella periodically, as an obligation. Never the reverse until the end.
 3. Only the umbrella's own PR goes to `staging`, once, when the program is done. **Declared exception (owner, 2026-11-20): `epic/HOS-2409-mi-cuenta-ui`** (Mi Cuenta visual redesign) goes to `staging` through its own PR at the close of EACH phase (HOS-2412…2416), is smoked there, and keeps going on the same branch. Its bug fixes that do not depend on the umbrella go straight to `staging` from branches cut from `staging`. Do not "fix" this back to a single promotion.
-4. Enforced, not remembered: `scripts/check-umbrella-branch-target.sh` (Guards job + `pnpm check:guards`) fails any PR to `staging`/`main` whose branch carries commits from any `epic/*` branch on origin (discovered at run time, DEC-FAC-091; `UMBRELLA_BRANCHES` overrides the list) that the target does not have. Each umbrella's own PR is exempt.
+4. Enforced, not remembered: `scripts/check-umbrella-branch-target.sh` (Guards jobs + `pnpm check:guards`) fails any PR to `staging`/`main` whose branch carries commits from any `epic/*` branch on origin (discovered at run time, DEC-FAC-091; `UMBRELLA_BRANCHES` overrides the list) that the target does not have. Each umbrella's own PR is exempt.
 5. Which workflows run on `epic/**`: `ci.yml` (push + PR), `e2e-pr.yml`, `validate-pr-title.yml`, `validate-docs.yml`, `codeql.yml` (push + PR); `docs.yml` already runs (no branch filter). They do **NOT** run there: `lighthouse.yml` and `a11y-sweep.yml` (they measure deployed pages and an umbrella deploys nothing), `whats-new-gate.yml` (a `main` gate by design), and **`smoke-gate-sync.yml`** — it moves Linear issues on merge, and sub-epic PRs carry `[HOS-NNN]` titles, so running it there would close every unit as done with nothing deployed (the PR #1982/#1983 footgun). Keep it off `epic/**`.
 6. A `push` run of `ci.yml` on the periodic `staging` → umbrella merge measures the whole `staging` delta as new in the two diff-based checks (semgrep baseline and seed dual-write). Re-run it via `workflow_dispatch` with `baseline_ref: staging` instead of chasing that noise.
 

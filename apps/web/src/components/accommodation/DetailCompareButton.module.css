@@ -6,6 +6,13 @@
  * than a compact card overlay.
  */
 
+/* --- Root: anchors nothing itself (the popovers are portalled); keeps the
+ * button and its popovers as one inline unit. --- */
+.root {
+    display: inline-flex;
+    align-items: center;
+}
+
 /* --- Base button --- */
 .button {
     display: inline-flex;
@@ -33,6 +40,29 @@
     font-family: var(--font-sans);
     font-size: 0.875rem;
     font-weight: 600;
+}
+
+/* --- State chip (HOS-2761) ---
+ * The viewer's comparison state INSIDE the labeled button: «n/max», «Gratis»
+ * or the plan that adds the feature. It never wraps and never grows the
+ * button's height, so the header cluster keeps one shape for every viewer.
+ * `aria-hidden`: the button's `aria-description` carries the full sentence. */
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 1.375rem;
+    padding-inline: var(--space-2, 8px);
+    margin-inline-end: calc(-1 * var(--space-2, 8px));
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-primary-a08);
+    color: var(--brand-primary-link);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 /* Hover */
@@ -92,6 +122,13 @@
 
 :global(.wave-header--compact) .label {
     font-size: 0.75rem;
+}
+
+:global(.wave-header--compact) .chip {
+    height: 1.125rem;
+    padding-inline: 6px;
+    margin-inline-end: -6px;
+    font-size: 0.6875rem;
 }
 
 /* --- Mobile: icon-only compact form (HOS-85 post-review fix) ---

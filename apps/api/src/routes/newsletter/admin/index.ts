@@ -26,6 +26,32 @@ import {
     adminUpdateCampaignRoute
 } from './campaigns';
 import { adminDynamicSourcesRoute } from './dynamic-sources';
+import {
+    adminActivateScheduleRoute,
+    adminEndScheduleRoute,
+    adminPauseScheduleRoute,
+    adminResumeScheduleRoute,
+    adminSkipNextScheduleRoute,
+    adminSkipUntilScheduleRoute
+} from './schedule-controls';
+import { adminGetScheduleRunRoute, adminListScheduleRunsRoute } from './schedule-runs';
+import {
+    adminScheduleCalendarRoute,
+    adminScheduleTestSendRoute,
+    adminSimulateScheduleRoute
+} from './schedule-simulation';
+import {
+    adminCreateScheduleRoute,
+    adminCreateScheduleVersionRoute,
+    adminDuplicateScheduleRoute,
+    adminGetScheduleRoute,
+    adminGetScheduleVersionRoute,
+    adminListSchedulesRoute,
+    adminListScheduleVersionsRoute,
+    adminRenameScheduleRoute,
+    adminScheduleConfigRoute,
+    adminScheduleRecurrenceRoute
+} from './schedules';
 import { adminListSubscribersRoute, adminSubscribersStatsRoute } from './subscribers';
 import { adminSubscribersByPreferenceRoute } from './subscribers-by-preference';
 
@@ -40,6 +66,28 @@ import { adminSubscribersByPreferenceRoute } from './subscribers-by-preference';
 export const newsletterAdminRoutes = createRouter()
     .route('/', adminDynamicSourcesRoute)
     .route('/', adminResolvePreviewCampaignRoute)
+    // Literal and nested schedule paths before /schedules/{id}.
+    .route('/', adminScheduleConfigRoute)
+    .route('/', adminListSchedulesRoute)
+    .route('/', adminCreateScheduleRoute)
+    .route('/', adminScheduleRecurrenceRoute)
+    .route('/', adminGetScheduleVersionRoute)
+    .route('/', adminListScheduleVersionsRoute)
+    .route('/', adminCreateScheduleVersionRoute)
+    .route('/', adminGetScheduleRunRoute)
+    .route('/', adminListScheduleRunsRoute)
+    .route('/', adminScheduleTestSendRoute)
+    .route('/', adminSimulateScheduleRoute)
+    .route('/', adminScheduleCalendarRoute)
+    .route('/', adminActivateScheduleRoute)
+    .route('/', adminResumeScheduleRoute)
+    .route('/', adminDuplicateScheduleRoute)
+    .route('/', adminPauseScheduleRoute)
+    .route('/', adminSkipNextScheduleRoute)
+    .route('/', adminSkipUntilScheduleRoute)
+    .route('/', adminEndScheduleRoute)
+    .route('/', adminGetScheduleRoute)
+    .route('/', adminRenameScheduleRoute)
     // ── Subscriber routes ──────────────────────────────────────────────────
     // /api/v1/admin/newsletter/subscribers/by-preference (most specific first — SPEC-155 T-007)
     .route('/', adminSubscribersByPreferenceRoute)

@@ -57,7 +57,7 @@ describe('CalendarLegend', () => {
     });
 
     it('expands and collapses on the toggle', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { container } = renderLegend();
         const toggle = screen.getByRole('button', { name: /Referencias/ });
 

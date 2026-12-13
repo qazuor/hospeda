@@ -552,9 +552,11 @@ describe('GET /api/v1/protected/host/dashboard (SPEC-205)', () => {
             if (body.data.plan !== null) {
                 expect(body.data.plan.slug).toBeTypeOf('string');
                 expect(body.data.plan.name).toBeTypeOf('string');
-                expect(['active', 'trial', 'cancelled', 'expired', 'past_due']).toContain(
-                    body.data.plan.status
-                );
+                expect(
+                    new Set(['active', 'trial', 'cancelled', 'expired', 'past_due']).has(
+                        body.data.plan.status
+                    )
+                ).toBe(true);
                 expect(body.data.plan.isTrial).toBeTypeOf('boolean');
             }
 

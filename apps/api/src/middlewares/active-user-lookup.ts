@@ -8,6 +8,7 @@
  */
 
 import { eq, getDb, users } from '@repo/db';
+import { isBanActive } from '../lib/auth-deleted-user-guard';
 import type { ActorSourceUser } from './actor';
 
 /**
@@ -47,8 +48,7 @@ export async function findActiveUserForActor(input: {
     if (!row || row.deletedAt) {
         return null;
     }
-    const banActive = row.banned === true && (!row.banExpires || row.banExpires > new Date());
-    if (banActive) {
+    if (isBanActive({ banned: row.banned, banExpires: row.banExpires })) {
         return null;
     }
     return {

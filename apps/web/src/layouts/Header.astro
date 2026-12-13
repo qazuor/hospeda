@@ -3,9 +3,14 @@
  * @file Header.astro
  * @description Site header with responsive controls.
  *
- * Layout adapts at three breakpoints to keep density manageable:
- *   - Wide   (≥1280px): logo / nav / lang / theme / publicar / user-or-signin
- *   - Narrow (1025-1279px): logo / nav / publicar / settings dropdown OR user
+ * Layout (HOS-2963):
+ *   - Desktop (≥1025px): logo / nav / publicar / [lang + theme] / user-or-signin.
+ *     Language and theme live in the bar ONLY when they fit; otherwise they move
+ *     into the settings dropdown (guests) or the user menu (signed in). The choice
+ *     is measured at runtime (`data-prefs="bar|menu"` on the header, written by
+ *     `applyHeaderPrefsPlacement`), never by a fixed breakpoint, so it holds for
+ *     every locale and font. Before the script runs, CSS falls back to «bar» from
+ *     1440px and «menu» below it.
  *   - Mobile (<1025px): logo / publicar / «Menú» (one button that holds everything,
  *     with the pending counter; HOS-2756)
  *
@@ -35,8 +40,8 @@ import { ThemeControl } from "@/components/shared/preferences/ThemeControl.clien
 import { getAdminUrl } from "@/lib/env";
 import { createTranslations } from "@/lib/i18n";
 import type { SupportedLocale } from "@/lib/i18n";
+import { buildHeaderNavLinks } from "@/lib/navigation/header-nav-links";
 import { buildUrl } from "@/lib/urls";
-import { buildVenueCollectionNavItems } from "@/lib/venue/business-line-collection";
 import logoSrc from "@/assets/images/logo.webp";
 
 interface Props {
@@ -55,17 +60,8 @@ try {
     // Fall back to the unprocessed asset path
 }
 
-const navLinks = [
-    { label: t("nav.accommodations"), href: buildUrl({ locale, path: "/alojamientos/" }) },
-    { label: t("nav.destinations"), href: buildUrl({ locale, path: "/destinos/" }) },
-    { label: t("nav.events"), href: buildUrl({ locale, path: "/eventos/" }) },
-    { label: t("nav.venue"), href: buildUrl({ locale, path: "/comer-y-salir/" }), children: buildVenueCollectionNavItems({ locale, t }) },
-    { label: t("nav.experiences"), href: buildUrl({ locale, path: "/experiencias/" }) },
-    { label: t("nav.blog"), href: buildUrl({ locale, path: "/publicaciones/" }) },
-    { label: t("nav.contact"), href: buildUrl({ locale, path: "/contacto/" }) },
-] as const;
-
-const mobileNavItems = navLinks.map(({ label, href, ...rest }) => ({ label, href, ...rest }));
+// Desktop bar: no «Contacto» (it stays in the footer); the mobile «Menú» keeps it (HOS-2963).
+const { desktop: navLinks, mobile: mobileNavItems } = buildHeaderNavLinks({ locale, t });
 
 /** Current pathname (trailing-slash-normalized) used to highlight the active nav link. */
 const currentPath = Astro.url.pathname;
@@ -168,7 +164,7 @@ const serverUserRoles = serverUser?.roles ?? [];
                 className="header__cta"
             />
 
-            <!-- Standalone preferences (BP wide ≥1280, guests only) -->
+            <!-- Standalone preferences (guests, data-prefs="bar" only) -->
             <div class="header__lang-control">
                 <LanguageSwitcher
                     client:idle
@@ -181,7 +177,7 @@ const serverUserRoles = serverUser?.roles ?? [];
                 <ThemeControl client:idle variant="navbar" />
             </div>
 
-            <!-- Settings dropdown (BP narrow 1025-1279, guests only) -->
+            <!-- Settings dropdown (guests, data-prefs="menu" only) -->
             <div class="header__settings">
                 <SettingsDropdown
                     client:idle
@@ -291,7 +287,7 @@ const serverUserRoles = serverUser?.roles ?? [];
         flex: 1 0 0;
         align-items: center;
         justify-content: center;
-        gap: 16px;
+        gap: clamp(8px, 1.1vw, 16px);
         padding: 10px;
     }
 
@@ -364,48 +360,50 @@ const serverUserRoles = serverUser?.roles ?? [];
     }
 
     /*
-     * Standalone language + theme controls.
-     * Visible only at BP wide (≥1280px) AND only for guests.
-     * The `:global([data-user-authenticated="true"])` hides them once UserMenu
-     * confirms the visitor is signed in (data attribute lives on <html>).
+     * Language + theme placement (HOS-2963). Exactly one of «standalone controls»
+     * (bar) and «settings dropdown» (menu) is shown, never both, and only for guests:
+     * once UserMenu confirms a session (`data-user-authenticated` on <html>) the
+     * switchers live inside the user menu instead. `data-prefs` is measured at
+     * runtime by `applyHeaderPrefsPlacement`; the no-script fallback is bar from
+     * 1440px up and menu below it.
      */
     .header__lang-control,
-    .header__theme-control {
-        display: none;
-        flex-shrink: 0;
-    }
-
-    @media (min-width: 1280px) {
-        .header__lang-control,
-        .header__theme-control {
-            display: flex;
-            align-items: center;
-        }
-    }
-
-    :global([data-user-authenticated="true"]) .header__lang-control,
-    :global([data-user-authenticated="true"]) .header__theme-control {
-        display: none;
-    }
-
-    /*
-     * Settings dropdown for narrow desktop (1025-1279px) guests.
-     * Hidden when authenticated (UserMenu carries Lang/Theme inside).
-     */
+    .header__theme-control,
     .header__settings {
         display: none;
         flex-shrink: 0;
     }
 
-    @media (min-width: 1025px) and (max-width: 1279px) {
-        .header__settings {
+    @media (min-width: 1025px) {
+        .header[data-prefs="bar"] .header__lang-control,
+        .header[data-prefs="bar"] .header__theme-control,
+        .header[data-prefs="menu"] .header__settings {
+            display: flex;
+            align-items: center;
+        }
+
+        .header:not([data-prefs]) .header__settings {
             display: flex;
             align-items: center;
         }
     }
 
+    @media (min-width: 1440px) {
+        .header:not([data-prefs]) .header__lang-control,
+        .header:not([data-prefs]) .header__theme-control {
+            display: flex;
+            align-items: center;
+        }
+
+        .header:not([data-prefs]) .header__settings {
+            display: none;
+        }
+    }
+
+    :global([data-user-authenticated="true"]) .header__lang-control,
+    :global([data-user-authenticated="true"]) .header__theme-control,
     :global([data-user-authenticated="true"]) .header__settings {
-        display: none;
+        display: none !important;
     }
 
     /*
@@ -425,13 +423,20 @@ const serverUserRoles = serverUser?.roles ?? [];
     }
 
     /*
-     * Sign-in fallback for narrow guests is provided by SettingsDropdown,
-     * so hide UserMenu's standalone sign-in link in that range to avoid
-     * duplication. Keep UserMenu visible for authenticated narrow users.
+     * With the switchers in the settings dropdown, that dropdown already carries the
+     * guest's «Iniciar sesión» link, so UserMenu's standalone sign-in is hidden to
+     * avoid a duplicate. Keep UserMenu visible for authenticated users.
      */
-    @media (min-width: 1025px) and (max-width: 1279px) {
-        :global(html:not([data-user-authenticated="true"])) .header__user-menu {
+    @media (min-width: 1025px) {
+        :global(html:not([data-user-authenticated="true"])) .header[data-prefs="menu"] .header__user-menu,
+        :global(html:not([data-user-authenticated="true"])) .header:not([data-prefs]) .header__user-menu {
             display: none;
+        }
+    }
+
+    @media (min-width: 1440px) {
+        :global(html:not([data-user-authenticated="true"])) .header:not([data-prefs]) .header__user-menu {
+            display: flex;
         }
     }
 
@@ -512,6 +517,9 @@ const serverUserRoles = serverUser?.roles ?? [];
 </style>
 
 <script>
+    import { applyHeaderPrefsPlacement } from '@/lib/navigation/header-prefs-placement';
+
+    let prefsObserver: ResizeObserver | null = null;
     let currentScrollHandler: (() => void) | null = null;
     let currentResizeHandler: (() => void) | null = null;
 
@@ -528,6 +536,24 @@ const serverUserRoles = serverUser?.roles ?? [];
         }
     }
 
+    /**
+     * Keeps language/theme in the bar only while the desktop row fits (HOS-2963).
+     * Re-measured whenever the row or the controls area changes size (viewport
+     * resize, island hydration, locale/label width) and once webfonts settle.
+     */
+    function initPrefsPlacement(header: HTMLElement): void {
+        prefsObserver?.disconnect();
+        const measure = (): void => {
+            applyHeaderPrefsPlacement({ header, doc: document });
+        };
+        measure();
+        prefsObserver = new ResizeObserver(measure);
+        for (const el of header.querySelectorAll('.header__inner, .header__right')) {
+            prefsObserver.observe(el);
+        }
+        void document.fonts?.ready.then(measure);
+    }
+
     function initHeaderScroll(): void {
         const SCROLL_THRESHOLD = 10;
         const header = document.querySelector("[data-header]");
@@ -542,6 +568,7 @@ const serverUserRoles = serverUser?.roles ?? [];
         }
 
         if (header) {
+            initPrefsPlacement(header as HTMLElement);
             const updateHeader = (): void => {
                 header.classList.toggle("navbar--scrolled", window.scrollY > SCROLL_THRESHOLD);
             };

@@ -38,6 +38,8 @@ export const PartnerClaimCheckResponseSchema = z
 
 /** Public token-bound signup request. Email is deliberately absent and unknown fields fail. */
 export const PartnerClaimSignUpRequestSchema = PartnerClaimRequestSchema.extend({
+    newsletterOptIn: z.boolean().optional(),
+    newsletterLocale: z.enum(['es', 'en', 'pt']).optional(),
     password: StrongPasswordSchema
 }).strict();
 

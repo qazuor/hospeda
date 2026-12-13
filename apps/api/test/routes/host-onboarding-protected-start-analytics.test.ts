@@ -7,7 +7,7 @@
  * @module test/routes/host-onboarding-protected-start-analytics
  */
 import { type PermissionEnum, RoleEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockCreateForOnboarding, mockCapture } = vi.hoisted(() => ({
     mockCreateForOnboarding: vi.fn(),
@@ -62,9 +62,12 @@ function actorHeaders(extra: Record<string, string> = {}): Record<string, string
 describe('POST /api/v1/protected/host-onboarding/start analytics (HOS-2119 T-072)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockCreateForOnboarding.mockResolvedValue({
             data: {
                 status: 'created',

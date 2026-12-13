@@ -84,7 +84,7 @@ describe('GeneralDashboardStats (HOS-2473)', () => {
         getStats.mockResolvedValueOnce({ ok: false, error: { status: 500, message: 'x' } });
         getStats.mockResolvedValueOnce({ ok: true, data: STATS });
         getReviews.mockResolvedValue({ ok: true, data: { totals: { total: 0 } } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         // Act
         const { container } = render(
             <GeneralDashboardStats

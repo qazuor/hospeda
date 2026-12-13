@@ -45,7 +45,7 @@ describe('ConversationReply — no reload (HOS-2439)', () => {
     });
 
     it('appends the sent reply to the thread without reloading the page', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const fetchSpy = vi
             .spyOn(globalThis, 'fetch')
             .mockResolvedValueOnce(
@@ -79,7 +79,7 @@ describe('ConversationReply — no reload (HOS-2439)', () => {
     });
 
     it('falls back to a reload when the thread cannot be refreshed', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         vi.spyOn(globalThis, 'fetch')
             .mockResolvedValueOnce(
                 new Response(JSON.stringify({ id: 'm1' }), {

@@ -181,7 +181,9 @@ describe('send and cancel', () => {
             softcapped: 0,
             report: resolutionReport
         });
-        expect(mocks.send.mock.calls).toEqual([[actor, { id: campaignId, previewSelection }]]);
+        expect(mocks.send.mock.calls).toEqual([
+            [actor, { id: campaignId, ignoreSoftCap: false, previewSelection }]
+        ]);
     });
     it('forwards ignoreSoftCap=true from the body to the service', async () => {
         mocks.send.mockResolvedValue({ data: { enqueued: 10, softcapped: 0 }, error: null });
@@ -243,6 +245,37 @@ describe('send and cancel', () => {
             new ServiceError(ServiceErrorCode.NOT_FOUND, 'Campaign not found')
         );
         expect((await post({ path: `${base}/${action}` })).status).toBe(404);
+    });
+    it.each([
+        'send',
+        'cancel'
+    ] as const)('%s returns the schedule ownership conflict', async (action) => {
+        mocks[action].mockResolvedValue({
+            data: null,
+            error: { code: ServiceErrorCode.ALREADY_EXISTS, reason: 'CAMPAIGN_OWNED_BY_SCHEDULE' }
+        });
+        const response = await post({ path: `${base}/${action}` });
+        expect(response.status).toBe(409);
+        expect((await response.json()).error.code).toBe('CAMPAIGN_OWNED_BY_SCHEDULE');
+        expect(mocks[action]).toHaveBeenCalledWith(actor, { id: campaignId });
+    });
+    it.each([
+        ['es', 'La campaña se administra desde su programación.'],
+        ['en', 'This campaign is managed by its schedule.'],
+        ['pt', 'A campanha é gerenciada pelo seu agendamento.']
+    ])('localizes the ownership conflict in %s', async (locale, message) => {
+        mocks.cancel.mockResolvedValue({
+            error: { code: ServiceErrorCode.ALREADY_EXISTS, reason: 'CAMPAIGN_OWNED_BY_SCHEDULE' }
+        });
+        const response = await buildApp().request(`${base}/cancel`, {
+            method: 'POST',
+            headers: { 'accept-language': locale }
+        });
+        expect(response.status).toBe(409);
+        expect((await response.json()).error).toMatchObject({
+            code: 'CAMPAIGN_OWNED_BY_SCHEDULE',
+            message
+        });
     });
 });
 
@@ -360,17 +393,20 @@ describe('metrics and audience reads', () => {
         expect((await response.json()).data).toEqual(data);
         expect(mocks.computeMetrics.mock.calls).toEqual([[actor, { id: campaignId }]]);
     });
-    it.each([false, true])('forwards ignoreSoftCap=%s', async (ignoreSoftCap) => {
+    it.each([undefined, false, true])('forwards ignoreSoftCap=%s', async (ignoreSoftCap) => {
         const data = { eligible: 7, softCapped: 2, totalCandidates: 9 };
         mocks.getAudienceEstimate.mockResolvedValue({ data, error: null });
         const response = await buildApp().request(
-            `${base}/audience-count${ignoreSoftCap ? '?ignoreSoftCap=true' : ''}`
+            `${base}/audience-count${ignoreSoftCap === undefined ? '' : `?ignoreSoftCap=${ignoreSoftCap}`}`
         );
         expect(response.status).toBe(200);
         expect(response.headers.get('cache-control')).toBe('no-store');
         expect((await response.json()).data).toEqual(data);
         expect(mocks.getAudienceEstimate.mock.calls).toEqual([
-            [actor, { id: campaignId, ignoreSoftCap }]
+            [
+                actor,
+                ignoreSoftCap === undefined ? { id: campaignId } : { id: campaignId, ignoreSoftCap }
+            ]
         ]);
     });
     it('rejects invalid audience campaign ids', async () => {
@@ -379,6 +415,25 @@ describe('metrics and audience reads', () => {
                 .status
         ).toBe(400);
         expect(mocks.getAudienceEstimate).not.toHaveBeenCalled();
+    });
+    it.each([
+        'missing',
+        'soft-deleted'
+    ])('preserves returned NOT_FOUND for %s estimates', async () => {
+        mocks.getAudienceEstimate.mockResolvedValue({
+            error: {
+                code: ServiceErrorCode.NOT_FOUND,
+                message: 'Campaign not found',
+                reason: 'CAMPAIGN_NOT_FOUND'
+            }
+        });
+        const response = await buildApp().request(`${base}/audience-count`);
+        expect(response.status).toBe(404);
+        expect((await response.json()).error).toMatchObject({
+            code: 'NOT_FOUND',
+            reason: 'CAMPAIGN_NOT_FOUND'
+        });
+        expect(mocks.getAudienceEstimate).toHaveBeenCalledWith(actor, { id: campaignId });
     });
     it.each([
         ['metrics', 'computeMetrics'],

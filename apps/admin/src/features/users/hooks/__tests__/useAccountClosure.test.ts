@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `useAccountClosure` (HOS-1494, action 24).
  *

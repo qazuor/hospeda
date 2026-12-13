@@ -81,7 +81,8 @@ describe('POST /api/v1/public/interactions (HOS-2256)', () => {
     it.each([
         ['ACCOMMODATION', 'WHATSAPP_CLICK'],
         ['ACCOMMODATION', 'WEBSITE_CLICK'],
-        ['EXPERIENCE', 'PHONE_CLICK']
+        ['EXPERIENCE', 'PHONE_CLICK'],
+        ['EXPERIENCE', 'WHATSAPP_CLICK']
     ])('forwards a %s %s tap to the service (HOS-2187)', async (entityType, kind) => {
         const res = await post(app, { entityType, entityId: VENUE_ID, kind });
 
@@ -124,8 +125,8 @@ describe('POST /api/v1/public/interactions (HOS-2256)', () => {
             { kind: 'MAP_CLICK', entityType: 'ACCOMMODATION' }
         ],
         [
-            'a kind the vertical does not offer (experience WhatsApp)',
-            { kind: 'WHATSAPP_CLICK', entityType: 'EXPERIENCE' }
+            'a kind the vertical does not offer (experience Instagram)',
+            { kind: 'INSTAGRAM_CLICK', entityType: 'EXPERIENCE' }
         ],
         ['the provider-only kind on a listing', { kind: 'PROVIDER_CONTACT_CLICK' }]
     ])('answers 400 VALIDATION_ERROR and does not call the service: %s (AC-5)', async (_n, patch) => {

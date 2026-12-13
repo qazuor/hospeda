@@ -47,7 +47,8 @@ describe('EntityInteractionCaptureBodySchema', () => {
         ['ACCOMMODATION', 'WEBSITE_CLICK'],
         ['ACCOMMODATION', 'WHATSAPP_CLICK'],
         ['EXPERIENCE', 'PHONE_CLICK'],
-        ['EXPERIENCE', 'WEBSITE_CLICK']
+        ['EXPERIENCE', 'WEBSITE_CLICK'],
+        ['EXPERIENCE', 'WHATSAPP_CLICK']
     ])('accepts %s + %s (HOS-2187)', (entityType, kind) => {
         expect(
             EntityInteractionCaptureBodySchema.safeParse({ entityType, entityId: ID, kind }).success
@@ -57,8 +58,8 @@ describe('EntityInteractionCaptureBodySchema', () => {
     it.each([
         ['ACCOMMODATION', 'MAP_CLICK'],
         ['ACCOMMODATION', 'TICKET_CLICK'],
-        ['EXPERIENCE', 'WHATSAPP_CLICK'],
         ['EXPERIENCE', 'INSTAGRAM_CLICK'],
+        ['EXPERIENCE', 'MAP_CLICK'],
         ['VENUE', 'PROVIDER_CONTACT_CLICK'],
         ['ACCOMMODATION', 'PROVIDER_CONTACT_CLICK']
     ])('rejects the invalid pair %s + %s', (entityType, kind) => {

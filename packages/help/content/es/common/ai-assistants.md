@@ -44,7 +44,7 @@ covers:
   - "file:apps/web/src/components/account/WhatsAppAssistantSection.client.tsx"
 entryFor:
   - "page:mi-cuenta/asistentes-ia"
-reviewedAt: "2026-12-07"
+reviewedAt: "2026-12-12"
 ---
 
 ## Qué podés hacer
@@ -62,7 +62,7 @@ También podés vincular tu WhatsApp para usar el asistente de Hospeda desde el 
 3. En Claude, ChatGPT, Gemini u otro asistente compatible con MCP, agregá un conector personalizado y pegá esa dirección.
 4. Iniciá sesión en Hospeda y aprobá el acceso. La pantalla te muestra qué puede hacer el asistente.
 5. Para desconectar uno, buscalo en «Asistentes conectados», tocá «Desconectar» y confirmá: pierde el acceso de inmediato y podés volver a conectarlo cuando quieras.
-6. Si cambiás la contraseña, el sitio te pregunta si querés desconectar también los asistentes conectados.
+6. Cambiar o recuperar la contraseña no desconecta los asistentes: si querés que dejen de tener acceso, desconectalos acá.
 7. Si ves el aviso de que la conexión de nuevos asistentes está pausada, por ahora no se pueden conectar más, pero sí desconectar los que ya tenés.
 8. Para vincular tu WhatsApp, en «Asistente por WhatsApp» tocá «Vincular WhatsApp». Te mostramos un código con el formato `HOS-XXXX-XXXX` que vale 15 minutos y sirve una sola vez.
 9. Tocá «Abrir WhatsApp con el código»: se abre una conversación con el número de Hospeda y el código ya escrito. Mandalo desde el número que querés vincular. La pantalla dice «Esperando tu mensaje...» y avisa cuando quedó vinculado.
@@ -89,7 +89,7 @@ También podés vincular tu WhatsApp para usar el asistente de Hospeda desde el 
 
 ### Cambié la contraseña {#cambie-contrasena}
 
-El sitio te pregunta si querés desconectar también los asistentes conectados.
+Tus asistentes siguen conectados. Si querés que dejen de tener acceso, desconectalos en «Asistentes conectados».
 
 ### Cambié de número de WhatsApp {#whatsapp-cambio-de-numero}
 
@@ -97,7 +97,7 @@ Desvinculá el número actual y vinculá el nuevo con un código nuevo en {{link
 
 ### El código de WhatsApp no funciona {#whatsapp-codigo}
 
-Revisá que lo mandes desde el número que querés vincular, que no hayan pasado 15 minutos y que sea el último código que generaste. Si no, generá uno nuevo en {{link:aiAssistants|Asistentes de IA}}.
+Revisá que lo mandes desde el número que querés vincular, que no hayan pasado 15 minutos y que sea el último código que generaste. Para no equivocarte en ninguna letra, copialo con el botón «Copiar» que está al lado. Si sigue sin funcionar, generá uno nuevo en {{link:aiAssistants|Asistentes de IA}}.
 
 ### El asistente no encuentra la dirección {#direccion}
 

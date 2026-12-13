@@ -20,7 +20,7 @@ import {
 } from '@repo/schemas';
 import { resolveOwnerPromotionAudienceScope, type ServiceContext } from '@repo/service-core';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PUBLIC_CACHE_ENDPOINTS } from '../../../../src/middlewares/cache.constants';
 
 const mocks = vi.hoisted(() => ({
@@ -115,8 +115,11 @@ function searchedScope(): readonly TouristAudienceEnum[] {
 describe('HOS-2590 public owner promotions hide VIP-only promotions from non-VIP readers', () => {
     let app: AppOpenAPI;
 
-    beforeEach(() => {
+    beforeAll(() => {
         app = initApp() as unknown as AppOpenAPI;
+    });
+
+    beforeEach(() => {
         mocks.effectiveSet.mockReset();
         setVipAccess(false);
         mocks.search.mockReset().mockResolvedValue({ data: { items: [], total: 0 } });

@@ -932,11 +932,22 @@
         "accommodation-video-upload": {
             "name": "Video propio para tu alojamiento",
             "description": "Subí un video MP4 propio a tu alojamiento. Se muestra con una imagen de portada y lo reproduce quien quiera, después de que lo revise el equipo."
+        },
+        "advanced-stats-accommodation": {
+            "name": "Estadísticas avanzadas para alojamientos",
+            "description": "Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron cada uno de tus alojamientos. Se renueva cada mes."
+        },
+        "advanced-stats-venue": {
+            "name": "Estadísticas avanzadas para Comer y salir",
+            "description": "Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron cada una de tus fichas de Comer y salir. Se renueva cada mes."
+        },
+        "advanced-stats-experience": {
+            "name": "Estadísticas avanzadas para experiencias",
+            "description": "Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron cada una de tus experiencias. Se renueva cada mes."
         }
     },
     "addonPurchase": {
         "addSectionTitle": "Agregar complementos",
-        "verticalTitle": "Complementos de {{vertical}}",
         "filterCategory": "Filtrar complementos por categoría",
         "allCategories": "Todos",
         "category": {
@@ -945,7 +956,10 @@
             "media": "Fotos y multimedia",
             "other": "Otros"
         },
-        "group": { "packs": "Packs recurrentes", "boosts": "Impulsos y extras para fichas" },
+        "group": {
+            "packs": "Packs recurrentes",
+            "boosts": "Impulsos y extras para fichas"
+        },
         "title": "Comprar complementos",
         "noSubscription": {
             "title": "Antes tenés que suscribirte a un plan",
@@ -1020,6 +1034,8 @@
         "recurringAddons": {
             "title": "Tus complementos activos",
             "loading": "Cargando complementos activos…",
+            "processing": "Estamos confirmando tu compra. Tu complemento aparece acá en cuanto se active.",
+            "processingSlow": "Tu compra sigue en proceso y todavía no figura acá. Si en unos minutos no aparece, recargá la página; también te avisamos por mail cuando se active.",
             "empty": "No tenés complementos activos.",
             "viewSubscriptions": "Ver suscripciones y complementos",
             "emptyPurchaseBelow": "Podés agregar complementos acá abajo.",
@@ -1027,19 +1043,43 @@
             "viewSubscription": "Ver mi suscripción",
             "loadError": "No pudimos cargar tus complementos activos.",
             "invalidListing": "La ficha indicada no es válida.",
-            "noListing": "Sin ficha asociada",
             "withdraw": "Dar de baja",
             "confirmText": "Al confirmar, se corta el cobro y el complemento se desactiva hoy. No hay reembolso. El proveedor puede enviarte un correo de cancelación.",
             "confirm": "Confirmar baja",
             "cancel": "Cancelar",
             "withdrawn": "El complemento fue dado de baja.",
-            "withdrawError": "No pudimos dar de baja el complemento."
+            "withdrawError": "No pudimos dar de baja el complemento.",
+            "destination": {
+                "subscription": "Tu suscripción de {{vertical}}",
+                "subscriptions": "Tus suscripciones compatibles",
+                "account": "Toda tu cuenta",
+                "listingGone": "La ficha de este complemento ya no existe"
+            }
         },
         "steps": {
             "label": "Pasos de la compra",
             "offer": "Complemento",
             "target": "Destino",
             "confirm": "Confirmar"
+        },
+        "filterVertical": "Filtrar complementos por vertical",
+        "allVerticals": "Todas",
+        "scope": {
+            "listing": "Por ficha",
+            "subscription": "Por suscripción",
+            "account": "Por cuenta"
+        },
+        "appliesTo": {
+            "all": "Todas las verticales"
+        },
+        "autoSelected": {
+            "account": "Tu cuenta",
+            "subscription": "{{vertical}} · tu suscripción {{plan}}",
+            "listing": "{{name}} · {{vertical}}"
+        },
+        "renewal": {
+            "next": "Próxima renovación: {{date}}",
+            "withSubscription": "Se renueva con tu suscripción"
         }
     }
 }

@@ -4,7 +4,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app.js';
 import { validateApiEnv } from '../../../src/utils/env.js';
 import { testDb } from '../../e2e/setup/test-database.js';
-import { publishBody, publishUrl } from '../plan-publication/plan-publication.helpers.js';
+import {
+    publishBody,
+    publishUrl,
+    restoreProductionPlanCatalog
+} from '../plan-publication/plan-publication.helpers.js';
 import {
     actBody,
     actorHeaders,
@@ -50,6 +54,12 @@ describe('TEST:B2:6 action 19, V2 publication and real subscription anchors', ()
     beforeAll(async () => {
         process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         await testDb.setup();
+        // Publishing checks every OTHER plan of the vertical still has a current version.
+        // The plan catalog survives testDb.clean(), and files that ran earlier on this
+        // worker's database leave plans whose only version is not current, so the
+        // publication answered 400 (HOS-2799 T-5.5 flake hunt). Start from the migrated
+        // catalog, as the plan-publication suites do.
+        await restoreProductionPlanCatalog();
         validateApiEnv();
         app = initApp();
         actorId = await seedActor();

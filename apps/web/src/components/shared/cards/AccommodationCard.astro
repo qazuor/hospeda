@@ -25,6 +25,7 @@ import type { AccommodationCardData } from '@/data/types';
 import type { SupportedLocale } from '@/lib/i18n';
 import { EntitlementKeyEnum } from '@repo/schemas';
 import { getGatePlanNames } from '@/lib/billing/gate-plan-names';
+import { readComparePlan } from '@/lib/billing/compare-plan';
 import { resolvePromotionBadges } from '@/lib/promotions/promotion-badges';
 import CardPromotionPills from './CardPromotionPills.astro';
 import CardTooltip from './CardTooltip.astro';
@@ -74,6 +75,8 @@ const photoBadge = selectCardPhotoBadge(data);
 const compareGatePlanNames = await getGatePlanNames({
 	entitlement: EntitlementKeyEnum.CAN_COMPARE_ACCOMMODATIONS
 });
+// HOS-2961: the limit toast names the bigger catalog plan (public catalog, session-blind).
+const { upgrades: compareUpgrades } = await readComparePlan();
 ---
 
 <article class="acc-card">
@@ -93,6 +96,7 @@ const compareGatePlanNames = await getGatePlanNames({
 			accommodationThumbnailUrl={data.featuredImage.url}
 			locale={locale}
 			gatePlanNames={compareGatePlanNames}
+			upgrades={compareUpgrades}
 		/>
 
 		<!-- IMAGE AREA -->

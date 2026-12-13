@@ -6,6 +6,7 @@ import { addCalendarMonths } from '@repo/utils';
 import esBilling from '../../../../packages/i18n/src/locales/es/admin-billing.json' with {
     type: 'json'
 };
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import {
     activateCardSubscription,
     cleanupArrearsRows,
@@ -19,7 +20,6 @@ import { execSQL } from '../../fixtures/db-helpers.ts';
 import { startE2eFakeProvider } from '../../fixtures/fake-provider-server.ts';
 import { startE2eMailCapture } from '../../fixtures/mail-capture-server.ts';
 import { cleanupPermanentGrantE2eRows } from '../../fixtures/permanent-grant-flow.ts';
-import { useAdminSession } from '../../fixtures/revocation-flow.ts';
 import { annualOptionForSlug, monthlyOptionForSlug } from '../../fixtures/signup-checkout.ts';
 import { describeSweepCandidates } from '../../fixtures/sweep-candidates.ts';
 
@@ -150,7 +150,7 @@ test.describe('TEST:B9b:13 — the temporary courtesy confirmations say what hap
             subscriptionId: card.subscriptionId
         });
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin: subscriber.admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: subscriber.admin, adminUrl: ADMIN_URL });
         await openCourtesy(page, card.subscriptionId);
         await expect(page.getByTestId('temporary-courtesy-screen')).toContainText(copy.rule);
         await expect(page.getByTestId('courtesy-unavailable')).toContainText('No disponible');
@@ -181,7 +181,7 @@ test.describe('TEST:B9b:13 — the temporary courtesy confirmations say what hap
             subscriptionId: card.subscriptionId
         });
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin: subscriber.admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: subscriber.admin, adminUrl: ADMIN_URL });
         await openCourtesy(page, card.subscriptionId);
         await grantThroughScreen(page, '1', 'TEST:B9b:13 grant');
         await expect(page.getByTestId('courtesy-result')).toContainText('Cortesía otorgada');
@@ -241,7 +241,7 @@ test.describe('TEST:B9b:13 — the temporary courtesy confirmations say what hap
             subscriptionId: card.subscriptionId
         });
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin: subscriber.admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: subscriber.admin, adminUrl: ADMIN_URL });
         await openCourtesy(page, card.subscriptionId);
         await grantThroughScreen(page, '1', 'TEST:B9b:13 revoke setup');
         const [grant] = await execSQL<{ id: string; ends_at: Date }>(

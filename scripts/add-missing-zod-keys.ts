@@ -6,7 +6,7 @@
  * missing keys from the verifier's output and inserts the same simple
  * Spanish string in all three locales — `en`/`pt` fall back to `es`
  * until translated, and that fallback must carry no marker of any kind
- * (see H-57 and packages/i18n/test/locale-placeholder-markers.guard.test.ts).
+ * (see H-57 and the `locale-placeholder-markers` rule of `pnpm check:package-scanners`).
  *
  * Usage:
  *   pnpm exec tsx scripts/add-missing-zod-keys.ts

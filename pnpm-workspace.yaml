@@ -440,7 +440,7 @@ auditConfig:
     - GHSA-fc5q-39xc-vjpf
 
 allowBuilds:
-  # Needed to upload source maps to Sentry from @sentry/esbuild-plugin (api)
+  # Needed to upload source maps to Sentry from @sentry/cli (api, via sentry:sourcemaps)
   # and @sentry/vite-plugin (web, admin) at build time.
   '@sentry/cli': true
   # Native CPU profiler; hospeda-api depends on @sentry/profiling-node

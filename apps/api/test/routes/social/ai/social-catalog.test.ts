@@ -18,7 +18,7 @@
  */
 
 import { Hono } from 'hono';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Type helpers
@@ -198,18 +198,16 @@ const SETTINGS_ROWS = [
 // Import the catalog module AFTER mocks are in place
 let catalogHandler: CapturedHandler | undefined;
 
-beforeEach(async () => {
-    vi.clearAllMocks();
-    capturedHandlers.clear();
-
-    // Trigger module evaluation so createApiKeyRoute is called
+// The route module is evaluated ONCE: it only registers its handler through the
+// mocked factory and reads the DB models at call time, so re-importing it per
+// test only repeated the heavy import chain.
+beforeAll(async () => {
     await import('../../../../src/routes/ai/social/catalog');
     catalogHandler = capturedHandlers.get('/');
 });
 
-afterEach(() => {
-    vi.resetModules();
-    capturedHandlers.clear();
+beforeEach(() => {
+    vi.clearAllMocks();
 });
 
 // ---------------------------------------------------------------------------

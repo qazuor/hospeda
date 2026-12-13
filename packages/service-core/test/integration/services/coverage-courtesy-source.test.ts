@@ -5,11 +5,7 @@ import { createBillingCoverage } from '../../../src/services/billing/coverage/bi
 import { resolveCourtesySources } from '../../../src/services/billing/coverage/courtesy-sources';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger';
 import type { ServiceError } from '../../../src/types';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 import {
     coverageNow,
     frozenClock,
@@ -20,7 +16,7 @@ import {
 
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B9a:12 real COURTESY source', () => {
+describe('TEST:B9a:12 real COURTESY source', () => {
     it('emits only an unexpired courtesy for an open COURTESY pause', async () => {
         await withServiceTestTransaction(async (tx) => {
             const person = await seedCoverageUser(tx);

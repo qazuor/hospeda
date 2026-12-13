@@ -96,6 +96,12 @@ export const aiUsage = pgTable(
          */
         costEstimateMicroUsd: integer('cost_estimate_micro_usd').notNull(),
 
+        /**
+         * Seconds of audio a speech-to-text call transcribed (HOS-2923), the
+         * quantity its cost is computed from. `null` for every text call.
+         */
+        audioSeconds: integer('audio_seconds'),
+
         /** End-to-end latency of the AI call in milliseconds. */
         latencyMs: integer('latency_ms').notNull(),
 

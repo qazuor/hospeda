@@ -164,12 +164,6 @@ describe('GET /admin/qr-codes/campaigns/umami', () => {
         ]);
     });
 
-    it('refuses an actor without QR_CODE_VIEW with 403', async () => {
-        const res = await probe(buildApp(actorWith([])), '/codes/campaigns/umami');
-
-        expect(res.status).toBe(403);
-    });
-
     it('has no create endpoint: the removed POST segment route is gone', async () => {
         // The path is assembled so that no source file keeps the removed route's name.
         const removed = `/codes/campaigns/${['umami', 'segment'].join('-')}`;

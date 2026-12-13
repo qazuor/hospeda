@@ -29,7 +29,7 @@
  */
 
 import { ModerationStatusEnum, PermissionEnum, ServiceErrorCode } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -112,9 +112,12 @@ const MEDIA_ROW = {
 describe('protected post media routes (HOS-390)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
 
         mockGetMedia.mockResolvedValue({ data: { media: [MEDIA_ROW] }, error: undefined });
         mockAddMedia.mockResolvedValue({ data: { media: MEDIA_ROW }, error: undefined });
@@ -206,7 +209,7 @@ describe('protected post media routes (HOS-390)', () => {
                 body: JSON.stringify(body)
             });
 
-            expect([200, 201]).toContain(res.status);
+            expect(res.status).toBe(201);
             expect(mockAddMedia.mock.calls[0]?.[2]).toEqual({
                 postId: POST_ID,
                 media: expect.objectContaining({ url: MEDIA_ROW.url, caption: 'Una leyenda' })

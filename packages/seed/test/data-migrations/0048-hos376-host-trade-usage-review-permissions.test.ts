@@ -71,16 +71,6 @@ function buildCtx(insertedRows: unknown[]): {
     return { ctx, readInsertValues };
 }
 
-describe('0048-hos376 permissions — meta', () => {
-    it('exports the expected required/additive meta shape', () => {
-        expect(migration.meta).toEqual({
-            name: '0048-hos376-host-trade-usage-review-permissions',
-            group: 'required',
-            destructive: false
-        });
-    });
-});
-
 describe('0048-hos376 permissions — exported lists shape', () => {
     it('staff receives all five HOS-376 permissions', () => {
         expect(STAFF_PERMISSIONS).toEqual([

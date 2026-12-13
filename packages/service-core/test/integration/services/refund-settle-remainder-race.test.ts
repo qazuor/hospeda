@@ -5,7 +5,7 @@
  */
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool } from './helpers.js';
 import {
     creditedPayment,
     paymentRow,
@@ -29,10 +29,8 @@ vi.mock('../../../src/services/billing/refund/refund-action14', async (importOri
 
 afterAll(closeServiceTestPool);
 
-const skip = !isServiceTestDbAvailable();
-
 describe('HOS-2406 a panel reference that loses the race', () => {
-    it.skipIf(skip)('maps the unique violation to EXTERNAL_REFERENCE_ALREADY_SETTLED', async () => {
+    it('maps the unique violation to EXTERNAL_REFERENCE_ALREADY_SETTLED', async () => {
         // Arrange
         const arranged = await partiallyAcceptedRefund();
         const reference = await panelRefund(arranged);

@@ -12,8 +12,11 @@ import {
 import { integrationSqlList } from '../integration/integration-sql-list.ts';
 import { users } from '../user/user.dbschema.ts';
 
-/** Kinds of inbound WhatsApp message the assistant distinguishes (HOS-2185 spec 6.3). */
-export const WHATSAPP_INBOUND_TYPES = ['text', 'interactive', 'other'] as const;
+/**
+ * Kinds of inbound WhatsApp message the assistant distinguishes (HOS-2185 spec
+ * 6.3). `audio` (HOS-2923) is a voice note, transcribed before the agent runs.
+ */
+export const WHATSAPP_INBOUND_TYPES = ['text', 'interactive', 'audio', 'other'] as const;
 
 /** One value of {@link WHATSAPP_INBOUND_TYPES}. */
 export type WhatsappInboundType = (typeof WHATSAPP_INBOUND_TYPES)[number];
@@ -53,6 +56,18 @@ export const whatsappInboundMessages = pgTable(
         body: text('body'),
         /** Payload of an interactive button reply. */
         buttonPayload: varchar('button_payload', { length: 255 }),
+        /**
+         * Meta media id of an `audio` row (HOS-2923), resolved to a short-lived
+         * download URL when the row is processed. The audio itself is never stored.
+         */
+        mediaId: varchar('media_id', { length: 255 }),
+        /**
+         * When this `audio` row took one of its user's daily transcription
+         * slots (HOS-2923), set under the per-user quota lock right before the
+         * speech-to-text call. Counting these rows, not `ai_usage`, bounds the
+         * daily cap even under concurrent notes or a failed metering write.
+         */
+        transcriptionReservedAt: timestamp('transcription_reserved_at', { withTimezone: true }),
         status: varchar('status', { length: 16 })
             .$type<WhatsappInboundStatus>()
             .notNull()
@@ -73,6 +88,10 @@ export const whatsappInboundMessages = pgTable(
         whatsapp_inbound_message_user_idx: index('whatsapp_inbound_message_user_idx').on(
             table.userId
         ),
+        /** HOS-2939: the latest inbound of a number anchors the 24 h window of a late notice. */
+        whatsapp_inbound_message_from_phone_received_idx: index(
+            'whatsapp_inbound_message_from_phone_received_idx'
+        ).on(table.fromPhone, table.receivedAt),
         whatsapp_inbound_message_status_check: check(
             'whatsapp_inbound_message_status_check',
             sql`${table.status} IN (${integrationSqlList({ values: WHATSAPP_INBOUND_STATUSES })})`

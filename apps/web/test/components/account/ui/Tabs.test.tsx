@@ -42,7 +42,7 @@ describe('Tabs', () => {
     });
 
     it('arrow keys move focus and selection, wrapping around', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onValueChange = vi.fn();
         render(
             <Tabs
@@ -62,7 +62,7 @@ describe('Tabs', () => {
     });
 
     it('Home and End jump to the ends', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <Tabs
                 items={ITEMS}

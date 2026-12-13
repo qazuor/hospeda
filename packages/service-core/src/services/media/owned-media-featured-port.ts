@@ -18,7 +18,8 @@
  */
 
 import type { DrizzleClient } from '@repo/db';
-import { ModerationStatusEnum } from '@repo/schemas';
+import type { ModerationStatusEnum } from '@repo/schemas';
+import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
 import type { FeaturedMediaPort } from './add-featured-media';
 
 /**
@@ -170,7 +171,7 @@ export function buildOwnedMediaFeaturedPort<TRow extends { readonly id: string }
                     ...owner,
                     moderationState:
                         (media.moderationState as ModerationStatusEnum | undefined) ??
-                        ModerationStatusEnum.PENDING,
+                        resolveDefaultMediaModerationState(),
                     state: 'visible',
                     // The whole point: featured on arrival, never a gallery row
                     // awaiting a promotion that may never be requested.

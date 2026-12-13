@@ -205,33 +205,6 @@
     min-width: 0;
 }
 
-/* Mirrors `<AccommodationTypeBadge size="xs">` (brand-primary-dark pill,
- * white uppercase 0.625rem label, 4px 10px padding). */
-.cardTypePill {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 4px 10px;
-    border-radius: var(--radius-pill, 9999px);
-    background-color: var(--brand-primary-dark);
-    color: var(--primary-foreground, #fff);
-    font-family: var(--font-sans);
-    font-weight: 700;
-    font-size: 0.625rem;
-    line-height: 1.4;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    box-shadow:
-        0 1px 2px oklch(0 0 0 / 0.08),
-        0 2px 6px oklch(0 0 0 / 0.06);
-}
-
-.cardTypePillLabel {
-    line-height: 1;
-}
-
 .cardLocation {
     display: inline-flex;
     align-items: center;

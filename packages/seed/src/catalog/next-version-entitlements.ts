@@ -360,3 +360,35 @@ export const PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS = [
     { vertical: 'accommodation', slug: 'owner-pro' },
     { vertical: 'accommodation', slug: 'owner-premium' }
 ] as const;
+
+/**
+ * HOS-2938 (owner decision, 2026-12-09): advanced statistics are a Premium perk in every
+ * listing vertical. Accommodation Premium already carries `view_advanced_stats` in the V2.4b
+ * baseline; this list adds the venue and experience Premium plans. Read by data-migration
+ * 0212, which grants the key to EVERY version of these plans through the bounded
+ * additive-grant lane, so live subscribers (pinned to their version) receive it too. Basico
+ * and Pro get it through the `advanced-stats-<vertical>` add-ons; the trial plans are absent.
+ */
+export const PRODUCTION_PLAN_ADVANCED_STATS_GRANTS = [
+    { vertical: 'venue', slug: 'venue-premium' },
+    { vertical: 'experience', slug: 'experience-premium' }
+] as const;
+
+/**
+ * HOS-2961 (owner decision, 2026-12-10): the free tourist («Turista Gratis», the
+ * tourist `floor` plan) compares accommodations, up to two at a time; Tourist VIP
+ * keeps five. Read by data-migration 0214, which publishes a new floor version that
+ * copies the current one plus these rows.
+ *
+ * A new version and not the additive-grant lane: nobody is pinned to a floor version
+ * (the BASE source reads the floor's CURRENT version, `trial-and-base-sources.ts`),
+ * so publishing reaches every free tourist at once, and the publication goes through
+ * the same validation as the admin panel (G-R3 and the Tourist floor DO list,
+ * `TOURIST_FLOOR_EXCEPTION`), which lists these two keys with these values.
+ */
+export const PRODUCTION_PLAN_FREE_TOURIST_COMPARE_GRANT = {
+    vertical: 'tourist',
+    slug: 'floor',
+    entitlement: { key: 'can_compare_accommodations' },
+    limit: { key: 'max_compare_items', value: 2 }
+} as const;

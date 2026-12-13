@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Smoke tests for AiUsageFeatureModelChart and AiUsageDailyChart (SPEC-260 T-021).
  *

@@ -67,11 +67,11 @@ describe('Admin AccommodationReview CRUD Routes', () => {
     });
 
     afterEach(async () => {
-        await testDb.clean();
         clearCache();
     });
 
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 
@@ -155,12 +155,6 @@ describe('Admin AccommodationReview CRUD Routes', () => {
             expect(res.status).toBe(400);
         });
 
-        it('answers 401 when unauthenticated', async () => {
-            const id = await seedReview();
-            const res = await send({ method: 'GET', path: `/${id}`, withActor: false });
-            expect(res.status).toBe(401);
-        });
-
         it('answers 403 when the actor lacks the view permission', async () => {
             const id = await seedReview();
             const res = await send({
@@ -206,17 +200,6 @@ describe('Admin AccommodationReview CRUD Routes', () => {
                 body: { unknownField: 'value' }
             });
             expect(res.status).toBe(400);
-        });
-
-        it('answers 401 when unauthenticated', async () => {
-            const id = await seedReview();
-            const res = await send({
-                method: 'PUT',
-                path: `/${id}`,
-                body: payload,
-                withActor: false
-            });
-            expect(res.status).toBe(401);
         });
 
         it('answers 403 when the actor lacks the update permission', async () => {

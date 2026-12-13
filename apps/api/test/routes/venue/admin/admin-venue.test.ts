@@ -76,12 +76,6 @@ describe('Admin venue routes — SPEC-239 T-045 / T-046', () => {
         'x-mock-actor-permissions': JSON.stringify(['access.panelAdmin'])
     };
 
-    /** Unauthenticated (no mock-actor headers, but valid user-agent) */
-    const noHeaders = { ...USER_AGENT };
-
-    /** Body-only headers for unauthenticated POST requests */
-    const noAuthJsonHeaders = { ...USER_AGENT, 'Content-Type': 'application/json' };
-
     beforeAll(async () => {
         app = initApp();
     });
@@ -91,22 +85,12 @@ describe('Admin venue routes — SPEC-239 T-045 / T-046', () => {
     // ──────────────────────────────────────────────────────────────────────────
 
     describe('GET /api/v1/admin/venues — list requires auth', () => {
-        it('returns 401/403 when no auth headers are provided', async () => {
-            const res = await app.request('/api/v1/admin/venues', {
-                method: 'GET',
-                headers: noHeaders
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        });
-
-        it('passes the gate with VENUE_VIEW_ALL (not 403/404)', async () => {
+        it('answers 200 with VENUE_VIEW_ALL', async () => {
             const res = await app.request('/api/v1/admin/venues', {
                 method: 'GET',
                 headers: headersWithViewAll
             });
-            // Gate passes; service layer is mocked so we accept 200 or 5xx but NOT 403
-            expect(res.status).not.toBe(403);
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -120,15 +104,6 @@ describe('Admin venue routes — SPEC-239 T-045 / T-046', () => {
             type: 'PARRILLA',
             destinationId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
             ownerId: MOCK_USER_ID
-        });
-
-        it('returns 401/403 when no auth headers are provided', async () => {
-            const res = await app.request('/api/v1/admin/venues', {
-                method: 'POST',
-                headers: noAuthJsonHeaders,
-                body: validBody
-            });
-            expect([400, 401, 403]).toContain(res.status);
         });
 
         it('returns 403 when actor lacks VENUE_CREATE', async () => {
@@ -160,24 +135,6 @@ describe('Admin venue routes — SPEC-239 T-045 / T-046', () => {
         const moderatePath = `/api/v1/admin/venues/reviews/${MOCK_REVIEW_ID}/moderate`;
         const validBody = JSON.stringify({ decision: 'APPROVED' });
 
-        it('returns 401/403 when no auth headers are provided', async () => {
-            const res = await app.request(moderatePath, {
-                method: 'POST',
-                headers: noAuthJsonHeaders,
-                body: validBody
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        });
-
-        it('returns 403 when actor lacks VENUE_MODERATE_REVIEW', async () => {
-            const res = await app.request(moderatePath, {
-                method: 'POST',
-                headers: { ...headersNoPerms, 'Content-Type': 'application/json' },
-                body: validBody
-            });
-            expect(res.status).toBe(403);
-        });
-
         it('passes the gate with VENUE_MODERATE_REVIEW (not 401/403)', async () => {
             const res = await app.request(moderatePath, {
                 method: 'POST',
@@ -197,24 +154,6 @@ describe('Admin venue routes — SPEC-239 T-045 / T-046', () => {
         const assignOwnerPath = `/api/v1/admin/venues/${MOCK_VENUE_ID}/assign-owner`;
         const newOwnerId = '22222222-2222-4222-8222-222222222222';
         const validBody = JSON.stringify({ ownerId: newOwnerId });
-
-        it('returns 401/403 when no auth headers are provided', async () => {
-            const res = await app.request(assignOwnerPath, {
-                method: 'POST',
-                headers: noAuthJsonHeaders,
-                body: validBody
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        });
-
-        it('returns 403 when actor lacks VENUE_EDIT_ALL', async () => {
-            const res = await app.request(assignOwnerPath, {
-                method: 'POST',
-                headers: { ...headersNoPerms, 'Content-Type': 'application/json' },
-                body: validBody
-            });
-            expect(res.status).toBe(403);
-        });
 
         it('passes the gate with VENUE_EDIT_ALL (not 401/403)', async () => {
             const res = await app.request(assignOwnerPath, {

@@ -18,7 +18,11 @@ describe('dynamic registry completeness', () => {
         expect(Object.hasOwn(CARD_LOADERS, entity)).toBe(true);
         if (ENABLED_DYNAMIC_ENTITY_TYPES.includes(entity)) {
             expect(Object.keys(SOURCE_RESOLVERS[entity]).length).toBeGreaterThan(0);
-            expect(CARD_LOADERS[entity]).toBeTypeOf('function');
+            if (entity === NewsletterDynamicEntityTypeEnum.WHATS_NEW) {
+                expect(CARD_LOADERS[entity]).toBe('external');
+            } else {
+                expect(CARD_LOADERS[entity]).toBeTypeOf('function');
+            }
             expect(Object.keys(SOURCE_RESOLVERS[entity]).sort()).toEqual(
                 DYNAMIC_SOURCES_BY_ENTITY_TYPE[entity]
                     .filter((source) => source !== NewsletterDynamicSourceEnum.FEATURED)

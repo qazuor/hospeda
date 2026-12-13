@@ -137,6 +137,26 @@ describe('trial campaign outbox adapter', () => {
         );
     });
 
+    it('HOS-2966 AC-2: a reopen withdraws RECOVERY with reason trial-reopened', async () => {
+        // Arrange
+        const h = harness();
+        // Act
+        await h.ports.cancelCampaign({
+            userId: 'u',
+            vertical: VerticalEnum.ACCOMMODATION,
+            campaign: 'RECOVERY',
+            reason: 'trial-reopened'
+        });
+        // Assert
+        expect(h.withdraw).toHaveBeenCalledWith(
+            expect.objectContaining({
+                templates: Object.values(TRIAL_CAMPAIGN_TEMPLATES.RECOVERY),
+                vertical: 'accommodation',
+                reason: 'trial-reopened'
+            })
+        );
+    });
+
     it('uses a vertical-specific occurrence when a shared row was already claimed or sent', async () => {
         const h = harness({ outcomes: ['refused'] });
         await h.ports.scheduleExpiryCampaign({

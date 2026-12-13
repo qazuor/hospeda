@@ -7,6 +7,8 @@ export * from './role.schema.js';
 export * from './user.access.schema.js';
 // Admin search
 export * from './user.admin-search.schema.js'; // Admin-specific search with extended filters
+// Admin ban contract (HOS-2766)
+export * from './user.ban.schema.js';
 // Batch operations
 export * from './user.batch.schema.js'; // Batch request/response schemas
 // CRUD operations

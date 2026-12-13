@@ -13,6 +13,8 @@
  * @module test/routes/auth/handler
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockCaptureMessage } = vi.hoisted(() => ({
@@ -350,5 +352,31 @@ describe('maybeObserveOAuthFailure', () => {
             error_reason: 'user_denied'
         });
         expect(options?.extra?.provider_raw_query?.state).toBeUndefined();
+    });
+});
+
+/**
+ * HOS-2766 T-032: both Better Auth routers are mounted, each at its own base
+ * path. The router behaviour per surface is covered by
+ * `create-better-auth-router.test.ts`; this anchors the real mount, which a
+ * router-level test would stay green without.
+ */
+describe('Better Auth router mounts (routes/index.ts)', () => {
+    const routesSrc = readFileSync(resolve(__dirname, '../../../src/routes/index.ts'), 'utf8');
+
+    it('keeps the web router at WEB_AUTH_BASE_PATH', () => {
+        expect(routesSrc).toMatch(
+            /app\.route\(\s*WEB_AUTH_BASE_PATH,\s*createBetterAuthRouter\(\{\s*surface:\s*'web'\s*\}\)\s*\)/
+        );
+    });
+
+    it('mounts the admin router at ADMIN_AUTH_BASE_PATH', () => {
+        expect(routesSrc).toMatch(
+            /app\.route\(\s*ADMIN_AUTH_BASE_PATH,\s*createBetterAuthRouter\(\{\s*surface:\s*'admin'\s*\}\)\s*\)/
+        );
+    });
+
+    it('mounts each surface exactly once', () => {
+        expect(routesSrc.match(/createBetterAuthRouter\(/g)).toHaveLength(2);
     });
 });

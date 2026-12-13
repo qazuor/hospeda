@@ -33,6 +33,58 @@ Authorization is applied per-route via the factory functions. Each factory injec
 
 Admin access is granted solely by permission, never by role: the actor must hold `PermissionEnum.ACCESS_PANEL_ADMIN` or `PermissionEnum.ACCESS_API_ADMIN` (`hasAdminAccess` in `apps/api/src/middlewares/authorization.ts`). `RoleEnum.SUPER_ADMIN` grants access indirectly, only because its role→permission mapping includes those permissions — the middleware never inspects `actor.roles` directly.
 
+### Which session a request reads (HOS-2766)
+
+The API runs two Better Auth instances over the same tables, one per app, and
+each request reads exactly one of their sessions. Full model:
+[`docs/guides/auth-architecture.md`](../../../docs/guides/auth-architecture.md).
+
+**Better Auth's own endpoints are routed by mount** (`routes/index.ts`, through
+`createBetterAuthRouter({ surface })` in `routes/auth/handler.ts`):
+
+| Mount | Instance | Consumer | Cookie prefix |
+|-------|----------|----------|---------------|
+| `/api/auth/*` (`WEB_AUTH_BASE_PATH`) | web | Web app, mobile, MCP OAuth (issuer unchanged) | `better-auth` / `hospeda-staging` |
+| `/api/admin-auth/*` (`ADMIN_AUTH_BASE_PATH`) | admin | Admin panel only | `hospeda-admin` / `hospeda-staging-admin` |
+
+The admin mount exposes only `/sign-in/email`, `/sign-out`, `/get-session`,
+`/ok` and `/error` (plus the `admin()` plugin routes, which answer 403); every
+other Better Auth path answers 404 (`ADMIN_AUTH_DISABLED_PATHS`,
+`lib/auth-admin.ts`). Both mounts share the lockout and rate-limit wiring of
+`routes/auth/handler.ts`. Never hand-write either base path in `apps/api/src`:
+use the `@repo/config` constants. `pnpm check:auth-base-path-literals` fails CI
+on a literal `'/api/auth/…'`.
+
+**Every `/api/v1/*` route picks the session with `resolveAuthSurface({ path,
+surfaceHeader })`** (`lib/auth-surface.ts`), called by `authMiddleware`. The
+first rule that matches wins:
+
+| # | Rule | Session read |
+|---|------|--------------|
+| 1 | Path starts with `/api/v1/admin/` | admin (the `x-hospeda-surface` header is ignored, even when it says `web`) |
+| 2 | Header `x-hospeda-surface` (`AUTH_SURFACE_HEADER`), trimmed and lowercased, is exactly `admin` | admin |
+| 3 | Anything else (no header, any other value) | web |
+
+The chosen surface is stored as `c.get('authSurface')`. What it means for a
+route author:
+
+- **The admin tier is admin-session only.** A web session on `/api/v1/admin/*`
+  resolves as a guest, so `adminAuthMiddleware` answers 401, not 403. A test
+  that calls the admin tier needs an admin-surface cookie (in e2e,
+  `signInAdminSurface` or a staff account from `createUser`).
+- **Public and protected routes serve both apps.** The admin calls them with
+  the header (its `adminFetch` adds it to every request), so the same route
+  reads the admin session for the admin and the web session for the web. With
+  the header and no admin session, the request is a guest: it never falls back
+  to the web session.
+- **A session whose `surface` differs from the resolved one is a guest**, on
+  both surfaces (defence in depth against a shared secret; the admin instance
+  additionally answers 401 `SESSION_SURFACE_MISMATCH` on its own endpoints).
+- **The header is part of CORS.** `X-Hospeda-Surface` is in the
+  `REQUIRED_HEADERS` the CORS config always allows
+  (`utils/env-config-helpers.ts`); removing it breaks every admin request at
+  the preflight.
+
 ### Machine tiers (API key, no session)
 
 Two more prefixes serve machine callers. They are NOT entity tiers: no session,
@@ -591,7 +643,7 @@ are never stored. See the privacy note in `docs/guides/view-tracking-privacy.md`
 
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
-| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue, accommodation or experience page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`; the valid kinds depend on the vertical, HOS-2187: accommodation phone/website/WhatsApp, experience phone/website). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
+| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue, accommodation or experience page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`; the valid kinds depend on the vertical, HOS-2187: accommodation phone/website/WhatsApp, experience phone/website/WhatsApp). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
 
 Request body: `{ entityType: 'VENUE', entityId: uuid, kind, eventId?: uuid }`. `eventId` is required
 for `TICKET_CLICK` / `EVENT_IMPRESSION` and forbidden for the rest. A listing that does not exist or
@@ -703,7 +755,7 @@ each vertical names its `VerticalEnum` member literally (one-vertical guard, G2)
   owner quotas, the operator cost ceiling, admin usage reports): `getQuotaMonthRange` in
   `@repo/ai-core`, `America/Argentina/Buenos_Aires` (fixed UTC-3), resetting on the 1st at
   00:00 local (03:00Z). `period.resetsAt` is that instant. A guard test forbids deriving a UTC
-  month in AI code (`test/guards/ai-quota-month-argentina.guard.test.ts`).
+  month in AI code (rule `ai-quota-month-argentina` of `scripts/check-api-static-guards.ts`).
 - **Owner refusal message.** When the OWNER's quota blocks a listing chat, the pre-stream
   `403 LIMIT_REACHED` carries `message: 'accommodations.aiChat.ownerLimitReached'` (a
   translatable key, shared by the three verticals) with `details.limitKey` the vertical's
@@ -987,7 +1039,7 @@ would break exactly that account and keep every single-role caller working,
 which is the worst way for it to break.
 
 They therefore declare **no `requiredPermissions`**, and a static guard
-(`apps/api/test/routes/host-trade/usage-endpoint-shape.guard.test.ts`) fails CI
+(rule `host-trade-usage-endpoint-shape` of `scripts/check-api-static-guards.ts`) fails CI
 if one appears — see point 2 for why that matters.
 
 ### 2. Every foreign path answers 404, never 403
@@ -1300,6 +1352,10 @@ are NOT behind the flag.
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | `GET` | `/api/v1/admin/whatsapp-assistant/cost-report` | `AI_SETTINGS_MANAGE` | Staff pilot cost report (spec 6.7, G-6). Query: `month` (`YYYY-MM`, Argentina calendar month, required), `metaMessagePriceMicroUsd` (optional integer, price of ONE delivered service message in micro-USD), `page` and `pageSize`. See below. |
+| `GET` | `/api/v1/admin/whatsapp-assistant/link-reviews` | `WHATSAPP_LINK_REVIEW_MANAGE` | HOS-2939 queue of «Pedir revisión» requests from the bot. Query: `status` (default `PENDING`), `page`, `pageSize` (max 100). A `PENDING` request whose number has no active link any more is shown `SUPERSEDED`. Each item says whether the WhatsApp notice to the requester is still owed. |
+| `GET` | `/api/v1/admin/whatsapp-assistant/link-reviews/{id}` | `WHATSAPP_LINK_REVIEW_MANAGE` | The request, the account holding the number and the requester account when known. `canResolve` is false unless it is resolvable. 404 `NOT_FOUND`. |
+| `POST` | `/api/v1/admin/whatsapp-assistant/link-reviews/{id}/revoke` | `WHATSAPP_LINK_REVIEW_MANAGE` | Body `{ reason }` (10–500 chars). Revokes the number's current active link and marks the request `REVOKED`, in one transaction. 400, 404, 409 `LINK_REVIEW_NOT_PENDING`. Rate limit 30/min. 200. |
+| `POST` | `/api/v1/admin/whatsapp-assistant/link-reviews/{id}/reject` | `WHATSAPP_LINK_REVIEW_MANAGE` | Body `{ reason }`. Marks the request `REJECTED`; the link stays. Same errors and limit. 200. |
 
 `AI_SETTINGS_MANAGE` is the permission that already covers the AI usage reports, so no
 permission was added. The route is a plain admin route (not `createAdminListRoute`)

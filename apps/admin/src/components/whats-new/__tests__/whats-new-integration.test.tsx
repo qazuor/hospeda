@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file whats-new-integration.test.tsx
  *
@@ -20,8 +19,8 @@
  *
  * ### Mock layer
  *
- * The admin app already has an MSW server in `test/mocks/server.ts` (started
- * by `test/setup.tsx`). However, the What's New routes (`/api/v1/protected/
+ * The admin app has an opt-in MSW server (`setupMsw()` in
+ * `test/helpers/setup-msw.ts`). However, the What's New routes (`/api/v1/protected/
  * whats-new` and `/api/v1/protected/users/me/whats-new-seen`) use `fetchApi`
  * from `@/lib/api/client`, not the native `fetch` that MSW intercepts in Node.
  * All existing whats-new tests therefore mock `@/lib/api/client` directly —
@@ -98,6 +97,7 @@ const UNSEEN_HIGHLIGHT = {
     highlight: true,
     title: 'Integration highlight',
     body: 'Highlight **body**',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -107,6 +107,7 @@ const UNSEEN_REGULAR = {
     highlight: false,
     title: 'Regular unseen update',
     body: 'Regular body',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -116,6 +117,7 @@ const SEEN_ENTRY = {
     highlight: false,
     title: 'Already seen entry',
     body: 'Seen body',
+    section: 'traveler' as const,
     seen: true
 };
 
@@ -214,7 +216,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             });
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>
@@ -273,7 +275,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             setupFetchMock({ initialItems, afterPatchItems: afterPatch });
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>
@@ -324,7 +326,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             setupFetchMock({ initialItems, afterPatchItems: afterPatch });
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>
@@ -448,7 +450,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             });
 
             const { Wrapper } = createWrapper();
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <Wrapper>

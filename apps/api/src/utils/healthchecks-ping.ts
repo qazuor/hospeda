@@ -23,11 +23,18 @@
 import { env } from './env.js';
 import { apiLogger } from './logger';
 
-/** Cron jobs that report to Healthchecks.io during the cutover (HOS-1742). */
+/** Cron jobs that report to Healthchecks.io (HOS-1742; 7 more critical jobs added by HOS-3015). */
 export const HEALTHCHECKS_MONITORED_JOBS = [
     'billing-reconciliation-sweep',
     'listing-coverage-reconciler',
-    'listing-remote-deletion-retry'
+    'listing-remote-deletion-retry',
+    'subscription-window-expiry',
+    'payment-window-expiry',
+    'billing-creations-sweep',
+    'trial-machine-expiry',
+    'integration-relay',
+    'calendar-sync-google',
+    'newsletter-schedule-tick'
 ] as const;
 
 /** Environment prefix that separates staging and prod checks in one project. */

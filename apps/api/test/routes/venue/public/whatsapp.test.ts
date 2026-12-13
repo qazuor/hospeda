@@ -132,6 +132,7 @@ function grantMenu(granted: boolean): void {
 
 let app: AppOpenAPI;
 
+// Fresh app per test: validateApiEnv() re-reads env right before initApp.
 beforeEach(async () => {
     vi.clearAllMocks();
     menu.mockResolvedValue({ data: { sections: [] }, error: null });

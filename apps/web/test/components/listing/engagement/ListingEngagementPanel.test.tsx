@@ -16,9 +16,14 @@ import {
     type ListingEngagementPanelProps
 } from '../../../../src/components/listing/engagement/ListingEngagementPanel.client';
 
-const { mockGetEngagementStats, mockGetVenueStats } = vi.hoisted(() => ({
+const { mockGetEngagementStats, mockGetVenueStats, mockOffers } = vi.hoisted(() => ({
     mockGetEngagementStats: vi.fn(),
-    mockGetVenueStats: vi.fn()
+    mockGetVenueStats: vi.fn(),
+    mockOffers: vi.fn()
+}));
+
+vi.mock('../../../../src/lib/api/endpoints-protected-addons', () => ({
+    billingAddonApi: { offers: mockOffers }
 }));
 
 vi.mock('../../../../src/lib/api/endpoints-protected', () => ({
@@ -225,6 +230,54 @@ describe('ListingEngagementPanel (HOS-2187)', () => {
         // Today's snapshot is real data and stays a number.
         const snapshot = screen.getByText('guardados ahora').closest('div');
         expect(within(snapshot as HTMLElement).getByText('3')).toBeInTheDocument();
+    });
+
+    it('offers the add-on and the unlocking plan in the locked notice (HOS-2938)', async () => {
+        // Arrange
+        mockGetEngagementStats.mockResolvedValue({
+            ok: false,
+            error: {
+                status: 403,
+                code: 'ENTITLEMENT_REQUIRED',
+                details: { entitlementKey: 'view_advanced_stats' }
+            }
+        });
+        mockOffers.mockResolvedValue({
+            ok: true,
+            data: {
+                grantOptions: [],
+                items: [
+                    {
+                        slug: 'advanced-stats-experience',
+                        name: 'Estadísticas avanzadas',
+                        description: null,
+                        chargeKind: 'PERIODICO',
+                        price: 800_000,
+                        currency: 'ARS',
+                        compatibleVerticals: ['experience'],
+                        grantedKeys: ['view_advanced_stats']
+                    }
+                ]
+            }
+        });
+
+        // Act
+        renderPanel({
+            vertical: 'experience',
+            pricingPath: 'planes/experiencias/precios',
+            unlockingPlanName: 'Premium'
+        });
+
+        // Assert
+        const locked = await screen.findByTestId('listing-engagement-locked');
+        expect(await within(locked).findByTestId('advanced-stats-upsell-addon')).toHaveAttribute(
+            'href',
+            expect.stringContaining('#addons-experience')
+        );
+        expect(within(locked).getByRole('link', { name: 'Pasarte a Premium' })).toHaveAttribute(
+            'href',
+            expect.stringContaining('planes/experiencias/precios')
+        );
     });
 
     it('shows the locked notice with a plans link for a plan without advanced stats', async () => {

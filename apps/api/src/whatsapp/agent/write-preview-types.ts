@@ -50,6 +50,8 @@ export interface PreviewBuilderInput {
     readonly step1: Readonly<Record<string, unknown>> | null;
     /** Name of the listing the call targets (read through `get_listing`), `null` when it has none. */
     readonly listingName: string | null;
+    /** The turn's text came from a voice-note transcript (HOS-2923 spec 8.7). */
+    readonly fromVoiceNote: boolean;
     /** Ports. */
     readonly deps: ResolvedWritePreviewDeps;
 }

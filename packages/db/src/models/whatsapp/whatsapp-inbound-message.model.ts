@@ -6,7 +6,7 @@
  * and the `whatsapp-inbound-recovery` cron race safely (R-6).
  */
 
-import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import {
     type InsertWhatsappInboundMessage,
@@ -16,6 +16,13 @@ import {
 import type { DrizzleClient } from '../../types.ts';
 import { failWhatsappModel, logWhatsappOk } from './whatsapp-model-support.ts';
 
+/** Input of {@link WhatsappInboundMessageModel.findLatestByPhone}. */
+export interface FindLatestInboundByPhoneInput {
+    /** Canonical E.164 sender. */
+    readonly phoneE164: string;
+    readonly tx?: DrizzleClient;
+}
+
 /** Input of {@link WhatsappInboundMessageModel.insertIfNew}. */
 export interface InsertIfNewInboundInput {
     readonly wamid: string;
@@ -24,6 +31,8 @@ export interface InsertIfNewInboundInput {
     readonly type: InsertWhatsappInboundMessage['type'];
     readonly body?: string | null;
     readonly buttonPayload?: string | null;
+    /** Meta media id of an `audio` message (HOS-2923). */
+    readonly mediaId?: string | null;
     /** Meta's own timestamp of the message. */
     readonly receivedAt: Date;
     readonly tx?: DrizzleClient;
@@ -48,6 +57,15 @@ export interface ClaimInboundInput {
 /** Input of the terminal transitions. */
 export interface InboundTransitionInput {
     readonly id: string;
+    readonly now?: Date;
+    readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link WhatsappInboundMessageModel.setTranscript}. */
+export interface SetInboundTranscriptInput {
+    readonly id: string;
+    /** The transcript of the voice note. */
+    readonly text: string;
     readonly now?: Date;
     readonly tx?: DrizzleClient;
 }
@@ -96,6 +114,7 @@ export class WhatsappInboundMessageModel extends BaseModelImpl<SelectWhatsappInb
                     type: input.type,
                     body: input.body ?? null,
                     buttonPayload: input.buttonPayload ?? null,
+                    mediaId: input.mediaId ?? null,
                     receivedAt: input.receivedAt
                 })
                 .onConflictDoNothing({ target: whatsappInboundMessages.wamid })
@@ -211,6 +230,39 @@ export class WhatsappInboundMessageModel extends BaseModelImpl<SelectWhatsappInb
     }
 
     /**
+     * Stores the transcript of a voice note in the `body` of its `audio` row
+     * (HOS-2923), so recovery and the history read it like a text. A row of any
+     * other type is never touched.
+     *
+     * @returns `true` when an audio row was updated.
+     * @throws DbError if the update fails.
+     */
+    async setTranscript(input: SetInboundTranscriptInput): Promise<boolean> {
+        const context = { id: input.id };
+        try {
+            const rows = await this.getClient(input.tx)
+                .update(whatsappInboundMessages)
+                .set({ body: input.text, updatedAt: input.now ?? new Date() })
+                .where(
+                    and(
+                        eq(whatsappInboundMessages.id, input.id),
+                        eq(whatsappInboundMessages.type, 'audio')
+                    )
+                )
+                .returning({ id: whatsappInboundMessages.id });
+            logWhatsappOk({
+                entity: this.entityName,
+                method: 'setTranscript',
+                context,
+                result: { updated: rows.length }
+            });
+            return rows.length > 0;
+        } catch (error) {
+            failWhatsappModel({ entity: this.entityName, method: 'setTranscript', context, error });
+        }
+    }
+
+    /**
      * Lists rows the recovery cron may retry: `pending`, or `processing` with an
      * expired lease, in both cases under the attempt cap. Oldest first.
      *
@@ -232,6 +284,36 @@ export class WhatsappInboundMessageModel extends BaseModelImpl<SelectWhatsappInb
         input: FindInboundForRecoveryInput
     ): Promise<SelectWhatsappInboundMessage[]> {
         return this.findOpen({ ...input, method: 'findExhausted', exhausted: true });
+    }
+
+    /**
+     * The most recent inbound row of a number (HOS-2939 spec D-5): its
+     * `received_at` anchors the 24 h customer-service window of a notice sent
+     * later than the message that caused it. Served by the
+     * (`from_phone`, `received_at`) index.
+     *
+     * @returns The row, or null when the number never wrote (or was purged).
+     * @throws DbError if the query fails.
+     */
+    async findLatestByPhone(
+        input: FindLatestInboundByPhoneInput
+    ): Promise<SelectWhatsappInboundMessage | null> {
+        try {
+            const [row] = await this.getClient(input.tx)
+                .select()
+                .from(whatsappInboundMessages)
+                .where(eq(whatsappInboundMessages.fromPhone, input.phoneE164))
+                .orderBy(desc(whatsappInboundMessages.receivedAt))
+                .limit(1);
+            return row ?? null;
+        } catch (error) {
+            failWhatsappModel({
+                entity: this.entityName,
+                method: 'findLatestByPhone',
+                context: {},
+                error
+            });
+        }
     }
 
     /**

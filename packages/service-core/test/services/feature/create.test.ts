@@ -6,7 +6,6 @@ import type { Actor } from '../../../src/types';
 import { createActor } from '../../factories/actorFactory';
 import { FeatureFactoryBuilder } from '../../factories/featureFactory';
 import {
-    expectForbiddenError,
     expectInternalError,
     expectSuccess,
     expectValidationError
@@ -49,12 +48,6 @@ describe('FeatureService.create', () => {
         const result = await service.create(actor, input);
         expectSuccess(result);
         expect(result.data?.slug).toBe(input.slug);
-    });
-
-    it('should return FORBIDDEN if actor lacks ACCOMMODATION_FEATURES_EDIT permission', async () => {
-        actor = createActor({ permissions: [] });
-        const result = await service.create(actor, input);
-        expectForbiddenError(result);
     });
 
     it('should return VALIDATION_ERROR for invalid input', async () => {

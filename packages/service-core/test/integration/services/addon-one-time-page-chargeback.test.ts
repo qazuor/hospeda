@@ -11,7 +11,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { confirmOneTimePagePayment } from '../../../src/services/billing/addon/addon-instance-a2-one-time-page';
 import { receiveProviderDelivery } from '../../../src/services/billing/notice/receive-provider-delivery.service';
 import { runCreditedPaymentsCheck } from '../../../src/services/billing/reconciliation/sweep/credited-payments-check';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool } from './helpers';
 import { purchaseNow, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import {
     boughtPage,
@@ -28,7 +28,6 @@ import {
 import { orderDeadlines } from './support/paid-order-fixtures';
 
 const DAY_MS = 86_400_000;
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -102,7 +101,7 @@ async function sweepCreditedPayments(s: Setup, ownedPaymentIds: readonly string[
 }
 
 describe('HOS-2391 the notice of a charged-back page payment opens CONTRACARGO', () => {
-    it.skipIf(skip)('opens the mark on the instance and keeps it ACTIVE', async () => {
+    it('opens the mark on the instance and keeps it ACTIVE', async () => {
         const { s, instance, paid, chargeback } = await activatedThenChargedBack();
 
         const answer = await deliver(s, chargeback);
@@ -119,7 +118,7 @@ describe('HOS-2391 the notice of a charged-back page payment opens CONTRACARGO',
         expect(changeOf(event ?? { changes: [] }, 'provider.charge_amount_minor')).toBe(10000);
     });
 
-    it.skipIf(skip)('does not open a second mark for a repeated notice', async () => {
+    it('does not open a second mark for a repeated notice', async () => {
         const { s, instance, chargeback } = await activatedThenChargedBack();
 
         const answers = [await deliver(s, chargeback), await deliver(s, chargeback)];
@@ -132,7 +131,7 @@ describe('HOS-2391 the notice of a charged-back page payment opens CONTRACARGO',
         expect(await pageMarkEvents(instance.id)).toHaveLength(1);
     });
 
-    it.skipIf(skip)('does not reopen a chargeback a person already lifted', async () => {
+    it('does not reopen a chargeback a person already lifted', async () => {
         const { s, instance, chargeback } = await activatedThenChargedBack();
         await deliver(s, chargeback);
         await liftPageMarks(instance.id, instance.ownerId);
@@ -144,74 +143,63 @@ describe('HOS-2391 the notice of a charged-back page payment opens CONTRACARGO',
         expect(marks[0]?.liftedAt).not.toBeNull();
     });
 
-    it.skipIf(skip)(
-        'acks an error, so the notice comes again, when the mark cannot open',
-        async () => {
-            const { s, instance, chargeback } = await activatedThenChargedBack();
+    it('acks an error, so the notice comes again, when the mark cannot open', async () => {
+        const { s, instance, chargeback } = await activatedThenChargedBack();
 
-            await refusePageMarks(instance.id, async () => {
-                expect(await deliver(s, chargeback)).toEqual({ ack: 'ERROR', outcome: 'FAILED' });
-            });
-            expect(await pageMarks(instance.id)).toHaveLength(0);
+        await refusePageMarks(instance.id, async () => {
+            expect(await deliver(s, chargeback)).toEqual({ ack: 'ERROR', outcome: 'FAILED' });
+        });
+        expect(await pageMarks(instance.id)).toHaveLength(0);
 
-            expect((await deliver(s, chargeback)).outcome).toBe('ADDON_CHARGEBACK_MARKED');
-            expect(await pageMarks(instance.id)).toEqual([
-                { reason: 'CONTRACARGO', liftedAt: null }
-            ]);
-        }
-    );
+        expect((await deliver(s, chargeback)).outcome).toBe('ADDON_CHARGEBACK_MARKED');
+        expect(await pageMarks(instance.id)).toEqual([{ reason: 'CONTRACARGO', liftedAt: null }]);
+    });
 
-    it.skipIf(skip)(
-        'never activates a purchase whose only payment was charged back before any notice',
-        async () => {
-            // Decision (HOS-2391): the money went back to the payer before we credited it, so
-            // there is nothing to reconcile. Like a refunded payment it is NOT_APPROVED: the
-            // purchase keeps waiting until its window closes, and no mark opens.
-            const s = await pageSetup();
-            const { instance, paymentPageId } = await boughtPage(s);
-            const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            await s.f.fake.chargeBack({ chargeId: paid.chargeId });
-            const notices = webhooksDeliveries(s);
-            expect(notices.length).toBeGreaterThan(0);
+    it('never activates a purchase whose only payment was charged back before any notice', async () => {
+        // Decision (HOS-2391): the money went back to the payer before we credited it, so
+        // there is nothing to reconcile. Like a refunded payment it is NOT_APPROVED: the
+        // purchase keeps waiting until its window closes, and no mark opens.
+        const s = await pageSetup();
+        const { instance, paymentPageId } = await boughtPage(s);
+        const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await s.f.fake.chargeBack({ chargeId: paid.chargeId });
+        const notices = webhooksDeliveries(s);
+        expect(notices.length).toBeGreaterThan(0);
 
-            const outcomes = [];
-            for (const notice of notices) outcomes.push((await deliver(s, notice)).outcome);
+        const outcomes = [];
+        for (const notice of notices) outcomes.push((await deliver(s, notice)).outcome);
 
-            expect(new Set(outcomes)).toEqual(new Set(['ADDON_PAYMENT_NOT_APPROVED']));
-            expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
-            expect(await pagePayments(instance.id)).toHaveLength(0);
-            expect(await pageMarks(instance.id)).toHaveLength(0);
-        }
-    );
+        expect(new Set(outcomes)).toEqual(new Set(['ADDON_PAYMENT_NOT_APPROVED']));
+        expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
+        expect(await pagePayments(instance.id)).toHaveLength(0);
+        expect(await pageMarks(instance.id)).toHaveLength(0);
+    });
 
-    it.skipIf(skip)(
-        'opens no duplicate for a second payment charged back before its notice',
-        async () => {
-            const s = await pageSetup();
-            const { instance, paymentPageId } = await boughtPage(s);
-            const first = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            const second = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+    it('opens no duplicate for a second payment charged back before its notice', async () => {
+        const s = await pageSetup();
+        const { instance, paymentPageId } = await boughtPage(s);
+        const first = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        const second = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: first.chargeId },
+            s.ports
+        );
+        await s.f.fake.chargeBack({ chargeId: second.chargeId });
+
+        // The money of the second payment already went back: refunding it would pay twice.
+        expect(
             await confirmOneTimePagePayment(
-                { instanceId: instance.id, chargeId: first.chargeId },
+                { instanceId: instance.id, chargeId: second.chargeId },
                 s.ports
-            );
-            await s.f.fake.chargeBack({ chargeId: second.chargeId });
-
-            // The money of the second payment already went back: refunding it would pay twice.
-            expect(
-                await confirmOneTimePagePayment(
-                    { instanceId: instance.id, chargeId: second.chargeId },
-                    s.ports
-                )
-            ).toEqual({ outcome: 'NOT_APPROVED' });
-            expect((await pageInstance(instance.id)).status).toBe('ACTIVE');
-            expect(await pageMarks(instance.id)).toHaveLength(0);
-        }
-    );
+            )
+        ).toEqual({ outcome: 'NOT_APPROVED' });
+        expect((await pageInstance(instance.id)).status).toBe('ACTIVE');
+        expect(await pageMarks(instance.id)).toHaveLength(0);
+    });
 });
 
 describe('HOS-2391 the sweep finds a chargeback the notice missed', () => {
-    it.skipIf(skip)('opens CONTRACARGO from the credited-payments check', async () => {
+    it('opens CONTRACARGO from the credited-payments check', async () => {
         const { s, instance, paid } = await activatedThenChargedBack();
         const held = await pagePayments(instance.id);
         const read = vi.spyOn(s.f.fake, 'readCharge');
@@ -230,7 +218,7 @@ describe('HOS-2391 the sweep finds a chargeback the notice missed', () => {
         expect(changeOf(event ?? { changes: [] }, 'provider.charge_id')).toBe(paid.chargeId);
     });
 
-    it.skipIf(skip)('converges with the notice on one mark and one event', async () => {
+    it('converges with the notice on one mark and one event', async () => {
         const { s, instance, chargeback } = await activatedThenChargedBack();
         const held = await pagePayments(instance.id);
 
@@ -248,7 +236,7 @@ describe('HOS-2391 the sweep finds a chargeback the notice missed', () => {
         expect(await pageMarkEvents(instance.id)).toHaveLength(1);
     });
 
-    it.skipIf(skip)('opens nothing for a page payment that was not charged back', async () => {
+    it('opens nothing for a page payment that was not charged back', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -267,7 +255,7 @@ describe('HOS-2391 the sweep finds a chargeback the notice missed', () => {
         expect(await pageMarks(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('counts a failure when the mark cannot open and goes on', async () => {
+    it('counts a failure when the mark cannot open and goes on', async () => {
         const { s, instance } = await activatedThenChargedBack();
         const held = await pagePayments(instance.id);
 

@@ -32,7 +32,6 @@ vi.mock('../../../src/utils/env', () => ({
     env: {
         HOSPEDA_NEWSLETTER_HMAC_SECRET: 'test-hmac-secret-test-hmac-secret',
         HOSPEDA_NEWSLETTER_HMAC_SECRET_PREV: undefined,
-        HOSPEDA_NEWSLETTER_SOFTCAP_DAYS: 7,
         HOSPEDA_EMAIL_API_KEY: 'test-key',
         HOSPEDA_API_URL: 'https://api.example.test',
         HOSPEDA_SITE_URL: 'https://example.test',

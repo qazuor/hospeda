@@ -12,7 +12,7 @@ import { entityNotFoundError } from './not-found';
  * and turn an ordinary permission refusal into a 404.
  *
  * Kept in sync by intent with the ownership comparison the API-side guard
- * polices (`apps/api/test/utils/existence-disclosure.guard.test.ts`), which
+ * polices (`existence-disclosure` in `scripts/check-api-static-guards.ts`), which
  * recognises the same four spellings minus `createdById` — an audit column, not
  * an ownership one: a staff member who created a row on someone's behalf does
  * not own it.

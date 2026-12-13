@@ -164,9 +164,10 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
                 body: JSON.stringify({ name: 'Tag 51', color: 'GREEN' })
             });
 
-            // Assert — must not succeed
-            expect(res.status).not.toBe(200);
-            expect(res.status).not.toBe(201);
+            // Assert — QUOTA_EXCEEDED maps to 429
+            expect(res.status).toBe(429);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.QUOTA_EXCEEDED);
         });
 
         it('createUserTag is called exactly once per request (no retry on quota failure)', async () => {
@@ -181,13 +182,14 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
             });
 
             // Act
-            await app.request('/api/v1/admin/tags/own', {
+            const res = await app.request('/api/v1/admin/tags/own', {
                 method: 'POST',
                 headers: actorHeaders(actor),
                 body: JSON.stringify({ name: 'Over quota', color: 'RED' })
             });
 
             // Assert — exactly one call, no retry
+            expect(res.status).toBe(429);
             expect(mockTagService.createUserTag).toHaveBeenCalledTimes(1);
         });
 
@@ -206,10 +208,9 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
             });
 
             // Assert — 50th tag creation succeeds
-            expect(res.status).not.toBe(403);
-            if (res.status < 400) {
-                expect([200, 201]).toContain(res.status);
-            }
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.data.name).toBe('Tag 50');
         });
     });
 
@@ -252,12 +253,9 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
             // Assert — service was called twice (one per concurrent request)
             expect(mockTagService.createUserTag).toHaveBeenCalledTimes(2);
 
-            // Exactly one request should have succeeded
-            const statuses = [res1.status, res2.status];
-            const successCount = statuses.filter((s) => s >= 200 && s < 300).length;
-            const failCount = statuses.filter((s) => s >= 400).length;
-            expect(successCount).toBe(1);
-            expect(failCount).toBe(1);
+            // The first mocked answer is a success (201), the second QUOTA_EXCEEDED (429).
+            // Which request consumes which answer depends on scheduling, so compare the set.
+            expect([res1.status, res2.status].sort()).toEqual([201, 429]);
         });
 
         it('both concurrent requests fail if both return QUOTA_EXCEEDED (at-quota boundary)', async () => {
@@ -288,8 +286,8 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
             ]);
 
             // Assert — neither succeeds
-            expect(res1.status).not.toBe(201);
-            expect(res2.status).not.toBe(201);
+            expect(res1.status).toBe(429);
+            expect(res2.status).toBe(429);
         });
 
         it('different actors concurrent creates do not interfere with each other', async () => {
@@ -316,13 +314,8 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
             ]);
 
             // Assert — both should succeed (different users, independent quota)
-            expect(resA.status).not.toBe(403);
-            expect(resB.status).not.toBe(403);
-            // Both should succeed since they don't share a quota lock
-            if (resA.status < 400 && resB.status < 400) {
-                expect([200, 201]).toContain(resA.status);
-                expect([200, 201]).toContain(resB.status);
-            }
+            expect(resA.status).toBe(201);
+            expect(resB.status).toBe(201);
         });
     });
 
@@ -346,13 +339,9 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
             });
 
             // Assert — the route passes through whatever limit the service returns
-            if (res.status === 200) {
-                const body = await res.json();
-                const data = body.data ?? body;
-                expect(data.limit).toBe(customLimit);
-            } else {
-                expect(res.status).not.toBe(403);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.limit).toBe(customLimit);
         });
 
         it('quota error from service surfaces when limit is a custom value', async () => {
@@ -373,9 +362,8 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
                 body: JSON.stringify({ name: 'Over limit', color: 'RED' })
             });
 
-            // Assert — non-success
-            expect(res.status).not.toBe(200);
-            expect(res.status).not.toBe(201);
+            // Assert — QUOTA_EXCEEDED maps to 429
+            expect(res.status).toBe(429);
         });
     });
 
@@ -398,15 +386,12 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
             });
 
             // Assert
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                const data = body.data ?? body;
-                expect(typeof data.used).toBe('number');
-                expect(typeof data.limit).toBe('number');
-                expect(data.used).toBe(38);
-                expect(data.limit).toBe(50);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(typeof body.data.used).toBe('number');
+            expect(typeof body.data.limit).toBe('number');
+            expect(body.data.used).toBe(38);
+            expect(body.data.limit).toBe(50);
         });
 
         it('quota at default 50: used=50 means no more tags can be created', async () => {
@@ -423,11 +408,9 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
             });
 
             // Assert
-            if (res.status === 200) {
-                const body = await res.json();
-                const data = body.data ?? body;
-                expect(data.used).toBe(data.limit);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.used).toBe(body.data.limit);
         });
 
         it('quota at zero: brand new user has no USER tags', async () => {
@@ -444,12 +427,10 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
             });
 
             // Assert
-            if (res.status === 200) {
-                const body = await res.json();
-                const data = body.data ?? body;
-                expect(data.used).toBe(0);
-                expect(data.limit).toBeGreaterThan(0);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.used).toBe(0);
+            expect(body.data.limit).toBeGreaterThan(0);
         });
 
         it('quota counts only ACTIVE tags (not INACTIVE or ARCHIVED)', async () => {
@@ -467,13 +448,9 @@ describe('USER tag quota (SPEC-086 T-043 AC-F09, AC-F10, AC-F17, AC-003-03)', ()
             });
 
             // Assert — used reflects ACTIVE count only
-            if (res.status === 200) {
-                const body = await res.json();
-                const data = body.data ?? body;
-                expect(data.used).toBe(7);
-            } else {
-                expect(res.status).not.toBe(403);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.used).toBe(7);
         });
     });
 });

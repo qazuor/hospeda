@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { formatCurrency } from '@repo/i18n';
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { PermissionEnum } from '@repo/schemas';

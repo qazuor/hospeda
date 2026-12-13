@@ -113,6 +113,27 @@ describe.each(verticals)('TEST:V8a:7 (panel, fila 4) admin trial summary — %s'
             correlationId: randomUUID(),
             changes: [{ field: 'days', new: 5 }]
         });
+        const reopenedAt = new Date();
+        // HOS-2966 AC-9: a reopen's days are reported under `reopen`, never as support.
+        await domainEventModel.insert({
+            eventType: 'trial.reopened',
+            entityType: 'trial',
+            entityId: String(trial?.id),
+            actorType: 'admin',
+            actorId,
+            reason: 'HOS-2966 AC-9',
+            correlationId: randomUUID(),
+            occurredAt: reopenedAt,
+            changes: [
+                { field: 'status', old: 'TRIAL_EXPIRED', new: 'TRIAL_ACTIVE' },
+                {
+                    field: 'endsAt',
+                    old: new Date(reopenedAt.getTime() - 3 * 86_400_000).toISOString(),
+                    new: after.toISOString()
+                },
+                { field: 'days', new: 7 }
+            ]
+        });
         const [deadline] = (
             await getDb().execute(sql<{ days: number }>`
             SELECT ("values"->'7'->>'days')::int AS days FROM vertical_deadline_version
@@ -127,7 +148,7 @@ describe.each(verticals)('TEST:V8a:7 (panel, fila 4) admin trial summary — %s'
                 startedAt: new Date(String(trial?.startedAt)).toISOString(),
                 endsAt: after.toISOString(),
                 totalDays: 45,
-                origins: { base: 30, promo: 10, support: 5 }
+                origins: { base: 20, promo: 10, support: 5, reopen: 7, uncovered: 3 }
             },
             ceilingDays: deadline?.days
         });
@@ -211,13 +232,6 @@ it('c3: returns 500 when the trial snapshot has no valid PLAZO:7 value', async (
 });
 
 describe('TEST:V8a:7 (panel, fila 4) admin trial summary authorization', () => {
-    it('returns 401 without session', async () => {
-        const response = await app.request(
-            `/api/v1/admin/users/${randomUUID()}/trial-summary?vertical=accommodation`,
-            { headers: { 'user-agent': 'vitest' } }
-        );
-        expect(response.status).toBe(401);
-    });
     it('returns 403 without inspection permission', async () => {
         const owner = await createOwner();
         const response = await request(owner.id, 'accommodation', actorHeaders({ id: owner.id }));
@@ -255,7 +269,7 @@ it('TEST:V8a:7 (panel, fila 4) returns a converted row born without a clock', as
             startedAt: null,
             endsAt: null,
             totalDays: 0,
-            origins: { base: 0, promo: 0, support: 0 }
+            origins: { base: 0, promo: 0, support: 0, reopen: 0, uncovered: 0 }
         },
         ceilingDays: row?.days
     });

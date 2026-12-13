@@ -46,6 +46,7 @@ export const MAX_PENDING_LISTED = 5;
 /** Trusted, fixed description of each write tool's action. */
 const ACTION_LABELS: Readonly<Record<string, string>> = {
     reply_inquiry: 'una respuesta a una consulta de un huésped',
+    reply_review: 'una respuesta pública a una reseña de un alojamiento',
     update_listing_basic: 'un cambio en los datos de un alojamiento',
     update_listing_amenities: 'un cambio en las comodidades de un alojamiento',
     set_listing_publication: 'un cambio en la publicación de un alojamiento',

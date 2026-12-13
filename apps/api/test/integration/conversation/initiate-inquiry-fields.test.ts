@@ -227,6 +227,11 @@ describe('conversation initiate: inquiry booking fields (HOS-2534)', () => {
     });
 
     describe('read-back', () => {
+        // Far-future dates that no response timestamp (createdAt etc.) can ever contain,
+        // so the not.toContain leak check below cannot match the run's own date.
+        const CHECK_IN = '2099-03-14';
+        const CHECK_OUT = '2099-03-17';
+
         const createWithDates = async () => {
             const res = await app.request(PROTECTED_URL, {
                 method: 'POST',
@@ -234,8 +239,8 @@ describe('conversation initiate: inquiry booking fields (HOS-2534)', () => {
                 body: JSON.stringify({
                     accommodationId: accommodation.id,
                     message: 'Hola',
-                    checkIn: '2026-12-12',
-                    checkOut: '2026-12-15',
+                    checkIn: CHECK_IN,
+                    checkOut: CHECK_OUT,
                     guests: 2
                 })
             });
@@ -262,8 +267,8 @@ describe('conversation initiate: inquiry booking fields (HOS-2534)', () => {
             const { data } = (await res.json()) as {
                 data: { conversation: Record<string, unknown> };
             };
-            expect(data.conversation.checkIn).toBe('2026-12-12');
-            expect(data.conversation.checkOut).toBe('2026-12-15');
+            expect(data.conversation.checkIn).toBe(CHECK_IN);
+            expect(data.conversation.checkOut).toBe(CHECK_OUT);
             expect(data.conversation.guests).toBe(2);
         });
 
@@ -290,7 +295,8 @@ describe('conversation initiate: inquiry booking fields (HOS-2534)', () => {
             for (const key of ['checkIn', 'checkOut', 'guests']) {
                 expect(data.conversation).not.toHaveProperty(key);
             }
-            expect(JSON.stringify(body)).not.toContain('2026-12-12');
+            expect(JSON.stringify(body)).not.toContain(CHECK_IN);
+            expect(JSON.stringify(body)).not.toContain(CHECK_OUT);
         });
     });
 });

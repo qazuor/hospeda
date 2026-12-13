@@ -69,7 +69,7 @@ function Form({
 
 describe('StickySaveBar + useSaveBar', () => {
     it('appears only when dirty, with its spacer', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Form onSave={async () => ({ ok: true })} />);
         expect(screen.queryByRole('region', { name: 'Guardar cambios' })).toBeNull();
         expect(screen.queryByTestId('save-bar-spacer')).toBeNull();
@@ -80,7 +80,7 @@ describe('StickySaveBar + useSaveBar', () => {
     });
 
     it('discard clears the bar', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Form onSave={async () => ({ ok: true })} />);
         await user.type(screen.getByLabelText('Nombre'), 'a');
         await user.click(screen.getByRole('button', { name: 'Descartar' }));
@@ -88,7 +88,7 @@ describe('StickySaveBar + useSaveBar', () => {
     });
 
     it('goes saving then saved, and Save is busy meanwhile', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         let finish: (outcome: SaveOutcome) => void = () => {};
         render(<Form onSave={() => new Promise<SaveOutcome>((resolve) => (finish = resolve))} />);
         await user.type(screen.getByLabelText('Nombre'), 'a');
@@ -105,7 +105,7 @@ describe('StickySaveBar + useSaveBar', () => {
     });
 
     it('shows an alert on error and «Ir al primer error» focuses the field', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Form onSave={async () => ({ ok: false, invalidFields: ['name'] })} />);
         await user.type(screen.getByLabelText('Nombre'), 'a');
         await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
@@ -115,7 +115,7 @@ describe('StickySaveBar + useSaveBar', () => {
     });
 
     it('clears the error status when the form goes back to pristine', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Form onSave={async () => ({ ok: false })} />);
         await user.type(screen.getByLabelText('Nombre'), 'a');
         await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
@@ -127,7 +127,7 @@ describe('StickySaveBar + useSaveBar', () => {
     });
 
     it('Ctrl+S saves', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSave = vi.fn().mockResolvedValue({ ok: true });
         render(<Form onSave={onSave} />);
         await user.type(screen.getByLabelText('Nombre'), 'a');
@@ -167,7 +167,7 @@ describe('StickySaveBar + useSaveBar', () => {
     });
 
     it('registers exactly one leave warning, through the shared guard', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Form onSave={async () => ({ ok: true })} />);
         expect(registerLeaveWarning).not.toHaveBeenCalled();
         await user.type(screen.getByLabelText('Nombre'), 'a');
@@ -200,7 +200,7 @@ describe('AutoSaveChip', () => {
     });
 
     it('switches to role=alert on error and runs the retry', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onRetry = vi.fn();
         render(
             <AutoSaveChip

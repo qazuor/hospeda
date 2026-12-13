@@ -66,23 +66,21 @@ describe('GET /destinations (Enhanced List)', () => {
 
             expect(response.status).toBe(200);
 
-            if (response.status === 200) {
-                const data = await response.json();
-                const validation = DestinationListResponseSchema.safeParse(data);
-                expect(validation.success).toBe(true);
-                if (validation.success) {
-                    const res = validation.data;
-                    expect(res.success).toBe(true);
-                    expect(Array.isArray(res.data.items)).toBe(true);
-                    expect(res.data.pagination.page).toBe(1);
-                    expect(res.data.pagination.pageSize).toBeGreaterThan(0);
-                    expect(res.data.pagination.total).toBe(3);
-                    expect(res.data.items).toHaveLength(3);
-                    expect(res.data.pagination.totalPages).toBeGreaterThanOrEqual(0);
-                    expect(typeof res.metadata.timestamp).toBe('string');
-                    expect(typeof res.metadata.requestId).toBe('string');
-                    expect(new Date(res.metadata.timestamp).toString()).not.toBe('Invalid Date');
-                }
+            const data = await response.json();
+            const validation = DestinationListResponseSchema.safeParse(data);
+            expect(validation.success).toBe(true);
+            if (validation.success) {
+                const res = validation.data;
+                expect(res.success).toBe(true);
+                expect(Array.isArray(res.data.items)).toBe(true);
+                expect(res.data.pagination.page).toBe(1);
+                expect(res.data.pagination.pageSize).toBeGreaterThan(0);
+                expect(res.data.pagination.total).toBe(3);
+                expect(res.data.items).toHaveLength(3);
+                expect(res.data.pagination.totalPages).toBeGreaterThanOrEqual(0);
+                expect(typeof res.metadata.timestamp).toBe('string');
+                expect(typeof res.metadata.requestId).toBe('string');
+                expect(new Date(res.metadata.timestamp).toString()).not.toBe('Invalid Date');
             }
         });
     });
@@ -104,15 +102,13 @@ describe('GET /destinations (Enhanced List)', () => {
                     }
                 });
                 expect(response.status).toBe(200);
-                if (response.status === 200) {
-                    const data = await response.json();
-                    const parsed = DestinationListResponseSchema.safeParse(data);
-                    expect(parsed.success).toBe(true);
-                    if (parsed.success) {
-                        expect(parsed.data.data.pagination.page).toBe(page);
-                        expect(parsed.data.data.pagination.pageSize).toBe(pageSize);
-                        expect(parsed.data.data.items.length).toBeLessThanOrEqual(pageSize);
-                    }
+                const data = await response.json();
+                const parsed = DestinationListResponseSchema.safeParse(data);
+                expect(parsed.success).toBe(true);
+                if (parsed.success) {
+                    expect(parsed.data.data.pagination.page).toBe(page);
+                    expect(parsed.data.data.pagination.pageSize).toBe(pageSize);
+                    expect(parsed.data.data.items.length).toBeLessThanOrEqual(pageSize);
                 }
             }
         });
@@ -128,7 +124,7 @@ describe('GET /destinations (Enhanced List)', () => {
                 const response = await app.request(`${baseUrl}?page=${page}&pageSize=${pageSize}`, {
                     headers: { 'user-agent': 'vitest' }
                 });
-                expect([400]).toContain(response.status);
+                expect(response.status).toBe(400);
             }
         });
 
@@ -140,11 +136,9 @@ describe('GET /destinations (Enhanced List)', () => {
                 }
             });
             expect(response.status).toBe(200);
-            if (response.status === 200) {
-                const data = await response.json();
-                const { total, pageSize, totalPages } = data.data.pagination;
-                expect(totalPages).toBe(Math.ceil(total / pageSize));
-            }
+            const data = await response.json();
+            const { total, pageSize, totalPages } = data.data.pagination;
+            expect(totalPages).toBe(Math.ceil(total / pageSize));
         });
     });
 
@@ -205,10 +199,14 @@ describe('GET /destinations (Enhanced List)', () => {
 
     describe('Content Negotiation', () => {
         it('should accept application/json and wildcard', async () => {
-            const jsonRes = await app.request(baseUrl, { headers: { Accept: 'application/json' } });
-            const anyRes = await app.request(baseUrl, { headers: { Accept: '*/*' } });
-            expect([200, 400]).toContain(jsonRes.status);
-            expect([200, 400]).toContain(anyRes.status);
+            const jsonRes = await app.request(baseUrl, {
+                headers: { 'user-agent': 'vitest', Accept: 'application/json' }
+            });
+            const anyRes = await app.request(baseUrl, {
+                headers: { 'user-agent': 'vitest', Accept: '*/*' }
+            });
+            expect(jsonRes.status).toBe(200);
+            expect(anyRes.status).toBe(200);
         });
     });
 });

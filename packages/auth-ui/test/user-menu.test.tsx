@@ -144,7 +144,7 @@ describe('UserMenu', () => {
     describe('dropdown behavior', () => {
         it('opens dropdown on avatar click', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<UserMenu {...createProps()} />);
 
             // Act
@@ -158,7 +158,7 @@ describe('UserMenu', () => {
 
         it('closes dropdown on backdrop click', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<UserMenu {...createProps()} />);
 
             // Act - open dropdown
@@ -175,7 +175,7 @@ describe('UserMenu', () => {
 
         it('closes dropdown on Escape key', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<UserMenu {...createProps()} />);
 
             // Act - open dropdown
@@ -194,7 +194,7 @@ describe('UserMenu', () => {
     describe('dropdown links', () => {
         it('has Dashboard link with default dashboardUrl', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<UserMenu {...createProps()} />);
 
             // Act
@@ -207,7 +207,7 @@ describe('UserMenu', () => {
 
         it('has Mi Perfil link with default profileUrl', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<UserMenu {...createProps()} />);
 
             // Act
@@ -220,7 +220,7 @@ describe('UserMenu', () => {
 
         it('closes dropdown when Dashboard link is clicked', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<UserMenu {...createProps()} />);
 
             // Act - open dropdown then click Dashboard
@@ -234,7 +234,7 @@ describe('UserMenu', () => {
 
         it('closes dropdown when Mi Perfil link is clicked', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<UserMenu {...createProps()} />);
 
             // Act - open dropdown then click Mi Perfil
@@ -248,7 +248,7 @@ describe('UserMenu', () => {
 
         it('uses custom dashboardUrl and profileUrl', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(
                 <UserMenu
                     {...createProps({
@@ -272,7 +272,7 @@ describe('UserMenu', () => {
     describe('sign out', () => {
         it('calls onSignOut when "Cerrar Sesion" is clicked', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onSignOut = vi.fn().mockResolvedValue(undefined);
             render(<UserMenu {...createProps({ onSignOut })} />);
 
@@ -289,7 +289,7 @@ describe('UserMenu', () => {
 
         it('navigates to "/" after sign out when not on /auth page', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             locationMock.pathname = '/dashboard/';
             const onSignOut = vi.fn().mockResolvedValue(undefined);
             render(<UserMenu {...createProps({ onSignOut })} />);
@@ -306,7 +306,7 @@ describe('UserMenu', () => {
 
         it('does NOT redirect after sign out when on /auth page', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             locationMock.pathname = '/auth/signin/';
             const onSignOut = vi.fn().mockResolvedValue(undefined);
             render(<UserMenu {...createProps({ onSignOut })} />);
@@ -324,7 +324,7 @@ describe('UserMenu', () => {
 
         it('handles sign out error gracefully', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             const error = new Error('Sign out failed');
             const onSignOut = vi.fn().mockRejectedValue(error);
@@ -344,7 +344,7 @@ describe('UserMenu', () => {
     describe('dropdown panel with user image', () => {
         it('shows user image inside the opened dropdown panel', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const session = createSession({ image: 'https://example.com/photo.jpg' });
 
             // Act
@@ -374,7 +374,7 @@ describe('UserMenu', () => {
 
         it('has aria-expanded=true when dropdown is open', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<UserMenu {...createProps()} />);
 
             // Act

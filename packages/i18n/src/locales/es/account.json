@@ -132,7 +132,19 @@
         "markAllRead": "Marcar todo como leído",
         "seeEntry": "Ver",
         "showMore": "Ver más novedades",
-        "showingCount": "Mostrando {{shown}} de {{total}}"
+        "showingCount": "Mostrando {{shown}} de {{total}}",
+        "filterLabel": "Filtrar novedades por sección",
+        "filterAll": "Todas",
+        "sections": {
+            "accommodation": "Alojamientos",
+            "venue": "Locales",
+            "experience": "Experiencias",
+            "all-owners": "Todos tus avisos",
+            "partner": "Partners",
+            "provider": "Proveedores",
+            "editor": "Editores",
+            "traveler": "Viajero"
+        }
     },
     "status": {
         "new": "Nuevo"
@@ -638,7 +650,11 @@
                 "get_listing_creation_guide": "Ver cómo crear una publicación",
                 "create_listing": "Crear un borrador de publicación",
                 "list_reviews": "Ver las reseñas de tus publicaciones",
+                "reply_review": "Responder una reseña",
+                "list_promotions": "Ver tus promociones",
                 "get_help": "Ver la ayuda de Hospeda",
+                "explain_restriction": "Ver por qué algo no se hace por chat",
+                "get_plan_prices": "Ver los precios de los planes",
                 "list_inquiries": "Ver tus consultas",
                 "get_inquiry": "Ver una consulta",
                 "reply_inquiry": "Responder una consulta",
@@ -685,6 +701,7 @@
                 "FAQ_DRAFT_NOT_ELIGIBLE": "Esa pregunta no admite un borrador de respuesta.",
                 "CATEGORY_IN_USE": "Esa categoría todavía está en uso.",
                 "PARTNER_TYPE_IN_USE": "Ese tipo de partner todavía está en uso.",
+                "LINK_REVIEW_NOT_PENDING": "Ese pedido de revisión ya no está pendiente.",
                 "SANDBOX_ACCOUNT_READ_ONLY": "Es una cuenta de demostración: la acción está deshabilitada.",
                 "RATE_LIMIT_EXCEEDED": "El asistente hizo demasiados pedidos seguidos.",
                 "LISTING_INCOMPLETE": "A la publicación le faltan datos obligatorios.",
@@ -880,7 +897,11 @@
                 "promo_one": "{{count}} por promociones",
                 "promo_other": "{{count}} por promociones",
                 "support_one": "{{count}} regalado por soporte",
-                "support_other": "{{count}} regalados por soporte"
+                "support_other": "{{count}} regalados por soporte",
+                "reopen_one": "{{count}} por reapertura",
+                "reopen_other": "{{count}} por reapertura",
+                "uncovered_one": "{{count}} sin cobertura",
+                "uncovered_other": "{{count}} sin cobertura"
             },
             "dates": "Del {{start}} al {{end}}"
         },

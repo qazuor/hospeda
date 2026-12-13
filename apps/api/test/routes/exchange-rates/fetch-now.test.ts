@@ -1,357 +1,194 @@
 /**
  * Tests for POST /api/v1/admin/exchange-rates/fetch-now
- * Manual exchange rate fetch endpoint tests
+ *
+ * Verifies auth enforcement (401), permission checks (403), the response shape and the
+ * partial-failure and unexpected-failure behaviour. The fetcher is spied on the
+ * prototype, so no network or database is needed.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { ExchangeRateFetcher } from '@repo/service-core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app.js';
 import type { AppOpenAPI } from '../../../src/types.js';
+import { actorHeaders, JSON_HEADERS } from './exchange-rate-route-fixtures.js';
 
 describe('POST /api/v1/admin/exchange-rates/fetch-now', () => {
     let app: AppOpenAPI;
     const endpoint = '/api/v1/admin/exchange-rates/fetch-now';
 
+    const fetchHeaders = actorHeaders({
+        role: 'ADMIN',
+        permissions: ['access.apiAdmin', 'exchange_rate.fetch'],
+        json: true
+    });
+
+    const insufficientHeaders = actorHeaders({
+        role: 'ADMIN',
+        permissions: ['access.apiAdmin', 'exchange_rate.view'],
+        json: true
+    });
+
+    const fetchResult = {
+        stored: 7,
+        errors: [] as { source: string; error: string }[],
+        fromManualOverride: 1,
+        fromDolarApi: 5,
+        fromExchangeRateApi: 2,
+        fromDbFallback: 0
+    };
+
+    const stubFetch = (result: Record<string, unknown> = fetchResult) =>
+        vi.spyOn(ExchangeRateFetcher.prototype, 'fetchAndStore').mockResolvedValue(result as never);
+
+    const post = (headers: Record<string, string>) =>
+        app.request(endpoint, { method: 'POST', headers });
+
     beforeAll(async () => {
         app = initApp();
     });
 
-    describe('Authentication & Authorization', () => {
-        it('should return 401 when not authenticated', async () => {
-            try {
-                const response = await app.request(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    }
-                });
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
 
-                expect(response.status).toBe(401);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+    describe('Authentication & Authorization', () => {
+        it('returns 401 UNAUTHORIZED when not authenticated', async () => {
+            const fetchAndStore = stubFetch();
+
+            const res = await post(JSON_HEADERS);
+
+            expect(res.status).toBe(401);
+            expect((await res.json()).error.code).toBe('UNAUTHORIZED');
+            expect(fetchAndStore).not.toHaveBeenCalled();
         });
 
-        it('should return 200 when authenticated (test environment)', async () => {
-            try {
-                const response = await app.request(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    }
-                });
+        it('returns 403 FORBIDDEN without EXCHANGE_RATE_FETCH', async () => {
+            const fetchAndStore = stubFetch();
 
-                // In test environment with auth disabled, should return 200
-                // In production with auth enabled, would return 401 or 403 without proper credentials
-                expect([200, 401, 403]).toContain(response.status);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            const res = await post(insufficientHeaders);
+
+            expect(res.status).toBe(403);
+            expect((await res.json()).error.code).toBe('FORBIDDEN');
+            expect(fetchAndStore).not.toHaveBeenCalled();
+        });
+
+        it('returns 201 when the actor holds EXCHANGE_RATE_FETCH', async () => {
+            const fetchAndStore = stubFetch();
+
+            const res = await post(fetchHeaders);
+
+            expect(res.status).toBe(201);
+            expect(fetchAndStore).toHaveBeenCalledTimes(1);
         });
     });
 
     describe('Fetch Operation', () => {
-        it('should return fetch result with correct structure', async () => {
-            try {
-                const response = await app.request(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    }
-                });
+        it('returns the fetch result with the correct structure and types', async () => {
+            stubFetch();
 
-                // Skip test if authentication is enforced
-                if (response.status === 401 || response.status === 403) {
-                    return;
-                }
+            const res = await post(fetchHeaders);
 
-                expect(response.status).toBe(200);
-
-                const result = await response.json();
-
-                // Validate response structure
-                expect(result).toHaveProperty('data');
-                expect(result.data).toHaveProperty('stored');
-                expect(result.data).toHaveProperty('errors');
-                expect(result.data).toHaveProperty('fromManualOverride');
-                expect(result.data).toHaveProperty('fromDolarApi');
-                expect(result.data).toHaveProperty('fromExchangeRateApi');
-                expect(result.data).toHaveProperty('fromDbFallback');
-
-                // Validate data types
-                expect(typeof result.data.stored).toBe('number');
-                expect(Array.isArray(result.data.errors)).toBe(true);
-                expect(typeof result.data.fromManualOverride).toBe('number');
-                expect(typeof result.data.fromDolarApi).toBe('number');
-                expect(typeof result.data.fromExchangeRateApi).toBe('number');
-                expect(typeof result.data.fromDbFallback).toBe('number');
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(201);
+            const { data } = await res.json();
+            expect(data).toEqual(fetchResult);
+            expect(typeof data.stored).toBe('number');
+            expect(Array.isArray(data.errors)).toBe(true);
         });
 
-        it('should store rates from external APIs', async () => {
-            try {
-                const response = await app.request(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    }
-                });
+        it('reports how many rates were stored from each source', async () => {
+            stubFetch();
 
-                // Skip test if authentication is enforced
-                if (response.status === 401 || response.status === 403) {
-                    return;
-                }
+            const res = await post(fetchHeaders);
 
-                expect(response.status).toBe(200);
-
-                const result = await response.json();
-
-                // Should have fetched and stored rates (unless APIs are down)
-                // This is a flexible test as API availability may vary
-                expect(result.data.stored).toBeGreaterThanOrEqual(0);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(201);
+            const { data } = await res.json();
+            expect(data.stored).toBe(7);
+            expect(data.fromDolarApi).toBe(5);
+            expect(data.fromExchangeRateApi).toBe(2);
         });
 
-        it('should return errors array structure', async () => {
-            try {
-                const response = await app.request(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    }
-                });
+        it('returns the errors array structure', async () => {
+            stubFetch({
+                ...fetchResult,
+                errors: [{ source: 'dolarapi', error: 'timeout' }]
+            });
 
-                // Skip test if authentication is enforced
-                if (response.status === 401 || response.status === 403) {
-                    return;
-                }
+            const res = await post(fetchHeaders);
 
-                expect(response.status).toBe(200);
-
-                const result = await response.json();
-
-                // Errors array should exist (may be empty if all APIs succeed)
-                expect(Array.isArray(result.data.errors)).toBe(true);
-
-                // If errors exist, validate structure
-                if (result.data.errors.length > 0) {
-                    for (const error of result.data.errors) {
-                        expect(error).toHaveProperty('source');
-                        expect(error).toHaveProperty('error');
-                        expect(typeof error.source).toBe('string');
-                        expect(typeof error.error).toBe('string');
-                    }
-                }
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(201);
+            expect((await res.json()).data.errors).toEqual([
+                { source: 'dolarapi', error: 'timeout' }
+            ]);
         });
 
-        it('should handle empty request body gracefully', async () => {
-            try {
-                const response = await app.request(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    },
-                    body: JSON.stringify({}) // Empty body should be ignored
-                });
+        it('handles an empty request body', async () => {
+            stubFetch();
 
-                // Skip test if authentication is enforced
-                if (response.status === 401 || response.status === 403) {
-                    return;
-                }
+            const res = await post(fetchHeaders);
 
-                expect(response.status).toBe(200);
-
-                const result = await response.json();
-                expect(result.data).toHaveProperty('stored');
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(201);
         });
     });
 
     describe('Manual Override Handling', () => {
-        it('should count manual overrides separately', async () => {
-            try {
-                const response = await app.request(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    }
-                });
+        it('counts manual overrides separately from fetched rates', async () => {
+            stubFetch({ ...fetchResult, stored: 3, fromManualOverride: 3, fromDolarApi: 0 });
 
-                // Skip test if authentication is enforced
-                if (response.status === 401 || response.status === 403) {
-                    return;
-                }
+            const res = await post(fetchHeaders);
 
-                expect(response.status).toBe(200);
-
-                const result = await response.json();
-
-                // Manual overrides should be counted separately
-                expect(result.data.fromManualOverride).toBeGreaterThanOrEqual(0);
-
-                // Verify all counter fields are non-negative
-                expect(result.data.fromDolarApi).toBeGreaterThanOrEqual(0);
-                expect(result.data.fromExchangeRateApi).toBeGreaterThanOrEqual(0);
-                expect(result.data.fromDbFallback).toBeGreaterThanOrEqual(0);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(201);
+            const { data } = await res.json();
+            expect(data.fromManualOverride).toBe(3);
+            expect(data.fromDolarApi).toBe(0);
         });
     });
 
     describe('Error Resilience', () => {
-        it('should handle partial failures gracefully', async () => {
-            try {
-                const response = await app.request(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    }
-                });
+        it('answers 201 with partial results when one source fails', async () => {
+            stubFetch({
+                ...fetchResult,
+                stored: 5,
+                fromExchangeRateApi: 0,
+                errors: [{ source: 'exchangerate-api', error: 'network error' }]
+            });
 
-                // Skip test if authentication is enforced
-                if (response.status === 401 || response.status === 403) {
-                    return;
-                }
+            const res = await post(fetchHeaders);
 
-                expect(response.status).toBe(200);
-
-                const result = await response.json();
-
-                // Even if some sources fail, endpoint should succeed
-                // and return partial results
-                expect(result.data.stored).toBeGreaterThanOrEqual(0);
-                expect(Array.isArray(result.data.errors)).toBe(true);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(201);
+            const { data } = await res.json();
+            expect(data.stored).toBe(5);
+            expect(data.errors).toHaveLength(1);
         });
 
-        it('should not throw on network errors', async () => {
-            try {
-                const response = await app.request(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    }
-                });
+        it('answers 500 INTERNAL_ERROR when the fetch itself throws', async () => {
+            vi.spyOn(ExchangeRateFetcher.prototype, 'fetchAndStore').mockRejectedValue(
+                new Error('network down')
+            );
 
-                // Skip test if authentication is enforced
-                if (response.status === 401 || response.status === 403) {
-                    return;
-                }
+            const res = await post(fetchHeaders);
 
-                // Should return 200 even if external APIs fail
-                expect(response.status).toBe(200);
-
-                const result = await response.json();
-                expect(result.data).toHaveProperty('errors');
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(500);
+            expect((await res.json()).error.code).toBe('INTERNAL_ERROR');
         });
     });
 
     describe('OpenAPI Compliance', () => {
-        it('should return valid response matching OpenAPI schema', async () => {
-            try {
-                const response = await app.request(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    }
-                });
+        it('returns a JSON envelope matching FetchNowResponseSchema', async () => {
+            stubFetch();
 
-                // Skip test if authentication is enforced
-                if (response.status === 401 || response.status === 403) {
-                    return;
-                }
+            const res = await post(fetchHeaders);
 
-                expect(response.status).toBe(200);
-                expect(response.headers.get('content-type')).toContain('application/json');
-
-                const result = await response.json();
-
-                // Validate against FetchNowResponseSchema structure
-                expect(result).toHaveProperty('success', true);
-                expect(result).toHaveProperty('data');
-                expect(result.data).toMatchObject({
-                    stored: expect.any(Number),
-                    errors: expect.any(Array),
-                    fromManualOverride: expect.any(Number),
-                    fromDolarApi: expect.any(Number),
-                    fromExchangeRateApi: expect.any(Number),
-                    fromDbFallback: expect.any(Number)
-                });
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
+            expect(res.status).toBe(201);
+            expect(res.headers.get('content-type')).toContain('application/json');
+            const body = await res.json();
+            expect(body).toHaveProperty('success', true);
+            expect(body.data).toMatchObject({
+                stored: expect.any(Number),
+                errors: expect.any(Array),
+                fromManualOverride: expect.any(Number),
+                fromDolarApi: expect.any(Number),
+                fromExchangeRateApi: expect.any(Number),
+                fromDbFallback: expect.any(Number)
+            });
         });
     });
 });

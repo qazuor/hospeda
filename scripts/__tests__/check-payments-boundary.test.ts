@@ -26,6 +26,7 @@ import {
     RULE_MESSAGES,
     run
 } from '../check-payments-boundary.js';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const LEGACY_CORE = `${LEGACY_PREFIX}-core`;
@@ -354,11 +355,7 @@ describe('G16 wiring', () => {
         const ci = readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8').split(
             '\n'
         );
-        const start = ci.indexOf('  guards:');
-        const end = ci.findIndex(
-            (line, index) => index > start && /^ {2}[A-Za-z0-9_-]+:\s*$/.test(line)
-        );
-        return start === -1 ? '' : ci.slice(start, end === -1 ? undefined : end).join('\n');
+        return guardsJobsBlock(ci.join('\n'));
     })();
 
     it('has its own script and is part of pnpm check:guards', () => {

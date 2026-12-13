@@ -37,10 +37,26 @@ describe('share campaign on every share entry point (HOS-2359)', () => {
     const sites = collectShareSites();
 
     it('finds the known share entry points (guard is not vacuous)', () => {
+        // The three listing detail pages (alojamientos, experiencias, comer-y-salir)
+        // no longer carry a share literal: HOS-2761 moved their share into the
+        // listing header, whose builder is typed `ShareCampaign` (covered by tsc
+        // and by the test below). Events and posts still render share inline.
         const files = new Set(sites.map((site) => site.file));
-        expect(files).toContain(join('[lang]', 'alojamientos', '[slug].astro'));
-        expect(files).toContain(join('[lang]', 'experiencias', '[slug].astro'));
-        expect(files).toContain(join('[lang]', 'comer-y-salir', '[slug].astro'));
+        expect(files).toContain(join('[lang]', 'eventos', '[slug].astro'));
+        expect(files).toContain(join('[lang]', 'publicaciones', '[slug].astro'));
+    });
+
+    it('gives each listing-header vertical its own campaign (HOS-2761)', () => {
+        const builder = readFileSync(
+            join(__dirname, '..', '..', 'src', 'lib', 'listing-header', 'build-listing-header.ts'),
+            'utf8'
+        );
+        const allowed: readonly string[] = SHARE_CAMPAIGNS;
+        for (const campaign of ['accommodation', 'venue', 'experience']) {
+            expect(allowed).toContain(campaign);
+            expect(builder).toMatch(new RegExp(`campaign:\\s*'${campaign}'`));
+        }
+        expect(builder).toMatch(/share:\s*\{[^}]*campaign:\s*input\.campaign/);
     });
 
     it('passes a campaign from SHARE_CAMPAIGNS at every site', () => {

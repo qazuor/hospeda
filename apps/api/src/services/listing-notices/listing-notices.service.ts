@@ -33,8 +33,13 @@ import {
     type VerticalEnum
 } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
-import { type ListingVertical, PUBLICATION_LIMIT_KEYS, trialMachineLockKey } from '@repo/verticals';
-import { and, eq } from 'drizzle-orm';
+import {
+    type ListingVertical,
+    PUBLICATION_LIMIT_KEYS,
+    reopenGapsFromEvents,
+    trialMachineLockKey
+} from '@repo/verticals';
+import { and, eq, inArray } from 'drizzle-orm';
 import { getClock } from '../../utils/clock';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { apiLogger } from '../../utils/logger';
@@ -42,6 +47,7 @@ import { enqueueFixReportedNotice } from './fix-reported-notice';
 import {
     buildListingNoticeItems,
     buildTrialSummary,
+    computeUncoveredDays,
     isTrialRunning,
     LIFT_NOTICE_WINDOW_DAYS,
     type TrialRowFacts
@@ -155,7 +161,8 @@ export async function listListingNotices(input: {
 /**
  * H3 (row 4): the trial with its total days and their origin — promo days are
  * the `canje_de_trial` redemptions, support days the `trial.extended` events of
- * that trial (action 11).
+ * that trial (action 11), and reopen days its `trial.reopened` events (T9,
+ * HOS-2966), which are never counted as support.
  *
  * @param input.userId - The authenticated person.
  * @param input.vertical - The vertical. Any vertical with a trial (the tourist
@@ -179,22 +186,36 @@ export async function readTrialSummary(input: {
                 )
             ),
         getDb()
-            .select({ changes: domainEvent.changes })
+            .select({
+                eventType: domainEvent.eventType,
+                changes: domainEvent.changes,
+                occurredAt: domainEvent.occurredAt
+            })
             .from(domainEvent)
             .where(
                 and(
-                    eq(domainEvent.eventType, 'trial.extended'),
+                    inArray(domainEvent.eventType, ['trial.extended', 'trial.reopened']),
                     eq(domainEvent.entityType, 'trial'),
                     eq(domainEvent.entityId, trial.id)
                 )
             )
     ]);
     const promoDays = redemptions.reduce((total, row) => total + row.days, 0);
-    const supportDays = events.reduce((total, event) => {
-        const days = event.changes.find((change) => change.field === 'days')?.new;
-        return total + (typeof days === 'number' ? days : 0);
-    }, 0);
-    return buildTrialSummary({ trial, promoDays, supportDays });
+    const daysOf = (eventType: 'trial.extended' | 'trial.reopened') =>
+        events
+            .filter((event) => event.eventType === eventType)
+            .reduce((total, event) => {
+                const days = event.changes.find((change) => change.field === 'days')?.new;
+                return total + (typeof days === 'number' ? days : 0);
+            }, 0);
+    const reopens = reopenGapsFromEvents({ events });
+    return buildTrialSummary({
+        trial,
+        promoDays,
+        supportDays: daysOf('trial.extended'),
+        reopenDays: daysOf('trial.reopened'),
+        ...computeUncoveredDays({ reopens })
+    });
 }
 
 /** The catalog plan a person's trial runs on, and the version in force when it started. */

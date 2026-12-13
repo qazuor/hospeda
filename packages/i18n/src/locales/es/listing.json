@@ -614,7 +614,7 @@
             "title": "Contactos y favoritos",
             "listing": "Publicación",
             "error": "No pudimos cargar los números. Probá de nuevo más tarde.",
-            "locked": "Con las estadísticas avanzadas de tu plan ves cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu publicación. Los números se van juntando igual: al mejorar el plan ves también lo anterior.",
+            "locked": "Con las estadísticas avanzadas ves cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu publicación. Las podés sumar con un complemento o con un plan que las incluye. Los números se van juntando igual: cuando las activás ves también lo anterior.",
             "seePlans": "Ver planes",
             "clicksTitle": "Toques en tus canales de contacto",
             "clicksTotal": "toques en total",
@@ -625,7 +625,9 @@
             "favoritesTitle": "Favoritos",
             "activeSaves": "guardados ahora",
             "periodSaves": "personas que lo guardaron en el período",
-            "periodSavesHelp": "Cuenta a cada persona una vez, aunque después lo haya sacado de sus favoritos."
+            "periodSavesHelp": "Cuenta a cada persona una vez, aunque después lo haya sacado de sus favoritos.",
+            "upsellAddon": "Sumar {{name}} por {{price}} al mes",
+            "upsellPlan": "Pasarte a {{plan}}"
         }
     },
     "notices": {

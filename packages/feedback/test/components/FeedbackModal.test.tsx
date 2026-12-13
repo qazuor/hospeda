@@ -409,7 +409,7 @@ describe('FeedbackModal (RTL render)', () => {
     });
 
     it('calls onClose when the close button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onClose = vi.fn();
 
         render(

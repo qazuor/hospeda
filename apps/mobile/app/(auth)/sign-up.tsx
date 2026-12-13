@@ -1,6 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+    KeyboardAvoidingView,
+    Linking,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Switch,
+    Text,
+    View
+} from 'react-native';
 import { AuthButton } from '../../src/components/auth/AuthButton';
 import { TextField } from '../../src/components/auth/TextField';
 import { theme } from '../../src/design';
@@ -38,6 +47,7 @@ export default function SignUpScreen() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [newsletterOptIn, setNewsletterOptIn] = useState(true);
 
     // Validation errors (translated strings)
     const [firstNameError, setFirstNameError] = useState('');
@@ -102,7 +112,8 @@ export default function SignUpScreen() {
             const { error } = await signUp.email({
                 email: result.data.email,
                 password: result.data.password,
-                name: result.data.firstName
+                name: result.data.firstName,
+                ...{ newsletterOptIn, newsletterLocale: locale }
             });
             if (error) {
                 setApiError(t(mapSignUpError(error)));
@@ -193,6 +204,26 @@ export default function SignUpScreen() {
                     />
 
                     {/* Submit button */}
+                    <View>
+                        <Text>{t('auth.signUp.newsletterOptIn')}</Text>
+                        <Switch
+                            accessibilityLabel={t('auth.signUp.newsletterOptIn')}
+                            value={newsletterOptIn}
+                            onValueChange={setNewsletterOptIn}
+                            disabled={loading}
+                        />
+                        <Text
+                            accessibilityRole="link"
+                            style={styles.signInLink}
+                            onPress={() =>
+                                void Linking.openURL(
+                                    `https://hospeda.com.ar/${locale}/legal/privacidad/`
+                                )
+                            }
+                        >
+                            {t('auth.signUp.legalPrivacy')}
+                        </Text>
+                    </View>
                     <AuthButton
                         label={
                             loading ? t('auth-ui.signUp.loading') : t('auth-ui.signUp.signUpButton')

@@ -14,6 +14,7 @@
 
 import { expect, test } from '@playwright/test';
 import { PublicationStatusEnum } from '@repo/schemas';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import { createAccommodation, createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { cleanupTestUsers } from '../../support/test-cleanup.ts';
@@ -82,12 +83,7 @@ test.describe('TEST:1684:6 AC-1684:4 listing moderation actions from the panel @
                     response.request().method() === 'POST'
             );
 
-        await page.context().addCookies(
-            superAdmin.sessionCookie.split('; ').map((cookie) => {
-                const [name, ...value] = cookie.split('=');
-                return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-            })
-        );
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
 
         await page.goto(`${ADMIN_URL}/accommodations/${listingId}`, {
             waitUntil: 'domcontentloaded'

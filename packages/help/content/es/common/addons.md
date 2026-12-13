@@ -16,10 +16,13 @@ keywords:
   - "addon"
   - "add-on"
   - "destaque"
-  - "destacar"
-  - "destacado"
   - "promocionar"
   - "comprar complemento"
+  - "comprar destaque"
+  - "comprar destacado"
+  - "cancelar destaque"
+  - "cancelar destacado"
+  - "dar de baja destaque"
 destinations:
   - kind: addons
     label: "Complementos"
@@ -29,12 +32,13 @@ related:
   - change-plan
   - delete-listing
   - pause-resume
+  - featured-listing
 covers:
   - "entitlement:featured_listing"
   - "page:mi-cuenta/suscripcion"
 entryFor:
   - "page:mi-cuenta/complementos"
-reviewedAt: "2026-12-07"
+reviewedAt: "2026-12-11"
 ---
 
 ## Qué podés hacer
@@ -48,11 +52,14 @@ Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{l
 3. Elegí la ficha (o la suscripción) a la que se aplica.
 4. Revisá el resumen: muestra el importe y la frecuencia. Si tu beneficio lo incluye, aparece «Gratis por tu beneficio» y podés elegirlo sin pagar.
 5. Si el complemento es recurrente y pago, ingresá el correo con el que pagás en Mercado Pago. Tocá «Confirmar compra»; los de pago único no piden ese correo.
-6. Consultá los complementos con cobro automático en «Tus complementos activos», arriba en la misma pestaña. Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te avisa que podés agregar complementos acá abajo, o que tu suscripción tiene que estar activa para poder agregarlos.
+6. Consultá los complementos con cobro automático en «Tus complementos activos», arriba en la misma pestaña. Si recién volviste de pagar, esa sección te dice que estamos confirmando la compra y muestra el complemento apenas se activa, sin que recargues la página. Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te avisa que podés agregar complementos acá abajo, o que tu suscripción tiene que estar activa para poder agregarlos.
 7. Si ves «Compras pausadas», por ahora no se pueden comprar complementos: probá más tarde.
 
 ## Qué esperar
 
+- Una sola tienda con todos los complementos que admiten tus suscripciones; cada tarjeta indica a qué vertical se aplica y si es por ficha, por suscripción o por cuenta.
+- Si hay un único destino posible, se elige solo y el paso «Destino» aparece completado con lo elegido.
+- Cada complemento activo muestra su precio, su frecuencia y su próxima renovación.
 - El resumen muestra el importe y la frecuencia antes de confirmar.
 - Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».
 - Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.

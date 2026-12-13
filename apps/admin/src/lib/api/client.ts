@@ -1,5 +1,6 @@
 import { adminLogger } from '../../utils/logger';
 import { ApiError } from '../errors';
+import { adminFetch } from './admin-fetch';
 
 export type FetchApiInput = {
     readonly path: string;
@@ -51,16 +52,20 @@ export const fetchApi = async <T>({
 
     adminLogger.debug(`Making API call to: ${url}`);
 
-    const res = await fetch(url, {
-        method,
-        headers: {
-            ...(isJson ? { 'Content-Type': 'application/json' } : {}),
-            ...(debugActorId ? { 'x-actor-id': debugActorId, 'x-user-id': debugActorId } : {}),
-            ...headers
-        },
-        body: isJson ? JSON.stringify(body) : undefined,
-        signal,
-        credentials: 'include'
+    // HOS-2766: adminFetch adds `credentials: 'include'` and the admin surface
+    // header, so `/api/v1/protected/*` resolves the admin session, not the web one.
+    const res = await adminFetch({
+        url,
+        init: {
+            method,
+            headers: {
+                ...(isJson ? { 'Content-Type': 'application/json' } : {}),
+                ...(debugActorId ? { 'x-actor-id': debugActorId, 'x-user-id': debugActorId } : {}),
+                ...headers
+            },
+            body: isJson ? JSON.stringify(body) : undefined,
+            signal
+        }
     });
     const status = res.status;
     const text = await res.text();

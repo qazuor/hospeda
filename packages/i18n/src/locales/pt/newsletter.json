@@ -32,10 +32,48 @@
         "invalidTokenTitle": "Link inválido",
         "invalidTokenDescription": "O link de confirmação não é válido."
     },
+    "firstEditionNotice": {
+        "text": "Incluímos você na newsletter de novidades da Hospeda. Se preferir não recebê-la, você pode",
+        "link": "cancelar sua inscrição aqui"
+    },
+    "whatsNewSeeAll": {
+        "text": "Quer ver todas as novidades?",
+        "link": "Veja aqui"
+    },
+    "whatsNewSections": {
+        "accommodation": "Para as suas hospedagens",
+        "venue": "Para os seus estabelecimentos",
+        "experience": "Para as suas experiências",
+        "all-owners": "Para todos os seus anúncios",
+        "partner": "Para parceiros",
+        "provider": "Para prestadores",
+        "editor": "Para editores",
+        "traveler": "Como viajante"
+    },
     "unsubscribePage": {
         "title": "Sua assinatura foi cancelada.",
         "description": "Você não receberá mais e-mails do Hospeda.",
         "resubscribeLink": "Se foi um engano, assinar novamente"
+    },
+    "scheduleOptOut": {
+        "footer": "Parar de receber “{name}”",
+        "title": "Parar de receber este resumo",
+        "description": "O cancelamento vale apenas para este resumo. Você continuará recebendo os outros e-mails que assinou.",
+        "confirm": "Confirmar cancelamento do resumo",
+        "confirmed": "Você não receberá mais “{name}”.",
+        "profile": "Gerenciar meus resumos",
+        "invalid": "Este link é inválido ou o resumo não está mais disponível.",
+        "error": "Não foi possível salvar a alteração. Tente novamente.",
+        "loading": "Carregando…",
+        "saving": "Salvando…",
+        "listTitle": "Resumos que você não recebe",
+        "empty": "Você não cancelou o recebimento de nenhum resumo.",
+        "loadError": "Não foi possível carregar seus resumos.",
+        "retry": "Tentar novamente",
+        "revert": "Voltar a receber",
+        "reverted": "Você removeu a preferência de não receber “{name}”.",
+        "revertedNotSubscribed": "Você removeu a preferência de “{name}”. Você não está inscrito na newsletter.",
+        "unnamed": "Resumo da newsletter"
     },
     "unsubscribeConfirm": {
         "title": "Você quer cancelar a inscrição na newsletter da Hospeda?",

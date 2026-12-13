@@ -3,6 +3,7 @@
  * Validates headers, content-type, body size, sanitizes data, etc.
  */
 
+import { WEB_AUTH_BASE_PATH } from '@repo/config';
 import type { Context, Next } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
@@ -54,10 +55,10 @@ export const createValidationMiddleware = (options: ValidationMiddlewareOptions 
                 '/.well-known/oauth-protected-resource',
                 '/.well-known/oauth-protected-resource/mcp',
                 '/.well-known/oauth-authorization-server',
-                '/.well-known/oauth-authorization-server/api/auth',
+                `/.well-known/oauth-authorization-server${WEB_AUTH_BASE_PATH}`,
                 '/.well-known/openid-configuration',
-                '/.well-known/openid-configuration/api/auth',
-                '/api/auth/.well-known/openid-configuration',
+                `/.well-known/openid-configuration${WEB_AUTH_BASE_PATH}`,
+                `${WEB_AUTH_BASE_PATH}/.well-known/openid-configuration`,
                 // OpenAI domain-verification challenge (ChatGPT directory): fetched
                 // by OpenAI's verifier with its own Accept / User-Agent.
                 '/.well-known/openai-apps-challenge',
@@ -70,10 +71,10 @@ export const createValidationMiddleware = (options: ValidationMiddlewareOptions 
                 // answered 400 before Better Auth saw it. Matched exactly, so
                 // the rest of `/api/auth` keeps the generic validation; with the
                 // MCP flag off these paths do not exist and answer 404.
-                '/api/auth/oauth2/token',
-                '/api/auth/oauth2/revoke',
-                '/api/auth/oauth2/introspect',
-                '/api/auth/oauth2/register',
+                `${WEB_AUTH_BASE_PATH}/oauth2/token`,
+                `${WEB_AUTH_BASE_PATH}/oauth2/revoke`,
+                `${WEB_AUTH_BASE_PATH}/oauth2/introspect`,
+                `${WEB_AUTH_BASE_PATH}/oauth2/register`,
                 // MCP Streamable HTTP endpoint (HOS-2184 T-010). Its clients are
                 // third-party agents: the SDK validates Accept (406) and
                 // Content-Type (415) per the transport spec, a missing

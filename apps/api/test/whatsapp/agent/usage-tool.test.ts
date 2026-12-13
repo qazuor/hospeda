@@ -9,8 +9,10 @@ import {
     type ReadWhatsAppUsage,
     WHATSAPP_USAGE_TOOL_NAME
 } from '../../../src/whatsapp/agent/usage-tool';
+import { PANEL_PATH } from '../../../src/whatsapp/linking/linking-port';
 
 const NOW = new Date('2026-12-05T12:00:00Z');
+const PANEL_URL = 'https://hospeda.test/es/mi-cuenta/asistentes-ia/';
 const USER_ID = '8d0e1f0c-1111-4222-8333-944455556666';
 
 /** Trial of 50, 40 used, ending at the START of 07/01/2027 Argentina (exclusive end). */
@@ -37,7 +39,12 @@ function reader(usage: WhatsAppUsage): ReadWhatsAppUsage {
 }
 
 async function run(readUsage: ReadWhatsAppUsage) {
-    const tool = buildWhatsAppUsageTool({ userId: USER_ID, now: () => NOW, readUsage });
+    const tool = buildWhatsAppUsageTool({
+        userId: USER_ID,
+        now: () => NOW,
+        readUsage,
+        panelUrl: () => PANEL_URL
+    });
     return tool.execute({ input: {} } as never);
 }
 
@@ -60,6 +67,35 @@ describe('get_whatsapp_usage tool', () => {
             periodLastDay: '06/01/2027',
             terms: [{ type: 'free_trial', used: 40, remaining: 10, lastDay: '06/01/2027' }]
         });
+    });
+
+    it('carries the absolute AI assistants panel URL and tells the model to give it (HOS-2930)', async () => {
+        // Arrange
+        const readUsage = reader(TRIAL_USAGE);
+
+        // Act
+        const { output } = await run(readUsage);
+
+        // Assert
+        expect(output).toMatchObject({ panelUrl: PANEL_URL });
+        expect((output as { note: string }).note).toContain('panelUrl');
+    });
+
+    it('builds the panel URL from the site URL and the shared route map when none is injected (HOS-2930)', async () => {
+        // Arrange
+        const tool = buildWhatsAppUsageTool({
+            userId: USER_ID,
+            now: () => NOW,
+            readUsage: reader(TRIAL_USAGE)
+        });
+
+        // Act
+        const { output } = await tool.execute({ input: {} } as never);
+
+        // Assert
+        expect((output as { panelUrl: string }).panelUrl).toBe(
+            `${process.env['HOSPEDA_SITE_URL']}${PANEL_PATH}`
+        );
     });
 
     it('tells a monthly plan allowance apart from a free trial', async () => {
@@ -212,6 +248,44 @@ describe('get_whatsapp_usage tool', () => {
         expect(note).toContain('no WhatsApp assistant access');
         expect(note).not.toContain('free_trial is a one-off');
         expect(note).not.toContain('periodLastDay');
+        expect(note).toContain('panelUrl');
+        expect(output).toMatchObject({ panelUrl: PANEL_URL });
+    });
+
+    it('still returns the balance when the panel URL cannot be built (HOS-2930)', async () => {
+        // Arrange
+        const tool = buildWhatsAppUsageTool({
+            userId: USER_ID,
+            now: () => NOW,
+            readUsage: reader(TRIAL_USAGE),
+            panelUrl: () => {
+                throw new Error('no site url');
+            }
+        });
+
+        // Act
+        const { output } = await tool.execute({ input: {} } as never);
+
+        // Assert
+        expect(output).toMatchObject({ status: 'ok', used: 40, remaining: 10 });
+        expect(output).not.toHaveProperty('panelUrl');
+    });
+
+    it('keeps the panel URL in the error output when the usage read fails (HOS-2930)', async () => {
+        // Arrange
+        const failing: ReadWhatsAppUsage = vi.fn(async () => {
+            throw new Error('db down');
+        });
+
+        // Act
+        const { output } = await run(failing);
+
+        // Assert
+        expect(output).toMatchObject({
+            status: 'error',
+            code: 'SERVICE_UNAVAILABLE',
+            panelUrl: PANEL_URL
+        });
     });
 
     it('is offered by buildAgentTools next to the registry tools, bound to the actor', async () => {

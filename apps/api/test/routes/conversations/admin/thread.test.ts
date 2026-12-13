@@ -1,147 +1,177 @@
 /**
  * Tests for GET /api/v1/admin/conversations/:id
  *
- * Verifies route registration, auth enforcement, permission checks, and
- * query-parameter validation for the admin conversation thread endpoint.
+ * Verifies auth enforcement (401), permission checks (403), query validation
+ * (400) and the thread response / 404 mapping.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { AccommodationModel, MessageModel } from '@repo/db';
+import { ConversationService } from '@repo/service-core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
+import {
+    ACCOMMODATION_ID,
+    actorHeaders,
+    CONVERSATION_ID,
+    defineModelMethod,
+    makeConversation,
+    serviceError,
+    UA_HEADERS
+} from '../conversation-route-fixtures.js';
 
 describe('GET /api/v1/admin/conversations/:id', () => {
     let app: AppOpenAPI;
-    const base = '/api/v1/admin/conversations';
-    const VALID_UUID = '22222222-2222-4222-8222-222222222222';
+    const url = `/api/v1/admin/conversations/${CONVERSATION_ID}`;
 
-    const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
+    const adminViewAnyHeaders = actorHeaders({
+        role: 'ADMIN',
+        permissions: ['conversation.view.own', 'conversation.view.any']
+    });
 
-    const adminViewAnyHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': 'ADMIN',
-        'x-mock-actor-permissions': JSON.stringify([
-            'conversation.view.own',
-            'conversation.view.any'
-        ])
-    };
+    const insufficientHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['accommodation.create']
+    });
 
-    const insufficientHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': 'OWNER',
-        'x-mock-actor-permissions': JSON.stringify(['accommodation.create'])
-    };
+    const get = (path: string, headers: Record<string, string>) =>
+        app.request(path, { method: 'GET', headers });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}`, { method: 'GET' });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    const restores: Array<() => void> = [];
+
+    beforeEach(() => {
+        vi.spyOn(AccommodationModel.prototype, 'findById').mockResolvedValue({
+            id: ACCOMMODATION_ID,
+            name: 'Casa Azul'
+        } as never);
+        restores.push(
+            defineModelMethod({
+                proto: MessageModel.prototype,
+                name: 'countUnreadForOwnerByConversation',
+                impl: async () => new Map()
+            })
+        );
     });
 
-    it('returns 400 or 403 when actor lacks conversation view permissions', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: insufficientHeaders
-            });
-            expect([400, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    afterEach(() => {
+        vi.restoreAllMocks();
+        for (const restore of restores.splice(0)) restore();
     });
 
-    it('route is registered and reachable (not 404 on route lookup)', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: adminViewAnyHeaders
-            });
-            // 404 from service (conversation not found) is acceptable
-            expect([200, 400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403, 404, 500]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    /** An anonymous-guest conversation: no registered user lookup is needed. */
+    const anonymousConversation = () =>
+        makeConversation({
+            userId: null,
+            anonymousName: 'Ana',
+            anonymousEmail: 'ana@example.com'
+        });
+
+    it('returns 401 UNAUTHORIZED when no auth headers are provided', async () => {
+        const res = await get(url, UA_HEADERS);
+
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
     });
 
-    it('accepts valid limit query param', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}?limit=20`, {
-                method: 'GET',
-                headers: adminViewAnyHeaders
-            });
-            expect([200, 400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403, 404]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 403 FORBIDDEN when actor lacks conversation view permission', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread');
+
+        const res = await get(url, insufficientHeaders);
+
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.code).toBe('FORBIDDEN');
+        expect(getThread).not.toHaveBeenCalled();
     });
 
-    it('returns 400 when limit exceeds maximum', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}?limit=200`, {
-                method: 'GET',
-                headers: adminViewAnyHeaders
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 200 with the enriched thread for a view.any actor', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
+            data: { conversation: anonymousConversation(), messages: [], hasMore: false }
+        } as never);
+
+        const res = await get(url, adminViewAnyHeaders);
+
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data.conversation.id).toBe(CONVERSATION_ID);
+        expect(body.data.conversation.accommodation).toEqual({
+            id: ACCOMMODATION_ID,
+            name: 'Casa Azul'
+        });
+        expect(body.data.messages).toEqual([]);
+        expect(body.data.olderCursor).toBeNull();
+        expect(getThread).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+                conversationId: CONVERSATION_ID,
+                actorSide: 'OWNER',
+                limit: 50
+            }),
+            []
+        );
     });
 
-    it('returns 400 when cursor is not a valid ISO datetime', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}?cursor=not-a-date`, {
-                method: 'GET',
-                headers: adminViewAnyHeaders
-            });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 404 NOT_FOUND when the service cannot find the conversation', async () => {
+        vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue(
+            serviceError('NOT_FOUND') as never
+        );
+
+        const res = await get(url, adminViewAnyHeaders);
+
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.code).toBe('NOT_FOUND');
     });
 
-    it('accepts valid ISO datetime as cursor', async () => {
-        try {
-            const res = await app.request(`${base}/${VALID_UUID}?cursor=2025-04-01T00:00:00.000Z`, {
-                method: 'GET',
-                headers: adminViewAnyHeaders
-            });
-            expect([200, 400, 401, 403, 404, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403, 404]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('passes a valid limit query param to the service', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
+            data: { conversation: anonymousConversation(), messages: [], hasMore: false }
+        } as never);
+
+        const res = await get(`${url}?limit=10`, adminViewAnyHeaders);
+
+        expect(res.status).toBe(200);
+        expect(getThread).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ limit: 10 }),
+            []
+        );
+    });
+
+    it('returns 400 VALIDATION_ERROR when limit exceeds maximum', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread');
+
+        const res = await get(`${url}?limit=200`, adminViewAnyHeaders);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(getThread).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 VALIDATION_ERROR when cursor is not a valid ISO datetime', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread');
+
+        const res = await get(`${url}?cursor=not-a-date`, adminViewAnyHeaders);
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
+        expect(getThread).not.toHaveBeenCalled();
+    });
+
+    it('accepts a valid ISO datetime as cursor and forwards it as a Date', async () => {
+        const getThread = vi.spyOn(ConversationService.prototype, 'getThread').mockResolvedValue({
+            data: { conversation: anonymousConversation(), messages: [], hasMore: false }
+        } as never);
+
+        const res = await get(`${url}?cursor=2025-04-01T00:00:00.000Z`, adminViewAnyHeaders);
+
+        expect(res.status).toBe(200);
+        expect(getThread).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ cursor: new Date('2025-04-01T00:00:00.000Z') }),
+            []
+        );
     });
 });

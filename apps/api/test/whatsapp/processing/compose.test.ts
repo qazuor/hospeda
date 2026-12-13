@@ -55,10 +55,19 @@ const compose = (input: { readonly linked: boolean; readonly enabled: boolean })
         sendReply: h.send as unknown as InboundProcessorDeps['sendReply'],
         linking: createLinkingPort({
             sendReply: h.send as unknown as InboundProcessorDeps['sendReply'],
+            buildWelcome: async () => 'welcome',
             links: { findActiveByPhone } as never,
+            // HOS-2939 stores: no resolved link review is owed to this number.
+            reviews: {
+                findUnnotifiedResolvedByPhone: vi.fn(async () => null),
+                markRequesterNotified: vi.fn()
+            } as never,
             panelUrl: () => 'https://hospeda.test/es/mi-cuenta/asistentes-ia/',
             now: () => new Date('2026-12-05T12:00:00Z'),
-            noticeWindow: { claim: async () => ({ first: true }) },
+            fixedReplyBrake: {
+                claim: async () => ({ first: true }),
+                release: async () => undefined
+            },
             capWindow: { claim: async () => ({ first: true }) }
         }),
         conversation: createConversationPort({

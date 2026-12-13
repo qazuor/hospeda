@@ -1,7 +1,7 @@
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { refuseUndeclaredSubscriptionTransition } from '../../../src/services/billing/subscription/refuse-undeclared-transition.js';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool } from './helpers.js';
 import {
     pausedNow,
     retirePausedCancellationRows,
@@ -31,7 +31,7 @@ const attempt = (
 afterEach(retirePausedCancellationRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:6 PROH:B:4 paused destinations', () => {
+describe('TEST:B8b:6 PROH:B:4 paused destinations', () => {
     it.each([
         'GRACE_PERIOD',
         'SUSPENDED',

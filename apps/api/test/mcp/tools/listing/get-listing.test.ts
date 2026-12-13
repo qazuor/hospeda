@@ -49,6 +49,21 @@ vi.mock('../../../../src/utils/listing-catalog-relations', async (importOriginal
     fetchExperienceFeatures: expFeatures
 }));
 
+/** What the (separately tested) readiness reader answers here. */
+const READINESS = {
+    photos: { count: 2, hasMain: true },
+    publishReadiness: { complete: true, missing: [] }
+} as const;
+
+vi.mock('../../../../src/mcp/tools/listing/get-listing-readiness', () => ({
+    buildListingReadiness: vi.fn(async ({ vertical }: { vertical: string }) => ({
+        ...READINESS,
+        ...(vertical === 'accommodation'
+            ? { calendar: { hasFutureBlockedOrOccupiedDays: true } }
+            : {})
+    }))
+}));
+
 import { getListingTool } from '../../../../src/mcp/tools/listing/get-listing';
 import { GET_LISTING_MAX_CATALOG_NAMES } from '../../../../src/mcp/tools/listing/get-listing-context';
 import { MCP_RESULT_MAX_CHARS } from '../../../../src/mcp/tools/response-budget';
@@ -217,7 +232,9 @@ describe('get_listing', () => {
                     address: 'Calle Urquiza 123, piso 2, depto B',
                     destination: 'Concepción del Uruguay',
                     amenityNames: { names: [expect.any(String)], total: 1 },
-                    featureNames: { names: [expect.any(String)], total: 1 }
+                    featureNames: { names: [expect.any(String)], total: 1 },
+                    ...READINESS,
+                    calendar: { hasFutureBlockedOrOccupiedDays: true }
                 }
             });
         });
@@ -380,7 +397,8 @@ describe('get_listing', () => {
                     address: null,
                     destination: 'Concepción del Uruguay',
                     amenityNames: { names: [expect.any(String)], total: 1 },
-                    featureNames: { names: [expect.any(String)], total: 1 }
+                    featureNames: { names: [expect.any(String)], total: 1 },
+                    ...READINESS
                 }
             });
         });

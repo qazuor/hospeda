@@ -33,7 +33,7 @@ describe('Drawer', () => {
     }
 
     it('has a translated close button, closes on Escape and returns focus', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<DrawerHarness />);
         const trigger = screen.getByText('trigger');
         trigger.focus();
@@ -50,7 +50,7 @@ describe('Drawer', () => {
     });
 
     it('closes from the close button', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<DrawerHarness />);
         await user.click(screen.getByText('trigger'));
         await user.click(await screen.findByRole('button', { name: 'Cerrar panel' }));
@@ -58,7 +58,7 @@ describe('Drawer', () => {
     });
 
     it('applies the side class and hides the handle from assistive tech', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { unmount } = render(<DrawerHarness />);
         await user.click(screen.getByText('trigger'));
         const bottom = await screen.findByRole('dialog');

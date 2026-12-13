@@ -19,6 +19,7 @@ import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { PageHeader } from '@/components/account/ui';
 import WhatsAppCTA from '@/components/newsletter/WhatsAppCTA.astro';
 import { NewsletterPreferences } from '@/components/newsletter/NewsletterPreferences.client';
+import { NewsletterScheduleOptOuts } from '@/components/newsletter/NewsletterScheduleOptOuts.client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 
@@ -55,5 +56,6 @@ const apiUrl = getApiUrl();
         apiUrl={apiUrl}
     />
 
+    <NewsletterScheduleOptOuts client:load locale={locale} apiUrl={apiUrl} />
     <WhatsAppCTA locale={locale} source="account_preferences" />
 </AccountLayout>

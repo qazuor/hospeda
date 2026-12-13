@@ -5,7 +5,14 @@ import {
     type VenueListingStatsPanelListing
 } from '../../../src/components/venue/VenueListingStatsPanel.client';
 
-const { mockGetVenueStats } = vi.hoisted(() => ({ mockGetVenueStats: vi.fn() }));
+const { mockGetVenueStats, mockOffers } = vi.hoisted(() => ({
+    mockGetVenueStats: vi.fn(),
+    mockOffers: vi.fn(async () => ({ ok: false, error: { status: 500 } }))
+}));
+
+vi.mock('../../../src/lib/api/endpoints-protected-addons', () => ({
+    billingAddonApi: { offers: mockOffers }
+}));
 
 vi.mock('../../../src/lib/api/endpoints-protected', () => ({
     listingAnalyticsApi: { getVenueStats: mockGetVenueStats }
@@ -115,6 +122,47 @@ describe('VenueListingStatsPanel (HOS-2261)', () => {
             />
         );
         expect(await screen.findByTestId('venue-stats-upgrade-notice')).toHaveTextContent('Pro');
+    });
+
+    it('offers the venue add-on next to the plan in the locked notice (HOS-2938)', async () => {
+        // Arrange
+        mockGetVenueStats.mockResolvedValue(LOCKED);
+        mockOffers.mockResolvedValueOnce({
+            ok: true,
+            data: {
+                grantOptions: [],
+                items: [
+                    {
+                        slug: 'advanced-stats-venue',
+                        name: 'Estadísticas avanzadas',
+                        description: null,
+                        chargeKind: 'PERIODICO',
+                        price: 800_000,
+                        currency: 'ARS',
+                        compatibleVerticals: ['venue'],
+                        grantedKeys: ['view_advanced_stats']
+                    }
+                ]
+            }
+        } as never);
+
+        // Act
+        render(
+            <VenueListingStatsPanel
+                locale="es"
+                listings={[LISTINGS[0]!]}
+                unlockingPlanName="Premium"
+            />
+        );
+
+        // Assert
+        expect(await screen.findByTestId('advanced-stats-upsell-addon')).toHaveAttribute(
+            'href',
+            expect.stringContaining('#addons-venue')
+        );
+        expect(screen.getByTestId('advanced-stats-upsell-plan')).toHaveTextContent(
+            'Pasarte a Premium'
+        );
     });
 
     it('renders the stats panel when the user has the entitlement', async () => {

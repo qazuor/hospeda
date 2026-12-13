@@ -26,6 +26,7 @@ vi.mock('../../src/utils/env', () => ({
     }
 }));
 
+import { CRON_SCHEDULES } from '../../src/cron/schedules.manifest';
 import {
     buildHealthchecksPingUrl,
     HEALTHCHECKS_MONITORED_JOBS,
@@ -183,12 +184,29 @@ describe('buildHealthchecksPingUrl (TEST:1742:2, TEST:1742:5)', () => {
         ).toBe('https://hc-ping.com/k1/prod-billing-reconciliation-sweep?create=0');
     });
 
+    it('only lists jobs that exist in the cron schedules manifest (HOS-3015)', () => {
+        const manifestNames = new Set(CRON_SCHEDULES.map((entry) => entry.name));
+
+        for (const job of HEALTHCHECKS_MONITORED_JOBS) {
+            expect(manifestNames.has(job), job).toBe(true);
+        }
+    });
+
     it('builds a URL for an unlisted job: the filter lives in the bootstrap', () => {
         expect(HEALTHCHECKS_MONITORED_JOBS).toEqual([
             'billing-reconciliation-sweep',
             'listing-coverage-reconciler',
-            'listing-remote-deletion-retry'
+            'listing-remote-deletion-retry',
+            'subscription-window-expiry',
+            'payment-window-expiry',
+            'billing-creations-sweep',
+            'trial-machine-expiry',
+            'integration-relay',
+            'calendar-sync-google',
+            'newsletter-schedule-tick'
         ]);
+        expect(HEALTHCHECKS_MONITORED_JOBS).toHaveLength(10);
+        expect(new Set(HEALTHCHECKS_MONITORED_JOBS).size).toBe(10);
         expect(HEALTHCHECKS_MONITORED_JOBS).not.toContain('some-other-job');
 
         expect(

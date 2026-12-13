@@ -502,6 +502,8 @@ describe('HOS-1024 — the selector never accepts more than the PLAN allows', ()
         await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(10));
 
         const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+        // The input stays disabled until ops hydrate.
+        await waitFor(() => expect(galleryInput).toBeEnabled());
         // 5 remaining slots → the native picker stays in multi-file mode.
         expect(galleryInput).toHaveAttribute('multiple');
 
@@ -527,6 +529,8 @@ describe('HOS-1024 — the selector never accepts more than the PLAN allows', ()
         await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(10));
 
         const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+        // The input stays disabled until ops hydrate.
+        await waitFor(() => expect(galleryInput).toBeEnabled());
         const files = Array.from(
             { length: 6 },
             (_, i) => new File(['img'], `over-${i}.jpg`, { type: 'image/jpeg' })

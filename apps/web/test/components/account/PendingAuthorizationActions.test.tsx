@@ -18,6 +18,24 @@ const props = {
     locale: 'es' as const
 };
 
+/** The page-reload delay `scheduleSubscriptionRefresh` uses by default. */
+const RELOAD_DELAY_MS = 2500;
+
+/**
+ * Spies on `window.setTimeout` without scheduling the page reload. A real 2.5 s
+ * reload timer outlives a short test file and fires after jsdom is torn down
+ * ("window is not defined"), which vitest counts as a failed run.
+ */
+const spyOnReloadTimer = () => {
+    const realSetTimeout = window.setTimeout.bind(window);
+    return vi
+        .spyOn(window, 'setTimeout')
+        .mockImplementation(((handler: TimerHandler, delay?: number, ...rest: unknown[]) =>
+            delay === RELOAD_DELAY_MS
+                ? 0
+                : realSetTimeout(handler, delay, ...rest)) as typeof window.setTimeout);
+};
+
 beforeEach(() => {
     vi.useRealTimers();
     fetchMock = vi.fn(async () => ({
@@ -64,7 +82,7 @@ describe('HOS-2714: PendingAuthorizationActions', () => {
 
     it('cancels through the existing S40 route once confirmed, then says so', async () => {
         // Arrange
-        const timeout = vi.spyOn(window, 'setTimeout');
+        const timeout = spyOnReloadTimer();
         render(<PendingAuthorizationActions {...props} />);
         fireEvent.click(screen.getByTestId('my-subscription-pending-cancel'));
         await waitFor(() => expect(screen.getByRole('alertdialog')).toBeTruthy());
@@ -87,7 +105,7 @@ describe('HOS-2714: PendingAuthorizationActions', () => {
             `/billing/subscriptions/${subscriptionId}/pending-attempt-cancellation`
         );
         expect(init.method).toBe('POST');
-        expect(timeout.mock.calls.some(([, delay]) => delay === 2500)).toBe(true);
+        expect(timeout.mock.calls.some(([, delay]) => delay === RELOAD_DELAY_MS)).toBe(true);
     });
 
     it('keeps the attempt and the dialog open on an unexpected API failure', async () => {
@@ -194,7 +212,7 @@ describe('HOS-2714: PendingAuthorizationActions', () => {
 
     it('offers starting again after cancelling an expired attempt, without reloading', async () => {
         // Arrange
-        const timeout = vi.spyOn(window, 'setTimeout');
+        const timeout = spyOnReloadTimer();
         render(
             <PendingAuthorizationActions
                 {...props}
@@ -219,7 +237,7 @@ describe('HOS-2714: PendingAuthorizationActions', () => {
                 screen.getByTestId('my-subscription-pending-start-again').getAttribute('href')
             ).toBe('/es/suscriptores/')
         );
-        expect(timeout.mock.calls.some(([, delay]) => delay === 2500)).toBe(false);
+        expect(timeout.mock.calls.some(([, delay]) => delay === RELOAD_DELAY_MS)).toBe(false);
     });
 
     it('tells a payment already in progress apart from a generic failure', async () => {

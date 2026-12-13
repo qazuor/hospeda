@@ -391,5 +391,13 @@
         "owner": "moderation",
         "inPurged": "kept; append-only audit trail",
         "spec": ".specs/HOS-2192-location-exception-requests/spec.md"
+    },
+    {
+        "table": "newsletter_schedule_run_items",
+        "specTable": "newsletter_schedule_run_items",
+        "hangsBy": "entity_type",
+        "owner": "another record",
+        "inPurged": "untouched: edition history of what a recurring newsletter sent; the content resolver only selects published listings, so a purged one is never selected again",
+        "spec": ".specs/HOS-2635-newsletters-recurrentes/F2-motor-recurrencia.md:26"
     }
 ]

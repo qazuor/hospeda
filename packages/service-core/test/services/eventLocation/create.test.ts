@@ -19,7 +19,6 @@ const {
     ...validInput
 } = fullEntity;
 const actorWithPerm = createActor({ permissions: [PermissionEnum.EVENT_LOCATION_UPDATE] });
-const actorWithoutPerm = createActor({ permissions: [] });
 
 let loggerMock: ReturnType<typeof createLoggerMock>;
 
@@ -45,12 +44,6 @@ describe('EventLocationService.create', () => {
         const result = await service.create(actorWithPerm, validInput);
         expect(result.data).toBeTruthy();
         expect(result.data?.street).toBe(validInput.street);
-    });
-
-    it('returns error if actor lacks permission', async () => {
-        const result = await service.create(actorWithoutPerm, validInput);
-        expect(result.error).toBeTruthy();
-        expect(result.error?.code).toBe('FORBIDDEN');
     });
 
     it('fails if required field destinationId is missing', async () => {

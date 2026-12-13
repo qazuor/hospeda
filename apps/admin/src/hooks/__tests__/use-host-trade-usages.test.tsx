@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Unit tests for the benefit-usage audit hooks (HOS-376 T-056).
  *

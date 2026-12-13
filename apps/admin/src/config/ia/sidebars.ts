@@ -940,6 +940,19 @@ const plataformaSidebar: SidebarInput = {
                     route: '/platform/ops/logs',
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
                     onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'platform-cloudinary-usage',
+                    label: {
+                        es: 'Uso de Cloudinary',
+                        en: 'Cloudinary usage',
+                        pt: 'Uso do Cloudinary'
+                    },
+                    icon: 'MetricsIcon',
+                    route: '/platform/ops/cloudinary',
+                    permissions: ['SYSTEM_MAINTENANCE_MODE'],
+                    onMissing: 'hide'
                 }
             ]
         },
@@ -1069,6 +1082,20 @@ const plataformaSidebar: SidebarInput = {
             icon: 'ChatIcon',
             route: '/ai/conversations',
             permissions: ['AI_CONVERSATION_VIEW_ANY'],
+            onMissing: 'hide'
+        },
+        // HOS-2939: numbers already linked to another account that ask to be freed.
+        {
+            type: 'link',
+            id: 'ai-whatsapp-link-reviews',
+            label: {
+                es: 'Vínculos de WhatsApp',
+                en: 'WhatsApp links',
+                pt: 'Vínculos do WhatsApp'
+            },
+            icon: 'ChatIcon',
+            route: '/ai/whatsapp-link-reviews',
+            permissions: ['WHATSAPP_LINK_REVIEW_MANAGE'],
             onMissing: 'hide'
         },
         { type: 'separator', id: 'sep-audit' },
@@ -1455,7 +1482,11 @@ const marketingSidebar: SidebarInput = {
             label: { es: 'Newsletter', en: 'Newsletter', pt: 'Newsletter' },
             icon: 'NewsletterIcon',
             defaultOpen: false,
-            permissions: ['NEWSLETTER_CAMPAIGN_VIEW', 'NEWSLETTER_SUBSCRIBER_VIEW'],
+            permissions: [
+                'NEWSLETTER_CAMPAIGN_VIEW',
+                'NEWSLETTER_SUBSCRIBER_VIEW',
+                'NEWSLETTER_SCHEDULE_VIEW'
+            ],
             items: [
                 {
                     type: 'link',
@@ -1480,6 +1511,18 @@ const marketingSidebar: SidebarInput = {
                     icon: 'UsersIcon',
                     route: '/newsletter/subscribers',
                     permissions: ['NEWSLETTER_SUBSCRIBER_VIEW']
+                },
+                {
+                    type: 'link',
+                    id: 'plantillas-recurrentes',
+                    label: {
+                        es: 'Plantillas recurrentes',
+                        en: 'Recurring templates',
+                        pt: 'Modelos recorrentes'
+                    },
+                    icon: 'NewsletterIcon',
+                    route: '/newsletter/schedules',
+                    permissions: ['NEWSLETTER_SCHEDULE_VIEW']
                 }
             ]
         },

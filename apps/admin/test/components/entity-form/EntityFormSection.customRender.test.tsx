@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file EntityFormSection.customRender.test.tsx
  * @description Integration regression test for the `customRender` branch in

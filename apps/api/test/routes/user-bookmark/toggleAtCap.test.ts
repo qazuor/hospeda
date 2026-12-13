@@ -213,7 +213,7 @@ describe('POST /api/v1/protected/user-bookmarks — BETA-42 toggle-at-cap regres
 
         // Assert — must be 200 or 201 (not 403). POST routes in this API
         // return 201; accepting both makes the test robust across factory variants.
-        expect([200, 201]).toContain(res.status);
+        expect(res.status).toBe(201);
 
         const body = await res.json();
         // The response envelope: { success: true, data: { toggled: false, bookmark: null } }
@@ -295,7 +295,7 @@ describe('POST /api/v1/protected/user-bookmarks — BETA-42 toggle-at-cap regres
         });
 
         // Assert — bookmark created → 200 or 201 (POST routes in this API return 201)
-        expect([200, 201]).toContain(res.status);
+        expect(res.status).toBe(201);
 
         const body = await res.json();
         expect(body.success).toBe(true);

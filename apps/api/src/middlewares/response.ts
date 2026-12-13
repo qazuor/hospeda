@@ -18,7 +18,7 @@ import type {
 import { buildConstraintViolationResponse } from '../utils/constraint-violation';
 import { readEntitlementCause } from '../utils/entitlement-cause';
 import { env, getResponseConfig } from '../utils/env';
-import { resolveErrorCodeForStatus } from '../utils/http-error-codes';
+import { resolveErrorCodeForStatus, resolveServiceErrorOverride } from '../utils/http-error-codes';
 import { resolveHttpStatusLogLevel } from '../utils/http-status-log-level';
 import { apiLogger } from '../utils/logger';
 import { redactSecretPaths } from '../utils/redact-secret-path';
@@ -70,6 +70,8 @@ const ERROR_CODE_TO_HTTP: Record<ServiceErrorCode, number> = {
     [ServiceErrorCode.CATEGORY_IN_USE]: 409,
     // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
     [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409,
+    // WhatsApp link review already resolved or superseded (HOS-2939)
+    [ServiceErrorCode.LINK_REVIEW_NOT_PENDING]: 409,
     // Sandbox (demo) account refused a write (HOS-2184)
     [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
 };
@@ -426,7 +428,7 @@ export const createErrorHandler = () => {
             );
         }
 
-        let errorCode: ServiceErrorCode;
+        let errorCode: string;
         let errorMessage: string;
         let statusCode: number;
         let errorDetails: unknown;
@@ -435,9 +437,10 @@ export const createErrorHandler = () => {
         // Priority 1: ServiceError from service layer (preferred)
         // Use instanceof for type-safe error detection
         if (error instanceof ServiceError) {
-            errorCode = error.code;
+            const override = resolveServiceErrorOverride(error);
+            errorCode = override?.code ?? error.code;
             errorMessage = error.message;
-            statusCode = getHttpStatusFromErrorCode(error.code);
+            statusCode = override?.statusCode ?? getHttpStatusFromErrorCode(error.code);
             errorDetails = error.details;
             // `ServiceError`'s 4th constructor arg is documented as "emitted
             // unconditionally in API error responses", and ~113 call sites pass

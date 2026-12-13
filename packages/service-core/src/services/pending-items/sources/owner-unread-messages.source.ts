@@ -23,7 +23,8 @@ export interface OwnedAccommodationIdsPort {
 }
 
 /**
- * Conversations with activity on the accommodations the actor owns. Same count
+ * Conversations on the accommodations the actor owns holding a guest message
+ * newer than the owner's last read. Same count
  * as `GET /protected/conversations/owner/unread-count`, including its
  * `CONVERSATION_VIEW_OWN` gate. An actor who owns nothing answers 0.
  *

@@ -22,11 +22,11 @@ describe('GET /accommodations/:id/summary', () => {
     let validUuid: string;
 
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 
     afterEach(async () => {
-        await testDb.clean();
         clearCache();
     });
 

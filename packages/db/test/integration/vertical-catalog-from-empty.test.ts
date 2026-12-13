@@ -8,6 +8,7 @@ import {
     VERTICAL_ACTIVATION_EVENT_BY_VERTICAL,
     VerticalEnum
 } from '@repo/schemas';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeTestPool, getTestPool, withCleanSlate } from './helpers.ts';
@@ -182,7 +183,9 @@ describe('TEST:V1:3 — catalog_key table after db:migrate from empty', () => {
 // (MIGRATION_CATALOG_TABLES). Whether these rows survive depends on file order, so
 // this describe runs `db:migrate` on its own scratch database instead.
 describe('listing photo packs after db:migrate from empty', () => {
-    const scratchDb = `hospeda_scratch_photo_packs_${process.pid}`;
+    // Run-scoped (HOS-2799 T-5.4): inside the namespace the suite teardown sweeps,
+    // and unique per run, so a crash leaves nothing behind and no other run drops it.
+    const scratchDb = runScopedDbName({ base: 'scratch_photo_packs', env: process.env });
     let admin: Pool;
     let scratch: Pool;
 
@@ -268,7 +271,7 @@ describe('listing photo packs after db:migrate from empty', () => {
         ]);
     });
 
-    it('ships the video upload add-on listing-scoped, with its grant and no product (HOS-2033)', async () => {
+    it('ships the video upload add-on listing-scoped, with its grant and its ARS 7.000 monthly product (HOS-2033, HOS-2957)', async () => {
         const { rows } = await scratch.query(`
             SELECT v.validity, v.scope_type,
                    (SELECT array_agg(e.key) FROM addon_version_entitlement e WHERE e.addon_version_id = v.id) AS entitlements,
@@ -278,12 +281,27 @@ describe('listing photo packs after db:migrate from empty', () => {
             WHERE a.slug = 'accommodation-video-upload'
         `);
 
+        const product = await scratch.query(`
+            SELECT p.price, p.currency, p.charge_kind, p.cycle, p.compatible_verticals
+            FROM addon_product p JOIN addon a ON a.id = p.addon_id
+            WHERE a.slug = 'accommodation-video-upload'
+        `);
+
+        expect(product.rows).toEqual([
+            {
+                price: 700000,
+                currency: 'ARS',
+                charge_kind: 'PERIODICO',
+                cycle: 'monthly',
+                compatible_verticals: ['accommodation']
+            }
+        ]);
         expect(rows).toEqual([
             {
                 validity: 'WHILE_SUBSCRIPTION_ALIVE',
                 scope_type: 'LISTING',
                 entitlements: ['can_upload_accommodation_video'],
-                products: 0
+                products: 1
             }
         ]);
     });

@@ -16,7 +16,7 @@ describe('PublishButton no plans (TEST:V8a:4)', () => {
             ok: false,
             error: { status: 403, message: 'no_plans_available' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PublishButton
                 listingId="listing-1"

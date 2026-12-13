@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2679 — the UTM cell of the admin QR list.
  *

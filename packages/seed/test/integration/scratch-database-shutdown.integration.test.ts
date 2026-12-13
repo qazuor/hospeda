@@ -1,3 +1,4 @@
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -7,7 +8,7 @@ import {
 
 const baseUrl = process.env.HOSPEDA_TEST_DATABASE_URL;
 if (!baseUrl) throw new Error('HOSPEDA_TEST_DATABASE_URL is required');
-const database = `hospeda_seed_scratch_shutdown_${process.pid}`;
+const database = runScopedDbName({ base: 'seed_scratch_shutdown', env: process.env });
 const adminUrl = new URL(baseUrl);
 adminUrl.pathname = '/postgres';
 const scratchUrl = new URL(baseUrl);

@@ -21,7 +21,7 @@ import { releaseDeclinedPendingComplement } from '../../../src/services/billing/
 import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addon.service';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { addonFactSpy, addonFactSubjectOf } from './support/addon-fact-subject';
 import {
     principalFixture,
@@ -31,7 +31,6 @@ import {
     retirePurchaseFixtures
 } from './support/addon-purchase-fixtures';
 
-const skip = !isServiceTestDbAvailable();
 afterEach(async () => {
     vi.restoreAllMocks();
     await retirePurchaseFixtures();
@@ -111,31 +110,28 @@ async function declined(f: Fixture, authorizationId: string) {
 }
 
 describe('HOS-2668 a rejected charge of a pending recurring add-on purchase', () => {
-    it.skipIf(skip)(
-        'leaves both rows exactly as they are when the preapproval still reads pending',
-        async () => {
-            // Arrange
-            const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
-            const pending = await pendingPurchase(f);
-            const before = await pairRows(pending);
-            const { chargeId } = await declined(f, pending.authorizationId);
-            const spy = addonFactSpy();
-            const { ports, beforeCancel } = chargePorts(f, spy.sink);
-            const cancel = vi.spyOn(f.fake, 'cancel');
+    it('leaves both rows exactly as they are when the preapproval still reads pending', async () => {
+        // Arrange
+        const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
+        const pending = await pendingPurchase(f);
+        const before = await pairRows(pending);
+        const { chargeId } = await declined(f, pending.authorizationId);
+        const spy = addonFactSpy();
+        const { ports, beforeCancel } = chargePorts(f, spy.sink);
+        const cancel = vi.spyOn(f.fake, 'cancel');
 
-            // Act
-            const result = await recordChargeFact({ chargeId }, ports);
+        // Act
+        const result = await recordChargeFact({ chargeId }, ports);
 
-            // Assert
-            expect(result.outcome).toBe('DECLINED');
-            expect(await pairRows(pending)).toEqual(before);
-            expect(cancel).not.toHaveBeenCalled();
-            expect(beforeCancel).not.toHaveBeenCalled();
-            expect(spy.addonFacts().map(({ kind }) => kind)).toEqual(['ADDON_CHARGE_REJECTED']);
-        }
-    );
+        // Assert
+        expect(result.outcome).toBe('DECLINED');
+        expect(await pairRows(pending)).toEqual(before);
+        expect(cancel).not.toHaveBeenCalled();
+        expect(beforeCancel).not.toHaveBeenCalled();
+        expect(spy.addonFacts().map(({ kind }) => kind)).toEqual(['ADDON_CHARGE_REJECTED']);
+    });
 
-    it.skipIf(skip)('never releases when the preapproval reads authorized', async () => {
+    it('never releases when the preapproval reads authorized', async () => {
         // Arrange
         const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
         const pending = await pendingPurchase(f);
@@ -153,62 +149,59 @@ describe('HOS-2668 a rejected charge of a pending recurring add-on purchase', ()
         expect(cancel).not.toHaveBeenCalled();
     });
 
-    it.skipIf(skip)(
-        'releases the pair without any cancel call when the preapproval already reads cancelled',
-        async () => {
-            // Arrange
-            const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
-            const pending = await pendingPurchase(f);
-            await f.fake.cancel({ authorizationId: pending.authorizationId });
-            const { chargeId } = await declined(f, pending.authorizationId);
-            const spy = addonFactSpy();
-            const { ports, beforeCancel } = chargePorts(f, spy.sink);
-            const cancel = vi.spyOn(f.fake, 'cancel');
-            const before = await addonFactSubjectOf({ instanceId: pending.instanceId });
-            const releasedAt = new Date(before.instance.createdAt.getTime() + 120_000);
-            f.advanceTo(releasedAt);
+    it('releases the pair without any cancel call when the preapproval already reads cancelled', async () => {
+        // Arrange
+        const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
+        const pending = await pendingPurchase(f);
+        await f.fake.cancel({ authorizationId: pending.authorizationId });
+        const { chargeId } = await declined(f, pending.authorizationId);
+        const spy = addonFactSpy();
+        const { ports, beforeCancel } = chargePorts(f, spy.sink);
+        const cancel = vi.spyOn(f.fake, 'cancel');
+        const before = await addonFactSubjectOf({ instanceId: pending.instanceId });
+        const releasedAt = new Date(before.instance.createdAt.getTime() + 120_000);
+        f.advanceTo(releasedAt);
 
-            // Act
-            const result = await recordChargeFact({ chargeId }, ports);
+        // Act
+        const result = await recordChargeFact({ chargeId }, ports);
 
-            // Assert
-            expect(result.outcome).toBe('DECLINED');
-            expect(await pairStatus(pending)).toEqual({
-                instance: 'ABANDONED',
-                complement: 'ABANDONED'
-            });
-            expect(cancel).not.toHaveBeenCalled();
-            expect(beforeCancel).not.toHaveBeenCalled();
-            expect(
-                await eventsOf(pending.complementId, 'subscription.provider_cancellation_decided')
-            ).toEqual([]);
-            const abandoned = (
-                await eventsOf(pending.instanceId, 'addon_instance.status_changed')
-            ).filter((event) => JSON.stringify(event.changes).includes('"new":"ABANDONED"'));
-            expect(abandoned).toEqual([
-                {
-                    reason: null,
-                    actorType: 'provider',
-                    changes: [{ field: 'status', old: 'PENDING_AUTHORIZATION', new: 'ABANDONED' }]
-                }
-            ]);
-            // A9 emits addon_checkout_abandoned once, by the system, after addon_charge_declined.
-            const [rejected, ...rest] = spy.addonFacts();
-            expect(rejected?.kind).toBe('ADDON_CHARGE_REJECTED');
-            expect(rest).toEqual([
-                {
-                    kind: 'ADDON_CHECKOUT_ABANDONED',
-                    ...before.subject,
-                    actorKind: 'SYSTEM',
-                    occurredAt: releasedAt,
-                    reason: 'CLOSED_BY_SYSTEM',
-                    secondsInPending: 120
-                }
-            ]);
-        }
-    );
+        // Assert
+        expect(result.outcome).toBe('DECLINED');
+        expect(await pairStatus(pending)).toEqual({
+            instance: 'ABANDONED',
+            complement: 'ABANDONED'
+        });
+        expect(cancel).not.toHaveBeenCalled();
+        expect(beforeCancel).not.toHaveBeenCalled();
+        expect(
+            await eventsOf(pending.complementId, 'subscription.provider_cancellation_decided')
+        ).toEqual([]);
+        const abandoned = (
+            await eventsOf(pending.instanceId, 'addon_instance.status_changed')
+        ).filter((event) => JSON.stringify(event.changes).includes('"new":"ABANDONED"'));
+        expect(abandoned).toEqual([
+            {
+                reason: null,
+                actorType: 'provider',
+                changes: [{ field: 'status', old: 'PENDING_AUTHORIZATION', new: 'ABANDONED' }]
+            }
+        ]);
+        // A9 emits addon_checkout_abandoned once, by the system, after addon_charge_declined.
+        const [rejected, ...rest] = spy.addonFacts();
+        expect(rejected?.kind).toBe('ADDON_CHARGE_REJECTED');
+        expect(rest).toEqual([
+            {
+                kind: 'ADDON_CHECKOUT_ABANDONED',
+                ...before.subject,
+                actorKind: 'SYSTEM',
+                occurredAt: releasedAt,
+                reason: 'CLOSED_BY_SYSTEM',
+                secondsInPending: 120
+            }
+        ]);
+    });
 
-    it.skipIf(skip)('does not release a complement that has a credited payment', async () => {
+    it('does not release a complement that has a credited payment', async () => {
         // Arrange
         const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
         const pending = await pendingPurchase(f);
@@ -244,7 +237,7 @@ describe('HOS-2668 a rejected charge of a pending recurring add-on purchase', ()
         expect(await pairRows(pending)).toEqual(before);
     });
 
-    it.skipIf(skip)('re-checks the credited payment inside the release transaction', async () => {
+    it('re-checks the credited payment inside the release transaction', async () => {
         // Arrange: the payment is credited after the first check and before the release.
         const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
         const pending = await pendingPurchase(f);
@@ -282,7 +275,7 @@ describe('HOS-2668 a rejected charge of a pending recurring add-on purchase', ()
         expect(await pairRows(pending)).toEqual(before);
     });
 
-    it.skipIf(skip)('leaves a PRINCIPAL untouched and reads nothing', async () => {
+    it('leaves a PRINCIPAL untouched and reads nothing', async () => {
         // Arrange
         const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
         const principalId = await principalFixture({ ownerId: f.ownerId });
@@ -313,36 +306,33 @@ describe('HOS-2668 a rejected charge of a pending recurring add-on purchase', ()
         expect(after).toEqual(principal);
     });
 
-    it.skipIf(skip)(
-        'still emits addon_charge_declined when the release cannot read the preapproval',
-        async () => {
-            // Arrange
-            const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
-            const pending = await pendingPurchase(f);
-            const before = await pairRows(pending);
-            const { chargeId } = await declined(f, pending.authorizationId);
-            vi.spyOn(f.fake, 'readAuthorization').mockRejectedValue(
-                new PaymentProviderError({
-                    capability: 'read',
-                    code: 'UNAVAILABLE',
-                    message: 'Down in the fake provider',
-                    transient: { kind: 'UNAVAILABLE' }
-                })
-            );
-            const spy = addonFactSpy();
-            const { ports } = chargePorts(f, spy.sink);
+    it('still emits addon_charge_declined when the release cannot read the preapproval', async () => {
+        // Arrange
+        const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
+        const pending = await pendingPurchase(f);
+        const before = await pairRows(pending);
+        const { chargeId } = await declined(f, pending.authorizationId);
+        vi.spyOn(f.fake, 'readAuthorization').mockRejectedValue(
+            new PaymentProviderError({
+                capability: 'read',
+                code: 'UNAVAILABLE',
+                message: 'Down in the fake provider',
+                transient: { kind: 'UNAVAILABLE' }
+            })
+        );
+        const spy = addonFactSpy();
+        const { ports } = chargePorts(f, spy.sink);
 
-            // Act
-            const result = await recordChargeFact({ chargeId }, ports);
+        // Act
+        const result = await recordChargeFact({ chargeId }, ports);
 
-            // Assert
-            expect(result.outcome).toBe('DECLINED');
-            expect(spy.addonFacts().map(({ kind }) => kind)).toEqual(['ADDON_CHARGE_REJECTED']);
-            expect(await pairRows(pending)).toEqual(before);
-        }
-    );
+        // Assert
+        expect(result.outcome).toBe('DECLINED');
+        expect(spy.addonFacts().map(({ kind }) => kind)).toEqual(['ADDON_CHARGE_REJECTED']);
+        expect(await pairRows(pending)).toEqual(before);
+    });
 
-    it.skipIf(skip)('lets the owner start a fresh checkout right after a release', async () => {
+    it('lets the owner start a fresh checkout right after a release', async () => {
         // Arrange
         const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
         const pending = await pendingPurchase(f);
@@ -363,7 +353,7 @@ describe('HOS-2668 a rejected charge of a pending recurring add-on purchase', ()
         expect(retry.outcome === 'CREATED' && typeof retry.checkoutUrl).toBe('string');
     });
 
-    it.skipIf(skip)('a redelivery releases nothing more and emits no second fact', async () => {
+    it('a redelivery releases nothing more and emits no second fact', async () => {
         // Arrange
         const f = await purchaseFixture({ chargeKind: 'PERIODICO' });
         const pending = await pendingPurchase(f);

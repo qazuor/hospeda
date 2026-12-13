@@ -1,5 +1,20 @@
-import { describe, expect, it } from 'vitest';
-import { getDeliveryUnavailableMessage } from '../../../src/routes/newsletter/admin/_singletons';
+import { describe, expect, it, vi } from 'vitest';
+import {
+    _resetCampaignRouteSingletons,
+    getDefaultScheduleService,
+    getDeliveryUnavailableMessage
+} from '../../../src/routes/newsletter/admin/_singletons';
+
+vi.unmock('@repo/db');
+
+it('caches the schedule service and clears it with the newsletter test seam', () => {
+    _resetCampaignRouteSingletons();
+    const service = getDefaultScheduleService();
+    expect(getDefaultScheduleService()).toBe(service);
+    _resetCampaignRouteSingletons();
+    expect(getDefaultScheduleService()).not.toBe(service);
+    _resetCampaignRouteSingletons();
+});
 
 describe('getDeliveryUnavailableMessage', () => {
     it('identifies the missing email API key before the Redis queue', () => {

@@ -103,6 +103,17 @@ describe('PermissionService.assignPermissionToUser', () => {
         }
     });
 
+    it('HOS-2766 D-10: refuses a direct user.block.privileged grant to a user', async () => {
+        const result = await service.assignPermissionToUser(actor, {
+            ...validInput,
+            permission: PermissionEnum.USER_BLOCK_PRIVILEGED,
+            effect: PermissionEffectEnum.GRANT
+        });
+        expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        expect(result.error?.reason).toBe(SUPER_ADMIN_ONLY_PERMISSION_REASON);
+        expect(userPermissionModelMock.create).not.toHaveBeenCalled();
+    });
+
     it('should invalidate cache and emit audit after a successful assignment', async () => {
         userPermissionModelMock.findOne.mockResolvedValue(undefined);
         userPermissionModelMock.create.mockResolvedValue({});

@@ -6,7 +6,7 @@ import { graceExpiredOccurrenceId } from '../../../src/services/billing/reconcil
 import { createScheduledChangeApplier } from '../../../src/services/billing/subscription/apply-scheduled-change.service.js';
 import { openDueManualInstallments } from '../../../src/services/billing/subscription/open-manual-installment.service.js';
 import { suspendForArrears } from '../../../src/services/billing/subscription/suspend-for-arrears.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { seedCoveragePlanVersion } from './support/coverage-fixtures.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
 import { retirePlanChanges, seedPlanChange } from './support/plan-change-fixtures.js';
@@ -45,7 +45,7 @@ async function targetVersion() {
     return result;
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:15 S38 on S7 return', () => {
+describe('TEST:B8b:15 S38 on S7 return', () => {
     it('applies an overdue change as S7 returns the row to ACTIVE', async () => {
         const fixture = await graceWithFailedCycle({ approveOnAttempt: 2 });
         const subscriptionId = fixture.started.subscriptionId;

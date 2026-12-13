@@ -43,7 +43,8 @@ export const COMPARE_LIMIT_KEY = 'max_compare_items' as const;
 
 /**
  * Why a comparison add was denied.
- * - `'upsell'`: the plan lacks the comparison entitlement (free / anonymous).
+ * - `'upsell'`: the plan lacks the comparison entitlement (anonymous, or a plan
+ *   whose catalog version does not grant it).
  * - `'limit'`: the entitlement is present but the per-plan cap is reached.
  */
 export type CompareDenyReason = 'upsell' | 'limit';
@@ -76,8 +77,8 @@ export interface EvaluateCompareAddParams {
  *    room". The comparison matrix cannot render an unbounded set, so the
  *    `-1` (unlimited) sentinel, `0`, and `NaN` all deny with `'limit'` rather
  *    than allowing infinite columns. Every plan that ships the entitlement has
- *    a finite cap (Plus=3, VIP=5 — SPEC-288 D-1 originally set Plus=2/VIP=4,
- *    raised by HOS-16), so this path only triggers on a misconfiguration.
+ *    a finite cap in the catalog (Turista Gratis 2 since HOS-2961, Turista VIP 5),
+ *    so this path only triggers on a misconfiguration.
  * 3. At or above the cap -> `'limit'`.
  *
  * @param params - {@link EvaluateCompareAddParams}.

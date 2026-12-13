@@ -12,11 +12,7 @@ import { DomainEventModel, type DrizzleClient, sql, subscriptionScheduledChanges
 import { afterAll, describe, expect, it } from 'vitest';
 import { applyScheduledChangeInTx } from '../../../src/services/billing/subscription/apply-scheduled-change.service.js';
 import { IntegrationFactUndecidedError } from '../../../src/services/integration';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 import { expectValid, insertPlan, insertUser, translate } from './integration-translators.kit';
 
 afterAll(closeServiceTestPool);
@@ -113,151 +109,139 @@ async function planChanged(tx: DrizzleClient, subscriptionId: string) {
 }
 
 describe('D-16: the applied change is the one of the fact transaction', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'S38 picks its own event over an earlier change onto the same pair by another transaction',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange: A→B in transaction 1, B→A in 2 (both foreign), now S38 A→B.
-                const userId = await insertUser(tx, 'itr-txid');
-                const { a, b } = await insertPairs(tx);
-                const subscriptionId = await insertActiveSubscription({ tx, userId, pair: a });
-                const foreign = new Date('2026-03-01T03:00:00.000Z');
-                await insertS38Event({
-                    tx,
-                    subscriptionId,
-                    from: a,
-                    to: b,
-                    effectiveAt: foreign,
-                    txid: '1'
-                });
-                await insertS38Event({
-                    tx,
-                    subscriptionId,
-                    from: b,
-                    to: a,
-                    effectiveAt: new Date('2026-04-01T03:00:00.000Z'),
-                    txid: '2'
-                });
-                await tx.insert(subscriptionScheduledChanges).values({
-                    subscriptionId,
-                    targetPlanVersionId: b.planVersionId,
-                    targetBillingOptionId: b.billingOptionId,
-                    effectiveAt: EFFECTIVE_AT
-                });
-
-                // Act
-                const result = await applyScheduledChangeInTx({
-                    subscriptionId,
-                    now: APPLIED_AT,
-                    tx
-                });
-                const changed = await planChanged(tx, subscriptionId);
-
-                // Assert
-                expect(result.outcome).toBe('APPLIED');
-                expect(changed).toHaveLength(1);
-                expect(changed[0]?.occurredAt).toEqual(EFFECTIVE_AT);
-                expect(changed[0]?.naturalKey).toBe(
-                    `subscription.plan_changed:${subscriptionId}:${b.planVersionId}:${EFFECTIVE_AT.toISOString()}`
-                );
+    it('S38 picks its own event over an earlier change onto the same pair by another transaction', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange: A→B in transaction 1, B→A in 2 (both foreign), now S38 A→B.
+            const userId = await insertUser(tx, 'itr-txid');
+            const { a, b } = await insertPairs(tx);
+            const subscriptionId = await insertActiveSubscription({ tx, userId, pair: a });
+            const foreign = new Date('2026-03-01T03:00:00.000Z');
+            await insertS38Event({
+                tx,
+                subscriptionId,
+                from: a,
+                to: b,
+                effectiveAt: foreign,
+                txid: '1'
             });
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'an event of another transaction is never picked: the raw move keeps the capture instant',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const userId = await insertUser(tx, 'itr-txid');
-                const { a, b } = await insertPairs(tx);
-                const subscriptionId = await insertActiveSubscription({ tx, userId, pair: a });
-                const foreign = new Date('2026-03-01T03:00:00.000Z');
-                await insertS38Event({
-                    tx,
-                    subscriptionId,
-                    from: a,
-                    to: b,
-                    effectiveAt: foreign,
-                    txid: '1'
-                });
-
-                // Act
-                await moveRaw({ tx, subscriptionId, pair: b });
-                const changed = await planChanged(tx, subscriptionId);
-
-                // Assert
-                expect(changed).toHaveLength(1);
-                expect(changed[0]?.occurredAt).not.toEqual(foreign);
+            await insertS38Event({
+                tx,
+                subscriptionId,
+                from: b,
+                to: a,
+                effectiveAt: new Date('2026-04-01T03:00:00.000Z'),
+                txid: '2'
             });
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'a single pre-D-16 event onto the pair is used',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const userId = await insertUser(tx, 'itr-txid');
-                const { a, b } = await insertPairs(tx);
-                const subscriptionId = await insertActiveSubscription({ tx, userId, pair: a });
-                await insertS38Event({
-                    tx,
-                    subscriptionId,
-                    from: a,
-                    to: b,
-                    effectiveAt: EFFECTIVE_AT
-                });
-
-                // Act
-                await moveRaw({ tx, subscriptionId, pair: b });
-                const changed = await planChanged(tx, subscriptionId);
-
-                // Assert
-                expect(changed).toHaveLength(1);
-                expect(changed[0]?.occurredAt).toEqual(EFFECTIVE_AT);
+            await tx.insert(subscriptionScheduledChanges).values({
+                subscriptionId,
+                targetPlanVersionId: b.planVersionId,
+                targetBillingOptionId: b.billingOptionId,
+                effectiveAt: EFFECTIVE_AT
             });
-        }
-    );
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'several pre-D-16 events onto the pair → APPLIED_CHANGE_AMBIGUOUS, never the latest',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const userId = await insertUser(tx, 'itr-txid');
-                const { a, b } = await insertPairs(tx);
-                const subscriptionId = await insertActiveSubscription({ tx, userId, pair: a });
-                await insertS38Event({
-                    tx,
-                    subscriptionId,
-                    from: a,
-                    to: b,
-                    effectiveAt: new Date('2026-03-01T03:00:00.000Z')
-                });
-                await insertS38Event({
-                    tx,
-                    subscriptionId,
-                    from: b,
-                    to: a,
-                    effectiveAt: new Date('2026-04-01T03:00:00.000Z')
-                });
-                await insertS38Event({
-                    tx,
-                    subscriptionId,
-                    from: a,
-                    to: b,
-                    effectiveAt: EFFECTIVE_AT
-                });
-
-                // Act
-                await moveRaw({ tx, subscriptionId, pair: b });
-                const attempt = translate({ tx, table: 'subscription', rowId: subscriptionId });
-
-                // Assert
-                await expect(attempt).rejects.toBeInstanceOf(IntegrationFactUndecidedError);
-                await expect(attempt).rejects.toMatchObject({ code: 'APPLIED_CHANGE_AMBIGUOUS' });
+            // Act
+            const result = await applyScheduledChangeInTx({
+                subscriptionId,
+                now: APPLIED_AT,
+                tx
             });
-        }
-    );
+            const changed = await planChanged(tx, subscriptionId);
+
+            // Assert
+            expect(result.outcome).toBe('APPLIED');
+            expect(changed).toHaveLength(1);
+            expect(changed[0]?.occurredAt).toEqual(EFFECTIVE_AT);
+            expect(changed[0]?.naturalKey).toBe(
+                `subscription.plan_changed:${subscriptionId}:${b.planVersionId}:${EFFECTIVE_AT.toISOString()}`
+            );
+        });
+    });
+
+    it('an event of another transaction is never picked: the raw move keeps the capture instant', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const userId = await insertUser(tx, 'itr-txid');
+            const { a, b } = await insertPairs(tx);
+            const subscriptionId = await insertActiveSubscription({ tx, userId, pair: a });
+            const foreign = new Date('2026-03-01T03:00:00.000Z');
+            await insertS38Event({
+                tx,
+                subscriptionId,
+                from: a,
+                to: b,
+                effectiveAt: foreign,
+                txid: '1'
+            });
+
+            // Act
+            await moveRaw({ tx, subscriptionId, pair: b });
+            const changed = await planChanged(tx, subscriptionId);
+
+            // Assert
+            expect(changed).toHaveLength(1);
+            expect(changed[0]?.occurredAt).not.toEqual(foreign);
+        });
+    });
+
+    it('a single pre-D-16 event onto the pair is used', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const userId = await insertUser(tx, 'itr-txid');
+            const { a, b } = await insertPairs(tx);
+            const subscriptionId = await insertActiveSubscription({ tx, userId, pair: a });
+            await insertS38Event({
+                tx,
+                subscriptionId,
+                from: a,
+                to: b,
+                effectiveAt: EFFECTIVE_AT
+            });
+
+            // Act
+            await moveRaw({ tx, subscriptionId, pair: b });
+            const changed = await planChanged(tx, subscriptionId);
+
+            // Assert
+            expect(changed).toHaveLength(1);
+            expect(changed[0]?.occurredAt).toEqual(EFFECTIVE_AT);
+        });
+    });
+
+    it('several pre-D-16 events onto the pair → APPLIED_CHANGE_AMBIGUOUS, never the latest', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const userId = await insertUser(tx, 'itr-txid');
+            const { a, b } = await insertPairs(tx);
+            const subscriptionId = await insertActiveSubscription({ tx, userId, pair: a });
+            await insertS38Event({
+                tx,
+                subscriptionId,
+                from: a,
+                to: b,
+                effectiveAt: new Date('2026-03-01T03:00:00.000Z')
+            });
+            await insertS38Event({
+                tx,
+                subscriptionId,
+                from: b,
+                to: a,
+                effectiveAt: new Date('2026-04-01T03:00:00.000Z')
+            });
+            await insertS38Event({
+                tx,
+                subscriptionId,
+                from: a,
+                to: b,
+                effectiveAt: EFFECTIVE_AT
+            });
+
+            // Act
+            await moveRaw({ tx, subscriptionId, pair: b });
+            const attempt = translate({ tx, table: 'subscription', rowId: subscriptionId });
+
+            // Assert
+            await expect(attempt).rejects.toBeInstanceOf(IntegrationFactUndecidedError);
+            await expect(attempt).rejects.toMatchObject({ code: 'APPLIED_CHANGE_AMBIGUOUS' });
+        });
+    });
 });

@@ -23,9 +23,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AllianceLeadService } from '../../../src/services/alliance-lead/alliance-lead.service';
 import type { Actor } from '../../../src/types';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
-const dbAvailable = isServiceTestDbAvailable();
 const RUN = crypto.randomUUID().slice(0, 8);
 
 const admin: Actor = {
@@ -34,7 +33,7 @@ const admin: Actor = {
     permissions: [PermissionEnum.ALLIANCE_LEAD_MANAGE]
 };
 
-describe.skipIf(!dbAvailable)('AllianceLeadService.provisionListing: real DB (HOS-2339)', () => {
+describe('AllianceLeadService.provisionListing: real DB (HOS-2339)', () => {
     const ids = {
         group: crypto.randomUUID(),
         category: crypto.randomUUID(),

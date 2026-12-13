@@ -1,0 +1,192 @@
+{
+    "version": "1.0",
+    "specRef": "HOS-2371",
+    "title": "Owner summary accepts free periods",
+    "created": "2026-12-09T08:32:05.000Z",
+    "tasks": [
+        {
+            "id": "T-001",
+            "title": "Share ENTITY_VIEWS_RETENTION_DAYS=120 between purge cron and EntityViewService",
+            "description": "Export one constant (120) from packages/service-core entityView module; EntityViewService and apps/api entity-views-purge.job.ts import it; fix stale 95 comments. Tests: packages/service-core/test/services/entityView/entityView.retention.test.ts (listing comparison offers previous period up to 60 days) and a guard test next to the cron (AC-14) asserting both import the shared constant.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": ["T-003", "T-004"],
+            "subtasks": [],
+            "tags": ["service-core", "api"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:05.000Z",
+                "started": "2026-12-09T09:03:37.000Z",
+                "completed": "2026-12-09T09:03:37.000Z"
+            }
+        },
+        {
+            "id": "T-002",
+            "title": "Add EntityViewModel.getStatsForEntitiesInRange",
+            "description": "packages/db entity-view.model.ts: single query, same DISTINCT (visitor,30min) aggregation, viewed_at >= from AND viewed_at < toExclusive. Tests: mock-db SQL test in packages/db/test/models/entity-view/ plus real-DB integration test (inclusive borders, dedupe, midnight crossing) gated by isDbAvailable.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": ["T-003"],
+            "subtasks": [],
+            "tags": ["db"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:05.000Z",
+                "started": "2026-12-09T09:03:37.000Z",
+                "completed": "2026-12-09T09:03:37.000Z"
+            }
+        },
+        {
+            "id": "T-003",
+            "title": "Add EntityViewService.getStatsForOwnListingsInRange",
+            "description": "service-core: range read for ACCOMMODATION|VENUE|EXPERIENCE owned listings, retention check (typed error naming oldest allowed date), permission ACCOMMODATION_VIEW_OWN for accommodation, zero normalization. Tests in packages/service-core/test/services/entityView/.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-001", "T-002"],
+            "blocks": ["T-007"],
+            "subtasks": [],
+            "tags": ["service-core"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:05.000Z",
+                "started": "2026-12-09T09:03:37.000Z",
+                "completed": "2026-12-09T09:03:37.000Z"
+            }
+        },
+        {
+            "id": "T-004",
+            "title": "Owner summary range resolver",
+            "description": "apps/api owner-summary-range.ts: resolve days/preset/period to {from,to,days,label,timezone,coversToday} + UTC instants using getLocalDayWindow/getUtcInstantForLocalMidnight. Tests: owner-summary-range.test.ts (month/year crossing, Feb, limits 1 and 90, retention reject).",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-001"],
+            "blocks": ["T-006", "T-007"],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:05.000Z",
+                "started": "2026-12-09T09:03:37.000Z",
+                "completed": "2026-12-09T09:03:37.000Z"
+            }
+        },
+        {
+            "id": "T-005",
+            "title": "Reviews reader accepts until",
+            "description": "owner-review-reader.ts: add until -> createdAt_lte. Tests: owner-review-reader.test.ts including 23:50/00:10 border semantics.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-007"],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:05.000Z",
+                "started": "2026-12-09T09:03:37.000Z",
+                "completed": "2026-12-09T09:03:37.000Z"
+            }
+        },
+        {
+            "id": "T-006",
+            "title": "Tool schema, types and description",
+            "description": "get-owner-summary.ts: flat strict schema {period?,days?,preset?} mutually exclusive, range block in OwnerSummary, metrics.period custom, description explains which metrics honor the range. Tests in get-owner-summary.test.ts.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-004"],
+            "blocks": ["T-007"],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:05.000Z",
+                "started": "2026-12-09T09:03:37.000Z",
+                "completed": "2026-12-09T09:03:37.000Z"
+            }
+        },
+        {
+            "id": "T-007",
+            "title": "Wire range into metrics and handler",
+            "description": "owner-summary-metrics.ts uses getStatsForOwnListingsInRange and since/until; handler emits range; update harness spies; AC-1..AC-13 tests.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-003", "T-004", "T-005", "T-006"],
+            "blocks": ["T-008"],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:05.000Z",
+                "started": "2026-12-09T09:03:37.000Z",
+                "completed": "2026-12-09T09:03:37.000Z"
+            }
+        },
+        {
+            "id": "T-008",
+            "title": "Docs, typecheck, guards",
+            "description": "apps/api/docs/mcp-server.md; typecheck db/service-core/api; biome; check:guards; test:scripts.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-007"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["docs"],
+            "phase": "docs",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-09T08:32:05.000Z",
+                "started": "2026-12-09T09:03:37.000Z",
+                "completed": "2026-12-09T09:03:37.000Z"
+            }
+        }
+    ],
+    "summary": {
+        "total": 8,
+        "pending": 0,
+        "inProgress": 0,
+        "completed": 8,
+        "blocked": 0,
+        "averageComplexity": 2.8
+    }
+}

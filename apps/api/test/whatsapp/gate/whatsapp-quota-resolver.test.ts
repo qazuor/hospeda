@@ -90,6 +90,7 @@ describe('resolveWhatsAppQuota', () => {
 
         expect(result.limit).toBe(300);
         expect(result.verticalsWithAccess).toEqual([VerticalEnum.ACCOMMODATION]);
+        expect(result.monthlyVerticals).toEqual([VerticalEnum.ACCOMMODATION]);
     });
 
     it('treats a vertical with access but no limit row as contributing 0', async () => {
@@ -103,6 +104,21 @@ describe('resolveWhatsAppQuota', () => {
         const result = await resolveWhatsAppQuota({ userId: 'u1', now: NOW, deps });
 
         expect(result.limit).toBe(100);
+    });
+
+    it('lists in monthlyVerticals only the verticals that add to the monthly term', async () => {
+        const { deps } = makeDeps({
+            byVertical: {
+                [VerticalEnum.ACCOMMODATION]: { access: true, limit: 0 },
+                [VerticalEnum.VENUE]: { access: true },
+                [VerticalEnum.EXPERIENCE]: { access: true, limit: 100 }
+            }
+        });
+
+        const result = await resolveWhatsAppQuota({ userId: 'u1', now: NOW, deps });
+
+        expect(result.verticalsWithAccess).toHaveLength(3);
+        expect(result.monthlyVerticals).toEqual([VerticalEnum.EXPERIENCE]);
     });
 
     it('reports no access (limit 0) when no vertical grants the entitlement', async () => {
@@ -119,6 +135,7 @@ describe('resolveWhatsAppQuota', () => {
             count: 0,
             remaining: 0,
             verticalsWithAccess: [],
+            monthlyVerticals: [],
             terms: [],
             period: null,
             trialPlanIdByVertical: {},

@@ -31,6 +31,10 @@ vi.mock('../../../../src/mcp/tools/review/owner-review-reader', () => ({
 vi.mock('../../../../src/mcp/tools/review/reviewer-names', () => ({
     readReviewerDisplayNames: reviewerNames
 }));
+// HOS-2926: the owner's own replies have their own suite (list-reviews-replies.test.ts).
+vi.mock('../../../../src/mcp/tools/review/owner-review-replies', () => ({
+    readOwnerReviewReplies: vi.fn(async () => new Map())
+}));
 
 import { buildToolInputJsonSchema } from '../../../../src/lib/mcp/bind-tool';
 import { LIST_MY_LISTINGS_PAGE_SIZE } from '../../../../src/mcp/tools/listing/list-my-listings';

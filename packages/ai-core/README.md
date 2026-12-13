@@ -180,7 +180,8 @@ present.
 
 ## AC-4 isolation rules
 
-Four hard import boundaries are enforced in CI by `ac4-isolation-guard.test.ts`:
+Four hard import boundaries are enforced in CI by `pnpm check:package-scanners`, rule
+`ai-core-isolation`:
 
 1. `@repo/db` may only be imported inside `src/storage/`.
 2. `ai` and `@ai-sdk/*` may only be imported inside `src/providers/`.

@@ -98,6 +98,8 @@ jobs:
       # HOSPEDA_VIEWS_HASH_SECRET became required in the API env schema later and
       # were never added here.
       HOSPEDA_BETTER_AUTH_SECRET: e2e-better-auth-secret-deterministic-min-32-chars
+      # HOS-2766: admin instance secret, deterministic and distinct from the web one.
+      HOSPEDA_BETTER_AUTH_ADMIN_SECRET: e2e-better-auth-ADMIN-secret-deterministic-min-32
       HOSPEDA_LOCATION_SALT: e2e-location-salt-deterministic-min-32-characters
       HOSPEDA_VIEWS_HASH_SECRET: e2e-views-hash-secret-deterministic-min-32-chars
       HOSPEDA_REVALIDATION_SECRET: ci-placeholder-revalidation-secret-min-32-characters

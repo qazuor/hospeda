@@ -137,9 +137,17 @@ async function statusEvents(listingId: string) {
     return rows.rows;
 }
 
-/** Posts the admin purge and resolves the status the post-commit push read. */
+/**
+ * Posts the admin purge and resolves the status the post-commit push read.
+ *
+ * The guarantee under test is DEC-ARCH-006's: the push leaves AFTER the commit.
+ * The listener reads the row on its own connection, so `PURGED` here proves the
+ * push ran after the commit; a push before it would read the old status.
+ * Whether the push lands before or after the HTTP response is NOT a guarantee:
+ * the emitter only delays listeners by a timer, and asserting that order was the
+ * HOS-1717 / HOS-2792 flake (owner decision 2026-12-08, HOS-2803 T-2.1).
+ */
 async function purgeAndCapturePush(vertical: Vertical, id: string, adminId: string) {
-    let pushed: string | undefined;
     let resolvePush: ((value: string) => void) | undefined;
     const push = new Promise<string>((resolve) => {
         resolvePush = resolve;
@@ -147,8 +155,7 @@ async function purgeAndCapturePush(vertical: Vertical, id: string, adminId: stri
     const unsubscribe = onListingPurged(async (event) => {
         if (event.listingId !== id) return;
         const row = await readListing(vertical, id);
-        pushed = typeof row.status === 'string' ? row.status : 'missing';
-        resolvePush?.(pushed);
+        resolvePush?.(typeof row.status === 'string' ? row.status : 'missing');
     });
     const response = await readResponse(
         await app.request(adminPath(vertical, id), {
@@ -157,10 +164,9 @@ async function purgeAndCapturePush(vertical: Vertical, id: string, adminId: stri
             body: JSON.stringify({ reason: REASON })
         })
     );
-    const pushedBeforeResponse = pushed;
     const pushedStatus = await push;
     unsubscribe();
-    return { response, pushedBeforeResponse, pushedStatus };
+    return { response, pushedStatus };
 }
 
 beforeAll(async () => {
@@ -191,16 +197,11 @@ describe.each(verticals)("TEST:V8a:10 action 23 purges at the owner's request â€
 
         for (const id of [draft, published]) {
             // Act
-            const { response, pushedBeforeResponse, pushedStatus } = await purgeAndCapturePush(
-                vertical,
-                id,
-                admin.id
-            );
+            const { response, pushedStatus } = await purgeAndCapturePush(vertical, id, admin.id);
 
             // Assert
             expect(response.status).toBe(200);
             expect(response.body.data).toEqual({ purged: true });
-            expect(pushedBeforeResponse).toBeUndefined();
             expect(pushedStatus).toBe(PublicationStatusEnum.PURGED);
             expect(await readListing(vertical, id)).toEqual({
                 status: PublicationStatusEnum.PURGED,

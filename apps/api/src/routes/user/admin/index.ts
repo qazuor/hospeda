@@ -3,6 +3,7 @@
  * Routes that require admin-level access
  */
 import { createRouter } from '../../../utils/create-app';
+import { adminBanUserRoute, adminUnbanUserRoute } from './ban';
 import { adminUserBatchRoute } from './batch';
 import {
     adminAccountClosurePreviewRoute,
@@ -91,6 +92,14 @@ app.route('/', adminRevokeUserRoleRoute);
 // POST /:id/close-on-request
 app.route('/', adminAccountClosurePreviewRoute);
 app.route('/', adminCloseAccountOnRequestRoute);
+
+// Ban and unban (HOS-2766 §6.10), the only write path of users.banned.
+// Registered BEFORE the /:id routes like the sub-paths above. Each lives on its
+// own path, so its USER_BLOCK gate is not shared with another method.
+// POST /:id/ban
+// POST /:id/unban
+app.route('/', adminBanUserRoute);
+app.route('/', adminUnbanUserRoute);
 
 // POST / - Create user
 app.route('/', adminCreateUserRoute);

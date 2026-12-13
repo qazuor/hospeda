@@ -41,8 +41,8 @@
  * Two consequences worth stating, because reading `public` on a response that
  * carried a session cookie looks alarming until you know them:
  *
- *   - The guarantee is enforced, not assumed. `test/pages/
- *     cacheable-pages-are-session-blind.guard.test.ts` (WB0-6) is fail-closed:
+ *   - The guarantee is enforced, not assumed. Rule `cacheable-pages-are-session-blind`
+ *     of `scripts/check-web-cache-contract.ts` (WB0-6) is fail-closed:
  *     reintroducing a session read into a cacheable page fails it.
  *   - Per-user state is reconciled AFTER hydration, not baked into the HTML.
  *     `data-user-authenticated` ships as `"false"` and the client flips it; the

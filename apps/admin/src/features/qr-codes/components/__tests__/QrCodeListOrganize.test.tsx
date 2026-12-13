@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2679 — the pure pieces behind the QR list's filters and tag editing,
  * plus the row tag cell's save flow.

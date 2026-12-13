@@ -293,14 +293,20 @@ export function isTrialRunning(input: {
     };
 }
 
+export { computeUncoveredDays } from '@repo/verticals';
+
 /**
  * Row 4 (H3): the accumulated trial days and their origin. `base` is what is
- * left of the total once promo and support days are taken out.
+ * left of the total once promo, support, reopen and uncovered days are taken out.
  */
 export function buildTrialSummary(input: {
     readonly trial: TrialRowFacts | null;
     readonly promoDays: number;
     readonly supportDays: number;
+    /** Days granted by `trial.reopened` (T9, HOS-2966); never counted as support. */
+    readonly reopenDays: number;
+    /** Days the trial sat expired before reopens (`computeUncoveredDays`); not granted days. */
+    readonly uncoveredDays: number;
 }): TrialSummaryResponse {
     const trial = input.trial;
     if (!trial) return { status: 'NONE' };
@@ -315,9 +321,16 @@ export function buildTrialSummary(input: {
         endsAt: trial.endsAt?.toISOString() ?? null,
         totalDays,
         origins: {
-            base: totalDays - input.promoDays - input.supportDays,
+            base:
+                totalDays -
+                input.promoDays -
+                input.supportDays -
+                input.reopenDays -
+                input.uncoveredDays,
             promo: input.promoDays,
-            support: input.supportDays
+            support: input.supportDays,
+            reopen: input.reopenDays,
+            uncovered: input.uncoveredDays
         }
     };
 }

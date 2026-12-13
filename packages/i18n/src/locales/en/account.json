@@ -132,7 +132,19 @@
         "markAllRead": "Mark all as read",
         "seeEntry": "View",
         "showMore": "Show more updates",
-        "showingCount": "Showing {{shown}} of {{total}}"
+        "showingCount": "Showing {{shown}} of {{total}}",
+        "filterLabel": "Filter news by section",
+        "filterAll": "All",
+        "sections": {
+            "accommodation": "Accommodations",
+            "venue": "Venues",
+            "experience": "Experiences",
+            "all-owners": "All your listings",
+            "partner": "Partners",
+            "provider": "Providers",
+            "editor": "Editors",
+            "traveler": "Traveler"
+        }
     },
     "status": {
         "new": "New"
@@ -638,7 +650,11 @@
                 "get_listing_creation_guide": "Check how to create a listing",
                 "create_listing": "Create a draft listing",
                 "list_reviews": "View your listings’ reviews",
+                "reply_review": "Reply to a review",
+                "list_promotions": "See your promotions",
                 "get_help": "View Hospeda’s help",
+                "explain_restriction": "See why something is not done by chat",
+                "get_plan_prices": "See plan prices",
                 "list_inquiries": "View your inquiries",
                 "get_inquiry": "View an inquiry",
                 "reply_inquiry": "Reply to an inquiry",
@@ -685,6 +701,7 @@
                 "FAQ_DRAFT_NOT_ELIGIBLE": "That question doesn’t allow a draft answer.",
                 "CATEGORY_IN_USE": "That category is still in use.",
                 "PARTNER_TYPE_IN_USE": "That partner type is still in use.",
+                "LINK_REVIEW_NOT_PENDING": "That review request is no longer pending.",
                 "SANDBOX_ACCOUNT_READ_ONLY": "It is a demo account: the action is disabled.",
                 "RATE_LIMIT_EXCEEDED": "The assistant made too many requests in a row.",
                 "LISTING_INCOMPLETE": "The listing is missing required information.",
@@ -880,7 +897,11 @@
                 "promo_one": "{{count}} from promotions",
                 "promo_other": "{{count}} from promotions",
                 "support_one": "{{count}} granted by support",
-                "support_other": "{{count}} granted by support"
+                "support_other": "{{count}} granted by support",
+                "reopen_one": "{{count}} from reopen",
+                "reopen_other": "{{count}} from reopen",
+                "uncovered_one": "{{count}} not covered",
+                "uncovered_other": "{{count}} not covered"
             },
             "dates": "From {{start}} to {{end}}"
         },

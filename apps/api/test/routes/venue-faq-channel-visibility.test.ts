@@ -5,7 +5,7 @@
  *
  * ## Why this file exists even though the guard test covers the schema choice
  *
- * `faq-payload-schema.guard.test.ts` proves the route DECLARES
+ * The `faq-payload-schema` rule of `scripts/check-api-static-guards.ts` proves the route DECLARES
  * `FaqWithChannelVisibility{Create,Update}PayloadSchema`. It does not prove the
  * flags actually reach the service call — that gap is exactly how H-119
  * survived on accommodation despite every layer testing correctly in
@@ -17,7 +17,7 @@
 
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -130,9 +130,12 @@ function buildHeaders(): Record<string, string> {
 describe('Venue FAQ channel-visibility flags reach the service (HOS-400)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockAddFaq.mockResolvedValue({ data: { faq: FAQ_ROW }, error: undefined });
         mockUpdateFaq.mockResolvedValue({ data: { faq: FAQ_ROW }, error: undefined });
     });

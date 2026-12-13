@@ -1,5 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { anonymizeEmail, buildSentryReportUri } from '../src/sentry';
+import {
+    anonymizeEmail,
+    buildSentryReportUri,
+    CSP_REPORT_SAMPLE_RATE,
+    isCspReportSampled
+} from '../src/sentry';
+
+describe('isCspReportSampled', () => {
+    it('samples when the random draw is below the rate', () => {
+        expect(isCspReportSampled({ rate: 0.1, random: () => 0.05 })).toBe(true);
+    });
+
+    it('does not sample when the random draw equals or exceeds the rate', () => {
+        expect(isCspReportSampled({ rate: 0.1, random: () => 0.1 })).toBe(false);
+        expect(isCspReportSampled({ rate: 0.1, random: () => 0.99 })).toBe(false);
+    });
+
+    it('never samples at rate 0 and always samples at rate 1', () => {
+        expect(isCspReportSampled({ rate: 0, random: () => 0 })).toBe(false);
+        expect(isCspReportSampled({ rate: 1, random: () => 0.999 })).toBe(true);
+    });
+
+    it('defaults to CSP_REPORT_SAMPLE_RATE (10%)', () => {
+        // Arrange
+        expect(CSP_REPORT_SAMPLE_RATE).toBe(0.1);
+
+        // Act + Assert
+        expect(isCspReportSampled({ random: () => 0.09 })).toBe(true);
+        expect(isCspReportSampled({ random: () => 0.11 })).toBe(false);
+    });
+
+    it('works with no arguments (uses Math.random)', () => {
+        expect(typeof isCspReportSampled()).toBe('boolean');
+    });
+});
 
 describe('buildSentryReportUri', () => {
     it('returns a valid report URI for a valid DSN', () => {

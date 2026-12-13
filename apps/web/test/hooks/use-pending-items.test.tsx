@@ -4,11 +4,13 @@
  * islands, visited-page invalidation, the 401 path and the disabled mode.
  */
 
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePendingItems } from '../../src/hooks/use-pending-items';
 import {
+    notifyPendingItemsStale,
     PENDING_ITEMS_CACHE_KEY,
+    PENDING_ITEMS_STALE_EVENT,
     writeCachedPendingItems
 } from '../../src/lib/pending-items-cache';
 
@@ -95,5 +97,73 @@ describe('usePendingItems', () => {
 
         expect(result.current.state.status).toBe('loading');
         expect(mocks.get).not.toHaveBeenCalled();
+    });
+
+    describe('stale event (a mutation happened elsewhere)', () => {
+        it('refetches and swaps the value in without going back to loading', async () => {
+            mocks.get.mockResolvedValueOnce({ ok: true, data: RESPONSE });
+            const { result } = renderHook(() => usePendingItems());
+            await waitFor(() => expect(result.current.state).toMatchObject({ total: 2 }));
+
+            const seen: string[] = [];
+            let resolve: (value: unknown) => void = () => {};
+            mocks.get.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+            act(() => notifyPendingItemsStale());
+            seen.push(result.current.state.status);
+            await act(async () => {
+                resolve({ ok: true, data: { ...RESPONSE, total: 0, items: [] } });
+            });
+
+            await waitFor(() => expect(result.current.state).toMatchObject({ total: 0 }));
+            expect(seen).toEqual(['ready']);
+            expect(mocks.get).toHaveBeenCalledTimes(2);
+        });
+
+        it('makes ONE request for several mounted islands', async () => {
+            mocks.get.mockResolvedValueOnce({ ok: true, data: RESPONSE });
+            const first = renderHook(() => usePendingItems());
+            const second = renderHook(() => usePendingItems());
+            await waitFor(() => expect(first.result.current.state.status).toBe('ready'));
+            await waitFor(() => expect(second.result.current.state.status).toBe('ready'));
+            mocks.get.mockClear();
+            mocks.get.mockResolvedValue({ ok: true, data: { ...RESPONSE, total: 0, items: [] } });
+
+            act(() => notifyPendingItemsStale());
+
+            await waitFor(() => expect(first.result.current.state).toMatchObject({ total: 0 }));
+            await waitFor(() => expect(second.result.current.state).toMatchObject({ total: 0 }));
+            expect(mocks.get).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps the previous value when the refresh fails', async () => {
+            mocks.get.mockResolvedValueOnce({ ok: true, data: RESPONSE });
+            const { result } = renderHook(() => usePendingItems());
+            await waitFor(() => expect(result.current.state).toMatchObject({ total: 2 }));
+            mocks.get.mockResolvedValueOnce({ ok: false, error: { status: 500, message: 'boom' } });
+
+            act(() => notifyPendingItemsStale());
+            await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
+
+            expect(result.current.state).toMatchObject({
+                status: 'ready',
+                total: 2,
+                failed: false
+            });
+        });
+
+        it('stops listening after unmount and while disabled', async () => {
+            mocks.get.mockResolvedValue({ ok: true, data: RESPONSE });
+            const { unmount } = renderHook(() => usePendingItems());
+            renderHook(() => usePendingItems({ enabled: false }));
+            await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(1));
+            unmount();
+            mocks.get.mockClear();
+
+            act(() => {
+                window.dispatchEvent(new Event(PENDING_ITEMS_STALE_EVENT));
+            });
+
+            expect(mocks.get).not.toHaveBeenCalled();
+        });
     });
 });

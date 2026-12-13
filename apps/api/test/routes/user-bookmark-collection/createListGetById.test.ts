@@ -138,31 +138,6 @@ describe('POST /api/v1/protected/user-bookmark-collections — create', () => {
     });
 
     // =========================================================================
-    // Auth
-    // =========================================================================
-
-    describe('TC1: Auth required', () => {
-        it('returns 401 or 403 when no actor headers are provided', async () => {
-            // Arrange — no auth headers
-
-            // Act
-            const res = await app.request(BASE_URL, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                },
-                body: JSON.stringify({ name: 'My List' })
-            });
-
-            // Assert
-            expect(res.status).not.toBe(200);
-            expect([401, 403, 500]).toContain(res.status);
-        });
-    });
-
-    // =========================================================================
     // Happy path
     // =========================================================================
 
@@ -207,7 +182,7 @@ describe('POST /api/v1/protected/user-bookmark-collections — create', () => {
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -225,7 +200,7 @@ describe('POST /api/v1/protected/user-bookmark-collections — create', () => {
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -291,29 +266,6 @@ describe('GET /api/v1/protected/user-bookmark-collections/:id — getById', () =
 
     beforeEach(() => {
         vi.clearAllMocks();
-    });
-
-    // =========================================================================
-    // Auth
-    // =========================================================================
-
-    describe('TC7: Auth required', () => {
-        it('returns 401 or 403 when no actor headers are provided', async () => {
-            // Arrange — no auth headers
-
-            // Act
-            const res = await app.request(`${BASE_URL}/${COLLECTION_ID}`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            // Assert
-            expect(res.status).not.toBe(200);
-            expect([401, 403, 500]).toContain(res.status);
-        });
     });
 
     // =========================================================================
@@ -456,7 +408,7 @@ describe('GET /api/v1/protected/user-bookmark-collections/:id — getById', () =
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 });

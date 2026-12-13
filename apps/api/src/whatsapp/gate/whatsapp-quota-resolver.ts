@@ -1,5 +1,5 @@
 import type { WhatsappQuotaConsumptionModel } from '@repo/db';
-import type { VerticalEnum } from '@repo/schemas';
+import { isUnlimitedLimit, type VerticalEnum } from '@repo/schemas';
 import { type BootstrapCoverageReader, type EffectiveSetPort, isGranted } from '@repo/verticals';
 import {
     AI_ENTITLEMENT_KEY_BY_FEATURE,
@@ -64,6 +64,12 @@ export interface WhatsAppQuota {
     readonly remaining: number | 'unlimited';
     /** Verticals where the entitlement is granted. */
     readonly verticalsWithAccess: readonly VerticalEnum[];
+    /**
+     * Verticals with access that contribute to the monthly term (a positive or
+     * unlimited monthly limit), in {@link WHATSAPP_VERTICALS} order. A vertical
+     * with access but no monthly contribution (a courtesy or grant) is not here.
+     */
+    readonly monthlyVerticals: readonly WhatsAppVertical[];
     /** Counted terms in consumption order (trials by `endsAt`, then monthly). */
     readonly terms: readonly WhatsAppQuotaTerm[];
     /** Notice period; `null` without access or when unlimited. */
@@ -109,6 +115,7 @@ const NO_ACCESS: WhatsAppQuota = {
     count: 0,
     remaining: 0,
     verticalsWithAccess: [],
+    monthlyVerticals: [],
     terms: [],
     period: null,
     trialPlanIdByVertical: {},
@@ -228,6 +235,13 @@ export async function resolveWhatsAppQuota(
         remaining: balance.remainingTotal,
         verticalsWithAccess: perVertical
             .filter((entry) => entry.hasAccess)
+            .map((entry) => entry.vertical),
+        monthlyVerticals: perVertical
+            .filter(
+                (entry) =>
+                    entry.hasAccess &&
+                    (isUnlimitedLimit({ value: entry.monthlyLimit }) || entry.monthlyLimit > 0)
+            )
             .map((entry) => entry.vertical),
         terms: balance.terms,
         period: balance.period,

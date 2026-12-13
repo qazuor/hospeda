@@ -116,7 +116,8 @@ async function seedAiSettings(actorId: string): Promise<void> {
             post_generate: stubFeatureConfig,
             faq_draft: stubFeatureConfig,
             whatsapp_assistant: stubFeatureConfig,
-            whatsapp_assistant_step: stubFeatureConfig
+            whatsapp_assistant_step: stubFeatureConfig,
+            whatsapp_transcription: stubFeatureConfig
         }
     };
 

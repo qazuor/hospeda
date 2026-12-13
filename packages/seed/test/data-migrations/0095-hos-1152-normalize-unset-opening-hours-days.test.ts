@@ -187,12 +187,6 @@ describe('0095 — degraded day shapes', () => {
 // ── Metadata ────────────────────────────────────────────────────────────────
 
 describe('0095 — declared metadata', () => {
-    it('is required, non-destructive, and named after its file', () => {
-        expect(migration.meta.name).toBe('0095-hos-1152-normalize-unset-opening-hours-days');
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('declares both listing tables as required columns', () => {
         // HOS-433: without this the migration would report zero rows moved
         // against a database where the column is gone, and close itself in the

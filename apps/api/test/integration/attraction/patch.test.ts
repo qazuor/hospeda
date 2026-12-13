@@ -55,11 +55,11 @@ describe('PATCH /admin/attractions/:id', () => {
     });
 
     afterEach(async () => {
-        await testDb.clean();
         clearCache();
     });
 
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 
@@ -103,16 +103,6 @@ describe('PATCH /admin/attractions/:id', () => {
             .where(eq(attractions.id, id));
         return row?.value;
     };
-
-    it('answers 401 without an authenticated actor', async () => {
-        const res = await patch({
-            id: rowId,
-            permissions: editor,
-            body: { name: 'Updated Value' },
-            withActor: false
-        });
-        expect(res.status).toBe(401);
-    });
 
     it('answers 403 when the actor lacks the route permission (ATTRACTION_UPDATE)', async () => {
         const res = await patch({

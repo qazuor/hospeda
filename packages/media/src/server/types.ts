@@ -187,6 +187,50 @@ export interface VideoDeliveryProvider {
 }
 
 /**
+ * Account usage of the media provider, normalised to the credit model (HOS-2952).
+ *
+ * Cloudinary bills Free and Plus plans in credits over a rolling 30-day window; storage,
+ * bandwidth and transformations all convert into the same credit pool, so the credit
+ * figures are the single number that decides when the account hits its cap.
+ */
+export interface MediaUsageReport {
+    /** Credits consumed in the current window. */
+    readonly creditsUsed: number;
+    /** Credits allowed by the plan. Always greater than zero. */
+    readonly creditsLimit: number;
+    /** `creditsUsed / creditsLimit * 100`, as reported by the provider when present. */
+    readonly usedPercent: number;
+    /** Plan name reported by the provider (e.g. `Free`), or `null` when absent. */
+    readonly plan: string | null;
+    /** When the provider last refreshed these figures (ISO string), or `null` when absent. */
+    readonly providerUpdatedAt: string | null;
+}
+
+/**
+ * Optional capability of a provider that can report its account usage (HOS-2952). Kept apart
+ * from {@link ImageProvider} so test doubles and image-only implementations are unaffected.
+ */
+export interface UsageReportProvider {
+    /**
+     * Reads the account usage. Read-only: no asset is listed or mutated.
+     *
+     * @throws When the provider call fails or the response carries no credit figures.
+     */
+    getUsage(): Promise<MediaUsageReport>;
+}
+
+/**
+ * Type guard for providers that can report their account usage.
+ *
+ * @param provider - Any provider.
+ */
+export function supportsUsageReport<T extends object>(
+    provider: T
+): provider is T & UsageReportProvider {
+    return typeof (provider as Partial<UsageReportProvider>).getUsage === 'function';
+}
+
+/**
  * Type guard for providers that can build video delivery URLs.
  *
  * @param provider - Any provider.

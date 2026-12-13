@@ -139,7 +139,7 @@ function withMobileUrlBarNoise(events: readonly ScrollEvent[]): readonly ScrollE
 
 describe('wave header scroll pipeline — end-to-end scenarios (H-47)', () => {
     it('collapses to hidden on a sustained downward scroll (desktop baseline)', () => {
-        // 20 ticks x 40px = 800px, well past COMPACT_AT (64) and HIDE_DELTA (280).
+        // 20 ticks x 40px = 800px, well past COMPACT_AT (64) and HIDE_DELTA (600).
         const result = runSequence({
             events: downwardScroll({ steps: 20, stepPx: 40 }),
             eventsPerFrame: 1

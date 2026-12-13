@@ -14,7 +14,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { confirmOneTimePagePayment } from '../../../src/services/billing/addon/addon-instance-a2-one-time-page';
 import { receiveProviderDelivery } from '../../../src/services/billing/notice/receive-provider-delivery.service';
 import { runCreditedPaymentsCheck } from '../../../src/services/billing/reconciliation/sweep/credited-payments-check';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { purchaseNow, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import {
     boughtPage,
@@ -29,7 +29,6 @@ import {
 import { orderDeadlines } from './support/paid-order-fixtures';
 
 const DAY_MS = 86_400_000;
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -126,32 +125,27 @@ async function chargebackNotes(instanceId: string, chargeId: string) {
 }
 
 describe('HOS-2179 D1 a chargeback on a charge a mark holds', () => {
-    it.skipIf(skip)(
-        'notes the chargeback once on the open mark and opens no CONTRACARGO',
-        async () => {
-            // Arrange
-            const { s, instance, second, held } = await heldDuplicate();
-            await s.f.fake.chargeBack({ chargeId: second.chargeId });
+    it('notes the chargeback once on the open mark and opens no CONTRACARGO', async () => {
+        // Arrange
+        const { s, instance, second, held } = await heldDuplicate();
+        await s.f.fake.chargeBack({ chargeId: second.chargeId });
 
-            // Act
-            const outcomes = await deliverDue(s);
-            await deliverDue(s);
-            await sweepCreditedPayments(s, [held.payment.id]);
+        // Act
+        const outcomes = await deliverDue(s);
+        await deliverDue(s);
+        await sweepCreditedPayments(s, [held.payment.id]);
 
-            // Assert
-            expect(outcomes).toContain('ADDON_CHARGEBACK_MARKED');
-            expect(await pageMarks(instance.id)).toEqual([
-                { reason: 'COBRO_DUPLICADO', liftedAt: null }
-            ]);
-            const notes = await chargebackNotes(instance.id, second.chargeId);
-            expect(notes).toHaveLength(1);
-            expect(changeOf(notes[0] ?? { changes: [] }, 'reconciliation_mark.id')).toBe(
-                held.markId
-            );
-        }
-    );
+        // Assert
+        expect(outcomes).toContain('ADDON_CHARGEBACK_MARKED');
+        expect(await pageMarks(instance.id)).toEqual([
+            { reason: 'COBRO_DUPLICADO', liftedAt: null }
+        ]);
+        const notes = await chargebackNotes(instance.id, second.chargeId);
+        expect(notes).toHaveLength(1);
+        expect(changeOf(notes[0] ?? { changes: [] }, 'reconciliation_mark.id')).toBe(held.markId);
+    });
 
-    it.skipIf(skip)('leaves a lifted mark untouched', async () => {
+    it('leaves a lifted mark untouched', async () => {
         // Arrange
         const { s, instance, second } = await heldDuplicate();
         await liftPageMarks(instance.id, instance.ownerId);
@@ -167,24 +161,21 @@ describe('HOS-2179 D1 a chargeback on a charge a mark holds', () => {
         expect(marks[0]?.liftedAt).not.toBeNull();
     });
 
-    it.skipIf(skip)(
-        'is re-read by the credited-payments check and left alone when not charged back',
-        async () => {
-            // Arrange
-            const { s, instance, held } = await heldDuplicate();
-            const events = (await pageMarkEvents(instance.id)).length;
+    it('is re-read by the credited-payments check and left alone when not charged back', async () => {
+        // Arrange
+        const { s, instance, held } = await heldDuplicate();
+        const events = (await pageMarkEvents(instance.id)).length;
 
-            // Act
-            const summary = await sweepCreditedPayments(s, [held.payment.id]);
+        // Act
+        const summary = await sweepCreditedPayments(s, [held.payment.id]);
 
-            // Assert
-            expect(summary).toMatchObject({ examined: 1, chargebacks: 0, failures: [] });
-            expect(await pageMarkEvents(instance.id)).toHaveLength(events);
-            const [stored] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.id, held.payment.id));
-            expect(stored).toMatchObject({ status: 'SUCCEEDED', version: held.payment.version });
-        }
-    );
+        // Assert
+        expect(summary).toMatchObject({ examined: 1, chargebacks: 0, failures: [] });
+        expect(await pageMarkEvents(instance.id)).toHaveLength(events);
+        const [stored] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.id, held.payment.id));
+        expect(stored).toMatchObject({ status: 'SUCCEEDED', version: held.payment.version });
+    });
 });

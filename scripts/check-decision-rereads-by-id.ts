@@ -42,7 +42,7 @@
  * - **(c)** code reads the provider-delivery table: every mention is red, except
  *   in the schema and write-only model, where only the table declaration,
  *   imports/exports, insert/delete targets, and inferred row types are allowed.
- *   `scripts/cutover/` remains exempt (U3.3 / HOS-1428).
+ *   No path is exempt: nothing reads the table.
  *
  * ## What it does NOT see, so a green run is not read as more
  *
@@ -101,9 +101,6 @@ import {
 /** Fewer files than this means the scan is broken, not that the tree is clean. */
 export const MIN_SCANNED_FILES = 1000;
 
-/** The only path (c) does not read. */
-export const CUTOVER_DIR = 'scripts/cutover/';
-
 /** The notification table's name, assembled so this file does not itself name it for (c). */
 export const NOTIFICATION_TABLE_NAME = ['provider', 'notification'].join('_');
 
@@ -131,7 +128,7 @@ export const RULE_MESSAGES: Readonly<Record<Rule, string>> = {
     'G17(c)':
         `GUARD:G17 predicate (c): every mention of ${NOTIFICATION_TABLE_NAME} is forbidden except the table declaration, ` +
         'imports/exports, insert/delete targets and inferred row types in these files: ' +
-        `${NOTIFICATION_WRITER_FILES.join(', ')}. No reads are allowed; only ${CUTOVER_DIR} is exempt.`
+        `${NOTIFICATION_WRITER_FILES.join(', ')}. No reads are allowed anywhere.`
 };
 
 /** The interface's notice surface: a file naming it receives notices. */
@@ -355,13 +352,12 @@ export function findStateOutsideRead(args: {
  *
  * @param args.file - Repo-relative path, for the report
  * @param args.source - The file text
- * @returns One violation per forbidden mention; none under {@link CUTOVER_DIR}
+ * @returns One violation per forbidden mention; none for a clean file
  */
 export function findNotificationTableReads(args: {
     readonly file: string;
     readonly source: string;
 }): readonly Violation[] {
-    if (args.file.startsWith(CUTOVER_DIR)) return [];
     const masked = maskSource({ source: args.source });
     const found = findForbiddenNotificationMentions({
         file: args.file,
@@ -441,7 +437,7 @@ export function run(args: { readonly root?: string; readonly minScannedFiles?: n
     lines.push(
         `OK: ${production.length} production file(s) scanned for (a) and (b), ${withScripts.length} with ` +
             'scripts/ for (c); no notice body read beyond kind, id and version, no provider state outside ' +
-            `a read by id, no read of the notification table outside ${CUTOVER_DIR}.`
+            `a read by id, no read of the notification table anywhere.`
     );
     return { exitCode: 0, output: lines.join('\n') };
 }
