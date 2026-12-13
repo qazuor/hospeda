@@ -1201,7 +1201,10 @@
                 "detailFull": "Refunded on {{date}}: {{refunded}}",
                 "detailFullNoDate": "Refunded: {{refunded}}",
                 "detailPartial": "Refunded on {{date}}: {{refunded}} of {{total}}. {{remaining}} remains",
-                "detailPartialNoDate": "Refunded: {{refunded}} of {{total}}. {{remaining}} remains"
+                "detailPartialNoDate": "Refunded: {{refunded}} of {{total}}. {{remaining}} remains",
+                "badgeUnknown": "Has a refund",
+                "detailUnknown": "{{refunded}} was refunded on {{date}}",
+                "detailUnknownNoDate": "{{refunded}} was refunded"
             },
             "page": {
                 "title": "Receipt",

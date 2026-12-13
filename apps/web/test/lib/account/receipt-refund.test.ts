@@ -38,13 +38,20 @@ describe('describeReceiptRefund', () => {
         });
     });
 
-    it('calls a refund full when the receipt has no amount to compare with', () => {
+    it('does not claim a full refund when the receipt has no amount to compare with', () => {
         const view = describeReceiptRefund({
-            receipt: { amountMinor: null, refund: { refundedAmountMinor: 100, refundedAt: null } }
+            receipt: {
+                amountMinor: null,
+                refund: { refundedAmountMinor: 500000, refundedAt: null }
+            }
         });
-        expect(view?.kind).toBe('full');
-        expect(view?.remainingMinor).toBeNull();
-        expect(view?.refundedAt).toBeNull();
+        expect(view).toEqual({
+            kind: 'unknown',
+            refundedMinor: 500000,
+            totalMinor: null,
+            remainingMinor: null,
+            refundedAt: null
+        });
     });
 
     it('returns null for a receipt that was not refunded', () => {

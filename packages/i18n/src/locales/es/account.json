@@ -1201,7 +1201,10 @@
                 "detailFull": "Devuelto el {{date}}: {{refunded}}",
                 "detailFullNoDate": "Devuelto: {{refunded}}",
                 "detailPartial": "Devuelto el {{date}}: {{refunded}} de {{total}}. Quedan {{remaining}}",
-                "detailPartialNoDate": "Devuelto: {{refunded}} de {{total}}. Quedan {{remaining}}"
+                "detailPartialNoDate": "Devuelto: {{refunded}} de {{total}}. Quedan {{remaining}}",
+                "badgeUnknown": "Con devolución",
+                "detailUnknown": "Se devolvieron {{refunded}} el {{date}}",
+                "detailUnknownNoDate": "Se devolvieron {{refunded}}"
             },
             "page": {
                 "title": "Recibo",

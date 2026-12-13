@@ -15,7 +15,7 @@ import { EmptyState, IconTile, LinkButton, Section, StatusPill } from '@/compone
 import { ReceiptIcon } from '@repo/icons';
 import { PageLoadError } from '@/components/account/PageLoadError.client';
 import { ReceiptDownloadButton } from '@/components/account/receipts/ReceiptDownloadButton.client';
-import { describeReceiptRefund } from '@/lib/account/receipt-refund';
+import { describeReceiptRefund, REFUND_FALLBACK_CURRENCY } from '@/lib/account/receipt-refund';
 import { buildReceiptPdfUrl } from '@/lib/account/receipt-links';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
@@ -45,8 +45,8 @@ const amountOf = (receipt: OwnReceipt) =>
 const refundOf = (receipt: OwnReceipt) => {
     const view = describeReceiptRefund({ receipt });
     if (view === null) return null;
-    // A refund on a receipt with no currency cannot be worded in money; fall back to ARS, the only currency charged.
-    const currency = receipt.currency ?? 'ARS';
+    // A legacy manual receipt has no currency; REFUND_FALLBACK_CURRENCY documents why pesos.
+    const currency = receipt.currency ?? REFUND_FALLBACK_CURRENCY;
     const params = {
         date: view.refundedAt ? dateOf(view.refundedAt) : '',
         refunded: moneyOf(view.refundedMinor, currency),
@@ -54,6 +54,15 @@ const refundOf = (receipt: OwnReceipt) => {
         remaining: view.remainingMinor === null ? '' : moneyOf(view.remainingMinor, currency)
     };
     const dated = view.refundedAt !== null;
+    if (view.kind === 'unknown') {
+        return {
+            kind: view.kind,
+            badge: t('account.subscription.receipts.refund.badgeUnknown'),
+            detail: dated
+                ? t('account.subscription.receipts.refund.detailUnknown', undefined, params)
+                : t('account.subscription.receipts.refund.detailUnknownNoDate', undefined, params)
+        };
+    }
     const partial = view.kind === 'partial';
     return {
         kind: view.kind,
@@ -106,7 +115,7 @@ const refundOf = (receipt: OwnReceipt) => {
                         </span>
                         {refund && (
                             <span class={styles.refund} data-testid="receipt-refund">
-                                <StatusPill tone="warning">{refund.badge}</StatusPill>
+                                <StatusPill tone={refund.kind === 'unknown' ? 'info' : 'warning'}>{refund.badge}</StatusPill>
                                 <span data-testid="receipt-refund-detail">{refund.detail}</span>
                             </span>
                         )}

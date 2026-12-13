@@ -9,10 +9,22 @@
 
 import type { OwnReceipt } from '@repo/schemas';
 
+/**
+ * Currency used to word a refund when the receipt itself carries none (a legacy manual
+ * receipt). Hospeda only ever charges in pesos, and the receipt PDF falls back to the
+ * same currency for the same case.
+ */
+export const REFUND_FALLBACK_CURRENCY = 'ARS';
+
 /** What a refunded receipt row shows. */
 export interface ReceiptRefundView {
-    /** `full` when everything (or an unknown total) was given back; `partial` otherwise. */
-    readonly kind: 'full' | 'partial';
+    /**
+     * `full` when the refund equals the receipt's amount, `partial` when it is smaller, and
+     * `unknown` when the receipt carries no amount to compare with (a manual payment issued
+     * before its snapshot existed): then only the refunded sum is known, so the row must not
+     * claim that everything came back.
+     */
+    readonly kind: 'full' | 'partial' | 'unknown';
     /** Refunded so far, minor units. */
     readonly refundedMinor: number;
     /** Receipt amount, minor units; null when the receipt carries none. */
@@ -36,12 +48,20 @@ export function describeReceiptRefund({
 }): ReceiptRefundView | null {
     const { refund, amountMinor } = receipt;
     if (!refund) return null;
-    const partial = amountMinor !== null && refund.refundedAmountMinor < amountMinor;
+    const kind =
+        amountMinor === null
+            ? 'unknown'
+            : refund.refundedAmountMinor < amountMinor
+              ? 'partial'
+              : 'full';
     return {
-        kind: partial ? 'partial' : 'full',
+        kind,
         refundedMinor: refund.refundedAmountMinor,
         totalMinor: amountMinor,
-        remainingMinor: partial ? amountMinor - refund.refundedAmountMinor : null,
+        remainingMinor:
+            kind === 'partial' && amountMinor !== null
+                ? amountMinor - refund.refundedAmountMinor
+                : null,
         refundedAt: refund.refundedAt
     };
 }
