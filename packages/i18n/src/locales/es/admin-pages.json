@@ -585,7 +585,11 @@
         },
         "settings": {
             "reasoningEffortLabel": "Esfuerzo de razonamiento",
-            "providerDefault": "Predeterminado del proveedor"
+            "providerDefault": "Predeterminado del proveedor",
+            "notListed": "(no listado en credenciales)",
+            "saveBlockedMissing": "No se guardó: {{count}} función(es) quedarían sin proveedor o modelo: {{features}}.",
+            "saveBlockedUntouched": "No se guardó: se detectó un cambio que no hiciste en {{field}} de {{feature}}. Recargá la página e intentá de nuevo.",
+            "saveErrorTitle": "Error al guardar"
         },
         "usage": {
             "title": "Panel de Consumo de IA",
