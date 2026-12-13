@@ -5,13 +5,16 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { protectScratchPool, waitForNoConnections } from './support/scratch-database.ts';
 
 const PACKAGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const ROOT_DIR = resolve(PACKAGE_DIR, '../..');
-const SCRATCH_DB = `hospeda_scratch_purged_list_${process.pid}`;
+// Run-scoped (HOS-2799 T-5.4): inside the namespace the suite teardown sweeps,
+// and unique per run, so a crash leaves nothing behind and no other run drops it.
+const SCRATCH_DB = runScopedDbName({ base: 'scratch_purged_list', env: process.env });
 const LIST_PATH = resolve(ROOT_DIR, 'scripts/guards/purged-closed-list.json');
 
 /**

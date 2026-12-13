@@ -8,6 +8,7 @@ import {
     VERTICAL_ACTIVATION_EVENT_BY_VERTICAL,
     VerticalEnum
 } from '@repo/schemas';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeTestPool, getTestPool, withCleanSlate } from './helpers.ts';
@@ -182,7 +183,9 @@ describe('TEST:V1:3 — catalog_key table after db:migrate from empty', () => {
 // (MIGRATION_CATALOG_TABLES). Whether these rows survive depends on file order, so
 // this describe runs `db:migrate` on its own scratch database instead.
 describe('listing photo packs after db:migrate from empty', () => {
-    const scratchDb = `hospeda_scratch_photo_packs_${process.pid}`;
+    // Run-scoped (HOS-2799 T-5.4): inside the namespace the suite teardown sweeps,
+    // and unique per run, so a crash leaves nothing behind and no other run drops it.
+    const scratchDb = runScopedDbName({ base: 'scratch_photo_packs', env: process.env });
     let admin: Pool;
     let scratch: Pool;
 

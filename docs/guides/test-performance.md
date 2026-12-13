@@ -184,9 +184,12 @@ from `@repo/test-db` (`packages/test-db/README.md`):
 - **Cleanup.** The teardown drops the run's worker databases; every globalSetup also
   drops other runs' worker databases older than 6 h with no connections (a crashed
   run). Templates are never dropped automatically: `pnpm test:db:prune-templates`
-  keeps the 3 newest. Extra databases a test creates itself (seed scratch DBs and
+  keeps the 3 newest. Extra databases a test creates itself (seed and db scratch DBs,
   clones) carry the run id too (`runScopedDbName`) and are dropped by their test; the
   teardown also drops, with `WITH (FORCE)`, any of this run's that a crashed test left.
+  The name is unique per run, not per worker, so each base belongs to ONE test file
+  (a file never runs in two workers at once). Two files that share a base would drop
+  each other's database once the suite runs with workers.
 - **Prefix.** `HOSPEDA_TEST_DB_PREFIX` replaces `hospeda_it`, and must contain `it` as a
   whole `_`-separated segment (`mine_it`): a prefix such as `hospeda` or `worktree`
   would put dev, template or worktree databases in the namespace this package drops.
