@@ -79,14 +79,54 @@ describe('fetchOccupancyWithContinuation', () => {
         expect(rows?.map((r) => r.date).sort()).toEqual(stay);
     });
 
-    it('is bounded for a stay that never ends', async () => {
+    it('caps the BACKWARD continuation when the backward edge stays occupied', async () => {
+        // Every chunk returns its own first day, which is the next backward edge;
+        // the forward edge (last grid day) is never occupied.
         const list = vi.fn<ListOccupancyRange>(async ({ from }) => ({
             ok: true,
             rows: [row(from)]
         }));
-        // Every chunk starts on an occupied day but never reaches its edge day, so it stops.
         await fetchOccupancyWithContinuation({ ...DECEMBER, list });
-        expect(list.mock.calls.length).toBeLessThanOrEqual(1 + 2 * MAX_CONTINUATION_STEPS);
+        expect(list).toHaveBeenCalledTimes(1 + MAX_CONTINUATION_STEPS);
+    });
+
+    it('caps the FORWARD continuation when the forward edge stays occupied', async () => {
+        // Every day from 2026-12-02 on is occupied: the first grid day is free
+        // (no backward chain) while each chunk ends on an occupied day.
+        const list = vi.fn<ListOccupancyRange>(async ({ from, to }) => ({
+            ok: true,
+            rows: range(from, toDateKey({ date: new Date(`${to}T12:00:00`) }))
+                .filter((d) => d >= from && d < to && d >= '2026-12-02')
+                .map(row)
+        }));
+        await fetchOccupancyWithContinuation({ ...DECEMBER, list });
+        expect(list).toHaveBeenCalledTimes(1 + MAX_CONTINUATION_STEPS);
+    });
+
+    it('stops chaining requests once cancelled (fast month navigation)', async () => {
+        let cancelled = false;
+        const list = vi.fn<ListOccupancyRange>(async ({ from }) => {
+            cancelled = true;
+            return { ok: true, rows: [row(from), row('2027-01-03')] };
+        });
+        const rows = await fetchOccupancyWithContinuation({
+            ...DECEMBER,
+            list,
+            isCancelled: () => cancelled
+        });
+        expect(rows).toBeNull();
+        expect(list).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not even start when already cancelled', async () => {
+        const list = fakeApi([]);
+        const rows = await fetchOccupancyWithContinuation({
+            ...DECEMBER,
+            list,
+            isCancelled: () => true
+        });
+        expect(rows).toBeNull();
+        expect(list).not.toHaveBeenCalled();
     });
 
     it('returns null when any call fails', async () => {

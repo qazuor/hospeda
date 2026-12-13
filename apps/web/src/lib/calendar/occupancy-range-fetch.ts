@@ -41,17 +41,26 @@ function shift(date: Date, days: number): Date {
  * @param params.first - First grid day.
  * @param params.last - Last grid day (inclusive).
  * @param params.list - Injected `[from, to)` list call (`to` exclusive).
- * @returns Every row fetched, or `null` when any call failed.
+ * @param params.isCancelled - Polled before each request; true aborts the chain.
+ * @returns Every row fetched, or `null` when any call failed or the fetch was cancelled.
  */
 export async function fetchOccupancyWithContinuation({
     first,
     last,
-    list
+    list,
+    isCancelled = () => false
 }: {
     readonly first: Date;
     readonly last: Date;
     readonly list: ListOccupancyRange;
+    /**
+     * Polled before every request. When it turns true the chain stops and the
+     * result is `null`, so fast month navigation does not leave the previous
+     * month's continuation requests running.
+     */
+    readonly isCancelled?: () => boolean;
 }): Promise<readonly AccommodationOccupancy[] | null> {
+    if (isCancelled()) return null;
     const base = await list({
         from: toDateKey({ date: first }),
         to: toDateKey({ date: shift(last, 1) })
@@ -67,6 +76,7 @@ export async function fetchOccupancyWithContinuation({
         step < MAX_CONTINUATION_STEPS && all.some((r) => r.date === edgeKey);
         step++
     ) {
+        if (isCancelled()) return null;
         const chunkEnd = shift(cursor, CONTINUATION_CHUNK_DAYS);
         const next = await list({
             from: toDateKey({ date: shift(cursor, 1) }),
@@ -86,6 +96,7 @@ export async function fetchOccupancyWithContinuation({
         step < MAX_CONTINUATION_STEPS && all.some((r) => r.date === edgeKey);
         step++
     ) {
+        if (isCancelled()) return null;
         const chunkStart = shift(cursor, -CONTINUATION_CHUNK_DAYS);
         const prev = await list({
             from: toDateKey({ date: chunkStart }),

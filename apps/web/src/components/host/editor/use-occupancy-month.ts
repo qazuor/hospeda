@@ -99,6 +99,7 @@ export function useOccupancyMonth({
                 const rows = await fetchOccupancyWithContinuation({
                     first,
                     last,
+                    isCancelled: () => cancelled,
                     list: async ({ from, to }) => {
                         const result = await accommodationOccupancyApi.list({
                             id: accommodationId,
