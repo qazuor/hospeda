@@ -297,7 +297,8 @@ describe('catalog pages — edge cacheability (HOS-369 W2-3)', () => {
 
     it.each(CATALOG_PAGES)('$path reads no session state', ({ path }) => {
         // Also enforced fail-closed for every page by
-        // `cacheable-pages-are-session-blind.guard.test.ts`. Repeated here so a
+        // rule `cacheable-pages-are-session-blind` (`scripts/check-web-cache-contract.ts`).
+        // Repeated here so a
         // reader of THIS file sees the precondition the caching depends on.
         const source = readPage(path);
         expect(source).not.toContain('Astro.locals.user');
