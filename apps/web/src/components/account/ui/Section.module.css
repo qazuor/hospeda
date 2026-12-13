@@ -5,9 +5,23 @@
    The root does NOT clip its overflow: a popover opened from inside it (the
    listing card «more actions» menu) must stay whole at the section's edge. The
    gradient bar rounds its own top corners instead. A `flush` section, which
-   hosts edge-to-edge tables and lists, still clips (`overflow: clip`). */
+   hosts edge-to-edge tables and lists, still clips (`overflow: clip`).
+
+   Nested cards (HOS-2892): the root defines the surface of every secondary card
+   inside it, a light brand tint, as context properties. Each nested card reads
+   them with its old surface as the fallback,
+       background-color: var(--subcard-bg, var(--core-card));
+       border-color: var(--subcard-border, var(--border));
+   so the same card OUTSIDE a Section keeps its neutral look untouched. This is
+   the one place to tune the tint; the alpha tokens are re-declared for the dark
+   theme, so the recipe holds in both themes. `--subcard-bg-hover` is the
+   resting tint raised one step, for an interactive card under the pointer. */
 
 .root {
+    --subcard-bg: var(--brand-primary-a08);
+    --subcard-bg-hover: var(--brand-primary-a12);
+    --subcard-border: var(--brand-primary-a20);
+
     container-type: inline-size;
     position: relative;
     box-sizing: border-box;

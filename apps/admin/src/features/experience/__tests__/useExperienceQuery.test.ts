@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file useExperienceQuery.test.ts
  * Unit tests for experience CRUD hooks (SPEC-240 T-031).

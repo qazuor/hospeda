@@ -9,7 +9,7 @@ import {
 } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     complementNow,
     providerHarness,
@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:1 S8 and its failure branch', () => {
+describe('TEST:B8b:1 S8 and its failure branch', () => {
     it('pauses a monthly principal, its vertical complement, and records coverage loss', async () => {
         const harness = providerHarness();
         const principal = await seedPausePrincipal({ harness });

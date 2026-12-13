@@ -28,6 +28,15 @@ const HOW_TO =
     'a renderTask branch in apps/api/scripts/ai-sweep/render-sweep-tasks.ts, regenerate ' +
     'tasks.generated.json, and a features entry in sweep.config.migration.json).';
 
+/**
+ * Features whose model is not a text model, so a text sweep cannot measure
+ * them. `whatsapp_transcription` (HOS-2923) sends audio to a speech-to-text
+ * model; its candidates were compared on real voice notes instead (Phase 0,
+ * recorded on the Linear issue). Nothing else belongs here: a text feature is
+ * never exempt.
+ */
+const NON_TEXT_FEATURES: ReadonlySet<string> = new Set(['whatsapp_transcription']);
+
 /** Every `.ts` file under `dir`, skipping tests and build output. */
 function sourceFiles(dir: string): string[] {
     const out: string[] = [];
@@ -89,9 +98,21 @@ describe('GUARD HOS-2217: every AI feature is covered by the model-migration swe
         expect(usageOnly).toContain('chat_answer_classifier');
     });
 
+    it('exempts only real AI features from the text sweep', () => {
+        // Act
+        const unknown = [...NON_TEXT_FEATURES].filter(
+            (feature) => !(AiFeatureSchema.options as readonly string[]).includes(feature)
+        );
+
+        // Assert
+        expect(unknown).toEqual([]);
+    });
+
     it('every production AI feature has sweep cases and a migration config entry', () => {
         // Arrange
-        const production = [...new Set([...AiFeatureSchema.options, ...usageOnlyFeatures()])];
+        const production = [
+            ...new Set([...AiFeatureSchema.options, ...usageOnlyFeatures()])
+        ].filter((feature) => !NON_TEXT_FEATURES.has(feature));
         const covered = featuresWithCases();
         const config = JSON.parse(
             readFileSync(join(SWEEP_DIR, 'sweep.config.migration.json'), 'utf8')

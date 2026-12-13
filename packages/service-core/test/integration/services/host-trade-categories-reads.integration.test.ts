@@ -33,14 +33,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HostTradeService } from '../../../src/services/hostTrade/host-trade.service';
 import type { Actor, ServiceContext } from '../../../src/types';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
 
-const dbAvailable = isServiceTestDbAvailable();
 const RUN = crypto.randomUUID().slice(0, 8);
 
 const actor: Actor = {
@@ -128,7 +122,7 @@ async function insertProvider(
     return { id, slug };
 }
 
-describe.skipIf(!dbAvailable)('HostTradeService single-entity reads — real DB (HOS-919)', () => {
+describe('HostTradeService single-entity reads — real DB (HOS-919)', () => {
     beforeAll(async () => {
         await getServiceTestDb()
             .insert(users)

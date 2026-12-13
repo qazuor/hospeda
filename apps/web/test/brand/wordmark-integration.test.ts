@@ -12,7 +12,6 @@ describe('wordmark caller integration', () => {
         'layouts/Footer.astro',
         'layouts/AccountHeader.astro',
         'layouts/FocusShell.astro',
-        'components/shared/navigation/MobileMenu.client.tsx',
         'components/account/ui/AccountFooter.tsx',
         'pages/[lang]/funcionalidades/index.astro'
     ])('%s renders exactly one shared brand inside the existing link', (file) => {

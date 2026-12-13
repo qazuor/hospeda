@@ -10,9 +10,12 @@
  * @module cron/jobs/search-index-refresh
  */
 
-import { getDb } from '@repo/db';
 import { sql } from 'drizzle-orm';
+import { withStatementBudget } from '../statement-budget.js';
 import type { CronJobDefinition } from '../types.js';
+
+/** Whole-job budget; the refresh statement may use all of it (HOS-2781). */
+const JOB_TIMEOUT_MS = 120_000;
 
 /**
  * Search index refresh cron job definition
@@ -25,7 +28,7 @@ export const searchIndexRefreshJob: CronJobDefinition = {
     description: 'Refresh the search_index materialized view for full-text search',
     schedule: '0 */6 * * *',
     enabled: true,
-    timeoutMs: 120_000,
+    timeoutMs: JOB_TIMEOUT_MS,
 
     handler: async (ctx) => {
         const { logger, startedAt, dryRun } = ctx;
@@ -48,8 +51,15 @@ export const searchIndexRefreshJob: CronJobDefinition = {
         }
 
         try {
-            const db = getDb();
-            await db.execute(sql`REFRESH MATERIALIZED VIEW CONCURRENTLY search_index`);
+            // The pool caps statements at 30s (HOS-2781); this refresh grows with the
+            // catalog, so it gets a transaction-local budget bounded by the job's own
+            // deadline (never a fixed 120s that could outlive it).
+            await withStatementBudget({
+                budgetMs: JOB_TIMEOUT_MS,
+                deadlineAt: ctx.deadlineAt,
+                signal: ctx.signal,
+                run: (tx) => tx.execute(sql`REFRESH MATERIALIZED VIEW CONCURRENTLY search_index`)
+            });
 
             const durationMs = Date.now() - startedAt.getTime();
 

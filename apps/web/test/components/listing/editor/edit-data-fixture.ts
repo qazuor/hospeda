@@ -29,7 +29,7 @@ export function buildEditData(overrides: Partial<ListingEditData> = {}): Listing
         businessLines: ['food'],
         summary: '',
         richDescription: '',
-        contact: { mobilePhone: '', workEmail: '' },
+        contact: { mobilePhone: '', workPhone: '', workEmail: '', website: '' },
         location: { street: '', number: '', floor: '', apartment: '', lat: '', long: '' },
         social: {
             facebook: '',

@@ -50,6 +50,10 @@ import type {
     StreamTextResult
 } from './ai-provider.interface.js';
 import { NotImplementedError } from './ai-provider.interface.js';
+import { transcribeWithOpenAiCompatible } from './openai-transcription.js';
+import { runSdkAgent } from './run-sdk-agent.js';
+import type { RunAgentRequest, RunAgentResponse } from './tool-calling.types.js';
+import type { TranscribeAudioRequest, TranscribeAudioResponse } from './transcription.types.js';
 
 // ---------------------------------------------------------------------------
 // OpenAI Moderation REST response shape (minimal, internal)
@@ -197,6 +201,9 @@ export class OpenAiAdapter implements AiProvider {
      */
     private readonly hasCustomBaseUrl: boolean;
 
+    /** Custom OpenAI-compatible API root, when one was given. */
+    private readonly baseURL: string | undefined;
+
     // -------------------------------------------------------------------------
     // Constructor
     // -------------------------------------------------------------------------
@@ -213,6 +220,7 @@ export class OpenAiAdapter implements AiProvider {
     constructor({ apiKey, baseURL }: OpenAiAdapterOptions) {
         this.apiKey = apiKey;
         this.hasCustomBaseUrl = baseURL !== undefined;
+        this.baseURL = baseURL;
         this.provider = createOpenAI({ apiKey, ...(baseURL === undefined ? {} : { baseURL }) });
     }
 
@@ -560,6 +568,54 @@ export class OpenAiAdapter implements AiProvider {
             categories: result.categories,
             scores: result.category_scores
         };
+    }
+
+    // -------------------------------------------------------------------------
+    // runAgent (HOS-2185 §6.2)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Runs a tool-calling loop with the OpenAI model via {@link runSdkAgent}.
+     *
+     * Same plumbing as `generateText`: the configured reasoning effort goes in
+     * `providerOptions.openai`, and SDK retries stay off so the engine's retry
+     * is the only one.
+     *
+     * @param input - System prompt, history, tools, step cap and routing fields.
+     * @returns Final text, tool-call records, per-step and summed usage.
+     */
+    runAgent(input: RunAgentRequest): Promise<RunAgentResponse> {
+        const model = resolveModel(input.model, DEFAULT_MODEL);
+        const effort = input.params?.reasoningEffort;
+        return runSdkAgent({
+            request: input,
+            languageModel: this.resolveLanguageModel(model),
+            provider: this.id,
+            model,
+            extra: {
+                maxRetries: 0,
+                ...(effort ? { providerOptions: { openai: { reasoningEffort: effort } } } : {})
+            }
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // transcribeAudio (HOS-2923)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Transcribes audio through the OpenAI-compatible `/audio/transcriptions`
+     * endpoint of this adapter's provider (OpenAI, or the `baseURL` one).
+     *
+     * @param input - Audio bytes, media type, model and language.
+     * @returns The transcript and the duration/usage the provider reports.
+     */
+    transcribeAudio(input: TranscribeAudioRequest): Promise<TranscribeAudioResponse> {
+        return transcribeWithOpenAiCompatible({
+            apiKey: this.apiKey,
+            ...(this.baseURL === undefined ? {} : { baseURL: this.baseURL }),
+            request: input
+        });
     }
 
     // -------------------------------------------------------------------------

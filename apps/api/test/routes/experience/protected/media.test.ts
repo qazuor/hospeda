@@ -16,7 +16,13 @@
  *
  * @module test/routes/experience/protected/media
  */
-import { ModerationStatusEnum } from '@repo/schemas';
+import {
+    LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL,
+    ModerationStatusEnum,
+    PublicationStatusEnum,
+    VerticalEnum
+} from '@repo/schemas';
+import { rehydrateEffectiveSet } from '@repo/verticals';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -49,6 +55,37 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     };
 });
 
+// The route runs the listing-access chain (HOS-2785). The ports are replaced so the owner
+// (the mock actor) holds the listing, which is published, with the edit entitlement.
+vi.mock('../../../../src/utils/listing-access/ports', () => ({
+    getListingAccessPorts: () => ({
+        loadFacts: async () => ({
+            facts: {
+                ownerId: '33333333-3333-4333-8333-333333333333',
+                publicationStatus: PublicationStatusEnum.PUBLISHED
+            },
+            ownerId: '33333333-3333-4333-8333-333333333333'
+        }),
+        billing: { coverage: async () => ({ covered: false, sources: [{ type: 'BASE' }] }) },
+        effectiveSet: async ({ userId }: { userId: string }) =>
+            rehydrateEffectiveSet({
+                version: 1,
+                userId,
+                vertical: VerticalEnum.EXPERIENCE,
+                hasLiveNonTrialTitle: false,
+                inheritsTouristVip: false,
+                entries: [
+                    { key: 'edit_experience_info', value: 1, strategy: 'MAX' },
+                    {
+                        key: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[VerticalEnum.EXPERIENCE],
+                        value: 10,
+                        strategy: 'MAX'
+                    }
+                ]
+            })
+    })
+}));
+
 // ---------------------------------------------------------------------------
 // Import app AFTER mocks
 // ---------------------------------------------------------------------------
@@ -68,8 +105,8 @@ const NOW = new Date('2026-01-15T12:00:00.000Z');
 const USER_AGENT = { 'user-agent': 'vitest' };
 const OWNER_HEADERS = {
     ...USER_AGENT,
-    'x-mock-actor-id': 'owner-1',
-    'x-mock-actor-role': 'OWNER_BASICO',
+    'x-mock-actor-id': '33333333-3333-4333-8333-333333333333',
+    'x-mock-actor-role': 'EXPERIENCE_OWNER',
     'x-mock-actor-permissions': JSON.stringify(['experience.editOwn'])
 };
 
@@ -116,41 +153,38 @@ describe('Experience media routes — Protected tier (HOS-372)', () => {
     // ('should return FORBIDDEN when actor lacks EXPERIENCE_EDIT_OWN').
 
     describe('Service error mapping', () => {
-        it('POST /media — maps a service FORBIDDEN to a 4xx', async () => {
-            mockAddExperienceMedia.mockResolvedValue({
-                data: undefined,
-                error: { code: 'FORBIDDEN', message: 'Permission denied' }
-            });
-
+        it('POST /media — answers 401 to a guest without reaching the service', async () => {
             const res = await app.request(BASE, {
                 method: 'POST',
                 headers: { ...USER_AGENT, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ url: 'https://example.com/photo.jpg' })
             });
-            expect([400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(401);
+            expect(mockAddExperienceMedia).not.toHaveBeenCalled();
         });
 
-        it('GET /media — maps a service FORBIDDEN to a 4xx', async () => {
+        // NOTE: a guest on `GET .../media` is NOT asserted. The route is built with
+        // `createCRUDRoute` and has no auth gate, so a guest reaches the service and gets its
+        // FORBIDDEN as 403 where the error contract says 401 (reported, not encoded here).
+        it('GET /media — maps a service FORBIDDEN to 403 for an authenticated actor', async () => {
             mockGetExperienceMedia.mockResolvedValue({
                 data: undefined,
                 error: { code: 'FORBIDDEN', message: 'Permission denied' }
             });
 
-            const res = await app.request(BASE, { method: 'GET', headers: USER_AGENT });
-            expect([400, 401, 403]).toContain(res.status);
+            const res = await app.request(BASE, { method: 'GET', headers: OWNER_HEADERS });
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.error.code).toBe('FORBIDDEN');
         });
 
-        it('DELETE /media/:mediaId — maps a service FORBIDDEN to a 4xx', async () => {
-            mockRemoveExperienceMedia.mockResolvedValue({
-                data: undefined,
-                error: { code: 'FORBIDDEN', message: 'Permission denied' }
-            });
-
+        it('DELETE /media/:mediaId — answers 401 to a guest without reaching the service', async () => {
             const res = await app.request(`${BASE}/${MEDIA_ID_1}`, {
                 method: 'DELETE',
                 headers: USER_AGENT
             });
-            expect([400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(401);
+            expect(mockRemoveExperienceMedia).not.toHaveBeenCalled();
         });
     });
 
@@ -169,13 +203,10 @@ describe('Experience media routes — Protected tier (HOS-372)', () => {
                 body: JSON.stringify({ url: 'https://example.com/photo.jpg' })
             });
 
-            if (res.status === 201 || res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data.media.id).toBe(MEDIA_ID_1);
-            } else {
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.media.id).toBe(MEDIA_ID_1);
         });
 
         it('GET /media — returns the gallery list', async () => {
@@ -186,13 +217,10 @@ describe('Experience media routes — Protected tier (HOS-372)', () => {
 
             const res = await app.request(BASE, { method: 'GET', headers: OWNER_HEADERS });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(Array.isArray(body.data.media)).toBe(true);
-            } else {
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(Array.isArray(body.data.media)).toBe(true);
         });
 
         it('PUT /media/:mediaId/featured — promotes a photo to featured', async () => {
@@ -206,13 +234,10 @@ describe('Experience media routes — Protected tier (HOS-372)', () => {
                 headers: OWNER_HEADERS
             });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data.media.isFeatured).toBe(true);
-            } else {
-                expect(res.status).not.toBe(404);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data.media.isFeatured).toBe(true);
         });
 
         it('DELETE /media/:mediaId — removes a photo', async () => {
@@ -226,8 +251,7 @@ describe('Experience media routes — Protected tier (HOS-372)', () => {
                 headers: OWNER_HEADERS
             });
 
-            expect(res.status).not.toBe(404);
-            expect(res.status).not.toBe(500);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -246,17 +270,15 @@ describe('Experience media routes — Protected tier (HOS-372)', () => {
                 body: JSON.stringify({ orderedIds: [MEDIA_ID_2, MEDIA_ID_1] })
             });
 
-            expect(res.status).not.toBe(404);
-
-            if (mockReorderExperienceMedia.mock.calls.length > 0) {
-                const call = mockReorderExperienceMedia.mock.calls[0] as [
-                    unknown,
-                    unknown,
-                    { experienceId: string; orderedIds: string[] }
-                ];
-                expect(call[2].experienceId).toBe(EXPERIENCE_ID);
-                expect(call[2].orderedIds).toEqual([MEDIA_ID_2, MEDIA_ID_1]);
-            }
+            expect(res.status).toBe(200);
+            expect(mockReorderExperienceMedia).toHaveBeenCalledOnce();
+            const call = mockReorderExperienceMedia.mock.calls[0] as [
+                unknown,
+                unknown,
+                { experienceId: string; orderedIds: string[] }
+            ];
+            expect(call[2].experienceId).toBe(EXPERIENCE_ID);
+            expect(call[2].orderedIds).toEqual([MEDIA_ID_2, MEDIA_ID_1]);
         });
 
         it('GET on the reorder path is not treated as a successful list-by-mediaId match', async () => {
@@ -264,14 +286,14 @@ describe('Experience media routes — Protected tier (HOS-372)', () => {
                 method: 'GET',
                 headers: OWNER_HEADERS
             });
-            expect(res.status).not.toBe(200);
+            expect(res.status).toBe(404);
         });
     });
 
     // ── Error handling ────────────────────────────────────────────────────
 
     describe('Error handling', () => {
-        it('returns 4xx (not 500) when the listing is not found', async () => {
+        it('returns 404 NOT_FOUND when the service reports the listing missing', async () => {
             mockAddExperienceMedia.mockResolvedValue({
                 data: undefined,
                 error: { code: 'NOT_FOUND', message: 'Experience listing not found' }
@@ -283,11 +305,10 @@ describe('Experience media routes — Protected tier (HOS-372)', () => {
                 body: JSON.stringify({ url: 'https://example.com/photo.jpg' })
             });
 
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            expect(res.status).toBe(404);
         });
 
-        it('reorder returns 4xx (not 500) when orderedIds mismatch is reported by the service', async () => {
+        it('reorder returns 400 when the service reports an orderedIds mismatch', async () => {
             mockReorderExperienceMedia.mockResolvedValue({
                 data: undefined,
                 error: {
@@ -302,8 +323,7 @@ describe('Experience media routes — Protected tier (HOS-372)', () => {
                 body: JSON.stringify({ orderedIds: [MEDIA_ID_1] })
             });
 
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            expect(res.status).toBe(400);
         });
     });
 });

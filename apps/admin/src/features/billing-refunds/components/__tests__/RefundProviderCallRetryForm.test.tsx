@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** Tests for «Retry with MP» over a confirmed refund stuck on an unanswered provider call (HOS-2516). */
 
 import en from '@repo/i18n/locales/en/admin-billing.json';

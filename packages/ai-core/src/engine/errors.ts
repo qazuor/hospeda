@@ -275,6 +275,41 @@ export class AiNoEnabledProviderError extends AiEngineError {
 }
 
 // ---------------------------------------------------------------------------
+// Metering-required error (HOS-2185)
+// ---------------------------------------------------------------------------
+
+/**
+ * Thrown by `AiService.runAgent` when the request carries no `metering`
+ * options. A tool-calling loop makes several billable model calls, so running
+ * it without per-step usage recording and a cost ceiling would be fail-open;
+ * the service refuses before any provider is resolved or called.
+ *
+ * @example
+ * ```ts
+ * try {
+ *   await service.runAgent(request);
+ * } catch (err) {
+ *   if (err instanceof AiMeteringRequiredError) {
+ *     // wire recordAiUsage + checkCostCeiling into request.metering
+ *   }
+ * }
+ * ```
+ */
+export class AiMeteringRequiredError extends AiEngineError {
+    /** The feature whose agent run was refused. */
+    readonly feature: AiFeature;
+
+    constructor(feature: AiFeature) {
+        super(
+            `Refusing to run the agent loop for feature '${feature}': 'metering' is required so every model step is recorded and cost-ceiling checked.`,
+            'METERING_REQUIRED'
+        );
+        this.name = 'AiMeteringRequiredError';
+        this.feature = feature;
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Moderation-blocked error (T-020)
 // ---------------------------------------------------------------------------
 

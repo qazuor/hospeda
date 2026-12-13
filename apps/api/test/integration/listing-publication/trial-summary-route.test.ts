@@ -111,7 +111,7 @@ describe.each(verticals)('HOS-1492 trial summary read — %s', (vertical) => {
             startedAt: new Date(String(row?.startedAt)).toISOString(),
             endsAt: new Date(String(row?.endsAt)).toISOString(),
             totalDays: 45,
-            origins: { base: 30, promo: 10, support: 5 }
+            origins: { base: 30, promo: 10, support: 5, reopen: 0, uncovered: 0 }
         });
     });
 

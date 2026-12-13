@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Unit tests for useEntityViewStats hook (SPEC-197 T-016).
  *

@@ -1,0 +1,60 @@
+---
+/**
+ * @file AccountHubRows.astro
+ * @description The rows of one hub group (HOS-2756 section 6.4): a `<ul>` of big
+ * links, each with an icon and a word, split by dividers. `AccountHubList` puts
+ * it inside the kit `Section` card, or alone when the list already sits inside
+ * another card. The only hydrated pieces are the What's New count and the plan
+ * name on their rows.
+ */
+
+import { ChevronRightIcon } from '@repo/icons';
+import type { HubRow } from '@/lib/account/hub-pages';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import { SubscriptionPlanName } from '@/components/account/SubscriptionPlanName.client';
+import { WhatsNewCountPill } from '@/components/shared/whats-new/WhatsNewCountPill.client';
+import { buildUrl } from '@/lib/urls';
+import styles from './AccountHub.module.css';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	readonly rows: readonly HubRow[];
+	readonly sectionId: string;
+	/** Signed-in user id; needed only by the row whose subtitle is the plan name. */
+	readonly userId?: string;
+}
+
+const { locale, rows, sectionId, userId } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<ul class={styles.list} data-hub-section={sectionId}>
+	{
+		rows.map((row) => {
+			const Icon = row.icon;
+			return (
+				<li>
+					<a
+						class={styles.row}
+						href={row.external ? row.path : buildUrl({ locale, path: row.path })}
+						data-row={row.id}
+					>
+						<span class={styles.icon} aria-hidden="true">
+							<Icon size={28} />
+						</span>
+						<span class={styles.text}>
+							<span class={styles.label}>{row.label ?? t(row.labelKey)}</span>
+							{row.descriptionKey && <span class={styles.description}>{t(row.descriptionKey)}</span>}
+							{row.descriptionIsland === 'planName' && userId && (
+								<span class={styles.description}><SubscriptionPlanName account={userId} client:idle /></span>
+							)}
+						</span>
+						{row.trailing === 'whatsNew' && <WhatsNewCountPill locale={locale} client:idle />}
+						<span class={styles.chevron} aria-hidden="true"><ChevronRightIcon size={20} /></span>
+					</a>
+				</li>
+			);
+		})
+	}
+</ul>

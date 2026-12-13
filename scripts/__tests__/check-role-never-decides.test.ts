@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../check-role-never-decides';
 import { findRoleDecisions, readRoleValues } from '../role-decision-scan';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const dirs: string[] = [];
@@ -185,7 +186,7 @@ describe('TEST:V5:20 - G6 half (a): an authorization that decides only by role',
         );
         expect(scripts['check:guards'].trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(REPO, '.github/workflows/ci.yml'), 'utf8');
-        const job = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const job = guardsJobsBlock(ci);
         expect(job).toContain(
             'Check no authorization decides only by role and no role enters the effective set (GUARD:G6)'
         );

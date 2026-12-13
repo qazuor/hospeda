@@ -9,8 +9,7 @@
  *
  * Consumed by `vitest.config.integration.ts` (the config CI runs), by
  * `test/static-guards/integration-suite-coverage.guard.test.ts` (which fails on
- * a stale or reasonless exclusion), and by the `scripts/__tests__/*-exit-ci-wiring`
- * tests (which ask whether a file is collected instead of grepping the config).
+ * a stale or reasonless exclusion).
  *
  * Paths are relative to `apps/api`.
  *

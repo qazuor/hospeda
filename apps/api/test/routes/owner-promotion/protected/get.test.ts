@@ -6,20 +6,20 @@
  *   - Route registration (not 404)
  *   - Authentication (401 for guests)
  *   - 404 when promotion does not exist
- *   - 403 when promotion exists but belongs to a different owner
+ *   - the service's FORBIDDEN answer maps to 403 (the service decides ownership)
  *   - 200 with correct shape when the owner retrieves their own promotion
  *   - Response shape (OwnerPromotionProtectedSchema fields present)
  */
 
-import { ServiceErrorCode } from '@repo/schemas';
+import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
 const BASE = '/api/v1/protected/owner-promotions';
-const VALID_UUID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
-const OTHER_UUID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+const VALID_UUID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const OTHER_UUID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 // ---------------------------------------------------------------------------
 // Spy on OwnerPromotionService.prototype.getById to control returned data
@@ -58,124 +58,151 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     };
 });
 
+const OWNER_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+
+/** Headers every request needs to get past `validationMiddleware`. */
+const BASE_HEADERS = { 'user-agent': 'vitest', accept: 'application/json' } as const;
+
+/** Mock-actor headers of an owner holding `OWNER_PROMOTION_VIEW_OWN`. */
+const ownerHeaders = {
+    ...BASE_HEADERS,
+    'x-mock-actor-role': RoleEnum.HOST,
+    'x-mock-actor-id': OWNER_ID,
+    'x-mock-actor-permissions': JSON.stringify([
+        PermissionEnum.ACCESS_API_PUBLIC,
+        PermissionEnum.ACCESS_API_PRIVATE,
+        PermissionEnum.OWNER_PROMOTION_VIEW_OWN
+    ])
+};
+
+/** A promotion row that satisfies `OwnerPromotionProtectedSchema`. */
+const makePromotion = (overrides: Readonly<Record<string, unknown>> = {}) => ({
+    id: VALID_UUID,
+    slug: 'test-promo-slug',
+    ownerId: OWNER_ID,
+    accommodationId: null,
+    entityType: 'accommodation',
+    entityId: null,
+    title: 'Test Promotion',
+    description: null,
+    discountType: 'percentage',
+    discountValue: 10,
+    minNights: null,
+    validFrom: new Date('2025-01-01').toISOString(),
+    validUntil: null,
+    maxRedemptions: null,
+    currentRedemptions: 0,
+    lifecycleState: 'ACTIVE',
+    createdAt: new Date('2025-01-01').toISOString(),
+    updatedAt: new Date('2025-01-01').toISOString(),
+    ...overrides
+});
+
 describe('GET /api/v1/protected/owner-promotions/:id — get own promotion by ID (T-302)', () => {
     let app: AppOpenAPI;
 
     beforeAll(() => {
         app = initApp();
-        getByIdCaptures.length = 0;
     });
 
-    // -----------------------------------------------------------------------
-    // Route registration
-    // -----------------------------------------------------------------------
+    beforeEach(() => {
+        getByIdCaptures.length = 0;
+        mockGetByIdImpl = async () => ({
+            data: null,
+            error: { code: ServiceErrorCode.NOT_FOUND, message: 'not found' }
+        });
+    });
+
+    const get = (id: string, headers: Record<string, string>) =>
+        app.request(`${BASE}/${id}`, { method: 'GET', headers });
 
     describe('Route Registration', () => {
-        it('should be registered and reachable (not 404)', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            // 401 for guests — NOT 404
-            expect(res.status).not.toBe(404);
+        it('is registered: a guest reaches the auth gate (401), not the router (404)', async () => {
+            const res = await get(VALID_UUID, BASE_HEADERS);
+            expect(res.status).toBe(401);
         });
 
         it('should return JSON content-type', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            const ct = res.headers.get('content-type') ?? '';
-            expect(ct).toContain('application/json');
+            const res = await get(VALID_UUID, BASE_HEADERS);
+            expect(res.headers.get('content-type') ?? '').toContain('application/json');
         });
     });
-
-    // -----------------------------------------------------------------------
-    // Authentication
-    // -----------------------------------------------------------------------
 
     describe('Authentication', () => {
         it('should return 401 for unauthenticated request (no headers)', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
+            const res = await get(VALID_UUID, BASE_HEADERS);
             expect(res.status).toBe(401);
+            expect(getByIdCaptures).toHaveLength(0);
         });
 
         it('should return 401 for guest actor', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'GUEST'
-                }
-            });
+            const res = await get(VALID_UUID, { ...BASE_HEADERS, 'x-mock-actor-role': 'GUEST' });
             expect(res.status).toBe(401);
+            expect(getByIdCaptures).toHaveLength(0);
+        });
+
+        it('should return 403 for an actor without OWNER_PROMOTION_VIEW_OWN', async () => {
+            const res = await get(VALID_UUID, {
+                ...ownerHeaders,
+                'x-mock-actor-permissions': JSON.stringify([PermissionEnum.ACCESS_API_PRIVATE])
+            });
+            expect(res.status).toBe(403);
+            expect(getByIdCaptures).toHaveLength(0);
+        });
+
+        it('should return 400 for a malformed id before reaching the service', async () => {
+            const res = await get('not-a-uuid', ownerHeaders);
+            expect(res.status).toBe(400);
+            expect(getByIdCaptures).toHaveLength(0);
         });
     });
 
-    // -----------------------------------------------------------------------
-    // 404 — promotion not found
-    // -----------------------------------------------------------------------
-
     describe('404 — not found', () => {
         it('should return 404 when service returns NOT_FOUND error', async () => {
-            // Configure mock to return NOT_FOUND
-            mockGetByIdImpl = async (_actor, _id) => ({
+            mockGetByIdImpl = async () => ({
                 data: null,
                 error: { code: ServiceErrorCode.NOT_FOUND, message: 'ownerPromotion not found' }
             });
 
-            const res = await app.request(`${BASE}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
+            const res = await get(VALID_UUID, ownerHeaders);
 
-            // In test env with mock auth: 404. Without mock auth: 401.
-            expect([401, 404]).toContain(res.status);
-
-            if (res.status === 404) {
-                const body = await res.json();
-                expect(body.success).toBe(false);
-            }
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.success).toBe(false);
+            expect(body.error.code).toBe(ServiceErrorCode.NOT_FOUND);
+            expect(getByIdCaptures).toHaveLength(1);
         });
 
         it('should use the NOT_FOUND path when service throws ServiceError with NOT_FOUND code', async () => {
-            mockGetByIdImpl = async (_actor, _id) => {
+            mockGetByIdImpl = async () => {
                 throw new ServiceError(
                     ServiceErrorCode.NOT_FOUND,
                     'ownerPromotion not found (thrown)'
                 );
             };
 
-            const res = await app.request(`${BASE}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
+            const res = await get(VALID_UUID, ownerHeaders);
+
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.NOT_FOUND);
+        });
+
+        it('should return 404 for a venue promotion (not reachable through this door)', async () => {
+            mockGetByIdImpl = async () => ({
+                data: makePromotion({ entityType: 'venue', entityId: OTHER_UUID }),
+                error: undefined
             });
 
-            expect([401, 404]).toContain(res.status);
+            const res = await get(VALID_UUID, ownerHeaders);
+
+            expect(res.status).toBe(404);
         });
     });
 
-    // -----------------------------------------------------------------------
-    // 403 — wrong owner (promotion belongs to another user)
-    // -----------------------------------------------------------------------
-
-    describe('403 — wrong owner', () => {
+    describe('FORBIDDEN from the service', () => {
         it('should return 403 when service returns FORBIDDEN error', async () => {
-            mockGetByIdImpl = async (_actor, _id) => ({
+            mockGetByIdImpl = async () => ({
                 data: null,
                 error: {
                     code: ServiceErrorCode.FORBIDDEN,
@@ -183,168 +210,84 @@ describe('GET /api/v1/protected/owner-promotions/:id — get own promotion by ID
                 }
             });
 
-            const res = await app.request(`${BASE}/${OTHER_UUID}`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
+            const res = await get(OTHER_UUID, ownerHeaders);
 
-            // In test env with mock auth: 403. Without mock auth: 401.
-            expect([401, 403]).toContain(res.status);
-
-            if (res.status === 403) {
-                const body = await res.json();
-                expect(body.success).toBe(false);
-            }
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.success).toBe(false);
+            expect(body.error.code).toBe(ServiceErrorCode.FORBIDDEN);
         });
 
         it('should return 403 when service throws FORBIDDEN ServiceError', async () => {
-            mockGetByIdImpl = async (_actor, _id) => {
+            mockGetByIdImpl = async () => {
                 throw new ServiceError(
                     ServiceErrorCode.FORBIDDEN,
                     'Permission denied: Insufficient permissions to view owner promotion'
                 );
             };
 
-            const res = await app.request(`${BASE}/${OTHER_UUID}`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
+            const res = await get(OTHER_UUID, ownerHeaders);
 
-            expect([401, 403]).toContain(res.status);
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.FORBIDDEN);
         });
     });
-
-    // -----------------------------------------------------------------------
-    // 200 — owner retrieves their own promotion
-    // -----------------------------------------------------------------------
 
     describe('200 — success', () => {
         it('should return 200 with promotion data when service returns a promotion', async () => {
-            const mockPromotion = {
+            mockGetByIdImpl = async () => ({ data: makePromotion(), error: undefined });
+
+            const res = await get(VALID_UUID, ownerHeaders);
+
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data).toMatchObject({
                 id: VALID_UUID,
-                slug: 'test-promo-slug',
-                ownerId: 'owner-abc-123',
-                accommodationId: null,
+                ownerId: OWNER_ID,
                 title: 'Test Promotion',
-                description: null,
-                discountType: 'PERCENTAGE',
+                discountType: 'percentage',
                 discountValue: 10,
-                minNights: null,
-                validFrom: new Date('2025-01-01').toISOString(),
-                validUntil: null,
-                maxRedemptions: null,
-                currentRedemptions: 0,
-                createdAt: new Date('2025-01-01').toISOString(),
-                updatedAt: new Date('2025-01-01').toISOString()
-            };
-
-            mockGetByIdImpl = async (_actor, _id) => ({
-                data: mockPromotion,
-                error: undefined
+                currentRedemptions: 0
             });
-
-            const res = await app.request(`${BASE}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-
-            // 200 with mock auth active, 401 without it
-            expect([200, 401, 403]).toContain(res.status);
-
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data).toHaveProperty('id');
-                expect(body.data).toHaveProperty('ownerId');
-                expect(body.data).toHaveProperty('title');
-                expect(body.data).toHaveProperty('discountType');
-                expect(body.data).toHaveProperty('discountValue');
-                expect(body.data).toHaveProperty('validFrom');
-                expect(body.data).toHaveProperty('currentRedemptions');
-                expect(body.data).toHaveProperty('createdAt');
-                expect(body.data).toHaveProperty('updatedAt');
-            }
+            expect(body.data).toHaveProperty('validFrom');
+            expect(body.data).toHaveProperty('createdAt');
+            expect(body.data).toHaveProperty('updatedAt');
+            expect(getByIdCaptures[0]?.id).toBe(VALID_UUID);
         });
 
         it('should return draft promotion (no lifecycleState gate on protected route)', async () => {
-            const draftPromotion = {
-                id: VALID_UUID,
-                slug: 'draft-promo',
-                ownerId: 'owner-abc-123',
-                accommodationId: null,
-                title: 'Draft Promotion',
-                description: null,
-                discountType: 'FIXED',
-                discountValue: 500,
-                minNights: null,
-                validFrom: new Date('2025-06-01').toISOString(),
-                validUntil: null,
-                maxRedemptions: null,
-                currentRedemptions: 0,
-                lifecycleState: 'DRAFT',
-                createdAt: new Date('2025-01-01').toISOString(),
-                updatedAt: new Date('2025-01-01').toISOString()
-            };
-
-            mockGetByIdImpl = async (_actor, _id) => ({
-                data: draftPromotion,
+            mockGetByIdImpl = async () => ({
+                data: makePromotion({
+                    slug: 'draft-promo',
+                    title: 'Draft Promotion',
+                    discountType: 'fixed',
+                    discountValue: 500,
+                    lifecycleState: 'DRAFT'
+                }),
                 error: undefined
             });
 
-            const res = await app.request(`${BASE}/${VALID_UUID}`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
+            const res = await get(VALID_UUID, ownerHeaders);
 
-            // The protected route must NOT gate on lifecycleState = ACTIVE.
-            // A DRAFT promotion must be returned to the owner (200 not 404).
-            expect([200, 401, 403]).toContain(res.status);
-
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                // Confirms the route doesn't silently convert draft → 404
-                expect(body.data).toBeDefined();
-            }
+            // The protected route must NOT gate on lifecycleState = ACTIVE:
+            // a DRAFT promotion is returned to the owner, not turned into a 404.
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data).toMatchObject({ title: 'Draft Promotion', lifecycleState: 'DRAFT' });
         });
     });
 
-    // -----------------------------------------------------------------------
-    // HTTP method restrictions
-    // -----------------------------------------------------------------------
-
     describe('HTTP Method Restrictions', () => {
-        it('should reject POST requests', async () => {
+        it('should reject POST requests with 404 (no POST route on this path)', async () => {
             const res = await app.request(`${BASE}/${VALID_UUID}`, {
                 method: 'POST',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'content-type': 'application/json'
-                },
+                headers: { ...BASE_HEADERS, 'content-type': 'application/json' },
                 body: JSON.stringify({})
             });
-            expect([401, 404, 405]).toContain(res.status);
+            expect(res.status).toBe(404);
         });
     });
 });

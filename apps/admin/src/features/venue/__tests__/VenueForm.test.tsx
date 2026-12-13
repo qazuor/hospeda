@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file VenueForm.test.tsx
  * Unit tests for `VenueForm` (SPEC-239 T-059).
@@ -164,7 +163,7 @@ describe('VenueForm — rendering', () => {
 
 describe('VenueForm — interaction', () => {
     it('should call onCancel when Cancel is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onCancel = vi.fn();
         renderForm({ onCancel });
 
@@ -258,7 +257,7 @@ describe('VenueForm — interaction', () => {
     });
 
     it('should show error alert when Zod validation fails (empty name)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSubmit = vi.fn();
         renderForm({ onSubmit });
 

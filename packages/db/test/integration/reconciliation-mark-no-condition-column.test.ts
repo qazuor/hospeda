@@ -14,6 +14,8 @@ async function columns(tableName: string): Promise<string[]> {
 describe('TEST:B13a:9 — the reconciliation mark gains no column (DEC-RF-005)', () => {
     it('a: preserves the exact mark and mark-payment column sets', async () => {
         // Which condition failed lives in the event (`late_payment.failed_condition`), not on the mark.
+        // `chargeback_outcome` is the one column added since (HOS-2780 D-6): how a lifted CONTRACARGO
+        // mark ended, which no event records. It is not a failed-condition diagnosis.
         expect(await columns('reconciliation_mark')).toEqual([
             'id',
             'subscription_id',
@@ -24,7 +26,8 @@ describe('TEST:B13a:9 — the reconciliation mark gains no column (DEC-RF-005)',
             'lifted_by',
             'version',
             'deadlines_version',
-            'escalated_at'
+            'escalated_at',
+            'chargeback_outcome'
         ]);
         expect(await columns('reconciliation_mark_payment')).toEqual([
             'id',

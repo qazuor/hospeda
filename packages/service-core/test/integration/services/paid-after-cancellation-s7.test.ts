@@ -11,13 +11,14 @@ import type { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { creditPayment } from '../../../src/services/billing/payment/credit-payment.service.js';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     complementNow,
     retireComplementRows,
     seedCommittedComplement
 } from './support/complement-fixtures.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 
 const fixtures: { subscriptionId: string; userId: string }[] = [];
 
@@ -27,7 +28,7 @@ afterEach(async () => {
     for (const fixture of fixtures.splice(0)) {
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: complementNow, liftedBy: fixture.userId })
+            .set(liftedMarkColumns({ liftedAt: complementNow, liftedBy: fixture.userId }))
             .where(
                 and(
                     eq(reconciliationMarks.subscriptionId, fixture.subscriptionId),
@@ -43,7 +44,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:1623:2 AC:B13a:17 S7 notice', () => {
+describe('TEST:1623:2 AC:B13a:17 S7 notice', () => {
     it.each([
         { recurringAddonsCut: true, complementStatus: 'ACTIVE' },
         { recurringAddonsCut: false, complementStatus: 'CANCELLED' }

@@ -36,7 +36,7 @@ describe('HOS-1749 the signup checkout shows the paused notice on 409 NEW_PAID_S
                 message: 'New paid signups are paused.'
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<SignupCheckout {...props} />);
 
         await user.click(screen.getByTestId('signup-checkout-confirm'));
@@ -60,7 +60,7 @@ describe('HOS-1749 the signup checkout shows the paused notice on 409 NEW_PAID_S
                 message: 'Another commitment exists.'
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<SignupCheckout {...props} />);
 
         await user.click(screen.getByTestId('signup-checkout-confirm'));

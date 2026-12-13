@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * useUserHeaderProps — role-read failure surfacing (HOS-296).
  *

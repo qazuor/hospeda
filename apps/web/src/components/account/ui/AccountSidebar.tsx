@@ -12,7 +12,7 @@
  *
  * On a business page (HOS-2551, `view.backLink`) a «‹ Volver a mi cuenta» link
  * to `/mi-cuenta/` sits on top of the business verticals. On a personal page the
- * `businesses` slot (the «Tus negocios» block) follows the groups.
+ * `businesses` slot (the «Mis negocios» block) follows the groups.
  *
  * Count pills are the EXISTING islands, passed as named slots from the Astro
  * shell (`benefitUsagesCount`). «Qué hay de nuevo» left the sidebar for a
@@ -41,7 +41,7 @@ export interface AccountSidebarProps {
     readonly icons?: Readonly<Record<string, ComponentType<IconProps>>>;
     /** Slot after the «Usos de beneficio» label. */
     readonly benefitUsagesCount?: ReactNode;
-    /** The «Tus negocios» block, rendered after the groups and before the doors. */
+    /** The «Mis negocios» block, rendered after the groups and before the doors. */
     readonly businesses?: ReactNode;
     /** Extra class from the caller (layout only). */
     readonly className?: string;

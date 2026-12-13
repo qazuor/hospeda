@@ -109,8 +109,8 @@ async function insertRefund(
     executedVia: string | null = null
 ): Promise<string> {
     const result = await client.query<{ id: string }>(
-        `INSERT INTO refund (payment_id, manual_payment_id, amount, reason, status, executed_via)
-         VALUES ($1, $2, 25, 'CUSTOMER_REQUEST', $3, $4) RETURNING id`,
+        `INSERT INTO refund (payment_id, manual_payment_id, amount, reason, status, executed_via, executed_at)
+         VALUES ($1, $2, 25, 'CUSTOMER_REQUEST', $3, $4, CASE WHEN $3::varchar = 'EXECUTED' THEN now() END) RETURNING id`,
         [subject.paymentId ?? null, subject.manualPaymentId ?? null, status, executedVia]
     );
     return result.rows[0]?.id as string;

@@ -53,6 +53,7 @@ function ExperienceGalleryPage() {
                         vertical="experience"
                         entityId={id}
                         entityName={experience?.name}
+                        entityOwnerId={experience?.ownerId}
                         isEntityLoading={isExperienceLoading}
                     />
                 </div>

@@ -58,6 +58,7 @@ describe('Admin User List - entity-specific filter params', () => {
         permissions: [
             PermissionEnum.ACCESS_API_PUBLIC,
             PermissionEnum.ACCESS_API_PRIVATE,
+            PermissionEnum.ACCESS_API_ADMIN,
             PermissionEnum.USER_READ_ALL,
             PermissionEnum.MANAGE_CONTENT
         ]
@@ -96,19 +97,17 @@ describe('Admin User List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                expect(mockRef.adminList).toHaveBeenCalledOnce();
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('email');
-                // The schema passes the string through without transformation;
-                // the service layer is responsible for the ILIKE wrapping.
-                expect(query.email).toBe('test@');
-            }
+            expect(mockRef.adminList).toHaveBeenCalledOnce();
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('email');
+            // The schema passes the string through without transformation;
+            // the service layer is responsible for the ILIKE wrapping.
+            expect(query.email).toBe('test@');
         });
 
         it('passes a full email address to adminList unchanged', async () => {
@@ -116,15 +115,13 @@ describe('Admin User List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query.email).toBe('admin@example.com');
-            }
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query.email).toBe('admin@example.com');
         });
 
         it('passes a domain-only prefix to adminList unchanged', async () => {
@@ -132,15 +129,13 @@ describe('Admin User List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query.email).toBe('example.com');
-            }
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query.email).toBe('example.com');
         });
     });
 
@@ -150,25 +145,22 @@ describe('Admin User List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('role', 'ADMIN');
-            }
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('role', 'ADMIN');
         });
 
-        it('returns 4xx for an invalid role value', async () => {
+        it('returns 400 for an invalid role value', async () => {
             const res = await app.request(`${base}?role=SUPERUSER`, {
                 headers: makeHeaders(adminActor)
             });
 
             // Schema validation rejects unknown enum values with 400
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -178,17 +170,15 @@ describe('Admin User List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                expect(mockRef.adminList).toHaveBeenCalledOnce();
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('roles');
-                expect(query.roles).toEqual(['HOST']);
-            }
+            expect(mockRef.adminList).toHaveBeenCalledOnce();
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('roles');
+            expect(query.roles).toEqual(['HOST']);
         });
 
         it('passes a comma-separated list as an array to adminList', async () => {
@@ -196,24 +186,21 @@ describe('Admin User List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query.roles).toEqual(['HOST', 'EDITOR']);
-            }
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query.roles).toEqual(['HOST', 'EDITOR']);
         });
 
-        it('returns 4xx when any entry in roles is invalid', async () => {
+        it('returns 400 when any entry in roles is invalid', async () => {
             const res = await app.request(`${base}?roles=HOST,SUPERUSER`, {
                 headers: makeHeaders(adminActor)
             });
 
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            expect(res.status).toBe(400);
         });
 
         it('accepts roles alongside the single-value role filter', async () => {
@@ -221,24 +208,21 @@ describe('Admin User List - entity-specific filter params', () => {
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('role', 'ADMIN');
-                expect(query.roles).toEqual(['HOST', 'EDITOR']);
-            }
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('role', 'ADMIN');
+            expect(query.roles).toEqual(['HOST', 'EDITOR']);
         });
     });
 
     describe('auth guard', () => {
-        it('returns 4xx when no auth headers provided', async () => {
-            const res = await app.request(base);
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+        it('returns 401 when no auth headers provided', async () => {
+            const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
+            expect(res.status).toBe(401);
         });
     });
 });

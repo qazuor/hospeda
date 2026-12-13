@@ -96,6 +96,14 @@ pnpm env:check
 | Variable | Type | Required | Secret | Default | Description |
 |----------|------|----------|--------|---------|-------------|
 | `HOSPEDA_MAX_COLLECTIONS_PER_USER` | number | no | no | `10` | Maximum active collections per user. Soft-deleted excluded. Range 1–10000. |
+| `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED` | boolean | no | no | `false` | Master switch for the WhatsApp assistant (HOS-2185). When false the webhook still answers Meta (handshake, 200 to POSTs) but nothing is processed or sent |
+| `HOSPEDA_WHATSAPP_ACCESS_TOKEN` | string | no | yes | - | Permanent Meta System User token for the WhatsApp Cloud API (never the 24h temporary token) |
+| `HOSPEDA_WHATSAPP_PHONE_NUMBER_ID` | string | no | no | - | Phone number id (not the number) of the WhatsApp Business number |
+| `HOSPEDA_WHATSAPP_APP_SECRET` | string | no | yes | - | Meta app secret; verifies `X-Hub-Signature-256`. The webhook answers 500 while it is unset |
+| `HOSPEDA_WHATSAPP_VERIFY_TOKEN` | string | no | yes | - | Token Meta echoes in the webhook verification GET (`hub.verify_token`) |
+| `HOSPEDA_WHATSAPP_GRAPH_API_VERSION` | string | no | no | `v27.0` | Pinned Graph API version (`vNN.N`); bumping it is a deliberate change |
+| `HOSPEDA_WHATSAPP_DISPLAY_PHONE` | string | no | no | - | Public number of the assistant in E.164 (`+5493442000000`). Builds the `wa.me` link with the link code prefilled; when unset the link endpoint answers the code without the link. Not the phone number id |
+| `HOSPEDA_WHATSAPP_PILOT_USER_IDS` | string | no | no | - | Pilot allowlist of the WhatsApp assistant: comma-separated user UUIDs, validated at boot. Set and non-empty = only the listed users are answered (others get silence); unset or empty = every user whose plan includes `whatsapp_assistant_access`. It only narrows: a listed user without the entitlement still gets the not-in-plan reply |
 | `HOSPEDA_MCP_ENABLED` | boolean | no | no | `false` | Master switch for the MCP server and its OAuth surface (HOS-2184). Endpoints are not mounted when false |
 | `HOSPEDA_MCP_RESOURCE_URL` | url | no | no | - | Canonical public MCP URL (OAuth token audience). Optional while the server is disabled; **required** when `HOSPEDA_MCP_ENABLED=true` |
 | `HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN` | string | no | no | - | OpenAI apps domain-verification token (ChatGPT directory). Served as plain text at `/.well-known/openai-apps-challenge`; 404 while unset or empty |
@@ -136,6 +144,8 @@ pnpm env:check
 | `HOSPEDA_MERCADOLIBRE_CLIENT_SECRET` | string | no | yes | - | MercadoLibre OAuth app client secret (HOS-45) |
 | `HOSPEDA_MERCADOLIBRE_REDIRECT_URI` | url | no | no | - | MercadoLibre OAuth callback URL, e.g. `https://api.hospeda.com.ar/api/v1/admin/mercadolibre-oauth/callback` (HOS-45) |
 | `HOSPEDA_OAUTH_VAULT_MASTER_KEY` | string | no | yes | - | AES-256-GCM master key encrypting `external_oauth_credentials` rows (provider-agnostic, first consumer is MercadoLibre — HOS-45). Generate with `openssl rand -base64 32` |
+| `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY` | string | no | yes | - | Master key (min 32 chars) of the outbound integrations vault (HOS-2780): encrypts each `integration_client` signing secret (AES-256-GCM via `secret-vault-crypto.ts`) and derives the pepper of the client API key hashes (`HMAC-SHA256(pepper, key)`). Separate blast radius from the AI and social vault keys. Optional at boot, but needed in staging and production as soon as any integration client exists. Rotating it invalidates every client key and secret. Set it in Coolify for `hospeda-api-staging` and `hospeda-api-prod` (`hops env-set <kind> HOSPEDA_INTEGRATION_VAULT_MASTER_KEY <value> --secret`) |
+| `HOSPEDA_INTEGRATIONS_RELAY_ENABLED` | boolean | no | no | `true` | Kill switch of outbound integration push (HOS-2780). `false` stops the `integration-relay` cron's fan-out and delivery steps; translation and the `/api/v1/integrations/events` feed keep working, and push resumes from each client's fan-out cursor once it is back on |
 
 > **Removed (HOS-45)**: `HOSPEDA_MERCADOLIBRE_TOKEN` (a static, non-refreshing Bearer token) was removed in favor of the OAuth flow above. The ML import tier now authenticates via `getValidMercadoLibreToken()` (`apps/api/src/services/mercadolibre-oauth/ml-token.service.ts`), which transparently refreshes the access token from the encrypted, rotating refresh token stored in `external_oauth_credentials`. Run the one-time authorization flow at `GET /api/v1/admin/mercadolibre-oauth/authorize` (admin-only) to provision the initial credential.
 

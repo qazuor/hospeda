@@ -1,0 +1,33 @@
+---
+/** Preserve the token for a same-tab reload before scrubbing it from the URL. */
+interface Props {
+    readonly storageKey: string;
+}
+const { storageKey } = Astro.props;
+---
+<script is:inline data-astro-rerun data-storage-key={storageKey}>
+    (() => {
+        const url = new URL(window.location.href);
+        const raw = url.searchParams.get('token');
+        const key = document.currentScript?.dataset.storageKey;
+        if (key) {
+            try {
+                if (raw === null) {
+                    // A client-side swap retains the original document's navigation timing.
+                    const isReload = document.readyState === 'loading' &&
+                        window.performance.getEntriesByType('navigation')[0]?.type === 'reload';
+                    if (!isReload) window.sessionStorage.removeItem(key);
+                } else {
+                    const token = raw.trim();
+                    if (token && token.length <= 1024) window.sessionStorage.setItem(key, token);
+                    else window.sessionStorage.removeItem(key);
+                }
+            } catch {
+                // Still scrub when storage is blocked; SSR supplied the initial token.
+            }
+        }
+        if (raw === null) return;
+        url.searchParams.delete('token');
+        window.history.replaceState(window.history.state, '', url);
+    })();
+</script>

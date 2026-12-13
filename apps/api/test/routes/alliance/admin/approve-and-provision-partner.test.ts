@@ -80,7 +80,7 @@ describe('POST /api/v1/admin/alliance/leads/:id/approve-and-provision-partner (H
                 body: JSON.stringify({})
             });
 
-            expect([401, 403]).toContain(res.status);
+            expect(res.status).toBe(401);
         });
 
         it('rejects an authenticated user without admin-panel access', async () => {

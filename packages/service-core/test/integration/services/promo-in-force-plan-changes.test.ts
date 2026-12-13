@@ -21,7 +21,7 @@ import { recordAmountMutationDecided } from '../../../src/services/billing/recon
 import { createCutExpectedAmountPolicy } from '../../../src/services/billing/reconciliation/sweep/comparisons/expected-amount.js';
 import { applyScheduledChangeInTx } from '../../../src/services/billing/subscription/apply-scheduled-change.service.js';
 import { queueDowngrade } from '../../../src/services/billing/subscription/request-plan-change-support.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     retirePlanChanges,
     seedPlanChange,
@@ -171,167 +171,159 @@ async function closeS37(
     return scope;
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'HOS-2352 the destination charge is priced the same before and after S38',
-    () => {
-        it('(4a) downgrade: a promo redeemed after the queue prices the destination charge on both sides', async () => {
-            const fixture = await withEarlyPromo(NEW_PRICE);
-            await queueDowngrade({
-                subscriptionId: fixture.seeded.predecessor.id,
-                targetPlanVersionId: fixture.target.planVersionId,
-                targetBillingOptionId: fixture.target.billingOptionId,
-                effectiveAt: EFFECTIVE_AT,
-                now: DECIDED_AT
-            });
-            await seedPromo(fixture.seeded, { ...fixed, charges: null, redeemedAt: LATE_REDEEM });
-            const before = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
-            await applyS38(fixture.seeded.predecessor.id);
-            const after = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
-            const amountMinor = composePromoAmount({
-                listAmountMinor: NEW_PRICE,
-                promos: [fixed]
-            }).amountMinor;
-            expect(before).toMatchObject({ kind: 'COMPARABLE', amountMinor });
-            expect(after).toMatchObject({ kind: 'COMPARABLE', amountMinor });
+describe('HOS-2352 the destination charge is priced the same before and after S38', () => {
+    it('(4a) downgrade: a promo redeemed after the queue prices the destination charge on both sides', async () => {
+        const fixture = await withEarlyPromo(NEW_PRICE);
+        await queueDowngrade({
+            subscriptionId: fixture.seeded.predecessor.id,
+            targetPlanVersionId: fixture.target.planVersionId,
+            targetBillingOptionId: fixture.target.billingOptionId,
+            effectiveAt: EFFECTIVE_AT,
+            now: DECIDED_AT
+        });
+        await seedPromo(fixture.seeded, { ...fixed, charges: null, redeemedAt: LATE_REDEEM });
+        const before = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
+        await applyS38(fixture.seeded.predecessor.id);
+        const after = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
+        const amountMinor = composePromoAmount({
+            listAmountMinor: NEW_PRICE,
+            promos: [fixed]
+        }).amountMinor;
+        expect(before).toMatchObject({ kind: 'COMPARABLE', amountMinor });
+        expect(after).toMatchObject({ kind: 'COMPARABLE', amountMinor });
+    });
+
+    it('(4b) RETIREMENT: S37 ends the promos, a later one still prices both sides', async () => {
+        const fixture = await withEarlyPromo(NEW_PRICE);
+        await closeS37(fixture, 'RETIREMENT');
+        await seedPromo(fixture.seeded, { ...fixed, charges: null, redeemedAt: LATE_REDEEM });
+        const before = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
+        await applyS38(fixture.seeded.predecessor.id);
+        const after = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
+        const amountMinor = composePromoAmount({
+            listAmountMinor: NEW_PRICE,
+            promos: [fixed]
+        }).amountMinor;
+        expect(before).toMatchObject({ kind: 'COMPARABLE', amountMinor });
+        expect(after).toMatchObject({ kind: 'COMPARABLE', amountMinor });
+    });
+
+    it('(4c) PRICE_INCREASE: the promos survive and price both sides', async () => {
+        const fixture = await withEarlyPromo(300000);
+        await closeS37(fixture, 'PRICE_INCREASE');
+        await seedPromo(fixture.seeded, { ...fixed, charges: null, redeemedAt: LATE_REDEEM });
+        const before = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
+        await applyS38(fixture.seeded.predecessor.id);
+        const after = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
+        const amountMinor = composePromoAmount({
+            listAmountMinor: 300000,
+            promos: [percent, fixed]
+        }).amountMinor;
+        expect(before).toMatchObject({ kind: 'COMPARABLE', amountMinor });
+        expect(after).toMatchObject({ kind: 'COMPARABLE', amountMinor });
+    });
+
+    it('(8) authorization keeps today state: queued downgrade and the S37 decided window', async () => {
+        const queued = await withEarlyPromo(NEW_PRICE);
+        await queueDowngrade({
+            subscriptionId: queued.seeded.predecessor.id,
+            targetPlanVersionId: queued.target.planVersionId,
+            targetBillingOptionId: queued.target.billingOptionId,
+            effectiveAt: EFFECTIVE_AT,
+            now: DECIDED_AT
+        });
+        await seedPromo(queued.seeded, { ...fixed, charges: null, redeemedAt: LATE_REDEEM });
+        expect(await expected(queued.seeded.predecessor.id, 'AUTHORIZATION')).toMatchObject({
+            kind: 'COMPARABLE',
+            amountMinor: NEW_PRICE,
+            source: 'SCHEDULED_CHANGE'
         });
 
-        it('(4b) RETIREMENT: S37 ends the promos, a later one still prices both sides', async () => {
-            const fixture = await withEarlyPromo(NEW_PRICE);
-            await closeS37(fixture, 'RETIREMENT');
-            await seedPromo(fixture.seeded, { ...fixed, charges: null, redeemedAt: LATE_REDEEM });
-            const before = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
-            await applyS38(fixture.seeded.predecessor.id);
-            const after = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
-            const amountMinor = composePromoAmount({
-                listAmountMinor: NEW_PRICE,
-                promos: [fixed]
-            }).amountMinor;
-            expect(before).toMatchObject({ kind: 'COMPARABLE', amountMinor });
-            expect(after).toMatchObject({ kind: 'COMPARABLE', amountMinor });
+        const decided = await withEarlyPromo(NEW_PRICE);
+        const scope = await closeS37(decided, 'RETIREMENT', 'PENDIENTE');
+        await getServiceTestDb().transaction((tx) =>
+            recordAmountMutationDecided({
+                subscriptionId: decided.seeded.predecessor.id,
+                transition: 'S37',
+                decidedAt: DECIDED_AT,
+                actor: { type: 'job' },
+                correlationId: crypto.randomUUID(),
+                changes: [{ field: 'plan_migration_subscription.id', new: scope.id }],
+                tx
+            })
+        );
+        expect(await expected(decided.seeded.predecessor.id, 'AUTHORIZATION')).toMatchObject({
+            kind: 'COMPARABLE',
+            amountMinor: NEW_PRICE,
+            source: 'MIGRATION_DECIDED'
         });
-
-        it('(4c) PRICE_INCREASE: the promos survive and price both sides', async () => {
-            const fixture = await withEarlyPromo(300000);
-            await closeS37(fixture, 'PRICE_INCREASE');
-            await seedPromo(fixture.seeded, { ...fixed, charges: null, redeemedAt: LATE_REDEEM });
-            const before = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
-            await applyS38(fixture.seeded.predecessor.id);
-            const after = await expected(fixture.seeded.predecessor.id, DESTINATION_CHARGE);
-            const amountMinor = composePromoAmount({
-                listAmountMinor: 300000,
-                promos: [percent, fixed]
-            }).amountMinor;
-            expect(before).toMatchObject({ kind: 'COMPARABLE', amountMinor });
-            expect(after).toMatchObject({ kind: 'COMPARABLE', amountMinor });
-        });
-
-        it('(8) authorization keeps today state: queued downgrade and the S37 decided window', async () => {
-            const queued = await withEarlyPromo(NEW_PRICE);
-            await queueDowngrade({
-                subscriptionId: queued.seeded.predecessor.id,
-                targetPlanVersionId: queued.target.planVersionId,
-                targetBillingOptionId: queued.target.billingOptionId,
-                effectiveAt: EFFECTIVE_AT,
-                now: DECIDED_AT
-            });
-            await seedPromo(queued.seeded, { ...fixed, charges: null, redeemedAt: LATE_REDEEM });
-            expect(await expected(queued.seeded.predecessor.id, 'AUTHORIZATION')).toMatchObject({
-                kind: 'COMPARABLE',
-                amountMinor: NEW_PRICE,
-                source: 'SCHEDULED_CHANGE'
-            });
-
-            const decided = await withEarlyPromo(NEW_PRICE);
-            const scope = await closeS37(decided, 'RETIREMENT', 'PENDIENTE');
-            await getServiceTestDb().transaction((tx) =>
-                recordAmountMutationDecided({
-                    subscriptionId: decided.seeded.predecessor.id,
-                    transition: 'S37',
-                    decidedAt: DECIDED_AT,
-                    actor: { type: 'job' },
-                    correlationId: crypto.randomUUID(),
-                    changes: [{ field: 'plan_migration_subscription.id', new: scope.id }],
-                    tx
-                })
-            );
-            expect(await expected(decided.seeded.predecessor.id, 'AUTHORIZATION')).toMatchObject({
-                kind: 'COMPARABLE',
-                amountMinor: NEW_PRICE,
-                source: 'MIGRATION_DECIDED'
-            });
-            expect(await expected(decided.seeded.predecessor.id, DESTINATION_CHARGE)).toMatchObject(
-                {
-                    kind: 'COMPARABLE',
-                    amountMinor: composePromoAmount({
-                        listAmountMinor: OLD_PRICE,
-                        promos: [percent]
-                    }).amountMinor,
-                    source: 'ANCHORED'
-                }
-            );
-        });
-    }
-);
-
-describe.skipIf(!isServiceTestDbAvailable())(
-    'HOS-2352 P1 judges a late credit by the plan and promos of its charge instant',
-    () => {
-        it('(9) a pre-S38 discounted charge credited after S38 spends its promo', async () => {
-            const seeded = await seedPlanChange({});
-            const target = await seedPlanChangeTargetWithLimit({
-                sourcePlanVersionId: seeded.planVersionId,
-                targetLimit: 10,
-                amountMinor: NEW_PRICE
-            });
-            const promo = await seedPromo(
-                { ...seeded },
-                { ...percent, charges: 2, redeemedAt: EARLY_REDEEM }
-            );
-            await seedScheduledChange({
-                subscriptionId: seeded.predecessor.id,
-                effectiveAt: EFFECTIVE_AT,
-                targetPlanVersionId: target.planVersionId,
-                targetBillingOptionId: target.billingOptionId
-            });
-            await applyS38(seeded.predecessor.id);
-            const chargeCreatedAt = new Date('2026-09-10T13:00:00.000Z');
-            const amount = composePromoAmount({
+        expect(await expected(decided.seeded.predecessor.id, DESTINATION_CHARGE)).toMatchObject({
+            kind: 'COMPARABLE',
+            amountMinor: composePromoAmount({
                 listAmountMinor: OLD_PRICE,
                 promos: [percent]
-            }).amountMinor;
-            const [pending] = await getServiceTestDb()
-                .insert(payments)
-                .values({
-                    subscriptionId: seeded.predecessor.id,
-                    amount,
-                    currency: 'ARS',
-                    status: 'PENDING',
-                    provider: 'fake',
-                    providerFactId: `late-credit-${crypto.randomUUID()}`,
-                    factAt: chargeCreatedAt
-                })
-                .returning();
-            await creditPayment(
-                { paymentId: pending!.id, chargeCreatedAt },
-                {
-                    clock: { now: () => APPLIED_AT },
-                    promoCharges: createPromoChargePolicy(),
-                    promoExhaustion: { runS30: vi.fn(async () => undefined) }
-                }
-            );
-            const [after] = await getServiceTestDb()
-                .select({ remainingCharges: promoRedemptions.remainingCharges })
-                .from(promoRedemptions)
-                .where(eq(promoRedemptions.id, promo.redemptionId));
-            expect(after?.remainingCharges).toBe(1);
-            expect(
-                await getServiceTestDb()
-                    .select({ paymentId: promoRedemptionCharges.paymentId })
-                    .from(promoRedemptionCharges)
-                    .where(eq(promoRedemptionCharges.redemptionId, promo.redemptionId))
-            ).toEqual([{ paymentId: pending!.id }]);
-            // P1 issued a receipt; it would block the fixture's payment cleanup.
-            await getServiceTestDb().delete(receipts).where(eq(receipts.paymentId, pending!.id));
+            }).amountMinor,
+            source: 'ANCHORED'
         });
-    }
-);
+    });
+});
+
+describe('HOS-2352 P1 judges a late credit by the plan and promos of its charge instant', () => {
+    it('(9) a pre-S38 discounted charge credited after S38 spends its promo', async () => {
+        const seeded = await seedPlanChange({});
+        const target = await seedPlanChangeTargetWithLimit({
+            sourcePlanVersionId: seeded.planVersionId,
+            targetLimit: 10,
+            amountMinor: NEW_PRICE
+        });
+        const promo = await seedPromo(
+            { ...seeded },
+            { ...percent, charges: 2, redeemedAt: EARLY_REDEEM }
+        );
+        await seedScheduledChange({
+            subscriptionId: seeded.predecessor.id,
+            effectiveAt: EFFECTIVE_AT,
+            targetPlanVersionId: target.planVersionId,
+            targetBillingOptionId: target.billingOptionId
+        });
+        await applyS38(seeded.predecessor.id);
+        const chargeCreatedAt = new Date('2026-09-10T13:00:00.000Z');
+        const amount = composePromoAmount({
+            listAmountMinor: OLD_PRICE,
+            promos: [percent]
+        }).amountMinor;
+        const [pending] = await getServiceTestDb()
+            .insert(payments)
+            .values({
+                subscriptionId: seeded.predecessor.id,
+                amount,
+                currency: 'ARS',
+                status: 'PENDING',
+                provider: 'fake',
+                providerFactId: `late-credit-${crypto.randomUUID()}`,
+                factAt: chargeCreatedAt
+            })
+            .returning();
+        await creditPayment(
+            { paymentId: pending!.id, chargeCreatedAt },
+            {
+                clock: { now: () => APPLIED_AT },
+                promoCharges: createPromoChargePolicy(),
+                promoExhaustion: { runS30: vi.fn(async () => undefined) }
+            }
+        );
+        const [after] = await getServiceTestDb()
+            .select({ remainingCharges: promoRedemptions.remainingCharges })
+            .from(promoRedemptions)
+            .where(eq(promoRedemptions.id, promo.redemptionId));
+        expect(after?.remainingCharges).toBe(1);
+        expect(
+            await getServiceTestDb()
+                .select({ paymentId: promoRedemptionCharges.paymentId })
+                .from(promoRedemptionCharges)
+                .where(eq(promoRedemptionCharges.redemptionId, promo.redemptionId))
+        ).toEqual([{ paymentId: pending!.id }]);
+        // P1 issued a receipt; it would block the fixture's payment cleanup.
+        await getServiceTestDb().delete(receipts).where(eq(receipts.paymentId, pending!.id));
+    });
+});

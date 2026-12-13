@@ -53,6 +53,7 @@ function VenueGalleryPage() {
                         vertical="venue"
                         entityId={id}
                         entityName={venue?.name}
+                        entityOwnerId={venue?.ownerId}
                         isEntityLoading={isVenueLoading}
                     />
                 </div>

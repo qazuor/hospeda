@@ -18,6 +18,7 @@ import type {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TranslationEditor } from '@/components/account/editor/TranslationEditor';
 import { Alert, Button, Skeleton } from '@/components/account/ui';
+import { useEditorAiAvailability } from '@/hooks/use-editor-ai-availability';
 import {
     type ListingTranslationTargetLocale,
     listingTranslationsApi
@@ -73,6 +74,9 @@ export function ListingTranslationsSection({
     // Stable per locale: `reload` depends on it, and a fresh `t` every render
     // would re-run the mount effect forever.
     const t = useMemo(() => createT(locale), [locale]);
+    const aiAvailability = useEditorAiAvailability('translate');
+    const [aiRefused, setAiRefused] = useState(false);
+    const aiUnavailable = aiAvailability === 'unavailable' || aiRefused;
     const [load, setLoad] = useState<LoadState>({ status: 'loading' });
     const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
     const [busy, setBusy] = useState<Readonly<Record<string, ListingTranslationRowBusy>>>({});
@@ -154,6 +158,7 @@ export function ListingTranslationsSection({
     };
 
     const handleTranslate = async (field: string, target: ListingTranslationTargetLocale) => {
+        if (aiUnavailable) return;
         const key = pairKey(field, target);
         if (busy[key]) return;
         setPairBusy(key, 'ai');
@@ -166,6 +171,10 @@ export function ListingTranslationsSection({
         });
         setPairBusy(key, null);
         if (!result.ok) {
+            if (result.error.reason === 'AI_TRANSLATION_UNAVAILABLE') {
+                setAiRefused(true);
+                return;
+            }
             // PROVIDER_ERROR's generic copy speaks of payments; the AI copy is the
             // fallback, still resolved by the shared translator.
             const { code, ...withoutCode } = result.error;
@@ -273,6 +282,7 @@ export function ListingTranslationsSection({
                             entry={entry}
                             targetLocale={target}
                             aiStatus={data.ai.status}
+                            hideAi={aiUnavailable || aiAvailability === 'loading'}
                             draft={drafts[key]}
                             busy={busy[key] ?? null}
                             error={errors[key]}
@@ -298,6 +308,14 @@ export function ListingTranslationsSection({
             isBusy={Object.keys(busy).length > 0}
             tabs={tabs}
         >
+            {aiUnavailable && (
+                <p
+                    role="status"
+                    className={styles.hint}
+                >
+                    {t(`${KEY}.aiUnavailable`)}
+                </p>
+            )}
             {anyPending && (
                 <div className={styles.refresh}>
                     <p className={styles.hint}>{t(`${KEY}.pendingHint`)}</p>

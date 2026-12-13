@@ -130,6 +130,14 @@ export async function translateListingFieldWithAi({
         targetLocales: locales ?? ['en', 'pt'],
         overrideManual: true
     });
+    if (outcome.outcome === 'unavailable') {
+        throw new ServiceError(
+            ServiceErrorCode.SERVICE_UNAVAILABLE,
+            'AI translation is unavailable',
+            undefined,
+            'AI_TRANSLATION_UNAVAILABLE'
+        );
+    }
     if (outcome.outcome === 'all-failed') {
         throw new ServiceError(
             ServiceErrorCode.PROVIDER_ERROR,

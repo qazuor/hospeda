@@ -45,6 +45,7 @@ describe('GET /api/v1/public/posts/slug/:slug — a draft never reaches the cach
     });
 
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 
@@ -78,7 +79,6 @@ describe('GET /api/v1/public/posts/slug/:slug — a draft never reaches the cach
     });
 
     afterEach(async () => {
-        await testDb.clean();
         clearCache();
     });
 

@@ -10,6 +10,7 @@
 import { resetUser } from '@/lib/analytics/umami-client';
 import { clearCachedAuthMe } from '@/lib/auth-cache';
 import { signOut } from '@/lib/auth-client';
+import { clearCachedPendingItems } from '@/lib/pending-items-cache';
 import { clearThemeSyncMarker } from '@/lib/theme';
 
 /** Result of {@link signOutAndClearClientState}. */
@@ -31,6 +32,7 @@ export interface SignOutResult {
 export async function signOutAndClearClientState(): Promise<SignOutResult> {
     try {
         clearCachedAuthMe();
+        clearCachedPendingItems();
         resetUser();
         clearThemeSyncMarker();
     } catch {

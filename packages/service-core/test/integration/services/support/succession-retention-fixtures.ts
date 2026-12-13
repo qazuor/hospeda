@@ -39,6 +39,7 @@ import {
 } from '../../../../src/services/billing/subscription/suspend-for-arrears.service.js';
 import { getServiceTestDb } from '../helpers.js';
 import { graceWithFailedCycle } from './grace-fixtures.js';
+import { liftedMarkColumns } from './lifted-mark-columns';
 import { seededSubscriptionIds, withSeededSubscriptionSweep } from './subscription-window-sweep.js';
 import { noTouristVip } from './tourist-vip.js';
 
@@ -77,7 +78,7 @@ export async function retireSuccessionCases(cases: readonly SeededSuccession[]):
             );
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: userId }))
             .where(
                 and(
                     inArray(reconciliationMarks.subscriptionId, [...subscriptionIds]),

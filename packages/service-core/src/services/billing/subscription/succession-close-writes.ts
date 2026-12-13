@@ -29,7 +29,11 @@ const linksSchema = z.strictObject({
     now: z.date()
 });
 
-/** AC:B8b:10: link the dead predecessor to its live successor inside the caller's transaction. */
+/**
+ * AC:B8b:10: link the dead predecessor to its live successor inside the caller's transaction.
+ * `succeededAt` is the close instant (`now`, the closer's clock), written in the same UPDATE
+ * as `succeededById` so the pair never splits (`ck_subscription_succeeded_pair`, HOS-2780 D-14).
+ */
 export async function linkClosedPredecessor(input: {
     readonly predecessorId: string;
     readonly successorId: string;
@@ -43,7 +47,7 @@ export async function linkClosedPredecessor(input: {
     });
     await input.tx
         .update(subscriptions)
-        .set({ succeededById: value.successorId, updatedAt: value.now })
+        .set({ succeededById: value.successorId, succeededAt: value.now, updatedAt: value.now })
         .where(eq(subscriptions.id, value.predecessorId));
 }
 

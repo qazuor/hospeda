@@ -22,7 +22,9 @@ const EXPECTED_BLOCKED = [
     'set_listing_publication',
     'confirm_benefit_usage',
     'reject_benefit_usage',
-    'undo_benefit_rejection'
+    'undo_benefit_rejection',
+    // HOS-2926 (AC-15): a public reply to a third party's review.
+    'reply_review'
 ] as const;
 
 const EXPECTED_ALLOWED = [

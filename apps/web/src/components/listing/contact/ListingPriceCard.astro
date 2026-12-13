@@ -3,7 +3,7 @@
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
-import { getListingPriceCardDisplay } from '@/lib/listing-contact/listing-contact-price';
+import { resolvePriceCardView } from '@/lib/listing-contact/listing-contact-price';
 import type { PriceCardAction } from '@/lib/listing-contact/price-card-action';
 
 interface Props {
@@ -19,18 +19,20 @@ interface Props {
 
 const { listingId, vertical, locale, price, rangeLabel, hostReply, action, stacked } = Astro.props;
 const { t } = createTranslations(locale);
-const display = getListingPriceCardDisplay({ price, locale, rangeLabel, hostReply, byEmail: action.kind === 'email' });
+const view = resolvePriceCardView({ price, locale, rangeLabel, actionKind: action.kind, hostReply });
 const direct = 'href' in action ? action : undefined;
 ---
 
 <div class:list={['listing-price-card', { 'listing-price-card--stacked': stacked }]}>
     <div class="listing-price-card__facts">
         {rangeLabel && <p class="listing-price-card__note">{t('venue.detail.priceRangeLabel')}</p>}
-        <div class="listing-price-card__price">
-            <h2 class="listing-price-card__title">{display.title}</h2>
-            {display.unit && <span class="listing-price-card__note">{display.unit}</span>}
-        </div>
-        {display.note && <p class="listing-price-card__note">{display.note}</p>}
+        {view.title && (
+            <div class="listing-price-card__price">
+                <h2 class="listing-price-card__title">{view.title}</h2>
+                {view.unit && <span class="listing-price-card__note">{view.unit}</span>}
+            </div>
+        )}
+        {view.note && <p class="listing-price-card__note">{view.note}</p>}
         <slot name="facts" />
     </div>
     {direct && (

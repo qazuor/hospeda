@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2058: the accommodation amenities tab renders the real `amenities`
  * relation, grouped by type, with badges only for declared scope/availability.

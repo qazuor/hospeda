@@ -9,6 +9,7 @@
  * data of the listing, so the page stays session-blind.
  */
 
+import { hasVenueStreet, resolveVenuePinCoordinates } from '@repo/schemas';
 import type { VenueDetailLocation } from '@/data/types';
 
 /**
@@ -28,7 +29,8 @@ export function formatVenueStreetLine({
     readonly floorLabel: string;
     readonly apartmentLabel: string;
 }): string {
-    if (!location || location.street === '') return '';
+    // The same street rule the interaction capture uses to decide a map tap is real.
+    if (!location || !hasVenueStreet({ location })) return '';
     const base = [location.street, location.number].filter((part) => part !== '').join(' ');
     const extras = [
         location.floor === '' ? '' : `${floorLabel} ${location.floor}`,
@@ -97,11 +99,8 @@ export function resolveVenueCoordinates({
 }: {
     readonly location: VenueDetailLocation | null;
 }): { readonly coordinates: { readonly lat: number; readonly lng: number } | null } {
-    if (!location || location.lat === '' || location.long === '') return { coordinates: null };
-    const lat = Number(location.lat);
-    const lng = Number(location.long);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return { coordinates: null };
-    return { coordinates: { lat, lng } };
+    // One rule for "usable pin", shared with the interaction capture (HOS-2187).
+    return { coordinates: resolveVenuePinCoordinates({ location }) };
 }
 
 /**

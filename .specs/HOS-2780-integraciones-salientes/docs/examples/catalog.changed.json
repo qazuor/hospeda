@@ -1,0 +1,17 @@
+{
+    "id": "92f5c3a7-14b6-4708-83a9-4b5c6d7e8f90",
+    "seq": 18455,
+    "type": "catalog.changed",
+    "version": 1,
+    "occurredAt": "2026-12-03T16:10:00.000Z",
+    "emittedAt": "2026-12-03T16:10:33.084Z",
+    "historical": false,
+    "naturalKey": "catalog.changed:price_set:d1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f6:884620:1290377",
+    "subject": {
+        "userId": null,
+        "vertical": "accommodation"
+    },
+    "data": {
+        "reason": "price_set"
+    }
+}

@@ -61,27 +61,38 @@ interaction that the entitlement, limits and add-on price must cover.
 - NG-5: Anything HOS-2184 excludes (photos, prices, address; inquiries for
   venues/experiences until HOS-2186; contact-click stats until HOS-2187).
 - NG-6: Unofficial libraries (whatsapp-web.js, Baileys) and BSP intermediaries.
+- NG-7: The tourist-facing bot that answers guests from the owner's number
+  (HOS-2724) and its add-on (HOS-2736). Owner decision 2026-11-30: separate
+  from this assistant and from its add-on.
 
 ## 5. Current baseline
 
-Facts from the 2026-11-14 survey (checkout ≈ `origin/staging`, catalog also on
-`origin/epic/HOS-1352-post-mvp`).
+Facts from the 2026-11-14 survey, re-checked against `origin/staging`
+(`aead4726ba`) on 2026-12-05 (see Revision History). The HOS-1352 post-MVP
+epic merged into `staging` on 2026-11-15 (#4353).
 
 ### WhatsApp in the code
-- No Cloud API integration exists. Only `wa.me` links:
-  `apps/api/src/routes/accommodation/protected/getWhatsApp.ts`, the brand phone
-  (`packages/config/src/env-registry.hospeda.ts:73`, `apps/web/src/lib/brand-phone.ts`)
-  and the channel invite URL. No `WHATSAPP_*`/`META_*` secrets, no
-  `X-Hub-Signature-256` code.
+- No Cloud API integration exists. Only click-to-chat `wa.me` links:
+  `BRAND_WHATSAPP_URL` (`packages/config/src/brand-contact.ts:75`),
+  `apps/web/src/lib/constants.ts`, the admin `WhatsAppLinkCell.tsx`, the
+  listing `whatsappVisibility` field
+  (`packages/schemas/src/catalog/listing-sections.ts:82-86`) and the channel
+  invite URL `PUBLIC_HOSPEDA_WHATSAPP_CHANNEL_URL`. No `HOSPEDA_WHATSAPP_*` /
+  `META_*` secrets, no `X-Hub-Signature-256` code, no `whatsapp_*` tables.
 
 ### Webhook precedent
 - MercadoPago: `apps/api/src/routes/webhooks/mercadopago.ts` — secret required
-  (500 if unset), signature check with `timingSafeEqual` (manifest HMAC, not raw
-  body), then `receiveProviderDelivery` stores the delivery **before**
-  processing and maps a processing error to 500 so the provider retries.
-- Processing is synchronous; there is no generic queue. The only outbox is
-  `email_outbox`, drained by `email-outbox-sender.job.ts` every minute with
-  leases and batches.
+  (500 if unset), signature check with `timingSafeEqual`
+  (`mercadopago-signature.ts`, manifest HMAC, not raw body), then
+  `receiveProviderDelivery` stores the delivery **before** processing and maps
+  a processing error to 500 so the provider retries. Brevo
+  (`apps/api/src/routes/webhooks/brevo.ts`) is a second `timingSafeEqual`
+  precedent.
+- Outboxes: `email_outbox` (drained by `email-outbox-sender.job.ts` every
+  minute with leases and batches) and, since HOS-2780, a generic
+  `integration_event` / `integration_delivery` relay
+  (`packages/db/src/schemas/integration/`, advisory lock + sequence). Whether
+  inbound WhatsApp processing should ride on it is OQ-6.
 
 ### Phone and verification
 - Phone lives in `users.contact_info` JSONB (`contactInfo.mobilePhone`,
@@ -94,17 +105,70 @@ Facts from the 2026-11-14 survey (checkout ≈ `origin/staging`, catalog also on
   embed, moderate. **No tool calling or agent loop**: `AiProvider` exposes no
   `tools` parameter; Vercel adapters import only `generateText`,
   `generateObject`, `streamText`, `zodSchema` (`vercel-openai.adapter.ts:43`).
-- Safety: injection guard, PII scrubber, moderation. Usage: `recordAiUsage` →
-  `ai_usage` (`userId`, `feature`), monthly cost ceilings per feature
-  (`usage/ceiling.ts`, 50/80/100% alerts).
+- Still true on 2026-12-05: no `tools` / `maxSteps` in
+  `providers/ai-provider.interface.ts`; the Anthropic adapter imports only
+  `generateObject, generateText, streamText, zodSchema`
+  (`vercel-anthropic.adapter.ts:51`); `stub.provider.ts` has no scripted tool
+  calls.
+- Safety: injection guard, PII scrubber, moderation. Usage: `recordAiUsage`
+  (`usage/usage-recorder.ts`) → `ai_usage` (`user_id`, `consumer_user_id`,
+  `feature`, provider, model, tokens, `cost_estimate_micro_usd`, `status`),
+  global and per-feature cost ceilings (`usage/ceiling.ts`, 50/80/100% alerts).
 - Monthly quota: `apps/api/src/utils/listing-access/ai-quota-gate.ts`
-  `enforceAiQuota` → optional entitlement check → `getMonthlyCallCount` (counts
-  `ai_usage` rows `success|fallback` in the UTC month) → `resolveLimitStep`
-  against `plan_version_limit` → `LIMIT_REACHED` with
-  `{ limitKey, currentCount, maxAllowed }`.
-- Chat history: `ai_conversations` (`userId`, `feature`) + `ai_messages`
-  (`role`, `content`). No tool-call, channel, `wamid` or pending-confirmation
-  storage.
+  `enforceAiQuota` (throwing) and `evaluateAiQuota` (non-throwing,
+  `AiQuotaDecision`) → optional entitlement check → `getMonthlyCallCount`
+  (`@repo/ai-core`, `usage/reporting/monthly-call-count.ts`; counts `ai_usage`
+  rows `success|fallback` in the UTC month, keyed by user or consumer via
+  `countKeyedBy`) → `resolveLimitStep` (`@repo/verticals`) against
+  `plan_version_limit` → `LIMIT_REACHED` with
+  `{ limitKey, currentCount, maxAllowed }`. Feature → key maps live in
+  `ai-quota-catalog` (`AI_ENTITLEMENT_KEY_BY_FEATURE`,
+  `AI_LIMIT_KEY_BY_FEATURE`). The gate takes a `vertical`.
+- Chat history: `ai_conversations` (`user_id`, `feature`, listing columns) +
+  `ai_messages` (`role`, `content`, `answer_status`). No tool-call, channel,
+  `wamid` or pending-confirmation storage.
+- Prompts: `ai_prompt_versions` table, read through
+  `packages/ai-core/src/config/prompt-resolver.ts` (5-minute cache, falls back
+  to `engine/default-prompts.ts`).
+
+### HOS-2184 tool layer (exists since 2026-11)
+- Transport-agnostic tools in `apps/api/src/mcp/tools/`: `defineTool`
+  handlers `({ actor, input, context }) → { data } | { error }`
+  (`tool-definition.ts`), run through `runTool` / `executeTool`
+  (`run-tool.ts`). The file header names the HOS-2185 agent as the second
+  consumer. 22 tools in `registry.ts`.
+- `ToolChannel = 'mcp'` is closed on purpose; its comment says HOS-2185 adds
+  its own member.
+- MCP access gate: `apps/api/src/lib/mcp/ai-assistant-gate.ts` checks
+  `ai_assistant_access` in the MCP binder only; its header says the WhatsApp
+  channel is gated by its own key, so the gate must not move into
+  `executeTool`. MCP has a per-client/user rate limit
+  (`lib/mcp/tool-rate-limit.ts`) and no plan quota. Flag:
+  `HOSPEDA_MCP_ENABLED`.
+- `reply_inquiry` (`mcp/tools/inquiry/reply-inquiry.ts`) is two-step: step 1
+  previews and issues a single-use token bound to user, OAuth client, inquiry
+  and the text hash; step 2 consumes it. It refuses to run without
+  `context.clientId` (see OQ-5).
+- `ai_assistant_access` (`global`, boolean) is granted by every plan of the
+  three verticals (migration `0252_hos2184_ai_assistant_access_catalog.sql`,
+  data-migration `0193-hos-2184-ai-assistant-access-grant.ts`), with no add-on
+  (HOS-2184 phase B, revised 2026-11-25).
+
+### Panel
+- "Asistentes de IA" page:
+  `apps/web/src/pages/[lang]/mi-cuenta/asistentes-ia/index.astro` with the
+  islands `AiAssistantsTabs.tsx` / `AiAssistantsPanel.client.tsx`
+  (`apps/web/src/components/account/`); API in
+  `apps/api/src/routes/ai-connection/protected/`. The WhatsApp section fits
+  there.
+
+### Catalog
+- `trialQuota` lives on `plan_version_entitlement` next to `planQuota`; a
+  trial quota on a `global` key is refused (`MeteredKeyGlobalScopeError`).
+- `ADDON_SCOPE_TYPES` includes `USER`
+  (`packages/db/src/schemas/vertical/addon-catalog.dbschema.ts:27`).
+- `whatsapp_assistant_access` and `max_whatsapp_interactions_per_month` do not
+  exist yet.
 
 ### Accounts
 - Listings are single-owner (`ownerId`). No account-member model;
@@ -139,16 +203,21 @@ Facts from the 2026-11-14 survey (checkout ≈ `origin/staging`, catalog also on
 
 ### 6.1 Dependencies and phasing
 
-- Depends on HOS-2184 phase A (the tool layer as plain functions
-  `(actor, input) → result`, HOS-2184 §12). No business logic is duplicated.
-- **Phase A** — cut from `staging` after HOS-2184 phase A merges. Everything
-  below except the entitlement gate, behind `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED`
-  (default `false`).
-- **Phase B** — after the HOS-1352 umbrella lands on `staging` (and HOS-2066),
-  alongside HOS-2184 phase B: entitlement, limits, add-ons, gate.
+- Depends on the HOS-2184 tool layer (plain functions
+  `({ actor, input, context }) → result`, HOS-2184 §12), already on `staging`.
+  No business logic is duplicated.
+- **Single phase** (owner decision 2026-12-05). The old A/B split existed only
+  because the catalog waited for the HOS-1352 umbrella, which merged into
+  `staging` on 2026-11-15. Channel, agent, entitlement, limits and add-on ship
+  together, cut from `staging`, all behind `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED`
+  (default `false`). The pilot needs the gate and the interaction counter from
+  day one to measure cost. Because the catalog part touches billing, the
+  staging section of `docs/billing/smoke-checklist.md` applies before merge.
 - **Pilot** — before public launch, enabled for a handful of Premium customers
   to measure real cost per interaction; add-on prices are set from that data
-  (owner decision 8).
+  (owner decision 8). The part of decision 8 about an MCP add-on for Básico is
+  superseded: since 2026-11-25 `ai_assistant_access` is in every plan with no
+  add-on (HOS-2184 phase B). It still applies to this spec's add-on.
 
 ### 6.2 `@repo/ai-core` tool calling (owner decision, 2026-11-14)
 
@@ -213,7 +282,7 @@ For each inbound text from a linked number:
 
 1. Feature flag off → ignore (no reply).
 2. Build the actor for the linked user (same actor builder HOS-2184 extracts).
-3. Phase B: check `whatsapp_assistant_access`; missing → one reply explaining
+3. Check `whatsapp_assistant_access`; missing → one reply explaining
    it is not in the plan, with the plans page link (rate-limited).
 4. Interaction limit check (§6.7).
 5. If the message is a button reply for a pending confirmation → resolve it
@@ -228,8 +297,14 @@ stored alongside (new columns or a side table — implementer's choice, OQ-1).
 
 System prompt: Hospeda-only scope, Rioplatense Spanish (voseo), refuse
 off-topic requests (Meta policy), never invent data, use tools for every fact.
-Prompt text lives where other AI prompts live (`ai_prompt` rows / prompt
-resolver), not hard-coded.
+Prompt text lives where other AI prompts live (`ai_prompt_versions` rows read
+through `prompt-resolver.ts`, with a default in `engine/default-prompts.ts`),
+not hard-coded.
+
+Tool calls go through `runTool` / `executeTool` with a new `ToolChannel`
+member `'whatsapp'` (the type is closed and expects it). The MCP gate
+(`ai-assistant-gate.ts`) is not reused; this channel has its own access check
+(§6.5 step 3).
 
 ### 6.6 Write confirmations
 
@@ -254,10 +329,28 @@ resolver), not hard-coded.
   feature `whatsapp_assistant` (status `success`), so `enforceAiQuota` /
   `getMonthlyCallCount` count interactions, not model steps (steps use
   `whatsapp_assistant_step`, §6.2).
-- Limit keys (phase B, catalog): `max_whatsapp_interactions_per_month`
-  (Premium + add-on values) and the trial value via `trialQuota` /
-  trial limit (tentative 50 for the whole trial — the trial limit semantics
-  must be checked against the catalog, OQ-2).
+- Limit keys (catalog):
+  - `max_whatsapp_interactions_per_month` (Premium + add-on values).
+  - `max_whatsapp_interactions_per_trial` (tentative 50 for the whole trial,
+    owner decision 6), counted over the trial's whole period, extensions
+    included. This needs the per-key counting window from **HOS-2783**
+    (owner decision 2026-12-05: `calendar_month` / `anchored_month` /
+    `trial_period` as a key attribute). Only the trial limit waits for
+    HOS-2783; the rest of this spec does not.
+  - Which window `max_whatsapp_interactions_per_month` uses (calendar or
+    anchored month) is decided in HOS-2783's spec.
+- **Cross-vertical rule (owner decision 2026-12-05).** Metered keys are always
+  `vertical`-scoped (`MeteredKeyGlobalScopeError`), but the assistant is per
+  person (one phone, listings of any vertical). The person's limit is the
+  **sum** of the resolved limit of every vertical where they have
+  `whatsapp_assistant_access` (plan + add-on per vertical, as the effective
+  set resolves it), and **one counter per person** counts all their
+  interactions, whatever listing they touch. The same rule applies to
+  `max_whatsapp_interactions_per_trial` when trials overlap. This is a
+  resolver in the WhatsApp gate on top of `evaluateAiQuota`'s per-vertical
+  resolution, not a change to the catalog's `SUM` aggregation (which
+  aggregates sources inside one vertical). The pilot report shows cost per
+  person against this summed limit.
 - At 80% of the monthly limit: one warning message per month. Over the limit:
   one cut-off message per month suggesting the panel or the MCP (HOS-2184);
   later messages that month get no reply.
@@ -281,9 +374,11 @@ resolver), not hard-coded.
   timestamps), `whatsapp_outbound_message` (`wamid`, `user_id`, `kind`,
   `status`, `inbound_id`), `whatsapp_link`, `whatsapp_link_code`,
   `whatsapp_pending_action` (or Redis with TTL — OQ-3).
-- Phase B catalog (umbrella): key `whatsapp_assistant_access` (`global`,
-  boolean) on Premium of the three verticals; limit
-  `max_whatsapp_interactions_per_month`; one add-on (scope `USER`, compatible
+- Catalog: key `whatsapp_assistant_access` (`global`,
+  boolean) on Premium of the three verticals; limits
+  `max_whatsapp_interactions_per_month` and
+  `max_whatsapp_interactions_per_trial` (vertical-scoped, the latter with
+  HOS-2783's `trial_period` window); one add-on (scope `USER`, compatible
   with the three verticals) granting the key and the limit for Básico and Pro;
   price as a catalog value (G7), set after the pilot. Generated SQL (G18).
 - Env vars (registry flow, `@repo/config` + `apps/api` env schema +
@@ -297,7 +392,7 @@ resolver), not hard-coded.
 
 - Panel → "Asistente por WhatsApp" (client island, pages stay session-blind):
   status (vinculado / no vinculado), "Vincular" with code + `wa.me` link and a
-  countdown, "Desvincular", usage this month (n / limit) in phase B, add-on link
+  countdown, "Desvincular", usage this month (n / limit), add-on link
   for Básico/Pro.
 - Bot copy in Spanish (voseo), short, with the listing name in every write
   preview so the customer knows which listing is affected.
@@ -306,7 +401,8 @@ resolver), not hard-coded.
 
 ## 9. Acceptance criteria
 
-Phase A
+Single phase (AC-14 to AC-16 were "phase B" before 2026-12-05).
+
 - AC-1: Flag off → webhook still answers the GET handshake and 200 to POSTs but
   sends nothing.
 - AC-2: A POST with a missing or wrong `X-Hub-Signature-256` is rejected (401)
@@ -332,8 +428,6 @@ Phase A
   feature; outbound messages are recorded with status.
 - AC-13: ai-core `run-agent` is covered by unit tests with the stub provider
   (tool selection, `maxSteps` cap, usage per step).
-
-Phase B
 - AC-14: Premium (and add-on holders) can use it; Básico/Pro without the add-on
   get the not-in-plan message; trial users get the trial limit.
 - AC-15: At 80% one warning; over the limit one cut-off message and silence for
@@ -365,11 +459,21 @@ Phase B
 
 - OQ-1: Where to store tool calls of the agent (columns on `ai_messages` vs
   side table).
-- OQ-2: How a trial-wide limit (50 for the whole trial, not per month) is
-  expressed in the catalog (`trialQuota` semantics on the umbrella).
+- OQ-2: ~~How a trial-wide limit is expressed in the catalog.~~ Resolved
+  2026-12-05: its own key `max_whatsapp_interactions_per_trial` with the
+  `trial_period` window from HOS-2783. Background: the trial resolution never
+  reads an entitlement's `trialQuota` (`trial-ratchet.ts:1-28`), and limits
+  come from the lowest-rank plan or from overrides on the trial plan's
+  `plan_version_limit`.
 - OQ-3: Pending actions and link codes in Postgres vs Redis with TTL.
 - OQ-4: Read Argentina ARS service-message rates from Meta's rate card for the
   pilot report.
+- OQ-5: `reply_inquiry` binds its confirmation token to `context.clientId` and
+  refuses without one. Pick how the WhatsApp channel satisfies it (e.g. a
+  fixed channel client id, and the pending action stores the step-1 token so
+  **Enviar** runs step 2) without weakening the MCP contract.
+- OQ-6: Fire-and-forget + `whatsapp-inbound-recovery` cron (§6.3) vs riding on
+  the `integration_event` relay (HOS-2780) for durable inbound processing.
 
 ## 12. Implementation notes
 
@@ -382,11 +486,20 @@ Phase B
   5. App secret, permanent access token, phone number id and verify token set
      in Coolify (staging first) via `hops env-set`.
 - Smoke: `status-needs-smoke-staging` with Meta's test number, then the real
-  number; phase B touches billing → `docs/billing/smoke-checklist.md`.
-- Release: migrations in phase A (`release-migration`).
+  number; the catalog part touches billing → staging section of
+  `docs/billing/smoke-checklist.md` before merge.
+- Release: migrations and catalog SQL ship together (`release-migration`).
 - Graph API: pin v26.0 (current as of 2026-07-29) in config.
 
 ## 13. Linear
 
-Canonical tracking: HOS-2185. Blocked by: HOS-2184. Related: HOS-1352,
-HOS-2186, HOS-2187.
+Canonical tracking: HOS-2185. Blocked by: HOS-2184 (tool layer, on
+`staging`), HOS-2783 (trial limit only). Related: HOS-1352,
+HOS-2186, HOS-2187, HOS-2724, HOS-2736.
+
+## Revision History
+
+| Date | Trigger | Changes | Result |
+|------|---------|---------|--------|
+| 2026-12-05 | spec-realign (against `origin/staging` `aead4726ba`) | §5 baseline refreshed with citations (HOS-2184 tool layer, `ToolChannel`, MCP gate, `ai_assistant_access` in every plan, `evaluateAiQuota`/`countKeyedBy`, `ai_prompt_versions`, `integration_event` relay, panel page, `trialQuota` global-key refusal); §6.5 prompt table fixed and `'whatsapp'` channel noted; §6.1 decision-8 MCP add-on marked superseded; NG-7 tourist bot (HOS-2724/2736); OQ-2 updated; OQ-5, OQ-6 added | Facts only; phasing, entitlement and limit design pending owner decisions |
+| 2026-12-05 | spec-realign owner decisions | (1) single phase: A/B split removed, catalog ships with the channel behind the flag, billing staging smoke before merge; (2) trial limit = own key `max_whatsapp_interactions_per_trial` with `trial_period` window from new issue HOS-2783 (per-key counting window), OQ-2 resolved; (3) cross-vertical limit = sum of per-vertical limits, one counter per person | §6.1, §6.5, §6.7, §7, §8, §9, §12, §13 updated |

@@ -76,7 +76,14 @@ export function buildExperienceChannels({
         // The same number entered twice (or spelled differently) is one row, not two.
         if (seenPhoneHrefs.has(href)) continue;
         seenPhoneHrefs.add(href);
-        channels.push({ kind: 'phone', href, text: phone, external: false });
+        channels.push({
+            kind: 'phone',
+            href,
+            text: phone,
+            external: false,
+            // HOS-2187: the experience panel counts phone taps for the owner panel.
+            interactionKind: EntityInteractionKindEnum.PHONE_CLICK
+        });
     }
     const email = clean(contactInfo.workEmail);
     if (email) {
@@ -88,7 +95,8 @@ export function buildExperienceChannels({
             kind: 'website',
             href: website,
             text: website.replace(/^https?:\/\//, ''),
-            external: true
+            external: true,
+            interactionKind: EntityInteractionKindEnum.WEBSITE_CLICK
         });
     }
     return channels;

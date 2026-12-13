@@ -106,7 +106,7 @@ describe('TEST:B3:12 deferred courtesy closure in S3 persistence', () => {
         if (!successor) throw new Error('Missing successor');
         await tx
             .update(subscriptions)
-            .set({ succeededById: successor.id })
+            .set({ succeededById: successor.id, succeededAt: new Date() })
             .where(eq(subscriptions.id, predecessor.id));
         return { predecessor, successor, userId: chain.userId };
     }

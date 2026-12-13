@@ -233,3 +233,12 @@
 [data-wave-padding="detail"] {
     --wave-header-padding-top: 2rem;
 }
+/* Tight breadcrumb row (HOS-2987): the listing detail pages (accommodation,
+ * venue, experience) put the back button on the breadcrumb's own line, so the
+ * row needs far less air above and below. Opt-in through
+ * `data-wave-breadcrumbs="tight"`; every other WaveHeader keeps 2rem / 0.75rem.
+ * The two-attribute selector outranks the padding map above. */
+[data-wave-padding][data-wave-breadcrumbs="tight"] {
+    --wave-header-padding-top: var(--space-3, 12px);
+    --wave-header-breadcrumbs-padding-bottom: var(--space-1, 4px);
+}

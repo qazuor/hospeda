@@ -62,7 +62,9 @@ beforeAll(async () => {
             scope: 'vertical',
             aggregationStrategy: 'MIN',
             enforcementStrategy: 'NONE',
-            keyClass: 'COMMERCIAL'
+            keyClass: 'COMMERCIAL',
+            // HOS-2783: a limit key declares its counting window (ck_catalog_key_counting_window).
+            countingWindow: 'calendar_month'
         })
         .onConflictDoNothing();
 });

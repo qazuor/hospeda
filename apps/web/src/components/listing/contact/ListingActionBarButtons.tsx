@@ -24,11 +24,11 @@ import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.clie
 import { useListingConversationAction } from '@/hooks/use-listing-conversation-action';
 import { WebEvents } from '@/lib/analytics/events';
 import { trackEvent } from '@/lib/analytics/umami-client';
+import type { CompareCapacity, CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { openListingContactPanel } from '@/lib/listing-contact/listing-contact-events';
 import type { VenueMenuGlyph } from '@/lib/listing-contact/venue-menu-glyph';
-import { buildWhatsAppLink } from '@/lib/whatsapp';
 import styles from './ListingActionBarButtons.module.css';
 import whatsappStyles from './ListingActionBarWhatsapp.module.css';
 import {
@@ -49,11 +49,12 @@ export type ListingActionBarPrimary =
     | { readonly kind: 'menu'; readonly href: string; readonly glyph?: VenueMenuGlyph }
     | null;
 
-/** Venue WhatsApp state from the public payload (HOS-2256). `null` means no button. */
-export type ListingActionBarVenueWhatsapp =
-    | { readonly mode: 'PUBLIC'; readonly number: string }
-    | { readonly mode: 'LOGGED_IN_ONLY' }
-    | null;
+/**
+ * Venue or experience WhatsApp marker from the public payload (HOS-2256,
+ * HOS-2709). Number-free: the number is read by signed-in visitors inside the
+ * contact panel. `null` means no button.
+ */
+export type ListingActionBarWhatsapp = { readonly mode: 'LOGGED_IN_ONLY' } | null;
 
 /** Accommodation compare control (the `CAN_COMPARE_ACCOMMODATIONS` gate stays in the island). */
 export interface ListingActionBarCompare {
@@ -61,6 +62,9 @@ export interface ListingActionBarCompare {
     /** Public catalog names of the plans carrying the entitlement (HOS-2554). */
     readonly planName?: string | null;
     readonly planCapacity?: number;
+    /** Public catalog comparison facts (HOS-2761, `readComparePlan`). */
+    readonly freeCapacity?: CompareCapacity;
+    readonly upgrades?: readonly CompareUpgrade[];
 }
 
 /** Public, session-blind inputs of the action row. */
@@ -75,8 +79,8 @@ export interface ListingActionBarButtonsProps {
     readonly primary: ListingActionBarPrimary;
     /** Accommodation only: the listing publishes WhatsApp (the HOS-19 gate runs in the panel). */
     readonly hasWhatsapp: boolean;
-    /** Venue only. */
-    readonly venueWhatsapp: ListingActionBarVenueWhatsapp;
+    /** Venue and experience only. */
+    readonly whatsapp: ListingActionBarWhatsapp;
     /** Already-normalized `tel:` href, `null` without a public phone. */
     readonly phoneHref: string | null;
     /** Canonical URL of the listing for the share control. */
@@ -101,7 +105,7 @@ export function ListingActionBarButtons({
     fallbackHref,
     primary,
     hasWhatsapp,
-    venueWhatsapp,
+    whatsapp,
     phoneHref,
     shareUrl,
     compare
@@ -144,19 +148,9 @@ export function ListingActionBarButtons({
         openListingContactPanel({ origin: 'bar', focus: focus === 'form' ? undefined : focus });
     }
 
-    const venueWhatsappHref =
-        vertical === 'venue' && venueWhatsapp?.mode === 'PUBLIC'
-            ? buildWhatsAppLink({
-                  phone: venueWhatsapp.number,
-                  message: t(
-                      'venue.detail.whatsapp.messageTemplate',
-                      'Hola, vi tu ficha de {{name}} en Hospeda y quería consultarte algo.'
-                  ).replace('{{name}}', listingName)
-              }).url
-            : null;
     const opensWhatsappPanel =
         (vertical === 'accommodation' && hasWhatsapp) ||
-        (vertical === 'venue' && venueWhatsapp?.mode === 'LOGGED_IN_ONLY');
+        (vertical !== 'accommodation' && whatsapp?.mode === 'LOGGED_IN_ONLY');
 
     const trackingAttributes = {
         'data-listing-id': listingId,
@@ -231,27 +225,6 @@ export function ListingActionBarButtons({
                     </span>
                 </a>
             )}
-            {venueWhatsappHref && (
-                <a
-                    href={venueWhatsappHref}
-                    className={`${styles.action} ${whatsappStyles.whatsapp}`}
-                    aria-label={t('accommodations.detail.listingContact.bar.actions.whatsapp')}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-action="whatsapp"
-                    data-contact-channel="whatsapp"
-                    data-interaction-kind="WHATSAPP_CLICK"
-                    {...trackingAttributes}
-                >
-                    <WhatsappIcon
-                        size={22}
-                        aria-hidden="true"
-                    />
-                    <span className={styles.label}>
-                        {t('accommodations.detail.listingContact.panel.shortcuts.whatsapp')}
-                    </span>
-                </a>
-            )}
             {opensWhatsappPanel && (
                 <a
                     href={fallbackHref}
@@ -277,7 +250,7 @@ export function ListingActionBarButtons({
                     aria-label={t('accommodations.detail.listingContact.bar.actions.call')}
                     data-action="call"
                     data-contact-channel="phone"
-                    {...(vertical === 'venue' ? { 'data-interaction-kind': 'PHONE_CLICK' } : {})}
+                    data-interaction-kind="PHONE_CLICK"
                     {...trackingAttributes}
                 >
                     {/* HOS-2607: every secondary glyph (call, share, compare, resting
@@ -351,6 +324,8 @@ export function ListingActionBarButtons({
                         locale={locale}
                         planName={compare.planName}
                         planCapacity={compare.planCapacity}
+                        freeCapacity={compare.freeCapacity}
+                        upgrades={compare.upgrades}
                         compact
                         labels={{
                             add: t('accommodations.detail.listingContact.bar.actions.compareAdd'),

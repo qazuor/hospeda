@@ -16,6 +16,7 @@ vi.mock('../../src/lib/analytics/umami-client', () => ({ resetUser: () => resetU
 vi.mock('../../src/lib/theme', () => ({ clearThemeSyncMarker: () => clearThemeSyncMarkerMock() }));
 vi.mock('../../src/lib/auth-client', () => ({ signOut: () => signOutMock() }));
 
+import { PENDING_ITEMS_CACHE_KEY } from '../../src/lib/pending-items-cache';
 import { signOutAndClearClientState } from '../../src/lib/sign-out';
 
 describe('signOutAndClearClientState', () => {
@@ -39,6 +40,15 @@ describe('signOutAndClearClientState', () => {
         expect(clearCachedAuthMeMock).toHaveBeenCalledTimes(1);
         expect(resetUserMock).toHaveBeenCalledTimes(1);
         expect(clearThemeSyncMarkerMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes the pending-items snapshot (AC-15)', async () => {
+        sessionStorage.setItem(PENDING_ITEMS_CACHE_KEY, '{"total":2}');
+        signOutMock.mockResolvedValue({ data: {}, error: null });
+
+        await signOutAndClearClientState();
+
+        expect(sessionStorage.getItem(PENDING_ITEMS_CACHE_KEY)).toBeNull();
     });
 
     it('reports failure when Better Auth answers with an error', async () => {

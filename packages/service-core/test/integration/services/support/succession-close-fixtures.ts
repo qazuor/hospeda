@@ -80,7 +80,7 @@ export async function seedCloseCase(
     if (!successor) throw new Error('Successor missing');
     await tx
         .update(subscriptions)
-        .set({ succeededById: successor.id })
+        .set({ succeededById: successor.id, succeededAt: new Date() })
         .where(eq(subscriptions.id, predecessor.id));
     let addonId: string | null = null;
     if (input.complement) {

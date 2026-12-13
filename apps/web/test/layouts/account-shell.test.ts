@@ -43,7 +43,7 @@ describe('resolveShellTemplate', () => {
 });
 
 describe('AccountShell.astro', () => {
-    it('passes the «Tus negocios» block into the sidebar slot and keeps the sidebar return link', () => {
+    it('passes the «Mis negocios» block into the sidebar slot and keeps the sidebar return link', () => {
         expect(shell).toContain('<AccountBusinessesBlock slot="businesses"');
         expect(shell).toContain('links={navModel.shell.zoneLinks}');
         expect(shell.indexOf('<AccountBusinessesBlock')).toBeGreaterThan(
@@ -51,10 +51,9 @@ describe('AccountShell.astro', () => {
         );
         expect(shell).not.toContain('backLink: null');
         expect(shell).toContain('<AccountSidebar view={view}');
-        expect(shell).toContain('mcpEnabled={mcpEnabled}');
+        // HOS-2756: the header carries one «Menú» island, no avatar sheet and no flags.
         const header = read('layouts/AccountHeader.astro');
-        expect(header.match(/<AccountSheet\b/g)).toHaveLength(1);
-        expect(header).toContain('mcpEnabled={mcpEnabled}');
+        expect(header.match(/<MainMenu\b/g)).toHaveLength(1);
     });
     it('applies the remembered nav state before paint with a static inline script (HOS-2549)', () => {
         expect(shell).toContain('<script is:inline data-astro-rerun>');
@@ -91,10 +90,12 @@ describe('AccountShell.astro', () => {
         expect(base).not.toMatch(/\.bar\s*{[^}]*display: block;/);
     });
 
-    it('caps the form and reading templates with their layout tokens', () => {
-        expect(shellCss).toContain('data-template="form"');
-        expect(shellCss).toContain('var(--form-max)');
-        expect(shellCss).toContain('var(--reading-max)');
+    it('lets every template fill the content column (HOS-2892)', () => {
+        // The form and reading templates used to stop at 720px / 640px and left
+        // half of a wide screen empty.
+        expect(shellCss).not.toContain('var(--form-max)');
+        expect(shellCss).not.toContain('var(--reading-max)');
+        expect(shellCss).not.toMatch(/\[data-template="[^"]+"\][^{]*{[^}]*max-inline-size/);
     });
 
     it('never puts an auto inline margin on the content column itself (HOS-2601)', () => {

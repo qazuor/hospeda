@@ -176,7 +176,7 @@ const ALL_ASSIGNMENT_PERMISSIONS: PermissionEnum[] = [
  */
 function buildAdminActor(postTagPermissions: PermissionEnum[]): Actor {
     return {
-        id: 'test-admin-uuid-aaaa-aaaa-aaaaaaaaaaaaa'.slice(0, 36),
+        id: 'dddddddd-dddd-4ddd-addd-dddddddddddd',
         roles: [RoleEnum.ADMIN],
         permissions: [
             PermissionEnum.ACCESS_PANEL_ADMIN,
@@ -248,8 +248,10 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
                 headers: PUBLIC_HEADERS
             });
 
-            // Assert
-            expect(res.status).not.toBe(404);
+            // Assert — reachable and public: 200 with an empty list
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data).toEqual([]);
         });
 
         it('AC-F13: public listing returns only ACTIVE PostTags', async () => {
@@ -266,20 +268,15 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(404);
-            if (res.status === 200) {
-                const body = await res.json();
-                const tags: Array<{ lifecycleState?: string }> = body.data ?? body ?? [];
-                expect(Array.isArray(tags)).toBe(true);
-                for (const tag of tags) {
-                    if (tag.lifecycleState !== undefined) {
-                        expect(tag.lifecycleState).toBe('ACTIVE');
-                    }
-                }
-                // INACTIVE_TAG must not appear
-                const ids = (tags as Array<{ id?: string }>).map((t) => t.id);
-                expect(ids).not.toContain(INACTIVE_TAG.id);
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            const tags: Array<{ id: string; lifecycleState: string }> = body.data;
+            expect(tags).toHaveLength(1);
+            for (const tag of tags) {
+                expect(tag.lifecycleState).toBe('ACTIVE');
             }
+            // INACTIVE_TAG must not appear
+            expect(tags.map((t) => t.id)).not.toContain(INACTIVE_TAG.id);
         });
 
         it('AC-F24: public listing sets Cache-Control: public, max-age=600', async () => {
@@ -296,12 +293,11 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            if (res.status === 200) {
-                const cacheControl = res.headers.get('Cache-Control');
-                expect(cacheControl).toBeTruthy();
-                expect(cacheControl).toContain('public');
-                expect(cacheControl).toContain('max-age=600');
-            }
+            expect(res.status).toBe(200);
+            const cacheControl = res.headers.get('Cache-Control');
+            expect(cacheControl).toBeTruthy();
+            expect(cacheControl).toContain('public');
+            expect(cacheControl).toContain('max-age=600');
         });
 
         // SPEC-103 T-089 RESOLVED: same root cause as T-091 — the public
@@ -325,15 +321,10 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            if (res.status === 200) {
-                expect(mockPostTagService.listPublic).toHaveBeenCalledWith(true);
-                const body = await res.json();
-                const tags: Array<{ usageCount?: number }> = body.data ?? body ?? [];
-                const firstTag = tags[0];
-                if (tags.length > 0 && firstTag !== undefined && 'usageCount' in firstTag) {
-                    expect(typeof firstTag.usageCount).toBe('number');
-                }
-            }
+            expect(res.status).toBe(200);
+            expect(mockPostTagService.listPublic).toHaveBeenCalledWith(true);
+            const body = await res.json();
+            expect(body.data[0].usageCount).toBe(5);
         });
 
         it('does not require authentication (no 401)', async () => {
@@ -350,7 +341,7 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(401);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -376,7 +367,7 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(200);
         });
 
         it('returns 403 without POST_TAG_VIEW permission', async () => {
@@ -408,11 +399,10 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toBeDefined();
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.items).toHaveLength(1);
+            expect(body.data.items[0].id).toBe(ACTIVE_TAG.id);
         });
     });
 
@@ -459,8 +449,9 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(403);
-            expect([200, 201]).toContain(res.status);
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.data.slug).toBe('naturaleza');
         });
 
         it('duplicate slug: service returns ALREADY_EXISTS error → non-success status', async () => {
@@ -482,9 +473,10 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
                 body: JSON.stringify(validBody)
             });
 
-            // Assert — should not succeed or be forbidden; error status expected
-            expect(res.status).not.toBe(201);
-            expect(res.status).not.toBe(403);
+            // Assert — ALREADY_EXISTS maps to 409
+            expect(res.status).toBe(409);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
         });
     });
 
@@ -524,12 +516,9 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(404);
-            if (res.status === 200) {
-                const body = await res.json();
-                const count = body.data?.count ?? body?.count;
-                expect(typeof count).toBe('number');
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.count).toBe(7);
         });
     });
 
@@ -575,11 +564,9 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
                 headers
             });
 
-            if (impactRes.status === 200) {
-                const impactBody = await impactRes.json();
-                const count = impactBody.data?.count ?? impactBody?.count;
-                expect(count).toBe(5);
-            }
+            expect(impactRes.status).toBe(200);
+            const impactBody = await impactRes.json();
+            expect(impactBody.data.count).toBe(5);
 
             // Act — step 2: delete
             const deleteRes = await app.request(base, {
@@ -587,10 +574,8 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
                 headers
             });
 
-            expect(deleteRes.status).not.toBe(403);
-            if (deleteRes.status !== 404) {
-                expect([200, 204]).toContain(deleteRes.status);
-            }
+            expect(deleteRes.status).toBe(200);
+            expect(mockPostTagService.delete).toHaveBeenCalledOnce();
 
             // Act — step 3: verify impact = 0
             const afterImpactRes = await app.request(`${base}/impact`, {
@@ -598,11 +583,9 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
                 headers
             });
 
-            if (afterImpactRes.status === 200) {
-                const afterBody = await afterImpactRes.json();
-                const afterCount = afterBody.data?.count ?? afterBody?.count;
-                expect(afterCount).toBe(0);
-            }
+            expect(afterImpactRes.status).toBe(200);
+            const afterBody = await afterImpactRes.json();
+            expect(afterBody.data.count).toBe(0);
         });
     });
 
@@ -646,12 +629,10 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(403);
-            if ([200, 201].includes(res.status)) {
-                const body = await res.json();
-                const success = body.data?.success ?? body?.success;
-                expect(success).toBe(true);
-            }
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.data.success).toBe(true);
+            expect(mockPostTagService.setTagsForPost).toHaveBeenCalledOnce();
         });
     });
 
@@ -693,10 +674,8 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(403);
-            if (res.status !== 404) {
-                expect([200, 204]).toContain(res.status);
-            }
+            expect(res.status).toBe(200);
+            expect(mockPostTagService.removeTagFromPost).toHaveBeenCalledOnce();
         });
     });
 
@@ -735,12 +714,9 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                const tag = body.data ?? body;
-                expect(tag).toHaveProperty('id');
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data).toHaveProperty('id', TAG_ID);
         });
     });
 });

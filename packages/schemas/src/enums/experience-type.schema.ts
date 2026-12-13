@@ -6,7 +6,13 @@ import { ExperienceTypeEnum } from './experience-type.enum.js';
  * Accepts all 14 experience sub-type values.
  */
 export const ExperienceTypeEnumSchema = z.nativeEnum(ExperienceTypeEnum, {
-    error: () => ({ message: 'zodError.enums.experienceType.invalid' })
+    error: (issue) => ({
+        // An absent value is a missing required field, not a wrong choice.
+        message:
+            issue.input === undefined || issue.input === ''
+                ? 'zodError.enums.experienceType.required'
+                : 'zodError.enums.experienceType.invalid'
+    })
 });
 
 /** TypeScript type inferred from {@link ExperienceTypeEnumSchema}. */

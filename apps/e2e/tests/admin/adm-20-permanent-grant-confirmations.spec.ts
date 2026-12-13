@@ -6,6 +6,7 @@ import { createAdjustableClock } from '@repo/test-clock';
 import esBilling from '../../../../packages/i18n/src/locales/es/admin-billing.json' with {
     type: 'json'
 };
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import {
     activateCardSubscription,
     cleanupArrearsRows,
@@ -26,7 +27,7 @@ import {
     seedDeferredCourtesy,
     seedTwoComplements
 } from '../../fixtures/permanent-grant-flow.ts';
-import { cancellationRequestsFor, useAdminSession } from '../../fixtures/revocation-flow.ts';
+import { cancellationRequestsFor } from '../../fixtures/revocation-flow.ts';
 import { monthlyOptionForSlug } from '../../fixtures/signup-checkout.ts';
 import { describeSweepCandidates } from '../../fixtures/sweep-candidates.ts';
 
@@ -145,7 +146,7 @@ test.describe('TEST:B13a:5 — the permanent grant confirmations say what happen
         const endsAt = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000);
         await seedCurrentCourtesy({ ...card, fakeServer: world.fakeServer, endsAt });
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin: subscriber.admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: subscriber.admin, adminUrl: ADMIN_URL });
         await openPermanentGrantsScreen({ page, adminUrl: ADMIN_URL, userId: subscriber.user.id });
         await previewGrant(page, 'accommodation', false);
         const confirmation = page.getByTestId('permanent-grant-confirmation');
@@ -271,7 +272,7 @@ test.describe('TEST:B13a:5 — the permanent grant confirmations say what happen
         expect(balanceMonths).toBeGreaterThan(0);
 
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin: subscriber.admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: subscriber.admin, adminUrl: ADMIN_URL });
         await openPermanentGrantsScreen({ page, adminUrl: ADMIN_URL, userId: subscriber.user.id });
         await previewGrant(page, 'accommodation', false);
         const confirmation = page.getByTestId('permanent-grant-confirmation');
@@ -319,7 +320,7 @@ test.describe('TEST:B13a:5 — the permanent grant confirmations say what happen
         const subscriber = await createSubscriber();
         userIds.push(subscriber.user.id, subscriber.admin.id);
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin: subscriber.admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: subscriber.admin, adminUrl: ADMIN_URL });
         await openPermanentGrantsScreen({ page, adminUrl: ADMIN_URL, userId: subscriber.user.id });
         await previewGrant(page, 'tourist', true);
         await page.getByTestId('permanent-grant-confirm-submit').click();

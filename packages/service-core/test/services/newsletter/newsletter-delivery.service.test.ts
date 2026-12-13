@@ -29,6 +29,7 @@
  * Each call to the terminal (`.then` / await) pops the next entry.
  */
 let queryBuilderResponses: unknown[][] = [];
+const findEmailSubscriber = vi.fn();
 
 vi.mock('@repo/db', async (importOriginal) => {
     const original = await importOriginal<typeof import('@repo/db')>();
@@ -70,6 +71,9 @@ vi.mock('@repo/db', async (importOriginal) => {
 
     return {
         ...original,
+        NewsletterScheduleOptOutModel: class extends original.NewsletterScheduleOptOutModel {
+            findEmailSubscriber = findEmailSubscriber;
+        },
         getDb: vi.fn(() => mockDb),
         newsletterCampaigns: original.newsletterCampaigns,
         newsletterCampaignDeliveries: original.newsletterCampaignDeliveries,
@@ -78,7 +82,15 @@ vi.mock('@repo/db', async (importOriginal) => {
 });
 
 import { randomUUID } from 'node:crypto';
-import { getDb } from '@repo/db';
+import {
+    and,
+    eq,
+    getDb,
+    inArray,
+    NewsletterScheduleOptOutModel,
+    newsletterCampaignDeliveries,
+    WHATS_NEW_SCHEDULE_ID
+} from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RenderNewsletterEmailFn } from '../../../src/services/newsletter/dynamic/render-campaign-content.js';
@@ -89,6 +101,7 @@ import type {
     DeliveryBatchResult,
     NewsletterDeliveryServiceOptions,
     NewsletterQueue,
+    RenderCampaignEmailFn,
     SingleEmailTransport
 } from '../../../src/services/newsletter/newsletter-delivery.service.js';
 import { NewsletterDeliveryService } from '../../../src/services/newsletter/newsletter-delivery.service.js';
@@ -270,6 +283,7 @@ function makeService(
 
 beforeEach(() => {
     queryBuilderResponses = [];
+    findEmailSubscriber.mockReset();
     vi.clearAllMocks();
 });
 
@@ -282,6 +296,73 @@ afterEach(() => {
 // ===========================================================================
 
 describe('frozen dynamic delivery (HOS-2636)', () => {
+    it('skips a pending offer after the subscriber opts out before pickup', async () => {
+        const subscriber = makeSubscriberRow(SUBSCRIBER_ID_1, { preferences: { offers: false } });
+        queryBuilderResponses = [
+            [makeCampaignRow({ runId: randomUUID(), contentType: 'offers', localeFilter: 'es' })],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [subscriber],
+            [{ id: DELIVERY_ID_1 }]
+        ];
+        const sendBatchFn = vi.fn(async () => makeBatchResult([subscriber.email]));
+        const svc = makeService({ sendBatchFn });
+
+        const result = await svc.processBatch({
+            campaignId: CAMPAIGN_ID,
+            deliveryIds: [DELIVERY_ID_1]
+        });
+
+        expect(result.data).toEqual({ delivered: 0, skipped: 1, failed: 0 });
+        expect(sendBatchFn).not.toHaveBeenCalled();
+        const update = vi.mocked(getDb().update).mock.results[0]?.value;
+        expect(update.set).toHaveBeenCalledWith(
+            expect.objectContaining({
+                status: 'skipped',
+                errorMessage: 'CONTENT_PREFERENCE_DISABLED'
+            })
+        );
+    });
+
+    it('uses the frozen campaign language when a reserved subscriber changes locale', async () => {
+        const subscriber = makeSubscriberRow(SUBSCRIBER_ID_1, { locale: 'pt' });
+        queryBuilderResponses = [
+            [
+                makeCampaignRow({
+                    runId: randomUUID(),
+                    localeFilter: 'es',
+                    resolvedBodyJson: frozenContent()
+                })
+            ],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [subscriber],
+            [{ id: DELIVERY_ID_1 }]
+        ];
+        const renderNewsletterEmailFn = vi.fn<RenderNewsletterEmailFn>(async ({ locale }) => ({
+            bodyHtml: `<p>${locale}</p>`,
+            segments: [],
+            unresolvedBlockKeys: []
+        }));
+        const renderCampaignEmailFn = vi.fn(({ bodyHtml }: { bodyHtml: string }) => bodyHtml);
+        const svc = makeService({
+            renderNewsletterEmailFn,
+            renderCampaignEmailFn,
+            sendBatchFn: async () => makeBatchResult([subscriber.email])
+        });
+
+        const result = await svc.processBatch({
+            campaignId: CAMPAIGN_ID,
+            deliveryIds: [DELIVERY_ID_1]
+        });
+
+        expect(result.data).toEqual({ delivered: 1, skipped: 0, failed: 0 });
+        expect(renderNewsletterEmailFn).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ locale: 'es' })
+        );
+        expect(renderCampaignEmailFn).toHaveBeenCalledWith(
+            expect.objectContaining({ bodyHtml: '<p>es</p>' })
+        );
+    });
+
     function queueBatch(campaign: ReturnType<typeof makeCampaignRow>, locale = 'en') {
         queryBuilderResponses.push(
             [campaign],
@@ -456,6 +537,35 @@ describe('frozen dynamic delivery (HOS-2636)', () => {
         expect(getDb().insert).not.toHaveBeenCalled();
         expect(getDb().update).not.toHaveBeenCalled();
     });
+
+    it.each([
+        undefined,
+        SUBSCRIBER_ID_1
+    ])('renders an inert schedule preview footer with subscriber %s', async (subscriberId) => {
+        findEmailSubscriber.mockResolvedValue(subscriberId);
+        const buildCampaignReactElementFn = vi.fn<BuildCampaignReactElementFn>(() => ({
+            type: 'div'
+        }));
+        const send = vi.fn(async () => ({ messageId: 'preview' }));
+        const svc = makeService({ buildCampaignReactElementFn, emailTransport: { send } });
+
+        const result = await svc.sendTestEmailFromContent({
+            campaign: makeCampaignRow(),
+            toEmail: 'test@example.com',
+            locale: 'es',
+            schedule: { id: randomUUID(), publicName: 'Resumen semanal' }
+        });
+
+        expect(result.data).toEqual({ sentTo: 'test@example.com' });
+        expect(buildCampaignReactElementFn).toHaveBeenCalledWith(
+            expect.objectContaining({
+                scheduleOptOut: { url: '#', label: 'No recibir más «Resumen semanal»' }
+            })
+        );
+        expect(send).toHaveBeenCalledOnce();
+        expect(findEmailSubscriber).not.toHaveBeenCalled();
+        expect(getDb().insert).not.toHaveBeenCalled();
+    });
 });
 
 describe('enqueueBatches', () => {
@@ -531,6 +641,101 @@ describe('enqueueBatches', () => {
 // ===========================================================================
 
 describe('processBatch', () => {
+    it('persists a late template opt-out as skipped and sends only to the eligible subscriber', async () => {
+        const scheduleId = randomUUID();
+        const excluded = makeSubscriberRow(SUBSCRIBER_ID_1);
+        const eligible = makeSubscriberRow(SUBSCRIBER_ID_2);
+        const lookup = vi
+            .spyOn(NewsletterScheduleOptOutModel.prototype, 'findForBatch')
+            .mockResolvedValue([{ subscriberId: excluded.id }]);
+        queryBuilderResponses = [
+            [makeCampaignRow({ scheduleId })],
+            [
+                makeDeliveryRow(DELIVERY_ID_1, excluded.id),
+                makeDeliveryRow(DELIVERY_ID_2, eligible.id)
+            ],
+            [excluded, eligible]
+        ];
+        const sendBatchFn = vi.fn<NonNullable<NewsletterDeliveryServiceOptions['sendBatchFn']>>(
+            async () => makeBatchResult([eligible.email])
+        );
+        const svc = makeService({ sendBatchFn });
+
+        const result = await svc.processBatch({
+            campaignId: CAMPAIGN_ID,
+            deliveryIds: [DELIVERY_ID_1, DELIVERY_ID_2]
+        });
+
+        expect(lookup).toHaveBeenCalledWith({
+            scheduleId,
+            subscriberIds: [excluded.id, eligible.id]
+        });
+        expect(
+            sendBatchFn.mock.calls.map(([{ payload }]) =>
+                payload.messageVersions.map(({ to }) => to.email)
+            )
+        ).toEqual([[eligible.email]]);
+        const updates = vi.mocked(getDb().update).mock.results.map(({ value }) => value);
+        const skipped = updates.find(({ set }) => {
+            const calls: ReadonlyArray<readonly [{ readonly status?: string }]> =
+                vi.mocked(set).mock.calls;
+            return calls.some(([update]) => update.status === 'skipped');
+        });
+        expect(skipped?.where).toHaveBeenCalledWith(
+            and(
+                eq(newsletterCampaignDeliveries.status, 'pending'),
+                inArray(newsletterCampaignDeliveries.id, [DELIVERY_ID_1])
+            )
+        );
+        expect(result.data).toEqual({ delivered: 1, skipped: 1, failed: 0 });
+    });
+
+    it('persists the late template opt-out before transport even when every attempt fails', async () => {
+        const scheduleId = randomUUID();
+        const excluded = makeSubscriberRow(SUBSCRIBER_ID_1);
+        const eligible = makeSubscriberRow(SUBSCRIBER_ID_2);
+        vi.spyOn(NewsletterScheduleOptOutModel.prototype, 'findForBatch').mockResolvedValue([
+            { subscriberId: excluded.id }
+        ]);
+        const optedOut = makeDeliveryRow(DELIVERY_ID_1, excluded.id);
+        const pending = makeDeliveryRow(DELIVERY_ID_2, eligible.id);
+        const update = vi.mocked(getDb().update);
+        const writesAtSend: number[] = [];
+        const sendBatchFn = vi.fn<NonNullable<NewsletterDeliveryServiceOptions['sendBatchFn']>>(
+            async () => {
+                writesAtSend.push(update.mock.calls.length);
+                throw new Error('Brevo unavailable');
+            }
+        );
+        const svc = makeService({ sendBatchFn });
+        const batch = { campaignId: CAMPAIGN_ID, deliveryIds: [DELIVERY_ID_1, DELIVERY_ID_2] };
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+            const skipped = update.mock.calls.length > 0;
+            queryBuilderResponses = [
+                [makeCampaignRow({ scheduleId })],
+                [skipped ? { ...optedOut, status: 'skipped' } : optedOut, pending],
+                skipped ? [eligible] : [excluded, eligible]
+            ];
+            expect((await svc.processBatch(batch)).error?.message).toContain('Brevo unavailable');
+        }
+
+        expect(writesAtSend).toEqual([1, 1, 1]);
+        const skip = update.mock.results[0]?.value;
+        expect(skip?.set).toHaveBeenCalledWith(expect.objectContaining({ status: 'skipped' }));
+        expect(skip?.where).toHaveBeenCalledWith(
+            and(
+                eq(newsletterCampaignDeliveries.status, 'pending'),
+                inArray(newsletterCampaignDeliveries.id, [DELIVERY_ID_1])
+            )
+        );
+        expect(
+            sendBatchFn.mock.calls.map(([{ payload }]) =>
+                payload.messageVersions.map(({ to }) => to.email)
+            )
+        ).toEqual([[eligible.email], [eligible.email], [eligible.email]]);
+    });
+
     it('should deliver emails and update delivery rows on happy path', async () => {
         // DB response queue: campaign, deliveries, subscribers,
         // then 2x update (one per delivered ID)
@@ -1064,5 +1269,156 @@ describe('unsubscribe links (HOS-2617)', () => {
         expect(buildCampaignReactElementFn.mock.calls[0]?.[0].unsubscribeUrl).toBe(
             'https://hospeda.com.ar/es/newsletter/unsubscribe/'
         );
+    });
+});
+
+describe('first-edition notice (HOS-2940)', () => {
+    const NOTICE = { text: 'First edition notice', link: 'unsubscribe here' } as const;
+
+    const arrange = async ({
+        scheduleId = WHATS_NEW_SCHEDULE_ID,
+        source = 'migration',
+        priorRecipients = [],
+        withCopyFn = true
+    }: {
+        readonly scheduleId?: string;
+        readonly source?: string;
+        readonly priorRecipients?: ReadonlyArray<{ readonly subscriberId: string }>;
+        readonly withCopyFn?: boolean;
+    } = {}) => {
+        vi.spyOn(NewsletterScheduleOptOutModel.prototype, 'findForBatch').mockResolvedValue([]);
+        vi.spyOn(
+            NewsletterScheduleOptOutModel.prototype,
+            'skipPendingDeliveries'
+        ).mockResolvedValue(undefined as never);
+        vi.spyOn(NewsletterScheduleOptOutModel.prototype, 'findPriorRecipients').mockResolvedValue([
+            ...priorRecipients
+        ]);
+        queryBuilderResponses = [
+            [makeCampaignRow({ scheduleId })],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [makeSubscriberRow(SUBSCRIBER_ID_1, { locale: 'en', source })],
+            [{ id: DELIVERY_ID_1 }],
+            []
+        ];
+        const email = `user-${DELIVERY_ID_1.slice(0, 8)}@example.com`;
+        const sendBatchFn = vi.fn(
+            async (_input: { payload: DeliveryBatchPayload; apiKey: string }) =>
+                makeBatchResult([email], ['brevo-msg-001'])
+        );
+        const renderCampaignEmailFn = vi.fn(
+            (_input: Parameters<RenderCampaignEmailFn>[0]) => '<p>campaign</p>'
+        );
+        const firstEditionNoticeCopyFn = vi.fn((_input: { locale: string }) => NOTICE);
+        const svc = makeService({
+            sendBatchFn,
+            renderCampaignEmailFn,
+            ...(withCopyFn ? { firstEditionNoticeCopyFn } : {})
+        });
+        await svc.processBatch({ campaignId: CAMPAIGN_ID, deliveryIds: [DELIVERY_ID_1] });
+        return { renderCampaignEmailFn, firstEditionNoticeCopyFn };
+    };
+
+    it("passes the injected copy to the render fn for a first What's New edition, resolved for the recipient locale", async () => {
+        const { renderCampaignEmailFn, firstEditionNoticeCopyFn } = await arrange();
+
+        expect(firstEditionNoticeCopyFn).toHaveBeenCalledWith({ locale: 'en' });
+        expect(renderCampaignEmailFn).toHaveBeenCalledTimes(1);
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toEqual(NOTICE);
+    });
+
+    it('passes no notice when no copy fn is injected', async () => {
+        const { renderCampaignEmailFn } = await arrange({ withCopyFn: false });
+
+        expect(renderCampaignEmailFn).toHaveBeenCalledTimes(1);
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toBeUndefined();
+    });
+
+    it('passes no notice for a campaign of another schedule even when the copy fn exists', async () => {
+        const { renderCampaignEmailFn } = await arrange({ scheduleId: randomUUID() });
+
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toBeUndefined();
+    });
+
+    it('passes no notice for a non-bulk (non-migration) subscriber', async () => {
+        const { renderCampaignEmailFn } = await arrange({ source: 'web_footer' });
+
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toBeUndefined();
+    });
+
+    it('passes no notice to a subscriber who already received an earlier edition', async () => {
+        const { renderCampaignEmailFn } = await arrange({
+            priorRecipients: [{ subscriberId: SUBSCRIBER_ID_1 }]
+        });
+
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].firstEditionNotice).toBeUndefined();
+    });
+});
+
+describe("see-all What's New link (HOS-2981)", () => {
+    const LINK = { text: 'See all?', label: 'Here', url: 'https://hospeda.com.ar/en/x/' } as const;
+
+    const arrange = async ({
+        scheduleId = WHATS_NEW_SCHEDULE_ID,
+        source = 'web_footer',
+        withFn = true
+    }: {
+        readonly scheduleId?: string;
+        readonly source?: string;
+        readonly withFn?: boolean;
+    } = {}) => {
+        vi.spyOn(NewsletterScheduleOptOutModel.prototype, 'findForBatch').mockResolvedValue([]);
+        vi.spyOn(
+            NewsletterScheduleOptOutModel.prototype,
+            'skipPendingDeliveries'
+        ).mockResolvedValue(undefined as never);
+        vi.spyOn(NewsletterScheduleOptOutModel.prototype, 'findPriorRecipients').mockResolvedValue(
+            []
+        );
+        queryBuilderResponses = [
+            [makeCampaignRow({ scheduleId })],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [makeSubscriberRow(SUBSCRIBER_ID_1, { locale: 'en', source })],
+            [{ id: DELIVERY_ID_1 }],
+            []
+        ];
+        const email = `user-${DELIVERY_ID_1.slice(0, 8)}@example.com`;
+        const sendBatchFn = vi.fn(
+            async (_input: { payload: DeliveryBatchPayload; apiKey: string }) =>
+                makeBatchResult([email], ['brevo-msg-001'])
+        );
+        const renderCampaignEmailFn = vi.fn(
+            (_input: Parameters<RenderCampaignEmailFn>[0]) => '<p>campaign</p>'
+        );
+        const whatsNewSeeAllLinkFn = vi.fn((_input: { locale: string; siteUrl: string }) => LINK);
+        const svc = makeService({
+            sendBatchFn,
+            renderCampaignEmailFn,
+            ...(withFn ? { whatsNewSeeAllLinkFn } : {})
+        });
+        await svc.processBatch({ campaignId: CAMPAIGN_ID, deliveryIds: [DELIVERY_ID_1] });
+        return { renderCampaignEmailFn, whatsNewSeeAllLinkFn };
+    };
+
+    it("passes the link to every What's New recipient, resolved for locale and site URL", async () => {
+        const { renderCampaignEmailFn, whatsNewSeeAllLinkFn } = await arrange();
+
+        expect(whatsNewSeeAllLinkFn).toHaveBeenCalledWith({
+            locale: 'en',
+            siteUrl: 'https://hospeda.com.ar'
+        });
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].seeAllLink).toEqual(LINK);
+    });
+
+    it('passes no link for a campaign of another schedule', async () => {
+        const { renderCampaignEmailFn } = await arrange({ scheduleId: randomUUID() });
+
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].seeAllLink).toBeUndefined();
+    });
+
+    it('passes no link when no resolver is injected', async () => {
+        const { renderCampaignEmailFn } = await arrange({ withFn: false });
+
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].seeAllLink).toBeUndefined();
     });
 });

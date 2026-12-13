@@ -171,6 +171,9 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.USER_BOOKMARK_MANAGE,
         PermissionEnum.USER_VIEW_PROFILE,
         PermissionEnum.USER_BLOCK,
+        // HOS-2766 (D-10): ban or unban an account that can block users itself —
+        // SUPER_ADMIN-only, NOT granted to ADMIN. Live envs get it from data-migration 0216.
+        PermissionEnum.USER_BLOCK_PRIVILEGED,
         PermissionEnum.USER_RESTORE,
         PermissionEnum.USER_HARD_DELETE,
         PermissionEnum.USER_SOFT_DELETE_VIEW,
@@ -236,12 +239,20 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.NEWSLETTER_CAMPAIGN_VIEW,
         PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE,
         PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
+        PermissionEnum.NEWSLETTER_SCHEDULE_VIEW,
+        PermissionEnum.NEWSLETTER_SCHEDULE_WRITE,
+        PermissionEnum.NEWSLETTER_SCHEDULE_MANAGE,
         PermissionEnum.NEWSLETTER_SUBSCRIBER_VIEW,
 
         // DIRECT EMAIL: one-to-one admin emails (HOS-2685). SUPER_ADMIN and ADMIN only.
         PermissionEnum.DIRECT_EMAIL_VIEW,
         PermissionEnum.DIRECT_EMAIL_SEND,
         PermissionEnum.DIRECT_EMAIL_TEMPLATE_WRITE,
+
+        // INTEGRATION CLIENTS: outbound integrations such as the CRM (HOS-2780).
+        // SUPER_ADMIN and ADMIN only. Live envs get them from data-migration 0203.
+        PermissionEnum.INTEGRATION_CLIENT_VIEW,
+        PermissionEnum.INTEGRATION_CLIENT_MANAGE,
 
         PermissionEnum.SEO_MANAGE,
 
@@ -401,6 +412,9 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         // HOS-2349 (D-15): the admin log of every assistant (MCP) tool call — SUPER_ADMIN-only,
         // NOT granted to ADMIN. Live envs get it from data-migration 0183.
         PermissionEnum.MCP_ACTIVITY_VIEW,
+        // HOS-2939 (D-4): revoke or reject WhatsApp link review requests — SUPER_ADMIN-only
+        // for now, NOT granted to ADMIN. Live envs get it from data-migration 0211.
+        PermissionEnum.WHATSAPP_LINK_REVIEW_MANAGE,
 
         // MODERATION: Content auto-moderation management (SPEC-195)
         PermissionEnum.MODERATION_TERM_VIEW,
@@ -712,12 +726,20 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.NEWSLETTER_CAMPAIGN_VIEW,
         PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE,
         PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
+        PermissionEnum.NEWSLETTER_SCHEDULE_VIEW,
+        PermissionEnum.NEWSLETTER_SCHEDULE_WRITE,
+        PermissionEnum.NEWSLETTER_SCHEDULE_MANAGE,
         PermissionEnum.NEWSLETTER_SUBSCRIBER_VIEW,
 
         // DIRECT EMAIL: one-to-one admin emails (HOS-2685). SUPER_ADMIN and ADMIN only.
         PermissionEnum.DIRECT_EMAIL_VIEW,
         PermissionEnum.DIRECT_EMAIL_SEND,
         PermissionEnum.DIRECT_EMAIL_TEMPLATE_WRITE,
+
+        // INTEGRATION CLIENTS: outbound integrations such as the CRM (HOS-2780).
+        // SUPER_ADMIN and ADMIN only. Live envs get them from data-migration 0203.
+        PermissionEnum.INTEGRATION_CLIENT_VIEW,
+        PermissionEnum.INTEGRATION_CLIENT_MANAGE,
 
         PermissionEnum.SEO_MANAGE,
 
@@ -911,7 +933,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.USER_CREATE,
         PermissionEnum.USER_DELETE,
         PermissionEnum.USER_VIEW_PROFILE,
-        PermissionEnum.USER_BLOCK,
+        // USER_BLOCK removed (HOS-2766 D-7): banning is SUPER_ADMIN + ADMIN only.
+        // Delta for live envs: data-migration 0215-hos-2766-client-manager-no-user-block.
         PermissionEnum.USER_RESTORE,
         PermissionEnum.USER_SOFT_DELETE_VIEW,
         PermissionEnum.USER_ACTIVITY_LOG_VIEW,

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for DashboardRenderer component (SPEC-155 T-034).
  *

@@ -98,8 +98,8 @@ interface InsertSubscriptionArgs {
 }
 
 const INSERT_SUBSCRIPTION = `INSERT INTO subscription
-    (user_id, vertical, plan_version_id, billing_option_id, payment_method, status, class, succeeds_id, succeeded_by_id)
-    VALUES ($1, $2, $3, $4, 'CARD', $5, $6, $7, $8)`;
+    (user_id, vertical, plan_version_id, billing_option_id, payment_method, status, class, succeeds_id, succeeded_by_id, succeeded_at)
+    VALUES ($1, $2, $3, $4, 'CARD', $5, $6, $7, $8::uuid, CASE WHEN $8::uuid IS NULL THEN NULL ELSE now() END)`;
 
 /** Seed args flattened into the positional array `INSERT_SUBSCRIPTION` expects. */
 function subscriptionParams(args: InsertSubscriptionArgs): unknown[] {
@@ -299,7 +299,7 @@ describe('TEST:B3:8 — the database refuses what invariant 8 forbids and accept
             });
             const byCheck = await rejected(
                 client,
-                'UPDATE subscription SET succeeded_by_id = $1 WHERE id = $2',
+                'UPDATE subscription SET succeeded_by_id = $1, succeeded_at = now() WHERE id = $2',
                 [third, successor]
             );
             expect(byCheck?.code).toBe('23514');

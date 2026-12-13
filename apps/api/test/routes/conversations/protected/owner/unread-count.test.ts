@@ -1,104 +1,94 @@
 /**
  * Tests for GET /api/v1/protected/conversations/owner/unread-count
  *
- * Verifies route registration, auth enforcement, owner accommodation scoping,
- * and response shape for the owner unread count endpoint.
+ * Verifies auth enforcement (401), permission checks (403), the `{ count }`
+ * response and that the literal path is not swallowed by `/:id`.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { getDb } from '@repo/db';
+import { ConversationService } from '@repo/service-core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../../src/types.js';
+import {
+    ACCOMMODATION_ID,
+    ACTOR_ID,
+    actorHeaders,
+    UA_HEADERS
+} from '../../conversation-route-fixtures.js';
 
 describe('GET /api/v1/protected/conversations/owner/unread-count', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/protected/conversations/owner/unread-count';
 
-    const MOCK_OWNER_ID = '22222222-2222-4222-8222-222222222222';
+    const ownerHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['conversation.view.own', 'conversation.reply.own']
+    });
 
-    const ownerHeaders = {
-        'x-mock-actor-id': MOCK_OWNER_ID,
-        'x-mock-actor-role': 'USER',
-        'x-mock-actor-permissions': JSON.stringify([
-            'conversation.view.own',
-            'conversation.reply.own'
-        ])
-    };
+    const insufficientHeaders = actorHeaders({
+        role: 'HOST',
+        permissions: ['accommodation.create']
+    });
+
+    /** Makes the owner's accommodation lookup return one listing. */
+    const ownerHasAccommodation = () =>
+        vi.mocked(getDb).mockReturnValueOnce({
+            select: () => ({
+                from: () => ({ where: async () => [{ id: ACCOMMODATION_ID }] })
+            })
+        } as never);
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        try {
-            const res = await app.request(base, { method: 'GET' });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
-    it('route is registered and reachable (not 404 on route lookup)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: ownerHeaders
-            });
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 401 UNAUTHORIZED when no auth headers are provided', async () => {
+        const res = await app.request(base, { method: 'GET', headers: UA_HEADERS });
+
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
     });
 
-    it('returns { count } shape when authenticated', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: ownerHeaders
-            });
+    it('returns 403 FORBIDDEN when the actor lacks conversation view permission', async () => {
+        const getUnreadCount = vi.spyOn(ConversationService.prototype, 'getUnreadCount');
 
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
+        const res = await app.request(base, { method: 'GET', headers: insufficientHeaders });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-                expect(body.data).toHaveProperty('count');
-                expect(typeof body.data.count).toBe('number');
-                expect(body.data.count).toBeGreaterThanOrEqual(0);
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.code).toBe('FORBIDDEN');
+        expect(getUnreadCount).not.toHaveBeenCalled();
     });
 
-    it('does not accept path segments that could collide with /:id', async () => {
-        try {
-            // This test ensures /unread-count is resolved BEFORE /:id
-            const res = await app.request(`${base}?page=1`, {
-                method: 'GET',
-                headers: ownerHeaders
-            });
-            expect(res.status).not.toBe(404);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    it('resolves before the /:id wildcard and scopes the OWNER-side count to the owner listings', async () => {
+        ownerHasAccommodation();
+        const getUnreadCount = vi
+            .spyOn(ConversationService.prototype, 'getUnreadCount')
+            .mockResolvedValue({ data: { count: 4 } } as never);
+
+        const res = await app.request(base, { method: 'GET', headers: ownerHeaders });
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).data).toEqual({ count: 4 });
+        expect(getUnreadCount).toHaveBeenCalledWith(expect.anything(), {
+            actorId: ACTOR_ID,
+            actorSide: 'OWNER',
+            accommodationIds: [ACCOMMODATION_ID]
+        });
+    });
+
+    it('ignores extra query params that might collide with the /:id route', async () => {
+        vi.spyOn(ConversationService.prototype, 'getUnreadCount').mockResolvedValue({
+            data: { count: 0 }
+        } as never);
+
+        const res = await app.request(`${base}?page=1`, { method: 'GET', headers: ownerHeaders });
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).data).toEqual({ count: 0 });
     });
 });

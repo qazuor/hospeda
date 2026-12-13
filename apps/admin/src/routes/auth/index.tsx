@@ -2,9 +2,9 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/auth/')({
     beforeLoad: () => {
-        // SPEC-182: the admin no longer hosts its own signin page. Bounce the
-        // bare /auth/ path to the admin root, which routes through the _authed
-        // guard and on to the unified web signin for unauthenticated users.
-        throw redirect({ to: '/' });
+        // HOS-2766 D-1: the admin hosts its own login again. The bare /auth/
+        // path goes straight to it; a signed-in admin is then sent on to `/`
+        // by the /auth layout (routes/auth.tsx).
+        throw redirect({ to: '/auth/signin' });
     }
 });

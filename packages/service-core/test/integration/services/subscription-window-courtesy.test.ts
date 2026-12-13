@@ -122,7 +122,7 @@ async function seedPending(withCourtesy: boolean) {
     seededSubscriptionIds.add(pending.subscription.id);
     await getServiceTestDb()
         .update(subscriptions)
-        .set({ succeededById: pending.subscription.id })
+        .set({ succeededById: pending.subscription.id, succeededAt: new Date() })
         .where(eq(subscriptions.id, predecessor.id));
     let grantId: string | null = null;
     if (withCourtesy) {

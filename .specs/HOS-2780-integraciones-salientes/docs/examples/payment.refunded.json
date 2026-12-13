@@ -1,0 +1,28 @@
+{
+    "id": "e6f70819-2a3b-445c-9f6e-708192a3b4c5",
+    "seq": 20409,
+    "type": "payment.refunded",
+    "version": 1,
+    "occurredAt": "2026-12-09T16:20:44.051Z",
+    "emittedAt": "2026-12-09T16:21:30.871Z",
+    "historical": false,
+    "naturalKey": "payment.refunded:708192a3-b4c5-4ad1-8c5d-6e7f8091a2b3",
+    "subject": {
+        "userId": "a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d",
+        "vertical": "accommodation"
+    },
+    "data": {
+        "creditId": "5e6f7081-92a3-4ebf-8a3b-4c5d6e7f8091",
+        "paymentId": "6f708192-a3b4-4fc0-9b4c-5d6e7f8091a2",
+        "manualPaymentId": null,
+        "refundId": "708192a3-b4c5-4ad1-8c5d-6e7f8091a2b3",
+        "subscriptionId": "7c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+        "chainId": "7c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+        "sequence": 1,
+        "kind": "refund",
+        "amountMinor": 2000000,
+        "partial": false,
+        "executedAt": "2026-12-09T16:20:44.051Z",
+        "currency": "ARS"
+    }
+}

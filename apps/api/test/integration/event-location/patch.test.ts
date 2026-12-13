@@ -54,11 +54,11 @@ describe('PATCH /admin/event-locations/:id', () => {
     });
 
     afterEach(async () => {
-        await testDb.clean();
         clearCache();
     });
 
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file experience.config.test.ts
  * Unit tests for the experience entity list config (SPEC-240 T-031).

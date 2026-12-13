@@ -31,13 +31,9 @@ const baseReview: ReviewCardData = {
     date: '2024-03-15T10:00:00Z'
 };
 
-// SPEC-103 section 3.B: badge DOM/accessible-name shape was refactored
-// in the VPS-migration branch; these tests still assert the previous
-// markup. Skipped here so the green-build gate passes; re-author when
-// the badge component next gets touched.
-describe.skip('ReviewCard (React) — Badge migration', () => {
+describe('ReviewCard (React) — entity header', () => {
     describe('accommodation review with entity URL', () => {
-        it('renders the entity badge as an <a> linking to the accommodation detail page', () => {
+        it('renders the entity name as a link to the accommodation detail page', () => {
             const data: ReviewCardData = {
                 ...baseReview,
                 entityType: 'accommodation',
@@ -50,16 +46,15 @@ describe.skip('ReviewCard (React) — Badge migration', () => {
                     locale="es"
                 />
             );
-            // Badge label — falls back to "Alojamiento" when no badge override is provided
-            const link = screen.getByRole('link', { name: /Ver Alojamiento: Hotel Aurora/i });
-            expect(link).toBeInTheDocument();
+            const link = screen.getByRole('link', { name: /Ver Hotel Aurora/i });
             expect(link).toHaveAttribute('href', '/es/alojamientos/hotel-aurora/');
-            expect(link.textContent).toContain('Alojamiento');
+            expect(link.textContent).toBe('Hotel Aurora');
+            expect(screen.getByText('Alojamiento')).toBeInTheDocument();
         });
     });
 
     describe('destination review with entity URL', () => {
-        it('renders the entity badge as an <a> linking to the destination detail page', () => {
+        it('renders the entity name as a link to the destination detail page', () => {
             const data: ReviewCardData = {
                 ...baseReview,
                 entityType: 'destination',
@@ -72,37 +67,32 @@ describe.skip('ReviewCard (React) — Badge migration', () => {
                     locale="es"
                 />
             );
-            const link = screen.getByRole('link', {
-                name: /Ver Destino: Concepción del Uruguay/i
-            });
-            expect(link).toBeInTheDocument();
+            const link = screen.getByRole('link', { name: /Ver Concepción del Uruguay/i });
             expect(link).toHaveAttribute('href', '/es/destinos/concepcion-del-uruguay/');
-            expect(link.textContent).toContain('Destino');
+            expect(screen.getByText('Destino')).toBeInTheDocument();
         });
     });
 
     describe('review without entity URL', () => {
-        it('renders the entity badge as a decorative <span> (no link)', () => {
+        it('renders the entity name as plain heading text (no link) and keeps the type label', () => {
             const data: ReviewCardData = {
                 ...baseReview,
-                entityType: 'accommodation'
+                entityType: 'accommodation',
+                entityName: 'Hotel Aurora'
                 // no entitySlug → no link
             };
-            const { container } = render(
+            render(
                 <ReviewCard
                     data={data}
                     locale="es"
                 />
             );
-            // No entity link should be rendered
-            expect(screen.queryByRole('link', { name: /Ver Alojamiento/i })).toBeNull();
-            // Label still renders as a span
+            expect(screen.queryByRole('link')).toBeNull();
+            expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Hotel Aurora');
             expect(screen.getByText('Alojamiento')).toBeInTheDocument();
-            // The badge is rendered (span element with the aria-label)
-            expect(container.querySelector('[aria-label="Tipo: Alojamiento"]')).not.toBeNull();
         });
 
-        it('does not render any badge when entity type is missing and no explicit badge is provided', () => {
+        it('does not render any type label when entity type is missing', () => {
             render(
                 <ReviewCard
                     data={baseReview}
@@ -114,7 +104,7 @@ describe.skip('ReviewCard (React) — Badge migration', () => {
         });
     });
 
-    describe('CSS module migration', () => {
+    describe('CSS module', () => {
         // Reads the CSS file directly because jsdom does not execute CSS.
         const cssSrc = readFileSync(
             resolve(__dirname, '../../../../src/components/shared/cards/ReviewCard.module.css'),
@@ -129,9 +119,9 @@ describe.skip('ReviewCard (React) — Badge migration', () => {
             expect(cssSrc).not.toMatch(/\.entityBadgeLink\s*\{/);
         });
 
-        it('introduces the `.entityBadgeSlot` positioning rule', () => {
-            expect(cssSrc).toMatch(/\.entityBadgeSlot\s*\{/);
-            expect(cssSrc).toContain('position: absolute');
+        it('defines the `.entityHeader` and `.entityNameLink` rules the markup uses', () => {
+            expect(cssSrc).toMatch(/\.entityHeader\s*\{/);
+            expect(cssSrc).toMatch(/\.entityNameLink\s*\{/);
         });
     });
 });

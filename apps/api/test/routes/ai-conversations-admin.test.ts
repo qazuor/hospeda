@@ -6,7 +6,7 @@
  * `test/services/ai-conversations-admin.test.ts`.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockList, mockGet } = vi.hoisted(() => ({ mockList: vi.fn(), mockGet: vi.fn() }));
 
@@ -49,9 +49,12 @@ const LIST_ITEM = {
 describe('admin AI conversations routes', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         mockList.mockResolvedValue({ items: [LIST_ITEM], total: 1 });
         mockGet.mockResolvedValue({
             id: CONVERSATION_ID,

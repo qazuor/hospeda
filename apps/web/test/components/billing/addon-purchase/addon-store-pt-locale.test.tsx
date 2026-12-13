@@ -51,7 +51,10 @@ const recurringAddons = {
                 currency: 'ARS',
                 status: 'ACTIVE',
                 targetId: null,
-                targetName: null
+                targetName: null,
+                scopeType: 'VERTICAL_SUBSCRIPTION',
+                verticals: ['accommodation'],
+                nextRenewalAt: null
             }
         ]
     }
@@ -94,7 +97,11 @@ describe('HOS-2298 Portuguese addon store dictionary', () => {
 
         expect(await screen.findByText('Pacote de fotos extras (+20 fotos)')).toBeInTheDocument();
         expect(screen.getByText('Escolha um complemento')).toBeInTheDocument();
-        expect(await screen.findByText('Sem anúncio associado')).toBeInTheDocument();
+        // HOS-2988: a subscription add-on says its scope, never «no listing».
+        expect(await screen.findByText('Sua assinatura de Hospedagem')).toBeInTheDocument();
+        expect(screen.queryByText('Sem anúncio associado')).toBeNull();
+        expect(screen.getAllByText('Por assinatura')).toHaveLength(2);
+        expect(screen.getByText('Renova com a sua assinatura')).toBeInTheDocument();
         expect(document.body).toHaveTextContent('Mensal');
         expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
         expect(document.body.textContent).not.toMatch(/billing\./);

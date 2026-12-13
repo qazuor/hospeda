@@ -338,7 +338,12 @@ async function assertTemplateHasRenderer(template: string): Promise<void> {
 describe('TEST:1675:2 AC:1675:1 the four pending templates render through the production sender', () => {
     const readListingNames = async ({ ids }: { readonly ids: readonly string[] }) =>
         new Map(ids.map((id) => [id, 'Cabañas del Río'] as const));
-    const render = buildOutboxSenderRender({ siteUrl: 'https://hospeda.test', readListingNames });
+    const render = buildOutboxSenderRender({
+        siteUrl: 'https://hospeda.test',
+        readListingNames,
+        // HOS-2765: minted at dispatch; the real issuer writes to the (mocked) database.
+        issueReceiptAccessToken: async () => ({ token: 'T'.repeat(43) })
+    });
 
     it.each([
         [
@@ -406,6 +411,8 @@ describe('TEST:1675:2 AC:1675:1 the four pending templates render through the pr
                 const link = `/mi-cuenta/recibos/${encodeURIComponent(String(value))}/`;
                 expect(html.replaceAll(link, '')).not.toContain(String(value));
                 expect(html).toContain(link);
+                // HOS-2765: the token comes from the dispatch-time issuer, not the payload.
+                expect(html).toContain(`${link}?t=${'T'.repeat(43)}`);
                 continue;
             }
             if (typeof value === 'string' && value.startsWith('private-'))

@@ -43,7 +43,18 @@ fi
 TARGET="$(realpath -m "$TARGET" 2>/dev/null || echo "$TARGET")"
 [ -d "$TARGET" ] || { echo "ERROR: worktree path does not exist: $TARGET"; exit 1; }
 
-BRANCH="$(git -C "$TARGET" rev-parse --abbrev-ref HEAD 2>/dev/null)"
+# Resolve the branch to delete. `rev-parse --abbrev-ref HEAD` prints the literal
+# "HEAD" on a detached worktree, and deleting a branch named "HEAD" silently
+# leaves the real branch behind. On a detached HEAD, fall back to the branch the
+# worktree was created on (recorded by wt-create in the state file).
+# BRANCH_FROM_STATE=1 marks that fallback: such a branch is no longer checked out
+# here, so it is only ever deleted when merged (never -D, even with --force).
+BRANCH="$(git -C "$TARGET" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+BRANCH_FROM_STATE=0
+if [ -z "$BRANCH" ]; then
+  BRANCH="$(cd "$TARGET" && wt_state_get '.branch')"
+  [ -n "$BRANCH" ] && BRANCH_FROM_STATE=1
+fi
 MAIN="$(git -C "$TARGET" worktree list --porcelain 2>/dev/null | awk '/^worktree /{print $2; exit}')"
 [ -n "$MAIN" ] || { echo "ERROR: could not resolve the main repo path"; exit 1; }
 
@@ -52,7 +63,13 @@ if [ "$TARGET" = "$MAIN" ]; then
   exit 1
 fi
 
-echo "== wt-remove: $TARGET ($BRANCH) =="
+if [ -z "$BRANCH" ]; then
+  echo "== wt-remove: $TARGET (detached HEAD, no branch recorded) =="
+elif [ "$BRANCH_FROM_STATE" -eq 1 ]; then
+  echo "== wt-remove: $TARGET (detached HEAD; created on $BRANCH) =="
+else
+  echo "== wt-remove: $TARGET ($BRANCH) =="
+fi
 
 # Safety guard 1: refuse to discard uncommitted work unless --force.
 if [ "$FORCE" -ne 1 ] && [ -n "$(git -C "$TARGET" status --porcelain 2>/dev/null)" ]; then
@@ -83,16 +100,32 @@ else
 fi
 
 # Step 4 — delete the local branch.
-echo "-- deleting local branch $BRANCH"
-if [ "$FORCE" -eq 1 ]; then
+STATE_BRANCH_DELETED=0
+if [ -z "$BRANCH" ]; then
+  echo "-- no branch to delete (detached HEAD and none recorded in the worktree state)"
+elif [ "$BRANCH_FROM_STATE" -eq 1 ]; then
+  echo "-- deleting local branch $BRANCH (merged only: the worktree was detached)"
+  if git -C "$MAIN" branch -d "$BRANCH" 2>&1; then
+    STATE_BRANCH_DELETED=1
+  else
+    echo "  (kept: git refused to delete '$BRANCH' — see its message above; delete it by hand if it is really done)"
+  fi
+elif [ "$FORCE" -eq 1 ]; then
+  echo "-- deleting local branch $BRANCH"
   git -C "$MAIN" branch -D "$BRANCH" 2>&1 || true
 else
+  echo "-- deleting local branch $BRANCH"
   git -C "$MAIN" branch -d "$BRANCH" 2>&1 \
     || echo "  (kept: branch '$BRANCH' is not fully merged — re-run with --force to delete it)"
 fi
 
-# Step 5 — optionally delete the remote branch.
-if [ "$REMOTE" -eq 1 ]; then
+# Step 5 — optionally delete the remote branch. A branch recovered from the
+# state file keeps its "merged only" promise here too: its remote copy is
+# deleted only when step 4 actually deleted a merged local branch. A local
+# branch that was kept, or was already gone, proves nothing about the remote.
+if [ "$REMOTE" -eq 1 ] && [ "$BRANCH_FROM_STATE" -eq 1 ] && [ "$STATE_BRANCH_DELETED" -ne 1 ]; then
+  echo "-- keeping remote branch origin/$BRANCH (its local branch was not deleted as merged)"
+elif [ "$REMOTE" -eq 1 ] && [ -n "$BRANCH" ]; then
   echo "-- deleting remote branch origin/$BRANCH"
   git -C "$MAIN" push origin --delete "$BRANCH" 2>&1 || echo "  (remote delete failed or already gone)"
 fi

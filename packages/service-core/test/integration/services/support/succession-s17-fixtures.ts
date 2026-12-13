@@ -92,7 +92,7 @@ export async function seedS17(input: {
         if (!successor) throw new Error('S17 successor missing');
         await tx
             .update(subscriptions)
-            .set({ succeededById: successor.id })
+            .set({ succeededById: successor.id, succeededAt: new Date() })
             .where(eq(subscriptions.id, predecessor.id));
         await tx.insert(providerLinks).values([
             {
@@ -168,7 +168,7 @@ export async function retireS17(): Promise<void> {
             .where(eq(subscriptions.id, row.successorId));
         await db
             .update(subscriptions)
-            .set({ succeededById: null })
+            .set({ succeededById: null, succeededAt: null })
             .where(eq(subscriptions.id, row.predecessorId));
         await db.delete(subscriptions).where(eq(subscriptions.id, row.successorId));
         await db.delete(subscriptions).where(eq(subscriptions.id, row.predecessorId));

@@ -24,7 +24,8 @@ const openMark = {
     liftedBy: null,
     version: 3,
     deadlinesVersion: 1,
-    escalatedAt: null
+    escalatedAt: null,
+    chargebackOutcome: null
 };
 
 const input = {
@@ -56,6 +57,21 @@ describe('liftOpenMarkOnConfirmation', () => {
             reason: 'REANUDACION_NO_APLICADA',
             tx: input.tx
         });
+        expect(liftMock).not.toHaveBeenCalled();
+    });
+
+    it('never lifts a CONTRACARGO mark, which needs an outcome only a person knows (HOS-2780 D-6)', async () => {
+        // Arrange: an untyped caller reaches the helper with the chargeback reason.
+        findOpen.mockResolvedValue({ ...openMark, reason: 'CONTRACARGO' });
+
+        // Act
+        const result = await liftOpenMarkOnConfirmation({
+            ...input,
+            reason: 'CONTRACARGO' as unknown as typeof input.reason
+        });
+
+        // Assert
+        expect(result).toEqual({ outcome: 'NONE' });
         expect(liftMock).not.toHaveBeenCalled();
     });
 

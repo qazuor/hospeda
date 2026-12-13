@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for useListingMedia hooks (HOS-382).
  *

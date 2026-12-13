@@ -5,13 +5,16 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { protectScratchPool, waitForNoConnections } from './support/scratch-database.ts';
 
 const PACKAGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const ROOT_DIR = resolve(PACKAGE_DIR, '../..');
-const SCRATCH_DB = `hospeda_scratch_purged_list_${process.pid}`;
+// Run-scoped (HOS-2799 T-5.4): inside the namespace the suite teardown sweeps,
+// and unique per run, so a crash leaves nothing behind and no other run drops it.
+const SCRATCH_DB = runScopedDbName({ base: 'scratch_purged_list', env: process.env });
 const LIST_PATH = resolve(ROOT_DIR, 'scripts/guards/purged-closed-list.json');
 
 /**
@@ -23,16 +26,16 @@ const LIST_PATH = resolve(ROOT_DIR, 'scripts/guards/purged-closed-list.json');
 const PASSAGE_TABLE = 'cutover_v6_deleted_listing';
 
 /**
- * The 9 legacy `entity_type` tables, `fix_request` (the spec's `pedido_de_arreglo`),
- * `domain_event`, the two HOS-2192 location exception tables and `owner_promotions`
- * (HOS-2270), on top of the HOS-2256 interaction tables: 16 in all. `owner_promotions` is walked by its new `entity_type` column but
- * ALSO has a FK to accommodations until the release N+1 drops `accommodation_id`; a table
- * with both is listed as `fk` (the guard lets the FK win), so the list row does not move
- * until that release flips it to `entity_type`.
+ * Raw `entity_type` catalog walk (excluding the passage table). It includes
+ * `owner_promotions`, which the closed list classifies under `fk` because it
+ * still references accommodations. The guard therefore counts 18 of these 19
+ * tables under `entity_type`.
  */
 const EXPECTED_ENTITY_TYPE = [
     'domain_event',
     'entity_comments',
+    'entity_favorite_activity',
+    'entity_favorite_activity_monthly_rollups',
     'entity_interaction_monthly_rollups',
     'entity_interactions',
     'entity_view_monthly_rollups',
@@ -40,6 +43,7 @@ const EXPECTED_ENTITY_TYPE = [
     'fix_request',
     'location_exception_event',
     'location_exception_request',
+    'newsletter_schedule_run_items',
     'owner_promotions',
     'qr_codes',
     'r_entity_tag',
@@ -138,8 +142,8 @@ afterAll(async () => {
 });
 
 describe('TEST:V6:15 the schema walk over a database built from empty', () => {
-    it('finds 29 tables by FK and the 16 expected by entity_type, plus the passage table', () => {
-        expect(byFk).toHaveLength(29);
+    it('finds 31 tables by FK and the 19 expected by entity_type, plus the passage table', () => {
+        expect(byFk).toHaveLength(31);
         // The passage table is seen by the catalog walk and excluded by name (see PASSAGE_TABLE).
         expect(byEntityType).toContain(PASSAGE_TABLE);
         expect(byFk).not.toContain(PASSAGE_TABLE);

@@ -6,6 +6,7 @@
  * by default. T-013+ append their definitions here; nothing else changes.
  */
 
+import { whoamiTool } from './account/whoami';
 import { getHelpTool } from './help/get-help';
 import { confirmBenefitUsageTool, rejectBenefitUsageTool } from './host-trade/answer-benefit-usage';
 import { listBenefitUsagesTool } from './host-trade/list-benefit-usages';
@@ -25,7 +26,11 @@ import { setListingPublicationTool } from './listing/set-listing-publication';
 import { updateListingAmenitiesTool } from './listing/update-listing-amenities';
 import { updateListingBasicTool } from './listing/update-listing-basic';
 import { getMyPlanTool } from './plan/get-my-plan';
+import { getPlanPricesTool } from './plan/get-plan-prices';
+import { listPromotionsTool } from './promotion/list-promotions';
+import { explainRestrictionTool } from './restrictions/explain-restriction';
 import { listReviewsTool } from './review/list-reviews';
+import { replyReviewTool } from './review/reply-review';
 import { getOwnerSummaryTool } from './summary/get-owner-summary';
 import type { ToolDefinition } from './tool-definition';
 
@@ -44,7 +49,11 @@ export const MCP_TOOL_DEFINITIONS: readonly ToolDefinition[] = [
     getListingCreationGuideTool,
     createListingTool,
     listReviewsTool,
+    replyReviewTool,
+    listPromotionsTool,
     getHelpTool,
+    explainRestrictionTool,
+    getPlanPricesTool,
     listInquiriesTool,
     getInquiryTool,
     replyInquiryTool,
@@ -52,5 +61,6 @@ export const MCP_TOOL_DEFINITIONS: readonly ToolDefinition[] = [
     listBenefitUsagesTool,
     confirmBenefitUsageTool,
     rejectBenefitUsageTool,
-    undoBenefitRejectionTool
+    undoBenefitRejectionTool,
+    whoamiTool
 ];

@@ -43,9 +43,11 @@ export function SignupCheckoutSummary({
                             label: t('billing.checkout.signup.summary.vertical'),
                             value: capitalizeLabel({
                                 label: t(
-                                    vertical
-                                        ? SIGNUP_VERTICAL_LABEL_KEY[vertical]
-                                        : 'billing.checkout.signup.vertical.unknown'
+                                    vertical === 'tourist'
+                                        ? 'billing.checkout.signup.summary.touristCategory'
+                                        : vertical
+                                          ? SIGNUP_VERTICAL_LABEL_KEY[vertical]
+                                          : 'billing.checkout.signup.vertical.unknown'
                                 ),
                                 locale
                             })

@@ -8,12 +8,7 @@ import { recordChargeFact } from '../../../src/services/billing/payment/record-c
 import { createPendingFirstChargeDeclineCheck } from '../../../src/services/billing/reconciliation/sweep/pending-first-charge-check.js';
 import { providerLinkCancellationSeen } from '../../../src/services/billing/subscription/provider-link-cancellation-seen.js';
 import { startSubscription } from '../../../src/services/billing/subscription/start-subscription.service.js';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    getServiceTestPool,
-    isServiceTestDbAvailable
-} from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
 import { paymentFixture } from './support/payment-fixtures.js';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
@@ -91,237 +86,222 @@ function ports(provider: FakePaymentProvider) {
 }
 
 describe('TEST:1734 rejected charge edges', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'TEST:1734:2 applies P8 after S16, S4, and to a non-live row',
-        async () => {
-            const active = await paymentFixture();
-            const activeCharge = await active.provider.declineCharge({
-                authorizationId: active.started.authorizationId,
-                declineReason: 'issuer_declined'
-            });
-            const activeResult = await recordChargeFact(
-                { chargeId: activeCharge.chargeId },
-                {
-                    provider: active.provider,
-                    clock: active.clock,
-                    beforeCancelNotice: notice,
-                    cancellationSeen: providerLinkCancellationSeen,
-                    payments: creditedPaymentsFromLedger
-                }
-            );
-            expect(activeResult.outcome).toBe('DECLINED');
-            const [activeSubscription] = await getServiceTestDb()
-                .select({ status: subscriptions.status })
-                .from(subscriptions)
-                .where(eq(subscriptions.id, active.started.subscriptionId));
-            expect(activeSubscription?.status).toBe('CHARGE_DECLINED');
-            const [activePayment] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.providerFactId, activeCharge.chargeId));
-            expect(activePayment).toMatchObject({ status: 'FAILED', version: 2 });
+    it('TEST:1734:2 applies P8 after S16, S4, and to a non-live row', async () => {
+        const active = await paymentFixture();
+        const activeCharge = await active.provider.declineCharge({
+            authorizationId: active.started.authorizationId,
+            declineReason: 'issuer_declined'
+        });
+        const activeResult = await recordChargeFact(
+            { chargeId: activeCharge.chargeId },
+            {
+                provider: active.provider,
+                clock: active.clock,
+                beforeCancelNotice: notice,
+                cancellationSeen: providerLinkCancellationSeen,
+                payments: creditedPaymentsFromLedger
+            }
+        );
+        expect(activeResult.outcome).toBe('DECLINED');
+        const [activeSubscription] = await getServiceTestDb()
+            .select({ status: subscriptions.status })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, active.started.subscriptionId));
+        expect(activeSubscription?.status).toBe('CHARGE_DECLINED');
+        const [activePayment] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.providerFactId, activeCharge.chargeId));
+        expect(activePayment).toMatchObject({ status: 'FAILED', version: 2 });
 
-            const successor = await successorGraceFixture();
-            const successorCharge = await successor.provider.declineCharge({
-                authorizationId: successor.successorAuthorizationId,
-                declineReason: 'issuer_declined'
-            });
-            const successorResult = await recordChargeFact(
-                { chargeId: successorCharge.chargeId },
-                successor.ports
-            );
-            expect(successorResult).toMatchObject({
-                outcome: 'GRACE',
-                grace: { outcome: 'GRACE_STARTED' },
-                terminalRejection: { outcome: 'FAILED' }
-            });
-            const [successorSubscription] = await getServiceTestDb()
-                .select({ status: subscriptions.status })
-                .from(subscriptions)
-                .where(eq(subscriptions.id, successor.successorId));
-            expect(successorSubscription?.status).toBe('GRACE_PERIOD');
-            const [successorPayment] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.providerFactId, successorCharge.chargeId));
-            expect(successorPayment).toMatchObject({ status: 'FAILED', version: 2 });
+        const successor = await successorGraceFixture();
+        const successorCharge = await successor.provider.declineCharge({
+            authorizationId: successor.successorAuthorizationId,
+            declineReason: 'issuer_declined'
+        });
+        const successorResult = await recordChargeFact(
+            { chargeId: successorCharge.chargeId },
+            successor.ports
+        );
+        expect(successorResult).toMatchObject({
+            outcome: 'GRACE',
+            grace: { outcome: 'GRACE_STARTED' },
+            terminalRejection: { outcome: 'FAILED' }
+        });
+        const [successorSubscription] = await getServiceTestDb()
+            .select({ status: subscriptions.status })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, successor.successorId));
+        expect(successorSubscription?.status).toBe('GRACE_PERIOD');
+        const [successorPayment] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.providerFactId, successorCharge.chargeId));
+        expect(successorPayment).toMatchObject({ status: 'FAILED', version: 2 });
 
-            const dead = await paymentFixture();
-            await getServiceTestDb()
-                .update(subscriptions)
-                .set({ status: 'CANCELLED' })
-                .where(eq(subscriptions.id, dead.started.subscriptionId));
-            const deadCharge = await dead.provider.declineCharge({
-                authorizationId: dead.started.authorizationId,
-                declineReason: 'issuer_declined'
-            });
-            const deadResult = await recordChargeFact(
-                { chargeId: deadCharge.chargeId },
-                {
-                    provider: dead.provider,
-                    clock: dead.clock,
-                    beforeCancelNotice: notice,
-                    payments: creditedPaymentsFromLedger
-                }
-            );
-            expect(deadResult).toMatchObject({
-                outcome: 'GRACE',
-                grace: { outcome: 'NOT_APPLICABLE' },
-                terminalRejection: { outcome: 'FAILED' }
-            });
-            const [deadPayment] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.providerFactId, deadCharge.chargeId));
-            expect(deadPayment).toMatchObject({ status: 'FAILED', version: 2 });
-            const [deadSubscription] = await getServiceTestDb()
-                .select({ status: subscriptions.status })
-                .from(subscriptions)
-                .where(eq(subscriptions.id, dead.started.subscriptionId));
-            expect(deadSubscription?.status).toBe('CANCELLED');
-        }
-    );
+        const dead = await paymentFixture();
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({ status: 'CANCELLED' })
+            .where(eq(subscriptions.id, dead.started.subscriptionId));
+        const deadCharge = await dead.provider.declineCharge({
+            authorizationId: dead.started.authorizationId,
+            declineReason: 'issuer_declined'
+        });
+        const deadResult = await recordChargeFact(
+            { chargeId: deadCharge.chargeId },
+            {
+                provider: dead.provider,
+                clock: dead.clock,
+                beforeCancelNotice: notice,
+                payments: creditedPaymentsFromLedger
+            }
+        );
+        expect(deadResult).toMatchObject({
+            outcome: 'GRACE',
+            grace: { outcome: 'NOT_APPLICABLE' },
+            terminalRejection: { outcome: 'FAILED' }
+        });
+        const [deadPayment] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.providerFactId, deadCharge.chargeId));
+        expect(deadPayment).toMatchObject({ status: 'FAILED', version: 2 });
+        const [deadSubscription] = await getServiceTestDb()
+            .select({ status: subscriptions.status })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, dead.started.subscriptionId));
+        expect(deadSubscription?.status).toBe('CANCELLED');
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'TEST:1734:3 keeps a retryable rejected cycle pending, credits its same id, and retains P2',
-        async () => {
-            const retry = await graceWithFailedCycle({ approveOnAttempt: 2 });
-            const [pending] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.providerFactId, retry.chargeId));
-            expect(pending).toMatchObject({ status: 'PENDING', version: 1 });
-            const retryable = await recordChargeFact({ chargeId: retry.chargeId }, retry.ports);
-            expect(retryable.outcome).toBe('GRACE');
-            expect(retryable).not.toHaveProperty('terminalRejection');
-            retry.advanceToAttempt(2);
-            const credited = await recordChargeFact({ chargeId: retry.chargeId }, retry.ports);
-            expect(credited).toMatchObject({
-                outcome: 'CREDITED',
-                credit: { outcome: 'CREDITED' }
-            });
-            const [succeeded] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.providerFactId, retry.chargeId));
-            expect(succeeded?.status).toBe('SUCCEEDED');
+    it('TEST:1734:3 keeps a retryable rejected cycle pending, credits its same id, and retains P2', async () => {
+        const retry = await graceWithFailedCycle({ approveOnAttempt: 2 });
+        const [pending] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.providerFactId, retry.chargeId));
+        expect(pending).toMatchObject({ status: 'PENDING', version: 1 });
+        const retryable = await recordChargeFact({ chargeId: retry.chargeId }, retry.ports);
+        expect(retryable.outcome).toBe('GRACE');
+        expect(retryable).not.toHaveProperty('terminalRejection');
+        retry.advanceToAttempt(2);
+        const credited = await recordChargeFact({ chargeId: retry.chargeId }, retry.ports);
+        expect(credited).toMatchObject({
+            outcome: 'CREDITED',
+            credit: { outcome: 'CREDITED' }
+        });
+        const [succeeded] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.providerFactId, retry.chargeId));
+        expect(succeeded?.status).toBe('SUCCEEDED');
 
-            const expires = await graceWithFailedCycle();
-            const read = await expires.provider.readCharge({ chargeId: expires.chargeId });
-            expires.clock.advance({
-                ms: Date.parse(read.snapshot.expiresAt ?? '') - expires.clock.now().getTime() + 1
-            });
-            const summary = await expireLapsedPayments({}, expires);
-            const [failed] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.providerFactId, expires.chargeId));
-            expect(summary.failed).toBeGreaterThanOrEqual(1);
-            expect(failed?.status).toBe('FAILED');
-        }
-    );
+        const expires = await graceWithFailedCycle();
+        const read = await expires.provider.readCharge({ chargeId: expires.chargeId });
+        expires.clock.advance({
+            ms: Date.parse(read.snapshot.expiresAt ?? '') - expires.clock.now().getTime() + 1
+        });
+        const summary = await expireLapsedPayments({}, expires);
+        const [failed] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.providerFactId, expires.chargeId));
+        expect(summary.failed).toBeGreaterThanOrEqual(1);
+        expect(failed?.status).toBe('FAILED');
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'TEST:1734:4 leaves pending charges pending',
-        async () => {
-            const fixture = await paymentFixture({ honestM8: false });
-            const pendingCharge = await fixture.provider.charge({
-                authorizationId: fixture.started.authorizationId,
-                amount: { amountMinor: 250000, currency: 'ARS' },
-                reference: fixture.started.subscriptionId
-            });
-            expect(
-                (
-                    await recordChargeFact(
-                        { chargeId: pendingCharge.chargeId },
-                        {
-                            provider: fixture.provider,
-                            clock: fixture.clock,
-                            beforeCancelNotice: notice
-                        }
-                    )
-                ).outcome
-            ).toBe('RECORDED_PENDING');
-            const [payment] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.providerFactId, pendingCharge.chargeId));
-            expect(payment).toMatchObject({ status: 'PENDING', version: 1 });
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'TEST:1734:5 makes duplicate rejection delivery idempotent',
-        async () => {
-            const own = await signup();
-            await own.provider.cancel({ authorizationId: own.started.authorizationId });
-            const first = await recordChargeFact({ chargeId: own.chargeId }, ports(own.provider));
-            if (first.outcome !== 'DECLINED') throw new Error('Expected declined result');
-            const second = await recordChargeFact({ chargeId: own.chargeId }, ports(own.provider));
-            expect(second).toMatchObject({ terminalRejection: { outcome: 'NOT_PENDING' } });
-            const [payment] = await getServiceTestDb()
-                .select()
-                .from(payments)
-                .where(eq(payments.id, first.paymentId));
-            expect(payment).toMatchObject({ status: 'FAILED', version: 2 });
-            const mail = await getServiceTestDb()
-                .select()
-                .from(emailOutbox)
-                .where(eq(emailOutbox.recipientUserId, own.user.id));
-            expect(
-                mail.filter(
-                    (row) =>
-                        row.template === 'billing.signup-declined' &&
-                        (row.payload as { subscriptionId?: string }).subscriptionId ===
-                            own.started.subscriptionId
+    it('TEST:1734:4 leaves pending charges pending', async () => {
+        const fixture = await paymentFixture({ honestM8: false });
+        const pendingCharge = await fixture.provider.charge({
+            authorizationId: fixture.started.authorizationId,
+            amount: { amountMinor: 250000, currency: 'ARS' },
+            reference: fixture.started.subscriptionId
+        });
+        expect(
+            (
+                await recordChargeFact(
+                    { chargeId: pendingCharge.chargeId },
+                    {
+                        provider: fixture.provider,
+                        clock: fixture.clock,
+                        beforeCancelNotice: notice
+                    }
                 )
-            ).toHaveLength(1);
-        }
-    );
+            ).outcome
+        ).toBe('RECORDED_PENDING');
+        const [payment] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.providerFactId, pendingCharge.chargeId));
+        expect(payment).toMatchObject({ status: 'PENDING', version: 1 });
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'TEST:1734:6 reconciliation finds the failed fact after cancellation',
-        async () => {
-            const own = await signup();
-            const first = await recordChargeFact({ chargeId: own.chargeId }, ports(own.provider));
-            expect(first).toMatchObject({
-                outcome: 'DECLINED',
-                decline: { outcome: 'NOT_APPLICABLE', reason: 'AUTHORIZATION_NOT_CANCELLED' },
-                terminalRejection: { outcome: 'FAILED' }
-            });
-            await own.provider.cancel({ authorizationId: own.started.authorizationId });
-            const [row] = await getServiceTestDb()
-                .select({ subscription: subscriptions, providerLink: providerLinks })
-                .from(providerLinks)
-                .innerJoin(subscriptions, eq(subscriptions.id, providerLinks.subscriptionId))
-                .where(eq(subscriptions.id, own.started.subscriptionId));
-            if (!row) throw new Error('Missing signup row');
-            const act = { kind: 'decision' as const, startedAt: clock.now() };
-            const read = await own.provider.readAuthorization({
-                authorizationId: own.started.authorizationId
-            });
-            await createPendingFirstChargeDeclineCheck(ports(own.provider))({ ...row, act, read });
-            const [after] = await getServiceTestDb()
-                .select()
-                .from(subscriptions)
-                .where(eq(subscriptions.id, own.started.subscriptionId));
-            expect(after?.status).toBe('CHARGE_DECLINED');
-            const ownMail = await getServiceTestDb()
-                .select()
-                .from(emailOutbox)
-                .where(eq(emailOutbox.recipientUserId, own.user.id));
-            expect(
-                ownMail.filter(
-                    (row) =>
-                        row.template === 'billing.signup-declined' &&
-                        (row.payload as { subscriptionId?: string }).subscriptionId ===
-                            own.started.subscriptionId
-                )
-            ).toHaveLength(1);
-        }
-    );
+    it('TEST:1734:5 makes duplicate rejection delivery idempotent', async () => {
+        const own = await signup();
+        await own.provider.cancel({ authorizationId: own.started.authorizationId });
+        const first = await recordChargeFact({ chargeId: own.chargeId }, ports(own.provider));
+        if (first.outcome !== 'DECLINED') throw new Error('Expected declined result');
+        const second = await recordChargeFact({ chargeId: own.chargeId }, ports(own.provider));
+        expect(second).toMatchObject({ terminalRejection: { outcome: 'NOT_PENDING' } });
+        const [payment] = await getServiceTestDb()
+            .select()
+            .from(payments)
+            .where(eq(payments.id, first.paymentId));
+        expect(payment).toMatchObject({ status: 'FAILED', version: 2 });
+        const mail = await getServiceTestDb()
+            .select()
+            .from(emailOutbox)
+            .where(eq(emailOutbox.recipientUserId, own.user.id));
+        expect(
+            mail.filter(
+                (row) =>
+                    row.template === 'billing.signup-declined' &&
+                    (row.payload as { subscriptionId?: string }).subscriptionId ===
+                        own.started.subscriptionId
+            )
+        ).toHaveLength(1);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())('TEST:1734:7 runs P8 after S16 succeeds', async () => {
+    it('TEST:1734:6 reconciliation finds the failed fact after cancellation', async () => {
+        const own = await signup();
+        const first = await recordChargeFact({ chargeId: own.chargeId }, ports(own.provider));
+        expect(first).toMatchObject({
+            outcome: 'DECLINED',
+            decline: { outcome: 'NOT_APPLICABLE', reason: 'AUTHORIZATION_NOT_CANCELLED' },
+            terminalRejection: { outcome: 'FAILED' }
+        });
+        await own.provider.cancel({ authorizationId: own.started.authorizationId });
+        const [row] = await getServiceTestDb()
+            .select({ subscription: subscriptions, providerLink: providerLinks })
+            .from(providerLinks)
+            .innerJoin(subscriptions, eq(subscriptions.id, providerLinks.subscriptionId))
+            .where(eq(subscriptions.id, own.started.subscriptionId));
+        if (!row) throw new Error('Missing signup row');
+        const act = { kind: 'decision' as const, startedAt: clock.now() };
+        const read = await own.provider.readAuthorization({
+            authorizationId: own.started.authorizationId
+        });
+        await createPendingFirstChargeDeclineCheck(ports(own.provider))({ ...row, act, read });
+        const [after] = await getServiceTestDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, own.started.subscriptionId));
+        expect(after?.status).toBe('CHARGE_DECLINED');
+        const ownMail = await getServiceTestDb()
+            .select()
+            .from(emailOutbox)
+            .where(eq(emailOutbox.recipientUserId, own.user.id));
+        expect(
+            ownMail.filter(
+                (row) =>
+                    row.template === 'billing.signup-declined' &&
+                    (row.payload as { subscriptionId?: string }).subscriptionId ===
+                        own.started.subscriptionId
+            )
+        ).toHaveLength(1);
+    });
+
+    it('TEST:1734:7 runs P8 after S16 succeeds', async () => {
         const own = await signup();
         let shouldFail = true;
         const provider = {

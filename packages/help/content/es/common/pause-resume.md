@@ -14,6 +14,8 @@ keywords:
   - "pausar"
   - "pausa"
   - "despublicar"
+  - "despublico mi"
+  - "despublicar mi"
   - "sacar del sitio"
   - "ocultar"
   - "reanudar"
@@ -45,7 +47,7 @@ covers:
   - "page:mi-cuenta/complementos"
   - "tool:set_listing_publication"
 entryFor: []
-reviewedAt: "2026-12-02"
+reviewedAt: "2026-12-11"
 ---
 
 ## Qué podés hacer

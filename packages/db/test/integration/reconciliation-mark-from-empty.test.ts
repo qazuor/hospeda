@@ -100,7 +100,8 @@ describe('TEST:B3:16 — reconciliation mark migration from empty', () => {
             lifted_by: 'YES',
             version: 'NO',
             deadlines_version: 'YES',
-            escalated_at: 'YES'
+            escalated_at: 'YES',
+            chargeback_outcome: 'YES'
         });
         const count = await getTestPool().query<{ n: string }>(
             'SELECT count(*)::text AS n FROM reconciliation_mark'

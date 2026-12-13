@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-leaflet', () => ({
     MapContainer: ({ children, ...rest }: { children: React.ReactNode }) => (
@@ -62,22 +62,15 @@ vi.mock('leaflet/dist/images/marker-shadow.png', () => ({ default: 'shadow.png' 
 import { fireEvent, render, screen } from '@testing-library/react';
 import { LocationMap } from '../../../src/components/maps/LocationMap.client';
 
-// Pre-warm the lazy inner chunks (React.lazy, SPEC-269) so they resolve within
-// the default findBy timeout even on a cold module graph when this file runs
-// alone. There is one chunk PER MODE (HOS-146 review): the multi-marker POI map
-// is split out so its react-dom/server + icon-table cost never reaches the
-// approximate/exact maps.
-//
-// The explicit timeout is required, not defensive: transforming the multi chunk
-// (leaflet + react-dom/server + the icon table) exceeds vitest's 10s default
-// hookTimeout on a cold CI runner, which fails the whole FILE even though every
-// test in it passes. Local runs stay well under it — this only bites in CI.
-const PREWARM_TIMEOUT_MS = 60_000;
-
-beforeAll(async () => {
-    await import('../../../src/components/maps/LocationMapInner.client');
-    await import('../../../src/components/maps/MultiMarkerMapInner.client');
-}, PREWARM_TIMEOUT_MS);
+// The inner chunks are React.lazy (SPEC-269), one PER MODE (HOS-146 review).
+// Importing them statically loads and transforms them while vitest COLLECTS this file, where no hook timeout applies,
+// so the lazy import() inside the component resolves from the module cache.
+// A beforeAll that awaited the dynamic import instead was the HOS-2803 flake:
+// on a saturated CI runner the cold transform exceeded the 10s hookTimeout and
+// failed the whole file even though every test in it passed. Raising the
+// timeout only moved the line; this removes the timed step.
+import '../../../src/components/maps/LocationMapInner.client';
+import '../../../src/components/maps/MultiMarkerMapInner.client';
 
 const approximateI18n = {
     attribution: '© OSM',

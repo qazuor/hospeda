@@ -81,7 +81,9 @@
         "permanentGrants": "Grants permanentes",
         "subscriptionPause": "Pausa",
         "subscriptionPlanChange": "Cambio de plan",
-        "subscriptionCourtesy": "Cortesía"
+        "subscriptionCourtesy": "Cortesía",
+        "subscriptionRefunds": "Reembolsos",
+        "cloudinaryUsage": "Uso de Cloudinary"
     },
     "notifications": "Notificaciones",
     "access": {
@@ -114,6 +116,7 @@
         "credentials": "Credenciales",
         "prompts": "Prompts",
         "playground": "Playground",
-        "conversations": "Conversaciones"
+        "conversations": "Conversaciones",
+        "whatsappLinkReviews": "Vínculos de WhatsApp"
     }
 }

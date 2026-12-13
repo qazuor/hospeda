@@ -1,0 +1,2 @@
+ALTER TABLE "whatsapp_outbound_message" DROP CONSTRAINT "whatsapp_outbound_message_kind_check";--> statement-breakpoint
+ALTER TABLE "whatsapp_outbound_message" ADD CONSTRAINT "whatsapp_outbound_message_kind_check" CHECK ("whatsapp_outbound_message"."kind" IN ('reply', 'confirmation', 'link_confirmed', 'unlinked_notice', 'not_in_plan', 'quota_warning_80', 'quota_cut_off', 'quota_limit_reply', 'expired_action', 'non_text', 'apology'));

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';

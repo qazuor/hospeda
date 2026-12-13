@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2679 — the tag and campaign hooks of the admin QR list.
  *

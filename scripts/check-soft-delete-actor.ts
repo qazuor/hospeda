@@ -81,6 +81,11 @@ export const EXEMPT_TABLES: readonly ExemptTable[] = [
         reason: 'newsletter campaigns carry no audit-author columns'
     },
     {
+        table: 'accommodationVideoAssets',
+        external: false,
+        reason: 'HOS-2033: a hosted video is hidden by its owner, by a failed upload or by a listing purge, and its removal is tracked by provider_deletion_* columns; it has no deleted_by_id'
+    },
+    {
         table: 'featureFlags',
         external: false,
         reason: 'admin infra toggles; table has deleted_at but no deleted_by_id'

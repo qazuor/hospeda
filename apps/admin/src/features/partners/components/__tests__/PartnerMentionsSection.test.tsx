@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * PartnerMentionsSection — component tests (HOS-377 T-023).
  *

@@ -1,154 +1,69 @@
 /**
  * Global setup for `packages/service-core` real-DB integration tests
- * (SPEC-080).
+ * (SPEC-080; template wiring HOS-2799 F5 T-5.2).
  *
- * Creates and tears down an ephemeral `hospeda_service_integration_test`
- * database, separate from SPEC-061's `hospeda_integration_test`. Each
- * package owns its own DB so the suites can run in parallel under turbo
- * without stepping on each other.
+ * - setup: `setupIntegrationSuite` (`@repo/test-db`) waits for PostgreSQL,
+ *   sweeps stale worker DBs of other runs, ensures the shared template
+ *   `hospeda_it_tpl_<hash8>` (extensions, versioned migrations and the extras
+ *   carril, every step fatal) and mints a fresh `HOSPEDA_TEST_RUN_ID`;
+ * - each worker: `@repo/test-db/vitest-worker-setup` (first setupFile) clones
+ *   `hospeda_it_sc_<wt6>_<run4>_w<pool>` and points `HOSPEDA_TEST_DATABASE_URL`
+ *   at it. Every worker has its own database and runs one file at a time, so
+ *   files never serialize against each other (the `sweep-serial-setup.ts`
+ *   advisory locks were removed in T-5.6; see `require-db-setup.ts`);
+ * - teardown: drops this run's service-core worker DBs and the rank directory.
+ *
+ * `HOSPEDA_SERVICE_TEST_DB_NAME` is DEPRECATED: worker names are namespaced per
+ * worktree and run. It still pins the database name, only with one worker
+ * (this suite runs several, so setting it throws) and only inside the
+ * `hospeda_it_` namespace.
  */
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Pool } from 'pg';
+import {
+    type SetupIntegrationSuiteOutput,
+    setupIntegrationSuite,
+    teardownIntegrationSuite
+} from '@repo/test-db';
+import type { TestProject } from 'vitest/node';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
 
-// A leaf can choose its own disposable database when other agents run in parallel.
-const DB_NAME = process.env.HOSPEDA_SERVICE_TEST_DB_NAME || 'hospeda_service_integration_test';
-if (!/^[a-z][a-z0-9_]{0,62}$/.test(DB_NAME)) {
-    throw new Error('HOSPEDA_SERVICE_TEST_DB_NAME must be a safe PostgreSQL identifier');
-}
-const CONNECTION_BASE =
-    process.env.HOSPEDA_TEST_DATABASE_URL ||
-    'postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres';
-
-const MAX_CONNECT_RETRIES = 5;
-const RETRY_DELAY_MS = 2_000;
+let run: SetupIntegrationSuiteOutput | null = null;
 
 /** Per-run directory where `support/plan-version-rank.ts` claims its exclusive rank blocks
  * (HOS-2176); fresh for every run, announced to the forked workers, removed at teardown. */
 let rankRunDir: string | null = null;
 
-function getAdminConnectionString(): string {
-    const url = new URL(CONNECTION_BASE);
-    url.pathname = '/postgres';
-    return url.toString();
-}
-
-function getTestConnectionString(): string {
-    const url = new URL(CONNECTION_BASE);
-    url.pathname = `/${DB_NAME}`;
-    return url.toString();
-}
-
-export async function setup(): Promise<void> {
-    console.info('[service-integration-setup] Starting DB setup...');
-
-    const adminPool = new Pool({ connectionString: getAdminConnectionString() });
-    for (let attempt = 1; attempt <= MAX_CONNECT_RETRIES; attempt++) {
-        try {
-            await adminPool.query('SELECT 1');
-            break;
-        } catch (error) {
-            if (attempt === MAX_CONNECT_RETRIES) {
-                const msg = error instanceof Error ? error.message : String(error);
-                await adminPool.end();
-                throw new Error(
-                    `[service-integration-setup] Cannot connect to PostgreSQL after ${MAX_CONNECT_RETRIES} attempts. Is Docker running?\n  Error: ${msg}\n  Hint: Run "pnpm db:start".`
-                );
-            }
-            console.info(
-                `[service-integration-setup] PostgreSQL not ready (attempt ${attempt}/${MAX_CONNECT_RETRIES}), retrying in ${RETRY_DELAY_MS}ms...`
-            );
-            await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
-        }
-    }
-
-    await adminPool.query(`DROP DATABASE IF EXISTS ${DB_NAME}`);
-    await adminPool.query(`CREATE DATABASE ${DB_NAME}`);
-    await adminPool.end();
-
-    const testPool = new Pool({ connectionString: getTestConnectionString() });
-    await testPool.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-    await testPool.query('CREATE EXTENSION IF NOT EXISTS "pgcrypto"');
-    await testPool.query('CREATE EXTENSION IF NOT EXISTS "unaccent"');
-    await testPool.end();
-
-    // Apply the versioned Drizzle migrations (NOT push — SPEC-178: CI uses the
-    // same versioned carril as the VPS) using @repo/db's own drizzle-kit script.
-    const dbPkgDir = resolve(__dirname, '../../../../db');
-    try {
-        // HOS-1416: invoke the same toolchain the `drizzle-kit` package script
-        // wraps (`tsx node_modules/drizzle-kit/bin.cjs`) but WITHOUT going
-        // through `pnpm run`. pnpm's verify-deps-before-run gate aborts every
-        // `pnpm run` while the lockfile is out of sync with the qzpay dep
-        // removals (the lockfile update lands in a follow-up task), which
-        // broke the local integration setup. Same binary, same args, same
-        // env — no behaviour change once the lockfile is synced. Mirrors the
-        // fix T1 already applied to @repo/db's own global-setup.
-        execFileSync(
-            process.execPath,
-            [
-                resolve(dbPkgDir, 'node_modules/tsx/dist/cli.mjs'),
-                'node_modules/drizzle-kit/bin.cjs',
-                'migrate',
-                '--config',
-                'drizzle.config.ts'
-            ],
-            {
-                cwd: dbPkgDir,
-                env: { ...process.env, HOSPEDA_DATABASE_URL: getTestConnectionString() },
-                stdio: 'pipe',
-                timeout: 120_000
-            }
-        );
-    } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error);
-        throw new Error(`[service-integration-setup] drizzle-kit migrate failed.\n  Error: ${msg}`);
-    }
-
-    // Apply triggers/views/CHECK constraints. Non-fatal for service-core
-    // tests that focus on relation loading rather than triggered behaviour.
-    const extrasScript = resolve(dbPkgDir, 'scripts/apply-postgres-extras.sh');
-    try {
-        execFileSync('bash', [extrasScript, getTestConnectionString()], {
-            cwd: dbPkgDir,
-            stdio: 'pipe',
-            timeout: 60_000
-        });
-    } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error);
-        console.warn(
-            `[service-integration-setup] apply-postgres-extras.sh failed (non-fatal). Error: ${msg}`
-        );
-    }
-
-    process.env.HOSPEDA_TEST_DATABASE_URL = getTestConnectionString();
+/** Vitest globalSetup entry: runs ONCE before any worker. */
+export async function setup(project: TestProject): Promise<void> {
+    run = await setupIntegrationSuite({
+        suite: 'sc',
+        env: process.env,
+        maxWorkers: project.config.maxWorkers,
+        migrationsDir: resolve(REPO_ROOT, 'packages/db/src/migrations'),
+        worktreeRoot: REPO_ROOT,
+        log: (line) => console.info(`[service-integration-setup] ${line}`)
+    });
+    Object.assign(process.env, run.exports);
 
     // Rank-block directory (HOS-2176): one fresh empty directory per run — fresh implies cleared —
     // so every forked worker claims a distinct block of plan-version ranks by exclusively creating
-    // marker files inside it. Worker processes inherit this main-process environment (evidence:
-    // every test already receives HOSPEDA_TEST_DATABASE_URL set exactly this way), and the helper
-    // probes the same property. `mkdtempSync` never hands out a name a concurrent run could share.
+    // marker files inside it. Worker processes inherit this main-process environment (the run
+    // variables above reach them the same way). `mkdtempSync` never hands out a name a concurrent
+    // run could share.
     rankRunDir = mkdtempSync(join(tmpdir(), 'hospeda-service-rank-run-'));
     process.env.HOSPEDA_SERVICE_TEST_RANK_DIR = rankRunDir;
-
-    console.info(
-        `[service-integration-setup] Test DB "${DB_NAME}" ready; rank run dir "${rankRunDir}".`
-    );
+    console.info(`[service-integration-setup] rank run dir "${rankRunDir}".`);
 }
 
+/** Vitest globalSetup teardown: runs ONCE after the last worker exits. */
 export async function teardown(): Promise<void> {
-    console.info('[service-integration-teardown] Cleaning up...');
-
     if (rankRunDir) {
         try {
             rmSync(rankRunDir, { recursive: true, force: true });
-            console.info('[service-integration-teardown] Rank run dir removed.');
         } catch (error) {
             const msg = error instanceof Error ? error.message : String(error);
             console.warn(`[service-integration-teardown] Failed to remove rank run dir: ${msg}`);
@@ -156,21 +71,13 @@ export async function teardown(): Promise<void> {
             rankRunDir = null;
         }
     }
-
-    const adminPool = new Pool({ connectionString: getAdminConnectionString() });
+    if (run === null) return;
     try {
-        await adminPool.query(
-            `SELECT pg_terminate_backend(pid)
-             FROM pg_stat_activity
-             WHERE datname = $1 AND pid <> pg_backend_pid()`,
-            [DB_NAME]
-        );
-        await adminPool.query(`DROP DATABASE IF EXISTS ${DB_NAME}`);
-        console.info(`[service-integration-teardown] Test DB "${DB_NAME}" dropped.`);
+        const { dropped } = await teardownIntegrationSuite({ setup: run });
+        console.info(`[service-integration-teardown] dropped: ${dropped.join(', ') || '(none)'}`);
     } catch (error) {
-        const msg = error instanceof Error ? error.message : String(error);
-        console.warn(`[service-integration-teardown] Failed to drop test DB: ${msg}`);
+        console.warn(`[service-integration-teardown] ${String(error)}`);
     } finally {
-        await adminPool.end();
+        run = null;
     }
 }

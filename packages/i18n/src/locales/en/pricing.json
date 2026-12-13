@@ -61,7 +61,7 @@
             "owner-pro": "someone managing several properties who already gets bookings regularly",
             "owner-premium": "someone who makes a living from renting and needs every tool and the widest reach",
             "tourist-free": "someone starting to browse places to stay who wants to save a few favourites",
-            "tourist-vip": "someone who travels often and wants every benefit plus direct contact with the host",
+            "tourist-vip": "someone who travels often and wants every benefit",
             "venue-basico": "someone listing their venue for the first time, to get on the map",
             "venue-pro": "someone with regulars who wants their listing always up to date",
             "venue-premium": "someone running a busy venue with visitors who speak several languages",
@@ -220,8 +220,8 @@
             "title": "Before you start",
             "1": {
                 "q": "What does Hospeda cost?",
-                "a_one": "Creating an account is free: you save up to 5 favourites and write reviews. The VIP plan adds unlimited favourites and price alerts, collections, the comparison tool and direct WhatsApp contact, with a {{count}}-day trial.",
-                "a_other": "Creating an account is free: you save up to 5 favourites and write reviews. The VIP plan adds unlimited favourites and price alerts, collections, the comparison tool and direct WhatsApp contact, with a {{count}}-day trial."
+                "a_one": "Creating an account is free: you save up to 5 favourites, compare accommodations, write reviews and can message hosts on WhatsApp when they have shared a number. The VIP plan adds unlimited favourites and price alerts, collections and a comparison tool with more capacity, with a {{count}}-day trial.",
+                "a_other": "Creating an account is free: you save up to 5 favourites, compare accommodations, write reviews and can message hosts on WhatsApp when they have shared a number. The VIP plan adds unlimited favourites and price alerts, collections and a comparison tool with more capacity, with a {{count}}-day trial."
             },
             "2": {
                 "q": "Do you charge a booking fee?",

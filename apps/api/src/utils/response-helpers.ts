@@ -24,7 +24,7 @@ import {
 } from './constraint-violation';
 import { readEntitlementCause } from './entitlement-cause';
 import { env } from './env';
-import { resolveErrorCodeForStatus } from './http-error-codes';
+import { resolveErrorCodeForStatus, resolveServiceErrorOverride } from './http-error-codes';
 import { resolveHttpStatusLogLevel } from './http-status-log-level';
 import { apiLogger } from './logger';
 import { redactSecretPaths } from './redact-secret-path';
@@ -586,6 +586,7 @@ export const handleRouteError = (error: unknown, c: Context) => {
 
     // Check for ServiceError first (most specific)
     if (error instanceof ServiceError) {
+        const override = resolveServiceErrorOverride(error);
         // Map ServiceErrorCode to HTTP status codes
         let statusCode = 500;
 
@@ -606,7 +607,7 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 break;
             case ServiceErrorCode.VALIDATION_ERROR:
             case ServiceErrorCode.INVALID_PAGINATION_PARAMS:
-                statusCode = 400;
+                statusCode = override?.statusCode ?? 400;
                 break;
             case ServiceErrorCode.ALREADY_EXISTS:
             case ServiceErrorCode.FAQ_DRAFT_NOT_ELIGIBLE:
@@ -663,6 +664,8 @@ export const handleRouteError = (error: unknown, c: Context) => {
             case ServiceErrorCode.CATEGORY_IN_USE:
             // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
             case ServiceErrorCode.PARTNER_TYPE_IN_USE:
+            // WhatsApp link review already resolved or superseded (HOS-2939)
+            case ServiceErrorCode.LINK_REVIEW_NOT_PENDING:
                 statusCode = 409;
                 break;
             case ServiceErrorCode.DECLARATION_BLOCKED:
@@ -736,7 +739,7 @@ export const handleRouteError = (error: unknown, c: Context) => {
         // 5xx (HOS-1968 transient provider reasons, CREATION_NOT_APPLIED), and
         // `createErrorResponse` documents it as unconditional: it is not masked.
         return createErrorResponse(
-            { code: error.code, ...safe, reason: error.reason },
+            { code: override?.code ?? error.code, ...safe, reason: error.reason },
             c,
             statusCode,
             retryAfterHeaders
@@ -925,6 +928,8 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 [ServiceErrorCode.CATEGORY_IN_USE]: 409,
                 // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
                 [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409,
+                // WhatsApp link review already resolved or superseded (HOS-2939)
+                [ServiceErrorCode.LINK_REVIEW_NOT_PENDING]: 409,
                 // Sandbox (demo) account refused a write (HOS-2184)
                 [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
             };

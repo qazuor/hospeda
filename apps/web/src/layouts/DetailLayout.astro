@@ -47,6 +47,12 @@ interface Props {
 	readonly articlePublishedTime?: string;
 	/** ISO modified date — forwarded as article:modified_time for articles. */
 	readonly articleModifiedTime?: string;
+	/**
+	 * Tight breadcrumb row (HOS-2987). Set by the three listing detail pages
+	 * (accommodation, venue, experience), which put the back button on the
+	 * breadcrumb's line. Other detail pages keep the default spacing.
+	 */
+	readonly tightBreadcrumbs?: boolean;
 	/** Entity id rendered as the Umami page tag (`<meta name="umami-tag">`, public detail pages). */
 	readonly analyticsTag?: string;
 }
@@ -67,6 +73,7 @@ const {
 	articlePublishedTime,
 	articleModifiedTime,
 	analyticsTag,
+	tightBreadcrumbs = false,
 } = Astro.props;
 
 const siteBase = getSiteUrl();
@@ -100,7 +107,7 @@ const resolvedDescription = description ?? 'Descubrí alojamientos en el Litoral
 	<slot name="head-extra" slot="head" />
 
 	<!-- WaveHeader wraps everything so sticky bar has full-page-height parent -->
-	<WaveHeader paddingTop="detail">
+	<WaveHeader paddingTop="detail" breadcrumbs={tightBreadcrumbs ? 'tight' : 'default'}>
 		{showBreadcrumbs && (
 			<slot name="breadcrumbs" slot="breadcrumbs" />
 		)}

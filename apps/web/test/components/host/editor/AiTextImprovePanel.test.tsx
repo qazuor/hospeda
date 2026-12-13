@@ -36,6 +36,7 @@
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useEditorAiAvailability } from '@/hooks/use-editor-ai-availability';
 import type {
     AiTextImproveHookError,
     AiTextImproveProgress,
@@ -46,6 +47,8 @@ import type {
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
+
+vi.mock('@/hooks/use-editor-ai-availability', () => ({ useEditorAiAvailability: vi.fn() }));
 
 vi.mock('@/lib/i18n', () => ({
     createTranslations: (_locale: string) => ({
@@ -140,10 +143,35 @@ const resetMockState = () => {
 describe('AiTextImprovePanel', () => {
     beforeEach(() => {
         resetMockState();
+        vi.mocked(useEditorAiAvailability).mockReturnValue('available');
     });
 
     afterEach(() => {
         vi.restoreAllMocks();
+    });
+
+    it('shows a neutral message instead of offering an unconfigured action', () => {
+        vi.mocked(useEditorAiAvailability).mockReturnValue('unavailable');
+        render(<AiTextImprovePanel {...defaultProps} />);
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'host.properties.editor.aiTextImprove.unavailable'
+        );
+        expect(screen.queryByTestId('ai-text-improve-trigger')).not.toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('hides the action if configuration changes after the availability check', () => {
+        currentMockState = {
+            ...currentMockState,
+            status: 'error',
+            error: { code: 'FEATURE_NOT_CONFIGURED', message: 'Provider details', httpStatus: 503 }
+        };
+        render(<AiTextImprovePanel {...defaultProps} />);
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'host.properties.editor.aiTextImprove.unavailable'
+        );
+        expect(screen.queryByTestId('ai-text-improve-trigger')).not.toBeInTheDocument();
+        expect(screen.queryByText('Provider details')).not.toBeInTheDocument();
     });
 
     // 1. Trigger disabled when triggerDisabled=true (field empty)

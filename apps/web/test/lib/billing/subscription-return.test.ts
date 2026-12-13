@@ -1,13 +1,16 @@
 /** HOS-1979 / HOS-1992: the Mercado Pago return screen's pure logic. */
 import { describe, expect, it, vi } from 'vitest';
 import {
+    parseReturnRefreshed,
     parseReturnSubscriptionId,
     RETURN_POLL_MAX_ATTEMPTS,
     resolveRetryPayerEmail,
+    resolveReturnCardState,
     resolveReturnView,
     retryCheckout,
     retryNeedsEmailField,
-    shouldPollAgain
+    shouldPollAgain,
+    withReturnRefreshedParam
 } from '@/lib/billing/subscription-return';
 
 const id = '123e4567-e89b-42d3-a456-426614174000';
@@ -176,5 +179,75 @@ describe('retry payer email (HOS-1890 declared email)', () => {
             resolveRetryPayerEmail({ declaredPayerEmail: null, typed: 'typed@example.test' })
         ).toEqual({ ok: true, email: 'typed@example.test' });
         expect(resolveRetryPayerEmail({ declaredPayerEmail: null, typed: 'nope' }).ok).toBe(false);
+    });
+});
+
+describe('HOS-2767: the refreshed marker lives in the URL', () => {
+    it('marks the reload URL and reads the mark back', () => {
+        const href = withReturnRefreshedParam({
+            href: `https://hospeda.test/es/mi-cuenta/suscripcion/?subscription=${id}`
+        });
+        expect(new URL(href).searchParams.get('subscription')).toBe(id);
+        expect(parseReturnRefreshed({ search: new URL(href).search })).toBe(true);
+        expect(parseReturnRefreshed({ search: `?subscription=${id}` })).toBe(false);
+        expect(parseReturnRefreshed({ search: '?refreshed=0' })).toBe(false);
+    });
+});
+
+describe('HOS-2767 review AC-2: resolveReturnCardState', () => {
+    it('server-renders the sections hidden while the returning attempt is still pending', () => {
+        expect(
+            resolveReturnCardState({
+                returnStatus: 'PENDING_AUTHORIZATION',
+                cardStatus: 'PENDING_AUTHORIZATION'
+            })
+        ).toEqual({
+            initialStatus: 'PENDING_AUTHORIZATION',
+            cardConfirmed: false,
+            hideSections: true
+        });
+    });
+
+    it('server-renders them hidden when the return is confirmed over a stale or absent card', () => {
+        for (const cardStatus of ['PENDING_AUTHORIZATION', null]) {
+            expect(resolveReturnCardState({ returnStatus: 'ACTIVE', cardStatus })).toEqual({
+                initialStatus: 'ACTIVE',
+                cardConfirmed: false,
+                hideSections: true
+            });
+        }
+    });
+
+    it('shows them once the card matches, and for any view that is not being checked', () => {
+        expect(resolveReturnCardState({ returnStatus: 'ACTIVE', cardStatus: 'ACTIVE' })).toEqual({
+            initialStatus: 'ACTIVE',
+            cardConfirmed: true,
+            hideSections: false
+        });
+        for (const returnStatus of ['CHARGE_DECLINED']) {
+            expect(
+                resolveReturnCardState({ returnStatus, cardStatus: 'PENDING_AUTHORIZATION' })
+                    .hideSections
+            ).toBe(false);
+        }
+    });
+
+    it('round 3: a failed detail read over an owned pending card starts the check, hidden', () => {
+        expect(
+            resolveReturnCardState({ returnStatus: null, cardStatus: 'PENDING_AUTHORIZATION' })
+        ).toEqual({
+            initialStatus: 'PENDING_AUTHORIZATION',
+            cardConfirmed: false,
+            hideSections: true
+        });
+    });
+
+    it('round 3: a failed detail read with no pending card stays unknown and shows them', () => {
+        for (const cardStatus of [null, 'ACTIVE', 'CHARGE_DECLINED']) {
+            expect(resolveReturnCardState({ returnStatus: null, cardStatus })).toMatchObject({
+                initialStatus: null,
+                hideSections: false
+            });
+        }
     });
 });

@@ -32,10 +32,11 @@ const selection = {
 };
 
 describe('DynamicBlockConfigPanel', () => {
-    it('lists all six entity types, disabling five with a coming-soon badge', async () => {
+    it('offers What’s New and its source among seven entity types, with five disabled', async () => {
         render(
             <DynamicBlockConfigPanel
                 selection={selection}
+                allowWhatsNew
                 dynamicBlockCount={1}
                 onSave={vi.fn()}
             />
@@ -45,11 +46,71 @@ describe('DynamicBlockConfigPanel', () => {
         const entities = options.filter((option) =>
             option.hasAttribute('data-radix-collection-item')
         );
-        expect(entities).toHaveLength(6);
         expect(
             entities.filter((option) => option.getAttribute('aria-disabled') === 'true')
         ).toHaveLength(5);
         expect(screen.getAllByText('Próximamente')).toHaveLength(5);
+        const news = screen.getByRole('option', { name: 'WHATS_NEW' });
+        expect(news).not.toHaveAttribute('aria-disabled', 'true');
+        fireEvent.click(news);
+        expect(screen.getByLabelText('source')).toHaveValue('published_since_last_edition');
+        expect(screen.getByRole('option', { name: 'published_since_last_edition' })).toBeEnabled();
+        expect(entities).toHaveLength(7);
+    });
+
+    it('fixes the What’s New minimum and skip policy even after switching from a manual policy', async () => {
+        render(
+            <DynamicBlockConfigPanel
+                selection={{ ...selection, config: { ...selection.config, minItems: 2 } }}
+                allowWhatsNew
+                dynamicBlockCount={2}
+                onSave={vi.fn()}
+            />
+        );
+        fireEvent.change(screen.getByLabelText('ifBelowMin'), { target: { value: 'send_anyway' } });
+        fireEvent.click(screen.getByLabelText('entityType'));
+        fireEvent.click(await screen.findByRole('option', { name: 'WHATS_NEW' }));
+
+        const minimum = screen.getByLabelText('minItems');
+        const policy = screen.getByLabelText('ifBelowMin');
+        expect(minimum).toHaveValue(1);
+        expect(minimum).toBeDisabled();
+        expect(policy).toHaveValue('skip_run');
+        expect(policy).toBeDisabled();
+        expect.soft(screen.queryByLabelText('count')).not.toBeInTheDocument();
+        expect.soft(screen.queryByLabelText('excludeRecentEditions')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('fillWithRepeats')).not.toBeInTheDocument();
+    });
+
+    it.each(['', '0'])('saves What’s New after the listing count was set to %j', async (value) => {
+        const onSave = vi.fn();
+        render(
+            <DynamicBlockConfigPanel
+                selection={selection}
+                allowWhatsNew
+                dynamicBlockCount={1}
+                onSave={onSave}
+            />
+        );
+        fireEvent.change(screen.getByLabelText('source'), { target: { value: 'most_viewed' } });
+        fireEvent.change(screen.getByLabelText('count'), { target: { value } });
+
+        fireEvent.click(screen.getByLabelText('entityType'));
+        fireEvent.click(await screen.findByRole('option', { name: 'WHATS_NEW' }));
+        fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
+        await waitFor(() =>
+            expect(onSave).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    config: expect.objectContaining({
+                        entityType: NewsletterDynamicEntityTypeEnum.WHATS_NEW,
+                        count: 1,
+                        excludeRecentEditions: 0,
+                        fillWithRepeats: false
+                    })
+                })
+            )
+        );
     });
 
     it('filters sources by entity and keeps featured disabled', () => {

@@ -39,6 +39,7 @@ import {
     XIcon,
     YoutubeIcon
 } from '@repo/icons';
+import { formatArgentinePhone } from '@repo/utils/phone';
 import type {
     ListingContactChannel,
     ListingContactMenuLink,
@@ -177,15 +178,17 @@ export function buildAccommodationContactBlock(input: {
             kind: 'phone',
             href: `tel:${phone}`,
             label: phone,
-            srHint: `, ${t('accommodations.detail.contact.phoneAriaLabel', 'Llamar al alojamiento')}`
+            srHint: `, ${t('accommodations.detail.contact.phoneAriaLabel', 'Llamar al alojamiento')}`,
+            interactionKind: 'PHONE_CLICK'
         });
     }
     if (landline) {
         channels.push({
             kind: 'phone',
             href: `tel:${landline}`,
-            label: landline,
-            srHint: `, ${t('accommodations.detail.contact.landlineAriaLabel', 'Llamar al teléfono fijo del alojamiento')}`
+            label: formatArgentinePhone({ phone: landline }),
+            srHint: `, ${t('accommodations.detail.contact.landlineAriaLabel', 'Llamar al teléfono fijo del alojamiento')}`,
+            interactionKind: 'PHONE_CLICK'
         });
     }
     if (email) {
@@ -201,7 +204,8 @@ export function buildAccommodationContactBlock(input: {
             kind: 'website',
             href: websiteHref,
             label: websiteLabel(websiteHref),
-            srHint: `, ${t('accommodations.detail.contact.websiteAriaLabel', 'Visitar sitio web del alojamiento')}`
+            srHint: `, ${t('accommodations.detail.contact.websiteAriaLabel', 'Visitar sitio web del alojamiento')}`,
+            interactionKind: 'WEBSITE_CLICK'
         });
     }
 
@@ -373,7 +377,9 @@ export function buildExperienceContactBlock(input: {
                       kind: 'phone' as const,
                       href: toTelHref(value),
                       label: value,
-                      srHint: `, ${ariaLabel}`
+                      srHint: `, ${ariaLabel}`,
+                      // HOS-2187: the experience page counts phone taps for the owner panel.
+                      interactionKind: 'PHONE_CLICK'
                   }
               ]
             : []
@@ -393,7 +399,8 @@ export function buildExperienceContactBlock(input: {
             kind: 'website',
             href: websiteHref,
             label: websiteLabel(websiteHref),
-            srHint: `, ${t('experience.detail.contactWebsiteAriaLabel', 'Visitar el sitio web del prestador')}`
+            srHint: `, ${t('experience.detail.contactWebsiteAriaLabel', 'Visitar el sitio web del prestador')}`,
+            interactionKind: 'WEBSITE_CLICK'
         });
     }
 

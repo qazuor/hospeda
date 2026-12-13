@@ -250,7 +250,8 @@ describe('TEST:B11:9 AC:B11:10 terminal, cancellation-retry, and tombstone charg
             .update(subscriptions)
             .set({
                 userId: ineligible.subscription.userId,
-                succeededById: liveSibling.subscription.id
+                succeededById: liveSibling.subscription.id,
+                succeededAt: new Date()
             })
             .where(eq(subscriptions.id, predecessor.subscription.id));
         for (const row of [eligible, ineligible]) {

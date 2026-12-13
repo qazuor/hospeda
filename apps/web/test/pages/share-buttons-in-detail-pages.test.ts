@@ -29,18 +29,25 @@ describe('T-050 — ShareButtons in detail pages', () => {
             expect(gallery).toMatch(/\sclient:load\s/);
         });
 
-        it('wires canonical URL, accommodation title, and Favorite identity through mobile props', () => {
-            const mobile = gallery?.match(/\bmobile\s*=\s*\{\{([\s\S]*?)\}\s*\}/)?.[1];
-
+        it('leaves share and favorite off the photo: the mobile dock carries them (HOS-2761)', () => {
             expect(src).toMatch(
                 /const siteOrigin\s*=\s*Astro\.site\?\.href[^\n]*Astro\.url\.origin/
             );
-            expect(mobile).toMatch(
-                /\bshare:\s*\{\s*url:\s*`\$\{siteOrigin\}\$\{Astro\.url\.pathname\}`\s*,\s*title:\s*accommodation\.name\b/
-            );
-            expect(mobile).toMatch(
-                /\bfavorite:\s*\{\s*entityId:\s*accommodation\.id\s*,\s*entityType:\s*'ACCOMMODATION'\s*,\s*variant:\s*'standalone'/
-            );
+            expect(gallery).not.toMatch(/\bmobile\s*=/);
+            // The phone swipe track stays on: only its actions moved to the dock.
+            expect(gallery).toMatch(/\smobileTrack\s/);
+            const bar = src.match(/<ListingContactBar\b[\s\S]*?\/>/)?.[0];
+            expect(bar).toMatch(/\bshareUrl=\{`\$\{siteOrigin\}\$\{Astro\.url\.pathname\}`\}/);
+        });
+
+        it.each([
+            'comer-y-salir/[slug].astro',
+            'experiencias/[slug].astro'
+        ])('%s keeps the swipe track with share and favorite off the photo (HOS-2761)', (page) => {
+            const tag = readPage(page).match(/<ImageGallery\b[\s\S]*?\/>/)?.[0];
+            expect(tag).toBeDefined();
+            expect(tag).not.toMatch(/\bmobile\s*=/);
+            expect(tag).toMatch(/\smobileTrack\s/);
         });
     });
 
@@ -149,12 +156,12 @@ describe('T-050 — ShareButtons in detail pages', () => {
             expect(tag).toMatch(/\bcampaign="post"/);
         });
 
-        it("alojamientos passes campaign: 'accommodation' through the gallery share prop", () => {
-            const src = readPage('alojamientos/[slug].astro');
-            const mobile = src
-                .match(/<ImageGallery\b[\s\S]*?\/>/)?.[0]
-                ?.match(/\bshare:\s*\{[^\n]*/)?.[0];
-            expect(mobile).toMatch(/\bcampaign:\s*'accommodation'/);
+        it("alojamientos names campaign 'accommodation' for the header share", () => {
+            const builder = readFileSync(
+                resolve(__dirname, '../../src/lib/listing-header/build-listing-header.ts'),
+                'utf8'
+            );
+            expect(builder).toMatch(/campaign:\s*'accommodation'/);
         });
 
         it.each([

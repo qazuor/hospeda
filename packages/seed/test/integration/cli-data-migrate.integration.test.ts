@@ -114,6 +114,8 @@ import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { SYSTEM_USER_ID } from '@repo/db';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -131,7 +133,7 @@ const dbAvailable = Boolean(integrationDbUrl);
  * in `beforeAll`, then filled with every real migration's content by the tests
  * themselves — which is precisely why it is not the shared integration DB.
  */
-const CLI_DB_NAME = 'hospeda_seed_cli_data_migrate_test';
+const CLI_DB_NAME = runScopedDbName({ base: 'seed_cli_data_migrate', env: process.env });
 
 /**
  * Database cloned for the run that must be REFUSED: a faithful copy of a
@@ -139,7 +141,10 @@ const CLI_DB_NAME = 'hospeda_seed_cli_data_migrate_test';
  * the migration ledger before promoting a real admin. Kept separate from
  * {@link CLI_DB_NAME} so neither test has to mutate the other's preconditions.
  */
-const CLI_NO_ADMIN_DB_NAME = 'hospeda_seed_cli_data_migrate_no_admin_test';
+const CLI_NO_ADMIN_DB_NAME = runScopedDbName({
+    base: 'seed_cli_migrate_no_admin',
+    env: process.env
+});
 
 /**
  * The pre-existing super admin the successful runs act as. Deliberately NOT
@@ -177,9 +182,9 @@ async function terminateBackends(adminPool: Pool, dbName: string): Promise<void>
  *
  * `CREATE DATABASE ... TEMPLATE` refuses while anything is connected to the
  * template, hence the `pg_terminate_backend` sweep first. That is safe here:
- * the carril runs with `fileParallelism: false`, so no other test file is
- * executing, and any connection still open on the template is a leaked pool
- * from a file that already finished.
+ * the template is this worker's own database (HOS-2799 F5), and a worker runs
+ * one file at a time, so any connection still open on it is a leaked pool from
+ * a file that already finished. Other workers use other databases.
  */
 async function cloneDatabase(
     adminPool: Pool,
@@ -217,6 +222,15 @@ async function seedSuperAdmin(connectionString: string): Promise<void> {
         if (!userId) {
             throw new Error('Failed to insert the CLI test super admin.');
         }
+        // HOS-2940: migration 0213 inserts the paused What's New schedule owned by
+        // the reserved system user, which every real target already holds from its
+        // baseline seed. The shared integration DB does not, so provide it here.
+        await pool.query(
+            `INSERT INTO users (id, email, slug, display_name, first_name, last_name)
+             VALUES ($1, 'zzz-test-cli-system@local.test', 'zzz-test-cli-system', 'System', 'System', 'User')
+             ON CONFLICT (id) DO NOTHING`,
+            [SYSTEM_USER_ID]
+        );
         await pool.query(
             `INSERT INTO user_role (user_id, role) VALUES ($1, 'SUPER_ADMIN'), ($1, 'USER')`,
             [userId]

@@ -35,11 +35,16 @@ import AccountLayout from '@/layouts/AccountLayout.astro';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { Alert, EmptyState, NavTabs, PageHeader, Section } from '@/components/account/ui';
 import { HostTradeEditForm } from '@/components/account/HostTradeEditForm.client';
+import { ProviderContactStatsPanel } from '@/components/host/host-trades/ProviderContactStatsPanel.client';
 import { ProviderQrPanel } from '@/components/host/host-trades/ProviderQrPanel.client';
 import { ProviderReviewsPanel } from '@/components/host/host-trades/ProviderReviewsPanel.client';
 import { ProviderUsagesPanel } from '@/components/host/host-trades/ProviderUsagesPanel.client';
 import { hostTradesApi } from '@/lib/api/endpoints-protected';
-import type { BenefitUsage, LinkedHost, OwnerReviewRow } from '@/lib/api/endpoints-protected';
+import type {
+    BenefitUsage,
+    LinkedHost,
+    OwnerReviewRow
+} from '@/lib/api/endpoints-protected';
 import { PROVIDER_TABS, resolveProviderTab } from '@/lib/host/provider-tabs';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -93,7 +98,8 @@ const TAB_FALLBACK: Record<string, string> = {
     ficha: 'Mi ficha',
     usos: 'Usos',
     valoraciones: 'Valoraciones',
-    qr: 'Mi QR'
+    qr: 'Mi QR',
+    estadisticas: 'Estadísticas'
 };
 
 // Count pills (HOS-2505): read on every tab, so the counts do not appear and
@@ -315,6 +321,8 @@ const panelError = t(
                             slug={qr.slug}
                             targetUrl={qr.targetUrl}
                         />
+                    ) : activeTab === 'estadisticas' ? (
+                        <ProviderContactStatsPanel client:load locale={locale} />
                     ) : (
                         <HostTradeEditForm locale={locale} trade={trade} client:load />
                     )}

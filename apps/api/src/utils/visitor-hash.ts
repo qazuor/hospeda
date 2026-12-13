@@ -199,3 +199,37 @@ export function computeVisitorHash({
 
     return hash;
 }
+
+// ---------------------------------------------------------------------------
+// Account key (HOS-2187)
+// ---------------------------------------------------------------------------
+
+/**
+ * Input of {@link computeAccountKey}.
+ */
+export interface ComputeAccountKeyParams {
+    /** Authenticated user id. Never stored; only fed to the HMAC. */
+    readonly userId: string;
+    /** Server-side HMAC secret (`HOSPEDA_VIEWS_HASH_SECRET`). Never logged. */
+    readonly secret: string;
+    /** Domain separator so the same user maps to unrelated keys per metric. */
+    readonly purpose: 'favorite-account' | 'provider-contact-account';
+}
+
+/**
+ * Pseudonymous, STABLE key of an account for telemetry that must count distinct
+ * accounts (HOS-2187 favorites, HOS-920 provider contact attempts).
+ *
+ * `HMAC-SHA256(secret, '<purpose>:<userId>')`: the same account always maps to
+ * the same key (so distinct accounts and per-account dedup work), nobody can go
+ * back to the user id without the secret, and the two purposes never share keys
+ * so a favorite row cannot be joined to a contact row. Unlike
+ * {@link computeVisitorHash} it is NOT day-scoped: a "distinct accounts in 30
+ * days" count needs it to hold still.
+ *
+ * @param params - See {@link ComputeAccountKeyParams}.
+ * @returns A lowercase hex SHA-256 HMAC.
+ */
+export function computeAccountKey({ userId, secret, purpose }: ComputeAccountKeyParams): string {
+    return createHmac('sha256', secret).update(`${purpose}:${userId}`).digest('hex');
+}

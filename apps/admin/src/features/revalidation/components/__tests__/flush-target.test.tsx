@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Flush-target display — component tests (HOS-369).
  *

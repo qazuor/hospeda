@@ -156,7 +156,7 @@ describe('GET /api/v1/protected/user-bookmark-collections — usage block', () =
     // =========================================================================
 
     describe('TC1: Auth required', () => {
-        it('returns 401 or 403 when no actor headers are provided', async () => {
+        it('returns 401 when no actor headers are provided', async () => {
             // Arrange — no auth headers, HOSPEDA_DISABLE_AUTH=true means a guest
             // actor is created; the protected route rejects non-authenticated actors
 
@@ -170,8 +170,7 @@ describe('GET /api/v1/protected/user-bookmark-collections — usage block', () =
             });
 
             // Assert — route must not return 200 for unauthenticated requests
-            expect(res.status).not.toBe(200);
-            expect([401, 403, 500]).toContain(res.status);
+            expect(res.status).toBe(401);
         });
     });
 

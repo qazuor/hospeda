@@ -264,3 +264,131 @@ export const PRODUCTION_PLAN_FEATURED_LISTING_GRANTS = [
     { vertical: 'experience', slug: 'experience-pro' },
     { vertical: 'experience', slug: 'experience-premium' }
 ] as const;
+
+/**
+ * HOS-2185 T-041 (owner decision, 2026-12-05): the Premium plan of the accommodation,
+ * venue and experience verticals carries the WhatsApp assistant: the global
+ * `whatsapp_assistant_access` key plus 300 interactions per month. The value is
+ * catalog data, adjustable later without code.
+ *
+ * Read by data-migration 0202, which grants both keys to EVERY version of these
+ * plans through the bounded additive-grant lane, so live subscribers (pinned to
+ * their version) receive them too. The pilot cohort is narrowed in the WhatsApp gate
+ * by `HOSPEDA_WHATSAPP_PILOT_USER_IDS` (T-046), not here. Deliberately absent: Basico and Pro, the `trial` and `pre-trial` plans
+ * and the `floor` plans.
+ */
+export const PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS = [
+    {
+        vertical: 'accommodation',
+        slug: 'owner-premium',
+        entitlement: { key: 'whatsapp_assistant_access' },
+        limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
+    },
+    {
+        vertical: 'venue',
+        slug: 'venue-premium',
+        entitlement: { key: 'whatsapp_assistant_access' },
+        limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-premium',
+        entitlement: { key: 'whatsapp_assistant_access' },
+        limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
+    }
+] as const;
+
+/**
+ * HOS-2783 (owner decision, 2026-12-06): the trial plan of the accommodation, venue and
+ * experience verticals carries `max_whatsapp_interactions_per_trial = 50` as an override
+ * (DEC-TRIAL-001's second override). The key counts over the whole trial
+ * (`trial_period`), never per month. With trials in three verticals a person has 150.
+ * The value is catalog data, adjustable later without code (G7).
+ *
+ * Read by data-migration 0207, which inserts it into EVERY version of these trial plans:
+ * the floor of a running trial points at an older trial-plan version
+ * (`floorTrialPlanVersionId`) and the ratchet compares against it. Deliberately absent:
+ * `tourist` and `partner` (no listings, no override list) and every sellable plan.
+ */
+export const PRODUCTION_PLAN_WHATSAPP_TRIAL_LIMITS = [
+    {
+        vertical: 'accommodation',
+        slug: 'trial',
+        limit: { key: 'max_whatsapp_interactions_per_trial', value: 50 }
+    },
+    {
+        vertical: 'venue',
+        slug: 'trial',
+        limit: { key: 'max_whatsapp_interactions_per_trial', value: 50 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'trial',
+        limit: { key: 'max_whatsapp_interactions_per_trial', value: 50 }
+    }
+] as const;
+
+/**
+ * HOS-2709 (owner decision, 2026-11-29): reading a listing's WhatsApp number is open to
+ * any signed-in account, so it stops being a paid perk. The two legacy WhatsApp
+ * entitlement keys come off the marketed Tourist VIP version. Read by data-migration
+ * 0205, which publishes a new Tourist VIP version without them.
+ *
+ * The key DEFINITIONS stay (`CAN_CONTACT_WHATSAPP_DISPLAY` and `_DIRECT`, historic
+ * versions and live subscriptions still reference them); no code reads them to decide
+ * contact access any more.
+ */
+export const TOURIST_VIP_RETIRED_WHATSAPP_ENTITLEMENT_KEYS = [
+    'can_contact_whatsapp_display',
+    'can_contact_whatsapp_direct'
+] as const;
+
+/** HOS-2709: the marketed plan that publishes a version without the retired WhatsApp keys. */
+export const PRODUCTION_PLAN_NEXT_VERSION_WHATSAPP_PERK_REMOVALS = [
+    { vertical: 'tourist', slug: 'tourist-vip' }
+] as const;
+
+/**
+ * HOS-2033 (owner decision, 2026-11-04): the Professional and Premium plans of the
+ * accommodation vertical carry the own-MP4 upload entitlement. Read by data-migration
+ * 0208, which grants `can_upload_accommodation_video` to EVERY version of these plans
+ * through the bounded additive-grant lane, so live subscribers (pinned to their
+ * version) receive it too. Basico gets it through the add-on; the trial plans
+ * (`trial`, `pre-trial`) are deliberately absent (owner decision 2026-12-06).
+ */
+export const PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS = [
+    { vertical: 'accommodation', slug: 'owner-pro' },
+    { vertical: 'accommodation', slug: 'owner-premium' }
+] as const;
+
+/**
+ * HOS-2938 (owner decision, 2026-12-09): advanced statistics are a Premium perk in every
+ * listing vertical. Accommodation Premium already carries `view_advanced_stats` in the V2.4b
+ * baseline; this list adds the venue and experience Premium plans. Read by data-migration
+ * 0212, which grants the key to EVERY version of these plans through the bounded
+ * additive-grant lane, so live subscribers (pinned to their version) receive it too. Basico
+ * and Pro get it through the `advanced-stats-<vertical>` add-ons; the trial plans are absent.
+ */
+export const PRODUCTION_PLAN_ADVANCED_STATS_GRANTS = [
+    { vertical: 'venue', slug: 'venue-premium' },
+    { vertical: 'experience', slug: 'experience-premium' }
+] as const;
+
+/**
+ * HOS-2961 (owner decision, 2026-12-10): the free tourist («Turista Gratis», the
+ * tourist `floor` plan) compares accommodations, up to two at a time; Tourist VIP
+ * keeps five. Read by data-migration 0214, which publishes a new floor version that
+ * copies the current one plus these rows.
+ *
+ * A new version and not the additive-grant lane: nobody is pinned to a floor version
+ * (the BASE source reads the floor's CURRENT version, `trial-and-base-sources.ts`),
+ * so publishing reaches every free tourist at once, and the publication goes through
+ * the same validation as the admin panel (G-R3 and the Tourist floor DO list,
+ * `TOURIST_FLOOR_EXCEPTION`), which lists these two keys with these values.
+ */
+export const PRODUCTION_PLAN_FREE_TOURIST_COMPARE_GRANT = {
+    vertical: 'tourist',
+    slug: 'floor',
+    entitlement: { key: 'can_compare_accommodations' },
+    limit: { key: 'max_compare_items', value: 2 }
+} as const;

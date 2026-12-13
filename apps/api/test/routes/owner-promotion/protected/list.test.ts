@@ -12,7 +12,8 @@
  *   - Response shape (success + data + pagination)
  */
 
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
@@ -49,322 +50,165 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     };
 });
 
+const OWNER_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const ATTACKER_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+
+/** Headers every request needs to get past `validationMiddleware`. */
+const BASE_HEADERS = { 'user-agent': 'vitest', accept: 'application/json' } as const;
+
+/** Mock-actor headers of an owner holding `OWNER_PROMOTION_VIEW_OWN`. */
+const ownerHeaders = {
+    ...BASE_HEADERS,
+    'x-mock-actor-role': RoleEnum.HOST,
+    'x-mock-actor-id': OWNER_ID,
+    'x-mock-actor-permissions': JSON.stringify([
+        PermissionEnum.ACCESS_API_PUBLIC,
+        PermissionEnum.ACCESS_API_PRIVATE,
+        PermissionEnum.OWNER_PROMOTION_VIEW_OWN
+    ])
+};
+
+/** The `where` clause the route passed to the service on its first call. */
+const capturedWhere = (): Record<string, unknown> => {
+    const options = listCaptures[0]?.options as Record<string, unknown> | undefined;
+    return options?.where as Record<string, unknown>;
+};
+
 describe('GET /api/v1/protected/owner-promotions — list own promotions (T-301)', () => {
     let app: AppOpenAPI;
 
     beforeAll(() => {
         app = initApp();
+    });
+
+    beforeEach(() => {
         listCaptures.length = 0;
     });
 
-    // -----------------------------------------------------------------------
-    // Route registration
-    // -----------------------------------------------------------------------
+    const get = (path: string, headers: Record<string, string>) =>
+        app.request(path, { method: 'GET', headers });
 
     describe('Route Registration', () => {
-        it('should be registered and reachable (not 404)', async () => {
-            const res = await app.request(BASE, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).not.toBe(404);
+        it('is registered: a guest reaches the auth gate (401), not the router (404)', async () => {
+            const res = await get(BASE, BASE_HEADERS);
+            expect(res.status).toBe(401);
         });
 
         it('should return JSON content-type', async () => {
-            const res = await app.request(BASE, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            const ct = res.headers.get('content-type') ?? '';
-            expect(ct).toContain('application/json');
+            const res = await get(BASE, BASE_HEADERS);
+            expect(res.headers.get('content-type') ?? '').toContain('application/json');
         });
     });
-
-    // -----------------------------------------------------------------------
-    // Authentication
-    // -----------------------------------------------------------------------
 
     describe('Authentication', () => {
         it('should return 401 for guest actor (no auth headers)', async () => {
-            const res = await app.request(BASE, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
+            const res = await get(BASE, BASE_HEADERS);
             expect(res.status).toBe(401);
+            expect(listCaptures).toHaveLength(0);
         });
 
         it('should return 401 when x-mock-actor-role is GUEST', async () => {
-            const res = await app.request(BASE, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'GUEST'
-                }
-            });
+            const res = await get(BASE, { ...BASE_HEADERS, 'x-mock-actor-role': 'GUEST' });
             expect(res.status).toBe(401);
+            expect(listCaptures).toHaveLength(0);
         });
 
-        it('should be reachable for authenticated actor (not 404)', async () => {
-            const res = await app.request(BASE, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-user-123'
-                }
+        it('should return 403 for an actor without OWNER_PROMOTION_VIEW_OWN', async () => {
+            const res = await get(BASE, {
+                ...ownerHeaders,
+                'x-mock-actor-permissions': JSON.stringify([PermissionEnum.ACCESS_API_PRIVATE])
             });
-            // 200, 401 (mock auth disabled in this env), or 403 are all valid.
-            // The only invariant: the route must be registered (not 404).
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(403);
+            expect(listCaptures).toHaveLength(0);
+        });
+
+        it('should answer 200 for an authenticated owner', async () => {
+            const res = await get(BASE, ownerHeaders);
+            expect(res.status).toBe(200);
+            expect(listCaptures).toHaveLength(1);
         });
     });
-
-    // -----------------------------------------------------------------------
-    // Owner-scope isolation
-    // -----------------------------------------------------------------------
 
     describe('Owner-scope isolation', () => {
         it('should pass actor.id as ownerId in where clause (not a client param)', async () => {
-            listCaptures.length = 0;
+            const res = await get(BASE, ownerHeaders);
 
-            await app.request(BASE, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-
-            // If the mock auth resolved (test env), validate the where clause.
-            const first0 = listCaptures[0];
-            if (listCaptures.length > 0 && first0 !== undefined) {
-                const capture = first0;
-                const options = capture.options as Record<string, unknown>;
-                const where = options.where as Record<string, unknown>;
-                // The ownerId in the where clause must come from the session actor,
-                // NOT from any client-supplied query param.
-                expect(where).toBeDefined();
-                expect(where.ownerId).toBe('owner-abc-123');
-            }
+            expect(res.status).toBe(200);
+            expect(capturedWhere().ownerId).toBe(OWNER_ID);
+            // HOS-2270: only accommodation promotions go through this door.
+            expect(capturedWhere().entityType).toBe('accommodation');
         });
 
-        it('should ignore client-supplied ownerId query param', async () => {
-            listCaptures.length = 0;
+        it('should reject a client-supplied ownerId query param (unknown params are 400)', async () => {
+            const res = await get(`${BASE}?ownerId=${ATTACKER_ID}`, ownerHeaders);
 
-            // Client tries to inject a different ownerId via query string
-            await app.request(`${BASE}?ownerId=attacker-other-user-999`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-
-            // Either the route rejects unknown params (400) or it passes only the
-            // session-derived ownerId to the service (where.ownerId = 'owner-abc-123').
-            const first1 = listCaptures[0];
-            if (listCaptures.length > 0 && first1 !== undefined) {
-                const capture = first1;
-                const options = capture.options as Record<string, unknown>;
-                const where = options.where as Record<string, unknown>;
-                // Must use session ownerId, not the injected value
-                expect(where.ownerId).toBe('owner-abc-123');
-                expect(where.ownerId).not.toBe('attacker-other-user-999');
-            }
+            expect(res.status).toBe(400);
+            expect(listCaptures).toHaveLength(0);
         });
     });
-
-    // -----------------------------------------------------------------------
-    // All lifecycle states included
-    // -----------------------------------------------------------------------
 
     describe('Lifecycle state coverage', () => {
         it('should pass no lifecycleState filter when none is specified (all states)', async () => {
-            listCaptures.length = 0;
+            const res = await get(BASE, ownerHeaders);
 
-            await app.request(BASE, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-
-            const first2 = listCaptures[0];
-            if (listCaptures.length > 0 && first2 !== undefined) {
-                const capture = first2;
-                const options = capture.options as Record<string, unknown>;
-                const where = options.where as Record<string, unknown>;
-                // No lifecycleState filter means ALL states are returned (DRAFT, ACTIVE, ARCHIVED)
-                expect(where.lifecycleState).toBeUndefined();
-            }
+            expect(res.status).toBe(200);
+            // No lifecycleState filter means ALL states are returned (DRAFT, ACTIVE, ARCHIVED)
+            expect(capturedWhere().lifecycleState).toBeUndefined();
         });
 
-        it('should forward DRAFT lifecycleState filter when provided', async () => {
-            listCaptures.length = 0;
+        it.each([
+            'DRAFT',
+            'ACTIVE',
+            'ARCHIVED'
+        ])('should forward %s lifecycleState filter when provided', async (state) => {
+            const res = await get(`${BASE}?lifecycleState=${state}`, ownerHeaders);
 
-            await app.request(`${BASE}?lifecycleState=DRAFT`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-
-            const first3 = listCaptures[0];
-            if (listCaptures.length > 0 && first3 !== undefined) {
-                const capture = first3;
-                const options = capture.options as Record<string, unknown>;
-                const where = options.where as Record<string, unknown>;
-                expect(where.lifecycleState).toBe('DRAFT');
-            }
-        });
-
-        it('should forward ACTIVE lifecycleState filter when provided', async () => {
-            listCaptures.length = 0;
-
-            await app.request(`${BASE}?lifecycleState=ACTIVE`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-
-            const first4 = listCaptures[0];
-            if (listCaptures.length > 0 && first4 !== undefined) {
-                const capture = first4;
-                const options = capture.options as Record<string, unknown>;
-                const where = options.where as Record<string, unknown>;
-                expect(where.lifecycleState).toBe('ACTIVE');
-            }
-        });
-
-        it('should forward ARCHIVED lifecycleState filter when provided', async () => {
-            listCaptures.length = 0;
-
-            await app.request(`${BASE}?lifecycleState=ARCHIVED`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-
-            const first5 = listCaptures[0];
-            if (listCaptures.length > 0 && first5 !== undefined) {
-                const capture = first5;
-                const options = capture.options as Record<string, unknown>;
-                const where = options.where as Record<string, unknown>;
-                expect(where.lifecycleState).toBe('ARCHIVED');
-            }
+            expect(res.status).toBe(200);
+            expect(capturedWhere().lifecycleState).toBe(state);
         });
 
         it('should reject invalid lifecycleState value', async () => {
-            const res = await app.request(`${BASE}?lifecycleState=INVALID_STATE`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-            // Zod enum validation rejects unknown values → 400
-            // Or 401 if mock auth not active in this env
-            expect([400, 401]).toContain(res.status);
+            const res = await get(`${BASE}?lifecycleState=INVALID_STATE`, ownerHeaders);
+
+            expect(res.status).toBe(400);
+            expect(listCaptures).toHaveLength(0);
         });
     });
 
-    // -----------------------------------------------------------------------
-    // Pagination query params
-    // -----------------------------------------------------------------------
-
     describe('Pagination', () => {
-        it('should accept page and pageSize query params', async () => {
-            const res = await app.request(`${BASE}?page=1&pageSize=10`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-            // Should not crash — 200, 400, or 401 are all acceptable
-            expect([200, 400, 401, 403]).toContain(res.status);
+        it('should accept page and pageSize query params and forward them', async () => {
+            const res = await get(`${BASE}?page=2&pageSize=10`, ownerHeaders);
+
+            expect(res.status).toBe(200);
+            const options = listCaptures[0]?.options as Record<string, unknown>;
+            expect(options.page).toBe(2);
+            expect(options.pageSize).toBe(10);
         });
 
         it('should reject unknown query params', async () => {
-            const res = await app.request(`${BASE}?unknownParam=abc`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-            // createProtectedListRoute / createListRoute rejects unknown params → 400
-            // or 401 if mock auth not active
-            expect([400, 401]).toContain(res.status);
+            const res = await get(`${BASE}?unknownParam=abc`, ownerHeaders);
+
+            expect(res.status).toBe(400);
+            expect(listCaptures).toHaveLength(0);
         });
     });
 
-    // -----------------------------------------------------------------------
-    // Response shape
-    // -----------------------------------------------------------------------
-
     describe('Response shape', () => {
         it('should include success field in JSON response', async () => {
-            const res = await app.request(BASE, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('success');
-                expect(body.success).toBe(true);
-            }
+            const res = await get(BASE, ownerHeaders);
+
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.success).toBe(true);
         });
 
-        it('should include data array and pagination in 200 response', async () => {
-            const res = await app.request(BASE, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_BASICO',
-                    'x-mock-actor-id': 'owner-abc-123'
-                }
-            });
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-                expect(Array.isArray(body.data)).toBe(true);
-                expect(body).toHaveProperty('pagination');
-                expect(typeof body.pagination.total).toBe('number');
-            }
+        it('should include data.items and data.pagination in 200 response', async () => {
+            const res = await get(BASE, ownerHeaders);
+
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.items).toEqual([]);
+            expect(body.data.pagination).toMatchObject({ page: 1, pageSize: 20, total: 0 });
         });
     });
 });

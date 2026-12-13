@@ -4,13 +4,14 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { isResponseDegraded, markResponseDegraded } from '@/lib/cache/response-cache';
+import { settledLoadFailed } from '@/lib/seo/destination-noindex';
 
 const source = readFileSync(
     resolve(__dirname, '../../src/pages/[lang]/destinos/[...path].astro'),
     'utf8'
 );
 // Run the actual route's load and cache decision with the surrounding APIs doubled.
-const start = source.indexOf('function settledLoadFailed(');
+const start = source.indexOf('function extractItems(');
 const end = source.indexOf("if (statsResult.status === 'fulfilled'", start);
 const block = ts.transpile(
     `(async () => { ${source.slice(start, end)} } catch (error) { throw error; } })()`
@@ -34,6 +35,7 @@ async function loadProvince({
     const context = {
         Astro: { locals },
         markResponseDegraded,
+        settledLoadFailed,
         isProvince,
         destId: 'destination-id',
         parentDestinationId: undefined,

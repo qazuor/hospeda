@@ -46,7 +46,7 @@ describe('Pagination', () => {
     });
 
     it('renders buttons with onPageChange and calls it', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onPageChange = vi.fn();
         render(
             <Pagination
@@ -99,7 +99,7 @@ describe('Pagination', () => {
 
     it('loadMore announces the added count and moves focus to the first new item', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const focusFirstNew = vi.fn();
         const onLoadMore = vi.fn().mockResolvedValue({ addedCount: 12, focusFirstNew });
         render(
@@ -134,7 +134,7 @@ describe('Pagination', () => {
 
     it('loadMore catches a rejection, says it in translated copy and lets the user retry', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onLoadMore = vi
             .fn()
             .mockRejectedValueOnce(new Error('network down'))

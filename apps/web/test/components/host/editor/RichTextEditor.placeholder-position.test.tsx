@@ -1,3 +1,4 @@
+// turbo-inputs: package-internal (every derived root below stays inside this package)
 /**
  * @file RichTextEditor.placeholder-position.test.tsx
  * @description Regression guard (HOS-828): the placeholder overlay must be

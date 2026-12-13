@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import type { CreatedUser } from '../../fixtures/api-helpers.ts';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import { createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { monthlyOptionForSlug } from '../../fixtures/signup-checkout.ts';
@@ -14,15 +14,6 @@ const ownedRefunds: string[] = [];
 let subscriptionId: string;
 let mark18Id: string;
 let mark19Id: string;
-
-async function useAdminSession(page: Page, admin: CreatedUser): Promise<void> {
-    await page.context().addCookies(
-        admin.sessionCookie.split('; ').map((cookie) => {
-            const [name, ...value] = cookie.split('=');
-            return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-        })
-    );
-}
 
 async function findMarkOnAnyPage(page: Page, markId: string) {
     const mark = page.locator(`[data-testid="reconciliation-mark"][data-mark-id="${markId}"]`);
@@ -111,7 +102,7 @@ test.describe('TEST:B13a:10 admin action 14 on marks 18 and 19 @p0 @admin', () =
         const superAdmin = await createUser({ role: 'SUPER_ADMIN' }, { apiBaseUrl: API_URL });
         ownedUserIds.push(superAdmin.id);
         await markAdminToursSeen({ userId: superAdmin.id });
-        await useAdminSession(page, superAdmin);
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'domcontentloaded' });
         const mark18 = await findMarkOnAnyPage(page, mark18Id);
         await expect(mark18).toBeVisible();
@@ -137,14 +128,14 @@ test.describe('TEST:B13a:10 admin action 14 on marks 18 and 19 @p0 @admin', () =
         expect(readPermission.ok).toBe(true);
         await markAdminToursSeen({ userId: ordinaryAdmin.id });
         await page.context().clearCookies();
-        await useAdminSession(page, ordinaryAdmin);
+        await useAdminSession({ page, user: ordinaryAdmin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'domcontentloaded' });
         const stillVisibleMark18 = await findMarkOnAnyPage(page, mark18Id);
         await expect(stillVisibleMark18).toBeVisible();
         await expect(stillVisibleMark18.getByTestId('reconciliation-mark-action14')).toHaveCount(0);
 
         await page.context().clearCookies();
-        await useAdminSession(page, superAdmin);
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'domcontentloaded' });
         await action18.getByLabel('Monto en pesos').fill('50.00');
         await action18.getByLabel('Canal de devolución').selectOption('BANK_TRANSFER');

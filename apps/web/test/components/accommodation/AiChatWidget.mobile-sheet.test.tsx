@@ -106,7 +106,7 @@ async function openChat() {
             apiUrl="http://localhost:3001"
         />
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
     return { user, dialog: await screen.findByRole('dialog') };
 }

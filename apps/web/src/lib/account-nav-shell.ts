@@ -43,7 +43,7 @@ import type {
 import { getActiveSectionKey } from '@/lib/account-nav-section';
 
 /**
- * Label of the personal-zone entry for each business vertical (the «Tus negocios»
+ * Label of the personal-zone entry for each business vertical (the «Mis negocios»
  * block). It reuses the sidebar's own item and group labels («Mis alojamientos»,
  * «Mis locales», «Mis experiencias»...), so a vertical has one name in the
  * sidebar, the block and the avatar sheet.
@@ -63,7 +63,7 @@ const HOST_GROUP_ID = 'anfitrion';
 /** Which zone the kit shell shows (HOS-2551). */
 export type AccountNavMode = 'personal' | 'business';
 
-/** One entry of the personal zone's «Tus negocios» block: a door to a business vertical. */
+/** One entry of the personal zone's «Mis negocios» block: a door to a business vertical. */
 export interface AccountZoneLink {
     /** Id of the business group the entry opens (a `BUSINESS_GROUP_IDS` value). */
     readonly id: string;
@@ -74,7 +74,7 @@ export interface AccountZoneLink {
 /** What the kit shell (sidebar and mobile drawer) renders (HOS-2551). */
 export interface AccountShellNavModel {
     /**
-     * The «Tus negocios» entries of the personal zone, one per business vertical
+     * The «Mis negocios» entries of the personal zone, one per business vertical
      * the person has. Empty in the business zone, whose way back is the sidebar's
      * own «Volver a mi cuenta» link.
      */

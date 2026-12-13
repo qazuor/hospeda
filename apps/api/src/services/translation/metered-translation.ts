@@ -12,6 +12,7 @@
  * @module services/translation/metered-translation
  */
 
+import { AiFeatureNotConfiguredError } from '@repo/ai-core';
 import { getDb } from '@repo/db';
 import { type AiFeature, type TranslationMeta, VerticalEnum } from '@repo/schemas';
 import { eq } from 'drizzle-orm';
@@ -50,6 +51,7 @@ export const TRANSLATE_QUOTA_VERTICAL: Readonly<
 export type MeteredTranslationOutcome =
     | { readonly outcome: 'translated'; readonly written: number; readonly failed: number }
     | { readonly outcome: 'nothing-to-do' }
+    | { readonly outcome: 'unavailable' }
     | { readonly outcome: 'all-failed' };
 
 /** Input of {@link runMeteredTranslation}. */
@@ -165,8 +167,13 @@ export async function runMeteredTranslation(
         fields,
         sourceLocale: 'es',
         targetLocales: [...targetLocales],
-        skipPairs
+        skipPairs,
+        requireEditorAvailability: true
+    }).catch((error: unknown) => {
+        if (error instanceof AiFeatureNotConfiguredError) return null;
+        throw error;
     });
+    if (!result) return { outcome: 'unavailable' };
     const attempted = result.translations.length;
     const succeeded = result.translations.filter((translation) => translation.success).length;
     if (attempted === 0) {

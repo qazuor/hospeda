@@ -16,6 +16,7 @@ import { AccommodationModel, EntityViewModel, ExperienceModel, VenueModel } from
 import { EntityTypeEnum, RoleEnum } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+    ENTITY_VIEWS_RETENTION_DAYS,
     EntityViewService,
     type GetDailySeriesComparisonForOwnListingInput
 } from '../../../src/services/entityView/entityView.service.js';
@@ -75,6 +76,25 @@ describe('EntityViewService.getDailySeriesComparisonForOwnListing (HOS-2184)', (
 
         // Assert
         expect(result.error?.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('serves the 1d window (today) against the day before it (HOS-2187)', async () => {
+        // Arrange — local today is 2026-06-14, so current = [06-14] and previous = [06-13].
+        asMock(venueModelMock.findIdsByOwnerId).mockResolvedValue([UUID_LISTING]);
+        asMock(modelMock.getDailySeriesForEntityIds).mockResolvedValue([
+            { date: '2026-06-13', total: 2 },
+            { date: '2026-06-14', total: 5 }
+        ]);
+
+        // Act
+        const result = await service.getDailySeriesComparisonForOwnListing({
+            ...baseInput,
+            window: '1d'
+        });
+
+        // Assert
+        expect(result.data?.current).toEqual([{ date: '2026-06-14', total: 5 }]);
+        expect(result.data?.previous).toEqual([{ date: '2026-06-13', total: 2 }]);
     });
 
     it('rejects a non-UUID listing id with VALIDATION_ERROR', async () => {
@@ -229,5 +249,12 @@ describe('EntityViewService.getDailySeriesComparisonForOwnListing (HOS-2184)', (
 
         // Assert
         expect(result.error?.code).toBe('INTERNAL_ERROR');
+    });
+});
+
+describe('ENTITY_VIEWS_RETENTION_DAYS (HOS-2371 D-4)', () => {
+    it('is the 120 days the purge cron deletes at, not the stale 95', () => {
+        // Arrange / Act / Assert
+        expect(ENTITY_VIEWS_RETENTION_DAYS).toBe(120);
     });
 });

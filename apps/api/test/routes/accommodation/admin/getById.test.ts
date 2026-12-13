@@ -10,9 +10,25 @@
  * (own → 200, others → NOT_FOUND) is covered by the service unit tests
  * (accommodation.adminGetById.test.ts). This file asserts the MIDDLEWARE gate only.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
+
+const { mockAdminGetById, mockAdminGetFaqs } = vi.hoisted(() => ({
+    mockAdminGetById: vi.fn(),
+    mockAdminGetFaqs: vi.fn()
+}));
+
+// The suite-wide `AccommodationService` mock has no `adminGetById` / `adminGetFaqs`, and its
+// `ServiceError` differs from the one the error mapper checks with `instanceof`; align both
+// (same alignment as `routes/ai/chat-route.test.ts`).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    AccommodationService: vi.fn().mockImplementation(function () {
+        return { adminGetById: mockAdminGetById, adminGetFaqs: mockAdminGetFaqs };
+    })
+}));
 
 describe('Admin accommodation detail/FAQs route gates (SPEC-169)', () => {
     let app: AppOpenAPI;
@@ -33,53 +49,56 @@ describe('Admin accommodation detail/FAQs route gates (SPEC-169)', () => {
         'x-mock-actor-permissions': JSON.stringify(['access.panelAdmin', 'accommodation.viewAll'])
     };
 
-    const requestStatus = async (
-        path: string,
-        headers?: Record<string, string>
-    ): Promise<number> => {
-        try {
-            const res = await app.request(
-                path,
-                headers ? { method: 'GET', headers } : { method: 'GET' }
-            );
-            return res.status;
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                return (error as { status: number }).status;
-            }
-            throw error;
-        }
-    };
+    const request = (path: string, headers: Record<string, string> = {}) =>
+        app.request(path, {
+            method: 'GET',
+            headers: { 'user-agent': 'vitest', accept: 'application/json', ...headers }
+        });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('detail: 401/403 without auth', async () => {
-        expect([400, 401, 403]).toContain(await requestStatus(detailPath));
+    beforeEach(() => {
+        vi.clearAllMocks();
+        // No row for the id: the handler answers `null` without loading amenities (database).
+        mockAdminGetById.mockResolvedValue({ data: undefined, error: undefined });
+        mockAdminGetFaqs.mockResolvedValue({ data: { faqs: [] }, error: undefined });
     });
 
-    it('detail: VIEW_OWN host passes the gate (not 403/404)', async () => {
-        const status = await requestStatus(detailPath, hostViewOwnHeaders);
-        expect(status).not.toBe(403);
-        expect(status).not.toBe(404);
+    it('detail: 401 without auth', async () => {
+        const res = await request(detailPath);
+        expect(res.status).toBe(401);
     });
 
-    it('detail: VIEW_ALL staff passes the gate (not 403/404)', async () => {
-        const status = await requestStatus(detailPath, adminViewAllHeaders);
-        expect(status).not.toBe(403);
-        expect(status).not.toBe(404);
+    it('detail: VIEW_OWN host passes the gate and reaches the service', async () => {
+        const res = await request(detailPath, hostViewOwnHeaders);
+        expect(res.status).toBe(200);
+        expect(mockAdminGetById).toHaveBeenCalledTimes(1);
     });
 
-    it('faqs sub-tab: VIEW_OWN host passes the gate (not 403/404)', async () => {
-        const status = await requestStatus(faqsPath, hostViewOwnHeaders);
-        expect(status).not.toBe(403);
-        expect(status).not.toBe(404);
+    it('detail: a service NOT_FOUND (a row the host does not own) answers 404, never 403', async () => {
+        mockAdminGetById.mockResolvedValue({
+            data: undefined,
+            error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
+        });
+        const res = await request(detailPath, hostViewOwnHeaders);
+        expect(res.status).toBe(404);
     });
 
-    it('faqs sub-tab: VIEW_ALL staff passes the gate (not 403/404)', async () => {
-        const status = await requestStatus(faqsPath, adminViewAllHeaders);
-        expect(status).not.toBe(403);
-        expect(status).not.toBe(404);
+    it('detail: VIEW_ALL staff passes the gate and answers 200', async () => {
+        const res = await request(detailPath, adminViewAllHeaders);
+        expect(res.status).toBe(200);
+    });
+
+    it('faqs sub-tab: VIEW_OWN host passes the gate and reaches the service', async () => {
+        const res = await request(faqsPath, hostViewOwnHeaders);
+        expect(res.status).toBe(200);
+        expect(mockAdminGetFaqs).toHaveBeenCalledTimes(1);
+    });
+
+    it('faqs sub-tab: VIEW_ALL staff passes the gate and answers 200', async () => {
+        const res = await request(faqsPath, adminViewAllHeaders);
+        expect(res.status).toBe(200);
     });
 });

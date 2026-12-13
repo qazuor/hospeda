@@ -12,6 +12,7 @@ import type {
     EmailCatalogRenderDeps,
     ListingNamesReader,
     PartnerClaimSecretIssuer,
+    ReceiptAccessTokenIssuer,
     ReconciliationSubjectsReader
 } from '@repo/notifications';
 import { createOutboxMailRenderer } from '@repo/notifications';
@@ -59,6 +60,11 @@ export const previewReadReconciliationSubjects: ReconciliationSubjectsReader = a
     openMarks: new Map()
 });
 
+/** Fake receipt-token issuer: a fixed-shape token, nothing written (HOS-2765). */
+export const previewIssueReceiptAccessToken: ReceiptAccessTokenIssuer = async () => ({
+    token: 'preview-receipt-access-token-000000000000000'.slice(0, 43)
+});
+
 /** Fake claim-secret issuer: returns a fixed secret and writes nothing. */
 export const previewIssuePartnerClaimSecret: PartnerClaimSecretIssuer = async () => ({
     secret: PREVIEW_PARTNER_CLAIM_SECRET
@@ -92,6 +98,7 @@ export function buildEmailPreviewDeps(input: BuildEmailPreviewDepsInput): EmailC
         readListingNames: previewReadListingNames,
         readReconciliationSubjects: previewReadReconciliationSubjects,
         issuePartnerClaimSecret: previewIssuePartnerClaimSecret,
+        issueReceiptAccessToken: previewIssueReceiptAccessToken,
         ...(input.adminUrl ? { adminUrl: input.adminUrl } : {}),
         ...(input.environmentLabel ? { environmentLabel: input.environmentLabel } : {})
     });

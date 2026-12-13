@@ -32,8 +32,8 @@
     flex-direction: column;
     min-inline-size: 0;
     overflow: hidden;
-    background-color: var(--core-card);
-    border: 1px solid var(--border);
+    background-color: var(--subcard-bg, var(--core-card));
+    border: 1px solid var(--subcard-border, var(--border));
     border-radius: var(--radius-surface);
     color: var(--core-foreground);
 }
@@ -121,5 +121,5 @@
     justify-content: flex-end;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
-    border-block-start: 1px solid var(--border);
+    border-block-start: 1px solid var(--subcard-border, var(--border));
 }

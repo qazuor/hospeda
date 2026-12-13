@@ -69,6 +69,8 @@ const FEATURE: AiFeature = 'translate';
 // ---------------------------------------------------------------------------
 
 export interface TranslateEntityInput {
+    /** Owner editor jobs must stop before processing pairs when not configured. */
+    readonly requireEditorAvailability?: boolean;
     entityType: TranslatableEntityType;
     entityId: string;
     /** Source field values, expressed in {@link sourceLocale}. */
@@ -619,7 +621,9 @@ export async function translateEntity(input: TranslateEntityInput): Promise<Tran
     // can skip (field, locale) pairs that are already populated.
     const existing = onlyMissing ? await loadExistingTranslations(entityType, entityId) : null;
 
-    const aiService = await createConfiguredAiService();
+    const aiService = await createConfiguredAiService(
+        input.requireEditorAvailability ? { requireEditorFeature: 'translate' } : undefined
+    );
     const translations: TranslateResult[] = [];
     let totalTokens = 0;
     let promptTokens = 0;

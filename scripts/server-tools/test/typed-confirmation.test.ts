@@ -9,12 +9,6 @@
  */
 
 import { describe, expect, it } from 'bun:test';
-import { parseCutoverStep3Args } from '../src/lib/cutover-step-3-core.ts';
-import {
-    cutoverWrapperArgvSpec,
-    parseCutoverWrapperArgs
-} from '../src/lib/cutover-wrapper-core.ts';
-import { CUTOVER_STEP_4C_SPEC } from '../src/lib/cutover-wrapper-specs.ts';
 import { confirmTypedPhrase, ttyRefusal } from '../src/lib/typed-confirmation.ts';
 
 const PHRASE = 'purge-prod';
@@ -115,44 +109,6 @@ describe('confirmTypedPhrase', () => {
                     ask: async () => 'nope'
                 })
             ).ok
-        ).toBe(false);
-    });
-});
-
-describe('--confirm-phrase parsing', () => {
-    it('step 3 reads the value and refuses an empty or repeated one', () => {
-        // Arrange / Act / Assert
-        const ok = parseCutoverStep3Args([
-            '--confirm-write-trials',
-            '--confirm-phrase=write-trials-prod'
-        ]);
-        expect(ok.ok && ok.value.confirmPhrase).toBe('write-trials-prod');
-        expect(parseCutoverStep3Args(['--confirm-phrase=']).ok).toBe(false);
-        expect(parseCutoverStep3Args(['--confirm-phrase']).ok).toBe(false);
-        expect(parseCutoverStep3Args(['--confirm-phrase=a', '--confirm-phrase=a']).ok).toBe(false);
-    });
-
-    it('wrappers read it, never forward it to the script, and declare it', () => {
-        // Arrange
-        const parsed = parseCutoverWrapperArgs({
-            spec: CUTOVER_STEP_4C_SPEC,
-            argv: ['--confirm-purge', `--confirm-phrase=${PHRASE}`],
-            cwd: '/tmp',
-            fileExists: () => true
-        });
-        // Assert
-        expect(parsed.ok && parsed.value.confirmPhrase).toBe(PHRASE);
-        expect(parsed.ok && parsed.value.forwarded).toEqual([]);
-        expect(
-            cutoverWrapperArgvSpec(CUTOVER_STEP_4C_SPEC).valueFlags.map((f) => f.name)
-        ).toContain('--confirm-phrase');
-        expect(
-            parseCutoverWrapperArgs({
-                spec: CUTOVER_STEP_4C_SPEC,
-                argv: ['--confirm-phrase='],
-                cwd: '/tmp',
-                fileExists: () => true
-            }).ok
         ).toBe(false);
     });
 });

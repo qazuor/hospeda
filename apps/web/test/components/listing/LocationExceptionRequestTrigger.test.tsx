@@ -17,7 +17,7 @@ beforeEach(() => vi.clearAllMocks());
 describe('LocationExceptionRequestTrigger', () => {
     it('posts the reason with the submitted address to the vertical endpoint', async () => {
         postProtectedMock.mockResolvedValue({ ok: true, data: { id: 'r1', status: 'PENDING' } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <LocationExceptionRequestTrigger
                 locale="es"

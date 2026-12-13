@@ -1,3 +1,4 @@
+// turbo-inputs: package-internal (every derived root below stays inside this package)
 /**
  * The contract every HOS-2332 tool owes (spec HOS-2335 §5.0, AC-C39):
  *

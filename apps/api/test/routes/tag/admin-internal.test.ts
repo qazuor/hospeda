@@ -358,8 +358,9 @@ describe('Admin INTERNAL tag routes (SPEC-086 T-025)', () => {
                 headers: actorHeaders(actor)
             });
 
-            expect(res.status).not.toBe(403);
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.count).toBe(5);
         });
 
         it('AC-F11: impact returns 0 after all assignments are removed', async () => {
@@ -371,12 +372,9 @@ describe('Admin INTERNAL tag routes (SPEC-086 T-025)', () => {
                 headers: actorHeaders(actor)
             });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body.data?.count ?? body.count).toBe(0);
-            } else {
-                expect(res.status).not.toBe(403);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.count).toBe(0);
         });
     });
 

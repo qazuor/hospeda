@@ -83,7 +83,7 @@ beforeEach(() => {
 describe('ReviewReplyForm — answering', () => {
     it('should POST the trimmed reply against the review it answers', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         // Act
@@ -109,7 +109,7 @@ describe('ReviewReplyForm — answering', () => {
 
     it('should hand the saved reply back to the panel', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSaved = vi.fn();
         renderForm({ onSaved });
 
@@ -126,7 +126,7 @@ describe('ReviewReplyForm — answering', () => {
 describe('ReviewReplyForm — editing', () => {
     it('should PATCH the reply by its own id, never the review', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm({
             existingReply: { id: REPLY_ID, content: 'Respuesta vieja que ya no aplica.' }
         });
@@ -170,7 +170,7 @@ describe('ReviewReplyForm — editing', () => {
 describe('ReviewReplyForm — refusals', () => {
     it('should refuse a reply under the 10-character floor without calling the API', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         // Act
@@ -184,7 +184,7 @@ describe('ReviewReplyForm — refusals', () => {
 
     it('should surface a rejected reply as an error and keep the text on screen', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSaved = vi.fn();
         mockReplyToReview.mockResolvedValue({
             ok: false,

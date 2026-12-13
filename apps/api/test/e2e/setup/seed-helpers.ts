@@ -55,16 +55,21 @@ export async function createTestDestination(
     const destinationModel = new DestinationModel();
 
     const timestamp = Date.now();
+    const slug = overrides?.slug || `test-destination-${timestamp}`;
     const defaultData = {
         name: overrides?.name || `Test Destination ${timestamp}`,
-        slug: overrides?.slug || `test-destination-${timestamp}`,
-        summary: overrides?.summary || {
-            en: 'A beautiful test destination for E2E testing',
-            es: 'Un hermoso destino de prueba para testing E2E'
-        },
-        description: overrides?.description || {
-            en: 'This is a test destination created for E2E testing purposes. It has all the necessary data to validate our API endpoints.',
-            es: 'Este es un destino de prueba creado para propósitos de testing E2E. Tiene todos los datos necesarios para validar nuestros endpoints de API.'
+        slug,
+        summary: 'A beautiful test destination for integration testing',
+        description:
+            'This is a test destination created for integration testing purposes. It has all the necessary data to validate our API endpoints.',
+        destinationType: 'CITY',
+        path: `/${slug}`,
+        pathIds: '',
+        level: 4,
+        location: {
+            country: 'AR',
+            state: 'ER',
+            coordinates: { lat: '-32.48', long: '-58.23' }
         },
         ...overrides
     };

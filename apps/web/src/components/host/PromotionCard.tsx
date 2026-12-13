@@ -1,7 +1,7 @@
 /** Shared owner-promotion card for accommodation and venue managers. */
 import { formatCalendarDate } from '@repo/utils';
 import type { ReactNode } from 'react';
-import { ContentCard, KeyValueList } from '@/components/account/ui';
+import { ContentCard, type KeyValueItem, KeyValueList } from '@/components/account/ui';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PromotionCard.module.css';
 
@@ -13,6 +13,7 @@ interface Props {
     readonly validFrom: string | Date | null | undefined;
     readonly validUntil: string | Date | null | undefined;
     readonly actions: ReactNode;
+    readonly details?: readonly KeyValueItem[];
 }
 
 export function PromotionCard({
@@ -22,7 +23,8 @@ export function PromotionCard({
     status,
     validFrom,
     validUntil,
-    actions
+    actions,
+    details = []
 }: Props) {
     const { t } = createTranslations(locale);
     const date = (value: Props['validFrom']) =>
@@ -48,7 +50,8 @@ export function PromotionCard({
                         key: 'validity',
                         label: t('host.promotions.kit.validityLabel'),
                         value: validity
-                    }
+                    },
+                    ...details
                 ]}
             />
         </ContentCard>

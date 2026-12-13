@@ -12,6 +12,7 @@
             "checkingAccess": "Verificando disponibilidade de importação…"
         },
         "errors": {
+            "pollTimeout": "A importação está demorando mais do que o normal. Tente novamente.",
             "urlRequired": "Informe a URL da acomodação.",
             "urlInvalid": "A URL não é válida.",
             "legalRequired": "Você precisa confirmar o aviso legal.",
@@ -29,7 +30,7 @@
                 "credentialsMissing": "Não conseguimos conectar à fonte no momento. Tente mais tarde ou preencha os dados manualmente.",
                 "providerError": "Houve um problema ao consultar a fonte. Tente novamente ou preencha os dados manualmente.",
                 "timeout": "A fonte demorou muito para responder. Tente novamente ou preencha os dados manualmente.",
-                "nothingFound": "Não encontramos dados de acomodação nessa URL. Você pode preencher os dados manualmente."
+                "nothingFound": "Nenhum dado foi importado deste link. Revise os dados que já estão no formulário ou preencha-os manualmente."
             }
         },
         "prefill": {
@@ -522,6 +523,7 @@
                 "upgradeLink": "Melhorar plano"
             },
             "aiTextImprove": {
+                "unavailable": "A melhoria de texto com IA não está disponível no momento. Você ainda pode editar o texto.",
                 "trigger": "Melhorar com IA",
                 "triggerTooltip": "Obter uma sugestão de melhoria com inteligência artificial",
                 "emptyFieldTooltip": "Escreva um texto antes de melhorá-lo com IA.",
@@ -586,6 +588,7 @@
                 "prevMonth": "Mês anterior",
                 "nextMonth": "Próximo mês",
                 "statusFree": "Livre",
+                "statusSelected": "Selecionado para bloqueio",
                 "statusOccupied": "Ocupado",
                 "rangeHint": "Clique em outro dia para completar o intervalo, ou clique novamente no mesmo dia para selecionar só essa data.",
                 "selectionCount_one": "{{count}} dia selecionado",
@@ -778,6 +781,68 @@
                     "cancel": "Cancelar",
                     "close": "Fechar"
                 }
+            },
+            "hostedVideo": {
+                "title": "Vídeo próprio (MP4)",
+                "description_one": "Envie um vídeo de até {{seconds}} segundo e {{mb}} MB. Ele é publicado quando a equipe da Hospeda aprova.",
+                "description_other": "Envie um vídeo de até {{seconds}} segundos e {{mb}} MB. Ele é publicado quando a equipe da Hospeda aprova.",
+                "choose": "Escolher vídeo",
+                "replaceHint": "Para trocá-lo, exclua primeiro o atual.",
+                "uploading": "Enviando vídeo… {{percent}}%",
+                "processing": "Verificando o vídeo…",
+                "pendingReview": "Em revisão. É publicado quando for aprovado.",
+                "approved": "Publicado. Os visitantes veem uma imagem de capa e reproduzem quando quiserem.",
+                "rejected": "Não foi aprovado: {{reason}}",
+                "rejectedNoReason": "Não foi aprovado.",
+                "remove": "Excluir vídeo",
+                "removing": "Excluindo…",
+                "removed": "Vídeo excluído.",
+                "notEntitled": "Seu plano não inclui enviar um vídeo próprio. Adicione com o complemento ou passe para um plano Profissional ou Premium.",
+                "quotaReached": "Esta propriedade já tem um vídeo. Exclua-o para enviar outro.",
+                "errors": {
+                    "FILE_TOO_LARGE": "O vídeo tem mais de {{mb}} MB.",
+                    "INVALID_TYPE": "O arquivo precisa ser um vídeo MP4.",
+                    "CORRUPT_FILE": "O arquivo de vídeo está danificado.",
+                    "DURATION_UNKNOWN": "Não conseguimos ler a duração do vídeo.",
+                    "DURATION_TOO_LONG_one": "O vídeo dura mais de {{seconds}} segundo.",
+                    "DURATION_TOO_LONG_other": "O vídeo dura mais de {{seconds}} segundos.",
+                    "RESOLUTION_TOO_LARGE": "A resolução do vídeo é grande demais (máximo 1920×1080).",
+                    "MULTIPLE_VIDEO_TRACKS": "O vídeo tem mais de uma faixa de vídeo.",
+                    "FRAGMENTED_MP4": "O vídeo está em formato fragmentado, que não é compatível. Exporte-o novamente como MP4 padrão.",
+                    "PROVIDER_VERIFICATION_FAILED": "Não conseguimos verificar o vídeo enviado. Tente outro arquivo.",
+                    "PROVIDER_UPLOAD_FAILED": "Não conseguimos enviar o vídeo. Tente de novo.",
+                    "generic": "Não conseguimos enviar o vídeo. Tente de novo em instantes."
+                }
+            },
+            "calendarExport": {
+                "title": "Exportar seu calendário",
+                "description": "Gere um link privado para que o Airbnb, o Booking.com ou o Google Agenda leiam as datas que você bloqueou na Hospeda.",
+                "manualOnly": "Só são exportadas as datas que você bloqueou manualmente aqui. As datas que vêm de outros calendários não são exportadas de novo.",
+                "loading": "Carregando...",
+                "loadError": "Não conseguimos carregar o estado da exportação. Tente novamente mais tarde.",
+                "statusActive": "Link ativo",
+                "statusInactive": "Sem link ativo",
+                "generatedOn": "gerado em",
+                "urlWarning": "Copie o link agora: não vamos mostrá-lo de novo. Se você o perder, gere um novo e o anterior deixa de funcionar.",
+                "urlLabel": "Link de exportação do calendário",
+                "copy": "Copiar o link",
+                "copied": "O link foi copiado.",
+                "copyManual": "Não conseguimos copiar automaticamente. O link está selecionado: copie com Ctrl+C.",
+                "create": "Gerar link",
+                "regenerate": "Gerar novo link",
+                "regenerateConfirm": "Ao gerar um novo link, o anterior deixa de funcionar e você precisará atualizá-lo em cada calendário que o usava. Continuar?",
+                "regenerateAction": "Sim, gerar novo link",
+                "cancel": "Cancelar",
+                "revoke": "Desativar link",
+                "revoked": "Desativamos o link. Os calendários que o usavam deixam de ser atualizados.",
+                "revokeError": "Não conseguimos desativar o link. Tente novamente.",
+                "issueError": "Não conseguimos gerar o link. Tente novamente.",
+                "instructionsIntro": "Cole o link no calendário que você quer manter atualizado:",
+                "instructionsAirbnb": "Airbnb: Calendário, Disponibilidade, Conectar calendários, Importar calendário.",
+                "instructionsBooking": "Booking.com: Tarifas e disponibilidade, Sincronizar calendários, Importar calendário.",
+                "instructionsGoogle": "Google Agenda: Outras agendas, Por URL.",
+                "delayNote": "Cada plataforma atualiza o calendário no seu próprio ritmo, e uma mudança pode levar várias horas para aparecer.",
+                "loopWarning": "Não importe este mesmo link de volta na Hospeda: as datas que você apagar podem continuar bloqueadas."
             }
         },
         "empty": {

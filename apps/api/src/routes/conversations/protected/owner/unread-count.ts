@@ -5,10 +5,8 @@
  * authenticated owner, scoped to their accommodations.
  */
 
-import { accommodations, getDb } from '@repo/db';
 import { PermissionEnum, ServiceErrorCode, UnreadCountResponseSchema } from '@repo/schemas';
 import { ConversationService } from '@repo/service-core';
-import { eq } from 'drizzle-orm';
 import { getActorFromContext } from '../../../../utils/actor';
 import { createRouter } from '../../../../utils/create-app';
 import { env } from '../../../../utils/env';
@@ -18,6 +16,7 @@ import {
     createResponse,
     handleRouteError
 } from '../../../../utils/response-helpers';
+import { listOwnerInboxAccommodationIds } from './owner-inbox-accommodation-ids';
 import { SYSTEM_ACTOR } from './system-actor';
 
 const router = createRouter();
@@ -43,12 +42,7 @@ router.get('/unread-count', async (c) => {
         }
 
         // Resolve accommodation IDs for this owner
-        const db = getDb();
-        const rows = await db
-            .select({ id: accommodations.id })
-            .from(accommodations)
-            .where(eq(accommodations.ownerId, actor.id));
-        const accommodationIds = rows.map((r) => r.id);
+        const accommodationIds = await listOwnerInboxAccommodationIds(actor.id);
 
         const conversationSvc = new ConversationService(
             { logger: apiLogger },

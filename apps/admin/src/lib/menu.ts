@@ -312,6 +312,11 @@ export const menuTree: readonly MenuItem[] = [
                 titleKey: 'admin-menu.ai.conversations',
                 to: '/ai/conversations',
                 permission: PermissionEnum.AI_CONVERSATION_VIEW_ANY
+            },
+            {
+                titleKey: 'admin-menu.ai.whatsappLinkReviews',
+                to: '/ai/whatsapp-link-reviews',
+                permission: PermissionEnum.WHATSAPP_LINK_REVIEW_MANAGE
             }
         ]
     }

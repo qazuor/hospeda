@@ -12,6 +12,7 @@ import {
     planVersions,
     reconciliationMarkPayments,
     reconciliationMarks,
+    sql,
     subscriptionModel,
     subscriptions
 } from '@repo/db';
@@ -236,7 +237,12 @@ export async function retireAdminCancellationRows(): Promise<void> {
             .where(eq(reconciliationMarkPayments.markId, item.markId));
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: NOW, liftedBy: item.ownerId })
+            .set({
+                liftedAt: NOW,
+                liftedBy: item.ownerId,
+                // HOS-2780 D-6: a lifted CONTRACARGO mark always records its outcome.
+                chargebackOutcome: sql`CASE WHEN ${reconciliationMarks.reason} = 'CONTRACARGO' THEN 'UPHELD' END`
+            })
             .where(eq(reconciliationMarks.id, item.markId));
         await db
             .update(payments)

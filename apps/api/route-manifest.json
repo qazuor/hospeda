@@ -35,6 +35,18 @@
         },
         {
             "method": "GET",
+            "path": "/api/admin-auth/*"
+        },
+        {
+            "method": "POST",
+            "path": "/api/admin-auth/*"
+        },
+        {
+            "method": "POST",
+            "path": "/api/admin-auth/sign-in/email"
+        },
+        {
+            "method": "GET",
             "path": "/api/auth/.well-known/openid-configuration"
         },
         {
@@ -174,6 +186,10 @@
             "path": "/api/v1/admin/accommodations/:id/verify"
         },
         {
+            "method": "PATCH",
+            "path": "/api/v1/admin/accommodations/:id/videos/:assetId/moderation"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/accommodations/batch"
         },
@@ -232,6 +248,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/accommodations/reviews/replies/:id/moderate"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/accommodations/videos/review"
         },
         {
             "method": "GET",
@@ -660,6 +680,10 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/billing-subscription/:subscriptionId/pause-preview"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/payments"
         },
         {
             "method": "POST",
@@ -1467,6 +1491,42 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/integrations/clients"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/clients"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/integrations/clients/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/clients/:id/backfill"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/clients/:id/rotate-key"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/clients/:id/rotate-secret"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/integrations/deliveries"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/deliveries/requeue"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/integrations/events/quarantined"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/listing-fix-requests"
         },
         {
@@ -1584,6 +1644,90 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/newsletter/dynamic-sources"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/newsletter/schedules/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/activate"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id/calendar"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/duplicate"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/end"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/pause"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/newsletter/schedules/:id/recurrence"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/resume"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id/runs"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id/runs/:runId"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/simulate"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/simulate/test-send"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/skip-next"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/skip-until"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id/versions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/newsletter/schedules/:id/versions"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/:id/versions/:versionId"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/schedules/config"
         },
         {
             "method": "GET",
@@ -2395,6 +2539,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/system/cloudinary-usage"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/system/health"
         },
         {
@@ -2482,6 +2630,10 @@
             "path": "/api/v1/admin/trials/extend"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/trials/reopen"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/users"
         },
@@ -2504,6 +2656,10 @@
         {
             "method": "PUT",
             "path": "/api/v1/admin/users/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/users/:id/ban"
         },
         {
             "method": "GET",
@@ -2552,6 +2708,10 @@
         {
             "method": "PUT",
             "path": "/api/v1/admin/users/:id/trusted-editor"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/users/:id/unban"
         },
         {
             "method": "POST",
@@ -2743,6 +2903,26 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/whatsapp-assistant/cost-report"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/whatsapp-assistant/link-reviews"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/whatsapp-assistant/link-reviews/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/whatsapp-assistant/link-reviews/:id/reject"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/whatsapp-assistant/link-reviews/:id/revoke"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/ai/social/catalog"
         },
         {
@@ -2752,6 +2932,14 @@
         {
             "method": "GET",
             "path": "/api/v1/ai/social/public-data"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/integrations/catalog"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/integrations/events"
         },
         {
             "method": "GET",
@@ -2800,6 +2988,18 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/calendar-sync/connect-ical"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/calendar-sync/export"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/calendar-sync/export"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/calendar-sync/export"
         },
         {
             "method": "GET",
@@ -2951,6 +3151,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/stats"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/support-edits"
         },
         {
@@ -2968,6 +3172,18 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/unpublish"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/videos/uploads"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/videos/uploads"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/videos/uploads/:assetId"
         },
         {
             "method": "GET",
@@ -3028,6 +3244,10 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/ai/chat"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/ai/editor-availability"
         },
         {
             "method": "GET",
@@ -3471,6 +3691,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/stats"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/experiences/:id/support-edits"
         },
         {
@@ -3488,6 +3712,10 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/experiences/:id/unpublish"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/whatsapp"
         },
         {
             "method": "GET",
@@ -3546,6 +3774,10 @@
             "path": "/api/v1/protected/host-trades"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/host-trades/:id/contact-click"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/host-trades/:id/my-review"
         },
@@ -3572,6 +3804,10 @@
         {
             "method": "PATCH",
             "path": "/api/v1/protected/host-trades/mine"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/host-trades/mine/contact-stats"
         },
         {
             "method": "GET",
@@ -3656,6 +3892,14 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/newsletter/resend-verification"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/newsletter/schedule-optouts"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/newsletter/schedule-optouts/:scheduleId"
         },
         {
             "method": "GET",
@@ -3967,6 +4211,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/users/me/pending"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/users/me/received-reviews"
         },
         {
@@ -4012,6 +4260,10 @@
         {
             "method": "PUT",
             "path": "/api/v1/protected/venues/:id/daily-specials"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/engagement"
         },
         {
             "method": "GET",
@@ -4226,6 +4478,18 @@
             "path": "/api/v1/protected/whats-new"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/protected/whatsapp-assistant/link"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/whatsapp-assistant/link"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/whatsapp-assistant/link-code"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/public/accommodations"
         },
@@ -4324,6 +4588,18 @@
         {
             "method": "GET",
             "path": "/api/v1/public/authors"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/billing-subscription/receipts/:receiptId/pdf"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/calendar-exports"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/calendar-exports/:tokenFile"
         },
         {
             "method": "POST",
@@ -4555,6 +4831,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/public/newsletter/schedule-optout"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/public/newsletter/subscribe"
         },
         {
@@ -4776,6 +5056,14 @@
         {
             "method": "POST",
             "path": "/api/v1/webhooks/mercadopago"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/webhooks/whatsapp"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/webhooks/whatsapp"
         },
         {
             "method": "GET",

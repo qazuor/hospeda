@@ -16,6 +16,23 @@ import { describe, expect, it } from 'vitest';
 
 const PAGES_DIR = resolve(__dirname, '../../src/pages/[lang]');
 const TRANSFORMS_FILE = resolve(__dirname, '../../src/lib/api/transforms.ts');
+const LISTING_BREADCRUMB_ROW_FILE = resolve(
+    __dirname,
+    '../../src/components/listing/header/ListingBreadcrumbRow.astro'
+);
+const LISTING_BREADCRUMB_ROW_IMPORT =
+    "import ListingBreadcrumbRow from '@/components/listing/header/ListingBreadcrumbRow.astro'";
+
+/**
+ * The source that actually mounts `<Breadcrumbs />` for a detail page. The
+ * three listing detail pages mount it through `ListingBreadcrumbRow`, which
+ * puts the back button on the breadcrumb line (HOS-2987); every other detail
+ * page mounts it directly.
+ */
+const breadcrumbHost = (pageSrc: string): string =>
+    pageSrc.includes('<ListingBreadcrumbRow') && pageSrc.includes(LISTING_BREADCRUMB_ROW_IMPORT)
+        ? readFileSync(LISTING_BREADCRUMB_ROW_FILE, 'utf8')
+        : pageSrc;
 
 /** Read a page source file relative to the pages directory. */
 function readPage(relativePath: string): string {
@@ -123,7 +140,7 @@ describe('JSON-LD coverage across pages (SPEC-096 REQ-096-37)', () => {
                 const src = readPage(page.file);
 
                 it('renders <Breadcrumbs /> visually', () => {
-                    expect(src).toContain('<Breadcrumbs');
+                    expect(breadcrumbHost(src)).toContain('<Breadcrumbs');
                 });
 
                 it(`imports typed JSON-LD component ${page.typedComponent}`, () => {
@@ -139,13 +156,14 @@ describe('JSON-LD coverage across pages (SPEC-096 REQ-096-37)', () => {
                 });
 
                 it('imports the shared intrinsic breadcrumb component', () => {
-                    expect(src).toContain(
+                    expect(breadcrumbHost(src)).toContain(
                         "import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro'"
                     );
                 });
 
                 it('mounts Breadcrumbs without manual JSON-LD', () => {
-                    expect(src).toContain('<Breadcrumbs');
+                    expect(breadcrumbHost(src)).toContain('<Breadcrumbs');
+                    expect(breadcrumbHost(src)).not.toContain('BreadcrumbJsonLd');
                     expect(src).not.toContain('BreadcrumbJsonLd');
                 });
 

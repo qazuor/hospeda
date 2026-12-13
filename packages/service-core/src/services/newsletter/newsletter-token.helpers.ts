@@ -307,7 +307,8 @@ export function verifyUnsubscribeToken(input: VerifyUnsubscribeTokenInput): News
             typeof parsed !== 'object' ||
             parsed === null ||
             typeof parsed.sid !== 'string' ||
-            typeof parsed.ch !== 'string'
+            typeof parsed.ch !== 'string' ||
+            'scp' in parsed
         ) {
             throw new Error('shape');
         }
@@ -321,4 +322,62 @@ export function verifyUnsubscribeToken(input: VerifyUnsubscribeTokenInput): News
     }
 
     return { subscriberId: payload.sid, channel: payload.ch };
+}
+
+/** Input for a stable per-template opt-out token. */
+export interface GenerateScheduleOptOutTokenInput {
+    readonly subscriberId: string;
+    readonly scheduleId: string;
+    readonly channel: NewsletterTokenChannel;
+    readonly secret: string;
+}
+
+/** Sign a token that can only opt a subscriber out of the specified template. */
+export function generateScheduleOptOutToken(input: GenerateScheduleOptOutTokenInput): string {
+    const { subscriberId, scheduleId, channel, secret } = input;
+    if (!secret) throw new InvalidTokenError('Missing newsletter HMAC secret');
+    const payload = toBase64Url(
+        JSON.stringify({ sid: subscriberId, ch: channel, scp: 'schedule_optout', sch: scheduleId })
+    );
+    return `${payload}.${toBase64Url(sign(secret, payload))}`;
+}
+
+/** Verify the signature and require a valid template identifier and explicit scope. */
+export function verifyScheduleOptOutToken(input: VerifyUnsubscribeTokenInput): {
+    readonly subscriberId: string;
+    readonly scheduleId: string;
+    readonly channel: NewsletterTokenChannel;
+} {
+    const { token, secret, secretPrev } = input;
+    const { payloadSegment, signatureSegment } = splitToken(token);
+    if (
+        verifySignature(
+            payloadSegment,
+            signatureSegment,
+            secretPrev ? [secret, secretPrev] : [secret]
+        ) === null
+    ) {
+        throw new InvalidTokenError('Schedule opt-out token signature mismatch');
+    }
+    try {
+        const parsed: unknown = JSON.parse(fromBase64UrlToUtf8(payloadSegment));
+        if (
+            typeof parsed !== 'object' ||
+            parsed === null ||
+            !('scp' in parsed) ||
+            parsed.scp !== 'schedule_optout' ||
+            !('sid' in parsed) ||
+            typeof parsed.sid !== 'string' ||
+            !('sch' in parsed) ||
+            typeof parsed.sch !== 'string' ||
+            !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(parsed.sch) ||
+            !('ch' in parsed) ||
+            (parsed.ch !== 'email' && parsed.ch !== 'whatsapp')
+        ) {
+            throw new Error('shape');
+        }
+        return { subscriberId: parsed.sid, scheduleId: parsed.sch, channel: parsed.ch };
+    } catch {
+        throw new InvalidTokenError('Schedule opt-out token payload malformed');
+    }
 }

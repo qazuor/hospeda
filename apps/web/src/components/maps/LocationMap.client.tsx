@@ -4,14 +4,15 @@
  * detail pages (SPEC-097). Renders a `Circle` for accommodations (approximate
  * mode), a `Marker` for destinations (exact mode), or a set of pins for a
  * destination's points of interest (multi mode, HOS-146). Always rendered
- * with `client:only="react"` because Leaflet requires `window` and cannot SSR.
+ * client-side only because Leaflet requires `window` and cannot SSR: the server
+ * renders just the loading skeleton (see {@link LocationMap}).
  *
  * SPEC-269: Leaflet and react-leaflet are lazy-loaded via React.lazy so they
  * are NOT included in the eager island bundle. The actual implementation lives
  * in `LocationMapInner.client.tsx` which becomes a separate async chunk.
  */
 
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Spinner } from '@/components/shared/feedback/Spinner';
 import styles from './LocationMap.module.css';
 
@@ -196,12 +197,26 @@ function MapSkeleton() {
  *
  * The inner Leaflet/react-leaflet implementations are async-chunked via
  * React.lazy and rendered inside a Suspense boundary, dispatched by `mode`.
- * Call-sites keep using `<LocationMap client:only="react" ... />` — nothing
- * changes externally.
+ *
+ * The lazy chunk is mounted only AFTER hydration (HOS-2789). Leaflet touches
+ * `window` when its module evaluates, so if the server rendered the lazy
+ * element, the import would reject inside the Suspense boundary, React would
+ * emit a client-render marker (`<!--$!-->`) and the browser would log
+ * "Minified React error #419" while hydrating it. Server and first client
+ * render therefore both emit only the skeleton, which keeps the markup identical
+ * and the layout reserved (no CLS), whatever the call-site's client directive
+ * (`client:only` skips the server render, `client:visible` does not).
  *
  * @param props - {@link LocationMapProps}
  */
 export function LocationMap(props: LocationMapProps) {
+    const [isMounted, setIsMounted] = useState(false);
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    if (!isMounted) return <MapSkeleton />;
+
     return (
         <Suspense fallback={<MapSkeleton />}>
             {props.mode === 'multi' ? (

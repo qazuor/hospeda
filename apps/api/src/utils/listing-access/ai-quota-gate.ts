@@ -7,9 +7,14 @@ import {
     resolveLimitStep
 } from '@repo/verticals';
 import { apiLogger } from '../logger';
+import { assertCalendarMonthCountingWindow } from './ai-quota-catalog';
 import { getListingAccessPorts } from './ports';
 
-export { AI_ENTITLEMENT_KEY_BY_FEATURE, AI_LIMIT_KEY_BY_FEATURE } from './ai-quota-catalog';
+export {
+    AI_ENTITLEMENT_KEY_BY_FEATURE,
+    AI_LIMIT_KEY_BY_FEATURE,
+    UnsupportedCountingWindowError
+} from './ai-quota-catalog';
 
 /** Non-throwing result of evaluating the effective AI entitlement and monthly quota. */
 export type AiQuotaDecision =
@@ -50,6 +55,8 @@ export async function evaluateAiQuota(args: {
      */
     readonly countFeatures?: readonly [AiFeature, ...AiFeature[]];
 }): Promise<AiQuotaDecision> {
+    // HOS-2783: this gate counts the calendar month; a trial_period key is a bug.
+    assertCalendarMonthCountingWindow({ key: args.limitKey });
     const snapshot = args.effectiveSetSnapshot;
     const effectiveSet = snapshot ? async () => snapshot : getListingAccessPorts().effectiveSet;
     if (args.entitlementKey) {

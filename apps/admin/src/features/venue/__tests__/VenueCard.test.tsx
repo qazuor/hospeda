@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file VenueCard.test.tsx
  * Unit tests for `VenueCard` (SPEC-239 T-059).

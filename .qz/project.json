@@ -12,7 +12,7 @@
         "defaultLabels": ["QAZUOR"],
         "commandLabel": "agent-reported",
         "defaultPriority": 4,
-        "baseBranch": "develop",
+        "baseBranch": "staging",
         "states": {
             "backlog": "Backlog",
             "inProgress": "In Progress",
@@ -21,18 +21,14 @@
         }
     },
     "branches": {
-        "base": "develop",
-        "protected": ["main"],
+        "base": "staging",
+        "protected": ["main", "staging"],
         "pattern": "{type}/{slug}",
-        "promotion": ["develop", "staging", "main"],
+        "promotion": ["staging", "main"],
         "backMerge": [
             {
                 "from": "main",
                 "to": "staging"
-            },
-            {
-                "from": "staging",
-                "to": "develop"
             }
         ]
     },
@@ -57,15 +53,10 @@
         "databaseNamePattern": "worktree_{slug}",
         "connectionEnvFile": "apps/api/.env.local",
         "connectionEnvVar": "HOSPEDA_DATABASE_URL",
-        "schemaFingerprintPaths": [
-            "packages/db/src/schemas",
-            "packages/db/src/billing/schemas.ts",
-            "packages/db/src/migrations"
-        ],
+        "schemaFingerprintPaths": ["packages/db/src/schemas", "packages/db/src/migrations"],
         "schemaSentinelTables": ["venues", "experiences"],
         "templateFingerprintPaths": [
             "packages/db/src/schemas",
-            "packages/db/src/billing/schemas.ts",
             "packages/db/src/migrations",
             "packages/seed/src"
         ]

@@ -3,7 +3,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import type { CoverageNotices } from '../../../src/services/billing/payment/payment-ports.js';
 import { applyDueScheduledChanges } from '../../../src/services/billing/subscription/apply-due-scheduled-changes.service.js';
 import { resumeSubscription } from '../../../src/services/billing/subscription/resume-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     adjustablePauseHarness,
     retirePauseRows,
@@ -30,7 +30,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:15 S38 on S10 return', () => {
+describe('TEST:B8b:15 S38 on S10 return', () => {
     for (const cause of ['TERM', 'EARLY'] as const) {
         it(`waits while PAUSED and applies an overdue change on ${cause} return`, async () => {
             const harness = adjustablePauseHarness();

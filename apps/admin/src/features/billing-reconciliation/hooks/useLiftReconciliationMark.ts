@@ -19,6 +19,8 @@ export interface LiftReconciliationMarkInput {
     readonly resolveWithoutRefund: ReconciliationMarkLiftRequest['resolveWithoutRefund'];
     /** Optional audit note. */
     readonly note?: string;
+    /** How a `CONTRACARGO` mark ended; sent only for that reason (HOS-2780 D-6). */
+    readonly chargebackOutcome?: ReconciliationMarkLiftRequest['chargebackOutcome'];
 }
 
 /**
@@ -43,13 +45,15 @@ export function useLiftReconciliationMarkMutation() {
             markId,
             expectedVersion,
             resolveWithoutRefund,
-            note
+            note,
+            chargebackOutcome
         }: LiftReconciliationMarkInput): Promise<ReconciliationMarkLiftResponse> => {
             const trimmedNote = note?.trim() ?? '';
             const body: ReconciliationMarkLiftRequest = {
                 expectedVersion,
                 resolveWithoutRefund,
-                ...(trimmedNote.length > 0 ? { note: trimmedNote } : {})
+                ...(trimmedNote.length > 0 ? { note: trimmedNote } : {}),
+                ...(chargebackOutcome ? { chargebackOutcome } : {})
             };
             const response = await fetchApi<{ data: ReconciliationMarkLiftResponse }>({
                 path: buildReconciliationMarkLiftPath({ markId }),

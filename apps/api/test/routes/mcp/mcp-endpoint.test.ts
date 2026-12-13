@@ -323,7 +323,8 @@ describe('/mcp endpoint', () => {
                 'list_inquiries',
                 'get_inquiry',
                 'reply_inquiry',
-                'search_providers'
+                'search_providers',
+                'list_promotions'
             ];
             expect(message.result?.tools?.map((tool) => tool.name)).toEqual(
                 MCP_TOOL_DEFINITIONS.map((definition) => definition.name).filter(

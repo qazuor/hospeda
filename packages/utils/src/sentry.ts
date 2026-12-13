@@ -34,6 +34,38 @@ export function buildSentryReportUri({ dsn }: { dsn: string }): string | null {
 }
 
 /**
+ * Fraction of HTML responses whose CSP header carries a `report-uri`.
+ *
+ * CSP violation reports count against the same org-wide Sentry error quota as
+ * real errors, and per-key rate limits are not available on our Sentry plan.
+ * In November 2026 CSP reports were 99.5% of the error volume and exhausted the
+ * monthly quota, so real errors were dropped. Reporting from 1 in 10 responses
+ * still surfaces a new violation within a few page loads while capping the
+ * volume at a tenth of the traffic.
+ */
+export const CSP_REPORT_SAMPLE_RATE = 0.1 as const;
+
+/**
+ * Decides whether this response's CSP header carries the `report-uri`
+ * directive. Only reporting is sampled: the policy itself is always sent, so
+ * enforcement never changes.
+ *
+ * @param params - Optional overrides (inject both in tests)
+ * @param params.rate - Sampling rate in [0, 1]; defaults to {@link CSP_REPORT_SAMPLE_RATE}
+ * @param params.random - Random source in [0, 1); defaults to `Math.random`
+ * @returns `true` when this response should carry the `report-uri`
+ */
+export function isCspReportSampled({
+    rate = CSP_REPORT_SAMPLE_RATE,
+    random = Math.random
+}: {
+    readonly rate?: number;
+    readonly random?: () => number;
+} = {}): boolean {
+    return random() < rate;
+}
+
+/**
  * Anonymizes an email address for Sentry, keeping only the domain
  * (e.g. `"user@example.com"` -> `"***@example.com"`).
  *

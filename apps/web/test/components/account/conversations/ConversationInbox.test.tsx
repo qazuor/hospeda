@@ -80,7 +80,7 @@ describe.each([
     it('a forced fetch failure renders ErrorState with retry, never the empty inbox or 0', async () => {
         // Arrange
         list.mockResolvedValueOnce(failure).mockResolvedValueOnce(page([]));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ConversationInbox
                 locale="es"

@@ -994,17 +994,28 @@ describe('CloudinaryProvider', () => {
             expect(result).toEqual({ wasPresent: false });
         });
 
-        // Defensive: any unexpected result string maps to wasPresent: false
-        // so the caller still gets a consistent boolean signal.
-        it('should default wasPresent to false when Cloudinary response is missing or unexpected', async () => {
-            mockDestroy.mockResolvedValue(undefined);
+        // HOS-2033: an unrecognised answer is NOT proof of absence. It is retried and then
+        // thrown, so no caller can acknowledge a removal on it.
+        it.each([
+            ['an empty response', undefined],
+            ['an error result', { result: 'error' }],
+            ['an unknown result', { result: 'queued' }]
+        ])('should retry and then reject on %s instead of reporting absence', async (_label, answer) => {
+            vi.useFakeTimers();
+            mockDestroy.mockResolvedValue(answer);
             const provider = new CloudinaryProvider(VALID_CONFIG);
 
-            const result = await provider.delete({
-                publicId: 'hospeda/prod/accommodations/abc/featured'
-            });
+            const settled = provider
+                .delete({ publicId: 'hospeda/prod/accommodations/abc/featured' })
+                .then(
+                    () => 'resolved',
+                    (error: Error) => error.message
+                );
+            await vi.runAllTimersAsync();
 
-            expect(result).toEqual({ wasPresent: false });
+            expect(await settled).toContain('unexpected result');
+            expect(mockDestroy).toHaveBeenCalledTimes(4);
+            vi.useRealTimers();
         });
     });
 

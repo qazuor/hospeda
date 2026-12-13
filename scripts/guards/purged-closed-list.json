@@ -8,6 +8,14 @@
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:797"
     },
     {
+        "table": "accommodation_video_asset",
+        "specTable": "accommodation_video_asset",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "hidden and queued for provider removal in the purge transaction (the row stays until the provider acknowledges)",
+        "spec": ".specs/HOS-2033-mp4-video-upload/spec.md:76"
+    },
+    {
         "table": "accommodation_faqs",
         "specTable": "accommodation_faqs",
         "hangsBy": "fk",
@@ -216,6 +224,14 @@
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:804"
     },
     {
+        "table": "accommodation_calendar_export",
+        "specTable": "accommodation_calendar_export",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content (the feed answers 404 once the listing is archived or purged)",
+        "spec": ".specs/HOS-2588-ical-export/spec.md"
+    },
+    {
         "table": "owner_promotions",
         "specTable": "owner_promotions",
         "hangsBy": "fk",
@@ -278,6 +294,22 @@
         "owner": "listing owner",
         "inPurged": "deleted with the content",
         "spec": ".specs/HOS-2256-venue-interactions-tracking/spec.md:190"
+    },
+    {
+        "table": "entity_favorite_activity_monthly_rollups",
+        "specTable": "entity_favorite_activity_monthly_rollups",
+        "hangsBy": "entity_type",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content",
+        "spec": ".specs/HOS-2187-contact-click-metrics/spec.md:70"
+    },
+    {
+        "table": "entity_favorite_activity",
+        "specTable": "entity_favorite_activity",
+        "hangsBy": "entity_type",
+        "owner": "another record",
+        "inPurged": "untouched",
+        "spec": ".specs/HOS-2187-contact-click-metrics/spec.md:70"
     },
     {
         "table": "entity_views",
@@ -359,5 +391,13 @@
         "owner": "moderation",
         "inPurged": "kept; append-only audit trail",
         "spec": ".specs/HOS-2192-location-exception-requests/spec.md"
+    },
+    {
+        "table": "newsletter_schedule_run_items",
+        "specTable": "newsletter_schedule_run_items",
+        "hangsBy": "entity_type",
+        "owner": "another record",
+        "inPurged": "untouched: edition history of what a recurring newsletter sent; the content resolver only selects published listings, so a purged one is never selected again",
+        "spec": ".specs/HOS-2635-newsletters-recurrentes/F2-motor-recurrencia.md:26"
     }
 ]

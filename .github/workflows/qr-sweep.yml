@@ -1,0 +1,44 @@
+name: QR centre-mark sweep
+
+# HOS-2803 (HOS-2799 phase 2, T-2.2). The full centre-mark decode sweep
+# (size x url x level) used to live in the api unit suite, where it took ~100 s
+# and hit 120 s timeouts. The unit suite keeps one representative size per level
+# plus the negative control; everything else runs here via
+# `pnpm --filter hospeda-api test:qr-sweep`.
+#
+# Runs weekly, on demand, and on PRs whose changes touch the QR code or the sweep.
+
+on:
+  schedule:
+    # Mondays 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - staging
+      - main
+    paths:
+      - 'apps/api/src/**/qr*'
+      - 'apps/api/test/utils/qr-center-logo.sweep.ts'
+      - 'apps/api/test/utils/qr-center-logo.decode-support.ts'
+      - 'apps/api/scripts/qr-center-logo-sweep-corpus.ts'
+      - 'apps/api/vitest.config.qr-sweep.ts'
+      - '.github/workflows/qr-sweep.yml'
+
+concurrency:
+  group: qr-sweep-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  qr-sweep:
+    name: QR sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Run the full centre-mark decode sweep
+        run: pnpm --filter hospeda-api test:qr-sweep

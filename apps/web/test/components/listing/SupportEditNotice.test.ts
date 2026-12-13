@@ -125,7 +125,10 @@ describe('TEST:V8a:8 SupportEditNotice — row 26 in the owner account', () => {
             expect(hub).toContain(
                 '<SupportEditNotice locale={locale} items={supportEdits.items} />'
             );
-            expect(hub.indexOf('<SupportEditNotice')).toBeLessThan(hub.indexOf('<EditorHub'));
+            // HOS-2756 P4: the notice lives in the hub's «Para atender» slot, which
+            // is the first block, so it still renders above the sections.
+            expect(hub.indexOf('slot="attend"')).toBeGreaterThan(hub.indexOf('<ListingHub'));
+            expect(hub.indexOf('<SupportEditNotice')).toBeGreaterThan(hub.indexOf('slot="attend"'));
         }
         expect(ACCOMMODATION_HUB).toContain("vertical: 'accommodation'");
     });

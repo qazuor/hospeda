@@ -9,6 +9,8 @@
  * route file, out of scope here).
  */
 
+// Owner iCal export (HOS-2588)
+export * from './accommodation-calendar-export.http.schema.js';
 // API request/response schemas for the calendar-sync routes (HOS-162 Phase 3)
 export * from './accommodation-calendar-sync.http.schema.js';
 // Core schema (full stored entity — internal use only)

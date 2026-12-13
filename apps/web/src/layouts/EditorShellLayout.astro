@@ -22,7 +22,7 @@
  *   sticky `EditorSwitcher` below that. Both are real links, so the one
  *   unsaved-changes guard covers every way out. The hub draws neither: the hub
  *   IS the navigation.
- * - The body, capped at `--form-max`.
+ * - The body, as wide as the content column (HOS-2892: no `--form-max` cap).
  *
  * ## Save signal (HOS-2487, D8)
  *
@@ -188,10 +188,6 @@ const saveModel = isHub
 		inset-block-start: var(--editor-switcher-top);
 		z-index: 2;
 		margin-block-end: var(--space-5);
-	}
-
-	.editor-shell__body {
-		max-inline-size: var(--form-max);
 	}
 
 	@container (min-width: 60rem) {

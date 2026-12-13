@@ -1,146 +1,101 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+/**
+ * Tests for DELETE /api/v1/protected/user-bookmarks/:id (delete user bookmark)
+ *
+ * Verifies auth (401), id validation (400), the service hand-off and the service-error
+ * mapping. The service is replaced with a hoisted mock, so no database is needed.
+ */
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app.js';
 import type { AppOpenAPI } from '../../../src/types.js';
+import {
+    ACTOR_ID,
+    BOOKMARK_ID,
+    MISSING_ID,
+    serviceError,
+    UA_HEADERS,
+    userHeaders
+} from './bookmark-route-fixtures.js';
+
+const { mockBookmarkService } = vi.hoisted(() => ({
+    mockBookmarkService: { softDelete: vi.fn() }
+}));
+
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/service-core')>()),
+    UserBookmarkService: vi.fn().mockImplementation(function () {
+        return mockBookmarkService;
+    })
+}));
 
 describe('DELETE /api/v1/protected/user-bookmarks/:id (delete user bookmark)', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/protected/user-bookmarks';
-    const validUuid = '00000000-0000-0000-0000-000000000001';
 
-    beforeAll(async () => {
+    const del = (id: string, headers: Record<string, string>) =>
+        app.request(`${base}/${id}`, { method: 'DELETE', headers });
+
+    beforeAll(() => {
         app = initApp();
     });
 
-    it('route is registered and reachable (does not return 404 on valid UUID)', async () => {
-        try {
-            const res = await app.request(`${base}/${validUuid}`, {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            expect(res.status).not.toBe(404);
-            expect([200, 204, 400, 401, 403, 422]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    beforeEach(() => {
+        vi.clearAllMocks();
     });
 
-    it('returns 401 when no authentication token is provided', async () => {
-        try {
-            const res = await app.request(`${base}/${validUuid}`, {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
+    it('answers 200 with the deleted count and hands the id to the service', async () => {
+        mockBookmarkService.softDelete.mockResolvedValue({ data: { count: 1 } });
 
-            expect([200, 204, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        const res = await del(BOOKMARK_ID, userHeaders());
+
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.success).toBe(true);
+        expect(body.data).toEqual({ count: 1 });
+        expect(mockBookmarkService.softDelete).toHaveBeenCalledWith(
+            expect.objectContaining({ id: ACTOR_ID }),
+            BOOKMARK_ID
+        );
     });
 
-    it('returns 401, 400, or 200 when an invalid authorization token is provided (auth may be disabled in test env)', async () => {
-        try {
-            const res = await app.request(`${base}/${validUuid}`, {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer invalid-token-value'
-                }
-            });
+    it('answers 401 UNAUTHORIZED without authentication', async () => {
+        const res = await del(BOOKMARK_ID, UA_HEADERS);
 
-            // In test environment with DISABLE_AUTH=true, auth middleware may pass through
-            // 400 may occur if validation fails before auth check
-            expect([200, 204, 400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(401);
+        const body = await res.json();
+        expect(body.success).toBe(false);
+        expect(body.error.code).toBe('UNAUTHORIZED');
+        expect(mockBookmarkService.softDelete).not.toHaveBeenCalled();
     });
 
-    it('returns 400 when id is not a valid UUID format', async () => {
-        try {
-            const res = await app.request(`${base}/not-a-valid-uuid`, {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
+    it.each([
+        'not-a-valid-uuid',
+        '123',
+        '12345678-1234-1234-1234-123456789012'
+    ])('answers 400 VALIDATION_ERROR for the malformed id %s', async (id) => {
+        const res = await del(id, userHeaders());
 
-            expect([400, 401, 403, 422]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(400);
+        const body = await res.json();
+        expect(body.success).toBe(false);
+        expect(body.error.code).toBe('VALIDATION_ERROR');
+        expect(mockBookmarkService.softDelete).not.toHaveBeenCalled();
     });
 
-    it('returns 404 or 401 when bookmark id does not exist', async () => {
-        try {
-            const nonExistentId = '99999999-9999-9999-9999-999999999999';
-            const res = await app.request(`${base}/${nonExistentId}`, {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
+    it('answers 404 NOT_FOUND when the bookmark does not exist', async () => {
+        mockBookmarkService.softDelete.mockResolvedValue(serviceError('NOT_FOUND'));
 
-            // If not authenticated: 401/403. If authenticated but not found: 404
-            expect([401, 403, 404, 200]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        const res = await del(MISSING_ID, userHeaders());
+
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.code).toBe('NOT_FOUND');
     });
 
-    it('returns response with count when authenticated (happy path)', async () => {
-        try {
-            const res = await app.request(`${base}/${validUuid}`, {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
+    it('answers 403 FORBIDDEN when the service refuses the actor', async () => {
+        mockBookmarkService.softDelete.mockResolvedValue(serviceError('FORBIDDEN'));
 
-            expect([200, 204, 401, 403, 404]).toContain(res.status);
+        const res = await del(BOOKMARK_ID, userHeaders());
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-                expect(body.data).toHaveProperty('count');
-                expect(typeof body.data.count).toBe('number');
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.code).toBe('FORBIDDEN');
     });
 });

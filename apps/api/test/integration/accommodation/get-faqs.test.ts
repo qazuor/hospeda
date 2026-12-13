@@ -43,11 +43,11 @@ describe('GET /protected/accommodations/:id/faqs', () => {
     });
 
     afterEach(async () => {
-        await testDb.clean();
         clearCache();
     });
 
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 

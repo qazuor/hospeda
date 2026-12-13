@@ -35,6 +35,7 @@ import { resolvePostAuthRedirectUrl } from '@/lib/post-auth-redirect';
 import { buildUrl } from '@/lib/urls';
 import { saveVerificationDelivery } from '@/lib/verification-delivery';
 import { AuthEmailField } from './AuthEmailField';
+import { NewsletterSignupCheckbox } from './NewsletterSignupCheckbox';
 import styles from './SignUp.module.css';
 
 /** Props for the SignUp component. */
@@ -80,13 +81,21 @@ export function SignUp({
     redirectTo,
     verificationCallbackUrl,
     email,
-    onEmailChange
-}: SignUpProps) {
+    onEmailChange,
+    newsletterChoice
+}: SignUpProps & {
+    readonly newsletterChoice?: {
+        readonly checked: boolean;
+        readonly onChange: (checked: boolean) => void;
+    };
+}) {
     const { t } = createTranslations(locale);
 
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [localOptIn, setLocalOptIn] = useState(true);
+    const newsletterOptIn = newsletterChoice?.checked ?? localOptIn;
     const {
         fieldErrors,
         formError: error,
@@ -174,6 +183,7 @@ export function SignUp({
                 email: parsed.data.email,
                 password,
                 name: '',
+                ...{ newsletterOptIn, newsletterLocale: locale },
                 callbackURL: verificationCallbackUrl
             });
 
@@ -279,6 +289,16 @@ export function SignUp({
                 i18n={confirmI18n}
             />
 
+            {/* Hosted in AuthTabs the choice is rendered once, above the OAuth
+                buttons, so it sits in the same place on both tabs (HOS-2977). */}
+            {newsletterChoice ? null : (
+                <NewsletterSignupCheckbox
+                    locale={locale}
+                    checked={newsletterOptIn}
+                    onChange={setLocalOptIn}
+                    disabled={isLoading}
+                />
+            )}
             <p className={styles.legal}>
                 {t('auth.signUp.legalIntro')}{' '}
                 <a href={buildUrl({ locale, path: 'legal/terminos' })}>

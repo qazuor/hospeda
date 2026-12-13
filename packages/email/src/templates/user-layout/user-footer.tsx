@@ -13,8 +13,8 @@
  * 6. the small print: why you get it, "Elegí qué correos recibís", the D16 account
  *    link and the copyright.
  *
- * Every link points at production (`EMAIL_PUBLIC_SITE_URL`); only images follow the
- * deployment's origin.
+ * Every own-site link and image follows the deployment's origin (`configureEmailAssets`,
+ * HOS-2978); production until it is configured.
  *
  * @module templates/user-layout/user-footer
  */
@@ -24,11 +24,11 @@ import { BRAND_SOCIAL_PROFILES, BRAND_WHATSAPP_URL, type BrandSocialPlatform } f
 import { emailPalette } from '@repo/design-tokens';
 import type { ReactElement } from 'react';
 import {
-    EMAIL_PREFERENCES_URL,
-    EMAIL_PUBLIC_FAQ_URL,
-    EMAIL_PUBLIC_SITE_URL,
     resolveEmailAssetUrl,
-    resolveEmailIsotipoUrl
+    resolveEmailIsotipoUrl,
+    resolveEmailPreferencesUrl,
+    resolveEmailPublicFaqUrl,
+    resolveEmailSiteOrigin
 } from '../../email-assets.js';
 import { resolveEmailAccountLinkTarget } from './account-link.js';
 import { resolveEmailHelpLinks } from './help-links.js';
@@ -37,8 +37,10 @@ import { ChannelCards, FooterHeading, FooterLink, TrustStrip } from './user-foot
 import { USER_FONT_STACK } from './user-header.js';
 import { EMAIL_USER_CLASSES } from './user-styles.js';
 
-/** Logged-in help center (account holders only). */
-const EMAIL_HELP_CENTER_URL = `${EMAIL_PUBLIC_SITE_URL}/es/mi-cuenta/ayuda/`;
+/** Logged-in help center (account holders only), for the configured origin. */
+function resolveHelpCenterUrl(): string {
+    return `${resolveEmailSiteOrigin()}/es/mi-cuenta/ayuda/`;
+}
 
 /** Label of the preferences link (owner wording, 2026-11-22). */
 export const EMAIL_USER_PREFERENCES_LABEL = 'Elegí qué correos recibís';
@@ -133,8 +135,8 @@ export function UserFooter({
                                         <FooterLink
                                             href={
                                                 showAccountLinks
-                                                    ? EMAIL_HELP_CENTER_URL
-                                                    : EMAIL_PUBLIC_FAQ_URL
+                                                    ? resolveHelpCenterUrl()
+                                                    : resolveEmailPublicFaqUrl()
                                             }
                                             layoutLink="help-center"
                                         >
@@ -144,7 +146,7 @@ export function UserFooter({
                                         </FooterLink>
                                         <span style={dotStyle}>&nbsp;·&nbsp;</span>
                                         <FooterLink
-                                            href={`${EMAIL_PUBLIC_SITE_URL}/es/contacto/`}
+                                            href={`${resolveEmailSiteOrigin()}/es/contacto/`}
                                             layoutLink="contact"
                                         >
                                             Contacto
@@ -284,7 +286,7 @@ export function UserFooter({
                                             Recibís este correo porque tenés una cuenta en Hospeda.
                                             <br />
                                             <a
-                                                href={EMAIL_PREFERENCES_URL}
+                                                href={resolveEmailPreferencesUrl()}
                                                 className={EMAIL_USER_CLASSES.footerLink}
                                                 style={smallLinkStyle}
                                                 data-layout-link="preferences"

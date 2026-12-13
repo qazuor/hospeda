@@ -88,6 +88,7 @@ export interface ListingTranslationPairRowProps {
     readonly entry: ListingTranslationFieldState;
     readonly targetLocale: ListingTranslationRowLocale;
     readonly aiStatus: ListingTranslationAiStatus;
+    readonly hideAi?: boolean;
     /** Unsaved text, or `undefined` when the control shows the stored value. */
     readonly draft: string | undefined;
     readonly busy: ListingTranslationRowBusy;
@@ -104,6 +105,7 @@ export function ListingTranslationPairRow({
     entry,
     targetLocale,
     aiStatus,
+    hideAi,
     draft,
     busy,
     error,
@@ -186,18 +188,20 @@ export function ListingTranslationPairRow({
                             {t(`${KEY}.action.save`)}
                         </Button>
                     )}
-                    <Button
-                        variant="secondary"
-                        size="md"
-                        aria-disabled={!ai.enabled || busy !== null}
-                        aria-describedby={ai.reasonKey ? aiReasonId : undefined}
-                        loading={busy === 'ai'}
-                        onClick={handleTranslate}
-                    >
-                        {t(`${KEY}.action.translateAi`)}
-                    </Button>
+                    {!hideAi && (
+                        <Button
+                            variant="secondary"
+                            size="md"
+                            aria-disabled={!ai.enabled || busy !== null}
+                            aria-describedby={ai.reasonKey ? aiReasonId : undefined}
+                            loading={busy === 'ai'}
+                            onClick={handleTranslate}
+                        >
+                            {t(`${KEY}.action.translateAi`)}
+                        </Button>
+                    )}
                 </div>
-                {ai.reasonKey && (
+                {!hideAi && ai.reasonKey && (
                     <p
                         id={aiReasonId}
                         className={styles.hint}

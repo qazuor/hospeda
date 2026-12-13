@@ -34,21 +34,29 @@ const subscriptions = (count: number) => ({
 beforeEach(() => vi.clearAllMocks());
 
 describe('AddonPurchaseGate (owner decision 3)', () => {
-    it('restricts a subscription section to its vertical and skips the empty-state read', () => {
-        render(
-            <AddonPurchaseGate
-                locale="es"
-                returnOrderRequestId={null}
-                accountEmail="payer@example.test"
-                plansPath="planes"
-                onlyVertical="venue"
-            />
-        );
-        expect(screen.getByTestId('addon-purchase-flow')).toHaveAttribute(
+    it('reads the account once and hands every vertical it holds to the one store', async () => {
+        // Arrange
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [
+                    { id: 's1', vertical: 'accommodation', status: 'ACTIVE' },
+                    { id: 's2', vertical: 'venue', status: 'PAUSED' },
+                    { id: 's3', vertical: 'venue', status: 'ACTIVE' }
+                ],
+                deferredCourtesies: [],
+                declinedSignups: []
+            }
+        });
+        // Act
+        mount();
+        // Assert
+        expect(await screen.findByTestId('addon-purchase-flow')).toHaveAttribute(
             'data-verticals',
-            '["venue"]'
+            '["accommodation","venue"]'
         );
-        expect(listMine).not.toHaveBeenCalled();
+        expect(listMine).toHaveBeenCalledTimes(1);
+        expect(screen.getAllByTestId('addon-purchase-flow')).toHaveLength(1);
         expect(screen.queryByTestId('addons-no-subscription')).toBeNull();
     });
     it('shows «subscribe first» with the vertical plans CTA when the account has no subscription', async () => {

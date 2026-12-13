@@ -1,11 +1,11 @@
 /**
- * LISTING-OWNER-05 — Contact section has no `website` field; social section
- * includes `linkedIn` input (SPEC-253 T-030, AC-4).
+ * LISTING-OWNER-05 — Contact section has an editable `website` field; social
+ * section includes `linkedIn` input (SPEC-253 T-030; website restored by HOS-2773).
  *
  * Validates:
- *   1. The contact fieldset in ListingEditor DOES NOT contain an input
- *      with aria-label or label text matching 'website' / 'Sitio Web' /
- *      'sitio web'. (website was present in SPEC-239 but removed per AC-4.)
+ *   1. The contact section contains one website textbox. SPEC-253 AC-4 had
+ *      removed it; HOS-2773 (owner decision) made it editable again for
+ *      venues and experiences.
  *   2. The social fieldset DOES contain a textbox whose accessible name is
  *      "LinkedIn" (the shared field kit labels it with a visible `<label>`).
  *   3. A value entered in the linkedIn input is saved (PATCH succeeds) and
@@ -24,7 +24,7 @@
  *
  * @see SPEC-253 spec.md § AC-4
  * @see apps/web/src/components/listing/ListingEditor.client.tsx
- *   (ContactValues — no website; SocialValues — includes linkedIn)
+ *   (ContactValues — includes website; SocialValues — includes linkedIn)
  * @see apps/e2e/fixtures/react19-input-helpers.ts
  */
 
@@ -92,13 +92,12 @@ async function authenticateContext(
 // Suite
 // ---------------------------------------------------------------------------
 
-test.describe('LISTING-OWNER-05: contact has no website; social includes linkedIn @p0 @listing-owner', () => {
+test.describe('LISTING-OWNER-05: contact has a website; social includes linkedIn @p0 @listing-owner', () => {
     let venueId: string;
-    let originalLinkedIn: string | null;
 
     test.beforeAll(async () => {
-        const rows = await execSQL<{ id: string; social_networks: Record<string, string> | null }>(
-            'SELECT id, social_networks FROM venues WHERE slug = $1 LIMIT 1',
+        const rows = await execSQL<{ id: string }>(
+            'SELECT id FROM venues WHERE slug = $1 LIMIT 1',
             [VENUE_SLUG]
         );
         const row = rows[0];
@@ -106,23 +105,6 @@ test.describe('LISTING-OWNER-05: contact has no website; social includes linkedI
             throw new Error(`Venue '${VENUE_SLUG}' not found — run e2e:seed first`);
         }
         venueId = row.id;
-        originalLinkedIn = row.social_networks?.linkedIn ?? null;
-    });
-
-    test.afterAll(async () => {
-        // Restore the social_networks.linkedIn value to whatever it was before.
-        if (originalLinkedIn === null) {
-            // Remove the linkedIn key from the JSON.
-            await execSQL(
-                "UPDATE venues SET social_networks = social_networks - 'linkedIn' WHERE slug = $1",
-                [VENUE_SLUG]
-            );
-        } else {
-            await execSQL(
-                "UPDATE venues SET social_networks = jsonb_set(COALESCE(social_networks, '{}'::jsonb), '{linkedIn}', $1::jsonb) WHERE slug = $2",
-                [JSON.stringify(originalLinkedIn), VENUE_SLUG]
-            );
-        }
     });
 
     test.beforeEach(async ({ page }) => {
@@ -131,7 +113,7 @@ test.describe('LISTING-OWNER-05: contact has no website; social includes linkedI
         await seedCookieConsent(page);
     });
 
-    test('contact fieldset has no website input; social fieldset has linkedIn input', async ({
+    test('contact section has a website input; social fieldset has linkedIn input', async ({
         page,
         context
     }) => {
@@ -163,25 +145,15 @@ test.describe('LISTING-OWNER-05: contact has no website; social includes linkedI
         // proves only that the HTML arrived — not that React attached anything.
         await waitForListingEditorHydration({ page });
 
-        // ── AC-4 assertion 1: no website input in the contact fieldset ────────
-        // ListingEditor renders the contact fieldset with a legend
-        // matching 'Información de contacto'. The ContactValues interface
-        // intentionally omits 'website'. We check every possible label/aria
-        // variant: aria-label, label text, and placeholder containing 'website'
-        // or 'Sitio Web'.
-        //
-        // Using toHaveCount(0) (not .not.toBeVisible()) to avoid strict-mode
-        // violations when the locator would match multiple elements.
-        await expect(
-            page.locator('input[aria-label*="website" i], input[aria-label*="sitio web" i]')
-        ).toHaveCount(0);
-        await expect(page.locator('input[placeholder*="website" i]')).toHaveCount(0);
-        await expect(page.locator('label', { hasText: /sitio web/i })).toHaveCount(0);
-        // The field kit names inputs through visible labels, so also assert on
-        // the accessible name — the check that survives any markup change.
-        await expect(page.getByRole('textbox', { name: /sitio web|website/i })).toHaveCount(0);
+        // ── Assertion 1: the contact section has exactly one website textbox ──
+        // HOS-2773 restored the website field (SPEC-253 AC-4 had removed it).
+        // The field kit names inputs through visible labels, so assert on the
+        // accessible name — the check that survives any markup change.
+        const websiteInput = page.getByRole('textbox', { name: /sitio web|website/i });
+        await expect(websiteInput).toHaveCount(1);
+        await expect(websiteInput).toBeEditable({ timeout: 5_000 });
 
-        // ── AC-4 assertion 2: linkedIn input exists in the social fieldset ────
+        // ── Assertion 2: linkedIn input exists in the social fieldset ────
         // The shared contact component renders each social key as a kit field
         // with a visible label ("LinkedIn", plus an "(opcional)" hint), so the
         // input is reached by its accessible name, anchored at the start.
@@ -194,6 +166,46 @@ test.describe('LISTING-OWNER-05: contact has no website; social includes linkedI
         page,
         context
     }) => {
+        // HOS-2803 T-2.7: the snapshot and the restore belong to the ONE test
+        // that writes linkedIn. They used to live in the describe's
+        // beforeAll/afterAll, but under `fullyParallel` each worker runs its
+        // own copy of those hooks: the worker that ran only the read-only test
+        // above finished first and its afterAll deleted linkedIn between this
+        // test's PATCH and its reload (CI run 49037909411, attempt 1: PATCH
+        // 200 at 23:18:29.07, sibling test ended 23:18:29.17, reload read "").
+        const before = await execSQL<{ linked_in: string | null }>(
+            "SELECT social_networks ->> 'linkedIn' AS linked_in FROM venues WHERE id = $1",
+            [venueId]
+        );
+        const originalLinkedIn = before[0]?.linked_in ?? null;
+        try {
+            await fillSaveAndReloadLinkedIn({ page, context });
+        } finally {
+            if (originalLinkedIn === null) {
+                await execSQL(
+                    "UPDATE venues SET social_networks = social_networks - 'linkedIn' WHERE id = $1",
+                    [venueId]
+                );
+            } else {
+                await execSQL(
+                    "UPDATE venues SET social_networks = jsonb_set(COALESCE(social_networks, '{}'::jsonb), '{linkedIn}', $1::jsonb) WHERE id = $2",
+                    [JSON.stringify(originalLinkedIn), venueId]
+                );
+            }
+        }
+    });
+
+    /**
+     * Fills linkedIn, saves, re-opens the contact section and asserts the
+     * value persisted.
+     */
+    async function fillSaveAndReloadLinkedIn({
+        page,
+        context
+    }: {
+        readonly page: import('@playwright/test').Page;
+        readonly context: import('@playwright/test').BrowserContext;
+    }): Promise<void> {
         // ── Sign in as Julieta ───────────────────────────────────────────────
         const sessionCookie = await signInExistingUser(
             { email: JULIETA.email, password: JULIETA.password },
@@ -251,5 +263,5 @@ test.describe('LISTING-OWNER-05: contact has no website; social includes linkedI
         const linkedInInputAfter = page.getByRole('textbox', { name: LINKEDIN_NAME });
         await expect(linkedInInputAfter).toBeVisible({ timeout: 10_000 });
         await expect(linkedInInputAfter).toHaveValue(newLinkedInUrl, { timeout: 10_000 });
-    });
+    }
 });

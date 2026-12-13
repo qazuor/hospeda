@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { createAdjustableClock } from '@repo/test-clock';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import {
     createUser,
     markAdminToursSeen,
@@ -22,15 +23,6 @@ const ADMIN_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:18300';
 const API_URL = process.env.HOSPEDA_E2E_API_URL ?? 'http://localhost:18001';
 const ownedUsers = new Set<string>();
 const ownedPromoIds = new Set<string>();
-
-async function useAdminSession(page: Page, cookie: string): Promise<void> {
-    await page.context().addCookies(
-        cookie.split('; ').map((part) => {
-            const [name, ...value] = part.split('=');
-            return { name: name ?? '', value: value.join('='), url: ADMIN_URL };
-        })
-    );
-}
 
 async function seedPromo(code: string): Promise<string> {
     const rows = await execSQL<{ id: string }>(
@@ -95,7 +87,7 @@ test.describe('TEST:B9b:9 AC:B9b:9 promo code editor creates and closes a code @
         const subscriptionId = card.subscriptionId;
         await activateCardSubscription({ fakeServer: world.fakeServer, subscriptionId });
         const code = `E2E${randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()}`;
-        await useAdminSession(page, superAdmin.sessionCookie);
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/billing/promo-codes`);
         // The button is in the SSR HTML; a click before hydration is lost (HOS-1889).
         await expect(page.getByTestId('promo-codes-hydration')).toHaveAttribute(
@@ -166,7 +158,7 @@ test.describe('TEST:B9b:9 AC:B9b:9 promo code editor creates and closes a code @
         expect(rejected.status).toBe(422);
         expect((await rejected.json()).error.reason).toBe('PROMO_CODE_NOT_AVAILABLE');
 
-        await useAdminSession(page, admin.sessionCookie);
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/billing/promo-codes`);
         await expect(page).toHaveURL(/\/auth\/forbidden/);
         const forbidden = await fetch(`${API_URL}/api/v1/admin/billing-promo-codes`, {

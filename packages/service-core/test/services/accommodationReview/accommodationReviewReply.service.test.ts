@@ -460,3 +460,21 @@ describe('AccommodationReviewReplyService.listReceived', () => {
         });
     });
 });
+
+describe('AccommodationReviewReplyService.countUnansweredReceived', () => {
+    it('counts only the actor as owner, only unanswered reviews', async () => {
+        // Arrange
+        const { service, model } = buildService();
+        const countReceivedByOwner = vi.fn(async () => 3);
+        (model as unknown as { countReceivedByOwner: unknown }).countReceivedByOwner =
+            countReceivedByOwner;
+
+        // Act
+        const result = await service.countUnansweredReceived({ actor: ownerActor() });
+
+        // Assert
+        expect(result.error).toBeUndefined();
+        expect(result.data).toEqual({ count: 3 });
+        expect(firstArg(countReceivedByOwner)).toEqual({ ownerId: OWNER_ID, unanswered: true });
+    });
+});

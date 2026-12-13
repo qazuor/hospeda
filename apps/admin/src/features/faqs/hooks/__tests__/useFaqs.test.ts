@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Regression tests for useFaqs response-envelope parsing.
  *

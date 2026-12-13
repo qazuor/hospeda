@@ -19,6 +19,7 @@ vi.mock('../../../src/lib/api/client', () => ({
 }));
 
 import {
+    accommodationCalendarExportApi,
     accommodationCalendarSyncApi,
     accommodationFaqApi,
     billingSubscriptionApi,
@@ -90,6 +91,42 @@ describe('accommodationCalendarSyncApi credentialed mutations (HOS-157 regressio
             body: {}
         });
         expect(post).not.toHaveBeenCalled();
+    });
+});
+
+describe('accommodationCalendarExportApi routing (HOS-2588)', () => {
+    beforeEach(() => {
+        postProtected.mockReset();
+        getProtected.mockReset();
+        del.mockReset();
+        postProtected.mockResolvedValue({ ok: true, data: {} });
+        getProtected.mockResolvedValue({ ok: true, data: {} });
+        del.mockResolvedValue({ ok: true, data: {} });
+    });
+
+    it('reads the status with the credentialed getProtected', async () => {
+        await accommodationCalendarExportApi.status({ id: 'acc-1' });
+
+        expect(getProtected).toHaveBeenCalledWith({
+            path: '/api/v1/protected/accommodations/acc-1/calendar-sync/export'
+        });
+    });
+
+    it('issues through the credentialed postProtected', async () => {
+        await accommodationCalendarExportApi.issue({ id: 'acc-1' });
+
+        expect(postProtected).toHaveBeenCalledWith({
+            path: '/api/v1/protected/accommodations/acc-1/calendar-sync/export',
+            body: {}
+        });
+    });
+
+    it('revokes with DELETE on the export path, not on a provider path', async () => {
+        await accommodationCalendarExportApi.revoke({ id: 'acc-1' });
+
+        expect(del).toHaveBeenCalledWith({
+            path: '/api/v1/protected/accommodations/acc-1/calendar-sync/export'
+        });
     });
 });
 

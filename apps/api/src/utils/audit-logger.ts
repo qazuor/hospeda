@@ -114,7 +114,7 @@ interface UserAdminMutationEntry extends BaseAuditEntry {
     /** ID of the user being created, deleted, or restored. */
     readonly targetUserId: string;
     /** Operation performed on the target user. */
-    readonly operation: 'create' | 'soft_delete' | 'hard_delete' | 'restore';
+    readonly operation: 'create' | 'soft_delete' | 'hard_delete' | 'restore' | 'ban' | 'unban';
 }
 
 /**
@@ -140,6 +140,11 @@ interface RouteMutationEntry extends BaseAuditEntry {
     readonly statusCode: number;
     /** Scrubbed request body, or undefined if the body was empty or not JSON. */
     readonly requestBody?: unknown;
+    /**
+     * The outcome of the mutation, when the route records one (for example the counts
+     * of an integrations backfill, written when its background run ends).
+     */
+    readonly result?: unknown;
 }
 
 /**
@@ -172,6 +177,24 @@ interface McpToolCallEntry extends BaseAuditEntry {
     readonly contentLength?: number;
     /** Scalar extras the tool contributed (e.g. which step of a two-step tool). */
     readonly details?: Readonly<Record<string, string | number | boolean>>;
+}
+
+/**
+ * Audit entry for an admin resolving a WhatsApp link review (HOS-2939 6.7).
+ * `resourceType` + `resourceId` feed the `targetId` column. Never the number.
+ */
+interface WhatsappLinkReviewResolvedEntry extends BaseAuditEntry {
+    readonly auditEvent: typeof AuditEventType.WHATSAPP_LINK_REVIEW_RESOLVED;
+    /** Admin who resolved. */
+    readonly actorId: string;
+    /** Always `whatsapp_link_review_request`. */
+    readonly resourceType: 'whatsapp_link_review_request';
+    /** The request id. */
+    readonly resourceId: string;
+    /** REVOKED or REJECTED. */
+    readonly outcome: 'REVOKED' | 'REJECTED';
+    /** The link revoked, on REVOKED; null on REJECTED. */
+    readonly linkId: string | null;
 }
 
 /**
@@ -218,7 +241,8 @@ export type AuditEntry =
     | UserAdminMutationEntry
     | RouteMutationEntry
     | McpToolCallEntry
-    | McpConnectionRevokedEntry;
+    | McpConnectionRevokedEntry
+    | WhatsappLinkReviewResolvedEntry;
 
 /**
  * Audit event types that represent critical security events.

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { run } from '../check-no-transitional-gate-markers';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const tempDirs: string[] = [];
@@ -89,7 +90,7 @@ describe('TEST:V5:34 exit guard', () => {
         );
         expect(chain.trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const block = ci.match(/(?<= {2}guards:\n)[\s\S]*?(?=\n {2}[\w-]+:|$)/)?.[0] ?? '';
+        const block = guardsJobsBlock(ci);
         expect(block).toContain(
             'Check no transitional gate markers remain in apps/api/src (AC:V5:29)'
         );

@@ -4,7 +4,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addon.service';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger';
 import { isPayingPrincipal } from '../../../src/services/billing/subscription/paying-predecessor-successor';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import {
     closedSuccessionFixture,
     principalFixture,
@@ -13,7 +13,6 @@ import {
     trialFixture
 } from './support/addon-purchase-fixtures';
 
-const skip = !isServiceTestDbAvailable();
 afterEach(retirePurchaseFixtures);
 afterAll(closeServiceTestPool);
 
@@ -25,7 +24,7 @@ async function instances(ownerId: string) {
 }
 
 describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
-    it.skipIf(skip)('refuses a running trial without a principal or anchor', async () => {
+    it('refuses a running trial without a principal or anchor', async () => {
         const f = await purchaseFixture();
         // The running trial is seeded directly; A1 must never treat it as a paying title.
         await trialFixture({ ownerId: f.ownerId });
@@ -36,7 +35,7 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
         expect(await instances(f.ownerId)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('refuses an ACTIVE principal with no credited payment', async () => {
+    it('refuses an ACTIVE principal with no credited payment', async () => {
         const f = await purchaseFixture();
         // The ACTIVE principal is seeded directly without a payment.
         await principalFixture({ ownerId: f.ownerId });
@@ -47,7 +46,7 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
         expect(await instances(f.ownerId)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('creates a pending instance after a credited principal payment', async () => {
+    it('creates a pending instance after a credited principal payment', async () => {
         const f = await purchaseFixture();
         // The paying principal and payment are seeded directly.
         await principalFixture({ ownerId: f.ownerId, credited: true });
@@ -72,7 +71,7 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
         });
     });
 
-    it.skipIf(skip)('accepts a paying predecessor of an ACTIVE successor', async () => {
+    it('accepts a paying predecessor of an ACTIVE successor', async () => {
         const f = await purchaseFixture();
         // The predecessor, its payment, and successor are seeded directly.
         const predecessorId = await principalFixture({
@@ -84,112 +83,94 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
         expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
     });
 
-    it.skipIf(skip)(
-        'HOS-2224: accepts the successor of a paying predecessor once the succession closed',
-        async () => {
-            const f = await purchaseFixture();
-            // The dead paying predecessor, its credited payment and the successor in credit
-            // (no payment of its own) are seeded directly, with the closed-succession links.
-            const predecessorId = await principalFixture({
-                ownerId: f.ownerId,
-                status: 'CANCELLED',
-                credited: true
-            });
-            const successorId = await principalFixture({ ownerId: f.ownerId });
-            await closedSuccessionFixture({ predecessorId, successorId });
-            expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
-        }
-    );
+    it('HOS-2224: accepts the successor of a paying predecessor once the succession closed', async () => {
+        const f = await purchaseFixture();
+        // The dead paying predecessor, its credited payment and the successor in credit
+        // (no payment of its own) are seeded directly, with the closed-succession links.
+        const predecessorId = await principalFixture({
+            ownerId: f.ownerId,
+            status: 'CANCELLED',
+            credited: true
+        });
+        const successorId = await principalFixture({ ownerId: f.ownerId });
+        await closedSuccessionFixture({ predecessorId, successorId });
+        expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
+    });
 
-    it.skipIf(skip)(
-        'HOS-2224: refuses the successor of a non-paying predecessor once the succession closed',
-        async () => {
-            const f = await purchaseFixture();
-            // Same closed succession, but the predecessor never had a credited payment.
-            const predecessorId = await principalFixture({
-                ownerId: f.ownerId,
-                status: 'CANCELLED'
-            });
-            const successorId = await principalFixture({ ownerId: f.ownerId });
-            await closedSuccessionFixture({ predecessorId, successorId });
-            expect(await purchaseAddon(f.input(), f.ports)).toEqual({
-                outcome: 'REFUSED',
-                reason: 'NO_VALID_TITLE'
-            });
-        }
-    );
+    it('HOS-2224: refuses the successor of a non-paying predecessor once the succession closed', async () => {
+        const f = await purchaseFixture();
+        // Same closed succession, but the predecessor never had a credited payment.
+        const predecessorId = await principalFixture({
+            ownerId: f.ownerId,
+            status: 'CANCELLED'
+        });
+        const successorId = await principalFixture({ ownerId: f.ownerId });
+        await closedSuccessionFixture({ predecessorId, successorId });
+        expect(await purchaseAddon(f.input(), f.ports)).toEqual({
+            outcome: 'REFUSED',
+            reason: 'NO_VALID_TITLE'
+        });
+    });
 
-    it.skipIf(skip)(
-        'HOS-2224: accepts a successor two closed hops in credit away from the paying row',
-        async () => {
-            const f = await purchaseFixture();
-            // The staging chain: a paying root, a middle successor in credit that never charged,
-            // and the current successor in credit, with BOTH successions closed (INV:D15).
-            const rootId = await principalFixture({
-                ownerId: f.ownerId,
-                status: 'CANCELLED',
-                credited: true
-            });
-            const middleId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
-            const successorId = await principalFixture({ ownerId: f.ownerId });
-            await closedSuccessionFixture({ predecessorId: rootId, successorId: middleId });
-            await closedSuccessionFixture({ predecessorId: middleId, successorId });
-            expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
-        }
-    );
+    it('HOS-2224: accepts a successor two closed hops in credit away from the paying row', async () => {
+        const f = await purchaseFixture();
+        // The staging chain: a paying root, a middle successor in credit that never charged,
+        // and the current successor in credit, with BOTH successions closed (INV:D15).
+        const rootId = await principalFixture({
+            ownerId: f.ownerId,
+            status: 'CANCELLED',
+            credited: true
+        });
+        const middleId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
+        const successorId = await principalFixture({ ownerId: f.ownerId });
+        await closedSuccessionFixture({ predecessorId: rootId, successorId: middleId });
+        await closedSuccessionFixture({ predecessorId: middleId, successorId });
+        expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
+    });
 
-    it.skipIf(skip)(
-        'HOS-2224: follows an in-progress last succession and a closed first one to the paying row',
-        async () => {
-            const f = await purchaseFixture();
-            // The current successor still names the middle by its own `succeeds_id`.
-            const rootId = await principalFixture({
-                ownerId: f.ownerId,
-                status: 'CANCELLED',
-                credited: true
-            });
-            const middleId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
-            await closedSuccessionFixture({ predecessorId: rootId, successorId: middleId });
-            await principalFixture({ ownerId: f.ownerId, predecessorId: middleId });
-            expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
-        }
-    );
+    it('HOS-2224: follows an in-progress last succession and a closed first one to the paying row', async () => {
+        const f = await purchaseFixture();
+        // The current successor still names the middle by its own `succeeds_id`.
+        const rootId = await principalFixture({
+            ownerId: f.ownerId,
+            status: 'CANCELLED',
+            credited: true
+        });
+        const middleId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
+        await closedSuccessionFixture({ predecessorId: rootId, successorId: middleId });
+        await principalFixture({ ownerId: f.ownerId, predecessorId: middleId });
+        expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
+    });
 
-    it.skipIf(skip)(
-        'HOS-2224: refuses a two-hop chain in which no row ever had a credited payment',
-        async () => {
-            const f = await purchaseFixture();
-            const rootId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
-            const middleId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
-            const successorId = await principalFixture({ ownerId: f.ownerId });
-            await closedSuccessionFixture({ predecessorId: rootId, successorId: middleId });
-            await closedSuccessionFixture({ predecessorId: middleId, successorId });
-            expect(await purchaseAddon(f.input(), f.ports)).toEqual({
-                outcome: 'REFUSED',
-                reason: 'NO_VALID_TITLE'
-            });
-        }
-    );
+    it('HOS-2224: refuses a two-hop chain in which no row ever had a credited payment', async () => {
+        const f = await purchaseFixture();
+        const rootId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
+        const middleId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
+        const successorId = await principalFixture({ ownerId: f.ownerId });
+        await closedSuccessionFixture({ predecessorId: rootId, successorId: middleId });
+        await closedSuccessionFixture({ predecessorId: middleId, successorId });
+        expect(await purchaseAddon(f.input(), f.ports)).toEqual({
+            outcome: 'REFUSED',
+            reason: 'NO_VALID_TITLE'
+        });
+    });
 
-    it.skipIf(skip)(
-        'HOS-2224: a cycle in the succession links is thrown, never read as paying or not',
-        async () => {
-            const f = await purchaseFixture();
-            // Corrupt links: each row names the other as its successor.
-            const aId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
-            const bId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
-            await closedSuccessionFixture({ predecessorId: aId, successorId: bId });
-            await closedSuccessionFixture({ predecessorId: bId, successorId: aId });
-            await expect(
-                isPayingPrincipal({
-                    principal: { id: aId, predecessorId: null },
-                    payments: creditedPaymentsFromLedger
-                })
-            ).rejects.toThrow(/cycle/i);
-        }
-    );
+    it('HOS-2224: a cycle in the succession links is thrown, never read as paying or not', async () => {
+        const f = await purchaseFixture();
+        // Corrupt links: each row names the other as its successor.
+        const aId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
+        const bId = await principalFixture({ ownerId: f.ownerId, status: 'CANCELLED' });
+        await closedSuccessionFixture({ predecessorId: aId, successorId: bId });
+        await closedSuccessionFixture({ predecessorId: bId, successorId: aId });
+        await expect(
+            isPayingPrincipal({
+                principal: { id: aId, predecessorId: null },
+                payments: creditedPaymentsFromLedger
+            })
+        ).rejects.toThrow(/cycle/i);
+    });
 
-    it.skipIf(skip)('refuses a paying principal in GRACE_PERIOD', async () => {
+    it('refuses a paying principal in GRACE_PERIOD', async () => {
         const f = await purchaseFixture();
         // The GRACE_PERIOD principal and payment are seeded directly.
         await principalFixture({ ownerId: f.ownerId, status: 'GRACE_PERIOD', credited: true });
@@ -199,7 +180,7 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
         });
     });
 
-    it.skipIf(skip)('refuses a compatible listing whose vertical has only a trial', async () => {
+    it('refuses a compatible listing whose vertical has only a trial', async () => {
         const f = await purchaseFixture({ scopeType: 'LISTING' });
         // The listing contract response and running trial are seeded directly.
         await trialFixture({ ownerId: f.ownerId });
@@ -215,7 +196,7 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
         });
     });
 
-    it.skipIf(skip)('hides a feature-ineligible, foreign, or missing listing', async () => {
+    it('hides a feature-ineligible, foreign, or missing listing', async () => {
         const f = await purchaseFixture({ scopeType: 'LISTING' });
         // The paying principal and two listing contract responses are seeded directly.
         await principalFixture({ ownerId: f.ownerId, credited: true });
@@ -238,7 +219,7 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
             });
     });
 
-    it.skipIf(skip)('hides a listing in an incompatible vertical', async () => {
+    it('hides a listing in an incompatible vertical', async () => {
         const f = await purchaseFixture({ scopeType: 'LISTING' });
         // The listing contract response is seeded directly in a different vertical.
         const listingId = crypto.randomUUID();
@@ -253,34 +234,32 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
         });
     });
 
-    it.skipIf(skip)(
-        'requires a principal target owned by the buyer for VERTICAL_SUBSCRIPTION',
-        async () => {
-            const f = await purchaseFixture({ scopeType: 'VERTICAL_SUBSCRIPTION' });
-            const other = await purchaseFixture();
-            // Both principal rows and their payments are seeded directly.
-            const ownTarget = await principalFixture({ ownerId: f.ownerId, credited: true });
-            const foreignTarget = await principalFixture({
-                ownerId: other.ownerId,
-                credited: true
-            });
-            expect(
-                await purchaseAddon(f.input(crypto.randomUUID(), foreignTarget), f.ports)
-            ).toEqual({ outcome: 'REFUSED', reason: 'TARGET_NOT_FOUND' });
-            expect(
-                await purchaseAddon(f.input(crypto.randomUUID(), ownTarget), f.ports)
-            ).toMatchObject({ outcome: 'CREATED' });
-        }
-    );
+    it('requires a principal target owned by the buyer for VERTICAL_SUBSCRIPTION', async () => {
+        const f = await purchaseFixture({ scopeType: 'VERTICAL_SUBSCRIPTION' });
+        const other = await purchaseFixture();
+        // Both principal rows and their payments are seeded directly.
+        const ownTarget = await principalFixture({ ownerId: f.ownerId, credited: true });
+        const foreignTarget = await principalFixture({
+            ownerId: other.ownerId,
+            credited: true
+        });
+        expect(await purchaseAddon(f.input(crypto.randomUUID(), foreignTarget), f.ports)).toEqual({
+            outcome: 'REFUSED',
+            reason: 'TARGET_NOT_FOUND'
+        });
+        expect(await purchaseAddon(f.input(crypto.randomUUID(), ownTarget), f.ports)).toMatchObject(
+            { outcome: 'CREATED' }
+        );
+    });
 
-    it.skipIf(skip)('accepts a live anchor without a principal', async () => {
+    it('accepts a live anchor without a principal', async () => {
         const f = await purchaseFixture();
         // The in-memory live anchor is programmed directly.
         f.anchor('accommodation');
         expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
     });
 
-    it.skipIf(skip)('ignores an anchor in another vertical', async () => {
+    it('ignores an anchor in another vertical', async () => {
         const f = await purchaseFixture();
         // The in-memory anchor is for a vertical outside this product.
         f.anchor('venue');
@@ -290,14 +269,11 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
         });
     });
 
-    it.skipIf(skip)(
-        'buys USER in a second compatible vertical when the first has only a trial',
-        async () => {
-            const f = await purchaseFixture({ verticals: ['accommodation', 'venue'] });
-            // The first vertical has only a trial; the second principal and payment are seeded directly.
-            await trialFixture({ ownerId: f.ownerId });
-            await principalFixture({ ownerId: f.ownerId, vertical: 'venue', credited: true });
-            expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
-        }
-    );
+    it('buys USER in a second compatible vertical when the first has only a trial', async () => {
+        const f = await purchaseFixture({ verticals: ['accommodation', 'venue'] });
+        // The first vertical has only a trial; the second principal and payment are seeded directly.
+        await trialFixture({ ownerId: f.ownerId });
+        await principalFixture({ ownerId: f.ownerId, vertical: 'venue', credited: true });
+        expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
+    });
 });

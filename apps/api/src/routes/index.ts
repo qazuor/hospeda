@@ -6,10 +6,13 @@
  *   - Admin:     /api/v1/admin/*     (admin role + permissions)
  */
 
+import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
 import { ApiInfoSchema } from '@repo/schemas';
 import { mountAccommodationCacheInvalidation } from '../middlewares/accommodation-cache-invalidation';
+import { adminAuthOriginGuard } from '../middlewares/admin-auth-origin-guard';
 import { mustChangePasswordGate } from '../middlewares/must-change-password';
 import { mountPartnerCacheInvalidation } from '../middlewares/partner-cache-invalidation';
+import { mountPublicCacheWriteRules } from '../middlewares/public-cache-strategy';
 import { createSlidingWindowPerUserRateLimit } from '../middlewares/rate-limit';
 import { socialFeatureTagMiddleware } from '../middlewares/social-feature-tag';
 import type { AppOpenAPI } from '../types';
@@ -26,6 +29,7 @@ import { adminExternalReputationRoutes } from './accommodation-external-reputati
 import { protectedExternalReputationRoutes } from './accommodation-external-reputation/protected/index.js';
 import { publicExternalReputationRoutes } from './accommodation-external-reputation/public/index.js';
 import { adminAddonCatalogRoutes } from './addon-catalog/admin/index.js';
+import { mountAdminContentRoutes } from './admin-content-routes';
 import {
     adminAiConversationsRoutes,
     adminAiCredentialsRoutes,
@@ -57,7 +61,7 @@ import {
 import { adminAuditLogRoutes, adminSecurityLogRoutes } from './audit-logs';
 // ─── Non-entity route imports ─────────────────────────────────────────────────
 import { adminAuthRoutes, authRoutes, protectedAuthRoutes } from './auth';
-import { betterAuthHandler } from './auth/handler';
+import { createBetterAuthRouter } from './auth/handler';
 import { publicAuthorRoutes } from './author/public/index.js';
 import { protectedAddonPurchaseRoutes } from './billing-addon/index.js';
 import { adminBillingAddonProductRoutes } from './billing-addon-product/admin/index.js';
@@ -74,7 +78,9 @@ import {
     protectedBillingSubscriptionReadRoutes,
     protectedBillingSubscriptionRoutes
 } from './billing-subscription/index.js';
-import { adminCommentRoutes, protectedCommentRoutes } from './comment';
+import { publicGetReceiptPdfByTokenRoute } from './billing-subscription/public/receipt-by-token.js';
+import { publicCalendarExportRoutes } from './calendar-export/public/index.js';
+import { protectedCommentRoutes } from './comment';
 import { contactRoutes } from './contact';
 import { adminContentModerationRoutes } from './content-moderation/admin';
 import {
@@ -96,7 +102,7 @@ import {
 } from './direct-email';
 import { docsIndexRoutes, scalarRoutes, swaggerRoutes } from './docs';
 import { adminEmailPreviewRoutes } from './email-preview/admin/index.js';
-import { adminEventRoutes, protectedEventRoutes, publicEventRoutes } from './event';
+import { protectedEventRoutes, publicEventRoutes } from './event';
 import {
     adminEventLocationRoutes,
     protectedEventLocationRoutes,
@@ -129,6 +135,12 @@ import { protectedHostOnboardingRoutes } from './host-onboarding';
 import { adminHostTradeRoutes, protectedHostTradeRoutes } from './host-trade';
 import { adminHostTradeCategoryRoutes, publicHostTradeCategoryRoutes } from './host-trade-category';
 import { adminHostTradeCategoryGroupRoutes } from './host-trade-category-group';
+import {
+    adminIntegrationClientRoutes,
+    adminIntegrationDeliveryRoutes,
+    adminIntegrationEventRoutes
+} from './integration-client/admin';
+import { integrationCatalogRoute, integrationEventsRoute } from './integration-machine';
 import {
     mercadoLibreAuthorizeRoute,
     mercadoLibreCallbackRoute
@@ -186,7 +198,7 @@ import { publicSessionRecordingRoutes } from './platform-settings/public/session
 import { adminPoiCategoryRoutes, publicPoiCategoryRoutes } from './poi-category';
 // Points of interest: seed-originated editorial catalog; admin CRUD added HOS-143
 import { adminPointOfInterestRoutes, publicPointOfInterestRoutes } from './point-of-interest';
-import { adminPostRoutes, protectedPostRoutes, publicPostRoutes } from './post';
+import { protectedPostRoutes, publicPostRoutes } from './post';
 // ─── Entities with admin-only or specialized tiers ──────────────────────────
 import { adminPostSponsorRoutes } from './postSponsor';
 import { protectedPriceAlertRoutes } from './price-alert';
@@ -222,11 +234,7 @@ import { adminSponsorshipLevelRoutes } from './sponsorship-level';
 import { adminSponsorshipPackageRoutes } from './sponsorship-package';
 import { publicStatsRoutes } from './stats/public';
 import { adminSystemRoutes } from './system/admin';
-import {
-    adminPostTagAssignmentRoutes,
-    adminPostTagCrudRoutes,
-    publicPostTagRoutes
-} from './tag/post-tag/index.js';
+import { publicPostTagRoutes } from './tag/post-tag/index.js';
 import {
     adminEntityTagRoutes,
     adminInternalTagRoutes,
@@ -242,10 +250,19 @@ import { protectedUserBookmarkCollectionRoutes } from './user-bookmark-collectio
 import { adminVenueRoutes, protectedVenueRoutes, publicVenueRoutes } from './venue';
 import { adminVerticalDeadlineRoutes } from './vertical-deadlines/admin/index.js';
 import { adminViewsRoutes, protectedViewsRoutes, viewsRoutes } from './views';
-import { brevoWebhookRoutes, mercadoPagoWebhookRoutes, webhookHealthRoutes } from './webhooks';
+import {
+    brevoWebhookRoutes,
+    mercadoPagoWebhookRoutes,
+    webhookHealthRoutes,
+    whatsAppWebhookRoutes
+} from './webhooks';
 import { adminWebhookRouter } from './webhooks/admin';
 import { wellKnownRoutes } from './well-known';
 import { protectedWhatsNewRoutes } from './whats-new';
+import {
+    adminWhatsAppAssistantRoutes,
+    protectedWhatsAppAssistantRoutes
+} from './whatsapp-assistant';
 
 const rootRoute = createSimpleRoute({
     method: 'get',
@@ -338,7 +355,12 @@ export const setupRoutes = (app: AppOpenAPI) => {
     app.route('/api/v1/admin/metrics', metricsRoutes);
 
     // ─── Auth routes ──────────────────────────────────────────────────────────
-    app.route('/api/auth', betterAuthHandler);
+    // HOS-2766: each app has its own Better Auth instance, cookie and secret.
+    app.route(WEB_AUTH_BASE_PATH, createBetterAuthRouter({ surface: 'web' }));
+    // HOS-2766 I-2: only the admin app's Origin (or none) may reach the admin
+    // Better Auth router; the admin cookie is also sent from the web origin.
+    app.use(`${ADMIN_AUTH_BASE_PATH}/*`, adminAuthOriginGuard());
+    app.route(ADMIN_AUTH_BASE_PATH, createBetterAuthRouter({ surface: 'admin' }));
     app.route('/api/v1/public/auth', authRoutes);
 
     try {
@@ -499,6 +521,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         apiLogger.debug('🔗 Registering protected routes...');
 
+        // Catalog write rules (HOS-2002): see PUBLIC_CACHE_STRATEGIES. Registered ahead of
+        // every router they cover (first protected route, so also every later protected and admin router).
+        mountPublicCacheWriteRules({ app });
         app.route('/api/v1/protected/auth', protectedAuthRoutes);
         app.route('/api/v1/protected/users', protectedUserRoutes);
 
@@ -512,6 +537,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Connected AI assistants: list and revoke (HOS-2184 T-026). Not behind the
         // MCP flag: a user can still disconnect while the feature is off.
         app.route('/api/v1/protected/ai-connections', protectedAiConnectionRoutes);
+        // WhatsApp assistant linking (HOS-2185 T-030). Each route answers 404 while
+        // HOSPEDA_WHATSAPP_ASSISTANT_ENABLED is off, after the session check.
+        app.route('/api/v1/protected/whatsapp-assistant', protectedWhatsAppAssistantRoutes);
         // Search history (SPEC-289 — entitlement-gated, plan-limited)
         app.route('/api/v1/protected/search-history', protectedSearchHistoryRoutes);
         // Price alerts (SPEC-286 — entitlement-gated, plan-limited)
@@ -647,24 +675,12 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Alliance leads admin inbox (HOS-277)
         app.route('/api/v1/admin/alliance', adminAllianceRoutes);
         app.route('/api/v1/admin/destinations', adminDestinationRoutes);
-        app.route('/api/v1/admin/events', adminEventRoutes);
+        // Admin events, posts (+ tags) and comments: one registration shared with the
+        // cache-strategy router test, so moving a mount breaks that test (HOS-2002).
+        mountAdminContentRoutes({ app });
 
         // SPEC-097 — Geocoding proxy for the admin location picker
         app.route('/api/v1/admin/geocoding', adminGeocodingRoutes);
-
-        // PostTag admin routes (SPEC-086 — public SEO taxonomy for blog posts)
-        // IMPORTANT: more-specific prefix /posts/tags MUST be registered BEFORE /posts
-        // to prevent Hono from matching GET /posts/tags as GET /posts/:id with id='tags'.
-        // CRUD: GET /posts/tags, POST /posts/tags, GET /posts/tags/:id, etc.
-        app.route('/api/v1/admin/posts/tags', adminPostTagCrudRoutes);
-        // Core post CRUD
-        app.route('/api/v1/admin/posts', adminPostRoutes);
-        // Assignment: POST /posts/:postId/tags, DELETE /posts/:postId/tags/:tagId
-        // Registered after /posts/tags to avoid conflict but fine — assignment paths have /:postId/ prefix
-        app.route('/api/v1/admin/posts', adminPostTagAssignmentRoutes);
-
-        // Cross-entity comments (POST + EVENT) — SPEC-165
-        app.route('/api/v1/admin/comments', adminCommentRoutes);
 
         // Supporting entities
         app.route('/api/v1/admin/amenities', adminAmenityRoutes);
@@ -775,6 +791,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/ai/usage', adminAiUsageRoutes);
         app.route('/api/v1/admin/ai/translate', adminAiTranslateRoute);
         app.route('/api/v1/admin/ai/post-generate', adminAiPostGenerateRoute);
+        // HOS-2185 T-050: staff pilot cost report (AI_SETTINGS_MANAGE)
+        app.route('/api/v1/admin/whatsapp-assistant', adminWhatsAppAssistantRoutes);
 
         // SPEC-254 T-052: tag every social-automation route for Sentry grouping.
         // Registered at the mount-point prefixes (before the routes below) so the
@@ -794,6 +812,16 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // AI social public-data pull (HOS-66 T-023): API-key gated, read-only.
         // Custom GPT pulls public accommodations/destinations to enrich a draft.
         app.route('/api/v1/ai/social/public-data', aiSocialPublicDataRoute);
+
+        // HOS-2780: machine tier of outbound integrations. Authenticated by the client
+        // key (`x-hospeda-integration-key`) and a per-route scope, never a session;
+        // rate-limited per client. Contract v1 bodies (no `{ success, data }` envelope).
+        app.route('/api/v1/integrations/events', integrationEventsRoute);
+        app.route('/api/v1/integrations/catalog', integrationCatalogRoute);
+        // HOS-2780: admin management of integration clients (INTEGRATION_CLIENT_*).
+        app.route('/api/v1/admin/integrations/clients', adminIntegrationClientRoutes);
+        app.route('/api/v1/admin/integrations/deliveries', adminIntegrationDeliveryRoutes);
+        app.route('/api/v1/admin/integrations/events', adminIntegrationEventRoutes);
 
         // Feature flags admin (FEATURE_FLAG_MANAGE permission — SUPER_ADMIN only)
         app.route('/api/v1/admin/feature-flags', adminFeatureFlagRoutes);
@@ -853,7 +881,17 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // ═══════════════════════════════════════════════════════════════════════
 
         app.route('/api/v1/webhooks/mercadopago', mercadoPagoWebhookRoutes);
+        // HOS-2185: WhatsApp Cloud API webhook (handshake always on; signature-gated POST).
+        app.route('/api/v1/webhooks/whatsapp', whatsAppWebhookRoutes);
         app.route('/api/v1/webhooks', webhookHealthRoutes);
+
+        // HOS-2765: the emailed «Ver recibo» link opens one receipt PDF with its token
+        // (X-Receipt-Token header), without a session.
+        app.route('/api/v1/public/billing-subscription', publicGetReceiptPdfByTokenRoute);
+
+        // HOS-2588: secret iCal feed of an accommodation's manual blocks (token in the path,
+        // redacted from every log sink; every miss answers one non-cacheable 404).
+        app.route('/api/v1/public/calendar-exports', publicCalendarExportRoutes);
 
         // SPEC-101 T-101-32: Brevo email-event webhook. Public + token-gated
         // (the URL path token is matched against HOSPEDA_BREVO_WEBHOOK_SECRET and

@@ -95,7 +95,7 @@ describe('SectionAccordion', () => {
     // ---- Toggle interaction ----
 
     it('opens a collapsed section when its header is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderTwoSections({ galleryDefaultCollapsed: true });
 
         const galleryHeader = screen.getByTestId('accordion-header-gallery');
@@ -105,7 +105,7 @@ describe('SectionAccordion', () => {
     });
 
     it('hides the summary once a collapsed section is toggled open', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderTwoSections({ galleryDefaultCollapsed: true, gallerySummary: '8 fotos' });
 
         // Summary is visible before click
@@ -118,7 +118,7 @@ describe('SectionAccordion', () => {
     });
 
     it('collapses an open section when its header is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderTwoSections({ generalDefaultCollapsed: false });
 
         const generalHeader = screen.getByTestId('accordion-header-general');
@@ -135,7 +135,7 @@ describe('SectionAccordion', () => {
     // ---- Multiple sections open at once ----
 
     it('allows multiple sections to be open simultaneously', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderTwoSections({
             generalDefaultCollapsed: false,
             galleryDefaultCollapsed: true
@@ -174,7 +174,7 @@ describe('SectionAccordion', () => {
     });
 
     it('toggles open state via keyboard Enter', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderTwoSections({ galleryDefaultCollapsed: true });
 
         const galleryHeader = screen.getByTestId('accordion-header-gallery');
@@ -185,7 +185,7 @@ describe('SectionAccordion', () => {
     });
 
     it('toggles open state via keyboard Space', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderTwoSections({ galleryDefaultCollapsed: true });
 
         const galleryHeader = screen.getByTestId('accordion-header-gallery');

@@ -20,6 +20,14 @@ const source = readFileSync(
 
 const markup = source.slice(source.lastIndexOf('---') + 3);
 
+describe('mi-cuenta/consultas/[conversationId].astro — read receipt (HOS-2779)', () => {
+    it('uses the shared receipt rule, not its own last-guest-message lookup', () => {
+        expect(source).toContain('shouldShowOwnerReadReceipt(');
+        expect(source).toMatch(/isLatestPage:\s*cursor === undefined/);
+        expect(source).not.toContain("find((m) => m.senderType?.toLowerCase() === 'guest')");
+    });
+});
+
 describe('mi-cuenta/consultas/[conversationId].astro — on the account kit (HOS-2481)', () => {
     it('is an SSR page that reads the thread with the session cookie', () => {
         expect(source).toContain('prerender = false');

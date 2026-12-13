@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
     CONCESSION_ACTION_KEYS,
     isSuperAdminExclusivePermission,
+    SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS,
     SUPER_ADMIN_EXCLUSIVE_PERMISSIONS,
+    SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS,
     SUPER_ADMIN_ONLY_ACTION_KEYS,
     SUPER_ADMIN_ONLY_PERMISSION_REASON,
     withoutSuperAdminExclusivePermissions
@@ -13,8 +15,24 @@ describe('SUPER_ADMIN_EXCLUSIVE_PERMISSIONS', () => {
     it('exports the assignment rejection reason used by the panel', () => {
         expect(SUPER_ADMIN_ONLY_PERMISSION_REASON).toBe('SUPER_ADMIN_ONLY_PERMISSION');
     });
-    it('contains exactly the closed list in order', () => {
+    it('contains exactly the closed list in order: action rows first, then non-action', () => {
         expect([...SUPER_ADMIN_EXCLUSIVE_PERMISSIONS]).toEqual([
+            ...SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS,
+            ...SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS
+        ]);
+    });
+
+    it('HOS-2766 D-10: holds user.block.privileged outside the administrative action rows', () => {
+        expect([...SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS]).toEqual([
+            PermissionEnum.USER_BLOCK_PRIVILEGED
+        ]);
+        expect(
+            isSuperAdminExclusivePermission({ permission: PermissionEnum.USER_BLOCK_PRIVILEGED })
+        ).toBe(true);
+    });
+
+    it('contains exactly the action-row list in order', () => {
+        expect([...SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS]).toEqual([
             PermissionEnum.MAINTENANCE_MODE_WRITE,
             PermissionEnum.USER_MANAGE_SUPER_ADMIN_ROLE,
             PermissionEnum.BILLING_GRANT_COMPLIMENTARY,

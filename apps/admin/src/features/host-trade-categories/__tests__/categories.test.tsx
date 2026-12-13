@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for the CATEGORIES half of the provider trade catalog screen
  * (HOS-919 T-044).

@@ -1,3 +1,4 @@
+// turbo-inputs: package-internal (every derived root below stays inside this package)
 /**
  * Static guard on the shape of the HOS-376 usage endpoints (T-061).
  *

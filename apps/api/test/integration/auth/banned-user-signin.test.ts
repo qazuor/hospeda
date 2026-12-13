@@ -74,8 +74,14 @@ async function createVerifiedUser(): Promise<{ email: string; userId: string }> 
     return { email, userId };
 }
 
-async function signIn({ email }: { readonly email: string }): Promise<Response> {
-    return app.request('/api/auth/sign-in/email', {
+async function signIn({
+    email,
+    basePath = '/api/auth'
+}: {
+    readonly email: string;
+    readonly basePath?: string;
+}): Promise<Response> {
+    return app.request(`${basePath}/sign-in/email`, {
         method: 'POST',
         headers: authHeaders,
         body: JSON.stringify({ email, password: testPassword })
@@ -113,6 +119,21 @@ describe('TEST:V5:13 — a banned account does not obtain a session', () => {
         const res = await signIn({ email });
 
         expect(res.status).toBeGreaterThanOrEqual(400);
+        expect(res.headers.get('set-cookie') ?? '').not.toContain('session_token');
+        expect(await countSessions({ userId })).toBe(0);
+    });
+
+    it('HOS-2766: the admin instance refuses the banned account too, with no session row', async () => {
+        const { email, userId } = await createVerifiedUser();
+        await testDb
+            .getDb()
+            .update(users)
+            .set({ banned: true, banReason: 'HOS-2766', banExpires: null })
+            .where(eq(users.id, userId));
+
+        const res = await signIn({ email, basePath: '/api/admin-auth' });
+
+        expect(res.status).toBe(403);
         expect(res.headers.get('set-cookie') ?? '').not.toContain('session_token');
         expect(await countSessions({ userId })).toBe(0);
     });

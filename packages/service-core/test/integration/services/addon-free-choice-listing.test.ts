@@ -2,18 +2,13 @@ import { accommodations, destinations, eq, users } from '@repo/db';
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { chooseFreeAddon } from '../../../src/services/billing/addon/choose-free-addon.service';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    seedAccommodation
-} from './helpers';
+import { closeServiceTestPool, getServiceTestDb, seedAccommodation } from './helpers';
 import { freeChoiceFixture, retireFreeChoiceFixtures } from './support/addon-free-choice-fixtures';
 
 afterEach(retireFreeChoiceFixtures);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B10:15 AC:B10:13 LISTING free choice', () => {
+describe('TEST:B10:15 AC:B10:13 LISTING free choice', () => {
     it('hides foreign, incompatible, feature-ineligible, and missing listings', async () => {
         const f = await freeChoiceFixture({
             scopeType: 'LISTING',

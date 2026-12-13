@@ -1,0 +1,102 @@
+---
+/**
+ * @file mi-cuenta/negocios/index.astro
+ * @description «Mis negocios» hub, or «Mi contenido» for an editor-only account
+ * (HOS-2756 section 6.5): the admin panel link, «Mis fichas» (one row per owned
+ * listing), «Para anfitriones», «Contenido» and, for staff without listings,
+ * «Accesos de dueño». The sections come from `buildBusinessPageModel`, which
+ * reshapes the nav model, so the gating is the sidebar's and never a copy.
+ * Every section is a kit `Section` card, like the rest of Mi cuenta; the
+ * «Áreas» rows of «Mis fichas» follow it as their own card, never nested.
+ * @route /{lang}/mi-cuenta/negocios/
+ * @rendering SSR
+ */
+
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import AccountHubList from '@/components/account/AccountHubList.astro';
+import BusinessListingList from '@/components/account/BusinessListingList.astro';
+import { PageHeader, Section } from '@/components/account/ui';
+import { PageLoadError } from '@/components/account/PageLoadError.client';
+import { fetchBusinessListings } from '@/lib/account/business-listings';
+import { buildBusinessPageModel } from '@/lib/account/business-page';
+import { resolveHubNavModel } from '@/lib/account/hub-nav-model';
+import { getAdminUrl } from '@/lib/env';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+import styles from '@/components/account/AccountHub.module.css';
+
+export const prerender = false;
+
+const locale = Astro.locals.locale as SupportedLocale;
+const user = Astro.locals.user;
+if (!user) {
+	return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
+}
+
+const { t } = createTranslations(locale);
+const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
+const permissions = user.permissions ?? [];
+const ownsPartner = user.ownsPartner === true;
+
+const navModel = await resolveHubNavModel({ user, cookieHeader, activeSection: 'negocios' });
+const { listings, loadState } = await fetchBusinessListings({ cookieHeader, permissions, ownsPartner });
+const model = buildBusinessPageModel({
+	navModel,
+	locale,
+	permissions,
+	ownsPartner,
+	adminPanelUrl: getAdminUrl(),
+	listings,
+	loadState,
+});
+const title = t(model.titleKey);
+const description = t(model.descriptionKey);
+const helpId = 'section:account.business-hub';
+---
+
+<AccountLayout locale={locale} title={title} description={description} activeSection="negocios">
+	<PageHeader title={title} description={description} locale={locale} />
+	<div class={styles.hub} data-account-hub="business">
+		{
+			model.sections.map((section) =>
+				section.id === 'listings' ? (
+					<>
+						<Section title={t(section.titleKey)} helpId={helpId} flush>
+							<div data-hub-section="listings">
+								{section.loadState === 'failed' && (
+									<div class={styles.inset}>
+										<PageLoadError
+											locale={locale}
+											title={t('account.pages.business.loadFailedTitle')}
+											description={t('account.pages.business.loadFailedDescription')}
+											client:idle
+										/>
+									</div>
+								)}
+								{section.listings.length > 0 && <BusinessListingList locale={locale} listings={section.listings} />}
+								{section.emptyRows.length > 0 && (
+									<>
+										<p class:list={[styles.emptyText, styles.inset]} data-business-empty>{t('account.pages.business.empty')}</p>
+										<AccountHubList locale={locale} rows={section.emptyRows} sectionId="empty" helpId={helpId} bare />
+									</>
+								)}
+							</div>
+						</Section>
+						{section.areaRows.length > 0 && (
+							<AccountHubList locale={locale} rows={section.areaRows} sectionId="areas" title={t('account.pages.business.areasTitle')} helpId={helpId} />
+						)}
+					</>
+				) : (
+					<AccountHubList
+						locale={locale}
+						rows={section.rows}
+						sectionId={section.id}
+						title={t(section.titleKey)}
+						helpId={helpId}
+					/>
+				),
+			)
+		}
+	</div>
+</AccountLayout>

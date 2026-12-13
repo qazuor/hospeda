@@ -8,11 +8,15 @@
  * @see SPEC-155 follow-up (dashboard card E)
  */
 import { createRouter } from '../../../utils/create-app.js';
+import { adminCloudinaryUsageRoute } from './cloudinary-usage.js';
 import { adminSystemHealthRoute } from './health.js';
 
 const app = createRouter();
 
 // GET /health — database + Redis rollup status for the dashboard widget.
 app.route('/', adminSystemHealthRoute);
+
+// GET /cloudinary-usage — latest Cloudinary credit reading + alert state (HOS-2952).
+app.route('/', adminCloudinaryUsageRoute);
 
 export { app as adminSystemRoutes };

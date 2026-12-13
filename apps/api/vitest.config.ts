@@ -1,5 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
+import { DurationSequencer } from '../../vitest.duration-sequencer';
+import { resolveTestWorkers } from '../../vitest.shared.config';
 
 // Pin NODE_ENV=test authoritatively for the whole run. A developer's
 // apps/api/.env.local carries NODE_ENV=development, which src/utils/logger.ts and
@@ -48,7 +50,10 @@ export default defineConfig({
         // instead of 10s.
         hookTimeout: 30000,
         pool: 'forks',
-        maxWorkers: 3,
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
+        // HOS-2799 T-9.2: CI shards split by measured duration (test-durations/).
+        sequence: { sequencer: DurationSequencer },
         include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
         // E2E and integration tests run separately with vitest.config.e2e.ts
         exclude: ['test/e2e/**/*.test.ts', 'test/integration/**/*.test.ts', 'node_modules/**'],

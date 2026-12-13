@@ -44,6 +44,13 @@ export const refunds = pgTable(
         externalChannel: varchar('external_channel', { length: 16 }),
         /** referencia externa */
         externalRef: text('external_ref'),
+        /**
+         * The instant the refund reached EXECUTED, written by the write that moves it there (RF3,
+         * RF4 and the remainder settlement) from the service's clock; EXECUTED is terminal, so it is
+         * never cleared (HOS-2780 D-14). Rows executed before migration 0266 carry their
+         * `created_at`: an approximate date.
+         */
+        executedAt: timestamp('executed_at', { withTimezone: true }),
         /** versión optimista */
         version: integer('version').notNull().default(1),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -63,6 +70,10 @@ export const refunds = pgTable(
         executionPair: check(
             'ck_refund_execution_pair',
             sql`(${t.status} = 'EXECUTED') = (${t.executedVia} IS NOT NULL)`
+        ),
+        executedAtPair: check(
+            'ck_refund_executed_at_pair',
+            sql`(${t.status} = 'EXECUTED') = (${t.executedAt} IS NOT NULL)`
         ),
         settledByExecution: check(
             'ck_refund_settled_by_execution',

@@ -1,5 +1,5 @@
 import type { CatalogKeyDefinition } from './key-attributes.js';
-import { type KeyRow, toDefinitions } from './key-row.js';
+import { type KeyRow, toEntitlementDefinitions } from './key-row.js';
 
 /**
  * Every entitlement (boolean) key the new design keeps.
@@ -25,6 +25,9 @@ const ROWS: readonly KeyRow[] = [
     ['create_promotions', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_use_rich_description', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_embed_video', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
+    // HOS-2033: may the owner upload an own MP4 to an accommodation. A separate right from
+    // the link (`can_embed_video` is granted to every plan by HOS-2037).
+    ['can_upload_accommodation_video', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_use_calendar', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_sync_external_calendar', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_contact_whatsapp_display', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
@@ -71,6 +74,9 @@ const ROWS: readonly KeyRow[] = [
     // HOS-2184 G-6: may the account use the Hospeda AI assistant connector (MCP, from
     // ChatGPT or Claude). Global: one answer per account, granted by any vertical's plan.
     ['ai_assistant_access', 'global', 'MAX', 'NONE', 'COMMERCIAL'],
+    // HOS-2185: may the account use the Hospeda WhatsApp assistant. Global: one answer per
+    // account, granted by any vertical's plan.
+    ['whatsapp_assistant_access', 'global', 'MAX', 'NONE', 'COMMERCIAL'],
     // Two separate keys (HOS-1352 DEC-ENT-006): the public page is granted by Gold only,
     // the carousel presence by Gold and Silver. Who gets which is a plan assignment, not code.
     ['partner_public_page', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
@@ -92,7 +98,7 @@ const ROWS: readonly KeyRow[] = [
 export const VERTICAL_ACTIVATION_KEY = 'activate_trial';
 
 /** Every entitlement (boolean) key the new design keeps. */
-export const ENTITLEMENT_KEY_DEFINITIONS: readonly CatalogKeyDefinition[] = toDefinitions({
-    kind: 'entitlement',
-    rows: ROWS
-});
+export const ENTITLEMENT_KEY_DEFINITIONS: readonly CatalogKeyDefinition[] =
+    toEntitlementDefinitions({
+        rows: ROWS
+    });

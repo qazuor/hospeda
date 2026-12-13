@@ -41,6 +41,8 @@ vi.mock('@repo/db', async (importOriginal) => {
     };
 });
 
+const OWNER_SUBJECT = 'owner-subject-id';
+
 // ---------------------------------------------------------------------------
 
 import type {
@@ -67,6 +69,7 @@ import {
     setFeaturedEventMedia
 } from '../../../src/services/event/event.media';
 import type { Actor } from '../../../src/types';
+import { runWithAdministrativeAuthorization } from '../../../src/utils/administrative-authorization';
 import * as permissionUtils from '../../../src/utils/permission';
 
 // ---------------------------------------------------------------------------
@@ -243,10 +246,48 @@ describe('addEventMedia', () => {
         );
     });
 
-    it('defaults moderationState to PENDING when not supplied', async () => {
+    it('defaults moderationState to APPROVED when not supplied', async () => {
         const model = makeEventModel(makeEvent());
 
-        await addEventMedia(model as unknown as EventModelArg, authorActor, addInput);
+        await addEventMedia(model as unknown as EventModelArg, authorActor, {
+            eventId: EVENT_ID,
+            media: { url: 'https://cdn.example.com/new.jpg' }
+        });
+
+        expect(mockMediaModel.create).toHaveBeenCalledWith(
+            expect.objectContaining({ moderationState: ModerationStatusEnum.APPROVED }),
+            undefined
+        );
+    });
+
+    it('keeps an explicit PENDING moderationState', async () => {
+        const model = makeEventModel(makeEvent());
+
+        await addEventMedia(model as unknown as EventModelArg, authorActor, {
+            eventId: EVENT_ID,
+            media: {
+                url: 'https://cdn.example.com/new.jpg',
+                moderationState: ModerationStatusEnum.PENDING
+            }
+        });
+
+        expect(mockMediaModel.create).toHaveBeenCalledWith(
+            expect.objectContaining({ moderationState: ModerationStatusEnum.PENDING }),
+            undefined
+        );
+    });
+
+    it('defaults moderationState to PENDING inside an ACC_15 scope (support edit)', async () => {
+        const model = makeEventModel(makeEvent());
+
+        await runWithAdministrativeAuthorization({
+            authorization: { action: 'ACC_15', subjectId: OWNER_SUBJECT },
+            run: () =>
+                addEventMedia(model as unknown as EventModelArg, authorActor, {
+                    eventId: EVENT_ID,
+                    media: { url: 'https://cdn.example.com/new.jpg' }
+                })
+        });
 
         expect(mockMediaModel.create).toHaveBeenCalledWith(
             expect.objectContaining({ moderationState: ModerationStatusEnum.PENDING }),

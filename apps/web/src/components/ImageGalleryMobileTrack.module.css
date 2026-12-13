@@ -105,28 +105,9 @@
     }
 }
 
-.actions,
 .counter,
 .dots {
     position: absolute;
-}
-
-.actions {
-    inset-block-start: var(--space-3);
-    inset-inline-end: var(--space-3);
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    z-index: 1;
-}
-
-/* Favorite matches the share overlay button: 44px, no border, card shadow.
-   Scoped to the gallery overlay; cards keep the 40px FavoriteButton. */
-.actions .favorite {
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 0;
-    box-shadow: var(--shadow-card);
 }
 
 .counter,

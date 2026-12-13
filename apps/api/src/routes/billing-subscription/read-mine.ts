@@ -1,16 +1,17 @@
 import { OwnSubscriptionsResponseSchema, PermissionEnum } from '@repo/schemas';
-import { readOwnPlanState } from '@repo/service-core';
+import { readLiveGrantAnchors, readOwnPlanState } from '@repo/service-core';
 import { getActorFromContext } from '../../utils/actor';
 import { getClock } from '../../utils/clock';
 import { createProtectedRoute } from '../../utils/route-factory';
 import { readOwnDeclinedSignups } from './read-own-declined-signups';
 
-/** List only the authenticated owner's cancellable principal subscriptions. */
+/** List the authenticated owner's principal subscriptions and permanent grants. */
 export const protectedReadOwnSubscriptionsRoute = createProtectedRoute({
     method: 'get',
     path: '/',
     summary: 'Read own subscriptions',
-    description: 'Returns the principal subscriptions owned by the authenticated account.',
+    description:
+        'Returns the principal subscriptions and permanent grants of the authenticated account.',
     tags: ['Billing subscriptions'],
     requiredPermissions: [PermissionEnum.BILLING_VIEW_OWN],
     emailUnverifiedOperation: 'READ_OWN',
@@ -21,14 +22,19 @@ export const protectedReadOwnSubscriptionsRoute = createProtectedRoute({
         // `planVersionId` is for the assistant; this response does not carry it.
         const [
             { subscriptions, deferredCourtesies },
-            { retry: declined, expired: expiredDeclined }
+            { retry: declined, expired: expiredDeclined },
+            grantAnchors
         ] = await Promise.all([
             // HOS-2553: this page also tells about a declined charge and a checkout
             // waiting for authorization; `get_my_plan` keeps reading the settled ones only.
             readOwnPlanState({ userId, now: getClock().clock.now(), includeUnsettled: true }),
-            readOwnDeclinedSignups(userId)
+            readOwnDeclinedSignups(userId),
+            readLiveGrantAnchors({ userId })
         ]);
         return {
+            ...(grantAnchors.length > 0 && {
+                permanentGrants: grantAnchors.map(({ vertical, plan }) => ({ vertical, plan }))
+            }),
             // HOS-2553: a declined signup is told ONCE, by `declinedSignups`. That notice
             // follows the same rule the reader applies to `CHARGE_DECLINED` rows and carries
             // the retry (plan, billing option, declared email); a row here would repeat it

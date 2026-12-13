@@ -6,7 +6,7 @@ import {
     previewTemporaryCourtesyGrant,
     previewTemporaryCourtesyRevoke
 } from '../../../src/services/billing/subscription/temporary-courtesy-preview.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     createPermanentAnchor,
     retireCourtesyFixtures,
@@ -27,7 +27,7 @@ const preview = (s: Awaited<ReturnType<typeof seedCourtesyPrincipal>>, months = 
 afterEach(retireCourtesyFixtures);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('AC:B9b:10 temporary courtesy previews', () => {
+describe('AC:B9b:10 temporary courtesy previews', () => {
     it('projects S9 and S34 ends using the same calendar rule as the service', async () => {
         const s = await seedCourtesyPrincipal({ manual: true });
         const firstPreview = await preview(s);

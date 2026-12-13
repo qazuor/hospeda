@@ -63,6 +63,9 @@ type Route = { readonly method: string; readonly path: string };
 const EXPECTED_ALLOWLIST: readonly string[] = [
     'POST /api/auth/sign-in/email',
     'POST /api/auth/sign-out',
+    // HOS-2766: the admin panel's own Better Auth instance.
+    'POST /api/admin-auth/sign-in/email',
+    'POST /api/admin-auth/sign-out',
     'POST /api/v1/public/auth/signout',
     'POST /api/auth/oauth2/consent',
     'POST /api/auth/oauth2/authorize',
@@ -85,7 +88,11 @@ const BETTER_AUTH_MUTATIONS: readonly string[] = [
     '/api/auth/delete-user',
     '/api/auth/revoke-sessions',
     '/api/auth/oauth2/delete-consent',
-    '/api/auth/oauth2/update-consent'
+    '/api/auth/oauth2/update-consent',
+    // HOS-2766: the admin instance is behind the same global guard.
+    '/api/admin-auth/update-user',
+    '/api/admin-auth/change-password',
+    '/api/admin-auth/delete-user'
 ];
 
 const SAMPLE_ID = '0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e';
@@ -164,7 +171,9 @@ describe('sandbox account guard over the live route table (HOS-2184)', () => {
         for (const entry of SANDBOX_WRITE_ALLOWLIST) {
             const key = `${entry.method} ${entry.path}`;
             const coveredByAuthWildcard =
-                entry.path.startsWith('/api/auth/') && registered.has('POST /api/auth/*');
+                (entry.path.startsWith('/api/auth/') && registered.has('POST /api/auth/*')) ||
+                (entry.path.startsWith('/api/admin-auth/') &&
+                    registered.has('POST /api/admin-auth/*'));
             expect(registered.has(key) || coveredByAuthWildcard, key).toBe(true);
         }
     });

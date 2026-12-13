@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import type { AdminCatalogPlan } from '@repo/schemas';
 import { ENTITLEMENT_KEY_DEFINITIONS } from '@repo/schemas';

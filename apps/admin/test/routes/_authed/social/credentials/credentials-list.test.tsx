@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for the masked social credential card list (HOS-64 G-4, T-029).
  *

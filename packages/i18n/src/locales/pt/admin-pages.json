@@ -55,29 +55,15 @@
             "passwordPlaceholder": "Digite sua senha",
             "submitButton": "Entrar",
             "submittingButton": "Entrando...",
-            "orSeparator": "ou",
-            "continueWithGoogle": "Continuar com Google",
-            "noAccount": "Não tem conta?",
-            "signUpLink": "Cadastre-se"
-        },
-        "signup": {
-            "checkingSession": "Verificando sessão...",
-            "redirecting": "Redirecionando...",
-            "alreadyAuthenticated": "Você já está autenticado",
-            "joinUs": "Junte-se hoje",
-            "startManaging": "Comece a gerenciar suas acomodações",
-            "title": "Criar conta",
-            "subtitle": "Comece hoje com sua conta gratuita",
-            "nameLabel": "Nome completo",
-            "namePlaceholder": "João Silva",
-            "emailLabel": "Email",
-            "emailPlaceholder": "voce@exemplo.com",
-            "passwordLabel": "Senha",
-            "passwordPlaceholder": "Pelo menos 8 caracteres",
-            "submitButton": "Criar conta",
-            "submittingButton": "Criando conta...",
-            "hasAccount": "Já tem uma conta?",
-            "signInLink": "Entrar"
+            "errors": {
+                "invalidCredentials": "Email ou senha incorretos.",
+                "accountLocked_one": "Muitas tentativas sem sucesso. Tente novamente em 1 minuto ou redefina sua senha.",
+                "accountLocked_other": "Muitas tentativas sem sucesso. Tente novamente em {{count}} minutos ou redefina sua senha.",
+                "rateLimited": "Muitas tentativas. Aguarde um momento e tente novamente.",
+                "banned": "Esta conta está suspensa. Entre em contato com a equipe da Hospeda.",
+                "emailNotVerified": "Seu email ainda não foi verificado. Confira sua caixa de entrada ou confirme-o no site da Hospeda.",
+                "generic": "Não foi possível entrar. Tente novamente."
+            }
         },
         "forbidden": {
             "title": "Acesso negado",
@@ -239,7 +225,151 @@
         },
         "newsletter": {
             "title": "Newsletter",
-            "description": "Campanhas de email e gestão de assinantes"
+            "description": "Campanhas de email e gestão de assinantes",
+            "schedules": {
+                "title": "Modelos recorrentes",
+                "new": "Novo modelo recorrente",
+                "empty": "Ainda não há modelos recorrentes.",
+                "name": "Nome do modelo",
+                "stateLabel": "Status",
+                "frequencyLabel": "Frequência",
+                "nextSlot": "Próxima edição (horário da Argentina)",
+                "editionsSent": "Edições enviadas",
+                "recurrence": "Recorrência",
+                "weekday": "Dia da semana",
+                "monthDay": "Dia do mês",
+                "time": "Horário de envio (horário da Argentina)",
+                "endsAt": "Data e hora de encerramento (horário da Argentina)",
+                "maxEditions": "Número máximo de edições",
+                "content": "Conteúdo da edição",
+                "contentTypeLabel": "Tipo de conteúdo",
+                "choose": "Selecione um tipo de conteúdo",
+                "sendMode": "Modo de envio",
+                "auto": "Envio automático",
+                "catchUp": "Janela de recuperação (horas)",
+                "softCap": "Limite de frequência de envio",
+                "configError": "Não foi possível consultar o limite de frequência de envio.",
+                "softCapWarning_one": "Esta programação pode ultrapassar o limite de {{count}} entrega de newsletter por assinante em uma janela móvel de 7 dias.",
+                "softCapWarning_other": "Esta programação pode ultrapassar o limite de {{count}} entregas de newsletters por assinante em uma janela móvel de 7 dias.",
+                "locales": "Idiomas da edição",
+                "subject": "Assunto",
+                "publicName": "Nome público",
+                "body": "Corpo da edição",
+                "mismatch": "Os blocos dinâmicos não correspondem em: {{locales}}. Sincronize os blocos antes de salvar.",
+                "syncBlocks": "Sincronizar blocos de {{locale}}",
+                "sharedBlock": "Bloco compartilhado: igual ao de {{locale}}",
+                "create": "Criar modelo",
+                "rename": "Salvar nome",
+                "saveRecurrence": "Salvar recorrência",
+                "saveVersion": "Salvar nova versão",
+                "versionSaved": "Versão {{number}} salva.",
+                "optOutCount": "Cancelamentos deste resumo: {{count}}",
+                "version": "Versão {{number}}",
+                "versionLabel": "Versão",
+                "saved": "Modelo atualizado.",
+                "invalid": "Confira os campos obrigatórios, os limites da recorrência e o conteúdo por idioma.",
+                "error": "Não foi possível concluir a operação do modelo.",
+                "pagination": "Navegação por páginas",
+                "previous": "Anterior",
+                "next": "Próxima",
+                "activate": "Ativar",
+                "pause": "Pausar modelo",
+                "resume": "Retomar",
+                "skipNext": "Pular próxima edição",
+                "skipNextNotice": "A próxima edição está marcada para ser pulada.",
+                "skipUntil": "Pular até",
+                "skipUntilNotice": "As edições anteriores a {{date}} serão puladas.",
+                "skipDescription": "As edições anteriores a esta data e hora serão puladas. Limpe a data para remover a regra.",
+                "boundary": "Pular antes de (horário da Argentina)",
+                "end": "Encerrar modelo",
+                "endDescription": "O encerramento do modelo é irreversível.",
+                "confirmEnd": "Encerrar modelo definitivamente",
+                "duplicate": "Duplicar modelo",
+                "duplicated": "Um novo modelo pausado foi criado.",
+                "cancel": "Cancelar",
+                "clear": "Limpar data",
+                "save": "Salvar",
+                "simulate": "Simular agora",
+                "savedPreview": "A simulação usa o modelo salvo e o público atual. Nenhuma edição será enviada.",
+                "wouldSkip": "Esta edição seria pulada",
+                "noPreview": "Não há edições para visualizar.",
+                "iframe": "Prévia da newsletter: {{locale}}",
+                "segmentPreview_one": "{{locale}} — segmento {{index}} ({{count}} item)",
+                "segmentPreview_other": "{{locale}} — segmento {{index}} ({{count}} itens)",
+                "campaignSegment": "Segmento {{index}} ({{locale}})",
+                "campaignStatus": {
+                    "draft": "Rascunho",
+                    "sending": "Em envio",
+                    "sent": "Concluída",
+                    "cancelled": "Cancelada"
+                },
+                "excluded_one": "{{count}} assinante fica de fora porque não há uma edição disponível no seu idioma.",
+                "excluded_other": "{{count}} assinantes ficam de fora porque não há uma edição disponível no seu idioma.",
+                "lastSavedAudience": "Última versão salva (v{{number}})",
+                "saveToUpdateEstimate": "Salve para atualizar a estimativa.",
+                "testSend": "Enviar a simulação para mim",
+                "testSent": "E-mail de teste enviado para {{email}}.",
+                "calendar": "Próximas edições",
+                "slotCount": "Número de edições para exibir",
+                "skipped": "Será pulada",
+                "afterEnd": "Após o encerramento",
+                "slot": "Data agendada (horário da Argentina)",
+                "runs": "Histórico de execuções",
+                "noRuns": "Nenhuma execução foi registrada.",
+                "lateLabel": "Pontualidade",
+                "late": "Com atraso",
+                "warnings": "Alertas",
+                "versions": "Histórico de versões",
+                "current": "Atual",
+                "backToSchedule": "Voltar ao modelo",
+                "runDetail": "Detalhes da execução",
+                "runError": "Foi registrado um erro nesta execução.",
+                "items": "Itens enviados por bloco",
+                "noItems": "Nenhum item foi registrado.",
+                "repeat": "Item repetido",
+                "campaigns": "Campanhas por idioma",
+                "noCampaigns": "Nenhuma campanha foi criada.",
+                "tab": { "editor": "Modelo", "preview": "Simulação", "history": "Histórico" },
+                "state": { "paused": "Pausado", "active": "Ativo", "ended": "Encerrado" },
+                "frequency": { "daily": "Diária", "weekly": "Toda semana", "monthly": "Mensal" },
+                "contentType": {
+                    "offers": "Promoções",
+                    "events": "Eventos",
+                    "guides": "Guias",
+                    "productNews": "Novidades do produto"
+                },
+                "policy": { "respect": "Respeitar o limite", "ignore": "Ignorar o limite" },
+                "locale": { "es": "Espanhol", "en": "Inglês", "pt": "Português" },
+                "runStatus": {
+                    "claimed": "Execução reservada",
+                    "generated": "Gerada",
+                    "pending_review": "Aguardando revisão",
+                    "sent": "Edição enviada",
+                    "skipped_empty": "Pulada: sem conteúdo ou público elegível",
+                    "skipped_manual": "Pulada manualmente",
+                    "skipped_paused": "Pulada durante a pausa",
+                    "missed": "Prazo perdido",
+                    "cancelled": "Cancelada",
+                    "expired": "Expirada",
+                    "failed": "Com falha"
+                },
+                "warning": {
+                    "locale_without_body": "Não há corpo para: {{locales}}. Nenhuma edição será enviada nesses idiomas.",
+                    "no_eligible_subscribers": "Não há assinantes elegíveis para: {{locales}}.",
+                    "sent_items_mismatch": "Os itens enviados foram diferentes para: {{locales}}.",
+                    "other": "Um aviso adicional foi registrado."
+                },
+                "reason": {
+                    "below_min": "Não há itens elegíveis suficientes",
+                    "no_audience": "Não há assinantes elegíveis",
+                    "outside_catch_up": "Fora da janela de recuperação",
+                    "stale_claim": "A execução não foi concluída após ser reservada",
+                    "skip_next_run": "A próxima edição foi marcada para ser pulada",
+                    "skip_until": "Anterior à data limite",
+                    "paused": "O modelo estava pausado",
+                    "other": "Não há mais detalhes disponíveis."
+                }
+            }
         }
     },
     "sponsor": {
@@ -657,6 +787,7 @@
                 "TOURIST_SERVICE": "Serviço Turístico",
                 "SERVICE_LISTING_PLAN": "Plano de Anúncio de Serviço",
                 "NEWSLETTER_CAMPAIGN": "Campanha de Newsletter",
+                "NEWSLETTER_SCHEDULE": "Modelos recorrentes de newsletter",
                 "NEWSLETTER_SUBSCRIBER": "Assinante de Newsletter",
                 "DIRECT_EMAIL": "E-mail direto",
                 "NOTIFICATION": "Notificação",
@@ -898,9 +1029,33 @@
                     "promo_one": "{{count}} por promoções",
                     "promo_other": "{{count}} por promoções",
                     "support_one": "{{count}} concedido pelo suporte",
-                    "support_other": "{{count}} concedidos pelo suporte"
+                    "support_other": "{{count}} concedidos pelo suporte",
+                    "reopen_one": "{{count}} por reabertura",
+                    "reopen_other": "{{count}} por reabertura",
+                    "uncovered_one": "{{count}} sem cobertura",
+                    "uncovered_other": "{{count}} sem cobertura"
                 },
-                "dates": "De {{start}} a {{end}}"
+                "dates": "De {{start}} a {{end}}",
+                "grantDays": {
+                    "button": "Dar dias",
+                    "title": "Dar dias de teste",
+                    "descriptionActive": "O teste está em andamento: os dias são somados à data de término atual.",
+                    "descriptionExpired": "O teste expirou: ele é reaberto com os dias contados a partir de hoje.",
+                    "daysLabel": "Dias",
+                    "daysHint": "Um número inteiro entre 1 e 365.",
+                    "reasonLabel": "Motivo",
+                    "reasonHint": "Obrigatório. Fica registrado na auditoria (até 1000 caracteres).",
+                    "summaryExtend": "O teste é estendido: termina em {{current}} → {{next}}",
+                    "summaryReopen": "O teste expirado é reaberto: fica ativo até {{next}}. Os anúncios despublicados por falta de plano voltam a ser publicados e o dono recebe o aviso de republicação.",
+                    "invalidDays": "Os dias devem ser um número inteiro entre 1 e 365.",
+                    "invalidReason": "Escreva o motivo (até 1000 caracteres).",
+                    "cancel": "Cancelar",
+                    "confirm": "Confirmar",
+                    "successTitle": "Dias concedidos",
+                    "successMessage": "O teste agora termina em {{date}}.",
+                    "errorTitle": "Não foi possível conceder os dias",
+                    "conflict": "O teste mudou de estado nesse meio-tempo. Recarregue a página e tente de novo."
+                }
             },
             "publications": {
                 "title": "Publicações do usuário",
@@ -1821,6 +1976,9 @@
                 "makeCover": "Definir como capa"
             }
         },
+        "notices": {
+            "pendingApproval": "A foto foi adicionada e está pendente de aprovação. Ela não aparecerá na ficha pública até ser aprovada."
+        },
         "errors": {
             "loadFailed": "Não foi possível carregar a galeria. Tente novamente.",
             "addFailed": "Não foi possível adicionar a foto. Tente novamente.",
@@ -2215,6 +2373,91 @@
         },
         "genericError": "Não foi possível concluir a ação."
     },
+    "whatsappLinkReviews": {
+        "title": "Vínculos do WhatsApp",
+        "description": "Pedidos de pessoas que querem vincular um número de WhatsApp que outra conta já tem vinculado. Revogar libera o número e avisa a conta anterior; rejeitar deixa tudo como está.",
+        "filters": {
+            "status": "Estado",
+            "PENDING": "Pendentes",
+            "REVOKED": "Revogados",
+            "REJECTED": "Rejeitados",
+            "SUPERSEDED": "Substituídos"
+        },
+        "status": {
+            "PENDING": "Pendente",
+            "REVOKED": "Revogado",
+            "REJECTED": "Rejeitado",
+            "SUPERSEDED": "Substituído"
+        },
+        "columns": {
+            "phone": "Número",
+            "status": "Estado",
+            "requestedAt": "Pedido em",
+            "actions": "Ações"
+        },
+        "viewDetail": "Ver detalhe",
+        "noticePending": "Aviso por WhatsApp pendente",
+        "empty": "Não há pedidos com este estado.",
+        "loading": "Carregando...",
+        "loadError": "Não foi possível carregar os pedidos.",
+        "detailError": "Não foi possível carregar o detalhe do pedido.",
+        "previous": "Anterior",
+        "next": "Seguinte",
+        "revoked": "Vínculo revogado.",
+        "rejected": "Pedido rejeitado.",
+        "genericError": "Não foi possível concluir a ação.",
+        "conflict": {
+            "notPending": "Este pedido já foi resolvido ou ficou substituído porque o dono desvinculou o número. A lista foi atualizada."
+        },
+        "revokeDialog": {
+            "title": "Revogar o vínculo",
+            "description": "A conta que tem hoje o número perde o assistente de WhatsApp e recebe um email informativo, sem dados de quem fez o pedido. O motivo fica no registro interno.",
+            "reasonLabel": "Motivo (entre 10 e 500 caracteres)",
+            "cancel": "Cancelar",
+            "confirm": "Revogar vínculo"
+        },
+        "rejectDialog": {
+            "title": "Rejeitar o pedido",
+            "description": "O vínculo atual é mantido. Quem fez o pedido é avisado de que não prosperou, mas NÃO vê o motivo: ele fica só no registro interno.",
+            "reasonLabel": "Motivo da rejeição (entre 10 e 500 caracteres)",
+            "cancel": "Cancelar",
+            "confirm": "Rejeitar"
+        },
+        "detail": {
+            "title": "Detalhe do pedido",
+            "close": "Fechar",
+            "phone": "Número",
+            "status": "Estado",
+            "requestedAt": "Pedido em",
+            "notice": "Aviso a quem fez o pedido",
+            "holder": {
+                "title": "Conta que tem hoje o número",
+                "linkedAt": "Vinculado em {date}",
+                "accountUnknown": "Não foi possível identificar a conta.",
+                "none": "O número já não tem um vínculo ativo."
+            },
+            "account": {
+                "email": "Email",
+                "displayName": "Nome",
+                "noName": "Sem nome",
+                "lifecycleState": "Estado da conta",
+                "deleted": "Excluída",
+                "deletedBadge": "Conta excluída"
+            },
+            "requester": {
+                "title": "Quem pediu o vínculo",
+                "unknown": "Desconhecida: o código expirou."
+            },
+            "resolution": {
+                "title": "Resolução",
+                "resolvedAt": "Resolvido em",
+                "reason": "Motivo"
+            },
+            "revoke": "Revogar vínculo",
+            "reject": "Rejeitar",
+            "supersededNotice": "O dono já desvinculou o número, então não resta nada a fazer."
+        }
+    },
     "partnerTypes": {
         "title": "Tipos de parceiro",
         "subtitle": "Catálogo dos tipos que podem ser atribuídos a um parceiro.",
@@ -2323,6 +2566,28 @@
             "alerts": "Alertas",
             "contact-feedback": "Contato e feedback",
             "ai": "Inteligência artificial"
+        }
+    },
+    "cloudinaryUsage": {
+        "title": "Uso do Cloudinary",
+        "description": "Créditos do Cloudinary consumidos, medidos a cada hora pela tarefa agendada cloudinary-usage-watch. Ao atingir o limite, um alerta é enviado por email e ao Sentry.",
+        "cardTitle": "Créditos consumidos",
+        "threshold": "Limite de alerta: {{threshold}} %",
+        "credits": "{{used}} de {{limit}} créditos",
+        "empty": "Ainda não há leitura. Ela aparece após a primeira execução da tarefa cloudinary-usage-watch (ou dispare-a manualmente em Tarefas agendadas).",
+        "lastRunFailed": "A última consulta ao Cloudinary falhou ({{at}}). Mostrando a leitura anterior.",
+        "emailNotDelivered": "O e-mail de alerta da última consulta ({{at}}) não chegou a todos os destinatários. A leitura está atualizada; se ninguém o recebeu, o envio é repetido na próxima hora.",
+        "checkedAt": "Última leitura",
+        "lastAlertEmailAt": "Último email de alerta",
+        "plan": "Plano",
+        "cloudName": "Conta (cloud name)",
+        "evaluatedThreshold": "Limite aplicado a esta leitura",
+        "footnote": "O Cloudinary conta os créditos em uma janela móvel de 30 dias. Se staging e produção compartilham a conta, ambos veem os mesmos créditos.",
+        "loadError": "Não foi possível carregar o uso do Cloudinary.",
+        "alertState": {
+            "ok": "Normal",
+            "alert": "Em alerta",
+            "unknown": "Sem dados"
         }
     }
 }

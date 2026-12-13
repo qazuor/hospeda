@@ -7,11 +7,16 @@ import {
     inArray,
     planMigrationSubscriptions,
     planMigrations,
+    sql,
     subscriptionScheduledChanges,
     subscriptions
 } from '@repo/db';
 import { z } from 'zod';
-import { SCHEDULED_CHANGE_EFFECTIVE_AT_FIELD } from '../reconciliation/sweep/comparisons/applied-change-anchor.js';
+import {
+    SCHEDULED_CHANGE_EFFECTIVE_AT_FIELD,
+    SCHEDULED_CHANGE_PLAN_MIGRATION_FIELD,
+    SCHEDULED_CHANGE_TXID_FIELD
+} from '../reconciliation/sweep/comparisons/applied-change-anchor.js';
 import type { ScheduledChangeApplier } from './subscription-billing-ports.js';
 
 const inputSchema = z.strictObject({
@@ -118,6 +123,14 @@ export async function applyScheduledChangeInTx(input: {
     await tx
         .delete(subscriptionScheduledChanges)
         .where(eq(subscriptionScheduledChanges.id, queued.id));
+    // HOS-2780 D-16: the top-level transaction id, the same value the capture trigger
+    // stores as `integration_fact.txid` for the UPDATE above, even inside a savepoint.
+    // Never the row's `xmin`: inside a savepoint that is the subtransaction's xid.
+    const txidResult = await tx.execute<{ txid: string }>(
+        sql`select pg_current_xact_id()::text as txid`
+    );
+    const txid = txidResult.rows[0]?.txid;
+    if (!txid) throw new Error('pg_current_xact_id() returned no transaction id');
     await new DomainEventModel().insert({
         eventType: 'subscription.scheduled_change_applied',
         entityType: 'subscription',
@@ -142,7 +155,18 @@ export async function applyScheduledChangeInTx(input: {
             {
                 field: SCHEDULED_CHANGE_EFFECTIVE_AT_FIELD,
                 new: queued.effectiveAt.toISOString()
-            }
+            },
+            // HOS-2780 D-15: the plan migration participant that queued this change, or
+            // null for a change the subscriber requested. Read from the queue row above,
+            // before its delete; the integration translator reads it as `plan_migration`.
+            {
+                field: SCHEDULED_CHANGE_PLAN_MIGRATION_FIELD,
+                new: queued.planMigrationSubscriptionId ?? null
+            },
+            // HOS-2780 D-16: ties the event to the subscription fact of this same
+            // transaction, so the translator picks this change and not another one
+            // onto the same pair (`selectAppliedChange`).
+            { field: SCHEDULED_CHANGE_TXID_FIELD, new: txid }
         ],
         tx
     });

@@ -1,15 +1,20 @@
 /**
  * Better Auth React client for the admin application.
  *
- * Provides authentication methods (signIn, signUp, signOut),
- * session management via React hooks, and admin plugin capabilities.
+ * Provides authentication methods (signIn, signOut) and session management
+ * via React hooks.
  *
- * The client connects to the API's Better Auth endpoints at /api/auth/*.
+ * HOS-2766: the admin has its OWN Better Auth instance, mounted at
+ * `ADMIN_AUTH_BASE_PATH` (`/api/admin-auth`), with its own cookie and secret,
+ * so signing in or out here never touches the web session of the same browser.
+ * No client plugin is registered: `adminClient()` targeted endpoints that the
+ * admin instance answers with 403 and keeps out of its allowlist, and the
+ * admin instance has no sign-up (email and password only, D-2).
  *
  * @module auth-client
  */
 
-import { adminClient } from 'better-auth/client/plugins';
+import { ADMIN_AUTH_BASE_PATH } from '@repo/config';
 import { createAuthClient } from 'better-auth/react';
 
 /**
@@ -38,8 +43,9 @@ function getBaseURL(): string {
 /**
  * Better Auth client instance configured for the Hospeda admin app.
  *
- * Includes the admin plugin for role/ban management capabilities.
- * Session is cookie-based (credentials: 'include' is automatic).
+ * Talks to the admin Better Auth instance. Session is cookie-based
+ * (credentials: 'include' is automatic). It needs no `x-hospeda-surface`
+ * header: its base path already selects the admin instance.
  *
  * @example
  * ```tsx
@@ -57,15 +63,11 @@ function getBaseURL(): string {
  */
 export const authClient = createAuthClient({
     baseURL: getBaseURL(),
-    basePath: '/api/auth',
-    plugins: [adminClient()]
+    basePath: ADMIN_AUTH_BASE_PATH
 });
 
-/** Sign in with email/password or social providers */
+/** Sign in with email/password (the admin instance has no social providers) */
 export const signIn = authClient.signIn;
-
-/** Sign up with email/password */
-export const signUp = authClient.signUp;
 
 /** Sign out and invalidate session */
 export const signOut = authClient.signOut;

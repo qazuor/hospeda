@@ -31,6 +31,9 @@ type TargetLocale = (typeof TARGET_LOCALES)[number];
  * Brand names and words that are spelled the same in English / Brazilian Portuguese.
  */
 const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = {
+    // HOS-2756 menu labels: identical spelling in Brazilian Portuguese.
+    Idioma: ['pt'],
+    Tema: ['pt'],
     Chat: ['en', 'pt'], // HOS-2651: the same short dock label in all three locales.
     IA: ['pt'], // HOS-2651: Spanish and Portuguese share the same AI abbreviation.
     Email: ['en', 'pt'],
@@ -40,16 +43,22 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Autores: ['pt'],
     Editores: ['pt'],
     Comparar: ['pt'],
+    Estado: ['pt'], // HOS-2939: 'status' is spelled the same in Spanish and Portuguese.
     Destinos: ['pt'],
     Eventos: ['pt'],
     Funcionalidades: ['pt'],
     Mapa: ['pt'],
     Turistas: ['pt'],
+    // HOS-2772 signup summary category: «turista» is the same word in Brazilian Portuguese.
+    turista: ['pt'],
     Publicar: ['pt'],
     // HOS-2589 promotion labels: loanwords and same-spelling Portuguese.
     VIP: ['en', 'pt'],
     Promo: ['en', 'pt'],
     'Para todos': ['pt'],
+    // HOS-2985 What's New section heading and filter chip: identical spelling in Brazilian Portuguese.
+    'Para editores': ['pt'],
+    Todas: ['pt'],
     // HOS-2626 owner lists: identical spelling in Brazilian Portuguese.
     Publicadas: ['pt'],
     'Ver código QR': ['pt'],
@@ -70,6 +79,10 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Anual: ['pt'],
     Trimestral: ['pt'],
     Semestral: ['pt'],
+    // HOS-2756 listing hub: «Publicada» (publication state) and «Para atender»
+    // (the hub's pending block) are correct Brazilian Portuguese as they stand.
+    Publicada: ['pt'],
+    'Para atender': ['pt'],
     // HOS-2727 billing-period adverbs: identical spelling in Brazilian Portuguese.
     anualmente: ['pt'],
     trimestralmente: ['pt'],
@@ -90,6 +103,11 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // Same word in Brazilian Portuguese (HOS-2628 favorites singular card type).
     Evento: ['pt'],
     Confirmar: ['pt'],
+    // HOS-2952 Cloudinary usage page: same wording in Brazilian Portuguese; "Normal" is also correct English.
+    Normal: ['en', 'pt'],
+    'Créditos consumidos': ['pt'],
+    '{{used}} de {{limit}} créditos': ['pt'],
+    'Último email de alerta': ['pt'],
     // HOS-2685 direct emails: identical spelling in Brazilian Portuguese.
     Enviar: ['pt'],
     Enviado: ['pt'],
@@ -200,6 +218,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Período: ['pt'],
     '{{count}} visitante': ['pt'],
     '{{count}} visitantes': ['pt'],
+    // HOS-2790: `whoami` is an MCP tool name with no underscore, so the snake_case rule below
+    // does not cover it; tool names are never translated.
+    whoami: ['en', 'pt'],
     // Same word in Brazilian Portuguese (HOS-2349 assistant activity log).
     Tipo: ['pt'],
     Resultado: ['pt'],

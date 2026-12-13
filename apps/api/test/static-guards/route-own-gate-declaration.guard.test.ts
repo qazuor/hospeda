@@ -77,8 +77,6 @@ const SAMPLE_PARAM = '00000000-0000-4000-8000-000000000001';
  */
 const NO_OWN_GATE_ALLOWLIST: Readonly<Record<string, string>> = {
     'GET /api/v1/protected/accommodations/:id/contact': 'plain Hono route; inline isGuestActor 401',
-    'GET /api/v1/protected/accommodations/:id/whatsapp':
-        'plain Hono route; inline isGuestActor 401',
     'GET /api/v1/admin/conversations/unread-count':
         'router-level requireAuthenticatedAdminConversation',
     'GET /api/v1/admin/conversations': 'router-level requireAuthenticatedAdminConversation',
@@ -117,7 +115,6 @@ const BASELINE_ONLY_ADMIN_ALLOWLIST: readonly string[] = [
     'GET /api/v1/admin/experiences',
     'GET /api/v1/admin/experiences/options',
     'GET /api/v1/admin/destinations/options',
-    'POST /api/v1/admin/destinations/:id/restore',
     'PATCH /api/v1/admin/destinations/:id/faqs/reorder',
     'GET /api/v1/admin/destinations/:id/faqs',
     'POST /api/v1/admin/destinations/:id/faqs',
@@ -316,6 +313,44 @@ describe('HOS-1908 static guard — every route declares its own gate', () => {
             expect(endpoint?.servedBy).toBe(key);
             expect(endpoint?.own).toEqual([
                 { level: 'admin', requiredPermissions: [permission], anyOfPermissions: [] }
+            ]);
+        }
+    });
+
+    it('mounts newsletter schedules with their own per-route permissions', () => {
+        const prefix = '/api/v1/admin/newsletter/schedules';
+        for (const [method, path, permission] of [
+            ['GET', '', 'schedule.view'],
+            ['GET', '/config', 'schedule.view'],
+            ['GET', '/:id', 'schedule.view'],
+            ['GET', '/:id/versions', 'schedule.view'],
+            ['GET', '/:id/versions/:versionId', 'schedule.view'],
+            ['GET', '/:id/runs', 'schedule.view'],
+            ['GET', '/:id/runs/:runId', 'schedule.view'],
+            ['GET', '/:id/calendar', 'schedule.view'],
+            ['POST', '/:id/simulate', 'schedule.view'],
+            ['POST', '/:id/simulate/test-send', 'campaign.send'],
+            ['POST', '', 'schedule.write'],
+            ['PATCH', '/:id', 'schedule.write'],
+            ['POST', '/:id/versions', 'schedule.write'],
+            ['POST', '/:id/duplicate', 'schedule.write'],
+            ['PATCH', '/:id/recurrence', 'schedule.manage'],
+            ['POST', '/:id/activate', 'schedule.manage'],
+            ['POST', '/:id/resume', 'schedule.manage'],
+            ['POST', '/:id/pause', 'schedule.manage'],
+            ['POST', '/:id/skip-next', 'schedule.manage'],
+            ['POST', '/:id/skip-until', 'schedule.manage'],
+            ['POST', '/:id/end', 'schedule.manage']
+        ]) {
+            const key = `${method} ${prefix}${path}`;
+            const endpoint = endpoints.find((entry) => entry.key === key);
+            expect(endpoint?.servedBy).toBe(key);
+            expect(endpoint?.own).toEqual([
+                {
+                    level: 'admin',
+                    requiredPermissions: [`newsletter.${permission}`],
+                    anyOfPermissions: []
+                }
             ]);
         }
     });

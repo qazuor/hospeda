@@ -5,6 +5,7 @@
  */
 
 import {
+    accommodationVideoCleanupJob,
     aiListingQuestionsRetentionJob,
     aiQuestionsWeeklyDigestJob,
     alertsDigestJob,
@@ -18,10 +19,13 @@ import {
     calendarSyncGoogleJob,
     calendarSyncIcalJob,
     cloudinaryE2eCleanupJob,
+    cloudinaryUsageWatchJob,
     conversationNotificationJob,
     conversationTokenCleanupJob,
     conversationTokenReminderJob,
     cronRunPurgeJob,
+    dbTimeoutsProbeBudgetJob,
+    dbTimeoutsProbeIdleJob,
     destinationWeatherFetchJob,
     emailOutboxSenderJob,
     entityViewsPurgeJob,
@@ -29,6 +33,8 @@ import {
     hostTradeStatsReconcileJob,
     hostTradeUsageExpiryJob,
     hostTradeUsageReminderJob,
+    integrationEventRetentionJob,
+    integrationRelayJob,
     leadIntakeBackstopJob,
     listingCoverageReconcilerJob,
     listingInactivityArchiveJob,
@@ -39,6 +45,8 @@ import {
     mcpAuditRetentionJob,
     mediaOrphanCleanupJob,
     newsletterCloseCampaignsJob,
+    newsletterScheduleTickJob,
+    newsletterSignupReconciliationJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
     pageRevalidationJob,
@@ -64,7 +72,9 @@ import {
     venueEventsPastCleanupJob,
     viewMonthlyRollupJob,
     vipOnlyPromotionsPauseJob,
-    vipPromotionsWeeklyDigestJob
+    vipPromotionsWeeklyDigestJob,
+    whatsappInboundRecoveryJob,
+    whatsappMessageRetentionJob
 } from './jobs/index.js';
 import type { CronJobDefinition } from './types';
 
@@ -94,15 +104,22 @@ export const cronJobs: CronJobDefinition[] = [
     manualInstallmentOpenJob,
     manualGraceExpiryJob,
     cloudinaryE2eCleanupJob,
+    cloudinaryUsageWatchJob,
     conversationNotificationJob,
     conversationTokenReminderJob,
     conversationTokenCleanupJob,
     unverifiedInquiryCleanupJob,
     newsletterCloseCampaignsJob,
+    newsletterScheduleTickJob,
+    newsletterSignupReconciliationJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
     // HOS-1423: the email outbox sender (unit U2).
     emailOutboxSenderJob,
+    // HOS-2780: the outbound integrations relay (translate step only in PR 1).
+    integrationRelayJob,
+    // HOS-2780 PR 5: the 400-day retention of integration events.
+    integrationEventRetentionJob,
     cronRunPurgeJob,
     appLogPurgeJob,
     hostTradeStatsReconcileJob,
@@ -130,6 +147,8 @@ export const cronJobs: CronJobDefinition[] = [
     listingInactivityArchiveJob,
     listingRemoteDeletionRetryJob,
     listingRetentionPassJob,
+    // HOS-2033: provider cleanup of deleted, failed and abandoned hosted videos.
+    accommodationVideoCleanupJob,
     // HOS-2101: the host AI questions panel's 12-month retention and weekly digest.
     aiListingQuestionsRetentionJob,
     aiQuestionsWeeklyDigestJob,
@@ -141,7 +160,14 @@ export const cronJobs: CronJobDefinition[] = [
     venueEventsPastCleanupJob,
     // HOS-2589: the weekly VIP promotions digest and the «Solo VIP» pause sweep (D-8).
     vipPromotionsWeeklyDigestJob,
-    vipOnlyPromotionsPauseJob
+    vipOnlyPromotionsPauseJob,
+    // HOS-2185 T-027: WhatsApp messages 30 days, spent link codes and pending actions 1 day.
+    whatsappMessageRetentionJob,
+    // HOS-2185 T-026: backstop for lost fire-and-forget WhatsApp processing (AC-4, R-6).
+    whatsappInboundRecoveryJob,
+    // HOS-2950: manual-only probes of the DB timeouts (never scheduled, touch no data).
+    dbTimeoutsProbeBudgetJob,
+    dbTimeoutsProbeIdleJob
 ];
 
 /**

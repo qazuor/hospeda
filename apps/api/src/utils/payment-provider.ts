@@ -40,6 +40,9 @@ export function defaultPaymentProvider(input: { readonly clock: Clock }): Paymen
         // HOS-2748: e.g. a charge linked only by our reference that its authorization never
         // listed past the deferral window. The context carries ids only, never personal data.
         warn: ({ message, context }) => apiLogger.warn({ message, ...context }),
+        // HOS-2728: a refusal measured only with test credentials (RP21) keeps its meaning
+        // (the payer email) only in sandbox; with production credentials it says nothing more.
+        credentialMode: env.HOSPEDA_MERCADO_PAGO_SANDBOX ? 'sandbox' : 'production',
         ...(governor ? { governor } : {})
     });
 }

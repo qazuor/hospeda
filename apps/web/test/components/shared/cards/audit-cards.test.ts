@@ -164,14 +164,11 @@ describe('HOS-2649 shared contracts', () => {
         expect(timed).not.toMatchObject({ timeLine: null });
     });
 
-    it('keeps account-specific plan data in the two menu islands', () => {
+    it('keeps account-specific plan data in the desktop menu island', () => {
         const desktop = source('shared/navigation/UserMenu.client.tsx');
-        const mobile = source('shared/navigation/MobileMenuAccountSection.client.tsx');
 
-        for (const menu of [desktop, mobile]) {
-            expect(menu).toContain('useTouristMenuPlan({ account: user?');
-            expect(menu).toContain('<PlanBadge name={plan?.paid ? plan.name : null}');
-        }
+        expect(desktop).toContain('useTouristMenuPlan({ account: user?');
+        expect(desktop).toContain('<PlanBadge name={plan?.paid ? plan.name : null}');
     });
 
     it('keeps the horizontal event link without an overlapping CTA', () => {

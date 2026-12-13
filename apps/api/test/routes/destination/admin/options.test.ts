@@ -4,8 +4,8 @@
  * Verifies the route MIDDLEWARE permission gate: the lookup endpoint declares NO
  * `requiredPermissions`, so the admin authorization middleware requires ONLY admin-panel
  * access (`ACCESS_PANEL_ADMIN` OR `ACCESS_API_ADMIN`). An EDITOR holding only
- * `ACCESS_PANEL_ADMIN` must NOT be blocked (not 403/404). A guest (no auth) must be
- * rejected (401/403).
+ * `ACCESS_PANEL_ADMIN` must NOT be blocked (200). A guest (no auth) must be
+ * rejected (401).
  *
  * NOTE: the service is MOCKED in route tests (see test/setup.ts), so the real
  * checkCanFindOptions does not run here — this file's job is the route GATE. Payload shape
@@ -22,7 +22,11 @@ describe('GET /api/v1/admin/destinations/options (SPEC-169 lookup gate)', () => 
     const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
 
     // Editor with ONLY admin-panel access — crucially NO _VIEW_ALL grant.
+    // `user-agent` is a transport header: without it the request stops at 400 before auth.
+    const USER_AGENT = { 'user-agent': 'vitest' };
+
     const editorPanelOnlyHeaders = {
+        ...USER_AGENT,
         'x-mock-actor-id': MOCK_USER_ID,
         'x-mock-actor-role': 'EDITOR',
         'x-mock-actor-permissions': JSON.stringify(['access.panelAdmin'])
@@ -30,10 +34,7 @@ describe('GET /api/v1/admin/destinations/options (SPEC-169 lookup gate)', () => 
 
     const requestStatus = async (headers?: Record<string, string>): Promise<number> => {
         try {
-            const res = await app.request(
-                base,
-                headers ? { method: 'GET', headers } : { method: 'GET' }
-            );
+            const res = await app.request(base, { method: 'GET', headers: headers ?? USER_AGENT });
             return res.status;
         } catch (error: unknown) {
             if (error && typeof error === 'object' && 'status' in error) {
@@ -47,19 +48,18 @@ describe('GET /api/v1/admin/destinations/options (SPEC-169 lookup gate)', () => 
         app = initApp();
     });
 
-    it('rejects an unauthenticated guest (401/403)', async () => {
+    it('rejects an unauthenticated guest with 401', async () => {
         const status = await requestStatus();
-        expect([400, 401, 403]).toContain(status);
+        expect(status).toBe(401);
     });
 
-    it('accepts an ACCESS_PANEL_ADMIN-only editor (no _VIEW_ALL) at the gate (not 403/404)', async () => {
+    it('accepts an ACCESS_PANEL_ADMIN-only editor (no _VIEW_ALL) at the gate (200)', async () => {
         const status = await requestStatus(editorPanelOnlyHeaders);
-        expect(status).not.toBe(403);
-        expect(status).not.toBe(404);
+        expect(status).toBe(200);
     });
 
     it('resolves /options before /{id} (does not 404 as a missing destination)', async () => {
         const status = await requestStatus(editorPanelOnlyHeaders);
-        expect([200, 400]).toContain(status);
+        expect(status).toBe(200);
     });
 });

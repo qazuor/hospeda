@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for AdminTagDeleteDialog component.
  *
@@ -104,7 +103,7 @@ describe('AdminTagDeleteDialog', () => {
      */
     it('calls onConfirm when the confirm button is clicked', async () => {
         const onConfirm = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <AdminTagDeleteDialog
@@ -132,7 +131,7 @@ describe('AdminTagDeleteDialog', () => {
     it('calls onOpenChange(false) and NOT onConfirm when cancel is clicked', async () => {
         const onConfirm = vi.fn();
         const onOpenChange = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <AdminTagDeleteDialog

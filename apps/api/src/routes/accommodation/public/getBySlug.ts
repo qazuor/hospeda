@@ -18,6 +18,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
+import { resolvePublicHostedVideo } from '../../../utils/accommodation-video/public-hosted-video';
 import { createGuestActor } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicAccommodations } from '../../../utils/public-accommodation-projection';
@@ -219,13 +220,18 @@ export const publicGetAccommodationBySlugRoute = createPublicRoute({
         const filteredAccommodation = gated as typeof accommodation;
 
         // Fetch related data in parallel
-        const [owner, amenitiesData, featuresData, faqsData] = await Promise.all([
+        const [owner, amenitiesData, featuresData, faqsData, hostedVideo] = await Promise.all([
             filteredAccommodation.ownerId
                 ? fetchOwner(filteredAccommodation.ownerId)
                 : Promise.resolve(null),
             fetchAmenities(filteredAccommodation.id),
             fetchFeatures(filteredAccommodation.id),
-            fetchFaqs(filteredAccommodation.id)
+            fetchFaqs(filteredAccommodation.id),
+            // HOS-2033: owner-gated and approval-gated own MP4.
+            resolvePublicHostedVideo({
+                accommodationId: filteredAccommodation.id,
+                ownerId: filteredAccommodation.ownerId
+            })
         ]);
 
         return {
@@ -237,7 +243,8 @@ export const publicGetAccommodationBySlugRoute = createPublicRoute({
             owner: owner ?? undefined,
             amenities: amenitiesData.length > 0 ? amenitiesData : undefined,
             features: featuresData.length > 0 ? featuresData : undefined,
-            faqs: faqsData.length > 0 ? faqsData : undefined
+            faqs: faqsData.length > 0 ? faqsData : undefined,
+            hostedVideo
         };
     },
     options: {

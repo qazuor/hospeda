@@ -12,15 +12,20 @@ import {
 import { VerticalEnum } from '@repo/schemas';
 import type { CoverageNoticeRegistry } from '@repo/service-core';
 import {
+    type BootstrapCoverageReader,
     type EffectiveLimitBreakdown,
     type EffectiveSetPort,
     effectiveSetSnapshotCodec,
+    type LimitSource,
     type ListingAccessFacts,
     type ListingVertical,
     type PreTrialDraftLimitsPort,
     readEffectiveSet,
     readListingAccessFacts,
+    rehydrateEffectiveSet,
     resolveEffectiveLimitBreakdown,
+    resolveEffectiveSet,
+    resolveLimitSources,
     resolvePreTrialDraftLimits
 } from '@repo/verticals';
 import { createApiEffectiveSetCache } from '../effective-set-cache';
@@ -41,6 +46,14 @@ export interface ListingAccessPorts {
      */
     readonly billing: BillingForVerticals & Pick<CoverageNoticeRegistry, 'emitCoverageChanged'>;
     readonly effectiveSet: EffectiveSetPort;
+    /** Reads current coverage and capabilities without a cached authorization snapshot. */
+    readonly freshEffectiveSet: EffectiveSetPort;
+    /**
+     * Read-only trial and BASE reader the effective set resolves with. Exposed so
+     * the WhatsApp quota reads the trial window (`startedAt`/`endsAt`) from the
+     * same rows (HOS-2783 spec 6.5).
+     */
+    readonly trials: BootstrapCoverageReader;
     /**
      * The photo caps a pre-trial owner may use on a DRAFT: what the trial will
      * grant at first publish (HOS-1721). Empty for anyone who is not pre-trial.
@@ -57,6 +70,15 @@ export interface ListingAccessPorts {
             'userId' | 'vertical' | 'keys'
         >
     ) => Promise<ReadonlyMap<string, EffectiveLimitBreakdown>>;
+    /**
+     * The folded sources behind one limit key, each with its plan or add-on
+     * reference (HOS-2783 spec 6.8; the WhatsApp usage panel names them).
+     */
+    readonly limitSources: (args: {
+        readonly userId: string;
+        readonly vertical: VerticalEnum;
+        readonly key: string;
+    }) => Promise<readonly LimitSource[]>;
     readonly loadFacts: (args: {
         readonly vertical: ListingVertical;
         readonly listingId: string;
@@ -96,6 +118,17 @@ export function getListingAccessPorts(): ListingAccessPorts {
             vertical,
             cache
         });
+    const freshEffectiveSet: EffectiveSetPort = async ({ userId, vertical }) =>
+        rehydrateEffectiveSet({
+            version: 1,
+            ...(await resolveEffectiveSet({
+                reader: planCatalogModel,
+                billing,
+                trials: reader,
+                userId,
+                vertical
+            }))
+        });
     const trialPlans = buildTrialStartReader({ client: getDb() });
     const preTrialDraftLimits: PreTrialDraftLimitsPort = ({ userId, vertical }) =>
         resolvePreTrialDraftLimits({
@@ -113,6 +146,15 @@ export function getListingAccessPorts(): ListingAccessPorts {
             userId,
             vertical,
             keys
+        });
+    const limitSources: ListingAccessPorts['limitSources'] = ({ userId, vertical, key }) =>
+        resolveLimitSources({
+            reader: planCatalogModel,
+            billing,
+            trials: reader,
+            userId,
+            vertical,
+            key
         });
     const loadFacts: ListingAccessPorts['loadFacts'] = async ({ vertical, listingId }) => {
         const db = getDb();
@@ -154,6 +196,15 @@ export function getListingAccessPorts(): ListingAccessPorts {
                 : null;
         return { facts: facts ? { ...facts, type } : null, ownerId: facts?.ownerId ?? null };
     };
-    ports = { billing, effectiveSet, preTrialDraftLimits, limitBreakdown, loadFacts };
+    ports = {
+        billing,
+        effectiveSet,
+        freshEffectiveSet,
+        trials: reader,
+        preTrialDraftLimits,
+        limitBreakdown,
+        limitSources,
+        loadFacts
+    };
     return ports;
 }

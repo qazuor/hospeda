@@ -5,7 +5,7 @@ import { computeCourtesyBalanceMonths } from '../../../src/services/billing/subs
 import { endDuePauses } from '../../../src/services/billing/subscription/end-due-pauses.service.js';
 import { grantTemporaryCourtesy } from '../../../src/services/billing/subscription/grant-temporary-courtesy.service.js';
 import { previewTemporaryCourtesyGrant } from '../../../src/services/billing/subscription/temporary-courtesy-preview.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     courtesyNow,
     retireCourtesyFixtures,
@@ -28,7 +28,7 @@ const emptyComplements: ComplementPolicyPorts = {
 afterEach(retireCourtesyFixtures);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-2300 temporary courtesy anchor', () => {
+describe('HOS-2300 temporary courtesy anchor', () => {
     it('anchors S9 preview and grant to the next charge and preserves two months of balance', async () => {
         const s = await seedCourtesyPrincipal();
         await db

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for AccommodationOccupancyList (HOS-43 Phase 1).
  *

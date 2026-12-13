@@ -16,6 +16,14 @@ import { cronJobs } from '../../src/cron/registry';
 import { CRON_SCHEDULES } from '../../src/cron/schedules.manifest';
 
 describe('cron schedule manifest', () => {
+    it('schedules recurring newsletters every five minutes in notifications', () => {
+        expect(
+            CRON_SCHEDULES.find(({ name }) => name === 'newsletter-schedule-tick')
+        ).toMatchObject({
+            category: 'notifications',
+            schedule: '*/5 * * * *'
+        });
+    });
     it('schedules the reconciliation sweep in three hourly slots', () => {
         expect(
             CRON_SCHEDULES.find((entry) => entry.name === 'billing-reconciliation-sweep')?.schedule

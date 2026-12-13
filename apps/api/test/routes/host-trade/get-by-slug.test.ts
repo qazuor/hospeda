@@ -345,12 +345,12 @@ describe('GET /protected/host-trades/{slug}', () => {
         expect(mockGetByField).not.toHaveBeenCalled();
     });
 
-    it('rejects a guest request', async () => {
+    it('answers 401 to a guest request', async () => {
         const app = buildGuestApp();
 
         const res = await app.request(`/${MOCK_SLUG}`, { method: 'GET' });
 
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 });
 

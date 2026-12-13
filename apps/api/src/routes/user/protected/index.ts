@@ -8,6 +8,7 @@ import { protectedGetMyEffectiveSetRoute } from './effective-set';
 import { protectedGetUserByIdRoute } from './getById';
 import { newsletterToggleRoute } from './newsletter';
 import { protectedPatchUserRoute } from './patch';
+import { protectedGetMyPendingItemsRoute } from './pending-items';
 import { userReceivedReviewsRoute } from './received-reviews';
 import { userReviewsRoute } from './reviews';
 import { userStatsRoute } from './stats';
@@ -34,6 +35,9 @@ app.route('/', protectedGetMyEffectiveSetRoute);
 
 // GET /me/ai-usage - Own monthly AI quota balances (HOS-2674, before /:id)
 app.route('/', protectedGetMyAiUsageRoute);
+
+// GET /me/pending - Pending items for the Menú counter (HOS-2756, before /:id)
+app.route('/', protectedGetMyPendingItemsRoute);
 
 // GET /:id - Get by ID
 app.route('/', protectedGetUserByIdRoute);

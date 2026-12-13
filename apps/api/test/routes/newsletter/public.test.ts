@@ -13,6 +13,7 @@
  * (`verifyToken`, `unsubscribeByToken`).
  */
 
+import { generateScheduleOptOutToken, verifyUnsubscribeToken } from '@repo/service-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -170,6 +171,47 @@ describe('POST /api/v1/public/newsletter/unsubscribe', () => {
             method: 'POST',
             ...init
         });
+
+    it.each(['json', 'one-click'])('rejects a scoped token via %s', async (mode) => {
+        const secret = 'fixture-key';
+        const token = generateScheduleOptOutToken({
+            subscriberId: crypto.randomUUID(),
+            scheduleId: crypto.randomUUID(),
+            channel: 'email',
+            secret
+        });
+        const unsubscribe = vi.fn();
+        mockUnsubscribeByToken.mockImplementation(async (presented: string) => {
+            try {
+                verifyUnsubscribeToken({ token: presented, secret });
+            } catch {
+                return { error: { code: 'UNAUTHORIZED', reason: 'NEWSLETTER_TOKEN_INVALID' } };
+            }
+            unsubscribe();
+            return { data: { status: 'unsubscribed' } };
+        });
+
+        const response =
+            mode === 'json'
+                ? await post({
+                      headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify({ token })
+                  })
+                : await post(
+                      {
+                          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+                          body: 'List-Unsubscribe=One-Click'
+                      },
+                      `?token=${encodeURIComponent(token)}`
+                  );
+
+        expect(response.status).toBe(401);
+        expect(await response.json()).toMatchObject({
+            error: { code: 'UNAUTHORIZED', reason: 'NEWSLETTER_TOKEN_INVALID' }
+        });
+        expect(mockUnsubscribeByToken.mock.calls).toEqual([[token]]);
+        expect(unsubscribe.mock.calls).toEqual([]);
+    });
 
     it('unsubscribes with the token in the JSON body', async () => {
         mockUnsubscribeByToken.mockResolvedValue({ data: { status: 'unsubscribed' }, error: null });

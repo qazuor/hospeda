@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** Tests for the remainder settlement of a partially accepted refund (action 14, HOS-2406). */
 
 import en from '@repo/i18n/locales/en/admin-billing.json';

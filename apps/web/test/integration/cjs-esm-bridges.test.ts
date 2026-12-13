@@ -11,9 +11,10 @@
  *
  * Every such bridge reachable from this app must be handled in one of two ways:
  *
- *  1. Bundled — listed in `ssr.noExternal` in `astro.config.mjs`. Preferred: the
- *     bundler resolves the CommonJS -> ESM interop at build time, so no
- *     `require(esm)` exists at runtime at all.
+ *  1. Bundled — listed in `SSR_BUNDLED_CJS_ESM_BRIDGES` in `astro.config.mjs`,
+ *     which the build applies as `ssr.noExternal`. Preferred: the bundler
+ *     resolves the CommonJS -> ESM interop at build time, so no `require(esm)`
+ *     exists at runtime at all.
  *  2. Warmed — imported by `src/lib/warm-cjs-esm-bridges.ts`, which the server
  *     entry pulls in so the link happens during single-threaded boot.
  *
@@ -128,43 +129,38 @@ function findBridges(): readonly Bridge[] {
     return bridges;
 }
 
-/** Packages `astro.config.mjs` bundles into the SSR output. */
+const ASTRO_CONFIG = readFileSync(join(APP_DIR, 'astro.config.mjs'), 'utf8');
+
+/**
+ * Packages `astro.config.mjs` bundles into the production SSR output, read from
+ * the `SSR_BUNDLED_CJS_ESM_BRIDGES` constant.
+ *
+ * Throws instead of returning `[]` when the constant cannot be found: a guard
+ * whose extraction silently yields nothing stops describing reality.
+ */
 function readBundledPackages(): readonly string[] {
-    const config = readFileSync(join(APP_DIR, 'astro.config.mjs'), 'utf8');
-    const block = config.match(/noExternal:\s*\[([^\]]*)\]/);
-    if (!block) return [];
+    const block = ASTRO_CONFIG.match(/const SSR_BUNDLED_CJS_ESM_BRIDGES\s*=\s*\[([^\]]*)\]/);
+    if (!block) {
+        throw new Error(
+            'cjs-esm-bridges guard: no `const SSR_BUNDLED_CJS_ESM_BRIDGES = [...]` in astro.config.mjs'
+        );
+    }
     return [...block[1].matchAll(/['"]([^'"]+)['"]/g)].map((match) => match[1]);
 }
 
 /**
- * Packages listed in `ssr.optimizeDeps.include` — the ones esbuild pre-bundles
- * for the DEV server's SSR graph.
- *
- * Read from the slice of the config that follows `noExternal:`, because
- * `astro.config.mjs` carries a second, unrelated `optimizeDeps` for the CLIENT
- * graph earlier in the file; matching the first occurrence would read the wrong
- * list and quietly compare against client entries.
- *
- * Unlike `readBundledPackages`, a failure to locate the block THROWS instead of
- * returning `[]`. A guard whose extraction silently yields nothing reports every
- * package as missing or as present depending on which side it lands on, and
- * either way it stops describing reality — so the parse failing must be loud.
+ * The `ssr: { ... }` block of the Vite config, up to the `define:` key that
+ * follows it. Throws when either anchor is missing.
  */
-function readSsrPrebundledPackages(): readonly string[] {
-    const config = readFileSync(join(APP_DIR, 'astro.config.mjs'), 'utf8');
-    const ssrSlice = config.slice(config.indexOf('noExternal:'));
-    if (!ssrSlice) {
-        throw new Error('cjs-esm-bridges guard: no `noExternal:` found in astro.config.mjs');
-    }
-
-    const block = ssrSlice.match(/optimizeDeps:\s*\{\s*include:\s*\[([^\]]*)\]/);
-    if (!block) {
+function readSsrBlock(): string {
+    const start = ASTRO_CONFIG.indexOf('\n        ssr: {');
+    const end = ASTRO_CONFIG.indexOf('\n        define: {', start);
+    if (start === -1 || end === -1) {
         throw new Error(
-            'cjs-esm-bridges guard: no `ssr.optimizeDeps.include` found after `noExternal:` in astro.config.mjs'
+            'cjs-esm-bridges guard: cannot locate the `vite.ssr` block in astro.config.mjs'
         );
     }
-
-    return [...block[1].matchAll(/['"]([^'"]+)['"]/g)].map((match) => match[1]);
+    return ASTRO_CONFIG.slice(start, end);
 }
 
 /** Packages `src/lib/warm-cjs-esm-bridges.ts` links at boot. */
@@ -349,7 +345,7 @@ describe('CommonJS -> ESM-only dependency bridges (HOS-370)', () => {
                 'New CommonJS -> ESM-only bridge(s) reachable from apps/web.',
                 'Each one can 500 a route in production after a deploy (HOS-370).',
                 'Fix by either:',
-                '  1. adding the CommonJS package to `ssr.noExternal` in astro.config.mjs (preferred), or',
+                '  1. adding the CommonJS package to `SSR_BUNDLED_CJS_ESM_BRIDGES` in astro.config.mjs (preferred), or',
                 '  2. importing it from src/lib/warm-cjs-esm-bridges.ts.',
                 `Unhandled: ${unhandled.join(', ')}`
             ].join('\n')
@@ -365,34 +361,29 @@ describe('CommonJS -> ESM-only dependency bridges (HOS-370)', () => {
         expect(middleware).toContain('CJS_ESM_BRIDGES_WARMED');
     });
 
-    it('pre-bundles every bundled package for the dev server too (HOS-1166)', () => {
-        // `ssr.noExternal` fixes the BUILD: Rollup resolves the CommonJS -> ESM
-        // interop while bundling, so no `require()` survives into the server chunk.
-        // The dev server never bundles — it runs each package through
-        // `ssrTransform`, which rewrites ESM syntax but leaves `require` calls
-        // intact, so a CommonJS package executes as ESM and throws
-        // `ReferenceError: require is not defined` on the first line that calls it.
-        //
-        // That is not a corner case: it took down EVERY detail page of the site in
-        // dev for over a month while production stayed healthy and this very file
-        // passed, because listing `noExternal` was believed to be the whole fix.
-        //
-        // Both lists must therefore carry the same packages: `noExternal` for the
-        // build, `ssr.optimizeDeps.include` for dev.
-        const bundled = readBundledPackages();
-        const prebundled = readSsrPrebundledPackages();
-
-        // Guard the guard: if the extraction ever reads an empty list, the
-        // comparison below passes for the wrong reason.
-        expect(bundled.length, 'no packages read from ssr.noExternal').toBeGreaterThan(0);
-
-        const missing = bundled.filter((pkg) => !prebundled.includes(pkg));
-
+    it('bundles the bridges in the build and nowhere else', () => {
+        // `noExternal` fixes the BUILD: Rollup resolves the CommonJS -> ESM
+        // interop while bundling. In DEV the same list breaks: `ssrTransform`
+        // leaves `require` calls intact, and every page reaching sanitize-html
+        // answered `require is not defined` (HOS-1166). So the list must reach
+        // Vite through the build-gated plugin, never as a static `ssr.noExternal`.
         expect(
-            missing,
-            `These packages are in \`ssr.noExternal\` but not in \`ssr.optimizeDeps.include\`: ${missing.join(', ')}. ` +
-                'The production build is fine and the dev server will answer 500 on every page that imports them. ' +
-                'Add them to `ssr.optimizeDeps.include` in astro.config.mjs.'
-        ).toEqual([]);
+            readBundledPackages().length,
+            'no packages read from SSR_BUNDLED_CJS_ESM_BRIDGES'
+        ).toBeGreaterThan(0);
+        expect(readSsrBlock()).not.toMatch(/noExternal/);
+        expect(ASTRO_CONFIG).toMatch(
+            /if \(command !== 'build'\) return undefined;\s*return \{ ssr: \{ noExternal: \[\.\.\.SSR_BUNDLED_CJS_ESM_BRIDGES\] \} \};/
+        );
+    });
+
+    it('never turns on the SSR dependency optimizer (astro dev regression)', () => {
+        // HOS-1166 once fixed dev with `ssr.optimizeDeps.include`. Since astro
+        // 7.4.7 any SSR optimizer makes `astro dev` load a second copy of Astro's
+        // runtime registry: every page render falls back to the production
+        // environment and answers 500 with `Unable to resolve
+        // [.../ClientRouter.astro?astro&type=script...]`. The whole web app was
+        // unusable in dev while the build and CI stayed green.
+        expect(readSsrBlock()).not.toMatch(/optimizeDeps/);
     });
 });

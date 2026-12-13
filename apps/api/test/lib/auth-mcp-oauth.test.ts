@@ -35,13 +35,30 @@ describe('isAllowedMcpRedirectUri', () => {
         expect(allowed).toBe(true);
     });
 
-    it('lists exactly the Claude and ChatGPT callbacks', () => {
+    it('lists exactly the Claude, ChatGPT, Perplexity and Grok callbacks', () => {
         // Arrange / Act / Assert
         expect([...MCP_ALLOWED_REDIRECT_URIS]).toEqual([
             'https://claude.ai/api/mcp/auth_callback',
             'https://claude.com/api/mcp/auth_callback',
-            'https://chatgpt.com/connector_platform_oauth_redirect'
+            'https://chatgpt.com/connector_platform_oauth_redirect',
+            'https://www.perplexity.ai/rest/connections/oauth_callback',
+            'https://enterprise.perplexity.ai/rest/connections/oauth_callback',
+            'https://grok.com/connectors-oauth-exchange-code/',
+            'https://console.x.ai/connectors-oauth-exchange-code/'
         ]);
+    });
+
+    it.each([
+        'https://www.perplexity.ai/rest/connections/oauth_callback',
+        'https://enterprise.perplexity.ai/rest/connections/oauth_callback',
+        'https://grok.com/connectors-oauth-exchange-code/',
+        'https://console.x.ai/connectors-oauth-exchange-code/'
+    ])('accepts the Perplexity / Grok callback %s (HOS-2184)', (redirectUri) => {
+        // Arrange / Act
+        const allowed = isAllowedMcpRedirectUri({ redirectUri });
+
+        // Assert
+        expect(allowed).toBe(true);
     });
 
     it("accepts ChatGPT's callback-ID redirect", () => {
@@ -49,6 +66,21 @@ describe('isAllowedMcpRedirectUri', () => {
         const allowed = isAllowedMcpRedirectUri({
             redirectUri: 'https://chatgpt.com/connector/oauth/abc_DEF-123'
         });
+
+        // Assert
+        expect(allowed).toBe(true);
+    });
+
+    it.each([
+        'https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-1234567890-api_hospeda_com_ar',
+        'https://oauth-redirect-sandbox.googleusercontent.com/r/user_bound_custom-mcp-1234567890-api_hospeda_com_ar',
+        'https://oauth-redirect-test.googleusercontent.com/r/user_bound_custom-mcp-1234567890-api_hospeda_com_ar',
+        'https://oauth-redirect.googleusercontent.com/a/user_bound_custom-mcp-1234567890-api_hospeda_com_ar',
+        'https://oauth-redirect-sandbox.googleusercontent.com/a/some.project-id_1',
+        'https://oauth-redirect-test.googleusercontent.com/a/some.project-id_1'
+    ])("accepts Gemini's Google redirect (HOS-2184): %s", (redirectUri) => {
+        // Arrange / Act
+        const allowed = isAllowedMcpRedirectUri({ redirectUri });
 
         // Assert
         expect(allowed).toBe(true);
@@ -76,6 +108,33 @@ describe('isAllowedMcpRedirectUri', () => {
         ['a Claude callback with a query', 'https://claude.ai/api/mcp/auth_callback?x=1'],
         ['a nested ChatGPT callback-ID path', 'https://chatgpt.com/connector/oauth/a/b'],
         ['an empty ChatGPT callback ID', 'https://chatgpt.com/connector/oauth/'],
+        [
+            'an unknown Google redirect host',
+            'https://oauth-redirect-evil.googleusercontent.com/r/x'
+        ],
+        [
+            'a lookalike Google host',
+            'https://oauth-redirect.googleusercontent.com.evil.example/r/x'
+        ],
+        ['another googleusercontent subdomain', 'https://attacker.googleusercontent.com/r/x'],
+        ['a Google redirect on another path', 'https://oauth-redirect.googleusercontent.com/x/abc'],
+        ['an empty Google redirect id', 'https://oauth-redirect.googleusercontent.com/r/'],
+        ['a nested Google redirect path', 'https://oauth-redirect.googleusercontent.com/r/a/b'],
+        ['a dot-dot Google redirect id', 'https://oauth-redirect.googleusercontent.com/r/..'],
+        ['a dot Google redirect id', 'https://oauth-redirect.googleusercontent.com/a/.'],
+        [
+            'a Google redirect id starting with a dot',
+            'https://oauth-redirect.googleusercontent.com/r/.x'
+        ],
+        [
+            'a Google redirect with a query',
+            'https://oauth-redirect.googleusercontent.com/r/abc?x=1'
+        ],
+        ['http on a Google redirect', 'http://oauth-redirect.googleusercontent.com/r/abc'],
+        ['Perplexity without www', 'https://perplexity.ai/rest/connections/oauth_callback'],
+        ['another Perplexity path', 'https://www.perplexity.ai/rest/connections/other'],
+        ['Grok without the trailing slash', 'https://grok.com/connectors-oauth-exchange-code'],
+        ['a Grok subdomain', 'https://evil.grok.com/connectors-oauth-exchange-code/'],
         ['https on loopback', 'https://localhost:3000/callback'],
         ['a private LAN address', 'http://192.168.1.10:8080/callback'],
         ['IPv6 loopback', 'http://[::1]:8080/callback'],

@@ -26,6 +26,7 @@ const model = new EntityInteractionModel();
 /** Width of the model's visit bucket (HOS-2256). */
 const BUCKET_MS = 30 * 60 * 1000;
 const AUG_10 = new Date('2026-08-10T12:00:00.000Z');
+/** Mid-month: a rollup written at this instant is a month-to-date snapshot (not finalized), so re-runs rewrite it. */
 const AUG_20 = new Date('2026-08-20T12:00:00.000Z');
 
 /** Inserts an owner, a destination, a venue and one event; returns the venue and event ids. */
@@ -256,7 +257,7 @@ describe('EntityInteractionModel (HOS-2256)', () => {
                 }
             ]);
 
-            const written = await model.rollUpMonth({ month: AUG_10 }, tx);
+            const written = await model.rollUpMonth({ month: AUG_10, now: AUG_20 }, tx);
 
             expect(written).toBeGreaterThanOrEqual(2);
             const first = await readRollup(tx, venueId);
@@ -277,7 +278,7 @@ describe('EntityInteractionModel (HOS-2256)', () => {
                 visitorHash: 'c',
                 occurredAt: AUG_20
             });
-            await model.rollUpMonth({ month: AUG_10 }, tx);
+            await model.rollUpMonth({ month: AUG_10, now: AUG_20 }, tx);
 
             const second = await readRollup(tx, venueId);
             expect(second).toHaveLength(2);
@@ -346,14 +347,14 @@ describe('EntityInteractionModel (HOS-2256)', () => {
                     occurredAt: AUG_10
                 }
             ]);
-            await model.rollUpMonth({ month: AUG_10 }, tx);
+            await model.rollUpMonth({ month: AUG_10, now: AUG_20 }, tx);
             const before = await readRollup(tx, venueId);
             expect(before).toHaveLength(1);
             expect(before[0]?.event_id).toBe(eventId);
 
             // The event goes away: the raw rows become event_id NULL (FK SET NULL).
             await tx.delete(venueEvents).where(eq(venueEvents.id, eventId));
-            await model.rollUpMonth({ month: AUG_10 }, tx);
+            await model.rollUpMonth({ month: AUG_10, now: AUG_20 }, tx);
 
             const after = await readRollup(tx, venueId);
             const total = after.reduce((sum, r) => sum + Number(r.total), 0);

@@ -41,6 +41,30 @@ export function isThinDestination(counts: DestinationCounts): boolean {
 }
 
 /**
+ * Outage-aware wrapper of {@link isThinDestination} for the detail page (HOS-1386).
+ * Takes an object and returns a primitive on purpose (RO-RO on input only).
+ *
+ * When a read that feeds the counts failed, the page's fallback reports `0`,
+ * which is indistinguishable from a destination that really has nothing. An
+ * unknown must not de-index a URL the sitemap still advertises, so it is never
+ * thin. Same rule as `contentCountsUnavailable` on the author page.
+ *
+ * @param params - `counts`: what the page measured; `countsUnavailable`: `true`
+ *   when any read feeding them failed (the zeros are fallbacks, not measurements).
+ * @returns `true` only when the counts are trustworthy and all zero.
+ */
+export function shouldNoindexThinDestination({
+    counts,
+    countsUnavailable
+}: {
+    readonly counts: DestinationCounts;
+    readonly countsUnavailable: boolean;
+}): boolean {
+    if (countsUnavailable) return false;
+    return isThinDestination(counts);
+}
+
+/**
  * Raw shape of a public destination LIST item (from `/api/v1/public/destinations`).
  * The list endpoint does NOT expose `attractionsCount`/`eventsCount` the way the
  * detail stats endpoint does: it returns `attractions` as an **array** and only

@@ -45,7 +45,6 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedVenue,
     withServiceTestTransaction
 } from './helpers';
@@ -53,8 +52,6 @@ import {
 // ---------------------------------------------------------------------------
 // DB availability guard — skips the whole suite when Docker is down.
 // ---------------------------------------------------------------------------
-
-const dbAvailable = isServiceTestDbAvailable();
 
 // ---------------------------------------------------------------------------
 // Actor factories
@@ -121,7 +118,6 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     let seededAdminId: string;
 
     beforeAll(async () => {
-        if (!dbAvailable) return;
         const db = getServiceTestDb();
         const loggerConfig = { logger: createLoggerMock() };
         venueService = new VenueService(loggerConfig);
@@ -153,7 +149,6 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         // Clean up the seeded admin user.
         if (seededAdminId) {
             const db = getServiceTestDb();
@@ -167,7 +162,7 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     // T-1: Admin creates venue listing (born DRAFT)
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)('T-1: admin creates a venue listing (born DRAFT)', async () => {
+    it('T-1: admin creates a venue listing (born DRAFT)', async () => {
         await withServiceTestTransaction(async (tx) => {
             // Arrange: seed owner + destination
             const { ownerId, destinationId } = await seedVenue(tx);
@@ -213,81 +208,75 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     //      server-managed field; admin ownership assignment uses the model).
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-3: admin assigns owner to existing venue listing via model',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange: seed listing + a second user (the intended owner)
-                const { ownerId: originalOwnerId, venueId } = await seedVenue(tx, {
-                    publicationStatus: PublicationStatusEnum.DRAFT
-                });
-
-                // Seed a new owner user
-                const { users, venueModel } = await import('@repo/db');
-                const newOwnerId = crypto.randomUUID();
-                await tx.insert(users).values({
-                    id: newOwnerId,
-                    email: `new-owner-${newOwnerId.slice(0, 8)}@example.com`,
-                    displayName: 'New Listing Owner',
-                    emailVerified: true,
-                    lifecycleState: 'ACTIVE'
-                } as typeof users.$inferInsert);
-
-                // Act: assign owner at model level (service layer intentionally
-                //      excludes ownerId from the update schema as a dedicated admin action)
-                await venueModel.update({ id: venueId }, { ownerId: newOwnerId }, tx);
-
-                // Read back via service to confirm
-                const ctx: ServiceContext = { tx };
-                const result = await venueService.getById(adminActor, venueId, ctx);
-
-                // Assert
-                expect(result.error).toBeUndefined();
-                expect(result.data).toBeDefined();
-                if (!result.data) throw new Error('expected result.data');
-                expect(result.data.ownerId).toBe(newOwnerId);
-                expect(result.data.ownerId).not.toBe(originalOwnerId);
+    it('T-3: admin assigns owner to existing venue listing via model', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange: seed listing + a second user (the intended owner)
+            const { ownerId: originalOwnerId, venueId } = await seedVenue(tx, {
+                publicationStatus: PublicationStatusEnum.DRAFT
             });
-        }
-    );
+
+            // Seed a new owner user
+            const { users, venueModel } = await import('@repo/db');
+            const newOwnerId = crypto.randomUUID();
+            await tx.insert(users).values({
+                id: newOwnerId,
+                email: `new-owner-${newOwnerId.slice(0, 8)}@example.com`,
+                displayName: 'New Listing Owner',
+                emailVerified: true,
+                lifecycleState: 'ACTIVE'
+            } as typeof users.$inferInsert);
+
+            // Act: assign owner at model level (service layer intentionally
+            //      excludes ownerId from the update schema as a dedicated admin action)
+            await venueModel.update({ id: venueId }, { ownerId: newOwnerId }, tx);
+
+            // Read back via service to confirm
+            const ctx: ServiceContext = { tx };
+            const result = await venueService.getById(adminActor, venueId, ctx);
+
+            // Assert
+            expect(result.error).toBeUndefined();
+            expect(result.data).toBeDefined();
+            if (!result.data) throw new Error('expected result.data');
+            expect(result.data.ownerId).toBe(newOwnerId);
+            expect(result.data.ownerId).not.toBe(originalOwnerId);
+        });
+    });
 
     // -----------------------------------------------------------------------
     // T-6: Owner operational update (priceRange / menuUrl) — accepted
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-6: owner can update operational fields (priceRange / menuUrl)',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange: seed listing that is PUBLISHED (owner can see it)
-                const { ownerId, venueId } = await seedVenue(tx, {
-                    publicationStatus: PublicationStatusEnum.PUBLISHED
-                });
-                const ownerActor = createListingOwnerActor(ownerId);
-                const ctx: ServiceContext = { tx };
-
-                // Act: owner updates operational field
-                const result = await venueService.updateOwn(
-                    venueId,
-                    {
-                        priceRange: PriceRangeEnum.MID,
-                        menuUrl: 'https://example.com/menu'
-                    },
-                    ownerActor,
-                    ctx
-                );
-
-                // Assert
-                expect(result.error).toBeUndefined();
-                expect(result.data).toBeDefined();
-                if (!result.data) throw new Error('expected result.data');
-                expect(result.data.priceRange).toBe('MID');
-                expect(result.data.menuUrl).toBe('https://example.com/menu');
-                // Identity fields remain untouched
-                expect(result.data.ownerId).toBe(ownerId);
+    it('T-6: owner can update operational fields (priceRange / menuUrl)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange: seed listing that is PUBLISHED (owner can see it)
+            const { ownerId, venueId } = await seedVenue(tx, {
+                publicationStatus: PublicationStatusEnum.PUBLISHED
             });
-        }
-    );
+            const ownerActor = createListingOwnerActor(ownerId);
+            const ctx: ServiceContext = { tx };
+
+            // Act: owner updates operational field
+            const result = await venueService.updateOwn(
+                venueId,
+                {
+                    priceRange: PriceRangeEnum.MID,
+                    menuUrl: 'https://example.com/menu'
+                },
+                ownerActor,
+                ctx
+            );
+
+            // Assert
+            expect(result.error).toBeUndefined();
+            expect(result.data).toBeDefined();
+            if (!result.data) throw new Error('expected result.data');
+            expect(result.data.priceRange).toBe('MID');
+            expect(result.data.menuUrl).toBe('https://example.com/menu');
+            // Identity fields remain untouched
+            expect(result.data.ownerId).toBe(ownerId);
+        });
+    });
 
     // -----------------------------------------------------------------------
     // T-7: Owner update schema only allows operational fields — identity
@@ -300,121 +289,114 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     //      by reading back the entity via the admin path.
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-7: owner update only touches operational fields; identity fields remain unchanged',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const { ownerId, venueId } = await seedVenue(tx, {
-                    publicationStatus: PublicationStatusEnum.PUBLISHED
-                });
-                const ownerActor = createListingOwnerActor(ownerId);
-                const ctx: ServiceContext = { tx };
-
-                // Read the current name before the owner update
-                const before = await venueService.getById(adminActor, venueId, ctx);
-                const originalName = before.data?.name;
-                const originalType = before.data?.type;
-                expect(originalName).toBeTruthy();
-
-                // Act: owner updates an operational field only
-                const result = await venueService.updateOwn(
-                    venueId,
-                    { priceRange: PriceRangeEnum.HIGH },
-                    ownerActor,
-                    ctx
-                );
-
-                // Assert: update succeeds
-                expect(result.error).toBeUndefined();
-                expect(result.data).toBeDefined();
-                if (!result.data) throw new Error('expected result.data');
-
-                // Operational field updated
-                expect(result.data.priceRange).toBe(PriceRangeEnum.HIGH);
-
-                // Identity fields remain unchanged (venueOwnerUpdateInputSchema
-                // intentionally excludes them — they are absent, not overwritten)
-                expect(result.data.name).toBe(originalName);
-                expect(result.data.type).toBe(originalType);
-                expect(result.data.ownerId).toBe(ownerId);
+    it('T-7: owner update only touches operational fields; identity fields remain unchanged', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const { ownerId, venueId } = await seedVenue(tx, {
+                publicationStatus: PublicationStatusEnum.PUBLISHED
             });
-        }
-    );
+            const ownerActor = createListingOwnerActor(ownerId);
+            const ctx: ServiceContext = { tx };
+
+            // Read the current name before the owner update
+            const before = await venueService.getById(adminActor, venueId, ctx);
+            const originalName = before.data?.name;
+            const originalType = before.data?.type;
+            expect(originalName).toBeTruthy();
+
+            // Act: owner updates an operational field only
+            const result = await venueService.updateOwn(
+                venueId,
+                { priceRange: PriceRangeEnum.HIGH },
+                ownerActor,
+                ctx
+            );
+
+            // Assert: update succeeds
+            expect(result.error).toBeUndefined();
+            expect(result.data).toBeDefined();
+            if (!result.data) throw new Error('expected result.data');
+
+            // Operational field updated
+            expect(result.data.priceRange).toBe(PriceRangeEnum.HIGH);
+
+            // Identity fields remain unchanged (venueOwnerUpdateInputSchema
+            // intentionally excludes them — they are absent, not overwritten)
+            expect(result.data.name).toBe(originalName);
+            expect(result.data.type).toBe(originalType);
+            expect(result.data.ownerId).toBe(ownerId);
+        });
+    });
 
     // -----------------------------------------------------------------------
     // T-8: Review submit (PENDING) → admin moderate (APPROVED) → rating recompute
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-8: review lifecycle — PENDING → APPROVED → listing rating recomputed',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange: PUBLISHED listing so the tourist reviewer can see it
-                const { venueId } = await seedVenue(tx, {
-                    publicationStatus: PublicationStatusEnum.PUBLISHED
-                });
-                const touristUserId = await seedTouristUser(tx);
-                const touristActor = createTouristActor(touristUserId);
-                const ctx: ServiceContext = { tx };
-
-                // Act-1: tourist submits review
-                const createResult = await reviewService.create(
-                    touristActor,
-                    {
-                        venueId,
-                        overallRating: 4.5,
-                        rating: { food: 5, service: 4, ambiance: 4, value: 4 },
-                        title: 'Excellent place!',
-                        content: 'Great food, fast service, lovely ambiance.'
-                    },
-                    ctx
-                );
-
-                // Assert review is PENDING
-                expect(createResult.error).toBeUndefined();
-                expect(createResult.data).toBeDefined();
-                if (!createResult.data) throw new Error('expected review data');
-                const reviewId = (createResult.data as Record<string, unknown>).id as string;
-                expect(reviewId).toBeTruthy();
-                const pendingState = (createResult.data as Record<string, unknown>).moderationState;
-                expect(pendingState).toBe(ModerationStatusEnum.PENDING);
-
-                // Act-2: admin moderates → APPROVED
-                const moderateResult = await reviewService.moderateReview(
-                    {
-                        id: reviewId,
-                        decision: ModerationStatusEnum.APPROVED
-                    },
-                    adminActor,
-                    ctx
-                );
-
-                // Assert review is APPROVED
-                expect(moderateResult.error).toBeUndefined();
-                expect(moderateResult.data).toBeDefined();
-                if (!moderateResult.data) throw new Error('expected moderated review data');
-                const approvedState = (moderateResult.data as Record<string, unknown>)
-                    .moderationState;
-                expect(approvedState).toBe(ModerationStatusEnum.APPROVED);
-
-                // Assert-3: listing rating recomputed (>0, reviewsCount=1)
-                const venueAfter = await venueService.getById(adminActor, venueId, ctx);
-                expect(venueAfter.error).toBeUndefined();
-                expect(venueAfter.data).toBeDefined();
-                if (!venueAfter.data) throw new Error('expected venue data');
-
-                const rc = venueAfter.data.reviewsCount;
-                const ar = venueAfter.data.averageRating;
-
-                expect(rc, 'reviewsCount should be 1 after first approved review').toBe(1);
-                expect(
-                    Number(ar),
-                    'averageRating should be > 0 after first approved review'
-                ).toBeGreaterThan(0);
+    it('T-8: review lifecycle — PENDING → APPROVED → listing rating recomputed', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange: PUBLISHED listing so the tourist reviewer can see it
+            const { venueId } = await seedVenue(tx, {
+                publicationStatus: PublicationStatusEnum.PUBLISHED
             });
-        }
-    );
+            const touristUserId = await seedTouristUser(tx);
+            const touristActor = createTouristActor(touristUserId);
+            const ctx: ServiceContext = { tx };
+
+            // Act-1: tourist submits review
+            const createResult = await reviewService.create(
+                touristActor,
+                {
+                    venueId,
+                    overallRating: 4.5,
+                    rating: { food: 5, service: 4, ambiance: 4, value: 4 },
+                    title: 'Excellent place!',
+                    content: 'Great food, fast service, lovely ambiance.'
+                },
+                ctx
+            );
+
+            // Assert review is PENDING
+            expect(createResult.error).toBeUndefined();
+            expect(createResult.data).toBeDefined();
+            if (!createResult.data) throw new Error('expected review data');
+            const reviewId = (createResult.data as Record<string, unknown>).id as string;
+            expect(reviewId).toBeTruthy();
+            const pendingState = (createResult.data as Record<string, unknown>).moderationState;
+            expect(pendingState).toBe(ModerationStatusEnum.PENDING);
+
+            // Act-2: admin moderates → APPROVED
+            const moderateResult = await reviewService.moderateReview(
+                {
+                    id: reviewId,
+                    decision: ModerationStatusEnum.APPROVED
+                },
+                adminActor,
+                ctx
+            );
+
+            // Assert review is APPROVED
+            expect(moderateResult.error).toBeUndefined();
+            expect(moderateResult.data).toBeDefined();
+            if (!moderateResult.data) throw new Error('expected moderated review data');
+            const approvedState = (moderateResult.data as Record<string, unknown>).moderationState;
+            expect(approvedState).toBe(ModerationStatusEnum.APPROVED);
+
+            // Assert-3: listing rating recomputed (>0, reviewsCount=1)
+            const venueAfter = await venueService.getById(adminActor, venueId, ctx);
+            expect(venueAfter.error).toBeUndefined();
+            expect(venueAfter.data).toBeDefined();
+            if (!venueAfter.data) throw new Error('expected venue data');
+
+            const rc = venueAfter.data.reviewsCount;
+            const ar = venueAfter.data.averageRating;
+
+            expect(rc, 'reviewsCount should be 1 after first approved review').toBe(1);
+            expect(
+                Number(ar),
+                'averageRating should be > 0 after first approved review'
+            ).toBeGreaterThan(0);
+        });
+    });
 
     // -----------------------------------------------------------------------
     // T-8b: Review WITHOUT the granular `rating` breakdown must succeed.
@@ -428,46 +410,43 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     // T-8 above always sends a full breakdown, which is why it never caught it.
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-8b: review without granular rating breakdown is created (PENDING), no NOT NULL violation',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange: PUBLISHED listing + tourist reviewer
-                const { venueId } = await seedVenue(tx, {
-                    publicationStatus: PublicationStatusEnum.PUBLISHED
-                });
-                const touristUserId = await seedTouristUser(tx);
-                const touristActor = createTouristActor(touristUserId);
-                const ctx: ServiceContext = { tx };
-
-                // Act: submit a review with ONLY the required scalar rating —
-                // no per-dimension `rating` object.
-                const createResult = await reviewService.create(
-                    touristActor,
-                    {
-                        venueId,
-                        overallRating: 4,
-                        title: 'Solid spot',
-                        content: 'Tasty and reasonably priced, would return.'
-                    },
-                    ctx
-                );
-
-                // Assert: created successfully (no NOT NULL / 500), state PENDING
-                expect(createResult.error).toBeUndefined();
-                expect(createResult.data).toBeDefined();
-                if (!createResult.data) throw new Error('expected review data');
-                const data = createResult.data as Record<string, unknown>;
-                expect(data.id).toBeTruthy();
-                expect(data.moderationState).toBe(ModerationStatusEnum.PENDING);
-                // The breakdown is absent (null/undefined) — never an empty-object sentinel.
-                expect(data.rating ?? null).toBeNull();
-                // Effective per-review rating falls back to the scalar overallRating
-                // (not 0) so the review never renders as ★0.0.
-                expect(Number(data.averageRating)).toBe(4);
+    it('T-8b: review without granular rating breakdown is created (PENDING), no NOT NULL violation', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange: PUBLISHED listing + tourist reviewer
+            const { venueId } = await seedVenue(tx, {
+                publicationStatus: PublicationStatusEnum.PUBLISHED
             });
-        }
-    );
+            const touristUserId = await seedTouristUser(tx);
+            const touristActor = createTouristActor(touristUserId);
+            const ctx: ServiceContext = { tx };
+
+            // Act: submit a review with ONLY the required scalar rating —
+            // no per-dimension `rating` object.
+            const createResult = await reviewService.create(
+                touristActor,
+                {
+                    venueId,
+                    overallRating: 4,
+                    title: 'Solid spot',
+                    content: 'Tasty and reasonably priced, would return.'
+                },
+                ctx
+            );
+
+            // Assert: created successfully (no NOT NULL / 500), state PENDING
+            expect(createResult.error).toBeUndefined();
+            expect(createResult.data).toBeDefined();
+            if (!createResult.data) throw new Error('expected review data');
+            const data = createResult.data as Record<string, unknown>;
+            expect(data.id).toBeTruthy();
+            expect(data.moderationState).toBe(ModerationStatusEnum.PENDING);
+            // The breakdown is absent (null/undefined) — never an empty-object sentinel.
+            expect(data.rating ?? null).toBeNull();
+            // Effective per-review rating falls back to the scalar overallRating
+            // (not 0) so the review never renders as ★0.0.
+            expect(Number(data.averageRating)).toBe(4);
+        });
+    });
 
     // -----------------------------------------------------------------------
     // T-8c: listForModeration surfaces PENDING reviews filtered by state.
@@ -479,60 +458,57 @@ describe('SPEC-239 — Venue listing admin-sells lifecycle (integration)', () =>
     // VENUE_MODERATE_REVIEW permission.
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-8c: listForModeration returns PENDING reviews and enforces permission',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { venueId } = await seedVenue(tx, {
-                    publicationStatus: PublicationStatusEnum.PUBLISHED
-                });
-                const touristUserId = await seedTouristUser(tx);
-                const touristActor = createTouristActor(touristUserId);
-                const ctx: ServiceContext = { tx };
-
-                // Arrange: a freshly-created review is PENDING.
-                const createResult = await reviewService.create(
-                    touristActor,
-                    { venueId, overallRating: 5, title: 'Great' },
-                    ctx
-                );
-                expect(createResult.error).toBeUndefined();
-                const reviewId = (createResult.data as Record<string, unknown>).id as string;
-
-                // Act: list PENDING reviews as an admin moderator.
-                const pendingResult = await reviewService.listForModeration(
-                    adminActor,
-                    { moderationState: ModerationStatusEnum.PENDING },
-                    ctx
-                );
-
-                // Assert: the new review is in the PENDING queue.
-                expect(pendingResult.error).toBeUndefined();
-                const pendingIds = (pendingResult.data?.items ?? []).map(
-                    (r) => (r as Record<string, unknown>).id
-                );
-                expect(pendingIds).toContain(reviewId);
-
-                // Act/Assert: filtering by APPROVED excludes the pending review.
-                const approvedResult = await reviewService.listForModeration(
-                    adminActor,
-                    { moderationState: ModerationStatusEnum.APPROVED },
-                    ctx
-                );
-                expect(approvedResult.error).toBeUndefined();
-                const approvedIds = (approvedResult.data?.items ?? []).map(
-                    (r) => (r as Record<string, unknown>).id
-                );
-                expect(approvedIds).not.toContain(reviewId);
-
-                // Act/Assert: a non-moderator actor is forbidden.
-                const forbidden = await reviewService.listForModeration(
-                    touristActor,
-                    { moderationState: ModerationStatusEnum.PENDING },
-                    ctx
-                );
-                expect(forbidden.error?.code).toBe('FORBIDDEN');
+    it('T-8c: listForModeration returns PENDING reviews and enforces permission', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { venueId } = await seedVenue(tx, {
+                publicationStatus: PublicationStatusEnum.PUBLISHED
             });
-        }
-    );
+            const touristUserId = await seedTouristUser(tx);
+            const touristActor = createTouristActor(touristUserId);
+            const ctx: ServiceContext = { tx };
+
+            // Arrange: a freshly-created review is PENDING.
+            const createResult = await reviewService.create(
+                touristActor,
+                { venueId, overallRating: 5, title: 'Great' },
+                ctx
+            );
+            expect(createResult.error).toBeUndefined();
+            const reviewId = (createResult.data as Record<string, unknown>).id as string;
+
+            // Act: list PENDING reviews as an admin moderator.
+            const pendingResult = await reviewService.listForModeration(
+                adminActor,
+                { moderationState: ModerationStatusEnum.PENDING },
+                ctx
+            );
+
+            // Assert: the new review is in the PENDING queue.
+            expect(pendingResult.error).toBeUndefined();
+            const pendingIds = (pendingResult.data?.items ?? []).map(
+                (r) => (r as Record<string, unknown>).id
+            );
+            expect(pendingIds).toContain(reviewId);
+
+            // Act/Assert: filtering by APPROVED excludes the pending review.
+            const approvedResult = await reviewService.listForModeration(
+                adminActor,
+                { moderationState: ModerationStatusEnum.APPROVED },
+                ctx
+            );
+            expect(approvedResult.error).toBeUndefined();
+            const approvedIds = (approvedResult.data?.items ?? []).map(
+                (r) => (r as Record<string, unknown>).id
+            );
+            expect(approvedIds).not.toContain(reviewId);
+
+            // Act/Assert: a non-moderator actor is forbidden.
+            const forbidden = await reviewService.listForModeration(
+                touristActor,
+                { moderationState: ModerationStatusEnum.PENDING },
+                ctx
+            );
+            expect(forbidden.error?.code).toBe('FORBIDDEN');
+        });
+    });
 });

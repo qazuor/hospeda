@@ -71,7 +71,7 @@ afterEach(async () => {
     await db.delete(payments).where(inArray(payments.subscriptionId, ids));
     await db
         .update(subscriptions)
-        .set({ succeededById: null })
+        .set({ succeededById: null, succeededAt: null })
         .where(inArray(subscriptions.id, ids));
     // Successors first: a predecessor goes once nothing left succeeds it.
     let remaining = owned;

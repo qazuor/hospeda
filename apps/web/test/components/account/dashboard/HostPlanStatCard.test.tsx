@@ -30,7 +30,7 @@ const card = (container: HTMLElement) =>
     container.querySelector('[data-widget="hostPlan"]') as HTMLElement;
 
 afterEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
 });
 
 describe('HostPlanStatCard (HOS-2664)', () => {
@@ -94,6 +94,43 @@ describe('HostPlanStatCard (HOS-2664)', () => {
         expect(within(card(container)).getByText('Plan Fixture Pro')).toBeInTheDocument();
     });
 
+    it('shows a paid catalog plan before its coexisting grants', async () => {
+        const paidPlan = { slug: 'paid-fixture', name: 'Paid catalog title' };
+        const grantedPlan = { slug: 'grant-fixture', name: 'Granted catalog title' };
+        getStats.mockResolvedValue({
+            ok: true,
+            data: {
+                plan: { ...paidPlan, vertical: 'accommodation', status: 'ACTIVE' },
+                activeSubscriptionsCount: 1
+            }
+        });
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [
+                    { id: 'paid', vertical: 'accommodation', status: 'ACTIVE', plan: paidPlan }
+                ],
+                permanentGrants: [{ vertical: 'venue', plan: grantedPlan }]
+            }
+        });
+        const { container } = render(
+            <HostPlanStatCard
+                locale="es"
+                planNames={{}}
+            />
+        );
+
+        await waitFor(() => expect(card(container)).toHaveAttribute('data-state', 'ready'));
+
+        expect(card(container)).toHaveTextContent(
+            /Paid catalog title.*Granted catalog title.*Bonificado por Hospeda/
+        );
+        expect(
+            within(card(container)).getByRole('link', { name: /ver todas/i })
+        ).toBeInTheDocument();
+        expect(trialSummary).not.toHaveBeenCalled();
+    });
+
     it('counts the trial days left from the real trial summary when there is no paid plan', async () => {
         getStats.mockResolvedValue({
             ok: true,
@@ -110,7 +147,7 @@ describe('HostPlanStatCard (HOS-2664)', () => {
                               startedAt: null,
                               endsAt,
                               totalDays: 14,
-                              origins: { base: 14, promo: 0, support: 0 }
+                              origins: { base: 14, promo: 0, support: 0, reopen: 0, uncovered: 0 }
                           }
                       }
                     : { ok: false }

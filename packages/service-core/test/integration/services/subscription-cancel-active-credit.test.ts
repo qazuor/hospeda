@@ -3,7 +3,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { cancelActiveSubscription } from '../../../src/services/billing/subscription/cancel-active-subscription.service.js';
 import { applyS12ToPrincipal } from '../../../src/services/billing/subscription/service-end-s12.js';
 import type { Actor } from '../../../src/types/index.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { orphanPorts } from './support/addon-orphan-fixtures.js';
 import {
     cancelActiveNow,
@@ -25,7 +25,7 @@ const owner = (id: string): Actor => ({ id, roles: [], permissions: [] });
 afterEach(retireCancelActiveRows);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8a:4 S11 credit end', () => {
+describe('TEST:B8a:4 S11 credit end', () => {
     it('takes the later of paid formula and successor credit in both directions', async () => {
         const first = new FakePaymentProvider({ idNamespace: crypto.randomUUID(), clock });
         const formulaWins = await seedCancelActive({

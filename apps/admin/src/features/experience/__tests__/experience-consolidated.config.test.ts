@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file experience-consolidated.config.test.ts
  * Unit tests for the experience consolidated entity config (SPEC-240 T-032).

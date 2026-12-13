@@ -24,7 +24,7 @@ function pendingToast(): unknown {
 }
 
 async function publish() {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const view = render(
         <PublishReadyDialog
             isOpen

@@ -94,7 +94,11 @@ describe('resolveMySubscriptionSummary discount lines — HOS-2694', () => {
         expect(summary.nextChargeParts).not.toBeNull();
         const parts = summary.nextChargeParts;
         expect(`${parts?.before}${parts?.amount}${parts?.after}`).toBe(summary.nextChargeLine);
-        expect(parts?.amount).toBe(formatPrice({ amount: 140, currency: 'ARS', locale: 'es' }));
+        // HOS-2697: a discounted charge always shows its centavos, so the card matches the
+        // redeem notice ("$ 70,00") instead of flipping to "$ 70" after the refresh.
+        expect(parts?.amount).toBe(
+            formatPrice({ amount: 140, currency: 'ARS', locale: 'es', showDecimals: true })
+        );
     });
 
     it('HOS-2698 keeps the price leading and uncut without a discount', () => {

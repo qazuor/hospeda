@@ -46,6 +46,7 @@ export enum PermissionCategoryEnum {
     BENEFIT_PARTNER = 'BENEFIT_PARTNER',
     TOURIST_SERVICE = 'TOURIST_SERVICE',
     NEWSLETTER_CAMPAIGN = 'NEWSLETTER_CAMPAIGN',
+    NEWSLETTER_SCHEDULE = 'NEWSLETTER_SCHEDULE',
     NEWSLETTER_SUBSCRIBER = 'NEWSLETTER_SUBSCRIBER',
     NOTIFICATION = 'NOTIFICATION',
     SERVICE_ORDER = 'SERVICE_ORDER',
@@ -294,6 +295,7 @@ export enum PermissionEnum {
     USER_BOOKMARK_MANAGE = 'user.bookmark.manage', // Allows managing user bookmarks.
     USER_VIEW_PROFILE = 'user.view.profile', // Allows viewing own user profile.
     USER_BLOCK = 'user.block', // Allows blocking a user.
+    USER_BLOCK_PRIVILEGED = 'user.block.privileged', // Allows banning or unbanning a user who can block users themselves (holds USER_BLOCK or USER_BLOCK_PRIVILEGED). On top of USER_BLOCK. SUPER_ADMIN-only (HOS-2766 D-10).
     USER_RESTORE = 'user.restore', // Allows restoring a deleted user.
     USER_HARD_DELETE = 'user.hardDelete', // Allows permanently deleting a user.
     USER_SOFT_DELETE_VIEW = 'user.softDelete.view', // Allows viewing soft-deleted users.
@@ -743,6 +745,10 @@ export enum PermissionEnum {
     NEWSLETTER_CAMPAIGN_VIEW = 'newsletter.campaign.view', // Allows viewing newsletter campaigns and their deliveries.
     NEWSLETTER_CAMPAIGN_WRITE = 'newsletter.campaign.write', // Allows creating, editing, and deleting draft newsletter campaigns.
     NEWSLETTER_CAMPAIGN_SEND = 'newsletter.campaign.send', // Allows dispatching a campaign (test send, real send, and cancellation).
+
+    NEWSLETTER_SCHEDULE_VIEW = 'newsletter.schedule.view', // Allows viewing recurring newsletter schedules and their runs.
+    NEWSLETTER_SCHEDULE_WRITE = 'newsletter.schedule.write', // Allows creating schedules and editing their versions and recurrence.
+    NEWSLETTER_SCHEDULE_MANAGE = 'newsletter.schedule.manage', // Allows changing schedule lifecycle and skip controls.
     NEWSLETTER_SUBSCRIBER_VIEW = 'newsletter.subscriber.view', // Allows admin listing of newsletter subscribers.
 
     // NOTIFICATION: Permissions related to notification management
@@ -900,6 +906,7 @@ export enum PermissionEnum {
     AI_SETTINGS_MANAGE = 'ai.settings.manage', // Allows managing AI provider credentials, settings, prompts, and usage reports (Plataforma → IA). SUPER_ADMIN-only (SPEC-173).
     AI_CONVERSATION_VIEW_ANY = 'aiConversation.viewAny', // Allows reading the listing AI chat conversations of any listing, anonymised and with personal data redacted (HOS-2075). SUPER_ADMIN-only.
     MCP_ACTIVITY_VIEW = 'mcpActivity.view', // Allows reading every user's assistant (MCP) tool calls in the admin log: user, tool, outcome, client and raw error code (HOS-2349, decision D-15). SUPER_ADMIN-only; ADMIN does not hold it.
+    WHATSAPP_LINK_REVIEW_MANAGE = 'whatsapp.linkReview.manage', // Allows reviewing the WhatsApp link review requests (a number linked to another account asks to be freed) and revoking the old link or rejecting the request, with a mandatory reason (HOS-2939 D-4). SUPER_ADMIN-only at first.
     FEATURE_FLAG_MANAGE = 'platform.featureFlag.manage', // Allows managing feature flags (create, edit, toggle kill-switch, view audit). SUPER_ADMIN-only (SPEC-276).
 
     // REDIRECTABLE QR CODES (HOS-981): the Plataforma → Códigos QR manager.
@@ -1077,6 +1084,10 @@ export enum PermissionEnum {
 
     // INTEGRATION: Third-party integration management (HOS-45 / SPEC-278)
     INTEGRATION_MERCADOLIBRE_MANAGE = 'integration.mercadolibre.manage', // Allows managing the MercadoLibre OAuth integration (authorize, refresh, revoke).
+
+    // INTEGRATION_CLIENT: Outbound integration clients, e.g. the CRM (HOS-2780)
+    INTEGRATION_CLIENT_VIEW = 'integrationClient.view', // Allows listing outbound integration clients (never their key or secret). SUPER_ADMIN and ADMIN.
+    INTEGRATION_CLIENT_MANAGE = 'integrationClient.manage', // Allows creating and editing outbound integration clients and rotating their API key and signing secret. SUPER_ADMIN and ADMIN.
 
     // DIRECT_EMAIL: One-to-one emails composed in the admin panel (HOS-2685)
     DIRECT_EMAIL_VIEW = 'directEmail.view', // Allows viewing direct email history, previews, recipient checks, templates and the suppression list.

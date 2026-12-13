@@ -46,7 +46,12 @@ describe('GET /dynamic-sources', () => {
                     entityType,
                     enabled: false,
                     sources: []
-                }))
+                })),
+                {
+                    entityType: 'WHATS_NEW',
+                    enabled: true,
+                    sources: [{ source: 'published_since_last_edition', enabled: true }]
+                }
             ]
         });
     });

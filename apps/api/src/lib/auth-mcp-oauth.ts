@@ -60,6 +60,7 @@ import {
     createMcpRealClientGuard,
     type IsRealClientForUser
 } from './auth-mcp-client-guard';
+import { logRefusedMcpRedirect } from './auth-mcp-redirect-log';
 
 /**
  * Scopes the provider accepts. `offline_access` is what makes the provider
@@ -82,11 +83,22 @@ export const MCP_OAUTH_GRANT_TYPES: readonly GrantType[] = ['authorization_code'
  * - ChatGPT apps: the stable callback, used when the authorization server
  *   meets ChatGPT's issuer-identification requirements (RFC 9207 `iss`),
  *   which the provider does (developers.openai.com/plugins/build/auth).
+ * - Perplexity custom remote connectors: the documented callback, plus the
+ *   `enterprise.` host used by enterprise organizations
+ *   (perplexity.ai/help-center, "Adding custom remote connectors").
+ * - Grok connectors (grok.com/connectors): `connectors-oauth-exchange-code/`
+ *   on `grok.com` and `console.x.ai`. Not in xAI's docs; taken from Grok's own
+ *   client metadata as quoted by integrators, so it is confirmed by the staging
+ *   smoke, not by documentation (HOS-2184).
  */
 export const MCP_ALLOWED_REDIRECT_URIS = [
     'https://claude.ai/api/mcp/auth_callback',
     'https://claude.com/api/mcp/auth_callback',
-    'https://chatgpt.com/connector_platform_oauth_redirect'
+    'https://chatgpt.com/connector_platform_oauth_redirect',
+    'https://www.perplexity.ai/rest/connections/oauth_callback',
+    'https://enterprise.perplexity.ai/rest/connections/oauth_callback',
+    'https://grok.com/connectors-oauth-exchange-code/',
+    'https://console.x.ai/connectors-oauth-exchange-code/'
 ] as const;
 
 /**
@@ -97,8 +109,28 @@ export const MCP_ALLOWED_REDIRECT_URIS = [
 const CHATGPT_CALLBACK_ID_REDIRECT = /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]+$/;
 
 /**
+ * Gemini's redirect (Google connected apps). Google publishes three hosts
+ * (production, sandbox, test), each with `/r/*` and `/a/*`, and the Gemini app
+ * registers through DCR with every one of them, so all six must pass or the
+ * whole registration is refused
+ * (developers.google.com/connected-apps/mcp/oauth, HOS-2184). The id is one
+ * path segment, e.g. `/r/user_bound_custom-mcp-<google user id>-<server>`,
+ * and may not start with a dot (no `.`/`..` segments).
+ *
+ * Threat model: any Google project can own a redirect id on these hosts, just
+ * as any ChatGPT or Claude user owns a connector callback. The allowlist only
+ * pins the code to the hosted client's own redirect service. What stops a
+ * hostile registrant is the consent page, which names the account and the
+ * capabilities, the same as for Claude and ChatGPT. The `-sandbox`/`-test`
+ * hosts stay because Gemini registers all six at once.
+ */
+const GEMINI_GOOGLE_REDIRECT =
+    /^https:\/\/oauth-redirect(?:-sandbox|-test)?\.googleusercontent\.com\/[ra]\/[A-Za-z0-9_-][A-Za-z0-9_.-]*$/;
+
+/**
  * Hosts whose CIMD metadata documents are fetched: the hosts of the hosted-client
  * redirect URIs ({@link MCP_ALLOWED_REDIRECT_URIS}). Exact match, no subdomains.
+ * Grok publishes its CIMD document on `grok.com` (`/oauth/mcp-client.json`).
  */
 export const MCP_ALLOWED_CIMD_HOSTS: ReadonlySet<string> = new Set(
     MCP_ALLOWED_REDIRECT_URIS.map((uri) => new URL(uri).hostname)
@@ -153,7 +185,9 @@ export interface IsAllowedMcpRedirectUriArgs {
  * Whether a redirect URI belongs to a client the MCP server is meant for.
  *
  * Accepts the exact hosted-client callbacks in
- * {@link MCP_ALLOWED_REDIRECT_URIS}, ChatGPT's callback-ID form, and plain
+ * {@link MCP_ALLOWED_REDIRECT_URIS}, ChatGPT's callback-ID form, Gemini's
+ * Google redirects (`oauth-redirect[-sandbox|-test].googleusercontent.com`
+ * under `/r/` or `/a/`), and plain
  * `http` loopback (`localhost` / `127.0.0.1`) on any port and path. Anything
  * with credentials or a fragment is rejected.
  *
@@ -171,6 +205,9 @@ export function isAllowedMcpRedirectUri({ redirectUri }: IsAllowedMcpRedirectUri
         return true;
     }
     if (CHATGPT_CALLBACK_ID_REDIRECT.test(redirectUri)) {
+        return true;
+    }
+    if (GEMINI_GOOGLE_REDIRECT.test(redirectUri)) {
         return true;
     }
 
@@ -236,7 +273,9 @@ export const mcpRegistrationRedirectGuard: BetterAuthPlugin = {
             {
                 matcher: (context) => context.path === REGISTER_PATH,
                 handler: createAuthMiddleware(async (ctx) => {
-                    const body = ctx.body as { redirect_uris?: unknown } | undefined;
+                    const body = ctx.body as
+                        | { redirect_uris?: unknown; client_name?: unknown }
+                        | undefined;
                     const uris = body?.redirect_uris;
                     if (!Array.isArray(uris)) {
                         return; // the provider answers its own validation error
@@ -247,10 +286,15 @@ export const mcpRegistrationRedirectGuard: BetterAuthPlugin = {
                             !isAllowedMcpRedirectUri({ redirectUri: uri })
                     );
                     if (refused !== undefined) {
+                        logRefusedMcpRedirect({
+                            stage: 'registration',
+                            redirectUris: uris,
+                            clientName: body?.client_name
+                        });
                         throw new APIError('BAD_REQUEST', {
                             error: 'invalid_redirect_uri',
                             error_description:
-                                'redirect_uris must be on the Hospeda MCP allowlist (Claude, ChatGPT or loopback)'
+                                'redirect_uris must be on the Hospeda MCP allowlist (Claude, ChatGPT, Gemini, Perplexity, Grok or loopback)'
                         });
                     }
                 })
@@ -315,8 +359,16 @@ export function buildMcpOAuthProviderOptions({
         allowUnauthenticatedClientRegistration: true,
         clientRegistrationRequirePKCE: true,
         clientRegistrationDefaultApplicationType: 'infer',
-        validateRedirectUri: (redirectUri, _registeredUris, defaultResult) =>
-            defaultResult && isAllowedMcpRedirectUri({ redirectUri }),
+        validateRedirectUri: (redirectUri, _registeredUris, defaultResult) => {
+            if (!defaultResult) {
+                return false;
+            }
+            const allowed = isAllowedMcpRedirectUri({ redirectUri });
+            if (!allowed) {
+                logRefusedMcpRedirect({ stage: 'authorize', redirectUris: [redirectUri] });
+            }
+            return allowed;
+        },
         customAccessTokenClaims: async ({ user }) => {
             await assertMcpRealClientForToken({ user, isRealClientForUser });
             return {};

@@ -11,6 +11,7 @@
 import type { MediaEntityType, MediaRole } from '@repo/schemas';
 import { AdminUploadRequestSchema } from '@repo/schemas';
 import { useMutation } from '@tanstack/react-query';
+import { adminFetch } from '@/lib/api/admin-fetch';
 import { ApiError } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 
@@ -102,7 +103,7 @@ function getBaseUrl(): string {
 }
 
 /**
- * Performs a raw fetch call and parses the JSON response.
+ * Performs a raw (non-JSON-body) call through `adminFetch` and parses the JSON response.
  * Throws ApiError on non-ok responses, matching the behaviour of fetchApi.
  *
  * This helper exists solely for requests that must NOT have Content-Type set
@@ -112,7 +113,7 @@ function getBaseUrl(): string {
 async function rawFetch<T>(url: string, init: RequestInit): Promise<T> {
     adminLogger.debug(`[use-media-upload] raw fetch → ${init.method ?? 'GET'} ${url}`);
 
-    const res = await fetch(url, { ...init, credentials: 'include' });
+    const res = await adminFetch({ url, init });
     const text = await res.text();
 
     let parsed: unknown;

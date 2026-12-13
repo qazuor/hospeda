@@ -126,7 +126,7 @@ describe('editor routes — the hub never redirects (D-8)', () => {
     });
 
     it('should render the hub list component', () => {
-        expect(readRoute('index.astro')).toContain('EditorHub');
+        expect(readRoute('index.astro')).toContain('ListingHub');
     });
 });
 

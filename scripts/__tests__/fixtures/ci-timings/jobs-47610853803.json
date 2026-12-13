@@ -1,0 +1,156 @@
+{
+    "createdAt": "2026-12-06T04:59:41Z",
+    "event": "push",
+    "headBranch": "staging",
+    "conclusion": "success",
+    "databaseId": 47610853803,
+    "jobs": [
+        {
+            "name": "Guards",
+            "startedAt": "2026-12-06T04:59:44Z",
+            "completedAt": "2026-12-06T05:05:33Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Dependency Audit",
+            "startedAt": "2026-12-06T04:59:44Z",
+            "completedAt": "2026-12-06T05:00:50Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Lint",
+            "startedAt": "2026-12-06T04:59:44Z",
+            "completedAt": "2026-12-06T05:00:40Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "SAST",
+            "startedAt": "2026-12-06T04:59:44Z",
+            "completedAt": "2026-12-06T05:00:54Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Build",
+            "startedAt": "2026-12-06T04:59:44Z",
+            "completedAt": "2026-12-06T05:00:56Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Typecheck",
+            "startedAt": "2026-12-06T05:00:58Z",
+            "completedAt": "2026-12-06T05:02:06Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Unit Tests (shard 1/5)",
+            "startedAt": "2026-12-06T05:00:58Z",
+            "completedAt": "2026-12-06T05:01:59Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "CSP Headers",
+            "startedAt": "2026-12-06T05:00:58Z",
+            "completedAt": "2026-12-06T05:02:35Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Integration Tests (service-core 2/2)",
+            "startedAt": "2026-12-06T05:00:58Z",
+            "completedAt": "2026-12-06T05:08:00Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Unit Tests (shard 4/5)",
+            "startedAt": "2026-12-06T05:00:58Z",
+            "completedAt": "2026-12-06T05:02:15Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Integration Tests (service-core 1/2)",
+            "startedAt": "2026-12-06T05:00:59Z",
+            "completedAt": "2026-12-06T05:11:30Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Integration Tests (api 3/4)",
+            "startedAt": "2026-12-06T05:00:58Z",
+            "completedAt": "2026-12-06T05:17:00Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Integration Tests (api 1/4)",
+            "startedAt": "2026-12-06T05:00:59Z",
+            "completedAt": "2026-12-06T05:22:35Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Unit Tests (shard 3/5)",
+            "startedAt": "2026-12-06T05:00:59Z",
+            "completedAt": "2026-12-06T05:02:11Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Unit Tests (shard 5/5)",
+            "startedAt": "2026-12-06T05:00:59Z",
+            "completedAt": "2026-12-06T05:02:07Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Integration Tests (api 4/4)",
+            "startedAt": "2026-12-06T05:00:58Z",
+            "completedAt": "2026-12-06T05:26:48Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Unit Tests (shard 2/5)",
+            "startedAt": "2026-12-06T05:02:01Z",
+            "completedAt": "2026-12-06T05:02:52Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Integration Tests (api 2/4)",
+            "startedAt": "2026-12-06T05:02:08Z",
+            "completedAt": "2026-12-06T05:24:50Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Integration Tests (packages)",
+            "startedAt": "2026-12-06T05:00:58Z",
+            "completedAt": "2026-12-06T05:13:01Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "CI Pass",
+            "startedAt": "2026-12-06T05:26:50Z",
+            "completedAt": "2026-12-06T05:26:52Z",
+            "conclusion": "success",
+            "status": "completed"
+        },
+        {
+            "name": "Coverage Threshold",
+            "startedAt": "2026-12-06T05:26:49Z",
+            "completedAt": "2026-12-06T05:26:48Z",
+            "conclusion": "skipped",
+            "status": "completed"
+        }
+    ]
+}

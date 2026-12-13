@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HALF_LABELS, INVENTORY_PATH, PENDING_CEILING, run } from '../check-listing-clock';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const REAL_INVENTORY = readFileSync(path.join(REPO_ROOT, INVENTORY_PATH), 'utf8');
@@ -317,8 +318,8 @@ describe('TEST:V6:16 GUARD:G-R6-B - the four halves of the closed list of listin
 
         it('rejects a second cutTool row', () => {
             const inventory = parsed();
-            const row = inventory.cutTool?.[0] as Record<string, unknown>;
-            inventory.cutTool?.push({ ...row, symbol: 'another' });
+            const row = inventory.transport?.[0] as Record<string, unknown>;
+            inventory.cutTool?.push({ ...row, symbol: 'one' }, { ...row, symbol: 'another' });
             expectInventoryFailure(inventory, 'more than one cutTool row');
         });
 
@@ -375,7 +376,7 @@ describe('TEST:V6:16 GUARD:G-R6-B - the four halves of the closed list of listin
         expect(scripts['check:guards']).toContain('pnpm check:listing-clock');
         expect(scripts['check:guards'].trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toBeDefined();
         expect(guardsJob).toContain(
             'name: Check the closed lists of listing.inactive_since (GUARD:G-R6-B)'

@@ -6,12 +6,7 @@ import { cancelDirectSubscription } from '../../../src/services/billing/subscrip
 import { cancelSuccessionPredecessor } from '../../../src/services/billing/subscription/cancel-succession-predecessor.service';
 import { applyS21 } from '../../../src/services/billing/subscription/complement-s21';
 import { revokeSubscription } from '../../../src/services/billing/subscription/revoke-subscription.service';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers';
 import {
     seedComplement,
     seedOrphanInstance,
@@ -304,7 +299,7 @@ const cases = [
     { transition: 'S36', origin: 'GRACE_PERIOD', run: runS36 }
 ] as const;
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B5:8 MP3 terminal exits', () => {
+describe('TEST:B5:8 MP3 terminal exits', () => {
     it.each(
         cases
     )('$transition from $origin closes the manual installment with the terminal state', async ({

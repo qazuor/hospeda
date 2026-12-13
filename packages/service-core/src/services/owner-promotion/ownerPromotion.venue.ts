@@ -26,6 +26,7 @@ import type {
 } from '@repo/schemas';
 import {
     fromPromotionWindow,
+    isVenuePromotionEndBeforeStart,
     LifecycleStatusEnum,
     OwnerPromotionDiscountTypeEnum,
     OwnerPromotionEntityTypeEnum,
@@ -164,7 +165,7 @@ export function buildVenueUpdateInput(args: {
 
     const from = request.validFrom ?? existing.validFrom;
     const until = request.validUntil === undefined ? existing.validUntil : request.validUntil;
-    if (until && new Date(until).getTime() <= new Date(from).getTime()) {
+    if (until && isVenuePromotionEndBeforeStart({ validFrom: from, validUntil: until })) {
         invalid('zodError.ownerPromotion.validUntil.beforeValidFrom');
     }
     // Validate the resulting window too: an omitted update preserves the stored value.

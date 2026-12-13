@@ -42,11 +42,11 @@ describe('PUT /protected/accommodations/:id (update)', () => {
     });
 
     afterEach(async () => {
-        await testDb.clean();
         clearCache();
     });
 
     afterAll(async () => {
+        await testDb.clean();
         await testDb.teardown();
     });
 

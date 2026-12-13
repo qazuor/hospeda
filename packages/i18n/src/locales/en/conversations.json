@@ -31,6 +31,10 @@
         },
         "verify": {
             "subject": "Verify your email to continue the conversation — Hospeda"
+        },
+        "authorFallback": {
+            "host": "The host",
+            "guest": "Guest"
         }
     },
     "empty": {

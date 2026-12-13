@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { formatCurrency } from '@repo/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';

@@ -11,7 +11,7 @@ import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockAccommodation } from '../fixtures';
 import { renderWithProviders } from '../helpers/render-with-providers';
-import { server } from '../mocks/server';
+import { setupMsw } from '../helpers/setup-msw';
 
 vi.mock('@/hooks/use-auth-context', () => ({
     useAuthContext: () => ({
@@ -74,6 +74,8 @@ import { Route as AccommodationReviewsRoute } from '@/routes/_authed/accommodati
 // Import route modules AFTER mocks are set up
 import { Route as AccommodationsListRoute } from '@/routes/_authed/accommodations/index';
 import { Route as AccommodationNewRoute } from '@/routes/_authed/accommodations/new';
+
+const { server } = setupMsw();
 
 describe('Accommodations smoke tests', () => {
     let effectiveSetRequests = 0;
@@ -196,10 +198,7 @@ describe('Accommodations smoke tests', () => {
         );
     });
 
-    // The gallery page hangs in jsdom because the Cloudinary media-handler
-    // integration polls a remote endpoint that MSW does not stub. Skip until
-    // a proper MSW handler is wired up for the gallery route.
-    it.skip('renders accommodation gallery page without crashing', async () => {
+    it('renders accommodation gallery page without crashing', async () => {
         const Page = AccommodationGalleryRoute.options.component;
         if (!Page) throw new Error('Component not found in Route.options');
 

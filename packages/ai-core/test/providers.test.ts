@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import type { AiProvider } from '../src/providers/index.js';
-import { NotImplementedError, StubProvider } from '../src/providers/index.js';
+import type {
+    AiProvider,
+    AiToolCallRecord,
+    AiToolDefinition,
+    RunAgentRequest,
+    RunAgentResponse
+} from '../src/index.js';
+import {
+    NotImplementedError,
+    providerSupportsRunAgent,
+    StubProvider
+} from '../src/providers/index.js';
 
 /**
  * Unit tests for `StubProvider` and the `AiProvider` interface (T-012).
@@ -633,6 +643,106 @@ describe('mapSdkUsage', () => {
 // ---------------------------------------------------------------------------
 // NotImplementedError
 // ---------------------------------------------------------------------------
+
+describe('tool-calling contract (HOS-2185 T-001)', () => {
+    /** A plain provider object that implements every required member and no `runAgent`. */
+    const buildProviderWithoutRunAgent = (): AiProvider => {
+        const stub = new StubProvider();
+        return {
+            id: stub.id,
+            generateText: (input) => stub.generateText(input),
+            streamText: (input) => stub.streamText(input),
+            generateObject: (input, schema) => stub.generateObject(input, schema),
+            extractIntent: (input) => stub.extractIntent(input),
+            moderate: (input) => stub.moderate(input),
+            embed: (input) => stub.embed(input)
+        };
+    };
+
+    const lookupTool: AiToolDefinition<{ listingId: string }> = {
+        name: 'get_listing_stats',
+        description: 'Returns the stats of one listing.',
+        inputSchema: z.object({ listingId: z.string() }),
+        execute: async ({ input }) => ({ output: { listingId: input.listingId, views: 3 } })
+    };
+
+    it('keeps a provider without runAgent assignable to AiProvider and reports no support', () => {
+        // Arrange
+        const provider = buildProviderWithoutRunAgent();
+
+        // Act
+        const supported = providerSupportsRunAgent({ provider });
+
+        // Assert
+        expect(supported).toBe(false);
+    });
+
+    it('reports runAgent support when the provider implements it', () => {
+        // Arrange
+        const response: RunAgentResponse = {
+            text: 'done',
+            toolCalls: [],
+            steps: [],
+            usage: STUB_USAGE,
+            provider: 'stub',
+            model: STUB_MODEL,
+            finishReason: STUB_FINISH
+        };
+        const provider: AiProvider = {
+            ...buildProviderWithoutRunAgent(),
+            runAgent: async (_input: RunAgentRequest) => response
+        };
+
+        // Act
+        const supported = providerSupportsRunAgent({ provider });
+
+        // Assert
+        expect(supported).toBe(true);
+    });
+
+    it('lets a caller-supplied tool execute with its typed input', async () => {
+        // Arrange
+        const input = lookupTool.inputSchema.parse({ listingId: 'l-1' });
+
+        // Act
+        const result = await lookupTool.execute({ input });
+
+        // Assert
+        expect(result.output).toEqual({ listingId: 'l-1', views: 3 });
+    });
+
+    it('accepts a typed tool inside a heterogeneous tool list', () => {
+        // Arrange
+        const request: RunAgentRequest = {
+            feature: 'support',
+            locale: 'es',
+            system: 'You are the Hospeda assistant.',
+            messages: [{ role: 'user', content: '¿Cuántas visitas tuve?' }],
+            tools: [lookupTool],
+            maxSteps: 4
+        };
+
+        // Act
+        const names = request.tools.map((tool) => tool.name);
+
+        // Assert
+        expect(names).toEqual(['get_listing_stats']);
+    });
+
+    it('records a failed tool call as an error, not an output', () => {
+        // Arrange + Act
+        const record: AiToolCallRecord = {
+            stepIndex: 0,
+            toolName: 'get_listing_stats',
+            input: { listingId: 'l-1' },
+            status: 'error',
+            error: 'boom'
+        };
+
+        // Assert
+        expect(record.status).toBe('error');
+    });
+});
 
 describe('NotImplementedError', () => {
     it('should be an instance of Error', () => {

@@ -207,7 +207,7 @@ describe('EntityPageHeader', () => {
 
     it('calls onBack when "Volver" is clicked', async () => {
         const onBack = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <EntityPageHeader
                 mode="view"
@@ -221,7 +221,7 @@ describe('EntityPageHeader', () => {
 
     it('calls onEdit when "Editar" is clicked', async () => {
         const onEdit = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <EntityPageHeader
                 mode="view"
@@ -297,7 +297,7 @@ describe('EntityPageHeader', () => {
 
     it('calls onCancel when "Cancelar" is clicked in edit mode', async () => {
         const onCancel = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <EntityPageHeader
                 mode="edit"
@@ -311,7 +311,7 @@ describe('EntityPageHeader', () => {
 
     it('calls onSave when "Guardar" is clicked in edit mode', async () => {
         const onSave = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <EntityPageHeader
                 mode="edit"
@@ -364,7 +364,7 @@ describe('EntityPageHeader', () => {
 
     it('calls onCancel when "Cancelar" is clicked in create mode', async () => {
         const onCancel = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <EntityPageHeader
                 mode="create"
@@ -378,7 +378,7 @@ describe('EntityPageHeader', () => {
 
     it('calls onCreate when "Crear" is clicked', async () => {
         const onCreate = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <EntityPageHeader
                 mode="create"

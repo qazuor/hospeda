@@ -19,13 +19,25 @@
  * @module services/entityInteraction/entityInteraction.service
  */
 
-import { EntityInteractionModel, VenueEventModel, VenueModel } from '@repo/db';
+import {
+    AccommodationModel,
+    EntityInteractionModel,
+    ExperienceModel,
+    VenueEventModel,
+    VenueModel
+} from '@repo/db';
 import {
     type EntityInteractionKind,
+    EntityInteractionKindEnum,
+    EntityTypeEnum,
+    isVenueEventLive,
     PublicationStatusEnum,
+    resolveSafeExternalUrl,
     type TrackableInteractionEntityType
 } from '@repo/schemas';
 import type { ServiceConfig } from '../../types';
+import { resolveVenuePublicWhatsapp } from '../venue/venue.whatsapp';
+import { listingOffersChannel } from './entityInteraction.channels';
 
 /** Why an interaction was not recorded. Never exposed over HTTP. */
 export type InteractionDropReason =
@@ -33,6 +45,8 @@ export type InteractionDropReason =
     | 'LISTING_NOT_PUBLISHED'
     | 'EVENT_NOT_OF_LISTING'
     | 'OWNER_INTERACTION'
+    | 'CHANNEL_NOT_OFFERED'
+    | 'SIGN_IN_REQUIRED'
     | 'DB_ERROR';
 
 /** Typed result of {@link EntityInteractionService.capture}. */
@@ -45,7 +59,7 @@ export interface CaptureInteractionResult {
 
 /** Input to {@link EntityInteractionService.capture}. */
 export interface CaptureInteractionInput {
-    /** Entity type; only VENUE today. */
+    /** Entity type of the listing. */
     readonly entityType: TrackableInteractionEntityType;
     /** UUID of the listing. */
     readonly entityId: string;
@@ -55,7 +69,10 @@ export interface CaptureInteractionInput {
     readonly eventId?: string | undefined;
     /** Server-computed visitor hash. Never accepted from the client. */
     readonly visitorHash: string;
-    /** Authenticated user id, or `null` for guests. Used ONLY to drop the owner's own taps. */
+    /**
+     * Authenticated user id, or `null` for guests. Used ONLY to drop the owner's
+     * own taps and to refuse a WhatsApp tap on a signed-in-only link.
+     */
     readonly actorUserId: string | null;
 }
 
@@ -65,10 +82,14 @@ export interface CaptureInteractionInput {
 export class EntityInteractionService {
     private modelLazy: EntityInteractionModel | undefined;
     private venueModelLazy: VenueModel | undefined;
+    private accommodationModelLazy: AccommodationModel | undefined;
+    private experienceModelLazy: ExperienceModel | undefined;
     private eventModelLazy: VenueEventModel | undefined;
     private readonly overrides: {
         model?: EntityInteractionModel;
         venueModel?: VenueModel;
+        accommodationModel?: AccommodationModel;
+        experienceModel?: ExperienceModel;
         eventModel?: VenueEventModel;
     };
     private readonly logger: ServiceConfig['logger'];
@@ -82,12 +103,16 @@ export class EntityInteractionService {
         ctx: ServiceConfig & {
             model?: EntityInteractionModel;
             venueModel?: VenueModel;
+            accommodationModel?: AccommodationModel;
+            experienceModel?: ExperienceModel;
             eventModel?: VenueEventModel;
         } = {}
     ) {
         this.overrides = {
             ...(ctx.model ? { model: ctx.model } : {}),
             ...(ctx.venueModel ? { venueModel: ctx.venueModel } : {}),
+            ...(ctx.accommodationModel ? { accommodationModel: ctx.accommodationModel } : {}),
+            ...(ctx.experienceModel ? { experienceModel: ctx.experienceModel } : {}),
             ...(ctx.eventModel ? { eventModel: ctx.eventModel } : {})
         };
         this.logger = ctx.logger;
@@ -103,30 +128,98 @@ export class EntityInteractionService {
         return this.venueModelLazy;
     }
 
+    private get accommodationModel(): AccommodationModel {
+        this.accommodationModelLazy ??=
+            this.overrides.accommodationModel ?? new AccommodationModel();
+        return this.accommodationModelLazy;
+    }
+
+    private get experienceModel(): ExperienceModel {
+        this.experienceModelLazy ??= this.overrides.experienceModel ?? new ExperienceModel();
+        return this.experienceModelLazy;
+    }
+
     private get eventModel(): VenueEventModel {
         this.eventModelLazy ??= this.overrides.eventModel ?? new VenueEventModel();
         return this.eventModelLazy;
     }
 
     /**
+     * Reads the listing of the interaction from the model of its vertical.
+     * Venues, accommodations and experiences share the columns this service
+     * needs: publication state, soft delete, owner and contact info.
+     */
+    private async findListing(input: {
+        readonly entityType: TrackableInteractionEntityType;
+        readonly entityId: string;
+    }): Promise<ListingRow | null> {
+        const where = { id: input.entityId };
+        switch (input.entityType) {
+            case EntityTypeEnum.ACCOMMODATION:
+                return (await this.accommodationModel.findOne(where)) as ListingRow | null;
+            case EntityTypeEnum.EXPERIENCE:
+                return (await this.experienceModel.findOne(where)) as ListingRow | null;
+            default:
+                return (await this.venueModel.findOne(where)) as ListingRow | null;
+        }
+    }
+
+    /**
      * Records one interaction, or drops it silently.
      *
      * Steps: (1) the listing must exist, be published and not be deleted;
-     * (2) an `eventId` must belong to that listing; (3) the owner's own taps do
-     * not count; (4) insert.
+     * (2) accommodations and experiences must actually publish the tapped
+     * channel; (3) a WhatsApp tap needs a signed-in viewer when the link is
+     * signed-in-only; (4) an `eventId` must belong to that listing; (5) the
+     * owner's own taps do not count; (6) insert.
+     *
+     * Venue WhatsApp follows the public payload's visibility rule; every other
+     * channel, venue included, must be one the listing publishes.
      *
      * @param input - See {@link CaptureInteractionInput}.
      * @returns `{ recorded: true }`, or `{ recorded: false, reason }`. Never throws.
      */
     public async capture(input: CaptureInteractionInput): Promise<CaptureInteractionResult> {
-        const { entityId, eventId, kind, actorUserId } = input;
+        const { entityType, entityId, eventId, kind, actorUserId } = input;
         try {
-            const venue = await this.venueModel.findOne({ id: entityId });
-            if (!venue || venue.deletedAt) {
+            const listing = await this.findListing({ entityType, entityId });
+            if (!listing || listing.deletedAt) {
                 return { recorded: false, reason: 'LISTING_NOT_FOUND' };
             }
-            if (venue.publicationStatus !== PublicationStatusEnum.PUBLISHED) {
+            if (listing.publicationStatus !== PublicationStatusEnum.PUBLISHED) {
                 return { recorded: false, reason: 'LISTING_NOT_PUBLISHED' };
+            }
+
+            // Venue WhatsApp has its own rule below (public payload visibility); every
+            // other channel of every vertical must be one the listing publishes.
+            if (
+                !(
+                    entityType === EntityTypeEnum.VENUE &&
+                    kind === EntityInteractionKindEnum.WHATSAPP_CLICK
+                ) &&
+                !listingOffersChannel({
+                    kind,
+                    contactInfo: listing.contactInfo,
+                    socialNetworks: listing.socialNetworks,
+                    location: listing.location
+                })
+            ) {
+                return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
+            }
+
+            // WhatsApp is shown only to signed-in viewers on every vertical
+            // (HOS-2709), so an anonymous request for it is fabricated. A venue
+            // must also still publish a usable number.
+            if (kind === EntityInteractionKindEnum.WHATSAPP_CLICK) {
+                if (
+                    entityType === EntityTypeEnum.VENUE &&
+                    !resolveVenuePublicWhatsapp({ contactInfo: listing.contactInfo })
+                ) {
+                    return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
+                }
+                if (actorUserId === null) {
+                    return { recorded: false, reason: 'SIGN_IN_REQUIRED' };
+                }
             }
 
             if (eventId) {
@@ -134,9 +227,17 @@ export class EntityInteractionService {
                 if (!event) {
                     return { recorded: false, reason: 'EVENT_NOT_OF_LISTING' };
                 }
+                // Public detail only includes live events; the page also requires a safe URL.
+                if (
+                    kind === EntityInteractionKindEnum.TICKET_CLICK &&
+                    (!isVenueEventLive({ event, now: new Date() }) ||
+                        resolveSafeExternalUrl(event.ticketUrl) === undefined)
+                ) {
+                    return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
+                }
             }
 
-            if (actorUserId !== null && venue.ownerId === actorUserId) {
+            if (actorUserId !== null && listing.ownerId === actorUserId) {
                 return { recorded: false, reason: 'OWNER_INTERACTION' };
             }
 
@@ -159,4 +260,14 @@ export class EntityInteractionService {
             return { recorded: false, reason: 'DB_ERROR' };
         }
     }
+}
+
+/** The columns of a listing row this service reads, shared by the three verticals. */
+interface ListingRow {
+    readonly ownerId?: string | null;
+    readonly publicationStatus?: string | null;
+    readonly deletedAt?: Date | null;
+    readonly contactInfo?: Record<string, unknown> | null;
+    readonly socialNetworks?: Record<string, unknown> | null;
+    readonly location?: unknown;
 }

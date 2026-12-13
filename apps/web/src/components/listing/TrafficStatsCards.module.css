@@ -9,9 +9,9 @@
     flex-direction: column;
     gap: var(--space-2, 0.5rem);
     padding: var(--space-4, 1rem);
-    border: 1px solid var(--border);
+    border: 1px solid var(--subcard-border, var(--border));
     border-radius: var(--radius-md, 0.5rem);
-    background: var(--core-card, var(--core-background));
+    background: var(--subcard-bg, var(--core-card, var(--core-background)));
 }
 
 .cardTitle {

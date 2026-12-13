@@ -1,0 +1,272 @@
+{
+    "version": "1.0",
+    "specRef": "HOS-2922",
+    "title": "Restricciones explicadas",
+    "created": "2026-12-08T23:09:56Z",
+    "tasks": [
+        {
+            "id": "T-001",
+            "title": "Pass failure action/helpTopicId through toErrorData (AC-11)",
+            "description": "apps/api/src/whatsapp/agent/tool-adapter.ts + test in test/whatsapp/agent/tool-adapter.test.ts",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "setup",
+            "qualityGate": {
+                "lint": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "typecheck": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "tests": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z",
+                    "details": "scoped vitest runs: 2173 apps/api + 35 ai-core passed; tsc 0 errors; check:guards exit 0"
+                }
+            },
+            "timestamps": {
+                "created": "2026-12-08T23:09:56Z",
+                "started": "2026-12-09T00:22:22Z",
+                "completed": "2026-12-09T00:22:22Z"
+            }
+        },
+        {
+            "id": "T-002",
+            "title": "Restriction catalog in code, typed vs EDITOR_SECTION_SLUGS (AC-1..4)",
+            "description": "apps/api/src/mcp/tools/restrictions/restriction-catalog.ts + test",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "typecheck": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "tests": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z",
+                    "details": "scoped vitest runs: 2173 apps/api + 35 ai-core passed; tsc 0 errors; check:guards exit 0"
+                }
+            },
+            "timestamps": {
+                "created": "2026-12-08T23:09:56Z",
+                "started": "2026-12-09T00:22:22Z",
+                "completed": "2026-12-09T00:22:22Z"
+            }
+        },
+        {
+            "id": "T-003",
+            "title": "explain_restriction tool + registry + tests (AC-6..10)",
+            "description": "restrictions/explain-restriction.ts, registry.ts",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-002"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "typecheck": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "tests": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z",
+                    "details": "scoped vitest runs: 2173 apps/api + 35 ai-core passed; tsc 0 errors; check:guards exit 0"
+                }
+            },
+            "timestamps": {
+                "created": "2026-12-08T23:09:56Z",
+                "started": "2026-12-09T00:22:22Z",
+                "completed": "2026-12-09T00:22:22Z"
+            }
+        },
+        {
+            "id": "T-004",
+            "title": "Prompt rule in WHATSAPP_ASSISTANT_RULES (AC-13) and handler conversation test (AC-12)",
+            "description": "packages/ai-core whatsapp-assistant-prompt.ts",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-003"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "typecheck": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "tests": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z",
+                    "details": "scoped vitest runs: 2173 apps/api + 35 ai-core passed; tsc 0 errors; check:guards exit 0"
+                }
+            },
+            "timestamps": {
+                "created": "2026-12-08T23:09:56Z",
+                "started": "2026-12-09T00:22:22Z",
+                "completed": "2026-12-09T00:22:22Z"
+            }
+        },
+        {
+            "id": "T-005",
+            "title": "priceRange for venue in update_listing_basic + preview (AC-14)",
+            "description": "update-listing-basic.ts, write-preview-builders.ts",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "typecheck": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "tests": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z",
+                    "details": "scoped vitest runs: 2173 apps/api + 35 ai-core passed; tsc 0 errors; check:guards exit 0"
+                }
+            },
+            "timestamps": {
+                "created": "2026-12-08T23:09:56Z",
+                "started": "2026-12-09T00:22:22Z",
+                "completed": "2026-12-09T00:22:22Z"
+            }
+        },
+        {
+            "id": "T-006",
+            "title": "get_listing photos/calendar/publishReadiness (AC-15)",
+            "description": "get-listing.ts",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "typecheck": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "tests": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z",
+                    "details": "scoped vitest runs: 2173 apps/api + 35 ai-core passed; tsc 0 errors; check:guards exit 0"
+                }
+            },
+            "timestamps": {
+                "created": "2026-12-08T23:09:56Z",
+                "started": "2026-12-09T00:22:22Z",
+                "completed": "2026-12-09T00:22:22Z"
+            }
+        },
+        {
+            "id": "T-007",
+            "title": "get_plan_prices tool (AC-16)",
+            "description": "plan/get-plan-prices.ts",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "typecheck": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "tests": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z",
+                    "details": "scoped vitest runs: 2173 apps/api + 35 ai-core passed; tsc 0 errors; check:guards exit 0"
+                }
+            },
+            "timestamps": {
+                "created": "2026-12-08T23:09:56Z",
+                "started": "2026-12-09T00:22:22Z",
+                "completed": "2026-12-09T00:22:22Z"
+            }
+        },
+        {
+            "id": "T-008",
+            "title": "Update frozen tool inventories/guards, check:guards, PR",
+            "description": "guards",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-003", "T-005", "T-006", "T-007"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api"],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "typecheck": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z"
+                },
+                "tests": {
+                    "status": "pass",
+                    "timestamp": "2026-12-09T00:22:22Z",
+                    "details": "scoped vitest runs: 2173 apps/api + 35 ai-core passed; tsc 0 errors; check:guards exit 0"
+                }
+            },
+            "timestamps": {
+                "created": "2026-12-08T23:09:56Z",
+                "started": "2026-12-09T00:22:22Z",
+                "completed": "2026-12-09T00:22:22Z"
+            }
+        }
+    ],
+    "summary": {
+        "total": 8,
+        "pending": 0,
+        "inProgress": 0,
+        "completed": 8,
+        "blocked": 0,
+        "averageComplexity": 2.6
+    }
+}

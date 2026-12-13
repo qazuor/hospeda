@@ -21,7 +21,13 @@
             "upsellMessage": "Compará alojamientos lado a lado.",
             "benefit_one": "Compará hasta {{count}} alojamiento lado a lado con {{plan}}.",
             "benefit_other": "Compará hasta {{count}} alojamientos lado a lado con {{plan}}.",
-            "upsellCta": "Ver planes"
+            "upsellCta": "Ver planes",
+            "signUpBenefitUnlimited": "Creá tu cuenta gratis y compará alojamientos sin límite.",
+            "signUpBenefit_one": "Creá tu cuenta gratis y compará hasta {{count}} alojamiento.",
+            "signUpBenefit_other": "Creá tu cuenta gratis y compará hasta {{count}} alojamientos.",
+            "upgradeHintUnlimited": "Con {{plan}} comparás sin límite.",
+            "upgradeHint_one": "Con {{plan}} comparás hasta {{count}}.",
+            "upgradeHint_other": "Con {{plan}} comparás hasta {{count}}."
         },
         "toast": {
             "added": "Agregado a la comparación",
@@ -98,7 +104,8 @@
             "add": "Agregar a comparación",
             "added": "En comparación",
             "addAriaLabel": "Agregar {{name}} a la comparación",
-            "removeAriaLabel": "Quitar {{name}} de la comparación"
+            "removeAriaLabel": "Quitar {{name}} de la comparación",
+            "free": "Gratis"
         }
     },
     "amenityCategories": {
@@ -896,10 +903,8 @@
             "numberLabel": "WhatsApp del anfitrión",
             "compactGate": "Ver el WhatsApp del anfitrión",
             "previewLabel": "Mensaje a enviar",
-            "upsellText_one": "Suscribite al plan {{plans}} para ver el WhatsApp del anfitrión.",
-            "upsellText_other": "Suscribite a uno de los planes {{plans}} para ver el WhatsApp del anfitrión.",
-            "upsellTextNoPlans": "Tu plan actual no incluye ver el WhatsApp del anfitrión.",
-            "upsellCta": "Ver planes"
+            "signInText": "Iniciá sesión para ver el WhatsApp del anfitrión y escribirle.",
+            "signInCta": "Iniciá sesión"
         },
         "contact": {
             "title": "Contacto",
@@ -949,7 +954,9 @@
             "title": "Videos",
             "play": "Reproducir video",
             "playNamed": "Reproducir video: {{caption}}",
-            "openExternal": "Ver en {{provider}} (se abre en una pestaña nueva)"
+            "openExternal": "Ver en {{provider}} (se abre en una pestaña nueva)",
+            "hostedTitle": "Video del alojamiento",
+            "hostedPlay": "Reproducir el video del alojamiento"
         },
         "pricing": {
             "from": "Desde",

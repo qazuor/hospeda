@@ -1,6 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@repo/db', () => ({
+const { countGracePeriodForUser, readCandidates } = vi.hoisted(() => ({
+    countGracePeriodForUser: vi.fn(),
+    readCandidates: vi.fn()
+}));
+
+vi.mock('@repo/db', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/db')>()),
+    subscriptionModel: { countGracePeriodForUser },
+    getDb: () => ({
+        select: () => ({
+            from: () => ({
+                innerJoin: () => ({
+                    innerJoin: () => ({ where: () => ({ orderBy: readCandidates }) })
+                })
+            })
+        })
+    }),
     LIVE_SUBSCRIPTION_STATUSES: [
         'PENDING_AUTHORIZATION',
         'ACTIVE',
@@ -13,6 +29,7 @@ vi.mock('@repo/db', () => ({
 
 import { LIVE_SUBSCRIPTION_STATUSES } from '@repo/db';
 import {
+    countOverdueForUser,
     DECLINED_SIGNUP_NOTICE_DAYS,
     type DeclinedSignupCandidateRow,
     deriveDeclinedSignupsForPage,
@@ -34,6 +51,50 @@ const row = (overrides: Partial<DeclinedSignupCandidateRow> = {}): DeclinedSignu
     planSlug: 'basic',
     planName: 'Basic',
     ...overrides
+});
+
+describe('countOverdueForUser', () => {
+    const decline = row();
+
+    it.each([
+        {
+            name: 'an eight-day-old decline',
+            rows: [row({ updatedAt: new Date(+NOW - 8 * DAY) })],
+            grace: 0,
+            expected: 0
+        },
+        {
+            name: 'a decline replaced by a live subscription in the same vertical',
+            rows: [decline, row({ status: 'ACTIVE', createdAt: NOW })],
+            grace: 0,
+            expected: 0
+        },
+        {
+            name: 'a decline followed by a newer abandoned attempt',
+            rows: [decline, row({ status: 'ABANDONED', createdAt: NOW })],
+            grace: 0,
+            expected: 0
+        },
+        { name: 'a recent unreplaced decline', rows: [decline], grace: 0, expected: 1 },
+        {
+            name: 'a grace period and a recent decline in another vertical',
+            rows: [decline, row({ status: 'GRACE_PERIOD', vertical: 'venue' })],
+            grace: 1,
+            expected: 2
+        },
+        {
+            name: 'a grace period alone',
+            rows: [row({ status: 'GRACE_PERIOD' })],
+            grace: 1,
+            expected: 1
+        }
+    ])('returns $expected for $name', async ({ rows, grace, expected }) => {
+        countGracePeriodForUser.mockResolvedValue(grace);
+        readCandidates.mockResolvedValue(rows);
+
+        await expect(countOverdueForUser({ userId: 'owner', now: NOW })).resolves.toBe(expected);
+        expect(countGracePeriodForUser).toHaveBeenLastCalledWith({ userId: 'owner' });
+    });
 });
 
 describe('HOS-2064 selectDeclinedSignupNotices', () => {

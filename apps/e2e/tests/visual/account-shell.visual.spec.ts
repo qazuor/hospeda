@@ -87,9 +87,9 @@ test.describe('VISUAL-SHELL: Mi Cuenta account shell @visual @account', () => {
             await prepareVisualPage({ page, context, theme, viewport: 'mobile' });
             await settleVisualPage({ page, path: DASHBOARD_PATH, theme });
 
-            // HOS-2622 D2: the header avatar opens the account sheet; the
-            // AccountBar no longer carries a toggle.
-            await page.locator('[data-account-sheet-trigger]').click();
+            // HOS-2756: the header «Menú» opens the sheet (it replaced the avatar
+            // trigger). Baselines for this shot must be regenerated.
+            await page.locator('[data-main-menu-trigger]').click();
             await expect(page.getByRole('dialog')).toBeVisible();
 
             await expect(page.getByRole('dialog')).toHaveScreenshot([

@@ -17,6 +17,9 @@ keywords:
   - "faltan datos"
   - "falta completar"
   - "publicar"
+  - "publicar alojamiento"
+  - "publicar comercio"
+  - "publicar experiencia"
   - "incompleta"
   - "incompleto"
   - "excepcion"
@@ -60,7 +63,7 @@ covers:
   - "entitlement:publish_venue"
   - "entitlement:publish_experience"
 entryFor: []
-reviewedAt: "2026-11-25"
+reviewedAt: "2026-12-10"
 ---
 
 ## Qué podés hacer

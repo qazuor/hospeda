@@ -16,6 +16,10 @@ import { emailOutboxModel, UserModel } from '@repo/db';
 import { NotificationType } from '@repo/notifications';
 import type { AiFeature } from '@repo/schemas';
 import { getLocalMonthWindow, resolveAiQuotaThreshold } from '@repo/utils';
+import {
+    AI_LIMIT_KEY_BY_FEATURE,
+    assertCalendarMonthCountingWindow
+} from '../../utils/listing-access/ai-quota-catalog.js';
 import { apiLogger } from '../../utils/logger.js';
 import { buildAiQuotaThresholdDedupKey } from './ai-quota-threshold-dedup.js';
 
@@ -63,6 +67,9 @@ async function defaultCount(input: {
     readonly feature: AiFeature;
     readonly now: Date;
 }): Promise<number> {
+    // HOS-2783: the threshold notice counts the calendar month of its limit key.
+    const limitKey = (AI_LIMIT_KEY_BY_FEATURE as Partial<Record<AiFeature, string>>)[input.feature];
+    if (limitKey) assertCalendarMonthCountingWindow({ key: limitKey });
     return getMonthlyCallCount({
         userId: input.ownerId,
         features: [input.feature],

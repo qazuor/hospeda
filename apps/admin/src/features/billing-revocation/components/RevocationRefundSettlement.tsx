@@ -9,6 +9,8 @@ export interface RevocationRefundSettlementProps {
     /** The S36 result in memory, or one open request read back after a reload. */
     readonly result: Pick<SubscriptionRevocationResponse, 'refundId' | 'refundAmount' | 'payment'>;
     readonly failedRefund?: boolean;
+    /** Called with the success text once the settlement is recorded. */
+    readonly onSettled?: (input: { readonly message: string }) => void;
 }
 
 /**
@@ -18,7 +20,8 @@ export interface RevocationRefundSettlementProps {
  */
 export function RevocationRefundSettlement({
     result,
-    failedRefund = false
+    failedRefund = false,
+    onSettled
 }: RevocationRefundSettlementProps) {
     const { t } = useTranslations();
     const allowed = useHasPermission(PermissionEnum.BILLING_SETTLE_EXTERNAL);
@@ -71,6 +74,7 @@ export function RevocationRefundSettlement({
                               amountMinor: result.refundAmount
                           }
                       })}
+                {...(onSettled ? { onSettled: ({ message }) => onSettled({ message }) } : {})}
                 describeSuccess={({ response }) =>
                     failedRefund
                         ? t('admin-billing.subscriptionRevocation.settlement.failed.success', {

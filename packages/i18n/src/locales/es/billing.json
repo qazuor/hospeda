@@ -246,6 +246,7 @@
             "planSummary": "{{plan}} · {{amount}} {{cycle}}",
             "back": "Volver",
             "summary": {
+                "touristCategory": "turista",
                 "title": "Resumen de la suscripción",
                 "plan": "Plan",
                 "vertical": "Categoría",
@@ -284,10 +285,11 @@
                 "planAlreadyGranted": "Ya tenés este plan cedido sin vencimiento: no hace falta pagarlo",
                 "commitmentTaken": "Ya tenés una suscripción en curso en esta vertical.",
                 "generic": "No pudimos iniciar tu suscripción. Probá de nuevo en unos minutos.",
-                "providerRejected": "Mercado Pago no aceptó los datos del pago. Revisá que el email sea el de tu cuenta de Mercado Pago y volvé a intentar.",
+                "providerRejected": "Mercado Pago no pudo crear el pago. Probá de nuevo; si vuelve a pasar, escribinos.",
                 "providerBusy": "Mercado Pago está con mucha demanda en este momento. Esperá un minuto y volvé a intentar.",
                 "providerUnavailable": "El proveedor de pagos no respondió. Probá de nuevo en unos minutos.",
-                "planNotSelfService": "La suscripción de aliados no se contrata desde acá. Nuestro equipo te va a contactar para coordinar el pago y activarla."
+                "planNotSelfService": "La suscripción de aliados no se contrata desde acá. Nuestro equipo te va a contactar para coordinar el pago y activarla.",
+                "payerEmailNotAccepted": "Mercado Pago no aceptó ese email. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo."
             },
             "trialNotice": {
                 "running_one": "Estás en tu período de prueba: te queda {{days}} día, hasta el {{date}}.",
@@ -316,7 +318,9 @@
         "return": {
             "confirmed": {
                 "title": "Tu suscripción está activa",
-                "body": "Mercado Pago confirmó el pago. Ya podés usar tu plan."
+                "body": "Mercado Pago confirmó el pago. Ya podés usar tu plan.",
+                "staleCard": "Tu suscripción todavía se está actualizando en esta página.",
+                "refresh": "Actualizá la página"
             },
             "processing": {
                 "title": "Estamos confirmando tu pago",
@@ -325,7 +329,8 @@
             "stillProcessing": {
                 "title": "Todavía no tenemos la confirmación",
                 "body": "Todavía no vemos el pago. Si ya lo completaste, puede tardar unos minutos en reflejarse. Si no lo completaste, podés terminar el pago en Mercado Pago.",
-                "refresh": "Volver a revisar"
+                "refresh": "Volver a revisar",
+                "dontCancel": "Si ya pagaste, no canceles el intento: la confirmación puede tardar unos minutos más."
             },
             "rejected": {
                 "title": "Mercado Pago no aprobó el pago",
@@ -478,6 +483,12 @@
         "max_ai_faq_draft_per_month": {
             "title": "Alcanzaste el límite de borradores de respuesta con IA de este mes calendario"
         },
+        "max_whatsapp_interactions_per_month": {
+            "title": "Alcanzaste el límite de interacciones de WhatsApp de este mes calendario"
+        },
+        "max_whatsapp_interactions_per_trial": {
+            "title": "Alcanzaste el límite de interacciones de WhatsApp de tu prueba"
+        },
         "max_free_visible_promotions": {
             "title": "Límite de promociones visibles alcanzado"
         }
@@ -567,7 +578,7 @@
         },
         "tourist-vip": {
             "name": "VIP",
-            "description": "Soporte VIP, promociones exclusivas y contacto directo por WhatsApp con los alojamientos."
+            "description": "Soporte VIP y promociones exclusivas."
         },
         "venue-basico": {
             "name": "Básico",
@@ -624,6 +635,7 @@
         "create_promotions": "Crear promociones",
         "can_use_rich_description": "Descripciones enriquecidas",
         "can_embed_video": "Videos en tu publicación",
+        "can_upload_accommodation_video": "Subir un video propio (MP4)",
         "can_use_calendar": "Calendario de disponibilidad",
         "can_sync_external_calendar": "Sincronizar calendarios externos",
         "can_contact_whatsapp_display": "Mostrar contacto por WhatsApp",
@@ -641,7 +653,7 @@
         "can_view_search_history": "Ver historial de búsquedas",
         "can_view_recommendations": "Recomendaciones personalizadas",
         "ai_text_improve": "Mejora de textos con IA",
-        "ai_chat": "Consultas sobre el alojamiento con IA",
+        "ai_chat": "Consultas sobre tu ficha con IA",
         "ai_search": "Búsqueda inteligente",
         "multi_property_management": "Gestión de múltiples propiedades",
         "consolidated_analytics": "Analíticas consolidadas",
@@ -663,7 +675,8 @@
         "activate_trial": "Activar el período de prueba",
         "ai_faq_draft": "Borradores de respuesta para preguntas frecuentes con IA",
         "vip_only_promotions": "Promociones «Solo VIP»",
-        "ai_assistant_access": "Asistente de IA (ChatGPT, Claude)"
+        "ai_assistant_access": "Asistente de IA (ChatGPT, Claude)",
+        "whatsapp_assistant_access": "Asistente por WhatsApp"
     },
     "entitlementByAudience": {
         "venue": {
@@ -706,8 +719,6 @@
             "compare": "Comparar alojamientos",
             "searchHistory": "Historial de búsquedas",
             "alertsOffers": "Alertas y ofertas",
-            "whatsappDisplay": "Contacto por WhatsApp",
-            "whatsappDirect": "WhatsApp directo con el propietario",
             "aiSearch": "Búsqueda inteligente con IA",
             "aiChat": "Consultas con IA sobre el alojamiento",
             "publish": "Alojamientos publicados",
@@ -756,8 +767,6 @@
             "compare": "Compará características y precios de varios alojamientos al mismo tiempo.",
             "searchHistory": "Accedé rápidamente a tus búsquedas anteriores en la plataforma.",
             "alertsOffers": "Recibí notificaciones cuando hay ofertas en alojamientos que te interesan.",
-            "whatsappDisplay": "Muestra el número de WhatsApp del propietario en la publicación.",
-            "whatsappDirect": "Iniciá una conversación de WhatsApp con el propietario desde Hospeda.",
             "aiSearch": "Buscá alojamientos escribiendo lo que necesitás en lenguaje natural.",
             "aiChat": "Hacé preguntas sobre el alojamiento y recibí respuestas al instante.",
             "publish": "Cantidad de alojamientos que podés tener publicados de forma simultánea.",
@@ -831,7 +840,9 @@
             "max_collections": "Colecciones de favoritos",
             "max_active_private_galleries": "Galerías privadas activas",
             "max_ai_faq_draft_per_month": "Borradores de respuesta con IA por mes",
-            "max_free_visible_promotions": "Promociones visibles en el plan gratis"
+            "max_free_visible_promotions": "Promociones visibles en el plan gratis",
+            "max_whatsapp_interactions_per_month": "Interacciones por WhatsApp por mes",
+            "max_whatsapp_interactions_per_trial": "Interacciones por WhatsApp en la prueba"
         },
         "lineMark": "Para locales del rubro {{rubro}}"
     },
@@ -861,7 +872,9 @@
         "max_experiences": "Cuántas experiencias podés tener publicadas al mismo tiempo. Al llegar al tope necesitás un plan mayor para sumar otra.",
         "max_active_private_galleries": "Cuántas galerías privadas podés tener vivas al mismo tiempo. Cada galería caduca sola al cumplirse su plazo y se borra, así que los lugares se liberan a medida que vencen.",
         "max_ai_faq_draft_per_month": "Cuántos borradores de respuesta podés generar con IA por mes para las preguntas de tus fichas. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso.",
-        "max_free_visible_promotions": "Cuántas promociones «para todos» ve completas por página un turista con el plan gratis. Las demás le aparecen borrosas, con una invitación a hacerse VIP."
+        "max_free_visible_promotions": "Cuántas promociones «para todos» ve completas por página un turista con el plan gratis. Las demás le aparecen borrosas, con una invitación a hacerse VIP.",
+        "max_whatsapp_interactions_per_month": "Cuántas interacciones podés tener por mes con el asistente de WhatsApp. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso.",
+        "max_whatsapp_interactions_per_trial": "Cuántas interacciones podés tener con el asistente de WhatsApp durante toda tu prueba gratis de esa vertical. No se renueva al empezar el mes: dura lo que dura la prueba, incluso si se extiende."
     },
     "addon": {
         "extra-accommodations-5": {
@@ -911,11 +924,30 @@
         "visibility-boost-experience-30d": {
             "name": "Impulso de visibilidad — Experiencia (30 días)",
             "description": "Tu experiencia aparece destacado en los resultados de búsqueda durante 30 días."
+        },
+        "whatsapp-assistant": {
+            "name": "Asistente de WhatsApp",
+            "description": "Usá el asistente de Hospeda desde WhatsApp: consultá tus publicaciones y gestionalas desde el chat."
+        },
+        "accommodation-video-upload": {
+            "name": "Video propio para tu alojamiento",
+            "description": "Subí un video MP4 propio a tu alojamiento. Se muestra con una imagen de portada y lo reproduce quien quiera, después de que lo revise el equipo."
+        },
+        "advanced-stats-accommodation": {
+            "name": "Estadísticas avanzadas para alojamientos",
+            "description": "Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron cada uno de tus alojamientos. Se renueva cada mes."
+        },
+        "advanced-stats-venue": {
+            "name": "Estadísticas avanzadas para Comer y salir",
+            "description": "Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron cada una de tus fichas de Comer y salir. Se renueva cada mes."
+        },
+        "advanced-stats-experience": {
+            "name": "Estadísticas avanzadas para experiencias",
+            "description": "Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron cada una de tus experiencias. Se renueva cada mes."
         }
     },
     "addonPurchase": {
         "addSectionTitle": "Agregar complementos",
-        "verticalTitle": "Complementos de {{vertical}}",
         "filterCategory": "Filtrar complementos por categoría",
         "allCategories": "Todos",
         "category": {
@@ -924,7 +956,10 @@
             "media": "Fotos y multimedia",
             "other": "Otros"
         },
-        "group": { "packs": "Packs recurrentes", "boosts": "Impulsos y extras para fichas" },
+        "group": {
+            "packs": "Packs recurrentes",
+            "boosts": "Impulsos y extras para fichas"
+        },
         "title": "Comprar complementos",
         "noSubscription": {
             "title": "Antes tenés que suscribirte a un plan",
@@ -999,6 +1034,8 @@
         "recurringAddons": {
             "title": "Tus complementos activos",
             "loading": "Cargando complementos activos…",
+            "processing": "Estamos confirmando tu compra. Tu complemento aparece acá en cuanto se active.",
+            "processingSlow": "Tu compra sigue en proceso y todavía no figura acá. Si en unos minutos no aparece, recargá la página; también te avisamos por mail cuando se active.",
             "empty": "No tenés complementos activos.",
             "viewSubscriptions": "Ver suscripciones y complementos",
             "emptyPurchaseBelow": "Podés agregar complementos acá abajo.",
@@ -1006,19 +1043,43 @@
             "viewSubscription": "Ver mi suscripción",
             "loadError": "No pudimos cargar tus complementos activos.",
             "invalidListing": "La ficha indicada no es válida.",
-            "noListing": "Sin ficha asociada",
             "withdraw": "Dar de baja",
             "confirmText": "Al confirmar, se corta el cobro y el complemento se desactiva hoy. No hay reembolso. El proveedor puede enviarte un correo de cancelación.",
             "confirm": "Confirmar baja",
             "cancel": "Cancelar",
             "withdrawn": "El complemento fue dado de baja.",
-            "withdrawError": "No pudimos dar de baja el complemento."
+            "withdrawError": "No pudimos dar de baja el complemento.",
+            "destination": {
+                "subscription": "Tu suscripción de {{vertical}}",
+                "subscriptions": "Tus suscripciones compatibles",
+                "account": "Toda tu cuenta",
+                "listingGone": "La ficha de este complemento ya no existe"
+            }
         },
         "steps": {
             "label": "Pasos de la compra",
             "offer": "Complemento",
             "target": "Destino",
             "confirm": "Confirmar"
+        },
+        "filterVertical": "Filtrar complementos por vertical",
+        "allVerticals": "Todas",
+        "scope": {
+            "listing": "Por ficha",
+            "subscription": "Por suscripción",
+            "account": "Por cuenta"
+        },
+        "appliesTo": {
+            "all": "Todas las verticales"
+        },
+        "autoSelected": {
+            "account": "Tu cuenta",
+            "subscription": "{{vertical}} · tu suscripción {{plan}}",
+            "listing": "{{name}} · {{vertical}}"
+        },
+        "renewal": {
+            "next": "Próxima renovación: {{date}}",
+            "withSubscription": "Se renueva con tu suscripción"
         }
     }
 }

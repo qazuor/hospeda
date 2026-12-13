@@ -1,11 +1,9 @@
 /**
- * Where the cutover wrappers read the api environment from (HOS-1962).
+ * Where `hops` reads the api environment from (HOS-1962).
  *
- * `hops cutover-verify` and the step 3 / 3b / 4c / 5b wrappers need the
- * target api's `HOSPEDA_*` / `API_*` surface. The api container is the
- * natural source, but the cutover deliberately passes through a window with
- * the api STOPPED (Coolify removes the container), and the wrappers must keep
- * working then. When no running container belongs to the target, the same
+ * A command that needs the target api's `HOSPEDA_*` / `API_*` surface. The api container is the
+ * natural source, but a deploy passes through a window with the api STOPPED
+ * (Coolify removes the container), and the command must keep working then. When no running container belongs to the target, the same
  * variables are read from the Coolify API instead, where the container's
  * environment comes from in the first place.
  *

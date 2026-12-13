@@ -47,14 +47,14 @@ const CaptureInteractionResponseSchema = z.object({
 /**
  * POST /api/v1/public/interactions
  *
- * Records one tap on a venue page element. Rate limit 30 requests / 60 s per IP.
+ * Records one tap on a listing page element (venue, accommodation or experience). Rate limit 30 requests / 60 s per IP.
  */
 export const captureInteractionRoute = createSimpleRoute({
     method: 'post',
     path: '/interactions',
     summary: 'Capture listing interaction',
     description:
-        'Records a tap on a listing page element (phone, map, website, ticket, WhatsApp). Fire-and-forget: always 202 unless the body is invalid.',
+        'Records a tap on a venue, accommodation or experience page element (phone, map, website, Instagram, ticket, WhatsApp; the valid pairs depend on the vertical). Fire-and-forget: always 202 unless the body is invalid.',
     tags: ['Analytics'],
     responseSchema: CaptureInteractionResponseSchema,
     handler: async (ctx: Context) => {

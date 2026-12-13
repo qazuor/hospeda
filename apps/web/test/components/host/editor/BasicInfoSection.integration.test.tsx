@@ -93,6 +93,13 @@ vi.mock('@/hooks/useMyEntitlements', () => ({
     })
 }));
 
+// HOS-2205: the AI panel renders only when the editor-availability read says
+// the feature is configured. Force it 'available' so the `fetch` mock below
+// stays dedicated to the text-improve endpoint.
+vi.mock('@/hooks/use-editor-ai-availability', () => ({
+    useEditorAiAvailability: () => 'available'
+}));
+
 // ---------------------------------------------------------------------------
 // SSE test helpers (ported from use-ai-text-improve.test.ts)
 // ---------------------------------------------------------------------------

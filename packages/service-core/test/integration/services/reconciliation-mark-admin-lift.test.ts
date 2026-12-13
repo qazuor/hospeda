@@ -62,7 +62,8 @@ describe('TEST:1697:5 AC:1697:2 admin action 7 authorization and S15', () => {
             liftedAt: clock.now(),
             liftedBy: admin.id,
             version: one.mark.version + 1,
-            resolvedWithoutRefund: []
+            resolvedWithoutRefund: [],
+            chargebackOutcome: null
         });
         expect(
             (await reconciliationMarkModel.findById({ markId: two.mark.id }))?.liftedAt

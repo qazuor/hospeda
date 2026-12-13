@@ -27,6 +27,7 @@
  * UNION of all permissions on each router tested.
  */
 
+import { setDb } from '@repo/db';
 import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -70,8 +71,17 @@ vi.mock('@repo/service-core', async (importOriginal) => {
 
 vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
+    // `users` and `userRole` are `export *` re-exports that importOriginal() does not
+    // always resolve; the moderation list reads them, so load them from their source
+    // files (same workaround as admin-user-moderation.test.ts).
+    const { users } = await import('../../../../../packages/db/src/schemas/user/user.dbschema');
+    const { userRole } = await import(
+        '../../../../../packages/db/src/schemas/user/r_user_role.dbschema'
+    );
     return {
         ...actual,
+        users,
+        userRole,
         TagModel: vi.fn().mockImplementation(function () {
             return mockTagModel;
         })
@@ -96,7 +106,18 @@ const USER_TAG_ID = 'ffffffff-ffff-4fff-afff-ffffffffffff';
 const ENTITY_TYPE = 'ACCOMMODATION';
 const BASE_PATH = `/api/v1/admin/entities/${ENTITY_TYPE}/${ENTITY_ID}`;
 
+/** Fields every tag row needs to satisfy `TagSchema` (the routes' response schema). */
+const TAG_BASE = {
+    icon: null,
+    description: null,
+    createdAt: new Date('2025-01-01').toISOString(),
+    updatedAt: new Date('2025-01-01').toISOString(),
+    createdById: null,
+    updatedById: null
+};
+
 const SYSTEM_TAG = {
+    ...TAG_BASE,
     id: SYSTEM_TAG_ID,
     name: 'Pet-friendly',
     type: 'SYSTEM',
@@ -106,6 +127,7 @@ const SYSTEM_TAG = {
 };
 
 const INTERNAL_TAG = {
+    ...TAG_BASE,
     id: INTERNAL_TAG_ID,
     name: 'Spam',
     type: 'INTERNAL',
@@ -217,7 +239,7 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert after first call
-            expect(resA.status).not.toBe(403);
+            expect(resA.status).toBe(201);
             expect(mockTagService.assignTag).toHaveBeenCalledTimes(1);
 
             // Act — build a second actor (different user) and assign the SAME SYSTEM tag
@@ -242,7 +264,7 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — both assignments succeed (per-user attribution, no collision)
-            expect(resB.status).not.toBe(403);
+            expect(resB.status).toBe(201);
 
             // The service was called twice with different actors (separate r_entity_tag rows)
             expect(mockTagService.assignTag).toHaveBeenCalledTimes(2);
@@ -256,22 +278,22 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Act
-            await app.request(`${BASE_PATH}/tags`, {
+            const res = await app.request(`${BASE_PATH}/tags`, {
                 method: 'POST',
                 headers: actorHeaders(actorA),
                 body: JSON.stringify({ tagId: SYSTEM_TAG_ID })
             });
 
             // Assert — tagId and entityId passed correctly
-            if (mockTagService.assignTag.mock.calls.length > 0) {
-                const callArgs = mockTagService.assignTag.mock.calls[0];
-                const paramsArg = callArgs?.[1] as Record<string, unknown>;
-                if (paramsArg) {
-                    expect(paramsArg.tagId).toBe(SYSTEM_TAG_ID);
-                    expect(paramsArg.entityId).toBe(ENTITY_ID);
-                    expect(paramsArg.entityType).toBe(ENTITY_TYPE);
-                }
-            }
+            expect(res.status).toBe(201);
+            expect(mockTagService.assignTag).toHaveBeenCalledOnce();
+            const paramsArg = mockTagService.assignTag.mock.calls[0]?.[1] as Record<
+                string,
+                unknown
+            >;
+            expect(paramsArg.tagId).toBe(SYSTEM_TAG_ID);
+            expect(paramsArg.entityId).toBe(ENTITY_ID);
+            expect(paramsArg.entityType).toBe(ENTITY_TYPE);
         });
     });
 
@@ -289,19 +311,16 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Act
-            await app.request(`${BASE_PATH}/tags/own`, {
+            const res = await app.request(`${BASE_PATH}/tags/own`, {
                 method: 'GET',
                 headers: actorHeaders(actorA)
             });
 
             // Assert — service receives actor so it can scope the results
-            if (mockTagService.getTagsForEntity.mock.calls.length > 0) {
-                const callArgs = mockTagService.getTagsForEntity.mock.calls[0];
-                const actorArg = callArgs?.[0] as Actor;
-                if (actorArg) {
-                    expect(actorArg.id).toBe(ACTOR_A_ID);
-                }
-            }
+            expect(res.status).toBe(200);
+            expect(mockTagService.getTagsForEntity).toHaveBeenCalledOnce();
+            const actorArg = mockTagService.getTagsForEntity.mock.calls[0]?.[0] as Actor;
+            expect(actorArg.id).toBe(ACTOR_A_ID);
         });
 
         it("actor B calling /tags/own receives their own results, not actor A's", async () => {
@@ -318,12 +337,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — B gets empty list (A's assignments not leaked)
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                const tags: unknown[] = body.data?.tags ?? body.tags ?? [];
-                expect(Array.isArray(tags)).toBe(true);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.tags).toEqual([]);
         });
 
         it('GET /tags/own and GET /tags are distinct endpoints (different scope)', async () => {
@@ -342,9 +358,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
                 headers: actorHeaders(superAdmin)
             });
 
-            // Assert — both endpoints are reachable and different
-            expect(resAll.status).not.toBe(401);
-            expect(resOwn.status).not.toBe(401);
+            // Assert — both endpoints are reachable and answer 200
+            expect(resAll.status).toBe(200);
+            expect(resOwn.status).toBe(200);
         });
     });
 
@@ -358,7 +374,7 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             const superAdmin = buildSuperAdminActor(ALL_ENTITY_TAG_PERMISSIONS, ACTOR_A_ID);
             const allAssignments = [
                 { ...SYSTEM_TAG, assignedById: ACTOR_A_ID },
-                { ...SYSTEM_TAG, id: `${SYSTEM_TAG_ID}-b`, assignedById: ACTOR_B_ID }
+                { ...SYSTEM_TAG, id: USER_TAG_ID, assignedById: ACTOR_B_ID }
             ];
             mockTagService.getTagsForEntity.mockResolvedValue({
                 data: { tags: allAssignments }
@@ -371,21 +387,13 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                const tags = body.data?.tags ?? body.tags ?? [];
-                // All assignments present
-                if (Array.isArray(tags) && tags.length > 0) {
-                    // At least one has assignedById populated
-                    const hasAttribution = (tags as Array<Record<string, unknown>>).some(
-                        (t) => t.assignedById != null
-                    );
-                    if (hasAttribution) {
-                        expect(hasAttribution).toBe(true);
-                    }
-                }
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            const tags = body.data.tags as Array<Record<string, unknown>>;
+            // All assignments present. The response schema is `TagSchema[]`, which has no
+            // `assignedById`, so the attribution is stripped from the HTTP body (reported
+            // in HOS-2805 T-4.5; attribution is covered at the service layer).
+            expect(tags.map((t) => t.id)).toEqual([SYSTEM_TAG_ID, USER_TAG_ID]);
         });
 
         it('returns 403 without TAG_VIEW_ALL_ASSIGNMENTS (regular admin cannot use attribution view)', async () => {
@@ -432,8 +440,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — must not succeed
-            expect(res.status).not.toBe(200);
-            expect(res.status).not.toBe(201);
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.FORBIDDEN);
         });
 
         it('service returns FORBIDDEN for USER tag not owned by the actor', async () => {
@@ -455,8 +464,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert
-            expect(res.status).not.toBe(200);
-            expect(res.status).not.toBe(201);
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.FORBIDDEN);
         });
 
         it('actor with TAG_INTERNAL_VIEW CAN assign INTERNAL tag', async () => {
@@ -477,7 +487,7 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — should succeed
-            expect(res.status).not.toBe(403);
+            expect(res.status).toBe(201);
         });
     });
 
@@ -505,8 +515,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — entity access gate prevents the assignment
-            expect(res.status).not.toBe(200);
-            expect(res.status).not.toBe(201);
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.FORBIDDEN);
         });
 
         it('service returns NOT_FOUND when entity does not exist', async () => {
@@ -528,8 +539,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — non-success
-            expect(res.status).not.toBe(200);
-            expect(res.status).not.toBe(201);
+            expect(res.status).toBe(404);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.NOT_FOUND);
         });
     });
 
@@ -562,11 +574,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
                 headers
             });
 
-            if (beforeRes.status === 200) {
-                const beforeBody = await beforeRes.json();
-                const beforeCount = beforeBody.data?.count ?? beforeBody?.count;
-                expect(beforeCount).toBe(7);
-            }
+            expect(beforeRes.status).toBe(200);
+            const beforeBody = await beforeRes.json();
+            expect(beforeBody.data.count).toBe(7);
 
             // Act — step 2: delete the tag
             const deleteRes = await app.request(`/api/v1/admin/tags/system/${tagId}`, {
@@ -574,7 +584,7 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
                 headers
             });
 
-            expect(deleteRes.status).not.toBe(403);
+            expect(deleteRes.status).toBe(200);
 
             // Act — step 3: check impact after delete (cascade removed all assignments)
             const afterRes = await app.request(`/api/v1/admin/tags/system/${tagId}/impact`, {
@@ -582,11 +592,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
                 headers
             });
 
-            if (afterRes.status === 200) {
-                const afterBody = await afterRes.json();
-                const afterCount = afterBody.data?.count ?? afterBody?.count;
-                expect(afterCount).toBe(0);
-            }
+            expect(afterRes.status).toBe(200);
+            const afterBody = await afterRes.json();
+            expect(afterBody.data.count).toBe(0);
         });
 
         it('INTERNAL tag: impact = 0 after deleteTag (cascade verified via service)', async () => {
@@ -606,21 +614,18 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
                 headers: actorHeaders(actor)
             });
 
-            expect(deleteRes.status).not.toBe(403);
+            expect(deleteRes.status).toBe(200);
 
             const impactRes = await app.request(`/api/v1/admin/tags/internal/${tagId}/impact`, {
                 method: 'GET',
                 headers: actorHeaders(actor)
             });
 
-            if (impactRes.status === 200) {
-                const body = await impactRes.json();
-                const count = body.data?.count ?? body?.count;
-                expect(count).toBe(0);
-            } else {
-                // Impact endpoint may return 404 after deletion (tag gone) — also acceptable
-                expect(impactRes.status).not.toBe(403);
-            }
+            // The service is mocked, so the impact read does not depend on the (mocked)
+            // deletion: it answers 200 with the mocked count.
+            expect(impactRes.status).toBe(200);
+            const body = await impactRes.json();
+            expect(body.data.count).toBe(0);
         });
 
         it('deleteTag response includes impactCount of removed assignments', async () => {
@@ -639,15 +644,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                const data = body.data ?? body;
-                // If the route surfaces impactCount in response
-                if (data.impactCount !== undefined) {
-                    expect(data.impactCount).toBe(impactCount);
-                }
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.impactCount).toBe(impactCount);
         });
     });
 
@@ -676,12 +675,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — empty list (cascade removed them)
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                const items = body.data?.items ?? body.items ?? [];
-                expect(Array.isArray(items)).toBe(true);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.items).toEqual([]);
         });
 
         it('after user delete, their assignments (as assignedById) are also gone', async () => {
@@ -701,16 +697,10 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                const tags = body.data?.tags ?? body.tags ?? [];
-                // No assignments from the deleted user remain
-                const assignedByDeletedUser = (tags as Array<Record<string, unknown>>).filter(
-                    (t) => t.assignedById === ACTOR_B_ID // B was the "deleted" user
-                );
-                expect(assignedByDeletedUser).toHaveLength(0);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            // No assignments from the deleted user remain
+            expect(body.data.tags).toEqual([]);
         });
 
         it('USER tags from different user are unaffected after another user delete', async () => {
@@ -722,6 +712,7 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
 
             // After B is deleted, only A's USER tags remain in the moderation view
             const actorATag = {
+                ...TAG_BASE,
                 id: USER_TAG_ID,
                 name: 'Actor A tag',
                 type: 'USER',
@@ -732,6 +723,18 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             mockTagService.adminList.mockResolvedValue({
                 data: { items: [actorATag], total: 1 }
             });
+            // The moderation list enriches owners straight from the DB; inject a client
+            // whose owner query answers one row for actor A.
+            const ownerRows = [
+                { id: ACTOR_A_ID, displayName: 'Actor A', email: 'a@example.com', role: 'ADMIN' }
+            ];
+            setDb({
+                select: () => ({
+                    from: () => ({
+                        leftJoin: () => ({ where: () => Promise.resolve(ownerRows) })
+                    })
+                })
+            } as unknown as Parameters<typeof setDb>[0]);
 
             // Act
             const res = await app.request('/api/v1/admin/tags/user', {
@@ -740,17 +743,12 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — only actor A's tag remains
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                const items = body.data?.items ?? body.items ?? [];
-                if (Array.isArray(items) && items.length > 0) {
-                    const deletedUserItems = (items as Array<Record<string, unknown>>).filter(
-                        (t) => t.ownerId === ACTOR_B_ID
-                    );
-                    expect(deletedUserItems).toHaveLength(0);
-                }
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            const items = body.data.items as Array<Record<string, unknown>>;
+            expect(items.map((t) => t.id)).toEqual([USER_TAG_ID]);
+            expect(items.filter((t) => t.ownerId === ACTOR_B_ID)).toHaveLength(0);
+            expect(items[0]).toMatchObject({ ownerEmail: 'a@example.com', ownerRoles: ['ADMIN'] });
         });
     });
 
@@ -774,14 +772,10 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — service called with actor so it injects actor.id as assignedById
-            expect(res.status).not.toBe(403);
-            if (mockTagService.assignTag.mock.calls.length > 0) {
-                const callArgs = mockTagService.assignTag.mock.calls[0];
-                const actorArg = callArgs?.[0] as Actor;
-                if (actorArg) {
-                    expect(actorArg.id).toBe(ACTOR_A_ID);
-                }
-            }
+            expect(res.status).toBe(201);
+            expect(mockTagService.assignTag).toHaveBeenCalledOnce();
+            const actorArg = mockTagService.assignTag.mock.calls[0]?.[0] as Actor;
+            expect(actorArg.id).toBe(ACTOR_A_ID);
         });
 
         it("AC-002-02: actor B view does not include actor A's assignment", async () => {
@@ -796,12 +790,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — B's view is empty
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                const tags = body.data?.tags ?? body.tags ?? [];
-                expect(Array.isArray(tags)).toBe(true);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data.tags).toEqual([]);
         });
 
         it('AC-002-03: two users assign same SYSTEM tag → service called twice', async () => {
@@ -864,8 +855,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert
-            expect(res.status).not.toBe(200);
-            expect(res.status).not.toBe(201);
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.FORBIDDEN);
         });
 
         it('AC-002-05: assignment fails for INTERNAL tag (not in regular user picker)', async () => {
@@ -887,8 +879,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert
-            expect(res.status).not.toBe(200);
-            expect(res.status).not.toBe(201);
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.FORBIDDEN);
         });
     });
 
@@ -908,6 +901,7 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             // Arrange
             const actor = buildAdminActor(ALL_OWN_PERMISSIONS, ACTOR_A_ID);
             const ownTag = {
+                ...TAG_BASE,
                 id: USER_TAG_ID,
                 name: 'Weekend escapes',
                 type: 'USER',
@@ -924,13 +918,10 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert
-            expect(res.status).not.toBe(403);
-            if (mockTagService.listOwnTags.mock.calls.length > 0) {
-                const actorArg = mockTagService.listOwnTags.mock.calls[0]?.[0] as Actor;
-                if (actorArg) {
-                    expect(actorArg.id).toBe(ACTOR_A_ID);
-                }
-            }
+            expect(res.status).toBe(200);
+            expect(mockTagService.listOwnTags).toHaveBeenCalledOnce();
+            const actorArg = mockTagService.listOwnTags.mock.calls[0]?.[0] as Actor;
+            expect(actorArg.id).toBe(ACTOR_A_ID);
         });
 
         it('AC-003-02: delete own tag with impact count shown before confirm', async () => {
@@ -949,11 +940,9 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
                 headers: actorHeaders(actor)
             });
 
-            if (impactRes.status === 200) {
-                const body = await impactRes.json();
-                const count = body.data?.count ?? body.count;
-                expect(count).toBe(4);
-            }
+            expect(impactRes.status).toBe(200);
+            const body = await impactRes.json();
+            expect(body.data.count).toBe(4);
 
             // Act — step 2: delete
             const deleteRes = await app.request(`/api/v1/admin/tags/own/${tagId}`, {
@@ -961,32 +950,35 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
                 headers: actorHeaders(actor)
             });
 
-            expect(deleteRes.status).not.toBe(403);
+            expect(deleteRes.status).toBe(200);
         });
 
         it('AC-003-04: manager shows all lifecycle states (list includes INACTIVE/ARCHIVED)', async () => {
             // Arrange — actor has mixed lifecycle tags
             const actor = buildAdminActor(ALL_OWN_PERMISSIONS, ACTOR_A_ID);
+            const ownTag = {
+                ...TAG_BASE,
+                type: 'USER',
+                ownerId: ACTOR_A_ID,
+                color: 'PURPLE'
+            };
             const mixedTags = [
                 {
-                    id: 'aaa-1',
+                    ...ownTag,
+                    id: 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001',
                     name: 'Active tag',
-                    type: 'USER',
-                    ownerId: ACTOR_A_ID,
                     lifecycleState: 'ACTIVE'
                 },
                 {
-                    id: 'bbb-2',
+                    ...ownTag,
+                    id: 'bbbbbbbb-bbbb-4bbb-8bbb-000000000002',
                     name: 'Inactive tag',
-                    type: 'USER',
-                    ownerId: ACTOR_A_ID,
                     lifecycleState: 'INACTIVE'
                 },
                 {
-                    id: 'ccc-3',
+                    ...ownTag,
+                    id: 'cccccccc-cccc-4ccc-8ccc-000000000003',
                     name: 'Archived tag',
-                    type: 'USER',
-                    ownerId: ACTOR_A_ID,
                     lifecycleState: 'ARCHIVED'
                 }
             ];
@@ -999,20 +991,13 @@ describe('Cascade and attribution (SPEC-086 T-043 AC-F04..F08, F11, F12)', () =>
             });
 
             // Assert — all states returned (manager shows full history)
-            expect(res.status).not.toBe(403);
-            if (res.status === 200) {
-                const body = await res.json();
-                const tags = body.data?.tags ?? body.tags ?? [];
-                if (Array.isArray(tags) && tags.length > 0) {
-                    const states = (tags as Array<{ lifecycleState: string }>).map(
-                        (t) => t.lifecycleState
-                    );
-                    // Verify all 3 lifecycle states represented
-                    expect(states.includes('ACTIVE')).toBe(true);
-                    expect(states.includes('INACTIVE')).toBe(true);
-                    expect(states.includes('ARCHIVED')).toBe(true);
-                }
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            const states = (body.data.tags as Array<{ lifecycleState: string }>).map(
+                (t) => t.lifecycleState
+            );
+            // Verify all 3 lifecycle states represented
+            expect(states).toEqual(['ACTIVE', 'INACTIVE', 'ARCHIVED']);
         });
     });
 });

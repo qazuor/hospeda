@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { resolveTestWorkers } from '../../vitest.shared.config';
 
 /**
  * Vitest configuration for the Hospeda mobile app.
@@ -12,6 +13,8 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig({
     test: {
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
         globals: true,
         environment: 'node',
         setupFiles: ['./test/setup.ts'],

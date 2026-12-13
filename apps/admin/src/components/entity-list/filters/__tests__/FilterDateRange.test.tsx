@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for FilterDateRange component (SPEC-185 Phase 1).
  *

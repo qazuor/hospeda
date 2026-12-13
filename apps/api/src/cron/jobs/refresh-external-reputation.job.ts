@@ -25,6 +25,7 @@ import {
 } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { AccommodationExternalReputationService, createSystemActor } from '@repo/service-core';
+import { invalidateCacheByPathPrefix } from '../../middlewares/cache.js';
 import { getReputationAdapterCredentials } from '../../utils/reputation-credentials.js';
 import type { CronJobDefinition } from '../types.js';
 import {
@@ -256,6 +257,11 @@ export const refreshExternalReputationJob: CronJobDefinition = {
                 errorDetails.push({ accommodationId, error: errorMessage });
             }
             processed++;
+        }
+
+        // HOS-2002: a background write the HTTP invalidation never sees.
+        if (processed > 0) {
+            invalidateCacheByPathPrefix({ pathPrefix: '/api/v1/public/accommodations' });
         }
 
         const durationMs = Date.now() - startedAt.getTime();

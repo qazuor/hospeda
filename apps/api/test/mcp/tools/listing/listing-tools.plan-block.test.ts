@@ -205,7 +205,9 @@ describe('plan status in the listing tools (HOS-2184 T-035, AC-16)', () => {
                 nextChargeAt: '2026-12-01T10:00:00.000Z',
                 includes: { entitlements: expect.any(Array), limits: expect.any(Array) }
             });
-            expect(stats).not.toHaveProperty('omitted');
+            // HOS-2187: this fixture has no advanced stats, so the engagement block is
+            // omitted, but nothing about the PLAN is.
+            expect(stats.omitted).toEqual({ engagement: 'not_in_plan' });
             expect(readerSpy.calls).toEqual([
                 expect.objectContaining({
                     userId: OWNER_ID,
@@ -242,7 +244,9 @@ describe('plan status in the listing tools (HOS-2184 T-035, AC-16)', () => {
 
             // Assert
             expect(stats).not.toHaveProperty('plan');
-            expect(stats).not.toHaveProperty('omitted');
+            // HOS-2187: this fixture has no advanced stats, so the engagement block is
+            // omitted, but nothing about the PLAN is.
+            expect(stats.omitted).toEqual({ engagement: 'not_in_plan' });
             expect(readerSpy.calls).toHaveLength(0);
         });
 
@@ -259,7 +263,7 @@ describe('plan status in the listing tools (HOS-2184 T-035, AC-16)', () => {
 
             // Assert
             expect(stats).not.toHaveProperty('plan');
-            expect(stats.omitted).toEqual({ plan: 'unavailable' });
+            expect(stats.omitted).toEqual({ plan: 'unavailable', engagement: 'not_in_plan' });
             expect(stats.views).toBeDefined();
         });
     });

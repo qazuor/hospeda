@@ -4,9 +4,9 @@
  * them after each case; no global catalog rows are changed.
  * Tags: @p1 @admin. Permission denial is covered by component and API tests.
  */
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { VerticalEnum } from '@repo/schemas';
-import type { CreatedUser } from '../../fixtures/api-helpers.ts';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import { createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { extendAccommodationTrialBySupport } from '../../fixtures/listing-notices.ts';
@@ -15,15 +15,6 @@ import { cleanupTestUsers } from '../../support/test-cleanup.ts';
 
 const ADMIN_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:3000';
 const API_URL = process.env.HOSPEDA_E2E_API_URL ?? 'http://localhost:3001';
-
-async function useAdminSession(page: Page, admin: CreatedUser): Promise<void> {
-    await page.context().addCookies(
-        admin.sessionCookie.split('; ').map((cookie) => {
-            const [name, ...value] = cookie.split('=');
-            return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-        })
-    );
-}
 
 test.describe('TEST:V8a:7 (panel, fila 4) admin user trial summary @p1 @admin', () => {
     const ownedUserIds: string[] = [];
@@ -82,7 +73,7 @@ test.describe('TEST:V8a:7 (panel, fila 4) admin user trial summary @p1 @admin', 
         );
         if (!facts) throw new Error('Expected facts after promo extension');
 
-        await useAdminSession(page, admin);
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         const summaryResponse = page.waitForResponse((response) =>
             response
                 .url()
@@ -113,7 +104,7 @@ test.describe('TEST:V8a:7 (panel, fila 4) admin user trial summary @p1 @admin', 
         await markAdminToursSeen({ userId: admin.id });
         const account = await createUser({}, { apiBaseUrl: API_URL });
         ownedUserIds.push(account.id);
-        await useAdminSession(page, admin);
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/access/users/${account.id}`, {
             waitUntil: 'domcontentloaded'
         });

@@ -25,7 +25,9 @@ const ALL_TEST_KEYS = [
     'max_venues',
     'max_experiences',
     'max_favorites',
-    'save_favorites'
+    'save_favorites',
+    'max_whatsapp_interactions_per_trial',
+    'max_photos_per_accommodation'
 ];
 
 /** Build a keyClasses map from the catalog for a subset of keys. */
@@ -160,6 +162,92 @@ describe('TEST:V2:10 (a) trial rejects any entitlement', () => {
 
         expect(() => validatePublication({ context: ctx })).toThrow(
             PLAN_PUBLICATION_REJECTIONS.trialStoresEffects
+        );
+    });
+});
+
+/* ------------------------------------------------------------------ */
+/*  HOS-2783 · the WhatsApp trial limit and the trial_period rule       */
+/* ------------------------------------------------------------------ */
+
+describe('HOS-2783 AC-7 — the trial plan accepts the WhatsApp trial limit as a second override', () => {
+    it.each([
+        ['accommodation', 'max_accommodations'],
+        ['venue', 'max_venues'],
+        ['experience', 'max_experiences']
+    ])('%s trial: listing cap + max_whatsapp_interactions_per_trial passes', (vertical, cap) => {
+        const ctx = contextOf({
+            vertical,
+            role: 'trial',
+            entitlements: [],
+            limits: [
+                { key: cap, value: 1 },
+                { key: 'max_whatsapp_interactions_per_trial', value: 50 }
+            ]
+        });
+
+        expect(() => validatePublication({ context: ctx })).not.toThrow();
+    });
+
+    it('accommodation trial: max_photos_per_accommodation is still rejected', () => {
+        const ctx = contextOf({
+            vertical: 'accommodation',
+            role: 'trial',
+            entitlements: [],
+            limits: [
+                { key: 'max_accommodations', value: 1 },
+                { key: 'max_photos_per_accommodation', value: 10 }
+            ]
+        });
+
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            PLAN_PUBLICATION_REJECTIONS.trialLimitOutsideOverrides
+        );
+    });
+
+    it('tourist trial: the WhatsApp trial limit is rejected (no override list)', () => {
+        const ctx = contextOf({
+            vertical: 'tourist',
+            role: 'trial',
+            entitlements: [],
+            limits: [{ key: 'max_whatsapp_interactions_per_trial', value: 50 }]
+        });
+
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            PLAN_PUBLICATION_REJECTIONS.trialLimitOutsideOverrides
+        );
+    });
+});
+
+describe('HOS-2783 AC-6 — a trial_period key outside the trial plan is rejected', () => {
+    it('a sellable (Premium-like) version with max_whatsapp_interactions_per_trial is rejected', () => {
+        const base = contextOf({
+            vertical: 'accommodation',
+            role: 'trial',
+            entitlements: [],
+            limits: [{ key: 'max_whatsapp_interactions_per_trial', value: 50 }]
+        });
+        const ctx: PublicationContext = {
+            ...base,
+            role: null,
+            content: { ...base.content, sellable: true }
+        };
+
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            PLAN_PUBLICATION_REJECTIONS.trialWindowOutsideTrialPlan
+        );
+    });
+
+    it('a floor version with max_whatsapp_interactions_per_trial is rejected with the same message', () => {
+        const ctx = contextOf({
+            vertical: 'accommodation',
+            role: 'floor',
+            entitlements: [],
+            limits: [{ key: 'max_whatsapp_interactions_per_trial', value: 50 }]
+        });
+
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            PLAN_PUBLICATION_REJECTIONS.trialWindowOutsideTrialPlan
         );
     });
 });

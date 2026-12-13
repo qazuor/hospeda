@@ -53,9 +53,27 @@ export type {
     ModerateCapabilityOutput
 } from './moderate.capability.js';
 export { executeModerate } from './moderate.capability.js';
+// runAgent (HOS-2185 T-005)
+export type {
+    ExecuteRunAgentInput,
+    RunAgentBlockedOutput,
+    RunAgentCapabilityInput,
+    RunAgentCapabilityOutput,
+    RunAgentCompletedOutput,
+    RunAgentMeteringOptions
+} from './run-agent.capability.js';
+export { executeRunAgent } from './run-agent.capability.js';
 // streamText (T-024)
 export type {
     ExecuteStreamTextInput,
     StreamTextCapabilityInput
 } from './stream-text.capability.js';
 export { executeStreamText } from './stream-text.capability.js';
+// transcribeAudio (HOS-2923)
+export type {
+    ExecuteTranscribeAudioInput,
+    TranscribeAudioCapabilityInput,
+    TranscribeAudioCapabilityOutput,
+    TranscribeAudioMeteringOptions
+} from './transcribe-audio.capability.js';
+export { executeTranscribeAudio } from './transcribe-audio.capability.js';

@@ -142,7 +142,7 @@ describe('POST /api/v1/protected/user-bookmark-collections — create', () => {
     // =========================================================================
 
     describe('TC1: Auth required', () => {
-        it('returns 401 or 403 when no actor headers are provided', async () => {
+        it('returns 401 when no actor headers are provided', async () => {
             // Arrange — no auth headers
 
             // Act
@@ -157,8 +157,7 @@ describe('POST /api/v1/protected/user-bookmark-collections — create', () => {
             });
 
             // Assert
-            expect(res.status).not.toBe(200);
-            expect([401, 403, 500]).toContain(res.status);
+            expect(res.status).toBe(401);
         });
     });
 
@@ -207,7 +206,7 @@ describe('POST /api/v1/protected/user-bookmark-collections — create', () => {
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -225,7 +224,7 @@ describe('POST /api/v1/protected/user-bookmark-collections — create', () => {
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -298,7 +297,7 @@ describe('GET /api/v1/protected/user-bookmark-collections/:id — getById', () =
     // =========================================================================
 
     describe('TC7: Auth required', () => {
-        it('returns 401 or 403 when no actor headers are provided', async () => {
+        it('returns 401 when no actor headers are provided', async () => {
             // Arrange — no auth headers
 
             // Act
@@ -311,8 +310,7 @@ describe('GET /api/v1/protected/user-bookmark-collections/:id — getById', () =
             });
 
             // Assert
-            expect(res.status).not.toBe(200);
-            expect([401, 403, 500]).toContain(res.status);
+            expect(res.status).toBe(401);
         });
     });
 
@@ -456,7 +454,7 @@ describe('GET /api/v1/protected/user-bookmark-collections/:id — getById', () =
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 });

@@ -9,7 +9,7 @@ import { Switch, SwitchRow } from '../../../../src/components/account/ui';
 
 describe('Switch', () => {
     it('is a switch that Space toggles', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onCheckedChange = vi.fn();
         render(
             <Switch
@@ -45,7 +45,7 @@ describe('SwitchRow', () => {
     });
 
     it('stays focusable, busy and inert while saving', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         let finish: () => void = () => {};
         const onChange = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
         render(
@@ -72,7 +72,7 @@ describe('SwitchRow', () => {
     });
 
     it('reverts to the previous value and shows a translated error when the save fails', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <SwitchRow
                 label="Avisos"

@@ -3,10 +3,7 @@ import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SRC = join(import.meta.dirname, '..', '..', 'src');
-const COMPOSITIONS = [
-    join(SRC, 'index.ts'),
-    join(SRC, 'services', 'cutover-b9a', 'step-3b.compose.ts')
-];
+const COMPOSITIONS = [join(SRC, 'index.ts')];
 const LISTENER_MODULE = join(SRC, 'utils', 'effective-set-coverage-invalidation.ts');
 
 /** Removes block and line comments so a commented-out call never satisfies the guard. */

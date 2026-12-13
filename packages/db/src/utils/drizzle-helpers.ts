@@ -7,6 +7,7 @@ import {
     gte,
     inArray,
     isNull,
+    lt,
     lte,
     or,
     type SQL,
@@ -116,6 +117,8 @@ export function safeIlike(column: PgColumn, term: string): SQL {
  *   Example: `{ name_like: 'hotel' }` generates `WHERE name ILIKE '%hotel%'`
  * - `_gte` suffix: Uses >= comparison
  *   Example: `{ price_gte: 100 }` generates `WHERE price >= 100`
+ * - `_lt` suffix: Uses < comparison
+ *   Example: `{ price_lt: 500 }` generates `WHERE price < 500`
  * - `_lte` suffix: Uses <= comparison
  *   Example: `{ price_lte: 500 }` generates `WHERE price <= 500`
  */
@@ -144,6 +147,7 @@ function isArrayColumn(column: PgColumn): boolean {
  * - Null check: `{ column: null }` -> `WHERE column IS NULL`
  * - Case-insensitive search: `{ column_like: 'text' }` -> `WHERE column ILIKE '%text%'`
  * - Greater than or equal: `{ column_gte: value }` -> `WHERE column >= value`
+ * - Less than: `{ column_lt: value }` -> `WHERE column < value`
  * - Less than or equal: `{ column_lte: value }` -> `WHERE column <= value`
  * - Membership: `{ column: [v1, v2] }` -> `WHERE column IN (v1, v2)`, but ONLY when
  *   `column` is a scalar column. Native array-typed columns (e.g. `text[]`) keep the
@@ -178,6 +182,17 @@ export function buildWhereClause(where: Record<string, unknown>, table: Table): 
                 if (Object.hasOwn(tableRecord, columnName)) {
                     const column = tableRecord[columnName] as PgColumn;
                     return gte(column, value);
+                }
+                unknownKeys.push(key);
+                return undefined;
+            }
+
+            // Handle _lt suffix for < comparisons (exclusive upper bound; HOS-2371)
+            if (key.endsWith('_lt')) {
+                const columnName = key.slice(0, -3);
+                if (Object.hasOwn(tableRecord, columnName)) {
+                    const column = tableRecord[columnName] as PgColumn;
+                    return lt(column, value);
                 }
                 unknownKeys.push(key);
                 return undefined;

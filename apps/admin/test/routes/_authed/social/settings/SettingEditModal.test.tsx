@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Regression test for SettingEditModal (bug fix: stale form state on row switch).
  *

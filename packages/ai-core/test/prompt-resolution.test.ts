@@ -202,6 +202,42 @@ describe('resolveSystemPrompt', () => {
     });
 
     // -------------------------------------------------------------------------
+    // HOS-2185 T-037: the WhatsApp assistant resolves through the same layer
+    // -------------------------------------------------------------------------
+
+    describe('whatsapp_assistant (HOS-2185 T-037)', () => {
+        it('returns the in-code default when no prompt row exists', async () => {
+            // Arrange
+            mockGetActivePrompt.mockResolvedValue({ content: null, row: null });
+
+            // Act
+            const result = await resolveSystemPrompt({ feature: 'whatsapp_assistant' });
+
+            // Assert
+            expect(result.source).toBe('default');
+            expect(result.content).toBe(DEFAULT_PROMPTS.whatsapp_assistant);
+            expect(result.rules).toBe(DEFAULT_RULES.whatsapp_assistant);
+            expect(result.content).toContain('WhatsApp');
+        });
+
+        it('lets an admin row override the content and keeps the default guardrails', async () => {
+            // Arrange
+            mockGetActivePrompt.mockResolvedValue({
+                content: 'Custom WhatsApp prompt.',
+                row: { id: 'row-wa', feature: 'whatsapp_assistant', isActive: true, rules: null }
+            });
+
+            // Act
+            const result = await resolveSystemPrompt({ feature: 'whatsapp_assistant' });
+
+            // Assert
+            expect(result.source).toBe('admin');
+            expect(result.content).toBe('Custom WhatsApp prompt.');
+            expect(result.rules).toBe(DEFAULT_RULES.whatsapp_assistant);
+        });
+    });
+
+    // -------------------------------------------------------------------------
     // AC-12: blank/whitespace-only content → default fallback
     // -------------------------------------------------------------------------
 

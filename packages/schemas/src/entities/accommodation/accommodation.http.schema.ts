@@ -533,6 +533,10 @@ export const AccommodationUpdateHttpSchema = z
         ownerId: true // Owner cannot be changed after creation
     })
     .extend({
+        /** Blank or null clears the website; omission leaves it unchanged. */
+        website: safeExternalUrl('zodError.common.contact.website.invalid')
+            .or(z.literal('').transform(() => null))
+            .nullish(),
         /**
          * Videos only (HOS-372). Photo fields are rejected here instead of being
          * silently discarded by the service — see `HttpMediaUpdateSchema`.

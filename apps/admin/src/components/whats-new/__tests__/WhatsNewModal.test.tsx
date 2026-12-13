@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for WhatsNewModal component.
  *
@@ -78,6 +77,7 @@ const UNSEEN_HIGHLIGHT = {
     highlight: true,
     title: 'New highlight feature',
     body: 'Some **bold** content',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -87,6 +87,7 @@ const SECOND_UNSEEN_HIGHLIGHT = {
     highlight: true,
     title: 'Second highlight',
     body: 'Another feature',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -96,6 +97,7 @@ const SEEN_HIGHLIGHT = {
     highlight: true,
     title: 'Already seen highlight',
     body: 'Already seen',
+    section: 'traveler' as const,
     seen: true
 };
 
@@ -105,6 +107,7 @@ const NON_HIGHLIGHT = {
     highlight: false,
     title: 'Regular update',
     body: 'Regular body',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -114,6 +117,7 @@ const ENTRY_WITH_IMAGE = {
     highlight: true,
     title: 'Entry with image',
     body: 'Entry body',
+    section: 'traveler' as const,
     image: 'https://cdn.example.com/image.png',
     seen: false
 };
@@ -219,7 +223,7 @@ describe('WhatsNewModal', () => {
     describe('"Entendido" button', () => {
         it('calls markSeen with displayed entry ids when clicked', async () => {
             setup([UNSEEN_HIGHLIGHT, SECOND_UNSEEN_HIGHLIGHT]);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onOpenChange = vi.fn();
 
             render(
@@ -243,7 +247,7 @@ describe('WhatsNewModal', () => {
 
         it('does not call markSeen when no entries are displayed', async () => {
             setup([SEEN_HIGHLIGHT]); // no unseen highlights
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <WhatsNewModal
@@ -268,7 +272,7 @@ describe('WhatsNewModal', () => {
     describe('ESC close', () => {
         it('calls markSeen when closed via ESC key', async () => {
             setup([UNSEEN_HIGHLIGHT]);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onOpenChange = vi.fn();
 
             render(
@@ -312,7 +316,7 @@ describe('WhatsNewModal', () => {
 
         it('marks that specific entry seen on close', async () => {
             setup([UNSEEN_HIGHLIGHT, SECOND_UNSEEN_HIGHLIGHT]);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <WhatsNewModal
@@ -373,7 +377,7 @@ describe('WhatsNewModal', () => {
 
         it('fires admin_whats_new_modal_closed on close', async () => {
             setup([UNSEEN_HIGHLIGHT]);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <WhatsNewModal

@@ -27,6 +27,7 @@ const { experienceSvc, reviewSvc, faqHelpers } = vi.hoisted(() => {
         create: vi.fn(),
         update: vi.fn(),
         updateOwn: vi.fn(),
+        assignOwner: vi.fn(),
         softDelete: vi.fn(),
         hardDelete: vi.fn(),
         restore: vi.fn(),
@@ -68,6 +69,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
                 create: (...args: unknown[]) => experienceSvc.create(...args),
                 update: (...args: unknown[]) => experienceSvc.update(...args),
                 updateOwn: (...args: unknown[]) => experienceSvc.updateOwn(...args),
+                assignOwner: (...args: unknown[]) => experienceSvc.assignOwner(...args),
                 softDelete: (...args: unknown[]) => experienceSvc.softDelete(...args),
                 hardDelete: (...args: unknown[]) => experienceSvc.hardDelete(...args),
                 restore: (...args: unknown[]) => experienceSvc.restore(...args),
@@ -132,7 +134,7 @@ const touristHeaders: Record<string, string> = {
     'content-type': 'application/json',
     ...USER_AGENT,
     'x-mock-actor-id': MOCK_USER_ID,
-    'x-mock-actor-role': 'TOURIST',
+    'x-mock-actor-role': 'USER',
     'x-mock-actor-permissions': JSON.stringify([])
 };
 
@@ -410,41 +412,39 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
 
     describe('T-020 — Protected endpoints', () => {
         describe('GET /api/v1/protected/experiences/:id', () => {
-            it('returns 401/403 when unauthenticated', async () => {
+            it('returns 401 when unauthenticated', async () => {
                 const res = await app.request(`/api/v1/protected/experiences/${EXPERIENCE_ID}`, {
                     headers: publicHeaders
                 });
 
-                expect([401, 403]).toContain(res.status);
+                expect(res.status).toBe(401);
             });
 
-            it('passes auth gate when authenticated (not 401/403)', async () => {
-                // The response schema strips fields that don't match ExperienceProtectedSchema.
-                // The focus of this test is the auth gate — assert the route is reachable,
-                // not the exact status code from response-schema validation.
+            it('answers 404 to an authenticated actor when the listing does not exist', async () => {
+                // Past the auth gate, a missing row is indistinguishable from a foreign one.
                 experienceSvc.getById.mockResolvedValue({ data: null });
 
                 const res = await app.request(`/api/v1/protected/experiences/${EXPERIENCE_ID}`, {
                     headers: touristHeaders
                 });
 
-                expect([401, 403]).not.toContain(res.status);
+                expect(res.status).toBe(404);
             });
         });
 
         describe('PATCH /api/v1/protected/experiences/:id', () => {
-            it('returns 401/403 when unauthenticated', async () => {
+            it('returns 401 when unauthenticated', async () => {
                 const res = await app.request(`/api/v1/protected/experiences/${EXPERIENCE_ID}`, {
                     method: 'PATCH',
                     headers: publicHeaders,
                     body: JSON.stringify({ isPriceOnRequest: true })
                 });
 
-                expect([401, 403]).toContain(res.status);
+                expect(res.status).toBe(401);
             });
 
-            it('passes auth gate when authenticated (not 401/403)', async () => {
-                // Auth gate test — assert the route is reachable.
+            it('answers 404 to an authenticated actor when the listing is not theirs or missing', async () => {
+                // Past the auth gate the listing-access chain finds no owned listing.
                 experienceSvc.updateOwn.mockResolvedValue({ data: null });
 
                 const res = await app.request(`/api/v1/protected/experiences/${EXPERIENCE_ID}`, {
@@ -453,12 +453,12 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
                     body: JSON.stringify({ isPriceOnRequest: true })
                 });
 
-                expect([401, 403]).not.toContain(res.status);
+                expect(res.status).toBe(404);
             });
         });
 
         describe('POST /api/v1/protected/experiences/:experienceId/reviews', () => {
-            it('returns 401/403 when unauthenticated', async () => {
+            it('returns 401 when unauthenticated', async () => {
                 const res = await app.request(
                     `/api/v1/protected/experiences/${EXPERIENCE_ID}/reviews`,
                     {
@@ -468,11 +468,10 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
                     }
                 );
 
-                expect([401, 403]).toContain(res.status);
+                expect(res.status).toBe(401);
             });
 
-            it('passes auth gate when authenticated (not 401/403)', async () => {
-                // Auth gate test — assert the route is reachable.
+            it('answers 201 to an authenticated actor', async () => {
                 reviewSvc.create.mockResolvedValue({ data: minimalReview });
 
                 const res = await app.request(
@@ -484,13 +483,12 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
                     }
                 );
 
-                expect([401, 403]).not.toContain(res.status);
+                expect(res.status).toBe(201);
             });
         });
 
         describe('FAQ owner endpoints (auth gate)', () => {
-            it('POST /:id/faqs blocks unauthenticated (400/401/403)', async () => {
-                // 400 if body validation runs before auth; 401/403 if auth runs first.
+            it('POST /:id/faqs answers 401 to an unauthenticated request', async () => {
                 const res = await app.request(
                     `/api/v1/protected/experiences/${EXPERIENCE_ID}/faqs`,
                     {
@@ -500,11 +498,10 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
                     }
                 );
 
-                expect([400, 401, 403]).toContain(res.status);
+                expect(res.status).toBe(401);
             });
 
-            it('PUT /:id/faqs/reorder blocks unauthenticated (400/401/403)', async () => {
-                // Same — validation may fire before auth depending on route factory ordering.
+            it('PUT /:id/faqs/reorder answers 401 to an unauthenticated request', async () => {
                 const res = await app.request(
                     `/api/v1/protected/experiences/${EXPERIENCE_ID}/faqs/reorder`,
                     {
@@ -514,7 +511,7 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
                     }
                 );
 
-                expect([400, 401, 403]).toContain(res.status);
+                expect(res.status).toBe(401);
             });
         });
     });
@@ -525,23 +522,22 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
 
     describe('T-021 — Admin endpoints', () => {
         describe('GET /api/v1/admin/experiences (list)', () => {
-            it('returns 401/403 when unauthenticated', async () => {
+            it('returns 401 when unauthenticated', async () => {
                 const res = await app.request('/api/v1/admin/experiences', {
                     headers: publicHeaders
                 });
 
-                expect([401, 403]).toContain(res.status);
+                expect(res.status).toBe(401);
             });
 
-            it('blocks non-admin-panel users (400/401/403)', async () => {
+            it('answers 403 to a non-admin-panel user', async () => {
                 // The admin list route gates at the panel-access level.
-                // A plain tourist without access.panelAdmin is rejected.
-                // 400 may also occur if query validation runs before the auth check.
+                // A plain user without access.panelAdmin is rejected.
                 const res = await app.request('/api/v1/admin/experiences', {
                     headers: touristHeaders
                 });
 
-                expect([400, 401, 403]).toContain(res.status);
+                expect(res.status).toBe(403);
             });
 
             it('returns 200 when admin with experience.viewAll', async () => {
@@ -679,11 +675,9 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
             });
 
             it('DELETE /api/v1/protected/experiences/:id answers 404 to an authenticated actor', async () => {
-                // `touristHeaders` sends role TOURIST, which the mock-actor middleware
-                // rejects with 400 before routing; a valid authenticated USER is used.
                 const res = await app.request(`/api/v1/protected/experiences/${EXPERIENCE_ID}`, {
                     method: 'DELETE',
-                    headers: { ...touristHeaders, 'x-mock-actor-role': 'USER' }
+                    headers: touristHeaders
                 });
 
                 expect(res.status).toBe(404);
@@ -705,9 +699,9 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
                 expect(res.status).toBe(403);
             });
 
-            it('passes gate with EXPERIENCE_EDIT_ALL (not 401/403)', async () => {
-                // POST routes via createAdminRoute return 201; gate test only cares about auth.
-                experienceSvc.update.mockResolvedValue({ data: adminExperienceFixture });
+            it('answers 201 and assigns the owner with EXPERIENCE_EDIT_ALL', async () => {
+                // POST routes via createAdminRoute return 201.
+                experienceSvc.assignOwner.mockResolvedValue({ data: adminExperienceFixture });
 
                 const res = await app.request(
                     `/api/v1/admin/experiences/${EXPERIENCE_ID}/assign-owner`,
@@ -718,7 +712,12 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
                     }
                 );
 
-                expect([401, 403]).not.toContain(res.status);
+                expect(res.status).toBe(201);
+                expect(experienceSvc.assignOwner).toHaveBeenCalledWith(
+                    expect.anything(),
+                    EXPERIENCE_ID,
+                    MOCK_USER_ID
+                );
             });
         });
 

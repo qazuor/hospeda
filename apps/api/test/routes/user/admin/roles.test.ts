@@ -121,16 +121,16 @@ describe('Admin user role routes (HOS-296)', () => {
         it('rejects an unauthenticated guest on every verb', async () => {
             const guestHeaders = { 'user-agent': 'vitest', 'content-type': 'application/json' };
 
-            expect([400, 401, 403]).toContain(
-                (await request('GET', readBase, { headers: guestHeaders })).status
-            );
-            expect([400, 401, 403]).toContain(
+            expect((await request('GET', readBase, { headers: guestHeaders })).status).toBe(401);
+            expect(
                 (await request('POST', base, { headers: guestHeaders, body: { role: 'HOST' } }))
                     .status
-            );
-            expect([400, 401, 403]).toContain(
+            ).toBe(401);
+            expect(
                 (await request('DELETE', `${base}/HOST`, { headers: guestHeaders })).status
-            );
+            ).toBe(401);
+            expect(mockGrantRole).not.toHaveBeenCalled();
+            expect(mockRevokeRole).not.toHaveBeenCalled();
         });
 
         it('blocks an admin WITHOUT user.update.roles from granting (403)', async () => {

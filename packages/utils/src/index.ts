@@ -22,6 +22,9 @@ export * from './tiptap-renderer';
 export * from './utc-date-math';
 export * from './validation';
 
+// NOTE: `phone` (libphonenumber metadata) is also kept out of this barrel: import it
+// via `@repo/utils/phone`, server-side only.
+//
 // NOTE: `safe-fetch` and `safe-fetch-ip` are intentionally NOT re-exported from
 // this barrel. They are server-only modules (they import `undici` and
 // `node:dns/promises`), and undici evaluates `process.versions.node` at module

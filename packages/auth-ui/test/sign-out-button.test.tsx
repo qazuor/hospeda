@@ -71,7 +71,7 @@ describe('SignOutButton', () => {
 
     it('calls onSignOut when clicked', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSignOut = vi.fn().mockResolvedValue(undefined);
         render(<SignOutButton {...createProps({ onSignOut })} />);
 
@@ -86,7 +86,7 @@ describe('SignOutButton', () => {
 
     it('calls onComplete after onSignOut resolves', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onComplete = vi.fn();
         const onSignOut = vi.fn().mockResolvedValue(undefined);
         render(<SignOutButton {...createProps({ onSignOut, onComplete })} />);
@@ -103,7 +103,7 @@ describe('SignOutButton', () => {
 
     it('navigates to redirectTo via window.location.href after sign out', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSignOut = vi.fn().mockResolvedValue(undefined);
         render(<SignOutButton {...createProps({ onSignOut, redirectTo: '/home' })} />);
 
@@ -118,7 +118,7 @@ describe('SignOutButton', () => {
 
     it('does not navigate when redirectTo is not provided', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSignOut = vi.fn().mockResolvedValue(undefined);
         render(<SignOutButton {...createProps({ onSignOut })} />);
 
@@ -134,7 +134,7 @@ describe('SignOutButton', () => {
 
     it('handles onSignOut error gracefully without crashing', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         const error = new Error('Sign out failed');
         const onSignOut = vi.fn().mockRejectedValue(error);

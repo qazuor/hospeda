@@ -65,6 +65,7 @@ import {
     parsePublicDimensionRatings,
     parsePublicReviewSectionStates
 } from '../venue/review-dimensions-view';
+import { readHostedVideo } from './hosted-video';
 
 // Re-export types from canonical source for backward compatibility
 export type {
@@ -1070,7 +1071,9 @@ export function toAccommodationDetailPageProps({
                 // Preserve caption/description alongside gallery URLs so
                 // photo page and lightbox views can surface them (GAP-078-136).
                 galleryItems,
-                videos
+                videos,
+                // HOS-2033: own MP4, already gated by the API (approved + owner entitled).
+                hostedVideo: readHostedVideo(item.hostedVideo)
             };
         })(),
         // HOS-554: no `location` field here. The public payload's `location` is
@@ -1962,6 +1965,7 @@ export function transformAccommodationEdit({
         id: String(item.id ?? ''),
         slug: String(item.slug ?? ''),
         publicationStatus: String(item.publicationStatus ?? 'DRAFT'),
+        ownerId: String(item.ownerId ?? ''),
         name: String(item.name ?? ''),
         summary: String(item.summary ?? ''),
         description: String(item.description ?? ''),
@@ -3018,17 +3022,20 @@ function toVenueDetailLocation(raw: unknown): VenueDetailLocation | null {
 }
 
 /**
- * Reads the public WhatsApp block of a venue (HOS-2256). Fail-closed: anything
- * that is not exactly one of the two documented shapes is "no button", and the
- * number is kept only for `PUBLIC`, so a malformed payload can never turn a
- * `LOGGED_IN_ONLY` block into a published number.
+ * Reads the public WhatsApp block of a venue or an experience (HOS-2256,
+ * HOS-2709). Fail-closed: anything that is not an object with a documented mode
+ * is "no button". The number is NEVER read, even from a historic `PUBLIC` block
+ * served by an old cached payload: that block only says "there is a button", so
+ * a stale payload can never put a number in the HTML.
  */
 function parseVenueWhatsapp(raw: unknown): VenueWhatsappState | null {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const obj = raw as Record<string, unknown>;
     if (obj.mode === 'LOGGED_IN_ONLY') return { mode: 'LOGGED_IN_ONLY' };
+    // A historic `PUBLIC` block (a stale cached payload) still means "a button
+    // exists", but its number is dropped here and never reaches a prop.
     if (obj.mode === 'PUBLIC' && typeof obj.number === 'string' && obj.number.trim()) {
-        return { mode: 'PUBLIC', number: obj.number.trim() };
+        return { mode: 'LOGGED_IN_ONLY' };
     }
     return null;
 }
@@ -3353,6 +3360,7 @@ export function toExperienceDetailPageProps({
         ),
         richDescription: item.richDescription == null ? null : String(item.richDescription),
         contactInfo: normalizeExperienceContactInfo(item.contactInfo),
+        whatsapp: parseVenueWhatsapp(item.whatsapp),
         socialNetworks: normalizeExperienceSocialNetworks(item.socialNetworks),
         // HOS-1048. A blank/whitespace string collapses to `null` so the view
         // has ONE "nothing to show" value to test: a listing whose meeting point

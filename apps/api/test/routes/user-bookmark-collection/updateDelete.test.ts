@@ -143,7 +143,7 @@ describe('PATCH /api/v1/protected/user-bookmark-collections/:id — update', () 
     // =========================================================================
 
     describe('TC1: Auth required', () => {
-        it('returns 401 or 403 when no actor headers are provided', async () => {
+        it('returns 401 when no actor headers are provided', async () => {
             // Arrange — no auth headers
 
             // Act
@@ -158,8 +158,7 @@ describe('PATCH /api/v1/protected/user-bookmark-collections/:id — update', () 
             });
 
             // Assert
-            expect(res.status).not.toBe(200);
-            expect([401, 403, 500]).toContain(res.status);
+            expect(res.status).toBe(401);
         });
     });
 
@@ -192,6 +191,29 @@ describe('PATCH /api/v1/protected/user-bookmark-collections/:id — update', () 
     // =========================================================================
     // Service error mapping
     // =========================================================================
+
+    describe('Ownership pre-check on the collection (before any write)', () => {
+        it.each([
+            [ServiceErrorCode.NOT_FOUND, 404],
+            [ServiceErrorCode.FORBIDDEN, 403]
+        ])('answers %s as %i and never updates', async (code, status) => {
+            // Arrange — the route reads the collection first and refuses on its error
+            mockCollectionService.getCollectionById.mockResolvedValue({
+                error: { code, message: 'refused' }
+            });
+
+            // Act
+            const res = await app.request(`${BASE_URL}/${COLLECTION_ID}`, {
+                method: 'PATCH',
+                headers: actorHeaders(buildUserActor()),
+                body: JSON.stringify({ name: 'Any Name' })
+            });
+
+            // Assert
+            expect(res.status).toBe(status);
+            expect(mockCollectionService.updateCollection).not.toHaveBeenCalled();
+        });
+    });
 
     describe('TC3: Name taken (ALREADY_EXISTS) → 409', () => {
         it('returns 409 when the service returns ALREADY_EXISTS', async () => {
@@ -280,7 +302,7 @@ describe('PATCH /api/v1/protected/user-bookmark-collections/:id — update', () 
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -297,7 +319,7 @@ describe('PATCH /api/v1/protected/user-bookmark-collections/:id — update', () 
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 
@@ -314,7 +336,7 @@ describe('PATCH /api/v1/protected/user-bookmark-collections/:id — update', () 
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 });
@@ -353,7 +375,7 @@ describe('DELETE /api/v1/protected/user-bookmark-collections/:id — delete', ()
     // =========================================================================
 
     describe('TC9: Auth required', () => {
-        it('returns 401 or 403 when no actor headers are provided', async () => {
+        it('returns 401 when no actor headers are provided', async () => {
             // Arrange — no auth headers
 
             // Act
@@ -366,8 +388,7 @@ describe('DELETE /api/v1/protected/user-bookmark-collections/:id — delete', ()
             });
 
             // Assert
-            expect(res.status).not.toBe(200);
-            expect([401, 403, 500]).toContain(res.status);
+            expect(res.status).toBe(401);
         });
     });
 
@@ -467,6 +488,28 @@ describe('DELETE /api/v1/protected/user-bookmark-collections/:id — delete', ()
         });
     });
 
+    describe('Ownership pre-check on the collection (before any write)', () => {
+        it.each([
+            [ServiceErrorCode.NOT_FOUND, 404],
+            [ServiceErrorCode.FORBIDDEN, 403]
+        ])('answers %s as %i and never deletes', async (code, status) => {
+            // Arrange — the route reads the collection first and refuses on its error
+            mockCollectionService.getCollectionById.mockResolvedValue({
+                error: { code, message: 'refused' }
+            });
+
+            // Act
+            const res = await app.request(`${BASE_URL}/${COLLECTION_ID}`, {
+                method: 'DELETE',
+                headers: actorHeaders(buildUserActor())
+            });
+
+            // Assert
+            expect(res.status).toBe(status);
+            expect(mockCollectionService.deleteCollection).not.toHaveBeenCalled();
+        });
+    });
+
     describe('TC14: Invalid UUID path param', () => {
         it('returns 400 when :id is not a valid UUID', async () => {
             // Arrange
@@ -479,7 +522,7 @@ describe('DELETE /api/v1/protected/user-bookmark-collections/:id — delete', ()
             });
 
             // Assert
-            expect([400, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 });

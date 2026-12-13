@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import billingEs from '@repo/i18n/locales/es/billing.json';
 import { PermissionEnum } from '@repo/schemas';

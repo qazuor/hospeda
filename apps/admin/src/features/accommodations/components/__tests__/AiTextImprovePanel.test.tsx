@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file AiTextImprovePanel.test.tsx
  * @description Component tests for AiTextImprovePanel (SPEC-198 T-009, spec §9.4).

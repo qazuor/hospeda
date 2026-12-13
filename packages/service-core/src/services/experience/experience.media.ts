@@ -51,11 +51,11 @@ import {
     type ExperienceMediaSingleOutput,
     type ExperienceMediaUpdateInput,
     ExperienceMediaUpdateInputSchema,
-    ModerationStatusEnum,
     ServiceErrorCode
 } from '@repo/schemas';
 import type { Actor, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
 import { liveParentOrNull } from '../../utils/live-parent';
 import { recordListingSubEntityEdit } from '../listing/listing-owner-act';
 import { scheduleListingMediaRevalidation } from '../listing/listing-revalidation.js';
@@ -111,7 +111,7 @@ async function requireExperience(
  * - `state`      → `'visible'` (newly added photos are always visible)
  * - `isFeatured` → `false` (featured is managed by {@link setFeaturedExperienceMedia})
  * - `sortOrder`  → max(current visible sortOrder) + 1
- * - `moderationState` → defaults to `ModerationStatusEnum.PENDING` when not supplied
+ * - `moderationState` → defaults to `APPROVED` when not supplied (`PENDING` inside an ACC_15 scope)
  *
  * @param model - ExperienceModel instance.
  * @param actor - The actor performing the action.
@@ -171,7 +171,8 @@ export async function addExperienceMedia(
             const rowToCreate = {
                 ...validated.media,
                 experienceId: validated.experienceId,
-                moderationState: validated.media.moderationState ?? ModerationStatusEnum.PENDING,
+                moderationState:
+                    validated.media.moderationState ?? resolveDefaultMediaModerationState(),
                 state: 'visible' as const,
                 isFeatured: false,
                 sortOrder: nextSortOrder

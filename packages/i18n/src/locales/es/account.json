@@ -32,6 +32,27 @@
         "loading": "Cargando tu límite de fotos…",
         "readFailed": "No pudimos cargar tu límite de fotos. Probá recargar la página."
     },
+    "hub": {
+        "toAttend": "Para atender",
+        "nothingPending": "Nada pendiente en esta ficha",
+        "messages": "Mensajes de huéspedes",
+        "reviewsToAnswer": "Reseñas para responder",
+        "noInboxNote": "Hoy los mensajes y las reseñas existen sólo para alojamientos.",
+        "editListing": "Editar la ficha",
+        "allSections_one": "Ver todas las secciones ({{count}})",
+        "allSections_other": "Ver todas las secciones ({{count}})",
+        "tools": "Herramientas",
+        "viewAsTourist": "Ver la ficha como la ven los turistas",
+        "opensInNewTab": "se abre en una pestaña nueva",
+        "notPublishedYet": "Vas a poder ver tu ficha cuando la publiques.",
+        "tool": {
+            "qr": "Código QR",
+            "promotions": "Promociones",
+            "hostPanel": "Panel del anfitrión",
+            "venueBoard": "Tablero de locales",
+            "experienceBoard": "Tablero de experiencias"
+        }
+    },
     "editorHub": {
         "publicationStatus": "Estado de publicación",
         "publicationUnavailable": "Estado de publicación no disponible",
@@ -87,6 +108,7 @@
         "manualHint": "Si la editás, queda como tuya y la IA no la vuelve a cambiar.",
         "pendingHint": "Hay traducciones en curso. Tocá «Actualizar» para ver si ya están listas.",
         "reviewCount": "{{count}} para revisar",
+        "aiUnavailable": "La traducción con IA no está disponible en este momento. Podés traducir manualmente.",
         "loading": "Cargando traducciones…"
     },
     "whatsNewModal": {
@@ -110,7 +132,19 @@
         "markAllRead": "Marcar todo como leído",
         "seeEntry": "Ver",
         "showMore": "Ver más novedades",
-        "showingCount": "Mostrando {{shown}} de {{total}}"
+        "showingCount": "Mostrando {{shown}} de {{total}}",
+        "filterLabel": "Filtrar novedades por sección",
+        "filterAll": "Todas",
+        "sections": {
+            "accommodation": "Alojamientos",
+            "venue": "Locales",
+            "experience": "Experiencias",
+            "all-owners": "Todos tus avisos",
+            "partner": "Partners",
+            "provider": "Proveedores",
+            "editor": "Editores",
+            "traveler": "Viajero"
+        }
     },
     "status": {
         "new": "Nuevo"
@@ -199,7 +233,16 @@
             "body": "Desde acá podés gestionar tu cuenta y el contenido público de tu experiencia."
         },
         "listingExperience": {
+            "title": "Tu experiencia",
             "body": "Editá la descripción, los horarios y los datos visibles de tu experiencia."
+        },
+        "myExperiences": {
+            "title": "Tus experiencias",
+            "body": "Revisá el estado de cada una de tus experiencias y entrá a editarlas."
+        },
+        "experienceViews": {
+            "title": "Visitas a tu experiencia",
+            "body": "Seguí cuántas personas vieron la ficha pública de tu experiencia."
         },
         "greetingEditor": {
             "title": "Bienvenido a tu panel de editor",
@@ -220,7 +263,7 @@
     },
     "sections": "Secciones de cuenta",
     "nav": {
-        "businessesTitle": "Tus negocios",
+        "businessesTitle": "Mis negocios",
         "groupAccount": "Mi cuenta",
         "groupTourist": "Área turista",
         "groupHost": "Área anfitrión",
@@ -241,9 +284,9 @@
         "manageEditorial": "Administrar contenido editorial",
         "managePartner": "Administrar ficha de aliado",
         "manageProvider": "Administrar ficha de proveedor",
-        "dashboard": "Mi cuenta",
+        "dashboard": "Inicio",
         "editProfile": "Editar perfil",
-        "subscription": "Suscripción",
+        "subscription": "Mi suscripción",
         "preferences": "Preferencias",
         "newsletter": "Newsletter por mail",
         "whatsNew": "Novedades de Hospeda",
@@ -607,7 +650,11 @@
                 "get_listing_creation_guide": "Ver cómo crear una publicación",
                 "create_listing": "Crear un borrador de publicación",
                 "list_reviews": "Ver las reseñas de tus publicaciones",
+                "reply_review": "Responder una reseña",
+                "list_promotions": "Ver tus promociones",
                 "get_help": "Ver la ayuda de Hospeda",
+                "explain_restriction": "Ver por qué algo no se hace por chat",
+                "get_plan_prices": "Ver los precios de los planes",
                 "list_inquiries": "Ver tus consultas",
                 "get_inquiry": "Ver una consulta",
                 "reply_inquiry": "Responder una consulta",
@@ -615,7 +662,8 @@
                 "list_benefit_usages": "Ver tus usos de beneficio",
                 "confirm_benefit_usage": "Confirmar un uso de beneficio",
                 "reject_benefit_usage": "Rechazar un uso de beneficio",
-                "undo_benefit_rejection": "Deshacer el rechazo de un uso de beneficio"
+                "undo_benefit_rejection": "Deshacer el rechazo de un uso de beneficio",
+                "whoami": "Ver tu cuenta y entorno"
             },
             "errorCodes": {
                 "VALIDATION_ERROR": "Los datos que mandó el asistente no eran válidos.",
@@ -653,6 +701,7 @@
                 "FAQ_DRAFT_NOT_ELIGIBLE": "Esa pregunta no admite un borrador de respuesta.",
                 "CATEGORY_IN_USE": "Esa categoría todavía está en uso.",
                 "PARTNER_TYPE_IN_USE": "Ese tipo de partner todavía está en uso.",
+                "LINK_REVIEW_NOT_PENDING": "Ese pedido de revisión ya no está pendiente.",
                 "SANDBOX_ACCOUNT_READ_ONLY": "Es una cuenta de demostración: la acción está deshabilitada.",
                 "RATE_LIMIT_EXCEEDED": "El asistente hizo demasiados pedidos seguidos.",
                 "LISTING_INCOMPLETE": "A la publicación le faltan datos obligatorios.",
@@ -670,6 +719,69 @@
         "noAccess": {
             "body": "El asistente de IA no está incluido en tu plan actual. Viene incluido, sin costo extra, en todos los planes pagos.",
             "cta": "Ver planes"
+        },
+        "whatsapp": {
+            "title": "Asistente por WhatsApp",
+            "description": "Consultá y gestioná tus avisos desde WhatsApp, con el mismo asistente de Hospeda.",
+            "loading": "Cargando el estado de tu WhatsApp...",
+            "status": {
+                "linked": "Vinculado al número {{phone}}",
+                "linkedSince": "Vinculado desde el {{date}}",
+                "notLinked": "Todavía no vinculaste ningún número de WhatsApp."
+            },
+            "link": {
+                "action": "Vincular WhatsApp",
+                "instructions": "Mandá este código por WhatsApp desde el número que querés vincular. Solo sirve una vez.",
+                "codeLabel": "Tu código de vinculación",
+                "openWhatsApp": "Abrir WhatsApp con el código",
+                "countdown": "Vence en {{minutes}}:{{seconds}}",
+                "expired": "El código venció. Generá uno nuevo.",
+                "newCode": "Generar otro código",
+                "waiting": "Esperando tu mensaje...",
+                "success": "¡Listo! Tu WhatsApp quedó vinculado.",
+                "relinkNote": "Si cambiás de número, desvinculá el actual y vinculá el nuevo con un código nuevo."
+            },
+            "unlink": {
+                "action": "Desvincular",
+                "confirmTitle": "¿Desvincular tu WhatsApp?",
+                "confirmBody": "El asistente deja de responderte desde ese número de inmediato. Podés volver a vincularlo cuando quieras.",
+                "confirm": "Sí, desvincular",
+                "cancel": "Cancelar",
+                "success": "Desvinculamos tu WhatsApp."
+            },
+            "usage": {
+                "title": "Uso de este mes",
+                "count": "{{count}} de {{limit}} interacciones este mes",
+                "unlimited": "Interacciones ilimitadas",
+                "nearLimit": "Ya usaste el 80% de tus interacciones de este mes.",
+                "limitReached": "Llegaste al límite de interacciones de este mes.",
+                "titleTrial": "Uso de tu prueba",
+                "titleMixed": "Tu uso de WhatsApp",
+                "countUntil": "{{count}} de {{limit}} interacciones hasta el {{date}}",
+                "remainingBreakdown": "Te quedan {{remaining}}: {{parts}}",
+                "partTrial": "{{n}} de la prueba de {{vertical}}",
+                "partSingleSource": "{{n}} de {{name}}",
+                "partManySources": "{{n}} de tus planes ({{names}})",
+                "partUnnamed": "{{n}} de un beneficio",
+                "nearLimitTrial": "Ya usaste el 80% de tus interacciones de la prueba.",
+                "limitReachedTrial": "Llegaste al límite de interacciones de tu prueba.",
+                "nearLimitMixed": "Ya usaste el 80% de tus interacciones.",
+                "limitReachedMixed": "Llegaste al límite de tus interacciones.",
+                "seePlans": "Ver planes"
+            },
+            "notInPlan": {
+                "title": "Tu plan no incluye el asistente por WhatsApp",
+                "body": "Podés sumarlo como complemento a tu plan.",
+                "bodyNoAddon": "Pasate a un plan que lo incluya para usarlo.",
+                "cta": "Ver el complemento"
+            },
+            "errors": {
+                "loadFailed": "No pudimos cargar el estado de tu WhatsApp. Probá de nuevo.",
+                "linkFailed": "No pudimos generar el código. Probá de nuevo.",
+                "unlinkFailed": "No pudimos desvincular tu WhatsApp. Probá de nuevo.",
+                "retry": "Reintentar"
+            },
+            "unavailable": "El asistente por WhatsApp todavía no está disponible."
         }
     },
     "subscription": {
@@ -785,7 +897,11 @@
                 "promo_one": "{{count}} por promociones",
                 "promo_other": "{{count}} por promociones",
                 "support_one": "{{count}} regalado por soporte",
-                "support_other": "{{count}} regalados por soporte"
+                "support_other": "{{count}} regalados por soporte",
+                "reopen_one": "{{count}} por reapertura",
+                "reopen_other": "{{count}} por reapertura",
+                "uncovered_one": "{{count}} sin cobertura",
+                "uncovered_other": "{{count}} sin cobertura"
             },
             "dates": "Del {{start}} al {{end}}"
         },
@@ -811,6 +927,7 @@
                 "courtesyForfeit": "Tenés meses de regalo hasta el {{date}}. Si pausás, perdés lo que queda y no vuelve.",
                 "courtesyConfirmation": "Al confirmar la pausa, tus meses de regalo terminan hoy y perdés el tiempo que quedaba.",
                 "listing": "Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.",
+                "tourist": "Durante la pausa se suspenden el soporte VIP y el acceso a promociones VIP. Estos beneficios vuelven cuando reanudes la suscripción.",
                 "addonsVertical": "Los addons recurrentes de esta vertical se pausan por los mismos meses y vuelven con el plan:",
                 "addonPauses": "{{name}} se pausa porque no queda otra vertical compatible activa.",
                 "addonContinues": "{{name}} sigue activo porque queda otra vertical compatible.",
@@ -945,6 +1062,18 @@
                     "cta": "Empezar de nuevo",
                     "bodyCancellable": "Mercado Pago ya no acepta el pago del plan {{plan}}. No se te cobró nada. Cancelá este intento y después podés empezar de nuevo.",
                     "bodySupport": "Mercado Pago ya no acepta el pago del plan {{plan}}. No se te cobró nada. No podemos cerrar este intento desde acá: escribinos y lo resolvemos."
+                },
+                "rejection": {
+                    "emailTitle": "Mercado Pago no aceptó el email",
+                    "emailBody": "Mercado Pago no aceptó {{email}} como email de pago. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.",
+                    "emailBodyUnknown": "Mercado Pago no aceptó el email de pago. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.",
+                    "failedTitle": "Mercado Pago no pudo crear el pago",
+                    "failedBody": "Probá de nuevo. Si vuelve a pasar, cancelá este intento y empezá otra vez, o escribinos.",
+                    "failedBodySupport": "Probá de nuevo con la misma opción. Si vuelve a pasar, escribinos por WhatsApp y lo resolvemos.",
+                    "emailLabel": "Email de tu cuenta de Mercado Pago",
+                    "emailInvalid": "Escribí un email válido.",
+                    "retry": "Probar de nuevo",
+                    "retrying": "Abriendo Mercado Pago…"
                 }
             },
             "status": {
@@ -973,13 +1102,23 @@
             "price": "{{amount}} {{cycle}}",
             "nextCharge": "Próximo cobro: {{date}}, por {{amount}}.",
             "nextChargeDiscounted": "Próximo pago: {{amount}} el {{date}}, con tu descuento.",
+            "nextChargeReloadHint": "El descuento se aplicó; el monto se actualiza al recargar la página.",
             "listPrice": "Precio normal: {{amount}} {{cycle}}",
+            "facts": {
+                "price": "Precio",
+                "listPrice": "Precio normal",
+                "nextCharge": "Próximo cobro",
+                "nextChargeDiscounted": "Próximo pago, con tu descuento",
+                "nextChargeValue": "{{date}}, por {{amount}}",
+                "serviceEnds": "Servicio hasta"
+            },
             "help": {
                 "title": "¿Necesitás ayuda?",
                 "body": "Si algo de esta página no se entiende, escribinos por WhatsApp y te ayudamos.",
                 "whatsapp": "Escribir por WhatsApp"
             },
-            "emptyDescription": "Elegí un plan para publicar y gestionar tus fichas."
+            "emptyDescription": "Elegí un plan para publicar y gestionar tus fichas.",
+            "granted": "Bonificado por Hospeda"
         },
         "cancel": {
             "open": "Dar de baja",
@@ -1022,6 +1161,8 @@
             "subscriptionTitle": "¿Tenés un código promocional?",
             "trialSectionTitle": "¿Tenés una prueba activa?",
             "label": "Código promocional",
+            "empty": "Ingresá un código promocional para canjearlo.",
+            "invalid": "Revisá que el código esté completo y escrito tal como lo recibiste.",
             "submit": "Canjear código",
             "pending": "Canjeando…",
             "error": "No pudimos canjear el código. Probá de nuevo.",
@@ -1428,6 +1569,46 @@
             "title": "Reseñas recibidas",
             "description": "Mirá y respondé las reseñas que recibieron tus alojamientos en Hospeda",
             "headingDesc": "Respondé a los huéspedes que reseñaron tus alojamientos."
+        },
+        "trips": {
+            "title": "Mis viajes",
+            "description": "Tus favoritos, búsquedas, alertas, reseñas y consultas."
+        },
+        "profile": {
+            "title": "Mi perfil",
+            "description": "Tus datos, tu suscripción y la ayuda de Hospeda.",
+            "dataTitle": "Mis datos",
+            "helpTitle": "Ayuda",
+            "discoverTitle": "Descubrí más",
+            "preferencesDescription": "Idioma, tema y avisos",
+            "adminPanel": "Panel de administración",
+            "signOut": "Cerrar sesión"
+        },
+        "business": {
+            "description": "Tus fichas, tus paneles y lo que publicás en Hospeda.",
+            "contentDescription": "Tus publicaciones y tus eventos.",
+            "adminTitle": "Administración",
+            "adminPanel": "Panel de administración",
+            "listingsTitle": "Mis fichas",
+            "areasTitle": "Paneles y listados",
+            "hostsTitle": "Para anfitriones",
+            "contentTitle": "Contenido",
+            "ownerAccessTitle": "Accesos de dueño",
+            "empty": "Todavía no tenés fichas publicadas. Cuando crees la primera, la vas a ver acá.",
+            "publish": "Publicar una ficha",
+            "loadFailedTitle": "No pudimos cargar tus fichas",
+            "loadFailedDescription": "Tus fichas siguen guardadas. Probá de nuevo en un rato.",
+            "verticals": {
+                "accommodation": "Alojamiento",
+                "venue": "Comer y salir",
+                "experience": "Experiencia",
+                "partner": "Aliado"
+            },
+            "partnerStatus": {
+                "PUBLISHED": "Publicada",
+                "DRAFT": "Sin publicar",
+                "REVOKED": "Dada de baja"
+            }
         }
     },
     "newsletter": {
@@ -2070,7 +2251,8 @@
             "ficha": "Mi ficha",
             "usos": "Usos",
             "valoraciones": "Valoraciones",
-            "qr": "Mi QR"
+            "qr": "Mi QR",
+            "estadisticas": "Estadísticas"
         },
         "suspended": {
             "noReason": "Suspendimos temporalmente el registro de usos desde tu ficha."
@@ -2078,6 +2260,13 @@
         "kit": {
             "pendingCount": "Usos esperando tu respuesta: {{count}}",
             "reviewsCount": "Valoraciones recibidas: {{count}}"
+        },
+        "stats": {
+            "total": "intentos de contacto",
+            "note": "Cuenta las veces que un anfitrión tocó tu teléfono, WhatsApp, sitio web o email desde el directorio. No asegura que se haya comunicado, y abrir la ventana de contacto no cuenta. Si el mismo anfitrión toca varias veces en media hora, cuenta una.",
+            "measuredSince": "Medimos desde el {{date}}.",
+            "empty": "Todavía nadie tocó tu contacto desde el directorio.",
+            "error": "No pudimos cargar las estadísticas. Probá de nuevo más tarde."
         }
     },
     "partner": {
@@ -2609,13 +2798,7 @@
             "whatsapp": "WhatsApp",
             "email": "Email",
             "website": "Sitio web",
-            "whatsappVisibility": {
-                "legend": "Quién ve el botón de WhatsApp",
-                "PUBLIC": "Todas las personas",
-                "LOGGED_IN_ONLY": "Solo personas con sesión iniciada",
-                "publicWarning": "Tu número va a quedar visible en la página y cualquiera puede copiarlo, incluidos programas automáticos.",
-                "loggedInHint": "El número no aparece en la página: solo lo ven las personas que iniciaron sesión."
-            }
+            "whatsappHint": "Cualquier persona con sesión iniciada puede ver este número y escribirte. Quien no inició sesión no lo ve. Para dejar de mostrarlo, borralo."
         },
         "social": {
             "title": "Redes sociales",
@@ -2703,6 +2886,48 @@
             "alreadyReplied": "Esta reseña ya tiene una respuesta.",
             "notFound": "No encontramos esta reseña.",
             "noEntitlement": "Tu plan actual no incluye responder reseñas."
+        }
+    },
+    "tabs": {
+        "navLabel": "Navegación de tu cuenta",
+        "home": "Inicio",
+        "business": "Mis negocios",
+        "content": "Mi contenido",
+        "trips": "Mis viajes",
+        "profile": "Mi perfil"
+    },
+    "pending": {
+        "title": "Para atender",
+        "allClear": "Todo al día",
+        "partialMessage": "No pudimos revisar todo lo pendiente. Probá de nuevo en un rato.",
+        "retry": "Reintentar",
+        "badgeLabel_one": "{{count}} cosa para atender",
+        "badgeLabel_other": "{{count}} cosas para atender",
+        "countLabel_one": "{{count}} pendiente",
+        "countLabel_other": "{{count}} pendientes",
+        "guest_unread_messages": {
+            "label": "Respuestas a tus consultas",
+            "description": "Mensajes sin leer de los anfitriones"
+        },
+        "owner_unread_messages": {
+            "label": "Mensajes de huéspedes",
+            "description": "Consultas sin leer sobre tus alojamientos"
+        },
+        "benefit_usages_to_confirm": {
+            "label": "Usos del beneficio",
+            "description": "Usos que te piden confirmar"
+        },
+        "reviews_to_answer": {
+            "label": "Reseñas sin responder",
+            "description": "Reseñas que esperan tu respuesta"
+        },
+        "plan_payment_overdue": {
+            "label": "Pago del plan pendiente",
+            "description": "Regularizá tu suscripción para no perder tus beneficios"
+        },
+        "draft_missing_publish_data": {
+            "label": "Ficha sin terminar",
+            "description": "Completá los datos que faltan para publicarla"
         }
     }
 }

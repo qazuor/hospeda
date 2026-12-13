@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for EditCredentialDialog's "change the API key from Edit"
  * follow-up (HOS-94 owner adjustment).

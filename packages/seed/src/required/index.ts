@@ -32,6 +32,7 @@ import { seedSponsorshipPackages } from './sponsorshipPackages.seed.js';
 import { seedSystemTags } from './systemTags.seed.js';
 import { seedSystemUser } from './systemUser.seed.js';
 import { seedUsers } from './users.seed.js';
+import { seedWhatsNewNewsletter } from './whatsNewNewsletter.seed.js';
 
 /**
  * Executes all required seeds in the correct order.
@@ -103,6 +104,12 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
         // 1. Seed the reserved system user — must be first because downstream seeds
         //    (INTERNAL tags, SYSTEM tags, PostTags) reference SYSTEM_USER_ID as assignedById.
         { name: 'SystemUser', run: () => seedSystemUser() },
+        {
+            name: 'WhatsNewNewsletter',
+            run: async () => {
+                await seedWhatsNewNewsletter();
+            }
+        },
 
         // 2. Seed INTERNAL tags (SPEC-086 R-2) — admin-only operational labels.
         //    Must run after system user (createdById = SYSTEM_USER_ID).

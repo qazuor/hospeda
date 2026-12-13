@@ -12,13 +12,27 @@ import {
 } from './types.js';
 
 /**
+ * Read one environment variable without assuming a Node runtime.
+ *
+ * The logger also runs in browser islands: `@repo/utils` imports it, and in
+ * `astro dev` the module is evaluated in the browser, where `process` does not
+ * exist (production builds tree-shake it away). Every unset or unreachable
+ * variable reads as `undefined`, the same guard `hooks.ts` and `capture.ts` use.
+ * @param key - Environment variable key
+ * @returns The raw value, or undefined when unset or when there is no `process`
+ */
+function readEnv(key: string): string | undefined {
+    return typeof process === 'undefined' ? undefined : process.env?.[key];
+}
+
+/**
  * Get a boolean value from an environment variable
  * @param key - Environment variable key
  * @param defaultValue - Default value if not set
  * @returns Boolean value
  */
 export function getBooleanEnv(key: string): boolean | null {
-    const value = process.env[key];
+    const value = readEnv(key);
     if (value === undefined) {
         return null;
     }
@@ -33,7 +47,7 @@ export function getBooleanEnv(key: string): boolean | null {
  * @returns Number value
  */
 export function getNumberEnv(key: string): number | null {
-    const value = process.env[key];
+    const value = readEnv(key);
     if (value === undefined) {
         return null;
     }
@@ -49,7 +63,7 @@ export function getNumberEnv(key: string): number | null {
  * @returns Log level
  */
 export function getLogLevelEnv(key: string): LogLevelType | null {
-    const value = process.env[key]?.toUpperCase();
+    const value = readEnv(key)?.toUpperCase();
     if (!value) {
         return null;
     }
@@ -62,7 +76,7 @@ export function getLogLevelEnv(key: string): LogLevelType | null {
  * @returns Log format, or null if unset or invalid
  */
 export function getLogFormatEnv(key: string): LogFormatType | null {
-    const value = process.env[key]?.toUpperCase();
+    const value = readEnv(key)?.toUpperCase();
     if (!value) {
         return null;
     }

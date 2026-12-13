@@ -23,7 +23,7 @@
 
 import { ModerationStatusEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -167,9 +167,12 @@ function serviceInput(): Record<string, unknown> | undefined {
 describe('POST /:id/media/featured — cover upload (HOS-803)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
 
         // A 15-photo plan, which is what the reported bug was about.
         mockAddFeaturedMedia.mockResolvedValue({

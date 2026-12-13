@@ -2085,8 +2085,15 @@
             "empty": "This subscription has no open refund requests.",
             "loadError": "We could not read the open refund requests. Reload the page to try again.",
             "noPermission": "Another team member with the permissions to inspect subscriptions and record out-of-flow settlements reviews and records these refund requests.",
+            "confirm": {
+                "hint": "If the system should send it to Mercado Pago, confirm it here. If you already made it outside the flow, record it.",
+                "manualPayment": "This refund hangs from a manual payment: the provider does not send it, so it is not confirmed. Settle it with the form below (action 14).",
+                "noPermission": "Confirming this refund is done by another team member with the permission to confirm refunds."
+            },
             "failed": {
                 "notice": "Mercado Pago rejected refund {{refundId}} on {{at}}: {{message}}. Detail: {{detail}}. It will not retry automatically: refund it from the Mercado Pago panel or by bank transfer, then record it here.",
+                "noticeUnrecorded": "Mercado Pago rejected refund {{refundId}} on {{at}}: Mercado Pago rejected the refund (no detail recorded). It will not retry automatically: refund it from the Mercado Pago panel or by bank transfer, then record it here.",
+                "noMessage": "Mercado Pago rejected the refund (no detail recorded)",
                 "noDetail": "no additional detail"
             }
         }
@@ -2252,6 +2259,12 @@
             "cancel": "Cancel",
             "success": "Mark lifted",
             "error": "Could not lift the mark.",
+            "chargebackOutcome": {
+                "label": "How did the chargeback end?",
+                "upheld": "Chargeback upheld",
+                "reversed": "Reversed in Hospeda's favour",
+                "required": "Choose how the chargeback ended before lifting the mark."
+            },
             "reasons": {
                 "MARK_NOT_FOUND": "The mark does not exist.",
                 "ADMINISTRATIVE_ACTION_FORBIDDEN": "You do not have permission to lift this mark, or it belongs to your own account.",
@@ -2259,7 +2272,9 @@
                 "MARK_VERSION_CONFLICT": "The mark changed since you opened it. Review it and confirm again.",
                 "MARK_HAS_UNRESOLVED_PAYMENTS": "Some hung payments remain unresolved.",
                 "MARK_PAYMENT_NOT_HUNG": "A selected payment is no longer an unresolved hung payment on this mark.",
-                "MARK_CLOSES_ONLY_BY_REFUND": "This mark holds a charge that is closed only by refunding it. It cannot be resolved without a refund."
+                "MARK_CLOSES_ONLY_BY_REFUND": "This mark holds a charge that is closed only by refunding it. It cannot be resolved without a refund.",
+                "CHARGEBACK_OUTCOME_REQUIRED": "Lifting a chargeback mark requires saying how it ended.",
+                "CHARGEBACK_OUTCOME_NOT_ALLOWED": "Only a chargeback mark records how it ended."
             }
         }
     },
@@ -2863,6 +2878,7 @@
             "pause": "Pause",
             "planChange": "Change plan",
             "courtesy": "Temporary courtesy",
+            "refunds": "Refunds",
             "noPermissions": "You do not have permission to operate this subscription."
         },
         "lateManualPayment": {
@@ -2938,5 +2954,27 @@
                 "generic": "The action could not be completed."
             }
         }
+    },
+    "subscriptionRefunds": {
+        "title": "Subscription refunds",
+        "intro": "Payments of this subscription. If a payment was refunded outside the system (for example from the MercadoPago panel), record it here with action 14 without waiting for the nightly reconciliation.",
+        "loading": "Reading the payments…",
+        "loadError": "The subscription payments could not be loaded.",
+        "empty": "This subscription has no payments.",
+        "noPermission": "You do not have permission to view the payments of this subscription.",
+        "amount": "Amount: {{amount}}",
+        "refunded": "Already refunded: {{amount}}",
+        "factAt": "Date: {{date}}",
+        "statuses": {
+            "PENDING": "Pending",
+            "SUCCEEDED": "Charged",
+            "FAILED": "Failed",
+            "PARTIALLY_REFUNDED": "Partially refunded",
+            "REFUNDED": "Refunded",
+            "CHARGED_BACK": "Charged back"
+        },
+        "notSettleable": "This payment cannot take a refund settlement: its status is \"{{status}}\".",
+        "settleNoPermission": "You do not have permission to record refunds made outside the system.",
+        "settled": "Refund {{refundId}} recorded with status {{status}}."
     }
 }

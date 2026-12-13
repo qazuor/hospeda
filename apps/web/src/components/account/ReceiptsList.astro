@@ -7,9 +7,12 @@
  * actions: «Ver» opens the PDF in a new browser tab (a link to the same-origin receipt page) and
  * «Descargar» saves it without leaving the page (a small island). An empty list says so; a
  * failed read is an error with a retry, never «you have nothing» (HOS-2421).
+ * HOS-2892: each row leads with a document icon tile and takes the nested-card tint of
+ * its Section.
  */
 import type { OwnReceipt } from '@repo/schemas';
-import { EmptyState, LinkButton, Section } from '@/components/account/ui';
+import { EmptyState, IconTile, LinkButton, Section } from '@/components/account/ui';
+import { ReceiptIcon } from '@repo/icons';
 import { PageLoadError } from '@/components/account/PageLoadError.client';
 import { ReceiptDownloadButton } from '@/components/account/receipts/ReceiptDownloadButton.client';
 import { buildReceiptPdfUrl } from '@/lib/account/receipt-links';
@@ -55,6 +58,8 @@ const amountOf = (receipt: OwnReceipt) =>
         <ul class={styles.list}>
             {receipts.map((receipt) => (
                 <li class={styles.item} data-testid="receipt-row">
+                    <div class={styles.lead}>
+                    <IconTile><ReceiptIcon size={20} aria-hidden="true" /></IconTile>
                     <div class={styles.text}>
                         <span class={styles.number} data-testid="receipt-primary">
                             {[dateOf(receipt.issuedAt), amountOf(receipt)].filter(Boolean).join(' · ')}
@@ -65,6 +70,7 @@ const amountOf = (receipt: OwnReceipt) =>
                                 receipt.conceptName ?? t(receipt.conceptKind === 'ADDON' ? 'account.subscription.receipts.kindAddon' : 'account.subscription.receipts.kindPlan')
                             ].filter(Boolean).join(' · ')}
                         </span>
+                    </div>
                     </div>
                     <div class={styles.actions}>
                         <LinkButton

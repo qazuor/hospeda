@@ -221,7 +221,10 @@ test.describe('AC:5:2 owner sees absent sections go to the hub and locked sectio
 
         // The hub is `…/editar/`; the absent slug must not render a page.
         await expect(page).toHaveURL(new RegExp(`/venue/${venue.id}/editar/?$`));
-        await expect(page.locator('.editor-hub')).toBeVisible();
+        // The hub renders: its wrapper is visible, and the section list (inside the
+        // collapsed «Ver todas las secciones» block, HOS-2756) is present exactly once.
+        await expect(page.locator('[data-listing-hub]')).toBeVisible();
+        await expect(page.locator('.editor-hub')).toHaveCount(1);
     });
 
     test('a locked carta with data is read-only, shows the upsell, and can be emptied', async ({

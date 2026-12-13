@@ -29,8 +29,9 @@
 
 import { createEmailClient } from '@repo/email';
 import {
-    CONVERSATION_ACCESS_LINK_SUBJECT,
+    buildConversationAccessLinkSubject,
     CONVERSATION_VERIFY_SUBJECT,
+    ConversationAccessLink,
     ConversationVerify
 } from '@repo/notifications';
 import type {
@@ -120,18 +121,18 @@ export function createConversationMailer(): ConversationMailer | undefined {
          * Sends a magic-link access email to an anonymous guest who requests
          * re-access to an existing verified conversation (AC-004-04).
          *
-         * Reuses ConversationVerify template with the `accessUrl` mapped to
-         * `verificationUrl`. A dedicated template can be introduced as a future
-         * improvement; the service interface already models it as distinct.
+         * Uses its own template (HOS-2779): the conversation is already
+         * verified, so the verification copy would tell the guest the host has
+         * not received their message.
          */
         async sendAccessLinkEmail(payload: AccessLinkEmailPayload): Promise<void> {
             const result = await sendAppEmail({
                 client,
                 to: payload.recipientEmail,
-                subject: CONVERSATION_ACCESS_LINK_SUBJECT,
-                react: ConversationVerify({
+                subject: buildConversationAccessLinkSubject({ locale: payload.locale }),
+                react: ConversationAccessLink({
                     accommodationName: payload.accommodationName,
-                    verificationUrl: payload.accessUrl,
+                    accessUrl: payload.accessUrl,
                     guestName: payload.guestName,
                     locale: payload.locale
                 }),

@@ -16,28 +16,23 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedUserBookmark,
     withServiceTestTransaction
 } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
 
 describe('SPEC-080 — UserBookmarkService.getById relation loading', () => {
     let service: UserBookmarkService;
 
     beforeAll(() => {
-        if (!dbAvailable) return;
         getServiceTestDb();
         service = new UserBookmarkService({ logger: createLoggerMock() });
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         await closeServiceTestPool();
     });
 
-    it.skipIf(!dbAvailable)('returns a populated `user` object (not a FK string)', async () => {
+    it('returns a populated `user` object (not a FK string)', async () => {
         await withServiceTestTransaction(async (tx) => {
             const seeded = await seedUserBookmark(tx);
             const actor = createSuperAdminActor();

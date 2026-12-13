@@ -79,6 +79,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Retry the pending remote deletions of purged listings (photos and calendar tokens) once per day.'
     },
     {
+        name: 'accommodation-video-cleanup',
+        displayName: 'Limpieza de videos propios en el proveedor',
+        category: 'system',
+        schedule: '15 * * * *',
+        description:
+            'Remove deleted, failed and abandoned accommodation videos from the media provider, retrying until it acknowledges.'
+    },
+    {
         name: 'listing-retention-pass',
         displayName: 'Avisos de retención y borrado del día 180',
         category: 'system',
@@ -270,6 +278,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         description: 'Weekly cleanup of E2E test assets uploaded to Cloudinary.'
     },
     {
+        name: 'cloudinary-usage-watch',
+        displayName: 'Vigilancia de uso de Cloudinary',
+        category: 'media',
+        schedule: '17 * * * *',
+        description:
+            'Hourly Cloudinary credit usage check; alerts on the admin page, by email and in Sentry at HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT (default 80) (HOS-2952).'
+    },
+    {
         name: 'conversation-notification',
         displayName: 'Aviso de mensajes',
         category: 'notifications',
@@ -297,6 +313,24 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         category: 'notifications',
         schedule: '0 9 * * *',
         description: 'Email guests with conversation access tokens nearing expiry.'
+    },
+    {
+        name: 'db-timeouts-probe-budget',
+        displayName: 'Sonda de timeouts de BD: presupuesto de statement',
+        category: 'system',
+        schedule: '0 0 1 1 *',
+        scheduled: false,
+        description:
+            'Manual only (HOS-2950). Runs pg_sleep under a statement budget and expects SQLSTATE 57014, then an exhausted budget that refuses SQL. Touches no data.'
+    },
+    {
+        name: 'db-timeouts-probe-idle',
+        displayName: 'Sonda de timeouts de BD: idle en transacción',
+        category: 'system',
+        schedule: '0 0 1 1 *',
+        scheduled: false,
+        description:
+            'Manual only (HOS-2950). Holds a transaction idle for 35s on the API pool and expects the server to terminate it (SQLSTATE 25P03). Touches no data.'
     },
     {
         name: 'cron-run-purge',
@@ -344,6 +378,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         schedule: '25 4 * * *',
         description:
             'Delete Umami session replays and heatmap events older than the configured retention (14, 30 or 60 days), even while recording is switched off (HOS-2347 owner retention decision).'
+    },
+    {
+        name: 'whatsapp-message-retention',
+        displayName: 'Purga de mensajes del asistente de WhatsApp',
+        category: 'system',
+        schedule: '35 4 * * *',
+        description:
+            'Hard-delete WhatsApp assistant messages older than 30 days and used or expired link codes and resolved or expired pending actions older than 1 day; links are never touched (HOS-2185).'
+    },
+    {
+        name: 'whatsapp-inbound-recovery',
+        displayName: 'Recuperación de mensajes del asistente de WhatsApp',
+        category: 'system',
+        schedule: '* * * * *',
+        description:
+            'Retry WhatsApp assistant inbound messages left pending or stuck under an expired lease, up to 5 attempts; past the cap mark them failed and send one apology if the 24 h window is open (HOS-2185).'
     },
     {
         name: 'venue-events-past-cleanup',
@@ -432,6 +482,20 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Close newsletter campaigns whose deliveries have all resolved (status sending → sent).'
     },
     {
+        name: 'newsletter-schedule-tick',
+        displayName: 'Corridas de newsletters recurrentes',
+        category: 'notifications',
+        schedule: '*/5 * * * *',
+        description: 'Process due recurring newsletter schedules and reconcile stale claims.'
+    },
+    {
+        name: 'newsletter-signup-reconciliation',
+        displayName: 'Conciliación de suscripciones de registro',
+        category: 'notifications',
+        schedule: '*/5 * * * *',
+        description: 'Reconcile outstanding newsletter consent captured during signup.'
+    },
+    {
         name: 'notification-log-purge',
         displayName: 'Purga de logs de notificaciones',
         category: 'notifications',
@@ -445,6 +509,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         schedule: '* * * * *',
         description:
             'Send queued email_outbox rows: release expired 5-minute leases, apply the suppression hierarchy, send, and record each attempt in notification_log; escalate undeliverable transactional mail (HOS-1423).'
+    },
+    {
+        name: 'integration-event-retention',
+        displayName: 'Retención de eventos de integraciones',
+        category: 'system',
+        schedule: '50 3 * * *',
+        description:
+            'Delete integration_event rows older than 400 days whose deliveries are all delivered or dead (deliveries cascade), under the app.integration_retention flag (HOS-2780).'
+    },
+    {
+        name: 'integration-relay',
+        displayName: 'Relay de integraciones salientes',
+        category: 'system',
+        schedule: '* * * * *',
+        description:
+            'Translate committed integration_fact rows into integration_event rows in commit-safe order under the relay advisory lock, then delete the facts; warn when the oldest untranslated fact is older than 10 minutes; then fan new events out to active subscribed clients and push signed webhook deliveries (claim with SKIP LOCKED and a lease, backoff 1m/5m/30m/2h/6h then 12h, dead after 7 days). HOSPEDA_INTEGRATIONS_RELAY_ENABLED=false stops fan-out and delivery only (HOS-2780).'
     },
     {
         name: 'notification-schedule',

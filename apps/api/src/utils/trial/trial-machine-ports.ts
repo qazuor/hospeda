@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { DrizzleClient } from '@repo/db';
-import { domainEventModel, getDb, plans, planVersions, trialRedemptions, trials } from '@repo/db';
+import {
+    domainEvent,
+    domainEventModel,
+    getDb,
+    plans,
+    planVersions,
+    trialRedemptions,
+    trials
+} from '@repo/db';
 import type { TrialStatusEnum, Vertical } from '@repo/schemas';
 import {
     TRIAL_PLAN_ROLE,
@@ -14,7 +22,7 @@ import type {
     TrialMachineTransaction,
     TrialMachineUnitOfWork
 } from '@repo/verticals';
-import { trialMachineLockKey } from '@repo/verticals';
+import { reopenGapsFromEvents, trialMachineLockKey } from '@repo/verticals';
 import { and, eq, sql } from 'drizzle-orm';
 import {
     type ListingVertical,
@@ -151,6 +159,13 @@ function portOf(tx: DrizzleClient): TrialMachineTransaction {
                 .set({ endsAt, updatedAt: sql`now()` })
                 .where(eq(trials.id, trialId));
         },
+        /** T9 (HOS-2966): `started_at` and the floors stay as T3 left them, so `ck_trial_active_complete` holds. */
+        async reopen({ trialId, endsAt }) {
+            await tx
+                .update(trials)
+                .set({ status: 'TRIAL_ACTIVE', endsAt, updatedAt: sql`now()` })
+                .where(eq(trials.id, trialId));
+        },
         ...buildTrialCampaignOutbox({ tx, clock: getClock().clock }),
         async findRedemption({ redemptionKey }) {
             const [row] = await tx
@@ -172,6 +187,24 @@ function portOf(tx: DrizzleClient): TrialMachineTransaction {
         async findTrialCeilingDays({ vertical, deadlinesVersion }) {
             return readTrialCeilingDays({ db: tx, vertical, deadlinesVersion });
         },
+        /** HOS-2966: the reopen gaps come from the `trial.reopened` events of the trial. */
+        async findTrialReopenGaps({ trialId }) {
+            const events = await tx
+                .select({
+                    eventType: domainEvent.eventType,
+                    changes: domainEvent.changes,
+                    occurredAt: domainEvent.occurredAt
+                })
+                .from(domainEvent)
+                .where(
+                    and(
+                        eq(domainEvent.eventType, 'trial.reopened'),
+                        eq(domainEvent.entityType, 'trial'),
+                        eq(domainEvent.entityId, trialId)
+                    )
+                );
+            return reopenGapsFromEvents({ events });
+        },
         async recordAdminExtension({
             trialId,
             actorId,
@@ -190,6 +223,38 @@ function portOf(tx: DrizzleClient): TrialMachineTransaction {
                 reason,
                 correlationId: randomUUID(),
                 changes: [
+                    {
+                        field: 'endsAt',
+                        old: previousEndsAt.toISOString(),
+                        new: endsAt.toISOString()
+                    },
+                    { field: 'days', new: days },
+                    { field: 'origin', new: 'SUPER_ADMIN' }
+                ],
+                occurredAt,
+                tx
+            });
+        },
+        /** T9 audit (HOS-2966): its own event type so a reopen never reads as an extension. */
+        async recordAdminReopen({
+            trialId,
+            actorId,
+            reason,
+            days,
+            previousEndsAt,
+            endsAt,
+            occurredAt
+        }) {
+            await domainEventModel.insert({
+                eventType: 'trial.reopened',
+                entityType: 'trial',
+                entityId: trialId,
+                actorId,
+                actorType: 'admin',
+                reason,
+                correlationId: randomUUID(),
+                changes: [
+                    { field: 'status', old: 'TRIAL_EXPIRED', new: 'TRIAL_ACTIVE' },
                     {
                         field: 'endsAt',
                         old: previousEndsAt.toISOString(),

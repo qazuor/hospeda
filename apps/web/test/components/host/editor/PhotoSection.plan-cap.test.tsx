@@ -403,10 +403,10 @@ describe('HOS-2495 — unlimited and breakdown states', () => {
         );
 
         await waitFor(() =>
-            expect(screen.getByTestId('photo-cap-breakdown')).toHaveTextContent(
-                '15 de tu prueba = 15'
-            )
+            expect(screen.getByText('Galería de fotos (máx. 15)')).toBeInTheDocument()
         );
+        // One source equal to the cap restates the number: no breakdown (HOS-2918).
+        expect(screen.queryByTestId('photo-cap-breakdown')).not.toBeInTheDocument();
     });
 });
 
@@ -502,6 +502,8 @@ describe('HOS-1024 — the selector never accepts more than the PLAN allows', ()
         await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(10));
 
         const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+        // The input stays disabled until ops hydrate.
+        await waitFor(() => expect(galleryInput).toBeEnabled());
         // 5 remaining slots → the native picker stays in multi-file mode.
         expect(galleryInput).toHaveAttribute('multiple');
 
@@ -527,6 +529,8 @@ describe('HOS-1024 — the selector never accepts more than the PLAN allows', ()
         await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(10));
 
         const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+        // The input stays disabled until ops hydrate.
+        await waitFor(() => expect(galleryInput).toBeEnabled());
         const files = Array.from(
             { length: 6 },
             (_, i) => new File(['img'], `over-${i}.jpg`, { type: 'image/jpeg' })
@@ -706,9 +710,8 @@ describe('HOS-1721 — a pre-trial owner can fill the photos of their DRAFT', ()
         await waitFor(() => {
             expect(screen.getByText('Galería de fotos (máx. 15)')).toBeInTheDocument();
         });
-        expect(screen.getByTestId('photo-cap-breakdown')).toHaveTextContent(
-            '15 para tu borrador antes de la prueba = 15'
-        );
+        expect(screen.queryByTestId('photo-cap-breakdown')).not.toBeInTheDocument();
+        expect(screen.queryByText(/antes de la prueba/)).not.toBeInTheDocument();
         expect(screen.queryByText('Cargando tu límite de fotos…')).not.toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: 'Agregar fotos a la galería' })

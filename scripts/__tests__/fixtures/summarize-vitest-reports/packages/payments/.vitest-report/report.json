@@ -1,0 +1,35 @@
+{
+    "numTotalTests": 7,
+    "success": true,
+    "testResults": [
+        {
+            "name": "/home/runner/work/h/h/packages/payments/test/fake-lists.test.ts",
+            "status": "passed",
+            "startTime": 1000,
+            "endTime": 3500,
+            "assertionResults": [
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                }
+            ]
+        }
+    ]
+}

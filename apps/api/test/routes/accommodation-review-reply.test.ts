@@ -63,8 +63,7 @@ describe('reply routes: runtime registration', () => {
             body: method === 'DELETE' ? undefined : JSON.stringify({ content: 'Gracias!' })
         });
 
-        expect(res.status).not.toBe(404);
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('the received-reviews list refuses a guest', async () => {
@@ -72,7 +71,7 @@ describe('reply routes: runtime registration', () => {
             headers: { 'user-agent': 'vitest', accept: 'application/json' }
         });
 
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('the admin moderation route refuses a guest', async () => {
@@ -89,6 +88,6 @@ describe('reply routes: runtime registration', () => {
             }
         );
 
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 });

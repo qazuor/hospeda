@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file venue.columns.test.ts
  * Unit tests for the venue column factory (SPEC-239 T-059).

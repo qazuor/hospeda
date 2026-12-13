@@ -38,6 +38,7 @@ import {
     protectedConversationsApi
 } from '@/lib/api/endpoints-protected';
 import type { ApiError, ApiResult } from '@/lib/api/types';
+import { shouldShowOwnerReadReceipt } from '@/lib/guest-thread';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import styles from './ConversationPanel.module.css';
 
@@ -243,9 +244,12 @@ export function ConversationPanel({
         .map((m) => errors[m.id])
         .find((reason) => reason !== undefined);
 
-    // A read receipt describes the thread as the page loaded it; once the
-    // viewer writes again it no longer covers the newest message.
-    const showReadReceipt = readAt !== undefined && !sentHere;
+    // A read receipt describes the guest's newest message: once the viewer writes
+    // again, or the host's reply is the newest message, it no longer applies.
+    const showReadReceipt =
+        readAt !== undefined &&
+        !sentHere &&
+        shouldShowOwnerReadReceipt({ messages, lastReadAtByOwner: readAt });
 
     return (
         <div className={styles.panel}>

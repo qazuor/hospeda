@@ -1,18 +1,24 @@
 ---
 /**
  * @file ListingHeaderActions.astro
- * @description Action cluster of the shared listing header (HOS-2579 §6.3):
- * compare (accommodation only), favorite and share, as round 44px buttons.
+ * @description Action cluster of the shared listing header (HOS-2579 §6.3,
+ * reshaped by HOS-2761): favorite, share and compare (accommodation only).
  *
- * - **Compare** keeps its `CAN_COMPARE_ACCOMMODATIONS` upsell: the catalog plan
- *   names that carry it are public (not per-user), so the page stays
- *   session-blind (HOS-2554). It stays visible on mobile, next to the title.
+ * - **One shape for every viewer** (HOS-2761): every control is one 2.5rem row
+ *   item. The favorite's «n/max» or «∞» quota sits as a small badge on the heart
+ *   (out of the flow, explained by the button's `title` and `aria-description`),
+ *   and compare carries its state in a chip INSIDE its own button. Nothing stacks
+ *   under a control, so the band is as tall for a guest as for a VIP.
+ * - **Compare** is last: its chip appears after hydration, and being last it
+ *   pushes nothing sideways. The catalog facts it advertises (free cap, upgrade
+ *   plan) are public, so the page stays session-blind (HOS-2554).
  * - **Favorite** is the shared `FavoriteButton` island: its state lives in the
- *   favorites store, so it stays in sync with the gallery overlay's copy.
+ *   favorites store, so it stays in sync with the mobile dock's copy.
  * - **Share** uses `ShareButtons` (Web Share API, popover fallback, UTM-tagged
- *   URL). Every vertical gets it on desktop.
- * - Below 768px, with the gallery opt-in, favorite and share are hidden: the
- *   gallery overlay (and the action bar) already carry them.
+ *   URL). Every vertical gets it.
+ * - **Below 768px the whole cluster is hidden** (HOS-2761): the mobile dock is on
+ *   every listing page and carries favorite, share and compare, so the header
+ *   never repeats them.
  */
 import { DetailCompareButton } from '@/components/accommodation/DetailCompareButton.client';
 import { ShareButtons } from '@/components/ShareButtons.client';
@@ -41,19 +47,8 @@ const FAVORITE_ENTITY_TYPES = {
 const comparePlan = compare ? await readComparePlan() : undefined;
 ---
 
-<div class="listing-header__actions">
-    {compare && (
-        <DetailCompareButton
-            client:load
-            accommodationId={entityId}
-            accommodationName={title}
-            accommodationThumbnailUrl={compare.thumbnailUrl}
-            locale={locale}
-            {...comparePlan}
-            className="listing-header__compare-btn"
-        />
-    )}
-    <div class="listing-header__gallery-duplicate">
+<div class="listing-header__actions" data-listing-header-actions>
+    <div class="listing-header__favorite">
         <FavoriteButton
             showUsage
             client:load
@@ -64,7 +59,7 @@ const comparePlan = compare ? await readComparePlan() : undefined;
             className="listing-header__favorite-btn"
         />
     </div>
-    <div class="listing-header__gallery-duplicate listing-header__share">
+    <div class="listing-header__share">
         {/* AC-11: the header's own icon-only share trigger (HOS-2593). */}
         <ShareButtons
             client:visible
@@ -76,39 +71,83 @@ const comparePlan = compare ? await readComparePlan() : undefined;
             className="listing-header__share-btn"
         />
     </div>
+    {compare && (
+        <DetailCompareButton
+            client:load
+            accommodationId={entityId}
+            accommodationName={title}
+            accommodationThumbnailUrl={compare.thumbnailUrl}
+            locale={locale}
+            {...comparePlan}
+            className="listing-header__compare-btn"
+        />
+    )}
 </div>
 
 <style>
     .listing-header__actions {
-        grid-area: actions;
-        align-self: start;
+        --listing-action-size: 2.5rem;
+
         flex-shrink: 0;
-        margin-left: auto;
         display: flex;
         align-items: center;
         gap: var(--space-2, 8px);
     }
 
-    .listing-header__gallery-duplicate {
-        display: contents;
+    /* Every control has the same height; favorite and share are circles. */
+    .listing-header__actions :global(.listing-header__favorite-btn),
+    .listing-header__share :global(.listing-header__share-btn button),
+    .listing-header__actions :global(.listing-header__compare-btn) {
+        height: var(--listing-action-size);
     }
 
-    /* The share trigger is an outline circle on the band, the same 44px as the
-     * favorite button. */
+    .listing-header__actions :global(.listing-header__favorite-btn),
+    .listing-header__share :global(.listing-header__share-btn button) {
+        width: var(--listing-action-size);
+    }
+
+    /* The share trigger is an outline circle on the band, like the favorite. */
     .listing-header__share :global(.listing-header__share-btn button) {
         border: 1.5px solid var(--border);
         box-shadow: none;
     }
 
-    @media (max-width: 767px) {
-        :global(.listing-header--mobile-gallery) .listing-header__gallery-duplicate {
-            display: none;
-        }
+    /* The favorite's quota (FavoriteButton renders it right after the button) is a
+     * badge on the heart, out of the flow: it never stacks under the button and
+     * never changes the cluster's height (HOS-2761). It is decorative
+     * (`aria-hidden`); the button's `title` and `aria-description` read
+     * «Favoritos: 0 de 5» / «Favoritos ilimitados». */
+    .listing-header__favorite {
+        position: relative;
+        display: inline-flex;
+    }
 
-        :global(.listing-header--mobile-gallery) :global(.listing-header__compare-btn) {
-            width: 32px;
-            height: 32px;
-            padding-inline: 0;
+    .listing-header__favorite :global(.listing-header__favorite-btn + span[aria-hidden="true"]) {
+        position: absolute;
+        inset-block-start: -6px;
+        inset-inline-end: -8px;
+        min-width: 1.25rem;
+        padding: 1px 5px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-pill);
+        background-color: var(--core-card);
+        color: var(--core-foreground);
+        font-size: 0.625rem;
+        font-weight: 700;
+        line-height: 1.2;
+        text-align: center;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    /* Compact band: the cluster shrinks as one. */
+    :global(.wave-header--compact) .listing-header__actions {
+        --listing-action-size: 2rem;
+    }
+
+    @media (max-width: 767px) {
+        .listing-header__actions {
+            display: none;
         }
     }
 </style>

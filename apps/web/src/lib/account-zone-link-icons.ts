@@ -1,6 +1,6 @@
 /**
  * @file account-zone-link-icons.ts
- * @description Icon of each entry of the «Tus negocios» block, keyed by the
+ * @description Icon of each entry of the «Mis negocios» block, keyed by the
  * business group id. They are the icons of the «Administrar …» header shortcuts
  * (`BUSINESS_SHORTCUTS`), so a vertical keeps one icon across the sidebar block,
  * the user menu and the avatar sheet.

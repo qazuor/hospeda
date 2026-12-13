@@ -10,6 +10,9 @@
  * reads the exact payload Umami would receive.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     buildPageviewPayload,
@@ -96,6 +99,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    // biome-ignore lint/suspicious/noDocumentCookie: Clear the consent fixture in jsdom.
     document.cookie = 'cookie-consent=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
     handle?.stop();
     handle = null;
@@ -106,6 +110,62 @@ afterEach(() => {
 });
 
 describe('startUmamiPageviews with ClientRouter', () => {
+    it.each([
+        'baja-resumen',
+        'unsubscribe'
+    ])('never sends the %s credential as URL or referrer', (slug) => {
+        const page = readFileSync(
+            resolve(__dirname, `../../../src/pages/[lang]/newsletter/${slug}.astro`),
+            'utf8'
+        );
+        const base = readFileSync(
+            resolve(__dirname, '../../../src/layouts/BaseLayout.astro'),
+            'utf8'
+        );
+        const layout = readFileSync(
+            resolve(__dirname, '../../../src/layouts/DefaultLayout.astro'),
+            'utf8'
+        );
+        const path = `/es/newsletter/${slug}/`;
+        window.history.replaceState(
+            { fixture: true },
+            '',
+            `${path}?token=synthetic-secret&source=email#confirm`
+        );
+        renderHead({ clientRouter: true });
+        const umami = installUmami();
+
+        if (page.includes('<StripNewsletterToken slot="head-early"')) {
+            expect(layout).toContain('<slot name="head-early" slot="head-early"');
+            expect(base.indexOf('<slot name="head-early"')).toBeLessThan(
+                base.indexOf('<UmamiScript tag=')
+            );
+            const component = readFileSync(
+                resolve(__dirname, '../../../src/components/newsletter/StripNewsletterToken.astro'),
+                'utf8'
+            );
+            const script = component.match(
+                /<script is:inline data-astro-rerun[^>]*>([\s\S]*?)<\/script>/
+            )?.[1];
+            expect(script).toBeDefined();
+            const storageKey = `analytics-test:${slug}`;
+            try {
+                runInNewContext(script ?? '', {
+                    window,
+                    URL,
+                    document: { currentScript: { dataset: { storageKey } } }
+                });
+            } finally {
+                window.sessionStorage.removeItem(storageKey);
+            }
+        }
+        handle = startUmamiPageviews();
+        firstLoad();
+        softNavigate({ path: '/es/destinos/', tag: null });
+
+        expect(payloads(umami)[0]?.url).toBe(`${ORIGIN}${path}?source=email#confirm`);
+        expect(payloads(umami)[1]?.referrer).toBe(`${path}?source=email#confirm`);
+    });
     it('sends the tag of the first page on the initial load', () => {
         renderHead({ clientRouter: true });
         window.history.replaceState({}, '', '/es/alojamientos/casa-a/');

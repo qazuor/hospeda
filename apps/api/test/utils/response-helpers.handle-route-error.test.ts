@@ -26,7 +26,8 @@ vi.mock('../../src/utils/logger', () => ({
     }
 }));
 
-vi.mock('../../src/utils/env', () => ({
+vi.mock('../../src/utils/env', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../src/utils/env')>()),
     env: {
         NODE_ENV: 'test',
         HOSPEDA_API_DEBUG_ERRORS: false
@@ -35,7 +36,10 @@ vi.mock('../../src/utils/env', () => ({
 }));
 
 import { ServiceErrorCode } from '@repo/schemas';
+import { ServiceError as RootServiceError } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
+import { Hono } from 'hono';
+import { createErrorHandler } from '../../src/middlewares/response';
 import { apiLogger } from '../../src/utils/logger';
 import { handleRouteError } from '../../src/utils/response-helpers';
 
@@ -56,6 +60,34 @@ const createMockContext = (): { ctx: Context; calls: JsonCall[] } => {
     } as unknown as Context;
     return { ctx, calls };
 };
+
+describe('newsletter schedule send mode error', () => {
+    it.each([
+        'route',
+        'global'
+    ])('returns 422 and the stable code through the %s handler', async (handler) => {
+        const app = new Hono();
+        app.onError(createErrorHandler());
+        app.get('/test', (ctx) => {
+            const ErrorClass = handler === 'route' ? ServiceError : RootServiceError;
+            const error = new ErrorClass(
+                ServiceErrorCode.VALIDATION_ERROR,
+                'Only automatic newsletter schedules are available',
+                undefined,
+                'SEND_MODE_NOT_AVAILABLE'
+            );
+            if (handler === 'route') return handleRouteError(error, ctx);
+            throw error;
+        });
+
+        const response = await app.request('/test');
+
+        expect(response.status).toBe(422);
+        expect(await response.json()).toMatchObject({
+            error: { code: 'SEND_MODE_NOT_AVAILABLE' }
+        });
+    });
+});
 
 describe('handleRouteError log level (HOS-622)', () => {
     beforeEach(() => {

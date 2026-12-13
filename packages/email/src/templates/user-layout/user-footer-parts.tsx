@@ -9,7 +9,7 @@
 import { BRAND_CONTACT_EMAIL, BRAND_PHONE_DISPLAY, BRAND_WHATSAPP_URL } from '@repo/config';
 import { emailPalette } from '@repo/design-tokens';
 import type { ReactElement, ReactNode } from 'react';
-import { EMAIL_PUBLIC_SITE_URL, resolveEmailAssetUrl } from '../../email-assets.js';
+import { resolveEmailAssetUrl, resolveEmailSiteOrigin } from '../../email-assets.js';
 import { EMAIL_USER_ASSET_PATHS } from './user-assets.js';
 import { EMAIL_USER_CLASSES } from './user-styles.js';
 
@@ -106,7 +106,7 @@ export function ChannelCards(): ReactElement {
                         title="Web"
                     >
                         <a
-                            href={EMAIL_PUBLIC_SITE_URL}
+                            href={resolveEmailSiteOrigin()}
                             className={EMAIL_USER_CLASSES.channelLink}
                             style={channelLinkStyle}
                             data-layout-link="channel-web"

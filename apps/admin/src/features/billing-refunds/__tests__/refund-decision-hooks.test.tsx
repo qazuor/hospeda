@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** Tests for the action 13 mutations: the request each one sends and what it refreshes. */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -43,6 +42,11 @@ describe('HOS-2400 refund decision mutations', () => {
         });
         await waitFor(() =>
             expect(invalidate).toHaveBeenCalledWith({ queryKey: ['billing-reconciliation'] })
+        );
+        await waitFor(() =>
+            expect(invalidate).toHaveBeenCalledWith({
+                queryKey: ['billing-subscription', 'open-refunds']
+            })
         );
     });
 

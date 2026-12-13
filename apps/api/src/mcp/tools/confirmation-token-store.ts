@@ -26,6 +26,14 @@
  * returned by a successful consumption and never by a failed one. Without a
  * stash the stored value is exactly the digest, as before.
  *
+ * **Latest preview only (optional, `revokesEarlier`).** For a write that is
+ * public and cannot be undone (`reply_review`, HOS-2926), a new preview revokes
+ * every earlier token of the same `(userId, clientId, tool, subjectId)`: the
+ * issue also stores the token's sha256 under a "latest" key with the same TTL,
+ * and the consumption requires the presented token to be that latest one. So an
+ * old confirmation cannot publish text A after the owner asked for text B. The
+ * consumption still burns the presented token first, like any failed attempt.
+ *
  * Redis-unavailable policy: FAIL CLOSED. Without Redis there is no proof that
  * the preview was shown, so both functions answer `UNAVAILABLE`. There is
  * deliberately no in-memory fallback (it would not be shared across instances).
@@ -65,7 +73,7 @@ export interface ConfirmationBinding {
 }
 
 /** Minimal Redis surface used here; lets tests inject a fake. */
-export type ConfirmationRedis = Pick<Redis, 'set' | 'getdel'>;
+export type ConfirmationRedis = Pick<Redis, 'set' | 'getdel' | 'get'>;
 
 /** Optional injection and configuration points. */
 export interface ConfirmationStoreDeps {
@@ -73,6 +81,12 @@ export interface ConfirmationStoreDeps {
     readonly getRedis?: () => Promise<ConfirmationRedis | undefined>;
     /** Overrides the key prefix (default `mcp:confirm:<tool>:`). Used to keep legacy keys. */
     readonly keyPrefix?: string;
+    /**
+     * When `true`, a new preview revokes every earlier token of the same user,
+     * client, tool and subject (see the file header). Pass it on BOTH the issue
+     * and the consumption.
+     */
+    readonly revokesEarlier?: boolean;
 }
 
 /** Arguments for {@link issueConfirmationToken}. */
@@ -169,6 +183,17 @@ const keyFor = ({
     keyPrefix?: string;
 }): string => `${prefixFor({ tool, keyPrefix })}${sha256Hex(token)}`;
 
+/** Key of the "latest preview" marker of one user, client, tool and subject. */
+const latestKeyFor = ({
+    userId,
+    clientId,
+    tool,
+    subjectId
+}: Pick<ConfirmationBinding, 'userId' | 'clientId' | 'tool' | 'subjectId'>): string =>
+    `mcp:confirm-latest:${tool}:${sha256Hex(
+        [userId, clientId, subjectId].map((field) => `${field.length}:${field}`).join('|')
+    )}`;
+
 /** Resolves Redis, treating any failure as "unavailable". */
 async function resolveRedis(deps: ConfirmationStoreDeps): Promise<ConfirmationRedis | undefined> {
     try {
@@ -232,6 +257,14 @@ export async function issueConfirmationToken(
             'EX',
             CONFIRMATION_TOKEN_TTL_SECONDS
         );
+        if (args.revokesEarlier === true) {
+            await redis.set(
+                latestKeyFor(args),
+                sha256Hex(token),
+                'EX',
+                CONFIRMATION_TOKEN_TTL_SECONDS
+            );
+        }
     } catch (error) {
         logUnavailable({ op: 'issue', tool: args.tool, error });
         return { ok: false, reason: 'UNAVAILABLE' };
@@ -287,6 +320,21 @@ export async function consumeConfirmationToken(
     const matches = expected.length === actual.length && timingSafeEqual(expected, actual);
     if (!matches) {
         return { ok: false, reason: 'INVALID' };
+    }
+    if (args.revokesEarlier === true) {
+        let latest: string | null;
+        try {
+            latest = await redis.get(latestKeyFor(args));
+        } catch (error) {
+            logUnavailable({ op: 'consume', tool: args.tool, error });
+            return { ok: false, reason: 'UNAVAILABLE' };
+        }
+        const presented = Buffer.from(sha256Hex(token));
+        const current = Buffer.from(latest ?? '');
+        const isLatest = presented.length === current.length && timingSafeEqual(presented, current);
+        if (!isLatest) {
+            return { ok: false, reason: 'INVALID' };
+        }
     }
     return read.stash === undefined ? { ok: true } : { ok: true, stash: read.stash };
 }

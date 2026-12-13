@@ -28,3 +28,9 @@ export {
     type ScrubPiiResult,
     scrubPii
 } from './pii-scrubber.js';
+
+export {
+    UNTRUSTED_TOOL_OUTPUT_TAG,
+    type WrapUntrustedToolOutputInput,
+    wrapUntrustedToolOutput
+} from './untrusted-tool-output.js';

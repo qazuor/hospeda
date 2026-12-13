@@ -1,0 +1,81 @@
+/* CalendarExportSection.module.css — owner iCal export block inside the
+   calendar sync dialog (HOS-2588). Layout only; text and buttons are kit. */
+
+.section {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: var(--space-4, 1rem);
+    margin-top: var(--space-4, 1rem);
+    background-color: var(--core-card);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 0.75rem);
+}
+
+.title {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: var(--app-body-size);
+    color: var(--core-foreground);
+    margin: 0;
+}
+
+.text {
+    font-family: var(--font-sans);
+    font-size: var(--app-meta-size);
+    color: var(--core-muted-foreground);
+    margin: 0;
+}
+
+.status {
+    font-family: var(--font-sans);
+    font-size: var(--app-meta-size);
+    font-weight: 500;
+    color: var(--core-foreground);
+    margin: 0;
+}
+
+.urlRow {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 0.5rem);
+}
+
+.urlInput {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-button);
+    border: 1px solid var(--border);
+    background-color: var(--core-background);
+    color: var(--core-foreground);
+    font-family: var(--font-mono, monospace);
+    font-size: var(--app-caption-size);
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 0.5rem);
+}
+
+.instructions {
+    margin: 0;
+    padding-left: var(--space-4, 1rem);
+    font-family: var(--font-sans);
+    font-size: var(--app-caption-size);
+    color: var(--core-muted-foreground);
+}
+
+@media (min-width: 30rem) {
+    .urlRow,
+    .actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .urlInput {
+        flex: 1;
+        min-width: 0;
+    }
+}

@@ -15,6 +15,7 @@ export enum EntitlementKeyEnum {
     CREATE_PROMOTIONS = 'create_promotions',
     CAN_USE_RICH_DESCRIPTION = 'can_use_rich_description',
     CAN_EMBED_VIDEO = 'can_embed_video',
+    CAN_UPLOAD_ACCOMMODATION_VIDEO = 'can_upload_accommodation_video',
     CAN_USE_CALENDAR = 'can_use_calendar',
     CAN_SYNC_EXTERNAL_CALENDAR = 'can_sync_external_calendar',
     CAN_CONTACT_WHATSAPP_DISPLAY = 'can_contact_whatsapp_display',
@@ -56,6 +57,7 @@ export enum EntitlementKeyEnum {
     AI_ACCOMMODATION_IMPORT = 'ai_accommodation_import',
     AI_FAQ_DRAFT = 'ai_faq_draft',
     AI_ASSISTANT_ACCESS = 'ai_assistant_access',
+    WHATSAPP_ASSISTANT_ACCESS = 'whatsapp_assistant_access',
     PARTNER_PUBLIC_PAGE = 'partner_public_page',
     PARTNER_CAROUSEL_PRESENCE = 'partner_carousel_presence',
     RECOVER_OWN_LISTING = 'recover_own_listing',
@@ -90,5 +92,7 @@ export enum LimitKeyEnum {
     MAX_AI_TRANSLATE_PER_MONTH = 'max_ai_translate_per_month',
     MAX_AI_ACCOMMODATION_IMPORT_PER_MONTH = 'max_ai_accommodation_import_per_month',
     MAX_AI_FAQ_DRAFT_PER_MONTH = 'max_ai_faq_draft_per_month',
+    MAX_WHATSAPP_INTERACTIONS_PER_MONTH = 'max_whatsapp_interactions_per_month',
+    MAX_WHATSAPP_INTERACTIONS_PER_TRIAL = 'max_whatsapp_interactions_per_trial',
     MAX_FREE_VISIBLE_PROMOTIONS = 'max_free_visible_promotions'
 }

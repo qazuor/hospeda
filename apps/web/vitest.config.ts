@@ -1,6 +1,9 @@
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { DurationSequencer } from '../../vitest.duration-sequencer';
+import { resolveTestWorkers } from '../../vitest.shared.config';
+import { DOM_TEST_FILES } from './test/dom-test-files';
 
 // SPEC-111: Astro 6 + @astrojs/react 5 bring @vitejs/plugin-react 5 transitively.
 // plugin-react v5 dropped auto resolve.dedupe for react/react-dom — combined
@@ -63,7 +66,9 @@ export default defineConfig({
     },
     test: {
         globals: true,
-        environment: 'jsdom',
+        // HOS-2809 T-8.3: serialises the i18n catalog once per run; `test/setup.ts`
+        // loads a locale from it lazily instead of importing it in every file.
+        globalSetup: ['./test/global-setup-i18n.ts'],
         setupFiles: ['./test/setup.ts'],
         // SPEC-131: provide dummy API + site URLs so validateWebEnv() succeeds in jsdom
         // tests. Without these, apiClient.request() throws before reaching fetch() —
@@ -77,7 +82,10 @@ export default defineConfig({
             HOSPEDA_ADMIN_URL: 'http://localhost:3000'
         },
         pool: 'forks',
-        maxWorkers: 3,
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
+        // HOS-2799 T-9.2: CI shards split by measured duration (test-durations/).
+        sequence: { sequencer: DurationSequencer },
         testTimeout: 15000,
         css: {
             // HOS-369 W3-5: `?url` imports are asset references, not style
@@ -90,12 +98,28 @@ export default defineConfig({
                 classNameStrategy: 'non-scoped'
             }
         },
-        include: [
-            'test/**/*.test.ts',
-            'test/**/*.test.tsx',
-            'src/**/*.test.ts',
-            'src/**/*.test.tsx',
-            'integrations/**/*.test.ts'
+        // HOS-2809 T-8.2: logic-only `*.test.ts` files run in `node`, without
+        // paying for jsdom; components and the listed DOM files run in jsdom.
+        // `include`/`environment` live ONLY in the projects: inline projects
+        // inherit this config and concatenate arrays, so a root `include` would
+        // leak into both projects. Both run in the same `test` task, so
+        // `--shard` still splits across them.
+        projects: [
+            {
+                test: {
+                    name: 'unit-node',
+                    environment: 'node',
+                    include: ['test/**/*.test.ts', 'src/**/*.test.ts', 'integrations/**/*.test.ts'],
+                    exclude: [...DOM_TEST_FILES]
+                }
+            },
+            {
+                test: {
+                    name: 'unit-dom',
+                    environment: 'jsdom',
+                    include: ['test/**/*.test.tsx', 'src/**/*.test.tsx', ...DOM_TEST_FILES]
+                }
+            }
         ],
         coverage: {
             provider: 'v8',

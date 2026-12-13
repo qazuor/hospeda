@@ -1,13 +1,22 @@
 import { v2 as cloudinary } from 'cloudinary';
 import pRetry, { AbortError } from 'p-retry';
+import {
+    ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS,
+    ACCOMMODATION_VIDEO_RENDITION_HEIGHT
+} from '../video-limits.js';
+import { parseCloudinaryUsage } from './cloudinary-usage.js';
 import type {
     DeleteByPrefixOptions,
     DeleteOptions,
     DeleteResult,
     HealthCheckResult,
     ImageProvider,
+    MediaUsageReport,
     UploadOptions,
-    UploadResult
+    UploadResult,
+    UsageReportProvider,
+    VideoDelivery,
+    VideoDeliveryProvider
 } from './types.js';
 
 /**
@@ -152,7 +161,9 @@ function isPermanent4xx(err: unknown): boolean {
  * });
  * ```
  */
-export class CloudinaryProvider implements ImageProvider {
+export class CloudinaryProvider
+    implements ImageProvider, VideoDeliveryProvider, UsageReportProvider
+{
     /**
      * Folder root prefix enforced on every upload.
      * Resolved from `CloudinaryProviderConfig.folderRoot` or {@link DEFAULT_FOLDER_ROOT}.
@@ -237,8 +248,17 @@ export class CloudinaryProvider implements ImageProvider {
      * @throws {Error} If Cloudinary returns an incomplete or missing response
      */
     async upload(options: UploadOptions): Promise<UploadResult> {
-        const { file, folder, publicId, tags, overwrite, transformation, resourceType, timeoutMs } =
-            options;
+        const {
+            file,
+            folder,
+            publicId,
+            tags,
+            overwrite,
+            transformation,
+            resourceType,
+            timeoutMs,
+            deliveryType
+        } = options;
 
         if (!folder || !folder.startsWith(this.folderRoot)) {
             throw new InvalidFolderError(
@@ -257,6 +277,9 @@ export class CloudinaryProvider implements ImageProvider {
 
         if (publicId) {
             uploadOptions.public_id = publicId;
+        }
+        if (deliveryType !== undefined && deliveryType !== 'upload') {
+            uploadOptions.type = deliveryType;
         }
         if (tags && tags.length > 0) {
             uploadOptions.tags = [...tags];
@@ -296,8 +319,8 @@ export class CloudinaryProvider implements ImageProvider {
      *
      * SPEC-078-GAPS GAP-078-154 — wasPresent is derived from Cloudinary's
      * `result` field: `'ok'` maps to `true`, `'not found'` maps to `false`.
-     * Any other (defensive) value is treated as not-present so the caller can
-     * still respond consistently.
+     * HOS-2033: any OTHER value is an error (retried, then thrown): a caller that
+     * acknowledges a removal must never do so on an unrecognised answer.
      *
      * SPEC-078-GAPS GAP-078-087 — wrapped with `pRetry` (3 retries, factor 3,
      * minTimeout 1s). Retries on Cloudinary 429 (rate limit) and 5xx upstream
@@ -308,11 +331,24 @@ export class CloudinaryProvider implements ImageProvider {
      * @returns `{ wasPresent }` indicating whether the asset existed at delete time
      */
     async delete(options: DeleteOptions): Promise<DeleteResult> {
-        const response = await pRetry(async () => {
+        const result = await pRetry(async () => {
             try {
-                return (await cloudinary.uploader.destroy(options.publicId, {
-                    invalidate: true
+                const response = (await cloudinary.uploader.destroy(options.publicId, {
+                    invalidate: true,
+                    // Only sent for non-image assets so image deletes keep their
+                    // exact historical call shape (HOS-2033).
+                    ...(options.resourceType === 'video' ? { resource_type: 'video' } : {}),
+                    ...(options.deliveryType === 'authenticated' ? { type: 'authenticated' } : {})
                 })) as { result?: string } | undefined;
+                // Only an explicit answer counts: `'ok'` (deleted) or `'not found'` (already
+                // absent). Anything else (an empty body, `'error'`, a new value) is NOT proof
+                // the asset is gone, so it is a retryable failure, never an acknowledgement.
+                if (response?.result !== 'ok' && response?.result !== 'not found') {
+                    throw new Error(
+                        `Cloudinary destroy returned an unexpected result: ${String(response?.result)}`
+                    );
+                }
+                return response.result;
             } catch (err) {
                 if (isPermanent4xx(err)) {
                     throw new AbortError(err as Error);
@@ -321,8 +357,53 @@ export class CloudinaryProvider implements ImageProvider {
             }
         }, RETRY_OPTIONS);
 
-        const wasPresent = response?.result === 'ok';
-        return { wasPresent };
+        return { wasPresent: result === 'ok' };
+    }
+
+    /**
+     * Builds the signed delivery URLs of a hosted video (HOS-2033). Pure, no network call.
+     *
+     * The asset is stored with `type: 'authenticated'`, so the original is unreachable and
+     * only the exact signed transformations below resolve: one MP4 rendition capped at
+     * 720p, and a JPEG poster frame at second 0.
+     *
+     * @param input.publicId - Provider public id of the video.
+     * @returns Signed playback and poster URLs.
+     */
+    buildVideoDelivery(input: { readonly publicId: string }): VideoDelivery {
+        const common = {
+            resource_type: 'video',
+            type: 'authenticated',
+            sign_url: true,
+            secure: true
+        } as const;
+        const playbackUrl = cloudinary.url(input.publicId, {
+            ...common,
+            format: 'mp4',
+            transformation: [
+                {
+                    // Hard duration cap on delivery: whatever the stored original claims,
+                    // no more than the limit is ever served (HOS-2033 hardening).
+                    end_offset: String(ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS),
+                    height: ACCOMMODATION_VIDEO_RENDITION_HEIGHT,
+                    crop: 'limit',
+                    quality: 'auto'
+                }
+            ]
+        });
+        const posterUrl = cloudinary.url(input.publicId, {
+            ...common,
+            format: 'jpg',
+            transformation: [
+                {
+                    start_offset: '0',
+                    height: ACCOMMODATION_VIDEO_RENDITION_HEIGHT,
+                    crop: 'limit',
+                    quality: 'auto'
+                }
+            ]
+        });
+        return { playbackUrl, posterUrl };
     }
 
     /**
@@ -384,6 +465,30 @@ export class CloudinaryProvider implements ImageProvider {
             const suffix = typeof httpCode === 'number' ? ` (http_code=${httpCode})` : '';
             return { ok: false, message: `${message}${suffix}` };
         }
+    }
+
+    /**
+     * Reads the account credit usage through the Admin API `usage` endpoint (HOS-2952).
+     * Read-only and rate-limited like every Admin API call, so callers poll it at most hourly.
+     *
+     * @returns The normalised credit report.
+     * @throws {Error} With a sanitized message (no secrets) when the call fails or the
+     *   response is not a credit report.
+     */
+    async getUsage(): Promise<MediaUsageReport> {
+        let raw: unknown;
+        try {
+            raw = await cloudinary.api.usage();
+        } catch (err) {
+            // The SDK may reject with a plain `{ error: { message, http_code } }` object.
+            const inner = (err as { error?: { message?: unknown; http_code?: unknown } })?.error;
+            const message =
+                err instanceof Error ? err.message : String(inner?.message ?? 'unknown error');
+            const httpCode = (err as { http_code?: unknown })?.http_code ?? inner?.http_code;
+            const suffix = typeof httpCode === 'number' ? ` (http_code=${httpCode})` : '';
+            throw new Error(`Cloudinary usage request failed: ${message}${suffix}`);
+        }
+        return parseCloudinaryUsage({ raw });
     }
 
     /**

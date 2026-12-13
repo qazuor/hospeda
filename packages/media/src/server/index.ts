@@ -15,6 +15,7 @@ export {
     ConfigurationError,
     InvalidFolderError
 } from './cloudinary.provider.js';
+export { parseCloudinaryUsage, UnreadableUsageReportError } from './cloudinary-usage.js';
 export type { MediaEnvironment } from './environment.js';
 export { resolveEnvironment } from './environment.js';
 export type {
@@ -25,14 +26,26 @@ export type {
 } from './extract-all-public-ids.js';
 export { extractAllMediaPublicIds } from './extract-all-public-ids.js';
 export type {
+    Mp4InspectionFailure,
+    Mp4InspectionOk,
+    Mp4InspectionResult,
+    Mp4RejectionReason
+} from './inspect-mp4.js';
+export { inspectMp4 } from './inspect-mp4.js';
+export type {
     DeleteByPrefixOptions,
     DeleteOptions,
     DeleteResult,
     HealthCheckResult,
     ImageProvider,
+    MediaUsageReport,
     UploadOptions,
-    UploadResult
+    UploadResult,
+    UsageReportProvider,
+    VideoDelivery,
+    VideoDeliveryProvider
 } from './types.js';
+export { supportsUsageReport, supportsVideoDelivery } from './types.js';
 export type {
     ValidateMediaFileInput,
     ValidationContext,

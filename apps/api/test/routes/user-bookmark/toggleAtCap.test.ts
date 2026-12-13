@@ -59,6 +59,8 @@ const { mockBookmarkService, effectiveSet } = vi.hoisted(() => {
         findExistingBookmark: vi.fn(),
         softDelete: vi.fn(),
         create: vi.fn(),
+        // HOS-2187: the toggle saves through the activity-recording variant.
+        createRecordingFavoriteActivity: vi.fn(),
         countBookmarksForUser: vi.fn()
     };
     return { mockBookmarkService, effectiveSet: vi.fn() };
@@ -211,7 +213,7 @@ describe('POST /api/v1/protected/user-bookmarks — BETA-42 toggle-at-cap regres
 
         // Assert — must be 200 or 201 (not 403). POST routes in this API
         // return 201; accepting both makes the test robust across factory variants.
-        expect([200, 201]).toContain(res.status);
+        expect(res.status).toBe(201);
 
         const body = await res.json();
         // The response envelope: { success: true, data: { toggled: false, bookmark: null } }
@@ -244,7 +246,7 @@ describe('POST /api/v1/protected/user-bookmarks — BETA-42 toggle-at-cap regres
             data: { count: MAX_FAVORITES }
         });
         // create should NOT be called
-        mockBookmarkService.create.mockResolvedValue({
+        mockBookmarkService.createRecordingFavoriteActivity.mockResolvedValue({
             data: makeBookmark()
         });
 
@@ -265,7 +267,7 @@ describe('POST /api/v1/protected/user-bookmarks — BETA-42 toggle-at-cap regres
                 maxAllowed: MAX_FAVORITES
             }
         });
-        expect(mockBookmarkService.create).not.toHaveBeenCalled();
+        expect(mockBookmarkService.createRecordingFavoriteActivity).not.toHaveBeenCalled();
         expect(mockBookmarkService.countBookmarksForUser).toHaveBeenCalledOnce();
     });
 
@@ -281,7 +283,7 @@ describe('POST /api/v1/protected/user-bookmarks — BETA-42 toggle-at-cap regres
         mockBookmarkService.countBookmarksForUser.mockResolvedValue({
             data: { count: MAX_FAVORITES - 1 } // under cap
         });
-        mockBookmarkService.create.mockResolvedValue({
+        mockBookmarkService.createRecordingFavoriteActivity.mockResolvedValue({
             data: makeBookmark()
         });
 
@@ -293,7 +295,7 @@ describe('POST /api/v1/protected/user-bookmarks — BETA-42 toggle-at-cap regres
         });
 
         // Assert — bookmark created → 200 or 201 (POST routes in this API return 201)
-        expect([200, 201]).toContain(res.status);
+        expect(res.status).toBe(201);
 
         const body = await res.json();
         expect(body.success).toBe(true);
@@ -302,13 +304,15 @@ describe('POST /api/v1/protected/user-bookmarks — BETA-42 toggle-at-cap regres
         expect(body.data.bookmark.id).toBe(BOOKMARK_ID);
 
         // create was called with the merged userId from actor
-        expect(mockBookmarkService.create).toHaveBeenCalledWith(
+        expect(mockBookmarkService.createRecordingFavoriteActivity).toHaveBeenCalledWith(
             expect.objectContaining({ id: actor.id }),
             expect.objectContaining({
                 entityId: ENTITY_ID,
                 entityType: ENTITY_TYPE,
                 userId: actor.id
-            })
+            }),
+            // The pseudonymous account key: a hex HMAC, never the user id.
+            expect.stringMatching(/^[0-9a-f]{64}$/)
         );
     });
 });

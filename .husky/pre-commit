@@ -39,6 +39,28 @@ if [ -n "$STAGED_TS_FILES" ]; then
   fi
 fi
 
+# 1.6. HOS-2805 T-4.5: permissive status assertions only decrease (BLOCKING)
+# Staged-scoped: runs only when an api test file or the baseline is staged, deletions included.
+STAGED_API_TESTS=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '^(apps/api/test/.*\.tsx?|scripts/baselines/permissive-status-asserts\.json)$' || true)
+if [ -n "$STAGED_API_TESTS" ]; then
+  echo "🔍 Checking permissive status assertions..."
+  if ! pnpm exec tsx scripts/check-permissive-status-asserts.ts; then
+    echo "❌ Permissive status assertions rose or fell. Assert the exact status, then run: pnpm check:permissive-status-asserts --update"
+    exit 1
+  fi
+fi
+
+# 1.7. HOS-2809 T-8.5: userEvent.setup() without a delay option only decreases (BLOCKING)
+# Staged-scoped: runs only when a web/admin/packages test file or the baseline is staged, deletions included.
+STAGED_UE_TESTS=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '^((apps/(web|admin)|packages/[^/]+)/.*\.test\.tsx?|scripts/baselines/user-event-delay\.json)$' || true)
+if [ -n "$STAGED_UE_TESTS" ]; then
+  echo "🔍 Checking userEvent.setup delay..."
+  if ! pnpm exec tsx scripts/check-user-event-delay.ts; then
+    echo "❌ userEvent.setup() without delay rose or fell. Use userEvent.setup({ delay: null }), then run: pnpm check:user-event-delay --update"
+    exit 1
+  fi
+fi
+
 # 2. Validate .claude documentation changes
 if [ -n "$STAGED_CLAUDE_FILES" ]; then
   echo "🔍 Validating .claude documentation..."
@@ -60,26 +82,6 @@ if [ -n "$STAGED_CLAUDE_FILES" ]; then
       done
     fi
   done
-fi
-
-# 4. Sync TODO comments with GitHub
-echo "📝 Syncing TODO comments with GitHub..."
-
-# Capture currently staged files before sync (exclude deleted files)
-STAGED_FILES_BEFORE=$(git diff --cached --name-only --diff-filter=ACMR)
-
-if pnpm --filter=@repo/github-workflow run hook:pre-commit 2>/dev/null; then
-  echo "✅ TODO sync completed successfully"
-  # Re-add only the files that were originally staged and still exist
-  if [ -n "$STAGED_FILES_BEFORE" ]; then
-    for file in $STAGED_FILES_BEFORE; do
-      if [ -f "$file" ]; then
-        git add "$file"
-      fi
-    done
-  fi
-else
-  echo "⚠️  TODO sync failed or not configured - continuing with commit"
 fi
 
 echo "✅ Pre-commit checks complete"

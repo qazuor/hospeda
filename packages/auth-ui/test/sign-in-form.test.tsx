@@ -141,7 +141,7 @@ describe('SignInForm', () => {
     describe('T-006: submit, errors, and redirect', () => {
         it('calls signIn.email with email and password on submit', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn();
 
             render(<SignInForm signIn={mockSignIn} />);
@@ -166,7 +166,7 @@ describe('SignInForm', () => {
 
         it('shows loading state during submit (button disabled)', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             // Make signIn.email hang so we can observe loading state
             let resolveSignIn: (value: unknown) => void;
             const pendingPromise = new Promise((resolve) => {
@@ -204,7 +204,7 @@ describe('SignInForm', () => {
 
         it('shows error message when result.error is present', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn({
                 email: vi.fn().mockResolvedValue({
                     error: { message: 'Invalid credentials' }
@@ -230,7 +230,7 @@ describe('SignInForm', () => {
 
         it('calls onSuccess when login succeeds', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn();
             const onSuccess = vi.fn();
 
@@ -258,7 +258,7 @@ describe('SignInForm', () => {
 
         it('redirects via window.location.replace(redirectTo) on success', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn();
 
             render(
@@ -285,7 +285,7 @@ describe('SignInForm', () => {
 
         it('does NOT redirect when redirectTo is undefined', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn();
 
             render(<SignInForm signIn={mockSignIn} />);
@@ -308,7 +308,7 @@ describe('SignInForm', () => {
 
         it('does not crash when onSuccess is undefined and login succeeds', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn();
 
             // Act - render without onSuccess
@@ -332,7 +332,7 @@ describe('SignInForm', () => {
 
         it('handles signIn.email throwing exception gracefully', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             const mockSignIn = createMockSignIn({
                 email: vi.fn().mockRejectedValue(new Error('Network error'))
@@ -358,7 +358,7 @@ describe('SignInForm', () => {
 
         it('does not change button background on hover when loading', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             let resolveSignIn: (value: unknown) => void;
             const pendingPromise = new Promise((resolve) => {
                 resolveSignIn = resolve;
@@ -405,7 +405,7 @@ describe('SignInForm', () => {
 
         it('shows fallback error "Sign in failed" when result.error has no message', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn({
                 email: vi.fn().mockResolvedValue({
                     error: { message: '' }
@@ -431,7 +431,7 @@ describe('SignInForm', () => {
 
         it('handles non-Error exception in signIn.email with String fallback', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn({
                 email: vi.fn().mockRejectedValue('string-thrown-error')
             });
@@ -459,7 +459,7 @@ describe('SignInForm', () => {
     describe('T-007: OAuth buttons', () => {
         it('calls signIn.social with provider google on Google button click', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn();
 
             render(
@@ -490,7 +490,7 @@ describe('SignInForm', () => {
 
         it('calls signIn.social with provider facebook on Facebook button click', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn();
 
             render(
@@ -521,7 +521,7 @@ describe('SignInForm', () => {
 
         it('handles OAuth non-Error exception with fallback message', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn({
                 social: vi.fn().mockRejectedValue('string-error')
             });
@@ -550,7 +550,7 @@ describe('SignInForm', () => {
 
         it('handles OAuth Error-instance exception showing its message', async () => {
             // Arrange — AUTH-GAP-012: covers `err instanceof Error ? err.message : ...` true branch
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             const mockSignIn = createMockSignIn({
                 social: vi.fn().mockRejectedValue(new Error('OAuth specific error'))
@@ -581,7 +581,7 @@ describe('SignInForm', () => {
 
         it('uses window.location.pathname as callbackURL when redirectTo is undefined', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const mockSignIn = createMockSignIn();
             locationMock.pathname = '/current-page';
 

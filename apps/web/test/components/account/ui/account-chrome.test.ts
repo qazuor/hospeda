@@ -31,7 +31,7 @@ describe('buildAccountHeaderSiteNav', () => {
         expect(inline[3]?.href).toBe('/es/experiencias/');
     });
 
-    it('keeps every entry in the hamburger menu, with Eventos, Blog and Contacto', () => {
+    it('keeps every entry in the «Menú» sheet, with Eventos, Blog and Contacto', () => {
         const { menu } = buildAccountHeaderSiteNav({ locale: 'es', t });
         expect(menu.map((item) => item.href)).toEqual([
             '/es/alojamientos/',

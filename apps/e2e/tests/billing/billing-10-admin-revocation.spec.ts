@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { createAdjustableClock } from '@repo/test-clock';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import {
     activateCardSubscription,
     cleanupArrearsRows,
@@ -24,8 +25,7 @@ import {
     paymentStatus,
     refundsForPayment,
     seedPausedSubscription,
-    settledRefundsForPayment,
-    useAdminSession
+    settledRefundsForPayment
 } from '../../fixtures/revocation-flow.ts';
 import { monthlyOptionForSlug } from '../../fixtures/signup-checkout.ts';
 
@@ -94,7 +94,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
         });
         subscriptionIds.push(subscriptionId);
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await openRevocationScreen({ page, subscriptionId, adminUrl: ADMIN_URL });
         const screen = page.getByTestId('subscription-revocation-screen');
         const ready = screen.getByTestId('subscription-revocation-ready');
@@ -151,7 +151,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
         });
 
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin: pausedSubscriber.admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: pausedSubscriber.admin, adminUrl: ADMIN_URL });
         await openRevocationScreen({ page, subscriptionId, adminUrl: ADMIN_URL });
         const screen = page.getByTestId('subscription-revocation-screen');
         const ready = screen.getByTestId('subscription-revocation-ready');
@@ -205,7 +205,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
         });
         subscriptionIds.push(subscriptionId);
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin: settlementSubscriber.admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: settlementSubscriber.admin, adminUrl: ADMIN_URL });
         await openRevocationScreen({ page, subscriptionId, adminUrl: ADMIN_URL });
         const screen = page.getByTestId('subscription-revocation-screen');
         const payment = await readCreditedPayment(subscriptionId, world!.fakeServer.now());
@@ -256,7 +256,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
         });
         subscriptionIds.push(subscriptionId);
         await seedCookieConsent(page);
-        await useAdminSession({ page, admin: reloadSubscriber.admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: reloadSubscriber.admin, adminUrl: ADMIN_URL });
         await openRevocationScreen({ page, subscriptionId, adminUrl: ADMIN_URL });
         const screen = page.getByTestId('subscription-revocation-screen');
         const payment = await readCreditedPayment(subscriptionId, world!.fakeServer.now());

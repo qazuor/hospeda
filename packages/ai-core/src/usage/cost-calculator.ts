@@ -37,6 +37,13 @@ export interface CalculateCostInput {
      * `MODEL_RATES` for the given model (decision A, owner-approved 2026-06-04).
      */
     readonly rateOverrides?: Readonly<Record<string, AiModelRate>>;
+    /**
+     * Seconds of audio a speech-to-text call transcribed (HOS-2923). When set,
+     * the call is priced by `rate.microUsdPerAudioSecond`, floored by the token
+     * cost the provider reported (when the rate prices tokens), and a rate
+     * without that field counts as missing (`rated: false`).
+     */
+    readonly audioSeconds?: number;
 }
 
 /**
@@ -74,6 +81,14 @@ export interface CalculateCostResult {
  * )
  * ```
  *
+ * With `audioSeconds` (HOS-2923) the cost is the LARGER of
+ * `audioSeconds * rate.microUsdPerAudioSecond` and the token cost above. The
+ * seconds are measured by the caller; the tokens (audio tokens included in
+ * `promptTokens`) are measured by the provider, so a token-priced rate keeps a
+ * provider-side floor under a duration the caller underestimated. With token
+ * rates of 0, the in-code default for transcription models, it is the seconds
+ * cost alone.
+ *
  * @param input - {@link CalculateCostInput}
  * @returns {@link CalculateCostResult}
  *
@@ -91,17 +106,24 @@ export interface CalculateCostResult {
  * // => { costMicroUsd: 146, rated: true }
  */
 export function calculateCostMicroUsd(input: CalculateCostInput): CalculateCostResult {
-    const { model, promptTokens, completionTokens, rateOverrides } = input;
+    const { model, promptTokens, completionTokens, rateOverrides, audioSeconds } = input;
 
     const rate: AiModelRate | undefined = rateOverrides?.[model] ?? MODEL_RATES[model];
 
     if (rate === undefined) {
         return { costMicroUsd: 0, rated: false };
     }
+    if (audioSeconds !== undefined && rate.microUsdPerAudioSecond === undefined) {
+        return { costMicroUsd: 0, rated: false };
+    }
 
-    const costMicroUsd = Math.round(
+    const tokenCost =
         (promptTokens * rate.inputMicroUsdPerMillionTokens) / 1_000_000 +
-            (completionTokens * rate.outputMicroUsdPerMillionTokens) / 1_000_000
+        (completionTokens * rate.outputMicroUsdPerMillionTokens) / 1_000_000;
+    const costMicroUsd = Math.round(
+        audioSeconds === undefined
+            ? tokenCost
+            : Math.max(tokenCost, audioSeconds * (rate.microUsdPerAudioSecond ?? 0))
     );
 
     return { costMicroUsd, rated: true };

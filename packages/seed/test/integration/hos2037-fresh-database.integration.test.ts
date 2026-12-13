@@ -228,7 +228,10 @@ describe('HOS-2037 fresh database (migrate, seed, data-migrate)', () => {
             expect(row.ai_chat, row.slug).toBe('1');
         }
         const vip = rows.rows.find((row) => row.slug === 'tourist-vip');
-        expect(vip?.tourist_entitlements).toBe('15');
+        // 0188 leaves Tourist VIP alone (15 keys of the removed list). HOS-2709 (0205) then
+        // publishes a new Tourist VIP version without the two WhatsApp keys, which are in
+        // that list: 13 remain. The owner plans are unaffected.
+        expect(vip?.tourist_entitlements).toBe('13');
         expect(vip?.tourist_limits).toBe('7');
         const ledger = await scratch.query<{ n: string }>(
             `SELECT count(*)::text AS n FROM seed_migrations WHERE name = '0188-hos-2398-drop-tourist-keys-from-owner-plans'`

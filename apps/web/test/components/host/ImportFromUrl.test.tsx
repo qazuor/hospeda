@@ -13,9 +13,10 @@ import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 
-const { mockImportFromUrl, mockGetAccess, mockUseImportStatus } = vi.hoisted(() => ({
+const { mockImportFromUrl, mockGetAccess, mockGetStatus, mockUseImportStatus } = vi.hoisted(() => ({
     mockImportFromUrl: vi.fn(),
     mockGetAccess: vi.fn(),
+    mockGetStatus: vi.fn(),
     mockUseImportStatus: vi.fn()
 }));
 
@@ -35,7 +36,8 @@ vi.mock('@/lib/i18n', () => ({
 vi.mock('@/lib/api/endpoints-protected', () => ({
     accommodationsImportApi: {
         importFromUrl: (...args: unknown[]) => mockImportFromUrl(...args),
-        getAccess: (...args: unknown[]) => mockGetAccess(...args)
+        getAccess: (...args: unknown[]) => mockGetAccess(...args),
+        getStatus: (...args: unknown[]) => mockGetStatus(...args)
     },
     // Mirrors the real structural guard: only the async `202` shape has `runId`.
     isAsyncImportStart: (data: unknown) =>
@@ -321,6 +323,32 @@ describe('ImportFromUrl — failureCode branch (SPEC-258 C.1)', () => {
         await waitFor(() => expect(onError).toHaveBeenCalledWith(failureCode));
     });
 
+    it('reports a synchronous source:none response without a failure code as nothing found', async () => {
+        mockImportFromUrl.mockResolvedValueOnce({
+            ok: true,
+            data: { draft: {}, source: 'none', methodsUsed: [], partial: true }
+        });
+        const onImported = vi.fn();
+        const onError = vi.fn();
+        await renderAndWait(
+            <ImportFromUrl
+                locale="es"
+                onImported={onImported}
+                onError={onError}
+            />
+        );
+
+        fireEvent.click(screen.getByRole('checkbox', { name: /Confirmo/i }));
+        fireEvent.change(screen.getByRole('textbox', { name: /URL/i }), {
+            target: { value: 'https://www.booking.com/hotel/ar/example.html' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: /Importar/i }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('nothing_found');
+        expect(onError).toHaveBeenCalledExactlyOnceWith('nothing_found');
+        expect(onImported).not.toHaveBeenCalled();
+    });
+
     it('does NOT render a success notice when failureCode is present', async () => {
         // Arrange
         mockImportFromUrl.mockResolvedValueOnce({
@@ -493,10 +521,10 @@ describe('HOS-50 T-013: async 202+poll flow', () => {
     });
 
     /** Fills the URL, ticks legal, and clicks submit. */
-    async function submitAirbnbUrl() {
+    async function submitAirbnbUrl(url = ASYNC_START.url) {
         fireEvent.click(screen.getByRole('checkbox', { name: /Confirmo/i }));
         fireEvent.change(screen.getByRole('textbox', { name: /URL/i }), {
-            target: { value: 'https://www.airbnb.com/rooms/12345' }
+            target: { value: url }
         });
         fireEvent.click(screen.getByRole('button', { name: /Importar/i }));
         await waitFor(() => expect(mockImportFromUrl).toHaveBeenCalledTimes(1));
@@ -626,6 +654,105 @@ describe('HOS-50 T-013: async 202+poll flow', () => {
         expect(screen.getByRole('button', { name: /Importar/i })).not.toBeDisabled();
     });
 
+    it.each([
+        {
+            draft: {
+                draft: {},
+                source: 'none',
+                methodsUsed: [],
+                partial: true,
+                failureCode: 'nothing_found'
+            }
+        },
+        { draft: null }
+    ])('reports an empty Booking result as a failure ($draft)', async ({ draft }) => {
+        const url = 'https://www.booking.com/hotel/ar/example.html';
+        mockImportFromUrl.mockResolvedValueOnce({
+            ok: true,
+            data: { ...ASYNC_START, source: 'booking', url }
+        });
+        mockUseImportStatus.mockImplementation((_handle: unknown, enabled: boolean) =>
+            enabled ? { ...IDLE_POLL_RESULT, settled: true, draft } : IDLE_POLL_RESULT
+        );
+        const onImported = vi.fn();
+        const onError = vi.fn();
+        await renderAndWait(
+            <ImportFromUrl
+                locale="es"
+                onImported={onImported}
+                onError={onError}
+            />
+        );
+
+        await submitAirbnbUrl(url);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('nothing_found');
+        expect(onError).toHaveBeenCalledExactlyOnceWith('nothing_found');
+        expect(onImported).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: /Importar/i })).not.toBeDisabled();
+    });
+
+    it('shows the polling timeout translation and lets the host retry', async () => {
+        mockImportFromUrl.mockResolvedValueOnce({ ok: true, data: ASYNC_START });
+        mockUseImportStatus.mockImplementation((_handle: unknown, enabled: boolean) =>
+            enabled ? { ...IDLE_POLL_RESULT, error: 'poll_timeout' } : IDLE_POLL_RESULT
+        );
+        const onError = vi.fn();
+        await renderAndWait(
+            <ImportFromUrl
+                locale="es"
+                onError={onError}
+            />
+        );
+
+        await submitAirbnbUrl();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'host.importFromUrl.errors.pollTimeout'
+        );
+        expect(onError).toHaveBeenCalledExactlyOnceWith('poll_timeout');
+        expect(screen.getByRole('button', { name: /Importar/i })).not.toBeDisabled();
+    });
+
+    it('does not reuse the failure from a previous run when the host retries', async () => {
+        const { useImportStatus } = await vi.importActual<
+            typeof import('@/hooks/use-import-status')
+        >('@/hooks/use-import-status');
+        mockUseImportStatus.mockImplementation(useImportStatus);
+        const url = 'https://www.booking.com/hotel/ar/example.html';
+        const firstRun = { ...ASYNC_START, source: 'booking', url };
+        const secondRun = { ...firstRun, runId: 'run-retry' };
+        const draft = {
+            draft: { name: { value: 'Hotel del Río', confidence: 95, source: 'official_api' } },
+            source: 'booking',
+            methodsUsed: ['official_api'],
+            partial: true
+        };
+        mockImportFromUrl
+            .mockResolvedValueOnce({ ok: true, data: firstRun })
+            .mockResolvedValueOnce({ ok: true, data: secondRun });
+        mockGetStatus
+            .mockResolvedValueOnce({
+                ok: true,
+                data: { settled: true, failureCode: 'nothing_found' }
+            })
+            .mockResolvedValueOnce({ ok: true, data: { settled: true, draft } });
+        const onImported = vi.fn();
+        await renderAndWait(
+            <ImportFromUrl
+                locale="es"
+                onImported={onImported}
+            />
+        );
+        await submitAirbnbUrl(url);
+        expect(await screen.findByRole('alert')).toHaveTextContent('nothing_found');
+
+        fireEvent.click(screen.getByRole('button', { name: /Importar/i }));
+
+        await waitFor(() => expect(onImported).toHaveBeenCalledExactlyOnceWith(draft));
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('unmounting mid-poll does not call onImported and does not throw', async () => {
         // Arrange — poll never settles (still in flight when unmounted).
         mockImportFromUrl.mockResolvedValueOnce({ ok: true, data: ASYNC_START });
@@ -674,6 +801,7 @@ describe('ImportFromUrl i18n keys', () => {
                       errors?: {
                           urlInvalid?: string;
                           newUserCap?: string;
+                          pollTimeout?: string;
                           failure?: Record<string, string>;
                       };
                       help?: {
@@ -695,6 +823,7 @@ describe('ImportFromUrl i18n keys', () => {
             expect(block?.actions?.checkingAccess).toBeTruthy();
             expect(block?.errors?.urlInvalid).toBeTruthy();
             expect(block?.errors?.newUserCap).toBeTruthy();
+            expect(block?.errors?.pollTimeout).toBeTruthy();
             // SPEC-258 C.1: every failure-mode key must exist in each locale so a
             // classified failure always resolves to localized text.
             for (const key of [

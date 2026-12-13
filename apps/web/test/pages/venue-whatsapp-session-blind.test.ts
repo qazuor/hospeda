@@ -14,13 +14,20 @@ const read = (relativePath: string): string =>
 
 const PAGE = read('pages/[lang]/comer-y-salir/[slug].astro');
 const WRAPPER = read('components/venue/VenueWhatsAppContact.astro');
+const EXPERIENCE_PAGE = read('pages/[lang]/experiencias/[slug].astro');
+const ACCOMMODATION_PAGE = read('pages/[lang]/alojamientos/[slug].astro');
+const EXPERIENCE_SECTION = read('components/experience/ExperienceContactSection.astro');
 const ISLAND = read('components/venue/VenueWhatsAppButton.client.tsx');
+const HOOK = read('hooks/use-listing-whatsapp.ts');
 const CONTACT_BLOCK = read('lib/listing-contact/listing-contact-block.ts');
 
 describe('venue WhatsApp button stays session-blind (AC-19)', () => {
     it.each([
         ['page', PAGE],
-        ['wrapper', WRAPPER]
+        ['wrapper', WRAPPER],
+        ['experience page', EXPERIENCE_PAGE],
+        ['experience contact section', EXPERIENCE_SECTION],
+        ['accommodation page', ACCOMMODATION_PAGE]
     ])('the %s never reads the session', (_name, source) => {
         expect(source).not.toMatch(/Astro\.locals\.(user|session)/);
         expect(source).not.toMatch(/getSession|Astro\.cookies|Astro\.request\.headers/);
@@ -31,9 +38,25 @@ describe('venue WhatsApp button stays session-blind (AC-19)', () => {
     });
 
     it('the island, not the page, asks the protected endpoint', () => {
-        expect(ISLAND).toContain('protectedVenuesApi.getWhatsApp');
+        expect(ISLAND).toContain('useListingWhatsapp');
+        expect(HOOK).toContain('protectedVenuesApi.getWhatsApp');
         expect(PAGE).not.toContain('getWhatsApp');
         expect(WRAPPER).not.toContain('getWhatsApp');
+    });
+});
+
+describe('only islands ask for the number (HOS-2709)', () => {
+    it.each([
+        ['venue page', PAGE],
+        ['experience page', EXPERIENCE_PAGE],
+        ['accommodation page', ACCOMMODATION_PAGE]
+    ])('the %s never calls a protected WhatsApp endpoint nor builds a wa.me link', (_name, source) => {
+        expect(source).not.toMatch(/getWhatsApp|wa\.me|buildWhatsAppLink/);
+    });
+
+    it('the hook is the only reader and picks the endpoint per vertical', () => {
+        expect(HOOK).toContain('protectedExperiencesApi.getWhatsApp');
+        expect(HOOK).toContain('protectedAccommodationsApi.getWhatsApp');
     });
 });
 

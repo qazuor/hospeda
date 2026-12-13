@@ -3,7 +3,7 @@ import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { PUBLICATION_LIMIT_KEYS, selectSurplusToLower } from '@repo/verticals';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { previewDowngradeSurplus } from '../../../src/services/billing/subscription/downgrade-surplus-preview.js';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool } from './helpers.js';
 import {
     retirePlanChanges,
     seedPlanChange,
@@ -14,7 +14,7 @@ import {
 afterEach(retirePlanChanges);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:15 downgrade surplus preview', () => {
+describe('TEST:B8b:15 downgrade surplus preview', () => {
     it('uses target limit, V6 recency, keep choice, publication states and owner scope', async () => {
         const seeded = await seedPlanChange({ rankRelation: 'HIGHER' });
         const target = await seedPlanChangeTargetWithLimit({

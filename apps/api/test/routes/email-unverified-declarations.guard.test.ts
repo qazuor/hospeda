@@ -25,14 +25,15 @@ const listing = /listingAccess:\s*\{[^}]*operation:\s*'(REACTIVATE|DELETE|READ_O
 describe('TEST:1692:4 every protected route of the closed list declares its step-2 operation', () => {
     const protectedFiles = files({ dir: ROOT }).filter((file) => file.includes('/protected/'));
     const rows = protectedFiles.map((file) => ({ file, text: source({ path: file }) }));
-    it('instruments the current three REACTIVATE, three DELETE and nineteen GET READ_OWN declarations', () => {
+    it('instruments the current three REACTIVATE, three DELETE and twenty GET READ_OWN declarations', () => {
         expect(rows.filter(({ text }) => listing.exec(text)?.[1] === 'REACTIVATE')).toHaveLength(3);
         expect(rows.filter(({ text }) => listing.exec(text)?.[1] === 'DELETE')).toHaveLength(3);
         const getReadOwn = rows.filter(
             ({ text }) => /method:\s*'get'/.test(text) && listing.exec(text)?.[1] === 'READ_OWN'
         );
-        expect(getReadOwn).toHaveLength(19);
+        expect(getReadOwn).toHaveLength(20);
         // HOS-2495 added the three owner photo-allowance reads (16 -> 19).
+        // HOS-2033 added the owner video status read, `accommodation/protected/getVideoUpload.ts` (20).
         expect(getReadOwn.map(({ file }) => file)).toEqual(
             expect.arrayContaining([
                 'accommodation/protected/getPhotoAllowance.ts',

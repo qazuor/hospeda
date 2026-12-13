@@ -48,13 +48,20 @@ const PAGE_SIZE = 10;
 const ACCOMMODATION_REVIEW_REPLY_MAX = 1000;
 const HELP_ID = 'section:reviews.received' as const;
 
-type Filter = 'all' | 'unanswered';
+/** The two list filters; `unanswered` is also what the pending-items link opens. */
+export type ReceivedReviewsFilter = 'all' | 'unanswered';
+type Filter = ReceivedReviewsFilter;
 type ReviewItem = ReceivedReviewsPage['items'][number];
 type Reply = NonNullable<ReviewItem['reply']>;
 
 interface ReceivedReviewsPanelProps {
     /** Active locale. */
     readonly locale: SupportedLocale;
+    /**
+     * Filter the list opens with. The page derives it from `?filtro=sin-responder`
+     * (the «reseñas por responder» pending item links there). Defaults to `all`.
+     */
+    readonly initialFilter?: ReceivedReviewsFilter;
 }
 
 /** Maps a failed reply write to the translated message the host reads. */
@@ -81,10 +88,10 @@ function formatDate(iso: string | Date, locale: SupportedLocale): string {
 }
 
 /** Received reviews of the host, with the reply controls. */
-export function ReceivedReviewsPanel({ locale }: ReceivedReviewsPanelProps) {
+export function ReceivedReviewsPanel({ locale, initialFilter = 'all' }: ReceivedReviewsPanelProps) {
     const t = createT(locale);
     const { tPlural } = createTranslations(locale);
-    const [filter, setFilter] = useState<Filter>('all');
+    const [filter, setFilter] = useState<Filter>(initialFilter);
     const [page, setPage] = useState(1);
     const [state, setState] = useState<AsyncResult<ReceivedReviewsPage>>({ status: 'loading' });
     const [publishedNotice, setPublishedNotice] = useState(false);

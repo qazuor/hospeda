@@ -47,17 +47,6 @@ describe('admin reply moderation queue: runtime registration', () => {
             headers: { 'user-agent': 'vitest', accept: 'application/json' }
         });
 
-        expect(res.status).not.toBe(404);
-        expect([401, 403]).toContain(res.status);
-    });
-
-    it('is not swallowed by the /:id review route', async () => {
-        // A 400 here would mean Hono matched `replies` as a review id; the
-        // literal route must be registered first.
-        const res = await app.request('/api/v1/admin/accommodations/reviews/replies', {
-            headers: { 'user-agent': 'vitest', accept: 'application/json' }
-        });
-
-        expect(res.status).not.toBe(400);
+        expect(res.status).toBe(401);
     });
 });

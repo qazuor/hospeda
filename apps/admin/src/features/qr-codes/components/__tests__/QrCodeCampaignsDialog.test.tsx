@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2679 — the QR campaigns panel: counts, «Ver en Umami» links and the
  * comma explanation. The panel only links; it never writes to Umami.

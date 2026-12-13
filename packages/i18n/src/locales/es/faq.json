@@ -135,8 +135,8 @@
                     "answer": "Prepará la foto principal, una descripción, la capacidad, las noches mínimas, la cantidad de habitaciones y baños, y la ubicación. El editor indica qué información falta para publicar."
                 },
                 "manageReviews": {
-                    "question": "¿Cómo gestiono las reseñas que dejan los huéspedes?",
-                    "answer": "Las reseñas aprobadas aparecen en la ficha. Mis reseñas muestra las que escribiste, no las que recibiste. Consultá la ayuda de tu cuenta para ver las opciones de lectura disponibles; actualmente no se pueden responder reseñas como propietario."
+                    "question": "¿Dónde veo y respondo las reseñas de mis alojamientos?",
+                    "answer": "En Mi cuenta, abrí Reseñas recibidas para ver las reseñas de tus alojamientos. Si tu plan permite responder, podés contestar las reseñas publicadas. Tu respuesta aparece debajo de la reseña en la ficha pública si pasa la moderación."
                 },
                 "featured": {
                     "question": "¿Puedo destacar mi alojamiento o aparecer primero en las búsquedas?",

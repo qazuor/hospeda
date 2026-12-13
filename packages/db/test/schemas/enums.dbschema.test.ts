@@ -12,6 +12,8 @@
  * in the normal suite. These in-process tests are the coverage that actually
  * executes — do not assume the live-DB file has your back.
  */
+
+import * as sharedEnums from '@repo/schemas';
 import {
     HostTradeUsageChannelEnum,
     HostTradeUsageDeclaredByEnum,
@@ -20,6 +22,38 @@ import {
     PointOfInterestTypeEnum
 } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
+import * as pgEnums from '../../src/schemas/enums.dbschema.ts';
+
+it.each([
+    [
+        pgEnums.NewsletterScheduleStatePgEnum,
+        sharedEnums.NewsletterScheduleStateEnum,
+        'newsletter_schedule_state_enum'
+    ],
+    [
+        pgEnums.NewsletterScheduleFrequencyPgEnum,
+        sharedEnums.NewsletterScheduleFrequencyEnum,
+        'newsletter_schedule_frequency_enum'
+    ],
+    [
+        pgEnums.NewsletterScheduleSendModePgEnum,
+        sharedEnums.NewsletterScheduleSendModeEnum,
+        'newsletter_schedule_send_mode_enum'
+    ],
+    [
+        pgEnums.NewsletterScheduleRunStatusPgEnum,
+        sharedEnums.NewsletterScheduleRunStatusEnum,
+        'newsletter_schedule_run_status_enum'
+    ],
+    [
+        pgEnums.NewsletterSoftCapPolicyPgEnum,
+        sharedEnums.NewsletterSoftCapPolicyEnum,
+        'newsletter_soft_cap_policy_enum'
+    ]
+])('persists the complete shared newsletter catalog as %s', (pgEnum, shared, name) => {
+    expect(pgEnum.enumName).toBe(name);
+    expect(pgEnum.enumValues).toEqual(Object.values(shared));
+});
 
 import {
     HostTradeUsageChannelPgEnum,

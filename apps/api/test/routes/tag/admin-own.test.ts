@@ -165,8 +165,9 @@ describe('Admin own USER tag routes (SPEC-086 T-027)', () => {
                 headers: actorHeaders(actor)
             });
 
-            expect(res.status).not.toBe(403);
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data).toMatchObject({ used: 7, limit: 50 });
         });
 
         it('D-021: /quota must not be treated as a /:id route', async () => {
@@ -183,9 +184,9 @@ describe('Admin own USER tag routes (SPEC-086 T-027)', () => {
 
             // Must NOT call getOwnTagImpactCount (which would be called by /:id/impact)
             // Must call getQuotaStatus (the correct handler)
-            if (res.status < 400) {
-                expect(mockTagService.getOwnTagImpactCount).not.toHaveBeenCalled();
-            }
+            expect(res.status).toBe(200);
+            expect(mockTagService.getQuotaStatus).toHaveBeenCalledOnce();
+            expect(mockTagService.getOwnTagImpactCount).not.toHaveBeenCalled();
         });
 
         it('D-021: used counts should reflect only ACTIVE USER tags', async () => {
@@ -198,16 +199,9 @@ describe('Admin own USER tag routes (SPEC-086 T-027)', () => {
                 headers: actorHeaders(actor)
             });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                const data = body.data ?? body;
-                // Confirm quota fields are present
-                expect(typeof data.used).toBe('number');
-                expect(typeof data.limit).toBe('number');
-                expect(data.limit).toBeGreaterThan(0);
-            } else {
-                expect(res.status).not.toBe(403);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data).toMatchObject({ used: 12, limit: 50 });
         });
     });
 

@@ -486,8 +486,8 @@ propagation, constraint enforcement, and query correctness. They live under
 ### Prerequisites
 
 - Docker running with PostgreSQL: `pnpm db:start`
-- The infrastructure creates and drops its own database
-  (`hospeda_integration_test`) and never touches your dev or E2E DB.
+- The infrastructure creates and drops its own databases (`hospeda_it_*`, from
+  `@repo/test-db`) and never touches your dev or E2E DB.
 
 ### Commands
 
@@ -498,12 +498,14 @@ pnpm test:integration:watch    # Watch mode for development
 
 ### How it works
 
-1. **Global setup** (`test/integration/global-setup.ts`) creates
-   `hospeda_integration_test`, pushes the Drizzle schema, installs
-   `uuid-ossp`/`pgcrypto`/`unaccent`, then runs `apply-postgres-extras.sh`
-   for triggers and materialized views (non-fatal).
-2. The connection string is exported as `HOSPEDA_TEST_DATABASE_URL` and
-   inherited by Vitest worker forks.
+1. **Global setup** (`test/integration/global-setup.ts`) calls
+   `setupIntegrationSuite` from `@repo/test-db`: it ensures the shared template
+   `hospeda_it_tpl_<hash8>` (extensions, versioned migrations and the extras,
+   every step fatal; built once per migration hash) and mints the run id.
+2. The first setupFile (`@repo/test-db/vitest-worker-setup`) clones the
+   worker's own database, `hospeda_it_db_<wt6>_<run4>_w<pool>`, and points
+   `HOSPEDA_TEST_DATABASE_URL` at it. See `docs/guides/test-performance.md`
+   ("Integration databases").
 3. Each test wraps its body in `withTestTransaction(async (tx) => { ... })`
    from `test/integration/helpers.ts`. The transaction is **always rolled
    back**, so state stays clean without TRUNCATE overhead.
@@ -512,7 +514,8 @@ pnpm test:integration:watch    # Watch mode for development
    tables before invoking the callback.
 5. Every file calls `closeTestPool()` in `afterAll()` to drain its worker
    pool.
-6. **Global teardown** drops the test database after the last worker exits.
+6. **Global teardown** drops this run's worker databases after the last worker
+   exits.
 
 Tests run in parallel (`maxForks: 3`) because rollback isolation makes that
 safe.
@@ -687,7 +690,8 @@ Most tables extend `BaseModel` and carry full audit columns (`createdById`,
 |---|---|---|
 | `app_log_entries` | SPEC-??? | Structured log sink; never edited, never user-owned |
 | `entity_views` | SPEC-159 | High-write view capture; audit/FK overhead would bloat the hottest-write table |
-| `entity_interactions` | HOS-2256 | Listing taps (phone, map, ticket, WhatsApp); same shape and TTL cron as `entity_views`, plus `entity_interaction_monthly_rollups` |
+| `entity_interactions` | HOS-2256 | Listing taps (phone, map, ticket, WhatsApp) and, since HOS-2187, directory provider contact taps; same shape and TTL cron as `entity_views`, plus `entity_interaction_monthly_rollups` |
+| `entity_favorite_activity` | HOS-2187 | One row per successful listing save, keyed by a pseudonymous account key; TTL cron plus `entity_favorite_activity_monthly_rollups` (distinct accounts per calendar month) |
 
 These tables use **TTL purge crons** (nightly `DELETE WHERE <time_col> < now() - interval
 'N days'`) instead of soft-delete, and they do NOT extend `BaseModel`. This is an approved,

@@ -5,12 +5,15 @@
  */
 
 import { VenueListingStatsSchema, VenueStatsWindowSchema, VerticalEnum } from '@repo/schemas';
-import { entityViewService, ServiceError } from '@repo/service-core';
+import { entityViewService, ListingEngagementService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { getActorFromContext } from '../../../utils/actor';
+import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
+
+const engagementService = new ListingEngagementService({ logger: apiLogger });
 
 /**
  * GET /api/v1/protected/venues/{id}/stats
@@ -45,15 +48,26 @@ export const protectedGetVenueStatsRoute = createProtectedRoute({
         _body: unknown,
         query: Record<string, unknown> = {}
     ) => {
+        const actor = getActorFromContext(ctx);
+        const window = query.window as z.infer<typeof VenueStatsWindowSchema>;
         const result = await entityViewService.getStatsForVenue({
-            actor: getActorFromContext(ctx),
+            actor,
             venueId: params.id as string,
-            window: query.window as z.infer<typeof VenueStatsWindowSchema>
+            window
         });
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);
         }
-        return result.data;
+        // HOS-2187: favorites and the per-day clicks of the same window, additive.
+        // The legacy `clicks` block above is left untouched so venue history and
+        // its existing readers do not move.
+        const engagement = await engagementService.getForOwner({
+            ownerUserId: actor.id,
+            vertical: VerticalEnum.VENUE,
+            listingId: params.id as string,
+            window
+        });
+        return { ...result.data, engagement };
     },
     options: {
         customRateLimit: { requests: 30, windowMs: 60_000 }

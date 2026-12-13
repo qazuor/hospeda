@@ -34,9 +34,10 @@ import { venuePromotionsApi } from '@/lib/api/endpoints-protected';
 import type { ApiError } from '@/lib/api/types';
 import { buildLimitReachedPayloadFromDetails } from '@/lib/billing-limit-error';
 import { getEntitlementsCached } from '@/lib/entitlements-cache';
+import { zodIssuesToFieldErrors } from '@/lib/forms/field-errors';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
-import { createTranslations } from '@/lib/i18n';
+import { createT, createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 import { listVipPausedTitles } from '@/lib/promotions/vip-paused';
 import { buildUrl } from '@/lib/urls';
@@ -111,6 +112,7 @@ export function VenuePromotionsManager({
     const [message, setMessage] = useState('');
     const [messageTone, setMessageTone] = useState<'info' | 'danger'>('info');
     const [offerError, setOfferError] = useState('');
+    const [validUntilError, setValidUntilError] = useState<string>();
     const [now, setNow] = useState<number | null>(null);
     // HOS-2589: who sees it, and whether the plan lets the owner pick «Solo VIP».
     const [audience, setAudience] = useState<PromotionAudience>(TouristAudienceEnum.PLUS);
@@ -195,6 +197,7 @@ export function VenuePromotionsManager({
         setFormOpen(false);
         setMessage('');
         setOfferError('');
+        setValidUntilError(undefined);
     };
 
     const openEdit = (item: PromotionRow) => {
@@ -203,6 +206,7 @@ export function VenuePromotionsManager({
             return;
         }
         setEditing(item);
+        setValidUntilError(undefined);
         setTitle(item.title);
         setDescription(item.description ?? '');
         setDiscountType(item.discountType);
@@ -251,6 +255,15 @@ export function VenuePromotionsManager({
             initialAudience === TouristAudienceEnum.VIP;
         const parsed = VenuePromotionCreateRequestSchema.safeParse(body);
         if (!parsed.success) {
+            const { validUntil: dateError } = zodIssuesToFieldErrors(
+                parsed.error.issues,
+                createT(locale)
+            );
+            setValidUntilError(dateError);
+            if (dateError && parsed.error.issues.every((issue) => issue.path[0] === 'validUntil')) {
+                setMessage('');
+                return;
+            }
             notify(
                 t(
                     'venue.owner.editor.promotionsManager.invalid',
@@ -494,9 +507,16 @@ export function VenuePromotionsManager({
                         discountValue={discountValue}
                         setDiscountValue={setDiscountValue}
                         validFrom={validFrom}
-                        setValidFrom={setValidFrom}
+                        setValidFrom={(value) => {
+                            setValidFrom(value);
+                            setValidUntilError(undefined);
+                        }}
                         validUntil={validUntil}
-                        setValidUntil={setValidUntil}
+                        validUntilError={validUntilError}
+                        setValidUntil={(value) => {
+                            setValidUntil(value);
+                            setValidUntilError(undefined);
+                        }}
                         offerError={offerError}
                         setOfferError={setOfferError}
                         windowEnabled={windowEnabled}

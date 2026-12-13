@@ -166,6 +166,54 @@ export function isProtectedRoute({ path }: { path: string }): boolean {
     );
 }
 
+/** A parsed emailed «Ver recibo» capability request. */
+export interface ReceiptCapabilityRequest {
+    /** The raw id segment, not yet validated (the handler answers a malformed one with a 404). */
+    readonly receiptId: string;
+    /** The path locale when it is a supported one; `null` when the segment is not a language. */
+    readonly locale: SupportedLocale | null;
+    /** Whether the path locale is a language this site does not serve. */
+    readonly unsupportedLocale: boolean;
+}
+
+/**
+ * Parses an emailed «Ver recibo» capability request (HOS-2765): the receipt page
+ * carrying a `t` query param, whatever its value (empty and malformed included).
+ *
+ * The match is deliberately tolerant on the spelling so it can run BEFORE the
+ * trailing-slash and locale redirects, which would otherwise copy `t` into a
+ * `Location` header: the slash is optional and the locale segment may be missing or
+ * unsupported. The caller normalizes the supported variants internally and answers an
+ * unsupported locale with the same private 404. Exactly one segment follows
+ * `recibos`; the list, other account pages and extra segments never match.
+ *
+ * @param params.path - The URL pathname.
+ * @param params.search - The raw query string, with or without the leading `?`.
+ * @returns The parsed request, or `null` when this is not a capability request.
+ */
+export function parseReceiptCapabilityRequest({
+    path,
+    search
+}: {
+    readonly path: string;
+    readonly search: string;
+}): ReceiptCapabilityRequest | null {
+    if (!new URLSearchParams(search).has('t')) return null;
+    // The SAME locale rule as the redirect step (`extractLocaleFromPath`): regional
+    // tags (`en-US`) and uppercase (`EN`) count as unsupported languages here too, so
+    // no spelling the locale redirect would rewrite can slip past this branch.
+    const { locale, restOfPath } = extractLocaleFromPath({ path });
+    const match = /^\/mi-cuenta\/recibos\/([^/]+)\/?$/.exec(restOfPath);
+    if (!match) return null;
+    return {
+        receiptId: match[1] ?? '',
+        locale,
+        // A locale-shaped first segment that is not served is dropped by the extractor
+        // (the rest differs from the path); a locale-less path is kept whole.
+        unsupportedLocale: locale === null && restOfPath !== path
+    };
+}
+
 /**
  * Checks if the given path is an authentication route.
  * Auth routes match: `/{locale}/{authSegment}/...`
@@ -549,6 +597,7 @@ export interface ProfileStatus {
     readonly setPasswordPrompted: boolean;
     readonly hasOAuthAccount: boolean;
     readonly hasCredentialAccount: boolean;
+    readonly canChooseNewsletter?: boolean;
 }
 
 /**
@@ -1115,7 +1164,9 @@ export function buildCspHeader({
         // subdomain); when unset the directive is unchanged. See
         // `buildFrameAncestors`.
         buildFrameAncestors({ isDev, umamiOrigin }),
-        "media-src 'self'",
+        // HOS-2033: the owner's own MP4 plays from the media provider's delivery host
+        // (signed URL). Nothing else may serve media.
+        "media-src 'self' https://res.cloudinary.com",
         'upgrade-insecure-requests',
         sentryReportUri ? `report-uri ${sentryReportUri}` : null
     ]
@@ -1141,16 +1192,25 @@ export { buildSentryReportUri };
  * per-app-DSN behavior keeps working exactly as before.
  *
  * @param params - Object with the app's own Sentry DSN and the optional
- *   dedicated CSP report-uri override.
- * @returns The report-uri target, or `null` when neither is configured.
+ *   dedicated CSP report-uri override, plus `sampled`: whether this response
+ *   reports at all. The middleware passes `isCspReportSampled()` so only a
+ *   fraction of responses report, since CSP reports share the org-wide Sentry
+ *   error quota with real errors. Defaults to `true`.
+ * @returns The report-uri target, or `null` when neither is configured or the
+ *   response is not sampled.
  */
 export function resolveSentryReportUri({
     sentryDsn,
-    dedicatedCspReportUri
+    dedicatedCspReportUri,
+    sampled = true
 }: {
     readonly sentryDsn: string | undefined;
     readonly dedicatedCspReportUri: string | undefined;
+    readonly sampled?: boolean;
 }): string | null {
+    if (!sampled) {
+        return null;
+    }
     if (dedicatedCspReportUri) {
         return dedicatedCspReportUri;
     }
@@ -1416,6 +1476,7 @@ export async function parseProfileStatus({
                 setPasswordPrompted?: boolean;
                 hasOAuthAccount?: boolean;
                 hasCredentialAccount?: boolean;
+                canChooseNewsletter?: boolean;
             };
         };
 
@@ -1427,7 +1488,8 @@ export async function parseProfileStatus({
             profileCompleted: data.data.profileCompleted ?? false,
             setPasswordPrompted: data.data.setPasswordPrompted ?? false,
             hasOAuthAccount: data.data.hasOAuthAccount ?? false,
-            hasCredentialAccount: data.data.hasCredentialAccount ?? false
+            hasCredentialAccount: data.data.hasCredentialAccount ?? false,
+            canChooseNewsletter: data.data.canChooseNewsletter === true
         };
     } catch {
         webLogger.warn('[middleware] Failed to fetch profile status from API');

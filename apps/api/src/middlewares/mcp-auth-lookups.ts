@@ -6,8 +6,8 @@
  * the «real client» gate; `mcp-auth.ts` re-exports both.
  */
 
-import { eq, getDb, users } from '@repo/db';
 import { getAuth } from '../lib/auth';
+import { findActiveUserForActor } from './active-user-lookup';
 import type { McpAuthDeps } from './mcp-auth';
 
 /** Client row fields read for the grant check. */
@@ -48,42 +48,7 @@ export const findActiveMcpGrant: McpAuthDeps['findActiveGrant'] = async ({ clien
 };
 
 /**
- * Default user lookup. One primary-key read of the columns the actor needs plus
- * the account-state columns. Refuses a missing, soft-deleted (H-163) or banned
- * account: a bearer token never creates a session, so neither the deletion gate
- * nor the admin plugin's ban gate on session creation would run for it.
+ * Default user lookup of the bearer middleware. Refuses a missing, soft-deleted
+ * (H-163) or banned account (see {@link findActiveUserForActor}).
  */
-export const findMcpUser: McpAuthDeps['findUser'] = async ({ userId }) => {
-    const rows = await getDb()
-        .select({
-            id: users.id,
-            name: users.displayName,
-            email: users.email,
-            image: users.image,
-            emailVerified: users.emailVerified,
-            mustChangePassword: users.mustChangePassword,
-            deletedAt: users.deletedAt,
-            banned: users.banned,
-            banExpires: users.banExpires
-        })
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1);
-
-    const row = rows[0];
-    if (!row || row.deletedAt) {
-        return null;
-    }
-    const banActive = row.banned === true && (!row.banExpires || row.banExpires > new Date());
-    if (banActive) {
-        return null;
-    }
-    return {
-        id: row.id,
-        name: row.name,
-        email: row.email,
-        image: row.image,
-        emailVerified: row.emailVerified,
-        mustChangePassword: row.mustChangePassword
-    };
-};
+export const findMcpUser: McpAuthDeps['findUser'] = findActiveUserForActor;

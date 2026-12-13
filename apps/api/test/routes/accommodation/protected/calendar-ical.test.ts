@@ -401,7 +401,7 @@ describe('POST /:id/calendar-sync/connect-ical (protected)', () => {
         expect(mockFetchAndParseIcsFeed).not.toHaveBeenCalled();
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         const app = buildApp(guestActor, [protectedCalendarConnectIcalRoute]);
         const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/connect-ical`, {
             method: 'POST',
@@ -411,7 +411,7 @@ describe('POST /:id/calendar-sync/connect-ical (protected)', () => {
                 feedUrl: 'https://example.com/cal.ics'
             })
         });
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
         expect(mockFetchAndParseIcsFeed).not.toHaveBeenCalled();
     });
 
@@ -559,10 +559,10 @@ describe('GET /:id/calendar-sync/status (protected, widened multi-provider)', ()
         expect(res.status).toBe(200);
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         const app = buildApp(guestActor, [protectedCalendarSyncStatusRoute]);
         const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/status`);
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 });
 
@@ -608,12 +608,12 @@ describe('DELETE /:id/calendar-sync/:provider (protected, widened)', () => {
         expect(res.status).toBe(200);
     });
 
-    it('returns 401 or 403 for a guest (unauthenticated)', async () => {
+    it('returns 401 for a guest (unauthenticated)', async () => {
         const app = buildApp(guestActor, [protectedCalendarDisconnectRoute]);
         const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/airbnb`, {
             method: 'DELETE'
         });
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
         expect(mockDeactivate).not.toHaveBeenCalled();
     });
 });

@@ -15,9 +15,11 @@ import { ServiceError, UserBookmarkService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../../utils/actor';
+import { env } from '../../../utils/env';
 import { enforceUserGate } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { computeAccountKey } from '../../../utils/visitor-hash';
 
 const bookmarkService = new UserBookmarkService({ logger: apiLogger });
 
@@ -88,10 +90,17 @@ export const createUserBookmarkRoute = createProtectedRoute({
             vertical: VerticalEnum.TOURIST,
             limit: async () => ({ key: 'max_favorites', requested: countResult.data.count + 1 })
         });
-        const result = await bookmarkService.create(actor, {
-            ...input,
-            userId: actor.id
-        });
+        // HOS-2187: a successful save of a listing also lands in the favorite
+        // activity log, in the same transaction, keyed by a pseudonymous account key.
+        const result = await bookmarkService.createRecordingFavoriteActivity(
+            actor,
+            { ...input, userId: actor.id },
+            computeAccountKey({
+                userId: actor.id,
+                secret: env.HOSPEDA_VIEWS_HASH_SECRET,
+                purpose: 'favorite-account'
+            })
+        );
 
         if (result.error) {
             throw new ServiceError(result.error.code, result.error.message);

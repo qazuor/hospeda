@@ -45,7 +45,10 @@ export const ALL_FEATURES: readonly AiFeatureId[] = [
     'translate',
     'accommodation_import',
     'post_generate',
-    'faq_draft'
+    'faq_draft',
+    'whatsapp_assistant',
+    'whatsapp_assistant_step',
+    'whatsapp_transcription'
 ];
 
 /**

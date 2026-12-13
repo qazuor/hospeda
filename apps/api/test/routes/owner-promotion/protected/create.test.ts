@@ -12,15 +12,15 @@
  *   - A client-supplied ownerId in the body does not override the actor's id
  */
 
-import { ServiceErrorCode } from '@repo/schemas';
+import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
 const BASE = '/api/v1/protected/owner-promotions';
-const ACTOR_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
-const FORGED_OWNER_ID = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+const ACTOR_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const FORGED_OWNER_ID = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
 
 // ---------------------------------------------------------------------------
 // Spy on OwnerPromotionService.prototype.create to control returned data
@@ -42,7 +42,7 @@ let mockCreateImpl: (
         accommodationId: null,
         title: 'Test Promotion',
         description: null,
-        discountType: 'PERCENTAGE',
+        discountType: 'percentage',
         discountValue: 10,
         minNights: null,
         validFrom: new Date('2025-01-01').toISOString(),
@@ -80,12 +80,40 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     };
 });
 
+// The entitlement/limit gate reads the effective set from the DB; it is replaced by a spy so
+// each test decides whether the owner passes it (the gate itself is covered elsewhere).
+const gateMock = vi.hoisted(() => vi.fn());
+vi.mock('../../../../src/utils/listing-access/user-gate', async (importOriginal) => {
+    const orig =
+        await importOriginal<typeof import('../../../../src/utils/listing-access/user-gate')>();
+    return { ...orig, enforceUserGate: gateMock };
+});
+
 /** Minimal valid body — no ownerId (client must NOT supply it). */
 const validBody = {
     title: 'Test Promotion',
-    discountType: 'PERCENTAGE',
+    discountType: 'percentage',
     discountValue: 10,
     validFrom: '2025-01-01T00:00:00.000Z'
+};
+
+/** Headers every request needs to get past `validationMiddleware`. */
+const BASE_HEADERS = {
+    'content-type': 'application/json',
+    'user-agent': 'vitest',
+    accept: 'application/json'
+} as const;
+
+/** Mock-actor headers of an owner that holds `OWNER_PROMOTION_CREATE`. */
+const ownerHeaders = {
+    ...BASE_HEADERS,
+    'x-mock-actor-role': RoleEnum.HOST,
+    'x-mock-actor-id': ACTOR_ID,
+    'x-mock-actor-permissions': JSON.stringify([
+        PermissionEnum.ACCESS_API_PUBLIC,
+        PermissionEnum.ACCESS_API_PRIVATE,
+        PermissionEnum.OWNER_PROMOTION_CREATE
+    ])
 };
 
 describe('POST /api/v1/protected/owner-promotions — create owner-promotion (T-303)', () => {
@@ -93,73 +121,75 @@ describe('POST /api/v1/protected/owner-promotions — create owner-promotion (T-
 
     beforeAll(() => {
         app = initApp();
-        createCaptures.length = 0;
     });
 
+    beforeEach(() => {
+        createCaptures.length = 0;
+        gateMock.mockReset();
+        gateMock.mockResolvedValue(undefined);
+        mockCreateImpl = async (_actor, data) => ({
+            data: {
+                id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+                slug: 'test-promo',
+                ownerId: ACTOR_ID,
+                accommodationId: null,
+                title: 'Test Promotion',
+                description: null,
+                discountType: 'percentage',
+                discountValue: 10,
+                minNights: null,
+                validFrom: new Date('2025-01-01').toISOString(),
+                validUntil: null,
+                maxRedemptions: null,
+                currentRedemptions: 0,
+                lifecycleState: 'DRAFT',
+                createdAt: new Date('2025-01-01').toISOString(),
+                updatedAt: new Date('2025-01-01').toISOString(),
+                ...(data as object)
+            },
+            error: undefined
+        });
+    });
+
+    const post = (headers: Record<string, string>, payload: unknown = validBody) =>
+        app.request(BASE, { method: 'POST', headers, body: JSON.stringify(payload) });
+
     // -----------------------------------------------------------------------
-    // Route registration
+    // Route registration + authentication
     // -----------------------------------------------------------------------
 
     describe('Route Registration', () => {
-        it('should be registered and reachable (not 404)', async () => {
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                },
-                body: JSON.stringify(validBody)
-            });
-            // 401 for guests — NOT 404
-            expect(res.status).not.toBe(404);
+        it('is registered: a guest reaches the auth gate (401), not the router (404)', async () => {
+            const res = await post(BASE_HEADERS);
+            expect(res.status).toBe(401);
         });
 
         it('should return JSON content-type', async () => {
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                },
-                body: JSON.stringify(validBody)
-            });
-            const ct = res.headers.get('content-type') ?? '';
-            expect(ct).toContain('application/json');
+            const res = await post(BASE_HEADERS);
+            expect(res.headers.get('content-type') ?? '').toContain('application/json');
         });
     });
 
-    // -----------------------------------------------------------------------
-    // Authentication
-    // -----------------------------------------------------------------------
-
     describe('Authentication', () => {
         it('should return 401 for unauthenticated request (no headers)', async () => {
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                },
-                body: JSON.stringify(validBody)
-            });
+            const res = await post(BASE_HEADERS);
             expect(res.status).toBe(401);
+            expect(createCaptures).toHaveLength(0);
         });
 
         it('should return 401 for guest actor', async () => {
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'GUEST'
-                },
-                body: JSON.stringify(validBody)
-            });
+            const res = await post({ ...BASE_HEADERS, 'x-mock-actor-role': 'GUEST' });
             expect(res.status).toBe(401);
+            expect(createCaptures).toHaveLength(0);
+        });
+
+        it('should return 403 for an actor without OWNER_PROMOTION_CREATE', async () => {
+            const res = await post({
+                ...ownerHeaders,
+                'x-mock-actor-permissions': JSON.stringify([PermissionEnum.ACCESS_API_PRIVATE])
+            });
+            expect(res.status).toBe(403);
+            expect(createCaptures).toHaveLength(0);
         });
     });
 
@@ -170,34 +200,15 @@ describe('POST /api/v1/protected/owner-promotions — create owner-promotion (T-
     describe('400 — validation errors', () => {
         it('should return 400 when title is missing', async () => {
             const { title: _omit, ...bodyWithoutTitle } = validBody;
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_PRO',
-                    'x-mock-actor-id': ACTOR_ID
-                },
-                body: JSON.stringify(bodyWithoutTitle)
-            });
-            // 400 validation if mock auth active; 401 otherwise
-            expect([400, 401, 403]).toContain(res.status);
+            const res = await post(ownerHeaders, bodyWithoutTitle);
+            expect(res.status).toBe(400);
+            expect(createCaptures).toHaveLength(0);
         });
 
         it('should return 400 when discountValue is negative', async () => {
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_PRO',
-                    'x-mock-actor-id': ACTOR_ID
-                },
-                body: JSON.stringify({ ...validBody, discountValue: -5 })
-            });
-            expect([400, 401, 403]).toContain(res.status);
+            const res = await post(ownerHeaders, { ...validBody, discountValue: -5 });
+            expect(res.status).toBe(400);
+            expect(createCaptures).toHaveLength(0);
         });
     });
 
@@ -207,138 +218,66 @@ describe('POST /api/v1/protected/owner-promotions — create owner-promotion (T-
 
     describe('201 — success', () => {
         it('should return 201 with valid body and authenticated actor', async () => {
-            createCaptures.length = 0;
+            const res = await post(ownerHeaders);
 
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_PRO',
-                    'x-mock-actor-id': ACTOR_ID
-                },
-                body: JSON.stringify(validBody)
-            });
-
-            // 201 with mock auth active; 401 without it; 403 entitlement gate
-            expect([201, 401, 403]).toContain(res.status);
-
-            if (res.status === 201) {
-                const body = await res.json();
-                expect(body.success).toBe(true);
-                expect(body.data).toHaveProperty('id');
-                expect(body.data).toHaveProperty('ownerId');
-                expect(body.data).toHaveProperty('title', 'Test Promotion');
-            }
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(body.data).toHaveProperty('id');
+            expect(body.data).toHaveProperty('ownerId', ACTOR_ID);
+            expect(body.data).toHaveProperty('title', 'Test Promotion');
+            expect(gateMock).toHaveBeenCalledOnce();
         });
 
         it('should inject ownerId from actor, not from request body', async () => {
-            createCaptures.length = 0;
-            mockCreateImpl = async (_actor, data) => ({
-                data: {
-                    id: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
-                    slug: 'injected-promo',
-                    ownerId: ACTOR_ID,
-                    accommodationId: null,
-                    title: 'Test Promotion',
-                    description: null,
-                    discountType: 'PERCENTAGE',
-                    discountValue: 10,
-                    minNights: null,
-                    validFrom: new Date('2025-01-01').toISOString(),
-                    validUntil: null,
-                    maxRedemptions: null,
-                    currentRedemptions: 0,
-                    lifecycleState: 'DRAFT',
-                    createdAt: new Date('2025-01-01').toISOString(),
-                    updatedAt: new Date('2025-01-01').toISOString(),
-                    ...(data as object)
-                },
-                error: undefined
-            });
+            const res = await post(ownerHeaders);
 
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_PRO',
-                    'x-mock-actor-id': ACTOR_ID
-                },
-                // Client does NOT send ownerId — the route injects it.
-                body: JSON.stringify(validBody)
-            });
-
-            expect([201, 401, 403]).toContain(res.status);
-
-            if (res.status === 201 && createCaptures.length > 0) {
-                const captured = createCaptures[0];
-                // The data passed to the service MUST have ownerId = actor's id
-                expect((captured?.data as Record<string, unknown>)?.ownerId).toBe(ACTOR_ID);
-            }
+            expect(res.status).toBe(201);
+            expect(createCaptures).toHaveLength(1);
+            expect((createCaptures[0]?.data as Record<string, unknown>)?.ownerId).toBe(ACTOR_ID);
         });
 
-        it('should not let a client-supplied ownerId override the actor id', async () => {
-            createCaptures.length = 0;
+        it('should reject a client-supplied ownerId (strict schema) without reaching the service', async () => {
+            const res = await post(ownerHeaders, { ...validBody, ownerId: FORGED_OWNER_ID });
 
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_PRO',
-                    'x-mock-actor-id': ACTOR_ID
-                },
-                // Client attempts to forge ownerId — schema rejects it (ownerId is omitted
-                // from OwnerPromotionCreateRequestSchema). With .strict() it's a 400;
-                // without strict it's silently dropped. Either way the service must
-                // receive the actor's id, not the forged one.
-                body: JSON.stringify({ ...validBody, ownerId: FORGED_OWNER_ID })
-            });
-
-            // 400 (schema rejects unknown/omitted key if strict) or 201 (key silently dropped
-            // and actor id injected) or 401/403 (mock auth not active / entitlement)
-            expect([201, 400, 401, 403]).toContain(res.status);
-
-            if (res.status === 201 && createCaptures.length > 0) {
-                const captured = createCaptures[0];
-                // Regardless of what the client sent, the service must receive actor's id
-                expect((captured?.data as Record<string, unknown>)?.ownerId).toBe(ACTOR_ID);
-                expect((captured?.data as Record<string, unknown>)?.ownerId).not.toBe(
-                    FORGED_OWNER_ID
-                );
-            }
+            // OwnerPromotionCreateRequestSchema omits ownerId and is `.strict()`, so a forged
+            // key is rejected before the service is reached.
+            expect(res.status).toBe(400);
+            expect(createCaptures).toHaveLength(0);
         });
     });
 
     // -----------------------------------------------------------------------
-    // Service error propagation
+    // Entitlement gate + service error propagation
     // -----------------------------------------------------------------------
 
+    describe('Entitlement gate', () => {
+        it('answers 403 ENTITLEMENT_REQUIRED and never creates when the gate refuses', async () => {
+            gateMock.mockRejectedValueOnce(
+                new ServiceError(ServiceErrorCode.ENTITLEMENT_REQUIRED, 'Entitlement required')
+            );
+
+            const res = await post(ownerHeaders);
+
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.ENTITLEMENT_REQUIRED);
+            expect(createCaptures).toHaveLength(0);
+        });
+    });
+
     describe('Service error propagation', () => {
-        it('should propagate service errors correctly', async () => {
+        it('should propagate a returned service error as 400 VALIDATION_ERROR', async () => {
             mockCreateImpl = async (_actor, _data) => ({
                 data: null,
                 error: { code: ServiceErrorCode.VALIDATION_ERROR, message: 'slug already exists' }
             });
 
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_PRO',
-                    'x-mock-actor-id': ACTOR_ID
-                },
-                body: JSON.stringify(validBody)
-            });
+            const res = await post(ownerHeaders);
 
-            // 4xx from service error (or 401/403 without mock auth)
-            expect([400, 401, 403, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
         });
 
         it('should handle ServiceError thrown from service', async () => {
@@ -346,19 +285,11 @@ describe('POST /api/v1/protected/owner-promotions — create owner-promotion (T-
                 throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'slug conflict (thrown)');
             };
 
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'OWNER_PRO',
-                    'x-mock-actor-id': ACTOR_ID
-                },
-                body: JSON.stringify(validBody)
-            });
+            const res = await post(ownerHeaders);
 
-            expect([400, 401, 403, 422]).toContain(res.status);
+            expect(res.status).toBe(400);
+            const body = await res.json();
+            expect(body.error.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
         });
     });
 });

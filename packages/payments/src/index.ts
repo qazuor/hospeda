@@ -13,6 +13,8 @@
  * `stampProviderRead`, the only builder of a `ProviderRead`, is deliberately
  * NOT exported: only an implementation of the interface builds a read.
  */
+
+export type { MercadoPagoCredentialMode } from './adapters/mercadopago/mercadopago-authorization-refusal';
 export { MERCADOPAGO_CAPABILITY_SUPPORT } from './adapters/mercadopago/mercadopago-capability-support';
 export { MercadoPagoPaymentProvider } from './adapters/mercadopago/mercadopago-payment-provider';
 export {
@@ -64,6 +66,7 @@ export {
     type UnappliedField
 } from './provider/confirm-mutation';
 export {
+    type AuthorizationRefusal,
     PaymentProviderError,
     type PaymentProviderErrorCode,
     type PaymentProviderErrorInput,

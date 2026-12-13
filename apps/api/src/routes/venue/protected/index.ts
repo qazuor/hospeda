@@ -30,6 +30,7 @@ import { protectedCreateVenuePromotionRoute } from './createPromotion';
 import { protectedCreateVenueReviewRoute } from './createReview';
 import { protectedDeleteVenueMenuFileRoute } from './deleteMenuFile';
 import { protectedDeleteVenuePromotionRoute } from './deletePromotion';
+import { protectedVenueEngagementRoute } from './engagement';
 import { protectedGetVenueByIdRoute } from './getById';
 import { protectedGetVenueDailySpecialsRoute } from './getDailySpecials';
 import { protectedGetVenueEventsRoute } from './getEvents';
@@ -95,6 +96,8 @@ app.route('/', protectedVenueViewStatsRoute);
 app.route('/', protectedVenueMineStatsRoute);
 app.route('/', protectedVenueViewStatsDailySeriesRoute);
 app.route('/', protectedGetVenueStatsRoute);
+// GET /{id}/engagement — contact attempts and favorites, shared reader (HOS-2187).
+app.route('/', protectedVenueEngagementRoute);
 
 // GET /{id}/whatsapp — the number for a signed-in visitor, when the owner chose
 // "solo logueados" (HOS-2256). Registered before /{id} like its siblings.

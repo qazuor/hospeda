@@ -1,230 +1,97 @@
+/**
+ * Tests for GET /api/v1/protected/user-bookmarks/count (count user bookmarks)
+ *
+ * Verifies auth (401), the entityType query validation (400), and the service hand-off.
+ * The service is replaced with a hoisted mock, so no database is needed.
+ */
 import { EntityTypeEnum } from '@repo/schemas';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app.js';
 import type { AppOpenAPI } from '../../../src/types.js';
+import { ACTOR_ID, serviceError, UA_HEADERS, userHeaders } from './bookmark-route-fixtures.js';
+
+const { mockBookmarkService } = vi.hoisted(() => ({
+    mockBookmarkService: { countBookmarksForUser: vi.fn() }
+}));
+
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/service-core')>()),
+    UserBookmarkService: vi.fn().mockImplementation(function () {
+        return mockBookmarkService;
+    })
+}));
 
 describe('GET /api/v1/protected/user-bookmarks/count (count user bookmarks)', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/protected/user-bookmarks/count';
 
-    beforeAll(async () => {
+    const get = (query: string, headers: Record<string, string> = userHeaders()) =>
+        app.request(`${base}${query}`, { method: 'GET', headers });
+
+    beforeAll(() => {
         app = initApp();
     });
 
-    it('route is registered and reachable (does not return 404)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockBookmarkService.countBookmarksForUser.mockResolvedValue({ data: { count: 4 } });
     });
 
-    it('returns 401 when no authentication token is provided', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
+    it('answers 200 with the count and scopes the query to the actor', async () => {
+        const res = await get('');
 
-            expect([200, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.success).toBe(true);
+        expect(body.data).toEqual({ count: 4 });
+        expect(mockBookmarkService.countBookmarksForUser).toHaveBeenCalledWith(
+            expect.objectContaining({ id: ACTOR_ID }),
+            { userId: ACTOR_ID }
+        );
     });
 
-    it('returns 401 or 200 when an invalid authorization token is provided (auth may be disabled in test env)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    authorization: 'Bearer invalid-token-value'
-                }
-            });
+    it('answers 401 UNAUTHORIZED without authentication', async () => {
+        const res = await get('', UA_HEADERS);
 
-            // In test environment with DISABLE_AUTH=true, auth middleware may pass through
-            expect([200, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
-    });
-
-    it('accepts entityType=ACCOMMODATION query param without crashing', async () => {
-        try {
-            const res = await app.request(`${base}?entityType=ACCOMMODATION`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            expect([200, 400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
-    });
-
-    it('accepts entityType=DESTINATION query param without crashing', async () => {
-        try {
-            const res = await app.request(`${base}?entityType=DESTINATION`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            expect([200, 400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
-    });
-
-    it('accepts entityType=EVENT query param without crashing', async () => {
-        try {
-            const res = await app.request(`${base}?entityType=EVENT`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            expect([200, 400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
-    });
-
-    it('accepts entityType=POST query param without crashing', async () => {
-        try {
-            const res = await app.request(`${base}?entityType=POST`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            expect([200, 400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(401);
+        const body = await res.json();
+        expect(body.success).toBe(false);
+        expect(body.error.code).toBe('UNAUTHORIZED');
+        expect(mockBookmarkService.countBookmarksForUser).not.toHaveBeenCalled();
     });
 
     // Regression test (BETA-xxx): entityType query validation used a stale
     // hand-written enum missing VENUE/EXPERIENCE, causing a spurious 400
     // for those tabs in the favorites UI. Iterate the full shared enum so this
     // can't silently go stale again if the enum grows further.
-    for (const entityType of Object.values(EntityTypeEnum)) {
-        it(`accepts entityType=${entityType} query param (never 400, per the full shared EntityTypeEnum)`, async () => {
-            try {
-                const res = await app.request(`${base}?entityType=${entityType}`, {
-                    method: 'GET',
-                    headers: {
-                        'user-agent': 'vitest',
-                        accept: 'application/json'
-                    }
-                });
+    it.each(
+        Object.values(EntityTypeEnum)
+    )('accepts entityType=%s (the full shared EntityTypeEnum) and forwards it', async (entityType) => {
+        const res = await get(`?entityType=${entityType}`);
 
-                expect(res.status).not.toBe(400);
-                expect([200, 401, 403]).toContain(res.status);
-            } catch (error: unknown) {
-                if (error && typeof error === 'object' && 'status' in error) {
-                    expect([401, 403]).toContain((error as { status: number }).status);
-                } else {
-                    throw error;
-                }
-            }
-        });
-    }
-
-    it('returns 400 on invalid entityType value', async () => {
-        try {
-            const res = await app.request(`${base}?entityType=INVALID_TYPE`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        expect(mockBookmarkService.countBookmarksForUser).toHaveBeenCalledWith(
+            expect.objectContaining({ id: ACTOR_ID }),
+            { userId: ACTOR_ID, entityType }
+        );
     });
 
-    it('returns response with count property when authenticated', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
+    it('answers 400 VALIDATION_ERROR on an invalid entityType value', async () => {
+        const res = await get('?entityType=INVALID_TYPE');
 
-            expect([200, 401, 403]).toContain(res.status);
+        expect(res.status).toBe(400);
+        const body = await res.json();
+        expect(body.success).toBe(false);
+        expect(body.error.code).toBe('VALIDATION_ERROR');
+        expect(mockBookmarkService.countBookmarksForUser).not.toHaveBeenCalled();
+    });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-                expect(body.data).toHaveProperty('count');
-                expect(typeof body.data.count).toBe('number');
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    it('answers 404 NOT_FOUND when the service reports it', async () => {
+        mockBookmarkService.countBookmarksForUser.mockResolvedValue(serviceError('NOT_FOUND'));
+
+        const res = await get('');
+
+        expect(res.status).toBe(404);
+        expect((await res.json()).error.code).toBe('NOT_FOUND');
     });
 });

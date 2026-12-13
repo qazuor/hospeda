@@ -31,6 +31,14 @@ interface ExternalRefundSettlementFormBaseProps {
     readonly describeSuccess: (input: {
         readonly response: ExternalRefundSettlementResponse;
     }) => string;
+    /**
+     * Called once, after a settlement was recorded, with the response and the success text. It
+     * lets a host that re-reads its list keep that text visible once the settled row is gone.
+     */
+    readonly onSettled?: (input: {
+        readonly response: ExternalRefundSettlementResponse;
+        readonly message: string;
+    }) => void;
 }
 
 /** Exactly one settlement reference kind may be supplied. */
@@ -60,7 +68,8 @@ export function ExternalRefundSettlementForm({
     defaultChannel,
     requestedRefund,
     failedRefund,
-    describeSuccess
+    describeSuccess,
+    onSettled
 }: ExternalRefundSettlementFormProps) {
     const { t } = useTranslations();
     const mutation = useSettleExternalRefund();
@@ -106,7 +115,10 @@ export function ExternalRefundSettlementForm({
     const confirm = async () => {
         setErrorKey(null);
         try {
-            setResult(describeSuccess({ response: await mutation.mutateAsync(body) }));
+            const response = await mutation.mutateAsync(body);
+            const message = describeSuccess({ response });
+            setResult(message);
+            onSettled?.({ response, message });
         } catch (error) {
             setErrorKey(readAction14Rejection({ error }));
             setConfirming(false);
@@ -123,7 +135,10 @@ export function ExternalRefundSettlementForm({
                 {t('admin-billing.reconciliationMarks.action14.title')}
             </h3>
             {result ? (
-                <p role="status">{result}</p>
+                // A host that keeps the success text itself (onSettled) shows it outside this form.
+                onSettled ? null : (
+                    <p role="status">{result}</p>
+                )
             ) : confirming ? (
                 <div className="space-y-2">
                     <p data-testid={`${testId}-confirmation`}>{confirmText}</p>

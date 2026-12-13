@@ -1,0 +1,103 @@
+{
+    "generatedAt": "2026-12-03T16:11:00.000Z",
+    "verticals": [
+        {
+            "vertical": "accommodation",
+            "trialDays": 30,
+            "plans": [
+                {
+                    "planId": "aa11bb22-cc33-4d44-8e55-ff6600112233",
+                    "planSlug": "basico",
+                    "planName": "Básico",
+                    "planVersionId": "bb22cc33-dd44-4e55-8f66-001122334455",
+                    "rank": 1,
+                    "options": [
+                        {
+                            "billingOptionId": "d1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f6",
+                            "billingCycle": "monthly",
+                            "cycleMonths": 1,
+                            "amountMinor": 1500000,
+                            "currency": "ARS"
+                        },
+                        {
+                            "billingOptionId": "e2f3a4b5-c6d7-4e8f-9a01-b2c3d4e5f607",
+                            "billingCycle": "annual",
+                            "cycleMonths": 12,
+                            "amountMinor": 15000000,
+                            "currency": "ARS"
+                        }
+                    ]
+                },
+                {
+                    "planId": "cc33dd44-ee55-4f66-8a77-112233445566",
+                    "planSlug": "pro",
+                    "planName": "Pro",
+                    "planVersionId": "dd44ee55-ff66-4a77-8b88-223344556677",
+                    "rank": 2,
+                    "options": [
+                        {
+                            "billingOptionId": "f3a4b5c6-d7e8-4f90-8a12-c3d4e5f60718",
+                            "billingCycle": "monthly",
+                            "cycleMonths": 1,
+                            "amountMinor": 2900000,
+                            "currency": "ARS"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "vertical": "venue",
+            "trialDays": 30,
+            "plans": []
+        },
+        {
+            "vertical": "experience",
+            "trialDays": 30,
+            "plans": []
+        },
+        {
+            "vertical": "tourist",
+            "trialDays": 14,
+            "plans": []
+        },
+        {
+            "vertical": "partner",
+            "trialDays": null,
+            "plans": [
+                {
+                    "planId": "ee55ff66-0a77-4b88-9c99-334455667788",
+                    "planSlug": "partner-oro",
+                    "planName": "Partner Oro",
+                    "planVersionId": "ff660a77-1b88-4c99-8daa-445566778899",
+                    "rank": 2,
+                    "options": [
+                        {
+                            "billingOptionId": "a4b5c6d7-e8f9-4a01-9b23-d4e5f6071829",
+                            "billingCycle": "annual",
+                            "cycleMonths": 12,
+                            "amountMinor": 36000000,
+                            "currency": "ARS"
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "addons": [
+        {
+            "addonId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+            "slug": "destacado",
+            "name": "Destacado",
+            "chargeKind": "PERIODICO",
+            "cycle": "monthly",
+            "priceMinor": 500000,
+            "currency": "ARS",
+            "compatibleVerticals": [
+                "accommodation",
+                "venue",
+                "experience"
+            ]
+        }
+    ]
+}

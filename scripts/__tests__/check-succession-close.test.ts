@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CLOSER_FILE, OPENERS, run, WRITES_FILE } from '../check-succession-close.js';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const repo = path.resolve(import.meta.dirname, '../..');
 const dirs: string[] = [];
@@ -289,7 +290,7 @@ describe('TEST:B8b:21 AC:B8b:21 GUARD:G-R1-C', () => {
         );
         expect(chain.trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = real('.github/workflows/ci.yml');
-        const guards = ci.match(/(?<= {2}guards:\n)[\s\S]*?(?=\n {2}[\w-]+:|$)/)?.[0] ?? '';
+        const guards = guardsJobsBlock(ci);
         expect(guards).toContain('Check succession close completeness (GUARD:G-R1-C)');
         expect(guards).toContain('run: pnpm check:succession-close');
     });

@@ -12,6 +12,7 @@ import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/
 import { VerticalEnumSchema } from '@repo/schemas';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports';
+import { readUnresolvedCreations } from '../reconciliation/creations/creation-lookup.js';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision';
 import { activatePendingWithSignupNotice } from './activate-pending-with-signup-notice.js';
 import {
@@ -355,6 +356,24 @@ export async function expireAuthorizationWindows(
             });
             if (result.wrote) abandoned++;
             else skipped++;
+            // HOS-2728: an unlinked card row abandoned with an unresolved creation (an open key, an
+            // unmeasured 4xx or a 429) may still hold an authorization at the provider that no
+            // search found. Nothing here can settle it, so it is escalated to the people who can.
+            if (result.wrote && !providerLink && subscription.paymentMethod !== 'MANUAL') {
+                const unresolved = await readUnresolvedCreations({
+                    subscriptionId: subscription.id
+                });
+                if (unresolved.count > 0)
+                    logger.error(
+                        {
+                            subscriptionId: subscription.id,
+                            unresolvedCreations: unresolved.count,
+                            lookupEmailCount: unresolved.payerEmails.length
+                        },
+                        `Abandoned a pending row with an unresolved provider creation (subscription: ${subscription.id})`,
+                        { capture: true }
+                    );
+            }
             if (
                 result.wrote &&
                 subscription.class === 'PRINCIPAL' &&

@@ -76,7 +76,11 @@ export const MCP_TOOL_NAMES = [
     'get_listing_creation_guide',
     'create_listing',
     'list_reviews',
+    'reply_review',
+    'list_promotions',
     'get_help',
+    'explain_restriction',
+    'get_plan_prices',
     'list_inquiries',
     'get_inquiry',
     'reply_inquiry',
@@ -84,7 +88,8 @@ export const MCP_TOOL_NAMES = [
     'list_benefit_usages',
     'confirm_benefit_usage',
     'reject_benefit_usage',
-    'undo_benefit_rejection'
+    'undo_benefit_rejection',
+    'whoami'
 ] as const;
 
 /** A registered tool name. */

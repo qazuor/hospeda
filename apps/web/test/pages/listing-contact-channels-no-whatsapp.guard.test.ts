@@ -1,8 +1,10 @@
 /**
  * @file listing-contact-channels-no-whatsapp.guard.test.ts
- * @description AC-2.10 (HOS-2532): the experience and venue contact surfaces carry
- * no WhatsApp element (HOS-363, HOS-1076), and each page wires its bar from the
- * channel builders only. HOS-2579 AC-16 extends it to the one contact block of
+ * @description AC-2.10 (HOS-2532): the experience and venue contact surfaces never
+ * build a WhatsApp link or read a number from contact data (HOS-363, HOS-1076).
+ * Since HOS-2709 they carry only the number-free `whatsapp` marker, and the
+ * signed-in number is read by the island from the protected endpoint. Each page
+ * wires its bar from the channel builders and that marker only. HOS-2579 AC-16 extends it to the one contact block of
  * the three pages (`ListingContactBlock`, `ListingSocialLinks` and their
  * builders). Reads source with comments stripped, so prose that explains the
  * rule does not trip it.
@@ -54,13 +56,13 @@ const contactBlockSources = [
     'lib/listing-contact/listing-contact-block.ts'
 ] as const;
 
-describe('experience and venue contact surfaces carry no WhatsApp', () => {
-    it('the experience page has no WhatsApp element at all', () => {
-        // The one allowed mention is the explicit opt-out the shared bar requires.
-        expect(experiencePage.replaceAll('hasWhatsapp={false}', '')).not.toMatch(
-            /whatsapp|wa\.me/i
-        );
+describe('experience and venue contact surfaces carry no WhatsApp number or link', () => {
+    it('the experience page hands only the number-free marker, never a link or a number', () => {
+        expect(experiencePage).not.toMatch(/wa\.me|buildWhatsAppLink/);
+        // The accommodation-only flag stays explicitly off; the marker is separate.
         expect(experiencePage).toContain('hasWhatsapp={false}');
+        expect(experiencePage).toContain('whatsapp={experienceWhatsApp}');
+        expect(experiencePage).toContain('experience.whatsapp ?? null');
     });
 
     it.each(
@@ -73,8 +75,8 @@ describe('experience and venue contact surfaces carry no WhatsApp', () => {
         expect(channelsLib.replaceAll('hasWhatsapp', '')).not.toMatch(/whatsapp|wa\.me/i);
     });
 
-    it('the panel reaches WhatsApp only through the HOS-2256 button, for venues, never building a link itself', () => {
-        expect(panel).toContain("vertical === 'venue' && whatsapp");
+    it('the panel reaches WhatsApp only through the shared button, never building a link itself', () => {
+        expect(panel).toContain('{whatsapp && (');
         expect(panel).toContain('<VenueWhatsAppButton');
         expect(panel).not.toMatch(/wa\.me|buildWhatsAppLink|contactInfo|socialNetworks/);
     });
@@ -88,17 +90,18 @@ describe('experience and venue contact surfaces carry no WhatsApp', () => {
     it('the venue page feeds the dock bar only the HOS-2256 WhatsApp state (HOS-2579 AC-29)', () => {
         expect(venuePage).toContain('hasWhatsapp={false}');
         expect(venuePage).not.toMatch(/hasWhatsapp=\{(?!false\})/);
-        expect(venuePage).toContain('venueWhatsapp={venueWhatsApp ?? null}');
+        expect(venuePage).toContain('whatsapp={venueWhatsApp ?? null}');
     });
 
-    it('the action bar builds a wa.me link only from the venue PUBLIC state, never from contact data', () => {
+    it('the action bar builds no WhatsApp link at all: the panel resolves the number for signed-in visitors', () => {
         const bar = stripComments(read('components/listing/contact/ListingActionBarButtons.tsx'));
 
-        expect(bar).toMatch(/vertical === 'venue' && venueWhatsapp\?\.mode === 'PUBLIC'/);
-        expect(bar).toContain('phone: venueWhatsapp.number');
-        expect(bar).not.toMatch(/contactInfo|socialNetworks/);
-        // Accommodation WhatsApp only opens the panel: the number stays behind the HOS-19 gate.
+        expect(bar).not.toMatch(/wa\.me|buildWhatsAppLink|contactInfo|socialNetworks/);
+        // WhatsApp only opens the panel, for every vertical.
         expect(bar).toMatch(/\(vertical === 'accommodation' && hasWhatsapp\)/);
+        expect(bar).toMatch(
+            /\(vertical !== 'accommodation' && whatsapp\?\.mode === 'LOGGED_IN_ONLY'\)/
+        );
     });
 
     it('the shared actions render the WhatsApp control for accommodation only', () => {
@@ -118,12 +121,13 @@ describe('experience and venue contact surfaces carry no WhatsApp', () => {
 });
 
 describe('experience and venue contact bar presence (AC-2.8, AC-2.9, HOS-2579 §6.10.1)', () => {
-    it('the experience «Consultar» and panel exist only when a public channel exists', () => {
+    it('the experience «Consultar» and panel exist only when a public channel or a WhatsApp exists', () => {
         expect(experiencePage).toMatch(/hasContactBlock\s*\?\s*buildExperienceChannels/);
         expect(experiencePage).toContain(
-            "primary={contactChannels.length > 0 ? { kind: 'inquire' } : null}"
+            'const hasContactAction = contactChannels.length > 0 || experienceWhatsApp !== null;'
         );
-        expect(experiencePage).toMatch(/contactChannels\.length > 0 && \(\s*<ListingChannelsPanel/);
+        expect(experiencePage).toContain("primary={hasContactAction ? { kind: 'inquire' } : null}");
+        expect(experiencePage).toMatch(/hasContactAction && \(\s*<ListingChannelsPanel/);
     });
 
     it('the venue primary follows the menu/socials decision and its panel the panel mode or a gated WhatsApp', () => {

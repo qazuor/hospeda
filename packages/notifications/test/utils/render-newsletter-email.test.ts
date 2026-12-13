@@ -27,6 +27,27 @@ const before: TiptapNode = { type: 'paragraph', content: [{ type: 'text', text: 
 const after: TiptapNode = { type: 'paragraph', content: [{ type: 'text', text: 'After cards' }] };
 
 describe('renderNewsletterEmail', () => {
+    it('renders rich card bodies with email-safe markup', async () => {
+        const card = {
+            name: 'Product news',
+            summary: '',
+            bodyHtml: '<p><strong>New feature</strong></p><script>ignored()</script>',
+            imageUrl: 'https://example.com/news.png',
+            url: ''
+        };
+
+        const result = await renderNewsletterEmail({
+            doc: { type: 'doc', content: [dynamic] },
+            resolvedBlocks: [{ ...block, cards: { one: { en: card } } }],
+            locale: 'en'
+        });
+
+        expect(result.bodyHtml).toContain('<strong>New feature</strong>');
+        expect(result.bodyHtml).toContain('https://example.com/news.png');
+        expect(result.bodyHtml).not.toContain('ignored()');
+        expect(result.bodyHtml).not.toContain('View accommodation');
+    });
+
     it('reports unresolved blocks when no frozen content is supplied', async () => {
         const result = await renderNewsletterEmail({
             doc: { type: 'doc', content: [dynamic] },

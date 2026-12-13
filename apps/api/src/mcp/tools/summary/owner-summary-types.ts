@@ -20,11 +20,21 @@ export const OWNER_SUMMARY_PERIODS = ['7d', '30d'] as const;
 /** One of {@link OWNER_SUMMARY_PERIODS}. */
 export type OwnerSummaryPeriod = (typeof OWNER_SUMMARY_PERIODS)[number];
 
-/** Days in each period. */
-export const OWNER_SUMMARY_PERIOD_DAYS: Readonly<Record<OwnerSummaryPeriod, number>> = {
-    '7d': 7,
-    '30d': 30
-};
+/** The range `views` and `newReviews` cover, in Argentina calendar days (HOS-2371). */
+export interface OwnerSummaryRange {
+    /** First day, `YYYY-MM-DD`, inclusive. */
+    readonly from: string;
+    /** Last day, `YYYY-MM-DD`, inclusive. */
+    readonly to: string;
+    /** Number of calendar days from `from` to `to`. */
+    readonly days: number;
+    /** How the range was asked for. */
+    readonly label: OwnerSummaryPeriod | 'last_N_days' | 'this_month' | 'previous_month';
+    /** The zone the days are in. */
+    readonly timezone: string;
+    /** Whether `to` is today (a month in progress, or a "last N days"). */
+    readonly coversToday: boolean;
+}
 
 /** A publication state the summary counts: every state but the final `PURGED`. */
 export type OwnerSummaryStatus = Exclude<PublicationStatusEnum, PublicationStatusEnum.PURGED>;
@@ -127,8 +137,11 @@ export interface SummaryInquiries {
 
 /** The metrics of one vertical, over all the owner's listings in it. */
 export interface VerticalMetrics {
-    /** The period `views` and `newReviews` cover. */
-    readonly period: OwnerSummaryPeriod;
+    /**
+     * The period `views` and `newReviews` cover: `7d` or `30d`, or `custom` for
+     * any other range. Cite the top-level `range` for the exact days.
+     */
+    readonly period: OwnerSummaryPeriod | 'custom';
     /** Visits in the period, over all the owner's listings of the vertical. */
     readonly views?: number;
     /** Reviews written in the period, in every moderation state. */
@@ -159,6 +172,8 @@ export interface VerticalMetrics {
 
 /** Result of `get_owner_summary`. */
 export interface OwnerSummary {
+    /** The days `views` and `newReviews` cover, for every vertical. Cite these dates. */
+    readonly range: OwnerSummaryRange;
     /** Listing counts per vertical (all three verticals, zeros included). */
     readonly listings: Readonly<Record<ListingToolVertical, VerticalListingCounts>>;
     /** Metrics per vertical the owner has listings in; a vertical without the plan's stats carries the omission note. */

@@ -20,11 +20,13 @@ export async function verifyPartnerClaimLink(input: {
     readonly partnerId: string;
     readonly secret: string;
     readonly allowMissingClaimEmail?: boolean;
+    readonly lock?: boolean;
 }): Promise<{ readonly partnerId: string; readonly claimEmail: string | null }> {
-    const partner = await partnerApplicationModel.lockPartnerForLinkClaim({
-        tx: input.tx,
-        partnerId: input.partnerId
-    });
+    const key = { tx: input.tx, partnerId: input.partnerId };
+    const partner =
+        input.lock === false
+            ? await partnerApplicationModel.readPartnerForLinkClaim({ ...key, lock: false })
+            : await partnerApplicationModel.lockPartnerForLinkClaim(key);
     const storedHex = partner?.claimSecretHash;
     const safeStoredHex =
         storedHex && /^[0-9a-f]{64}$/i.test(storedHex) ? storedHex : '0'.repeat(64);

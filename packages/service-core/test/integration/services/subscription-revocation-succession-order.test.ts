@@ -4,7 +4,7 @@ import type { DrizzleClient } from '@repo/db';
 import { addonInstances, eq, inArray, refunds, successionRetainedPayments } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { revokeSubscription } from '../../../src/services/billing/subscription/revoke-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { retireCommittedOrphanRows, seedOrphanInstance } from './support/addon-orphan-fixtures.js';
 import {
     retireRevocationRows,
@@ -14,7 +14,6 @@ import {
 } from './support/revocation-fixtures.js';
 import { retainInOwnTransaction } from './support/succession-retention-fixtures.js';
 
-const live = !isServiceTestDbAvailable();
 const orphanInstanceIds: string[] = [];
 afterEach(async () => {
     await retireCommittedOrphanRows();
@@ -27,7 +26,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(live)('TEST:B5:18 AC:B5:34 ordering', () => {
+describe('TEST:B5:18 AC:B5:34 ordering', () => {
     it('calls S18 after RF1 exists and the S19 retention is closed', async () => {
         const f = await revocationFixture({ origin: 'GRACE_PERIOD' });
         if (!f.payment) throw new Error('fixture payment missing');

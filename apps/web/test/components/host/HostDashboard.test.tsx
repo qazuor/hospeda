@@ -180,7 +180,7 @@ describe('HostDashboard (HOS-2474)', () => {
             error: { status: 500, message: 'boom', code: 'INTERNAL_ERROR' }
         });
         mockHostDashboardGet.mockResolvedValueOnce({ ok: true, data: READY });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         // Act
         const { container } = renderDashboard();
         const alerts = await screen.findAllByRole('alert');

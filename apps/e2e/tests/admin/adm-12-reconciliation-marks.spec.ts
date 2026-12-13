@@ -1,5 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-import type { CreatedUser } from '../../fixtures/api-helpers.ts';
+import { expect, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import { createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { monthlyOptionForSlug } from '../../fixtures/signup-checkout.ts';
@@ -11,15 +11,6 @@ const ownedUserIds: string[] = [];
 const ownedPayments: string[] = [];
 const ownedMarks: string[] = [];
 let subscriptionId: string;
-
-async function useAdminSession(page: Page, admin: CreatedUser): Promise<void> {
-    await page.context().addCookies(
-        admin.sessionCookie.split('; ').map((cookie) => {
-            const [name, ...value] = cookie.split('=');
-            return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-        })
-    );
-}
 
 test.describe('TEST:B13a:8 actionable reconciliation list @p0 @admin', () => {
     test.afterAll(async () => {
@@ -107,7 +98,7 @@ test.describe('TEST:B13a:8 actionable reconciliation list @p0 @admin', () => {
         if (!reasonFive) throw new Error('Expected the owned reason-five mark');
         ownedMarks.push(reasonFive.id);
 
-        await useAdminSession(page, admin);
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'domcontentloaded' });
         let pageIndex = 1;
         const findMark = (id: string) =>

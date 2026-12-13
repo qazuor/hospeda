@@ -12,10 +12,11 @@
  * - DELETE /api/v1/admin/owner-promotions/:id/hard   — hard delete
  *
  * All routes require admin authentication.
- * Tests follow the same conservative pattern as other integration tests in this
- * project (event-organizer, attraction): verify auth guards and input validation
- * without assuming the mock-actor bypass is enabled.
+ * A request without an actor must answer 401; input validation (400) is checked
+ * with a mock admin actor that holds the route permissions, because auth and the
+ * permission check run before it.
  */
+import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
@@ -23,6 +24,34 @@ import { validateApiEnv } from '../../../src/utils/env';
 const base = '/api/v1/admin/owner-promotions';
 const validUuid = '00000000-0000-0000-0000-000000000001';
 const invalidUuid = 'not-a-uuid';
+
+/**
+ * Mock admin actor holding every permission the routes declare, so a request gets
+ * past authentication (401) and the permission check (403) and reaches the input
+ * validation step (400). It needs `HOSPEDA_ALLOW_MOCK_ACTOR`, set in each `beforeAll`.
+ */
+const adminActor = {
+    id: '123e4567-e89b-42d3-a456-426614174099',
+    roles: [RoleEnum.ADMIN],
+    permissions: [
+        PermissionEnum.ACCESS_API_ADMIN,
+        PermissionEnum.OWNER_PROMOTION_VIEW,
+        PermissionEnum.OWNER_PROMOTION_CREATE,
+        PermissionEnum.OWNER_PROMOTION_UPDATE,
+        PermissionEnum.OWNER_PROMOTION_DELETE,
+        PermissionEnum.OWNER_PROMOTION_RESTORE,
+        PermissionEnum.OWNER_PROMOTION_HARD_DELETE
+    ]
+};
+
+const adminHeaders = {
+    'user-agent': 'vitest',
+    'x-mock-actor-id': adminActor.id,
+    'x-mock-actor-role': adminActor.roles.join(','),
+    'x-mock-actor-permissions': JSON.stringify(adminActor.permissions)
+};
+
+const adminJsonHeaders = { ...adminHeaders, 'content-type': 'application/json' };
 
 /** Minimum valid payload for creating an owner promotion */
 const validCreatePayload = {
@@ -38,6 +67,7 @@ describe('GET /api/v1/admin/owner-promotions (list)', () => {
 
     beforeAll(() => {
         validateApiEnv();
+        process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
     });
 
@@ -46,7 +76,7 @@ describe('GET /api/v1/admin/owner-promotions (list)', () => {
         const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
 
         // Assert
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 });
 
@@ -55,6 +85,7 @@ describe('GET /api/v1/admin/owner-promotions/:id', () => {
 
     beforeAll(() => {
         validateApiEnv();
+        process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
     });
 
@@ -65,17 +96,15 @@ describe('GET /api/v1/admin/owner-promotions/:id', () => {
         });
 
         // Assert
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 400 for an invalid UUID format', async () => {
         // Arrange / Act
         const res = await app.request(`${base}/${invalidUuid}`, {
-            headers: { 'user-agent': 'vitest' }
+            headers: adminHeaders
         });
-
-        // Assert — auth check fires before or after UUID validation; both are acceptable
-        expect([400, 401, 403, 422]).toContain(res.status);
+        expect(res.status).toBe(400);
     });
 });
 
@@ -84,6 +113,7 @@ describe('POST /api/v1/admin/owner-promotions (create)', () => {
 
     beforeAll(() => {
         validateApiEnv();
+        process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
     });
 
@@ -96,19 +126,17 @@ describe('POST /api/v1/admin/owner-promotions (create)', () => {
         });
 
         // Assert
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
-    it('rejects invalid payload even before auth check when validation is early', async () => {
+    it('rejects an invalid payload with 400', async () => {
         // Arrange / Act
         const res = await app.request(base, {
             method: 'POST',
-            headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+            headers: adminJsonHeaders,
             body: JSON.stringify({ invalidField: 'value' })
         });
-
-        // Assert — either auth guard (401/403) or validation error (400/422)
-        expect([400, 401, 403, 422]).toContain(res.status);
+        expect(res.status).toBe(400);
     });
 });
 
@@ -117,6 +145,7 @@ describe('PUT /api/v1/admin/owner-promotions/:id (update)', () => {
 
     beforeAll(() => {
         validateApiEnv();
+        process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
     });
 
@@ -129,19 +158,19 @@ describe('PUT /api/v1/admin/owner-promotions/:id (update)', () => {
         });
 
         // Assert
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 400 for invalid UUID format', async () => {
         // Arrange / Act
         const res = await app.request(`${base}/${invalidUuid}`, {
             method: 'PUT',
-            headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+            headers: adminJsonHeaders,
             body: JSON.stringify(validCreatePayload)
         });
 
         // Assert
-        expect([400, 401, 403, 422]).toContain(res.status);
+        expect(res.status).toBe(400);
     });
 });
 
@@ -150,6 +179,7 @@ describe('PATCH /api/v1/admin/owner-promotions/:id (partial update)', () => {
 
     beforeAll(() => {
         validateApiEnv();
+        process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
     });
 
@@ -162,31 +192,31 @@ describe('PATCH /api/v1/admin/owner-promotions/:id (partial update)', () => {
         });
 
         // Assert
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 400 for invalid UUID format', async () => {
         // Arrange / Act
         const res = await app.request(`${base}/${invalidUuid}`, {
             method: 'PATCH',
-            headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+            headers: adminJsonHeaders,
             body: JSON.stringify({ title: 'Updated Title' })
         });
 
         // Assert
-        expect([400, 401, 403, 422]).toContain(res.status);
+        expect(res.status).toBe(400);
     });
 
     it('validates request body fields', async () => {
         // Arrange / Act
         const res = await app.request(`${base}/${validUuid}`, {
             method: 'PATCH',
-            headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+            headers: adminJsonHeaders,
             body: JSON.stringify({ invalidField: true })
         });
 
         // Assert
-        expect([400, 401, 403, 422]).toContain(res.status);
+        expect(res.status).toBe(400);
     });
 });
 
@@ -195,6 +225,7 @@ describe('DELETE /api/v1/admin/owner-promotions/:id (soft delete)', () => {
 
     beforeAll(() => {
         validateApiEnv();
+        process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
     });
 
@@ -206,18 +237,18 @@ describe('DELETE /api/v1/admin/owner-promotions/:id (soft delete)', () => {
         });
 
         // Assert
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 400 for invalid UUID format', async () => {
         // Arrange / Act
         const res = await app.request(`${base}/${invalidUuid}`, {
             method: 'DELETE',
-            headers: { 'user-agent': 'vitest' }
+            headers: adminHeaders
         });
 
         // Assert
-        expect([400, 401, 403, 422]).toContain(res.status);
+        expect(res.status).toBe(400);
     });
 });
 
@@ -226,6 +257,7 @@ describe('POST /api/v1/admin/owner-promotions/:id/restore', () => {
 
     beforeAll(() => {
         validateApiEnv();
+        process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
     });
 
@@ -237,18 +269,18 @@ describe('POST /api/v1/admin/owner-promotions/:id/restore', () => {
         });
 
         // Assert
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 400 for invalid UUID format', async () => {
         // Arrange / Act
         const res = await app.request(`${base}/${invalidUuid}/restore`, {
             method: 'POST',
-            headers: { 'user-agent': 'vitest' }
+            headers: adminHeaders
         });
 
         // Assert
-        expect([400, 401, 403, 422]).toContain(res.status);
+        expect(res.status).toBe(400);
     });
 });
 
@@ -257,6 +289,7 @@ describe('DELETE /api/v1/admin/owner-promotions/:id/hard (hard delete)', () => {
 
     beforeAll(() => {
         validateApiEnv();
+        process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
     });
 
@@ -268,17 +301,17 @@ describe('DELETE /api/v1/admin/owner-promotions/:id/hard (hard delete)', () => {
         });
 
         // Assert
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(401);
     });
 
     it('returns 400 for invalid UUID format', async () => {
         // Arrange / Act
         const res = await app.request(`${base}/${invalidUuid}/hard`, {
             method: 'DELETE',
-            headers: { 'user-agent': 'vitest' }
+            headers: adminHeaders
         });
 
         // Assert
-        expect([400, 401, 403, 422]).toContain(res.status);
+        expect(res.status).toBe(400);
     });
 });

@@ -28,6 +28,7 @@ import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { runScopedDbName } from '@repo/test-db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import requiredManifest from '../../src/manifest-required.json';
@@ -38,8 +39,11 @@ const seedPkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 const integrationDbUrl = process.env.HOSPEDA_DATABASE_URL;
 const dbAvailable = Boolean(integrationDbUrl);
 
-/** Clone the two runs share. Own name so it never collides with the sibling CLI tests. */
-const RERUN_DB_NAME = 'hospeda_seed_required_rerun_test';
+/**
+ * Clone the two runs share. Own name so it never collides with the sibling CLI tests, and
+ * namespaced with the run id so another worktree's run never drops it (HOS-2799 F5).
+ */
+const RERUN_DB_NAME = runScopedDbName({ base: 'seed_required_rerun', env: process.env });
 
 /** Tables the required seed writes, including the ones with no UNIQUE key to protect them. */
 const TABLES_TO_COMPARE = [

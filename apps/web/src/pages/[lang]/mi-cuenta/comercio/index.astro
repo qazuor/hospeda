@@ -37,6 +37,7 @@ import { PageLoadError } from '@/components/account/PageLoadError.client';
 import { ListingViewsWidget } from '@/components/listing/ListingViewsWidget.client';
 import { TourController } from '@/components/account/TourController.client';
 import { VenueMenuQrWidget } from '@/components/venue/VenueMenuQrWidget.client';
+import { ListingEngagementPanel } from '@/components/listing/engagement/ListingEngagementPanel.client';
 import { VenueListingStatsPanel } from '@/components/venue/VenueListingStatsPanel.client';
 import { listingAnalyticsApi, publishApi } from '@/lib/api/endpoints-protected';
 import {
@@ -73,6 +74,7 @@ import { buildUrl } from '@/lib/urls';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import { shouldAnchorMenuQrTour } from '@/lib/venue/menu-qr-tour-anchor';
 import { fetchAudiencePlans } from '@/lib/billing/audience-plans';
+import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 import { resolveUnlockingPlanName } from '@/lib/venue/section-upsell-plan';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -234,6 +236,17 @@ const venueStatsUnlockingPlanName =
           })
         : null;
 
+// HOS-2938: the plan the engagement panel's locked notice offers next to the add-on, read
+// from the public catalog (session-blind; the owner's entitlement stays in the island).
+const hasEngagementListings = listings.some((listing) => !isPurged(listing));
+const engagementUnlockingPlanName = hasEngagementListings
+    ? resolveUnlockingPlanName({
+          plans: await fetchAudiencePlans({ audience: listVertical }),
+          entitlementKey: 'view_advanced_stats',
+          t
+      })
+    : null;
+
 // HOS-1156 retired `/mi-cuenta/comercio/nuevo/`, the vertical picker this
 // button used to open. Its replacement for a SIGNED-IN owner is the publish hub,
 // which lists all three verticals with their own CTAs and already knows which
@@ -377,6 +390,23 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
         />
     )}
 
+    {/* HOS-2187: contact attempts and favorites for venues and experiences,
+        from the shared reader (`1d` included). A client island, so this page stays session-blind. The
+        plan gate is the API's (`view_advanced_stats`): without it the panel
+        shows its own locked notice. */}
+    {hasEngagementListings && (
+        <ListingEngagementPanel
+            client:visible
+            locale={locale}
+            vertical={listVertical}
+            listings={listings
+                .filter((listing) => !isPurged(listing))
+                .map((listing) => ({ id: listing.id, name: listing.name }))}
+            pricingPath={PRICING_PAGE_PATH_BY_AUDIENCE[listVertical]}
+            unlockingPlanName={engagementUnlockingPlanName}
+        />
+    )}
+
     {/* HOS-1856: the venue/experience welcome tour targets the anchors on this
         page, so it has to run here. `TourController` skips steps whose target
         is absent from the DOM (the BOLICHE-only venue tour has no `venue-qr`
@@ -385,7 +415,7 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
         locale={locale}
         userRoles={user.roles}
         permissions={user.permissions}
-        page="comercio"
+        page={listVertical}
         client:idle
     />
     </div>

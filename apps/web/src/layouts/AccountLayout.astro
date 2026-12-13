@@ -18,6 +18,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import AccountShell from './AccountShell.astro';
 import { buildAccountNavModel } from '@/lib/account-nav-model';
+import { buildAccountTabs, isActiveTabRoot, resolveActiveTab } from '@/lib/account-nav-tabs';
 import type { AccountShellTemplate } from '@/components/account/ui/account-shell-template';
 import { getConfiguredMcpUrl } from '@/lib/mcp-discovery';
 import { hasBillingPresence } from '@/lib/account-billing-presence';
@@ -99,16 +100,23 @@ const navModel = buildAccountNavModel({
 	mcpEnabled,
 	activeSection,
 });
+
+// HOS-2756: the bottom bar's tabs come from the groups and permissions the model
+// already gated, never from a role.
+const tabs = buildAccountTabs({ groups: navModel.groups, permissions: userPermissions, ownsPartner });
+const activeTab = resolveActiveTab({ activeSection });
+const activeTabIsRoot = isActiveTabRoot({ activeSection });
 ---
 
 <AccountShell
 	locale={locale}
 	navModel={navModel}
-	mcpEnabled={mcpEnabled}
-	billingPresence={billingPresence}
 	title={resolvedTitle}
 	description={resolvedDescription}
 	template={template}
+	tabs={tabs}
+	activeTab={activeTab}
+	activeTabIsRoot={activeTabIsRoot}
 >
 	<slot name="head-early" slot="head-early" />
 	<slot />

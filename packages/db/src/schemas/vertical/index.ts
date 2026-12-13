@@ -21,6 +21,7 @@ export * from './provider-notification.dbschema.ts';
 export * from './provider-watch-run.dbschema.ts';
 export * from './quota-window.dbschema.ts';
 export * from './receipt.dbschema.ts';
+export * from './receipt-access-token.dbschema.ts';
 export * from './receipt-counter.dbschema.ts';
 export * from './reconciliation-mark.dbschema.ts';
 export * from './reconciliation-mark-payment.dbschema.ts';

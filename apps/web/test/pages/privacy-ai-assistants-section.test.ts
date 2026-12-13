@@ -23,10 +23,6 @@ describe('privacy page, AI assistants section (HOS-2184)', () => {
         expect(src).not.toMatch(/\w+Fb:/);
     });
 
-    it('shows the updated date', () => {
-        expect(src).toContain('lastUpdated="2026-11-28"');
-    });
-
     it.each([
         ['es', esPrivacy, '12 meses'],
         ['en', enPrivacy, '12 months'],

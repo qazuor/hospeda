@@ -654,6 +654,60 @@ describe('BookingAdapter', () => {
     // -----------------------------------------------------------------------
 
     describe('SPEC-258 A4 — voyager/booking-scraper real probe shape', () => {
+        it.each([
+            {
+                description: BOOKING_REAL_PROBE_ITEM.description,
+                expected:
+                    'Comfortable Accommodations: Posta Torreón in Concepción del Uruguay offers spacious rooms with private bathrooms, air-conditioning, and free WiFi.'
+            },
+            {
+                description: 'About this property:\n\nUna casa junto al río.',
+                expected: 'Una casa junto al río.'
+            },
+            { description: 'About this property', expected: undefined },
+            {
+                description: 'ABOUT THIS PROPERTY\nA house by the river.',
+                expected: 'A house by the river.'
+            },
+            {
+                description: 'About this property. A house by the river.',
+                expected: 'A house by the river.'
+            },
+            {
+                description: 'Acerca de este alojamiento:\nUna casa junto al río.',
+                expected: 'Una casa junto al río.'
+            },
+            {
+                description: 'Sobre esta propriedade. Uma casa à beira do rio.',
+                expected: 'Uma casa à beira do rio.'
+            },
+            {
+                description: 'About this propertyless estate',
+                expected: 'About this propertyless estate'
+            },
+            {
+                description: 'Una casa junto al río. About this property aparece en una cita.',
+                expected: 'Una casa junto al río. About this property aparece en una cita.'
+            }
+        ])('cleans only the leading Booking header: $description', async ({
+            description,
+            expected
+        }) => {
+            mockSafeExternalFetch.mockResolvedValue(fetchBlocked());
+            mockRunApifyActor.mockResolvedValue({
+                items: [{ ...BOOKING_REAL_PROBE_ITEM, description }]
+            });
+
+            const result = await adapter.extract(
+                new URL('https://www.booking.com/hotel/ar/x'),
+                makeCtx()
+            );
+
+            expect(result.description).toEqual(
+                expected === undefined ? undefined : { value: expected, source: 'official_api' }
+            );
+        });
+
         it('should map type from top-level `type` field (not propertyType)', async () => {
             // Arrange — real probe: `type: "hotel"` (no propertyType key)
             mockSafeExternalFetch.mockResolvedValue(fetchBlocked());

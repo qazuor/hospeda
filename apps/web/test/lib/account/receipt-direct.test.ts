@@ -26,7 +26,12 @@ vi.mock('@/lib/env', async (importOriginal) => ({
     getInternalRequestSecret: () => env.secret
 }));
 
-import { isReceiptId, openOwnReceiptPdf } from '@/lib/account/receipt-direct';
+import {
+    isReceiptId,
+    isReceiptToken,
+    openOwnReceiptPdf,
+    openReceiptPdfWithToken
+} from '@/lib/account/receipt-direct';
 import { buildLoginRedirect, isProtectedRoute } from '@/lib/middleware-helpers';
 
 const RECEIPT = '33333333-3333-4333-8333-333333333333';
@@ -229,5 +234,56 @@ describe('the receipt route', () => {
         );
         expect(source).toMatch(/outcome\.kind === 'signIn'\) return loginRedirect\(\)/);
         expect(source).toMatch(/if \(!Astro\.locals\.user\) \{\s*return loginRedirect\(\);/);
+    });
+});
+
+describe('the emailed receipt token (HOS-2765)', () => {
+    const TOKEN = 'A'.repeat(43);
+
+    it('opens the PDF with no cookie, sending the token as a header to the public route', async () => {
+        const fetchImpl = vi.fn(async () => pdfResponse());
+        const outcome = await openReceiptPdfWithToken({
+            receiptId: RECEIPT,
+            token: TOKEN,
+            fetchImpl
+        });
+        expect(outcome.kind).toBe('pdf');
+        if (outcome.kind !== 'pdf') return;
+        expect(outcome.response.headers.get('Referrer-Policy')).toBe('no-referrer');
+        expect(outcome.response.headers.get('Cache-Control')).toBe('private, no-store');
+        const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+        expect(url).toBe(
+            `https://api.hospeda.test/api/v1/public/billing-subscription/receipts/${RECEIPT}/pdf`
+        );
+        expect(url).not.toContain(TOKEN);
+        const headers = init.headers as Record<string, string>;
+        expect(headers['x-receipt-token']).toBe(TOKEN);
+        expect(headers.cookie).toBeUndefined();
+    });
+
+    it('answers a token the API refuses, or a malformed one, as not found, and an outage as error', async () => {
+        const refused = await openReceiptPdfWithToken({
+            receiptId: RECEIPT,
+            token: TOKEN,
+            fetchImpl: vi.fn(async () => apiError(404))
+        });
+        const outage = await openReceiptPdfWithToken({
+            receiptId: RECEIPT,
+            token: TOKEN,
+            fetchImpl: vi.fn(async () => apiError(503))
+        });
+        const neverAsked = vi.fn(async () => pdfResponse());
+        const malformed = await openReceiptPdfWithToken({
+            receiptId: RECEIPT,
+            token: 'x',
+            fetchImpl: neverAsked
+        });
+        expect(refused).toEqual({ kind: 'notFound' });
+        expect(outage).toEqual({ kind: 'error' });
+        expect(malformed).toEqual({ kind: 'notFound' });
+        expect(neverAsked).not.toHaveBeenCalled();
+        expect(isReceiptToken({ value: TOKEN })).toBe(true);
+        expect(isReceiptToken({ value: `${TOKEN}A` })).toBe(false);
+        expect(isReceiptToken({ value: '../etc' })).toBe(false);
     });
 });

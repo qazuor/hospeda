@@ -1,0 +1,1 @@
+ALTER TABLE "whatsapp_inbound_message" ADD COLUMN "transcription_reserved_at" timestamp with time zone;

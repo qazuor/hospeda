@@ -70,7 +70,7 @@ describe('PublishButton — first publish paused by admin-frozen signups', () =>
                 message: 'Publishing new listings is temporarily paused.'
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PublishButton
                 {...props({

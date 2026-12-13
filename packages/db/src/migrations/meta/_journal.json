@@ -1842,6 +1842,216 @@
       "when": 1796240704705,
       "tag": "0262_hos2184_sandbox_account",
       "breakpoints": true
+    },
+    {
+      "idx": 263,
+      "version": "7",
+      "when": 1796444916960,
+      "tag": "0263_hos2780_integration_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 264,
+      "version": "7",
+      "when": 1796463279307,
+      "tag": "0264_hos2780_chargeback_outcome",
+      "breakpoints": true
+    },
+    {
+      "idx": 265,
+      "version": "7",
+      "when": 1796496375408,
+      "tag": "0265_hos2780_subscription_succeeded_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1796497433052,
+      "tag": "0266_hos2780_refund_executed_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1796512969680,
+      "tag": "0267_hos2185_whatsapp_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "7",
+      "when": 1796512996717,
+      "tag": "0268_hos2185_whatsapp_catalog_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1796513008450,
+      "tag": "0269_hos2185_whatsapp_assistant_addon",
+      "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1796537694901,
+      "tag": "0270_hos2780_integration_clients",
+      "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1796568328879,
+      "tag": "0271_hos2765_receipt_access_token",
+      "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1796593866009,
+      "tag": "0272_hos2588_calendar_export",
+      "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1796610541996,
+      "tag": "0273_hos2783_counting_window",
+      "breakpoints": true
+    },
+    {
+      "idx": 274,
+      "version": "7",
+      "when": 1796610568921,
+      "tag": "0274_hos2783_outbound_quota_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 275,
+      "version": "7",
+      "when": 1796641527417,
+      "tag": "0275_hos2187_contact_metrics",
+      "breakpoints": true
+    },
+    {
+      "idx": 276,
+      "version": "7",
+      "when": 1796650571099,
+      "tag": "0276_hos2033_accommodation_video_asset",
+      "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1796650598194,
+      "tag": "0277_hos2033_video_catalog_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 278,
+      "version": "7",
+      "when": 1796650624077,
+      "tag": "0278_hos2033_video_upload_addon",
+      "breakpoints": true
+    },
+    {
+      "idx": 279,
+      "version": "7",
+      "when": 1796771408039,
+      "tag": "0279_hos2921_quota_limit_reply_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 280,
+      "version": "7",
+      "when": 1796785527028,
+      "tag": "0280_hos2940_newsletter_signup_default",
+      "breakpoints": true
+    },
+    {
+      "idx": 281,
+      "version": "7",
+      "when": 1796799397228,
+      "tag": "0281_hos2637_newsletter_schedules",
+      "breakpoints": true
+    },
+    {
+      "idx": 282,
+      "version": "7",
+      "when": 1796804520042,
+      "tag": "0282_hos2923_whatsapp_audio",
+      "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "7",
+      "when": 1796810138267,
+      "tag": "0283_hos2923_transcription_reservation",
+      "breakpoints": true
+    },
+    {
+      "idx": 284,
+      "version": "7",
+      "when": 1796832822567,
+      "tag": "0284_hos2939_link_review_request",
+      "breakpoints": true
+    },
+    {
+      "idx": 285,
+      "version": "7",
+      "when": 1796832823567,
+      "tag": "0285_hos2939_link_review_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1796851416035,
+      "tag": "0286_hos2639_newsletter_schedule_optouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "7",
+      "when": 1796851417035,
+      "tag": "0287_hos2957_video_upload_addon_product",
+      "breakpoints": true
+    },
+    {
+      "idx": 288,
+      "version": "7",
+      "when": 1796851418035,
+      "tag": "0288_hos2938_advanced_stats_addons",
+      "breakpoints": true
+    },
+    {
+      "idx": 289,
+      "version": "7",
+      "when": 1796889597538,
+      "tag": "0289_hos2940_newsletter_segments",
+      "breakpoints": true
+    },
+    {
+      "idx": 290,
+      "version": "7",
+      "when": 1796977525394,
+      "tag": "0290_hos2766_session_surface_and_user_block_privileged",
+      "breakpoints": true
+    },
+    {
+      "idx": 291,
+      "version": "7",
+      "when": 1797001933044,
+      "tag": "0291_hos2966_trial_reopened_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 292,
+      "version": "7",
+      "when": 1797032895672,
+      "tag": "0292_hos2983_trial_reopened_integration_event",
+      "breakpoints": true
     }
   ]
 }

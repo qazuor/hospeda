@@ -7,6 +7,7 @@ export * from './contact/index.js';
 export * from './entities/index.js';
 export * from './enums/index.js';
 export * from './feedback.js';
+export * from './integration/index.js';
 export * from './metrics/index.js';
 export * from './user/index.js';
 export * from './utils/index.js';

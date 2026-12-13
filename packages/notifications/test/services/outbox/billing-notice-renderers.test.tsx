@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createBillingSignupRenderers } from '../../../src/services/outbox/billing-signup-renderers.js';
 import {
     GRACE_STARTED_SUBJECT,
@@ -135,6 +135,49 @@ describe('TEST:1675:1 AC:1675:1 AC:1675:3 the signup-declined, grace-started and
         expect(html).toContain(`href="https://hospeda.test/es/mi-cuenta/recibos/${receiptId}/"`);
         expect(html).not.toContain('?recibo=');
         expect(html).toContain('Ver recibo');
+    });
+
+    it('mints a token per send attempt and puts only that one in the «Ver recibo» link (HOS-2765)', async () => {
+        const issued: string[] = [];
+        const issueReceiptAccessToken = vi.fn(async () => {
+            const token = `${issued.length}`.padStart(43, 'k');
+            issued.push(token);
+            return { token };
+        });
+        const withIssuer = createBillingSignupRenderers({
+            siteUrl: 'https://hospeda.test/',
+            issueReceiptAccessToken
+        });
+        const payload = {
+            paymentId,
+            subscriptionId,
+            amountMinor: 1800000,
+            currency: 'ARS',
+            receiptId,
+            receiptNumber: 42
+        };
+        const outbox = row({
+            template: 'billing.payment-credited',
+            payload,
+            createdAt: new Date('2026-10-07T12:00:00.000Z')
+        });
+
+        const first = renderToStaticMarkup(
+            (await withIssuer['billing.payment-credited']!({ row: outbox })).react
+        );
+        const retry = renderToStaticMarkup(
+            (await withIssuer['billing.payment-credited']!({ row: outbox })).react
+        );
+
+        expect(issueReceiptAccessToken).toHaveBeenCalledWith({
+            receiptId,
+            userId: outbox.recipientUserId
+        });
+        expect(first).toContain(`/es/mi-cuenta/recibos/${receiptId}/?t=${issued[0]}`);
+        expect(retry).toContain(`/es/mi-cuenta/recibos/${receiptId}/?t=${issued[1]}`);
+        expect(issued[0]).not.toBe(issued[1]);
+        // The stored payload never held the credential.
+        expect(JSON.stringify(outbox.payload)).not.toContain(issued[0]);
     });
 
     it('names the plan paid on a subscription receipt', async () => {

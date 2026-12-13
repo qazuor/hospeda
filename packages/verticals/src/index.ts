@@ -88,6 +88,7 @@ export {
     type EffectiveLimitBreakdown,
     resolveEffectiveLimitBreakdown
 } from './effective-set/limit-breakdown';
+export { type LimitSource, resolveLimitSources } from './effective-set/limit-sources';
 export { hasLiveNonTrialTitle, selectPlegableSources } from './effective-set/plegable';
 export {
     type ResolvedEffectiveSet,
@@ -199,6 +200,7 @@ export { trialMachineLockKey } from './trial/trial-lock-key';
 export {
     InvalidTrialMachineInputError,
     type TrialAfterCommit,
+    type TrialCampaignCancelReason,
     type TrialCampaignKind,
     type TrialExpiryScanner,
     type TrialMachineRow,
@@ -206,6 +208,12 @@ export {
     type TrialMachineUnitOfWork,
     type TrialPostCommitNotices
 } from './trial/trial-machine-types';
+export {
+    type AdminTrialReopenInput,
+    type AdminTrialReopenResult,
+    reopenTrialByAdmin,
+    TRIAL_REOPEN_MAX_DAYS
+} from './trial/trial-reopen';
 export {
     evaluateTrialStart,
     type InsertTrialResult,
@@ -221,3 +229,8 @@ export {
     type TrialStartUnitOfWork
 } from './trial/trial-start';
 export type { NewConsumedTrialRow, TrialConsumeTransaction } from './trial/trial-start-types';
+export {
+    computeUncoveredDays,
+    reopenGapsFromEvents,
+    type TrialReopenGap
+} from './trial/trial-uncovered-days';

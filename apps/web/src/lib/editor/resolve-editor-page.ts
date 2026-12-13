@@ -31,7 +31,23 @@ export type EditorPageResolution =
           readonly locale: SupportedLocale;
           readonly accommodationId: string;
           readonly sectionId: string | null;
+          /**
+           * The signed-in viewer, so a page never reads `Astro.locals.user`
+           * itself (HOS-2756 AC-31). `ownsListing` compares the listing's owner
+           * with the viewer: the protected read also answers for staff, so it is
+           * NOT always `true`.
+           */
+          readonly viewer: EditorViewer;
       };
+
+/** The signed-in viewer of an editor page. */
+export interface EditorViewer {
+    readonly id: string;
+    /** Effective permissions; decisions come from these, never from roles. */
+    readonly permissions: readonly string[];
+    /** The viewer owns the listing, as opposed to staff editing someone else's. */
+    readonly ownsListing: boolean;
+}
 
 /**
  * Resolves everything an editor page needs, or the redirect it should return.
@@ -107,6 +123,13 @@ export async function resolveEditorPage({
         data: result.data,
         locale,
         accommodationId,
-        sectionId: section?.id ?? null
+        sectionId: section?.id ?? null,
+        viewer: {
+            id: astro.locals.user.id,
+            permissions: astro.locals.user.permissions,
+            ownsListing:
+                result.data.accommodation.ownerId !== '' &&
+                result.data.accommodation.ownerId === astro.locals.user.id
+        }
     };
 }

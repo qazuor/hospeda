@@ -34,42 +34,31 @@ describe('GET /api/v1/admin/accommodations (SPEC-169 owner-scoping gate)', () =>
         'x-mock-actor-permissions': JSON.stringify(['access.panelAdmin', 'accommodation.viewAll'])
     };
 
-    const requestStatus = async (headers?: Record<string, string>): Promise<number> => {
-        try {
-            const res = await app.request(
-                base,
-                headers ? { method: 'GET', headers } : { method: 'GET' }
-            );
-            return res.status;
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                return (error as { status: number }).status;
-            }
-            throw error;
-        }
-    };
+    const request = (headers: Record<string, string> = {}) =>
+        app.request(base, {
+            method: 'GET',
+            headers: { 'user-agent': 'vitest', accept: 'application/json', ...headers }
+        });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401/403 when no auth headers are provided', async () => {
-        const status = await requestStatus();
-        expect([400, 401, 403]).toContain(status);
+    it('returns 401 when no auth headers are provided', async () => {
+        const res = await request();
+        expect(res.status).toBe(401);
     });
 
     // The core T-008 assertion: before SPEC-169 the route required VIEW_ALL, so a VIEW_OWN-only
     // host was blocked by the middleware with 403. Now the gate only needs admin access, so the
-    // host passes the gate (reaching the — here mocked — service).
-    it('accepts a VIEW_OWN-only host at the permission gate (not 403/404)', async () => {
-        const status = await requestStatus(hostViewOwnHeaders);
-        expect(status).not.toBe(403);
-        expect(status).not.toBe(404);
+    // host passes the gate and reaches the (here mocked) service.
+    it('accepts a VIEW_OWN-only host at the permission gate and answers 200', async () => {
+        const res = await request(hostViewOwnHeaders);
+        expect(res.status).toBe(200);
     });
 
-    it('accepts a VIEW_ALL staff actor at the permission gate (not 403/404)', async () => {
-        const status = await requestStatus(adminViewAllHeaders);
-        expect(status).not.toBe(403);
-        expect(status).not.toBe(404);
+    it('accepts a VIEW_ALL staff actor at the permission gate and answers 200', async () => {
+        const res = await request(adminViewAllHeaders);
+        expect(res.status).toBe(200);
     });
 });

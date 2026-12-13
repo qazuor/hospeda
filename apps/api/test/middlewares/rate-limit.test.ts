@@ -569,7 +569,10 @@ describe('Rate Limit Middleware', () => {
 
             const responses = await Promise.all(promises);
 
-            // All responses should be valid (200 or 429)
+            // All responses should be valid (200 or 429). This is a genuine two-outcome race:
+            // the in-memory store has no lock, so how many of the 5 concurrent requests the
+            // limiter counts before the window fills is non-deterministic. The baseline entry
+            // for this file carries the same reason.
             for (const res of responses) {
                 expect([200, 429]).toContain(res.status);
             }

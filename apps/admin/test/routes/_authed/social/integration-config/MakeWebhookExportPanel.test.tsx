@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for MakeWebhookExportPanel (HOS-67 G-6, T-011).
  *
@@ -9,7 +8,7 @@
  * IMPORTANT: `@testing-library/user-event`'s `setup()` call installs its own
  * clipboard stub on the view (`attachClipboardStubToView`), unconditionally —
  * it overwrites any `navigator.clipboard` mock defined beforehand. The
- * clipboard mock must therefore be (re)installed AFTER `userEvent.setup()`,
+ * clipboard mock must therefore be (re)installed AFTER `userEvent.setup({ delay: null })`,
  * not in a `beforeEach` that runs before it.
  *
  * Covers: webhook URL and API key are both vault secrets masked by default and
@@ -64,7 +63,7 @@ const ERRORED_DATA: MakeWebhookSchemaResponse = {
 
 /**
  * (Re)installs a spy-able `navigator.clipboard.writeText` mock. Must be
- * called AFTER `userEvent.setup()` — see the file-level note above.
+ * called AFTER `userEvent.setup({ delay: null })` — see the file-level note above.
  */
 function stubClipboard() {
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -143,7 +142,7 @@ describe('MakeWebhookExportPanel', () => {
     });
 
     it('masks the API key by default and reveals it only after clicking the toggle', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <MakeWebhookExportPanel
                 data={CONFIGURED_DATA}
@@ -164,7 +163,7 @@ describe('MakeWebhookExportPanel', () => {
     });
 
     it('masks the webhook URL by default and reveals it only after clicking the toggle', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <MakeWebhookExportPanel
                 data={CONFIGURED_DATA}
@@ -185,7 +184,7 @@ describe('MakeWebhookExportPanel', () => {
     });
 
     it('copies the webhook URL to the clipboard', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const writeText = stubClipboard();
         render(
             <MakeWebhookExportPanel
@@ -201,7 +200,7 @@ describe('MakeWebhookExportPanel', () => {
     });
 
     it('copies the header name to the clipboard', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const writeText = stubClipboard();
         render(
             <MakeWebhookExportPanel
@@ -217,7 +216,7 @@ describe('MakeWebhookExportPanel', () => {
     });
 
     it('copies the real API key value to the clipboard even while masked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const writeText = stubClipboard();
         render(
             <MakeWebhookExportPanel
@@ -233,7 +232,7 @@ describe('MakeWebhookExportPanel', () => {
     });
 
     it('copies the pretty-printed payload and response JSON Schemas', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const writeText = stubClipboard();
         render(
             <MakeWebhookExportPanel

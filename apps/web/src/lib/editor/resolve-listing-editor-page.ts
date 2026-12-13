@@ -37,6 +37,7 @@ import {
     type ListingSectionStates
 } from '@/lib/editor/listing-editor-registry';
 import { isListingEditorVertical } from '@/lib/editor/listing-editor-sections';
+import type { EditorViewer } from '@/lib/editor/resolve-editor-page';
 import type { SupportedLocale } from '@/lib/i18n';
 import { ownerListPath } from '@/lib/listing/owner-list-vertical';
 import {
@@ -79,6 +80,12 @@ export type ListingEditorPageResolution =
            * the two apart (HOS-166 judgment-day).
            */
           readonly destinationsLoadFailed: boolean;
+          /**
+           * The signed-in viewer, so a page never reads `Astro.locals.user`
+           * itself (HOS-2756 AC-31). `ownsListing` is `false` for staff editing
+           * someone else's listing.
+           */
+          readonly viewer: EditorViewer;
       };
 
 /**
@@ -195,6 +202,7 @@ export async function resolveListingEditorPage({
         destinations: destinationsResult?.ok
             ? destinationsResult.data.items.map((item) => ({ id: item.id, name: item.name }))
             : [],
-        destinationsLoadFailed: destinationsResult !== null && !destinationsResult.ok
+        destinationsLoadFailed: destinationsResult !== null && !destinationsResult.ok,
+        viewer: { id: user.id, permissions: user.permissions, ownsListing }
     };
 }

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Smoke tests for the social post detail page (SPEC-254 T-040).
  *

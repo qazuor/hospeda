@@ -9,6 +9,12 @@
  * field stays reachable. Desktop: sticky in the content column. Mobile: fixed
  * to the bottom, safe-area aware, with 44px buttons.
  *
+ * Mobile stacking (HOS-2756 visual review): the account tab bar now shows on
+ * editor pages too, so the bar sits on `--account-tab-bar-offset` (above the
+ * tab bar while it is shown, at the bottom while it is hidden) and publishes
+ * its own height as `--account-save-bar-offset`, which the Toast region and
+ * the shell's bottom spacer add so nothing ends up covered.
+ *
  * `contained` renders the bar in flow instead (no fixed/sticky positioning,
  * no spacer). It exists for previews such as the kit gallery, where a fixed
  * bar would cover the neighbouring demos; product forms never set it.
@@ -19,12 +25,45 @@
  * @module components/account/ui/StickySaveBar
  */
 
+import { type RefObject, useEffect, useRef } from 'react';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { Button } from './Button';
 import { cx } from './cx';
 import { type HelpAnchor, helpAttr } from './help-anchor';
 import styles from './StickySaveBar.module.css';
 import type { SaveBarStatus } from './use-save-bar';
+
+/** Root custom property with the visible bar's height, in px (unset while hidden). */
+export const SAVE_BAR_OFFSET_VAR = '--account-save-bar-offset' as const;
+
+/**
+ * Publishes the fixed bar's height on the root while it is shown, so the Toast
+ * region and the shell spacer clear it. Cleared when the bar hides or unmounts.
+ */
+function usePublishedBarHeight({
+    enabled
+}: {
+    readonly enabled: boolean;
+}): RefObject<HTMLElement | null> {
+    const barRef = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        const bar = barRef.current;
+        if (!enabled || !bar) return;
+        const root = document.documentElement;
+        const publish = () => {
+            const height = Math.ceil(bar.getBoundingClientRect().height);
+            root.style.setProperty(SAVE_BAR_OFFSET_VAR, `${height}px`);
+        };
+        publish();
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+        observer?.observe(bar);
+        return () => {
+            observer?.disconnect();
+            root.style.removeProperty(SAVE_BAR_OFFSET_VAR);
+        };
+    }, [enabled]);
+    return barRef;
+}
 
 /** Props of {@link StickySaveBar}. */
 export interface StickySaveBarProps {
@@ -73,6 +112,7 @@ export function StickySaveBar({
     helpId,
     contained = false
 }: StickySaveBarProps) {
+    const barRef = usePublishedBarHeight({ enabled: status !== 'clean' && !contained });
     if (status === 'clean') return null;
     const t = createT(locale);
     const busy = status === 'saving';
@@ -89,6 +129,7 @@ export function StickySaveBar({
                 />
             )}
             <section
+                ref={barRef}
                 {...helpAttr({ helpId })}
                 aria-label={t('account.ui.saveBar.region')}
                 data-status={status}

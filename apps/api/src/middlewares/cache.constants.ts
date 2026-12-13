@@ -7,11 +7,21 @@
  * goes through code review, not deploy-time configuration.
  */
 
+import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
+
 /**
  * Path prefixes served from the API's in-process response cache under a key with
  * no actor in it. Used for read-only endpoints with no per-user data.
  * (Being listed does not make a response CDN-cacheable: the cache middleware
  * emits no `Cache-Control`; the one route that sets `public` does so itself.)
+ *
+ * Staleness strategy (HOS-2002): each family is either evicted by the writes that
+ * change what it returns ("evict-on-write") or left to the TTL ("ttl"). The
+ * decision table, with the reason per family and the write rules that evict, is
+ * `PUBLIC_CACHE_STRATEGIES` / `PUBLIC_CACHE_WRITE_RULES` in
+ * `./public-cache-strategy.ts`; a guard test fails when a family listed here has
+ * no declared strategy. The cache is per process, so eviction does not reach
+ * other instances: there the TTL is what bounds staleness.
  */
 export const PUBLIC_CACHE_ENDPOINTS = [
     '/api/v1/public/authors',
@@ -41,7 +51,6 @@ export const PUBLIC_CACHE_ENDPOINTS = [
  */
 export const PRIVATE_CACHE_ENDPOINTS = [
     '/api/v1/public/users',
-    '/api/v1/public/conversations',
     '/api/v1/public/user-bookmarks'
 ] as const;
 
@@ -53,8 +62,13 @@ export const NO_CACHE_ENDPOINTS = [
     '/health/db',
     '/docs',
     '/api/v1/webhooks',
+    // Reads bound to a bearer token in the URL (guest thread, verification): a cached
+    // answer would outlive the token's revocation or expiry (HOS-2779).
+    '/api/v1/public/conversations',
     '/api/v1/admin/metrics',
-    '/api/auth'
+    // Both Better Auth instances are cookie-bound (HOS-2766).
+    WEB_AUTH_BASE_PATH,
+    ADMIN_AUTH_BASE_PATH
 ] as const;
 
 /**

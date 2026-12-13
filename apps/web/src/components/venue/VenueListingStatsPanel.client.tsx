@@ -1,14 +1,22 @@
-/** Owner-only advanced venue listing metrics panel (HOS-2261). */
+/**
+ * Owner-only advanced venue listing metrics panel (HOS-2261).
+ *
+ * Since HOS-2187 this panel shows VIEWS only. Contact attempts and favorites come
+ * from `ListingEngagementPanel`, which reads the shared engagement reader (Argentina
+ * calendar days, `1d` included) that the MCP tool also uses; the legacy rolling-window
+ * click counters and click rate were removed here so two panels never show
+ * conflicting numbers for the same period.
+ */
 
 import { type JSX, useEffect, useState } from 'react';
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
+import { AdvancedStatsUpsell } from '@/components/listing/engagement/AdvancedStatsUpsell.client';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
-import { buildUrl } from '@/lib/urls';
 import styles from './VenueListingStatsPanel.module.css';
 
 /** Venue selector option passed from the owner-only Astro page. */
@@ -37,14 +45,6 @@ type PanelState =
       };
 
 const WINDOWS: readonly WindowValue[] = ['7d', '30d', '90d'];
-const CHANNELS = [
-    ['PHONE_CLICK', 'phone'],
-    ['MAP_CLICK', 'map'],
-    ['WEBSITE_CLICK', 'website'],
-    ['INSTAGRAM_CLICK', 'instagram'],
-    ['TICKET_CLICK', 'tickets'],
-    ['WHATSAPP_CLICK', 'whatsapp']
-] as const;
 
 /** Checks the stable entitlement error shape returned by protected listing gates. */
 function isAdvancedStatsEntitlementError(error: {
@@ -220,9 +220,12 @@ export function VenueListingStatsPanel({
                                 { history, plan: unlockingPlanName }
                             )}
                         </p>
-                        <a href={buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.venue })}>
-                            {t('listing.owner.list.venueStats.seePlans', 'Ver planes')}
-                        </a>
+                        <AdvancedStatsUpsell
+                            locale={locale}
+                            vertical="venue"
+                            pricingPath={PRICING_PAGE_PATH_BY_AUDIENCE.venue}
+                            unlockingPlanName={unlockingPlanName}
+                        />
                     </div>
                 )}
                 {state.status === 'ready' && (
@@ -233,35 +236,6 @@ export function VenueListingStatsPanel({
                                     key: 'views',
                                     label: t('listing.owner.list.venueStats.views', 'visitas'),
                                     value: state.stats.views.total.toLocaleString(locale)
-                                },
-                                {
-                                    key: 'clicks',
-                                    label: t(
-                                        'listing.owner.list.venueStats.clicks',
-                                        'clics de contacto'
-                                    ),
-                                    value: state.stats.clicks.total.toLocaleString(locale)
-                                },
-                                {
-                                    key: 'rate',
-                                    label: (
-                                        <>
-                                            {t(
-                                                'listing.owner.list.venueStats.clickRate',
-                                                'tasa de clics'
-                                            )}
-                                            <p className={styles.muted}>
-                                                {t(
-                                                    'listing.owner.list.venueStats.clickRateHelp',
-                                                    'De cada 100 visitas, cuántas tocaron algún contacto.'
-                                                )}
-                                            </p>
-                                        </>
-                                    ),
-                                    value:
-                                        state.stats.clickRate === null
-                                            ? '—'
-                                            : `${Math.round(state.stats.clickRate * 100)}%`
                                 }
                             ]}
                         />
@@ -275,13 +249,6 @@ export function VenueListingStatsPanel({
                         ) : (
                             <DailyViews items={state.stats.dailyViews} />
                         )}
-                        <KeyValueList
-                            items={CHANNELS.map(([kind, label]) => ({
-                                key: kind,
-                                label: t(`listing.owner.list.venueStats.channel.${label}`, label),
-                                value: state.stats.clicks.byKind[kind].total.toLocaleString(locale)
-                            }))}
-                        />
                     </>
                 )}
             </Section>

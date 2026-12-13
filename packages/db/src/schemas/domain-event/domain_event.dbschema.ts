@@ -34,6 +34,10 @@ import {
  * - `trial.extended`: a running trial extended by the administrative action 11
  *   (origin `SUPER_ADMIN`, mandatory `reason`; HOS-1445, AC:V4:9). The
  *   redemption extensions are NOT here: they live in `canje_de_trial`.
+ * - `trial.reopened`: an expired trial reopened by the administrative action
+ *   11 through `T9` (`TRIAL_EXPIRED` → `TRIAL_ACTIVE`; origin `SUPER_ADMIN`,
+ *   mandatory `reason`; HOS-2966). Distinct from `trial.extended` so the audit
+ *   trail tells a reopen from an extension.
  * - `account.closed_on_request`: an account closed by the administrative
  *   action 24 at its owner's request (`entity_type = 'user'`, the account is
  *   the subject). The account is pseudonymized, so `changes` carries only FIELD
@@ -65,6 +69,15 @@ import {
  *   Since HOS-2345 `changes` also carries `{ field: 'effective_at', new }`, the
  *   queued instant the new pair governs charges from; the reconciliation sweep
  *   reads the old pair to price charges made before it.
+ *   Since HOS-2780 D-15 it also carries `{ field: 'plan_migration_subscription_id',
+ *   new }`: the plan migration participant that queued the change, null for a
+ *   subscriber's change (events written before lack the field); the integration
+ *   translator reads it as `direction: 'plan_migration'`.
+ *   Since HOS-2780 D-16 it also carries `{ field: 'txid', new }`: the applying
+ *   transaction's `pg_current_xact_id()::text`, read in that same transaction, which
+ *   equals the `integration_fact.txid` of the subscription UPDATE (savepoints included;
+ *   never a row's `xmin`). The integration translator ties each plan change fact to the
+ *   event of its own transaction with it (events written before lack the field).
  * - `subscription.provider_cancelled_after_rejection`: the `B/03` §10.1 mirror
  *   moved a `GRACE_PERIOD` row to `CANCELLED` because the provider cancelled
  *   its preapproval after a rejected charge (mirror pair `CANCELLED_ON_GRACE`).
@@ -86,6 +99,8 @@ export const DOMAIN_EVENT_TYPES = [
     'listing.fix_request_opened',
     'listing.fix_request_closed',
     'trial.extended',
+    /** An expired trial reopened by administrative action 11 through T9 (HOS-2966). */
+    'trial.reopened',
     'reconciliation.mark_opened',
     'account.closed_on_request',
     'partner_application.email_replaced',

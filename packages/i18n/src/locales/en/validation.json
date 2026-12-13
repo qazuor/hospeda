@@ -2449,13 +2449,15 @@
             "invalid": "La unidad de precio de la experiencia no es válida"
         },
         "experienceType": {
-            "invalid": "El tipo de experiencia no es válido"
+            "invalid": "El tipo de experiencia no es válido",
+            "required": "Choose the experience type"
         },
         "externalPlatform": {
             "invalid": "La plataforma externa no es válida"
         },
         "venueType": {
-            "invalid": "The venue type is not valid"
+            "invalid": "The venue type is not valid",
+            "required": "Choose the venue type"
         },
         "venueEntryKind": {
             "invalid": "The entry kind is not valid"
@@ -5218,6 +5220,17 @@
             "url": "Website URL is not valid"
         }
     },
+    "userBan": {
+        "reason": {
+            "required": "The ban reason is required",
+            "min": "The ban reason cannot be empty",
+            "max": "The ban reason cannot exceed {{max}} characters"
+        },
+        "expiresAt": {
+            "invalid": "The ban expiry date is not valid",
+            "future": "The ban expiry date must be in the future"
+        }
+    },
     "userBookmark": {
         "collectionId": {
             "invalidUuid": "El ID de colección debe ser un UUID válido"
@@ -5348,6 +5361,11 @@
             }
         }
     },
+    "listingEngagement": {
+        "window": {
+            "invalid": "The window must be 1, 7, 30 or 90 days"
+        }
+    },
     "partnerStats": {
         "windowDays": {
             "unsupported": "The requested day window is not available"
@@ -5412,6 +5430,13 @@
         }
     },
     "locationException": {
+        "reason": {
+            "max": "The reason cannot exceed 500 characters",
+            "min": "The reason must be at least 10 characters",
+            "required": "The reason is required"
+        }
+    },
+    "whatsappLinkReview": {
         "reason": {
             "max": "The reason cannot exceed 500 characters",
             "min": "The reason must be at least 10 characters",

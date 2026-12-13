@@ -32,7 +32,11 @@ export const LIFT_REASON_KEYS: Readonly<Record<KnownLiftReason, TranslationKey>>
         'admin-billing.reconciliationMarks.lift.reasons.MARK_HAS_UNRESOLVED_PAYMENTS',
     MARK_PAYMENT_NOT_HUNG: 'admin-billing.reconciliationMarks.lift.reasons.MARK_PAYMENT_NOT_HUNG',
     MARK_CLOSES_ONLY_BY_REFUND:
-        'admin-billing.reconciliationMarks.lift.reasons.MARK_CLOSES_ONLY_BY_REFUND'
+        'admin-billing.reconciliationMarks.lift.reasons.MARK_CLOSES_ONLY_BY_REFUND',
+    CHARGEBACK_OUTCOME_REQUIRED:
+        'admin-billing.reconciliationMarks.lift.reasons.CHARGEBACK_OUTCOME_REQUIRED',
+    CHARGEBACK_OUTCOME_NOT_ALLOWED:
+        'admin-billing.reconciliationMarks.lift.reasons.CHARGEBACK_OUTCOME_NOT_ALLOWED'
 };
 
 /**

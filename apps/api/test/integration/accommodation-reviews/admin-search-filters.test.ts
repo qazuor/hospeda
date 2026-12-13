@@ -60,6 +60,7 @@ describe('Admin Accommodation Reviews List - entity-specific filter params', () 
         permissions: [
             PermissionEnum.ACCESS_API_PUBLIC,
             PermissionEnum.ACCESS_API_PRIVATE,
+            PermissionEnum.ACCESS_API_ADMIN,
             PermissionEnum.ACCOMMODATION_REVIEW_VIEW,
             PermissionEnum.MANAGE_CONTENT
         ]
@@ -98,18 +99,16 @@ describe('Admin Accommodation Reviews List - entity-specific filter params', () 
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                expect(mockRef.adminList).toHaveBeenCalledOnce();
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toHaveProperty('minRating');
-                expect(typeof query.minRating).toBe('number');
-                expect(query.minRating).toBe(4);
-            }
+            expect(mockRef.adminList).toHaveBeenCalledOnce();
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toHaveProperty('minRating');
+            expect(typeof query.minRating).toBe('number');
+            expect(query.minRating).toBe(4);
         });
 
         it('parses maxRating=5 and passes it to adminList', async () => {
@@ -117,16 +116,14 @@ describe('Admin Accommodation Reviews List - entity-specific filter params', () 
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                expect(mockRef.adminList).toHaveBeenCalledOnce();
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toMatchObject({ maxRating: 5 });
-            }
+            expect(mockRef.adminList).toHaveBeenCalledOnce();
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toMatchObject({ maxRating: 5 });
         });
 
         it('parses both minRating=4 and maxRating=5 together', async () => {
@@ -134,34 +131,30 @@ describe('Admin Accommodation Reviews List - entity-specific filter params', () 
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query).toMatchObject({ minRating: 4, maxRating: 5 });
-            }
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query).toMatchObject({ minRating: 4, maxRating: 5 });
         });
 
-        it('returns 4xx for minRating below schema minimum (< 1)', async () => {
+        it('returns 400 for minRating below schema minimum (< 1)', async () => {
             const res = await app.request(`${base}?minRating=0`, {
                 headers: makeHeaders(adminActor)
             });
 
             // Schema validation should produce 400; auth issues produce 401/403
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            expect(res.status).toBe(400);
         });
 
-        it('returns 4xx for maxRating above schema maximum (> 5)', async () => {
+        it('returns 400 for maxRating above schema maximum (> 5)', async () => {
             const res = await app.request(`${base}?maxRating=6`, {
                 headers: makeHeaders(adminActor)
             });
 
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+            expect(res.status).toBe(400);
         });
 
         it('accepts decimal rating values like 4.5', async () => {
@@ -169,23 +162,20 @@ describe('Admin Accommodation Reviews List - entity-specific filter params', () 
                 headers: makeHeaders(adminActor)
             });
 
-            expect([200, 400, 401, 403]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const [_actor, query] = mockRef.adminList.mock.calls[0] as [
-                    unknown,
-                    Record<string, unknown>
-                ];
-                expect(query.minRating).toBe(4.5);
-            }
+            const [_actor, query] = mockRef.adminList.mock.calls[0] as [
+                unknown,
+                Record<string, unknown>
+            ];
+            expect(query.minRating).toBe(4.5);
         });
     });
 
     describe('auth guard', () => {
-        it('returns 4xx when no auth headers provided', async () => {
-            const res = await app.request(base);
-            expect(res.status).toBeGreaterThanOrEqual(400);
-            expect(res.status).toBeLessThan(500);
+        it('returns 401 when no auth headers provided', async () => {
+            const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
+            expect(res.status).toBe(401);
         });
     });
 });

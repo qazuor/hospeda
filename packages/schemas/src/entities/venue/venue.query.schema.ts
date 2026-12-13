@@ -6,6 +6,7 @@ import {
     PriceRangeEnumSchema,
     VenueTypeEnumSchema
 } from '../../enums/index.js';
+import { ListingEngagementSchema } from '../entityInteraction/listing-engagement.schema.js';
 import { VenueSchema } from './venue.schema.js';
 
 /**
@@ -263,7 +264,9 @@ export const VenueListingStatsSchema = z.object({
             [EntityInteractionKindEnum.WHATSAPP_CLICK]: VenueListingStatsCountSchema
         })
     }),
-    clickRate: z.number().min(0).max(1).nullable()
+    clickRate: z.number().min(0).max(1).nullable(),
+    /** Favorites and per-day clicks for the same window (HOS-2187). Additive. */
+    engagement: ListingEngagementSchema.optional()
 });
 
 /** Inferred response shape for venue advanced listing statistics. */

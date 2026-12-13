@@ -2449,13 +2449,15 @@
             "invalid": "La unidad de precio de la experiencia no es válida"
         },
         "experienceType": {
-            "invalid": "El tipo de experiencia no es válido"
+            "invalid": "El tipo de experiencia no es válido",
+            "required": "Escolha o tipo de experiência"
         },
         "externalPlatform": {
             "invalid": "La plataforma externa no es válida"
         },
         "venueType": {
-            "invalid": "O tipo de estabelecimento não é válido"
+            "invalid": "O tipo de estabelecimento não é válido",
+            "required": "Escolha o tipo de estabelecimento"
         },
         "venueEntryKind": {
             "invalid": "O tipo de entrada não é válido"
@@ -5218,6 +5220,17 @@
             "url": "O site não é válido"
         }
     },
+    "userBan": {
+        "reason": {
+            "required": "O motivo do bloqueio é obrigatório",
+            "min": "O motivo do bloqueio não pode estar vazio",
+            "max": "O motivo do bloqueio não pode exceder {{max}} caracteres"
+        },
+        "expiresAt": {
+            "invalid": "A data de expiração do bloqueio não é válida",
+            "future": "A data de expiração do bloqueio deve ser futura"
+        }
+    },
     "userBookmark": {
         "collectionId": {
             "invalidUuid": "El ID de colección debe ser un UUID válido"
@@ -5348,6 +5361,11 @@
             }
         }
     },
+    "listingEngagement": {
+        "window": {
+            "invalid": "A janela deve ser de 1, 7, 30 ou 90 dias"
+        }
+    },
     "partnerStats": {
         "windowDays": {
             "unsupported": "A janela de dias solicitada não está disponível"
@@ -5412,6 +5430,13 @@
         }
     },
     "locationException": {
+        "reason": {
+            "max": "O motivo não pode ultrapassar 500 caracteres",
+            "min": "O motivo deve ter pelo menos 10 caracteres",
+            "required": "O motivo é obrigatório"
+        }
+    },
+    "whatsappLinkReview": {
         "reason": {
             "max": "O motivo não pode ultrapassar 500 caracteres",
             "min": "O motivo deve ter pelo menos 10 caracteres",

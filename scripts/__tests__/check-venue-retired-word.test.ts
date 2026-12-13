@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { deriveHistory, ledgerFingerprint, run } from '../check-venue-retired-word.js';
+import { deriveHistory, ledgerFingerprint, outOfScan, run } from '../check-venue-retired-word.js';
 
 const ROOT = process.cwd();
 const oldWord = ['gastro', 'nomy'].join('');
@@ -331,7 +331,7 @@ describe('G-FAC-R1 retired venue word', () => {
             readFileSync(join(ROOT, 'scripts/guards/venue-retired-word.json'), 'utf8')
         ) as { historyWordFiles: number };
         expect(historyWord.length).toBe(historyWordFiles);
-        expect(history).toContain('packages/db/test/integration/cut-migration-over-data.test.ts');
+        expect(history).toContain('packages/db/test/integration/b3-schema-over-data.test.ts');
         expect(history).toContain(
             'packages/seed/test/data-migrations/whats-new-seen-ids-rename.integration.test.ts'
         );
@@ -362,5 +362,15 @@ describe('G-FAC-R1 retired venue word', () => {
         );
         expect(packageJson.scripts['check:guards']).toContain('pnpm check:venue-retired-word');
         expect(workflow).toContain('run: pnpm check:venue-retired-word');
+    });
+});
+
+describe('outOfScan', () => {
+    it('skips test-durations/, whose keys are only existing test file paths', () => {
+        expect(outOfScan('test-durations/apps-web.json')).toBe(true);
+    });
+
+    it('still scans a similarly named file elsewhere', () => {
+        expect(outOfScan('apps/web/test-durations.json')).toBe(false);
     });
 });

@@ -91,18 +91,17 @@ export function buildListingInitialEditData({
         // `fieldErrors.summary`; no local ad hoc check.
         summary: strField(data, 'summary'),
         richDescription: strField(data, 'richDescription'),
-        // T-020: website removed from contact per AC-4; mobilePhone + workPhone (landline, HOS-2042) + workEmail only
         contact: {
             mobilePhone: strField(initialContact, 'mobilePhone'),
             workPhone: strField(initialContact, 'workPhone'),
-            workEmail: strField(initialContact, 'workEmail')
+            workEmail: strField(initialContact, 'workEmail'),
+            website: strField(initialContact, 'website')
         },
         // HOS-2189: venue postal address; an experience reads it as empty and
         // `buildPatchPayload` never emits it for that vertical.
-        // HOS-2256: venue WhatsApp number and who may see the button; an
-        // experience reads them as empty and never sends them.
+        // HOS-2709: the WhatsApp number of a venue or an experience; the legacy
+        // visibility choice is no longer read or edited.
         whatsapp: strField(initialContact, 'whatsapp'),
-        whatsappVisibility: strField(data, 'whatsappVisibility'),
         location: parseLocationValues({ raw: data.location }),
         // T-020: added linkedIn to social per AC-4
         social: {

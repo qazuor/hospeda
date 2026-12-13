@@ -177,16 +177,23 @@ export function buildAddonLoads({
                 'cycle',
                 'compatible_verticals'
             ],
-            rows: addons.map((addon) => [
-                catalogId(`addon:${addon.slug}:product:1`),
-                catalogId(`addon:${addon.slug}`),
-                catalogId(`addon:${addon.slug}:version:1`),
-                addon.product.price,
-                'ARS',
-                addon.product.chargeKind,
-                addon.product.cycle,
-                arrayLiteral({ values: addon.product.compatibleVerticals })
-            ])
+            // An add-on without a product is shipped but not sellable (HOS-2185 T-042).
+            rows: addons.flatMap((addon) =>
+                addon.product === null
+                    ? []
+                    : [
+                          [
+                              catalogId(`addon:${addon.slug}:product:1`),
+                              catalogId(`addon:${addon.slug}`),
+                              catalogId(`addon:${addon.slug}:version:1`),
+                              addon.product.price,
+                              'ARS',
+                              addon.product.chargeKind,
+                              addon.product.cycle,
+                              arrayLiteral({ values: addon.product.compatibleVerticals })
+                          ]
+                      ]
+            )
         }
     ];
 }

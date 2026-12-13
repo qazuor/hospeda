@@ -120,13 +120,12 @@ test.describe('TEST:B13a:6 TEST:B8b:14 TEST:B13a:7 Mi Suscripción notices @p0 @
         await expect(subscription.getByRole('button', { name: /cambiar de plan/i })).toBeVisible();
         // The kit PlanSummary shows the status as a StatusPill beside the plan
         // name, not as a body line; the paragraph lines must still be exactly
-        // the original ones, with no extra notice.
+        // the original ones, with no extra notice. HOS-2892: the price and the
+        // next charge are data tiles, «Próximo cobro» being the tile label and
+        // the paragraph its value (date and amount).
         await expect(subscription).toContainText('Activa');
-        await expect(subscription.locator('p')).toHaveText([
-            'Alojamiento',
-            /por mes/,
-            /Próximo cobro:/
-        ]);
+        await expect(subscription).toContainText('Próximo cobro');
+        await expect(subscription.locator('p')).toHaveText(['Alojamiento', /por mes/, /, por \$/]);
     });
 
     test('TEST:B13a:7 shows a deferred balance with its condition until it closes', async ({

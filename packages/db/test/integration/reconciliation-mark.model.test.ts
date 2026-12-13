@@ -280,6 +280,7 @@ describe('support for TEST:B3:14 and TEST:B3:15 — reconciliation mark model', 
                 expectedVersion: 1,
                 liftedBy: subject.userId,
                 now: new Date('2026-10-11T10:00:00.000Z'),
+                chargebackOutcome: 'UPHELD',
                 tx
             });
             expect(lifted.outcome).toBe('LIFTED');

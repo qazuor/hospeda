@@ -629,7 +629,7 @@ describe('FeedbackErrorBoundary (RTL render)', () => {
     });
 
     it('shows the feedback modal when "Report" button is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         renderWithErrorBoundary(<ThrowingComponent message="Report click test" />);
 
@@ -664,7 +664,7 @@ describe('FeedbackErrorBoundary (RTL render)', () => {
     });
 
     it('resets to children when custom fallback reset is called', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         let shouldThrow = true;
 
         function ConditionalThrower() {

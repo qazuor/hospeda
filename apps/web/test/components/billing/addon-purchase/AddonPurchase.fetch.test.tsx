@@ -67,9 +67,11 @@ describe('AC:B10:11 browser API composition', () => {
             />
         );
         fireEvent.click(await screen.findByTestId(`addon-offer-${productId}`));
-        fireEvent.click(await screen.findByTestId(`addon-target-${listingId}`));
+        // HOS-2988: the only eligible listing is chosen for the owner.
         expect(
-            screen.getByTestId('addon-hidden-listing-notice').getAttribute('data-notice-kind')
+            (await screen.findByTestId('addon-hidden-listing-notice')).getAttribute(
+                'data-notice-kind'
+            )
         ).toBe('RECURRING');
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
         expect(fetchMock.mock.calls.map(([url]) => new URL(url).pathname).sort()).toEqual([
@@ -93,7 +95,6 @@ describe('HOS-2616 remembered payer email', () => {
             />
         );
         fireEvent.click(await screen.findByTestId(`addon-offer-${productId}`));
-        fireEvent.click(await screen.findByTestId(`addon-target-${listingId}`));
 
         const note = await screen.findByTestId('remembered-payer-email-note');
         expect(note.textContent).toContain('mp@example.test');

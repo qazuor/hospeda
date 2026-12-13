@@ -40,6 +40,7 @@ export {
     AiEngineError,
     AiEngineExhaustedError,
     AiFeatureDisabledError,
+    AiMeteringRequiredError,
     AiModerationBlockedError,
     AiNoEnabledProviderError,
     AiProviderUnconfiguredError
@@ -73,6 +74,7 @@ export { injectSystemPrompt } from './prompt-injection.js';
 export type {
     AiFeature,
     AiService,
+    AiServiceRunAgentRequest,
     CreateAiServiceInput,
     EmbedInput,
     EmbedOutput,

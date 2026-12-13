@@ -2,13 +2,13 @@ import { addonInstances, addonProducts, domainEventModel, eq, payments, receipts
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { chooseFreeAddon } from '../../../src/services/billing/addon/choose-free-addon.service';
 import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addon.service';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { freeChoiceFixture, retireFreeChoiceFixtures } from './support/addon-free-choice-fixtures';
 
 afterEach(retireFreeChoiceFixtures);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B10:14 AC:B10:12 free addon under grant', () => {
+describe('TEST:B10:14 AC:B10:12 free addon under grant', () => {
     it('creates ACTIVE with the anchor, event, fixed end, and no payment or provider call', async () => {
         const f = await freeChoiceFixture();
         const authorize = vi.spyOn(f.fake, 'authorize');

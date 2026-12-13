@@ -9,7 +9,7 @@
  * @module test/routes/experience-faq-public-visibility
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -81,9 +81,12 @@ function buildHeaders(): Record<string, string> {
 describe('GET /public/experiences/:id/faqs never leaks a hidden FAQ (HOS-400)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
     });
 
     it('excludes a FAQ with isVisibleOnListing:false, keeping the visible one', async () => {

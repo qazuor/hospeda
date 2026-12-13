@@ -13,6 +13,8 @@ import type {
     StreamTextRequest
 } from '@repo/schemas';
 import type { ZodType } from 'zod';
+import type { RunAgentRequest, RunAgentResponse } from './tool-calling.types.js';
+import type { TranscribeAudioRequest, TranscribeAudioResponse } from './transcription.types.js';
 
 /**
  * SDK-free interface for all AI provider adapters (SPEC-173 §5.2, R-4, AC-4).
@@ -330,6 +332,96 @@ export interface AiProvider {
      * ```
      */
     embed(input: EmbedInput): Promise<EmbedOutput>;
+
+    // -------------------------------------------------------------------------
+    // Agent loop with tool calling (HOS-2185 §6.2) — optional
+    // -------------------------------------------------------------------------
+
+    /**
+     * Runs a multi-step agent loop: the model may call the caller-supplied
+     * tools, up to `maxSteps` steps, and then answers in text.
+     *
+     * Optional so adapters that do not support tool calling keep compiling.
+     * Check support with {@link providerSupportsRunAgent}; the `run-agent`
+     * capability throws `NotImplementedError` when it is absent.
+     *
+     * @param input - System prompt, history, tools and the step cap.
+     * @returns The final text, every tool call made and per-step usage.
+     */
+    runAgent?(input: RunAgentRequest): Promise<RunAgentResponse>;
+
+    // -------------------------------------------------------------------------
+    // Speech-to-text (HOS-2923) — optional
+    // -------------------------------------------------------------------------
+
+    /**
+     * Transcribes an audio clip to text.
+     *
+     * Optional: a provider without speech-to-text (Anthropic) leaves it out.
+     * Check support with {@link providerSupportsTranscription}; the transcribe
+     * capability refuses a provider that lacks it.
+     *
+     * @param input - The audio bytes, their media type, model and language.
+     * @returns The transcript and whatever duration and usage the provider reports.
+     */
+    transcribeAudio?(input: TranscribeAudioRequest): Promise<TranscribeAudioResponse>;
+}
+
+/**
+ * An `AiProvider` that implements the optional `runAgent` member.
+ */
+export type AiProviderWithRunAgent = AiProvider & {
+    runAgent(input: RunAgentRequest): Promise<RunAgentResponse>;
+};
+
+/**
+ * Tells whether a provider implements the optional `runAgent` member.
+ *
+ * @param input - Object holding the provider to inspect.
+ * @returns `true` when `runAgent` is a function; narrows `input.provider` to
+ *   {@link AiProviderWithRunAgent}.
+ *
+ * @example
+ * ```ts
+ * const holder = { provider };
+ * if (!providerSupportsRunAgent(holder)) {
+ *   throw new NotImplementedError('runAgent');
+ * }
+ * await holder.provider.runAgent(request);
+ * ```
+ */
+export function providerSupportsRunAgent(input: {
+    readonly provider: AiProvider;
+}): input is { readonly provider: AiProviderWithRunAgent } {
+    return typeof input.provider.runAgent === 'function';
+}
+
+/**
+ * An `AiProvider` that implements the optional `transcribeAudio` member.
+ */
+export type AiProviderWithTranscription = AiProvider & {
+    transcribeAudio(input: TranscribeAudioRequest): Promise<TranscribeAudioResponse>;
+};
+
+/**
+ * Tells whether a provider implements the optional `transcribeAudio` member.
+ *
+ * @param input - Object holding the provider to inspect.
+ * @returns `true` when `transcribeAudio` is a function; narrows `input.provider`
+ *   to {@link AiProviderWithTranscription}.
+ *
+ * @example
+ * ```ts
+ * const holder = { provider };
+ * if (providerSupportsTranscription(holder)) {
+ *   await holder.provider.transcribeAudio({ audio, mediaType: 'audio/ogg' });
+ * }
+ * ```
+ */
+export function providerSupportsTranscription(input: {
+    readonly provider: AiProvider;
+}): input is { readonly provider: AiProviderWithTranscription } {
+    return typeof input.provider.transcribeAudio === 'function';
 }
 
 // ---------------------------------------------------------------------------

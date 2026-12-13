@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `ListingModerationCard` (HOS-686 AC-26; moderation by action since
  * HOS-1684, AC-1684:1 and AC-1684:2).
@@ -132,7 +131,7 @@ function renderCard({
 }
 
 async function openAction(action: string) {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await user.click(screen.getByTestId(`listing-moderation-action-${action}`));
     const dialog = await screen.findByTestId('listing-moderation-dialog');
     return { user, dialog };

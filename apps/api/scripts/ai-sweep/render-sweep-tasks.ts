@@ -19,6 +19,8 @@
  * | `accommodation_import` | `stripHtmlToText` + `buildImportAiPrompt`                            |
  * | `faq_draft`            | the chat context builders + `buildChatSystemMessage` + `buildFaqDraftRequest` |
  * | `support`              | none: no production route calls it (engine defaults only)           |
+ * | `whatsapp_assistant`   | none: the agent prompt ships with HOS-2185 T-037 (engine defaults only) |
+ * | `whatsapp_assistant_step` | none: per-step metering feature of the same agent (engine defaults only) |
  * | `chat_answer_classifier` | `buildChatAnswerClassifierRequest` (runs on the chat feature)     |
  *
  * It also serializes each output schema with the AI SDK's own conversion
@@ -99,6 +101,18 @@ export const TASK_INPUT_SCHEMAS = {
         question: z.string().min(1)
     }),
     support: z.object({ locale: LocaleSchema, message: z.string().min(1), history: HistorySchema }),
+    /** Engine defaults only until HOS-2185 T-037 ships the owner assistant prompt. */
+    whatsapp_assistant: z.object({
+        locale: LocaleSchema,
+        message: z.string().min(1),
+        history: HistorySchema
+    }),
+    /** One agent step (a follow-up turn after a tool result); same shape, own metering key. */
+    whatsapp_assistant_step: z.object({
+        locale: LocaleSchema,
+        message: z.string().min(1),
+        history: HistorySchema
+    }),
     chat_answer_classifier: z.object({
         /** The vertical's chat feature: the classifier runs on its configured model. */
         feature: z.enum(['chat', 'chat_venue', 'chat_experience']),
@@ -334,6 +348,22 @@ export function renderTask(input: {
                     mode: 'text',
                     stream: false,
                     request: { ...request, params: { ...request.params } },
+                    ...none
+                }
+            };
+        }
+        case 'whatsapp_assistant':
+        case 'whatsapp_assistant_step': {
+            const i = TASK_INPUT_SCHEMAS[input.call].parse(input.input);
+            return {
+                rendered: {
+                    mode: 'text',
+                    stream: true,
+                    request: {
+                        feature: input.call,
+                        locale: i.locale,
+                        messages: [...i.history, { role: 'user', content: i.message }]
+                    },
                     ...none
                 }
             };

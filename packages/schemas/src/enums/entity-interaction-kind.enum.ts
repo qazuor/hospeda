@@ -35,5 +35,13 @@ export enum EntityInteractionKindEnum {
      * An event was shown to the visitor (carries an event id). Reserved for
      * HOS-2265; nothing emits it yet, so it changes no number today.
      */
-    EVENT_IMPRESSION = 'EVENT_IMPRESSION'
+    EVENT_IMPRESSION = 'EVENT_IMPRESSION',
+    /**
+     * A signed-in viewer followed an outbound contact link (phone, WhatsApp, web
+     * or email) of a directory provider (HOS-920). One kind for the four
+     * channels on purpose: the provider sees a single "contact attempts" total.
+     * Stored only on `HOST_TRADE` rows and written only by the protected
+     * `POST /host-trades/{id}/contact-click`; never accepted by the public capture.
+     */
+    PROVIDER_CONTACT_CLICK = 'PROVIDER_CONTACT_CLICK'
 }

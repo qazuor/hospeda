@@ -11,9 +11,11 @@ export const PLAN_PUBLICATION_REJECTIONS = {
     // Own message, NOT G-R3(a): a trial plan's effects are derived, never
     // stored (V2.md:412-416,457-462). G-R3(a) covers only pre_trial and floor.
     trialStoresEffects: 'los limits y entitlements del plan de trial no se guardan: se derivan',
-    // Trial accepts limits only from the closed override list (Coord-22).
+    // Trial accepts limits only from the closed override list (Coord-22, HOS-2783).
     trialLimitOutsideOverrides:
-        'el plan de trial sólo guarda como override la cantidad de fichas de su vertical',
+        'el plan de trial sólo guarda como override la cantidad de fichas y el límite de WhatsApp de la prueba de su vertical',
+    // HOS-2783: a key counted over the trial window only makes sense on the trial plan.
+    trialWindowOutsideTrialPlan: 'una clave con ventana de prueba sólo va en el plan de prueba',
     extraKey: 'clave de más',
     // DO exception for the Tourist floor: a required entitlement or limit is
     // missing from the request (touristFloorMissingExceptionKey).
@@ -30,15 +32,17 @@ export const PLAN_PUBLICATION_REJECTIONS = {
 
 /**
  * Closed list of trial overrides by vertical (Coord-22, DEC-TRIAL-001).
- * The trial plan stores exactly one limit row: the number of listings of that
- * vertical. Adding a vertical key is a recorded decision, not a config change.
+ * The FIRST key of each list is the number of listings of that vertical
+ * (DEC-TRIAL-001). The owner decision of 2026-12-06 (HOS-2783) adds the
+ * WhatsApp trial limit `max_whatsapp_interactions_per_trial` to the three
+ * listing verticals. Adding a key is a recorded decision, not a config change.
  * `tourist` and `partner` have no listings, so they do not appear.
  */
-export const TRIAL_OVERRIDE_LIMIT_KEY_BY_VERTICAL = {
-    accommodation: 'max_accommodations',
-    venue: 'max_venues',
-    experience: 'max_experiences'
-} as const;
+export const TRIAL_OVERRIDE_LIMIT_KEYS_BY_VERTICAL = {
+    accommodation: ['max_accommodations', 'max_whatsapp_interactions_per_trial'],
+    venue: ['max_venues', 'max_whatsapp_interactions_per_trial'],
+    experience: ['max_experiences', 'max_whatsapp_interactions_per_trial']
+} as const satisfies Readonly<Record<string, readonly [string, ...string[]]>>;
 
 /**
  * The two keys the floor version must grant (G-R3 half (b)).
@@ -55,6 +59,10 @@ export const FLOOR_REQUIRED_KEYS = ['subscribe_to_plan', 'recover_own_listing'] 
  * `max_ai_search_per_month` and `max_ai_chat_consumer_per_month` respectively.
  * The coordinator must confirm these mappings before V2.4b.
  * `read_reviews` joined the DO list by owner decision (HOS-1626 D-1/D-4, 2026-10-19).
+ * `max_free_visible_promotions = 3` (HOS-2589 M-4, 2026-11-24) has lived on every
+ * floor version since data-migration 0191, so a republished floor must carry it.
+ * `can_compare_accommodations` with `max_compare_items = 2` joined by owner decision
+ * (HOS-2961, 2026-12-10): the free tourist compares two listings, VIP keeps five.
  * Limits (COMMERCIAL keys with fixed values).
  */
 export const TOURIST_FLOOR_EXCEPTION = {
@@ -62,13 +70,16 @@ export const TOURIST_FLOOR_EXCEPTION = {
         { key: 'save_favorites' as const },
         { key: 'write_reviews' as const },
         { key: 'read_reviews' as const },
+        { key: 'can_compare_accommodations' as const },
         { key: 'ai_search' as const, planQuota: 10, trialQuota: 10 },
         { key: 'ai_chat' as const, planQuota: 10, trialQuota: 10 }
     ],
     limits: [
         { key: 'max_favorites' as const, value: 5 },
         { key: 'max_ai_search_per_month' as const, value: 10 },
-        { key: 'max_ai_chat_consumer_per_month' as const, value: 10 }
+        { key: 'max_ai_chat_consumer_per_month' as const, value: 10 },
+        { key: 'max_free_visible_promotions' as const, value: 3 },
+        { key: 'max_compare_items' as const, value: 2 }
     ]
 } as const;
 

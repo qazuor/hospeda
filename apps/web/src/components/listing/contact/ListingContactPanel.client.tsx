@@ -25,7 +25,7 @@ import styles from './ListingContactPanel.module.css';
 import { ListingInquiryLayout } from './ListingInquiryLayout';
 import { markListingContactPanelReady } from './listing-contact-readiness';
 
-/** The panel receives public listing data; contact entitlements resolve inside WhatsAppContact. */
+/** The panel receives public listing data; the viewer's WhatsApp access resolves inside WhatsAppContact. */
 export interface ListingContactPanelProps {
     readonly panelId: string;
     readonly accommodation: ComponentProps<typeof ContactHost>['accommodation'];
@@ -33,12 +33,8 @@ export interface ListingContactPanelProps {
     readonly ownerName: string;
     readonly price: ListingContactPrice;
     readonly hasWhatsapp: boolean;
-    readonly whatsappPlansHref: string;
-    /**
-     * HOS-2554: catalog names of the plans that carry the host's WhatsApp number, read server-side and
-     * handed down (the catalog reader is server-only). Empty when it could not be read.
-     */
-    readonly gatePlanNames?: readonly string[];
+    /** Sign-in URL returning to this page, shown to anonymous visitors in place of the number. */
+    readonly whatsappSignInHref: string;
     readonly phone?: string | null;
     readonly email?: string | null;
     readonly capacity?: number | null;
@@ -66,8 +62,7 @@ function ListingContactSheet({
     accommodationName,
     price,
     hasWhatsapp,
-    whatsappPlansHref,
-    gatePlanNames = [],
+    whatsappSignInHref,
     phone,
     email,
     capacity,
@@ -215,8 +210,7 @@ function ListingContactSheet({
                         ? {
                               accommodationId: accommodation.id,
                               accommodationName,
-                              plansHref: whatsappPlansHref,
-                              gatePlanNames,
+                              signInHref: whatsappSignInHref,
                               locale,
                               origin: 'panel'
                           }

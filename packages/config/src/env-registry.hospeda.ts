@@ -258,6 +258,23 @@ export const HOSPEDA_ENV_VARS = [
             'Generá un secreto aleatorio de 32+ chars en base64 con:  openssl rand -base64 32  — dejalo estable entre deploys (si lo rotás, invalidás todas las sesiones). Cada entorno (dev/preview/prod) DEBE tener el suyo propio.'
     },
     {
+        name: 'HOSPEDA_BETTER_AUTH_ADMIN_SECRET',
+        description:
+            'Better Auth signing secret for the ADMIN panel instance (HOS-2766). Min 32 chars, MUST differ from HOSPEDA_BETTER_AUTH_SECRET: with a shared secret the admin accepts a web session token renamed to the admin cookie.',
+        descriptionEs:
+            'Secreto de firma de Better Auth para la instancia del panel de admin (HOS-2766). Mínimo 32 caracteres y DISTINTO de HOSPEDA_BETTER_AUTH_SECRET: con el mismo secreto el admin acepta un token de la web renombrado a su cookie.',
+        type: 'string',
+        required: true,
+        secret: true,
+        exampleValue: 'GF78nnq9f2sDQCd6EQOD+PsSzCJHuwmHsR7khSKWdEk=',
+        apps: ['api'],
+        category: 'auth',
+        howToObtain:
+            'Generate a random 32+ char base64 secret with:  openssl rand -base64 32  — it MUST differ from HOSPEDA_BETTER_AUTH_SECRET (the API refuses to boot otherwise). Keep it stable across deploys (rotating it signs out every admin session). Each environment (dev/preview/prod) MUST have its own value.',
+        howToObtainEs:
+            'Generá un secreto aleatorio de 32+ chars en base64 con:  openssl rand -base64 32  — DEBE ser distinto de HOSPEDA_BETTER_AUTH_SECRET (si no, la API no arranca). Dejalo estable entre deploys (si lo rotás, se cierran todas las sesiones del admin). Cada entorno (dev/preview/prod) DEBE tener el suyo propio.'
+    },
+    {
         name: 'HOSPEDA_LOCATION_SALT',
         description:
             'Server-only salt for deterministic accommodation location obfuscation (privacy-aware approximate coordinates). Min 32 chars enforced by Zod. Rotating changes all approximate locations shown to public visitors.',
@@ -683,9 +700,9 @@ export const HOSPEDA_ENV_VARS = [
     {
         name: 'HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST',
         description:
-            'Recipient allowlist for outgoing email (HOS-2751). Comma-separated entries, each a full address (qa@gmail.com) or a domain (@hospeda.com.ar or hospeda.com.ar), case-insensitive. A recipient outside the list is NOT sent to (logged by domain, treated as handled, never retried). Unset or empty = no filtering (production behaviour).',
+            'Recipient allowlist for outgoing email (HOS-2751). Comma-separated entries, each a full address (qa@gmail.com) or a domain (@hospeda.com.ar or hospeda.com.ar), case-insensitive. A full address also accepts its plus aliases (qa+c1@gmail.com). A recipient outside the list is NOT sent to (logged by domain, treated as handled, never retried). Unset or empty = no filtering (production behaviour).',
         descriptionEs:
-            'Allowlist de destinatarios para el email saliente (HOS-2751). Entradas separadas por coma, cada una una dirección completa (qa@gmail.com) o un dominio (@hospeda.com.ar o hospeda.com.ar), sin distinguir mayúsculas. Un destinatario fuera de la lista NO recibe el mail (se loguea por dominio, se trata como resuelto, nunca se reintenta). Sin setear o vacía = sin filtro (comportamiento de producción).',
+            'Allowlist de destinatarios para el email saliente (HOS-2751). Entradas separadas por coma, cada una una dirección completa (qa@gmail.com) o un dominio (@hospeda.com.ar o hospeda.com.ar), sin distinguir mayúsculas. Una dirección completa también acepta sus alias con + (qa+c1@gmail.com). Un destinatario fuera de la lista NO recibe el mail (se loguea por dominio, se trata como resuelto, nunca se reintenta). Sin setear o vacía = sin filtro (comportamiento de producción).',
         type: 'string',
         required: false,
         secret: false,
@@ -788,22 +805,20 @@ export const HOSPEDA_ENV_VARS = [
             'Dashboard de Brevo → Transactional → Email → Settings → Webhook → creá un webhook y poné un "token" custom. Brevo va a enviar ese valor exacto en cada header X-Sib-Webhook-Token. Comparalo con timingSafeEqual del lado del receptor.'
     },
     {
-        name: 'HOSPEDA_NEWSLETTER_SOFTCAP_DAYS',
+        name: 'HOSPEDA_NEWSLETTER_WEEKLY_CAP',
         description:
-            'Rolling window (in days) for the per-subscriber send-frequency soft cap. A subscriber that received a campaign within this many days is excluded from the next dispatch unless the admin opts to bypass.',
+            'Maximum counted newsletter deliveries per subscriber in any rolling seven-day period.',
         descriptionEs:
-            'Ventana móvil (en días) para el soft cap de frecuencia por suscriptor. Un suscriptor que recibió una campaña dentro de esa ventana queda fuera del próximo dispatch salvo que el admin lo bypasee.',
+            'Máximo de entregas de boletines contabilizadas por suscriptor en una ventana móvil de siete días.',
         type: 'number',
         required: false,
         secret: false,
-        defaultValue: '7',
-        exampleValue: '7',
+        defaultValue: '2',
+        exampleValue: '2',
         apps: ['api'],
         category: 'newsletter',
-        howToObtain:
-            'Number of days (1-365). Default 7 means "do not email the same subscriber more than once per week". Increase to be more conservative; decrease for higher-cadence campaigns.',
-        howToObtainEs:
-            'Número de días (1-365). Default 7 = "no mandar más de un email por semana al mismo suscriptor". Subilo si querés ser más conservador, bajalo para campañas con cadencia más alta.'
+        howToObtain: 'Positive integer. Default: 2. Leave unset to use the default.',
+        howToObtainEs: 'Entero positivo. Valor predeterminado: 2.'
     },
     {
         name: 'HOSPEDA_NEWSLETTER_BATCH_SIZE',
@@ -1236,6 +1251,24 @@ export const HOSPEDA_ENV_VARS = [
             'Cloudinary Console → Settings → API Keys → click "Reveal" next to the API Secret → copy. Server-only — never expose to the browser.',
         howToObtainEs:
             'Consola de Cloudinary → Settings → API Keys → clickeá "Reveal" al lado del API Secret → copiá. Solo del lado servidor; nunca lo expongas al navegador.'
+    },
+    {
+        name: 'HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT',
+        description:
+            'Percentage of the Cloudinary credit limit at which the cloudinary-usage-watch cron raises the usage alert (HOS-2952): Sentry event on crossing, email to HOSPEDA_ADMIN_NOTIFICATION_EMAILS (once on crossing, then at most once per 24h while above), and the alert state on the admin page Operations → Cloudinary. Integer 1-100. Default 80.',
+        descriptionEs:
+            'Porcentaje del límite de créditos de Cloudinary a partir del cual el cron cloudinary-usage-watch levanta la alerta de uso (HOS-2952): evento en Sentry al cruzarlo, email a HOSPEDA_ADMIN_NOTIFICATION_EMAILS (una vez al cruzar y después como mucho una vez cada 24 h mientras siga arriba) y el estado de alerta en la página del admin Operaciones → Cloudinary. Entero de 1 a 100. Por defecto 80.',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '80',
+        exampleValue: '80',
+        apps: ['api'],
+        category: 'integrations',
+        howToObtain:
+            'Leave unset in production (80, because the Free plan only sends its own notices at 90 % and 100 %). To rehearse the alert on staging while real usage is low, set it below the current usage (e.g. 10) and trigger the cron with `hops cron-trigger cloudinary-usage-watch`; put it back afterwards.',
+        howToObtainEs:
+            'Dejala sin setear en producción (80, porque el plan Free solo manda sus propios avisos al 90 % y al 100 %). Para ensayar la alerta en staging con el uso real todavía bajo, setéala por debajo del uso actual (ej: 10) y dispará el cron con `hops cron-trigger cloudinary-usage-watch`; después volvela a su valor.'
     },
     {
         name: 'HOSPEDA_ALLOW_PROD_CLEANUP',
@@ -2328,6 +2361,44 @@ export const HOSPEDA_ENV_VARS = [
         howToObtainEs:
             'Generá una clave aleatoria de 32+ chars en base64 con:  openssl rand -base64 32  — mantenela ESTABLE entre deploys (si la rotás, invalidás todas las credenciales cifradas del vault). Cada entorno (dev/staging/prod) DEBE tener la suya, seteada en Coolify.'
     },
+    // -------------------------------------------------------------------------
+    // Outbound integrations (HOS-2780)
+    // -------------------------------------------------------------------------
+    {
+        name: 'HOSPEDA_INTEGRATION_VAULT_MASTER_KEY',
+        description:
+            'Master key of the outbound integrations vault (apps/api only, HOS-2780). Encrypts the signing secret of each integration client (AES-256-GCM, same helper as the AI and social vaults) and derives the pepper of the client API key hashes. Min 32 chars (Zod). Separate blast radius from HOSPEDA_AI_VAULT_MASTER_KEY and HOSPEDA_SOCIAL_VAULT_MASTER_KEY: never reuse either. Needed in staging and production as soon as any integration client exists: without it creating or rotating a client fails and the relay cannot sign deliveries. Rotating it invalidates every client key and secret.',
+        descriptionEs:
+            'Clave maestra del vault de integraciones salientes (solo apps/api, HOS-2780). Cifra el secreto de firma de cada cliente de integración (AES-256-GCM, el mismo helper que los vaults de IA y social) y deriva el pepper de los hashes de las API keys de los clientes. Mínimo 32 caracteres (Zod). Radio de impacto separado de HOSPEDA_AI_VAULT_MASTER_KEY y HOSPEDA_SOCIAL_VAULT_MASTER_KEY: no reutilizar ninguna. Hace falta en staging y producción apenas exista un cliente de integración: sin ella crear o rotar un cliente falla y el relay no puede firmar las entregas. Rotarla invalida la key y el secreto de todos los clientes.',
+        type: 'string',
+        required: false,
+        secret: true,
+        exampleValue: 'your-integration-vault-master-key-min-32-chars-zzzz',
+        apps: ['api'],
+        category: 'integrations',
+        howToObtain:
+            'Generate a random 32+ char base64 key with:  openssl rand -base64 32  — keep it STABLE across deploys (rotating it invalidates every integration client key and secret, which then have to be rotated and handed to the consumer again). Each environment (dev/staging/prod) MUST have its own value, set in Coolify.',
+        howToObtainEs:
+            'Generá una clave aleatoria de 32+ chars en base64 con:  openssl rand -base64 32  — mantenela ESTABLE entre deploys (si la rotás, invalidás la key y el secreto de todos los clientes de integración, que hay que rotar y volver a entregar al consumidor). Cada entorno (dev/staging/prod) DEBE tener la suya, seteada en Coolify.'
+    },
+    {
+        name: 'HOSPEDA_INTEGRATIONS_RELAY_ENABLED',
+        description:
+            'Kill switch of outbound integration push (HOS-2780). When "false" the integration-relay cron stops creating and sending webhook deliveries; translating facts into events and the pull feed keep working, and push resumes where it stopped once it is "true" again. Default true.',
+        descriptionEs:
+            'Interruptor de apagado del push de integraciones salientes (HOS-2780). En "false" el cron integration-relay deja de crear y enviar entregas de webhook; la traducción de hechos a eventos y el feed de lectura siguen funcionando, y el push retoma donde quedó cuando vuelve a "true". Por defecto true.',
+        type: 'boolean',
+        required: false,
+        secret: false,
+        defaultValue: 'true',
+        exampleValue: 'true',
+        apps: ['api'],
+        category: 'integrations',
+        howToObtain:
+            'Leave unset (true). Set "false" only to stop webhook pushes during an incident on the consumer side; the consumer can still read the feed.',
+        howToObtainEs:
+            'Dejala sin setear (true). Poné "false" solo para frenar los pushes de webhook durante un incidente del lado del consumidor; el consumidor puede seguir leyendo el feed.'
+    },
     // External reputation async polling (SPEC-250)
     {
         name: 'HOSPEDA_EXTREP_POLL_SCHEDULE',
@@ -2400,6 +2471,141 @@ export const HOSPEDA_ENV_VARS = [
             'The externally reachable URL of the MCP endpoint, e.g. https://api.hospeda.com.ar/mcp. Must be a valid absolute URL.',
         howToObtainEs:
             'La URL accesible desde afuera del endpoint MCP, ej: https://api.hospeda.com.ar/mcp. Debe ser una URL absoluta válida.'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_ASSISTANT_ENABLED',
+        description:
+            'Master switch for the WhatsApp assistant (HOS-2185). When false (default) the webhook still answers Meta (GET handshake, 200 to POSTs) but no inbound message is processed and nothing is sent.',
+        descriptionEs:
+            'Interruptor general del asistente de WhatsApp (HOS-2185). En false (por defecto) el webhook le sigue respondiendo a Meta (handshake GET, 200 a los POST) pero no se procesa ningún mensaje entrante ni se envía nada.',
+        type: 'boolean',
+        required: false,
+        secret: false,
+        defaultValue: 'false',
+        exampleValue: 'false',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Set "true" to turn the assistant on. Requires the other HOSPEDA_WHATSAPP_* variables. Leave unset or "false" to keep it off.',
+        howToObtainEs:
+            'Poné "true" para prender el asistente. Requiere las demás variables HOSPEDA_WHATSAPP_*. Dejalo sin setear o en "false" para mantenerlo apagado.'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_ACCESS_TOKEN',
+        description:
+            'Permanent System User access token of the Meta app, used to send messages through the WhatsApp Cloud API.',
+        descriptionEs:
+            'Token de acceso permanente del System User de la app de Meta, usado para enviar mensajes por la WhatsApp Cloud API.',
+        type: 'string',
+        required: false,
+        secret: true,
+        exampleValue: 'EAAG...',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Meta Business Settings → System users → generate a token for the app with whatsapp_business_messaging and whatsapp_business_management. Never use the 24h temporary token.',
+        howToObtainEs:
+            'Meta Business Settings → Usuarios del sistema → generá un token para la app con whatsapp_business_messaging y whatsapp_business_management. Nunca uses el token temporal de 24h.'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_PHONE_NUMBER_ID',
+        description:
+            'Phone number id (not the phone number) of the WhatsApp Business number that sends and receives messages.',
+        descriptionEs:
+            'Id del número (no el número en sí) del número de WhatsApp Business que envía y recibe mensajes.',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: '123456789012345',
+        apps: ['api'],
+        category: 'features',
+        howToObtain: 'Meta app dashboard → WhatsApp → API Setup → "Phone number ID".',
+        howToObtainEs: 'Panel de la app de Meta → WhatsApp → API Setup → "Phone number ID".'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_APP_SECRET',
+        description:
+            'Meta app secret, used to verify the X-Hub-Signature-256 header of every webhook POST. When unset the webhook answers 500.',
+        descriptionEs:
+            'App secret de Meta, usado para verificar el header X-Hub-Signature-256 de cada POST del webhook. Sin setear, el webhook responde 500.',
+        type: 'string',
+        required: false,
+        secret: true,
+        exampleValue: '0123456789abcdef0123456789abcdef',
+        apps: ['api'],
+        category: 'features',
+        howToObtain: 'Meta app dashboard → App settings → Basic → "App secret".',
+        howToObtainEs:
+            'Panel de la app de Meta → Configuración → Básica → "Clave secreta de la app".'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_VERIFY_TOKEN',
+        description:
+            'Arbitrary token Meta echoes in the webhook verification GET (hub.verify_token); the API answers the challenge only when it matches.',
+        descriptionEs:
+            'Token arbitrario que Meta repite en el GET de verificación del webhook (hub.verify_token); la API responde el challenge solo si coincide.',
+        type: 'string',
+        required: false,
+        secret: true,
+        exampleValue: 'a-long-random-string',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Generate a long random string (e.g. openssl rand -hex 32) and paste the same value in Meta app dashboard → WhatsApp → Configuration → Webhook → "Verify token".',
+        howToObtainEs:
+            'Generá un string aleatorio largo (ej: openssl rand -hex 32) y pegá el mismo valor en el panel de la app de Meta → WhatsApp → Configuration → Webhook → "Verify token".'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_GRAPH_API_VERSION',
+        description:
+            'Graph API version the WhatsApp client calls (e.g. v27.0). Pinned so a Meta version bump is a deliberate change.',
+        descriptionEs:
+            'Versión de la Graph API que llama el cliente de WhatsApp (ej: v27.0). Fijada para que un cambio de versión de Meta sea deliberado.',
+        type: 'string',
+        required: false,
+        secret: false,
+        defaultValue: 'v27.0',
+        exampleValue: 'v27.0',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Use a supported version from the Graph API changelog (developers.facebook.com/docs/graph-api/changelog). Format vNN.N.',
+        howToObtainEs:
+            'Usá una versión soportada del changelog de la Graph API (developers.facebook.com/docs/graph-api/changelog). Formato vNN.N.'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_DISPLAY_PHONE',
+        description:
+            'Public phone number of the WhatsApp assistant in E.164 format (e.g. +5493442000000). The panel builds the https://wa.me link that opens the chat with the link code prefilled. When unset the link endpoint still answers the code, without the wa.me link.',
+        descriptionEs:
+            'Número público del asistente de WhatsApp en formato E.164 (ej: +5493442000000). El panel arma con él el link https://wa.me que abre el chat con el código de vinculación prellenado. Sin setear, el endpoint igual devuelve el código, pero sin el link wa.me.',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: '+5493442000000',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'The phone number of the WhatsApp Business number, written with country code and a leading + (Meta app dashboard → WhatsApp → API Setup → the "From" number). It is NOT the phone number id.',
+        howToObtainEs:
+            'El número de teléfono del número de WhatsApp Business, con código de país y un + adelante (panel de la app de Meta → WhatsApp → API Setup → número "From"). NO es el phone number id.'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_PILOT_USER_IDS',
+        description:
+            'Pilot allowlist of the WhatsApp assistant: comma-separated user UUIDs. When set and non-empty, only the listed users are answered; everyone else gets silence. When unset or empty, every user with the whatsapp_assistant_access entitlement is answered. It only narrows access: a listed user without the entitlement still gets the not-in-plan reply.',
+        descriptionEs:
+            'Lista de usuarios del piloto del asistente de WhatsApp: UUIDs de usuario separados por coma. Con valor, solo se responde a los listados y al resto no se le contesta. Sin setear o vacía, se responde a todo usuario con el entitlement whatsapp_assistant_access. Solo restringe: un usuario listado sin el entitlement igual recibe el aviso de que no está en su plan.',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: '8f0c7b6e-1d2a-4c3b-9e4f-5a6b7c8d9e0f,3b2a1c0d-9e8f-4a7b-8c6d-5e4f3a2b1c0d',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'The ids of the pilot users in the users table (admin panel → Users → the id column). Separate several with commas. Leave it unset to open the assistant to everyone whose plan includes it.',
+        howToObtainEs:
+            'Los ids de los usuarios del piloto en la tabla de usuarios (panel de admin → Usuarios → columna id). Si son varios, separalos con comas. Dejala sin setear para abrir el asistente a todos los que tengan un plan que lo incluya.'
     },
     {
         name: 'HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN',

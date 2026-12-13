@@ -41,7 +41,7 @@ describe('CommentsFilters', () => {
     });
 
     it('calls onChange with updated entityType when POST is selected', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
         render(
             <CommentsFilters
@@ -56,7 +56,7 @@ describe('CommentsFilters', () => {
     });
 
     it('calls onChange with updated entityType when EVENT is selected', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
         render(
             <CommentsFilters
@@ -74,7 +74,7 @@ describe('CommentsFilters', () => {
     });
 
     it('calls onChange with updated moderationState when REJECTED is selected', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
         render(
             <CommentsFilters
@@ -92,7 +92,7 @@ describe('CommentsFilters', () => {
     });
 
     it('calls onChange when typing in the search input', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onChange = vi.fn();
         render(
             <CommentsFilters

@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 const ROOT = join(import.meta.dirname, '../../../..');
 const ALLOWLIST: Readonly<Record<string, string>> = {
     'apps/api/src/app.ts': 'interactive (trafficClassMiddleware)',
-    'apps/api/src/services/cutover-b9a/step-3b.compose.ts': 'background (cutover-b9a-step-3b.ts)',
     'apps/api/src/utils/payment-provider.ts': 'definition site',
     // Reached only from the provider-watch-battery cron job (runCronHandlerInBackground). It has
     // no governor on purpose: every request is one guarded watch send, never retried (HOS-1512).
@@ -59,17 +58,6 @@ describe('payment provider traffic class guard', () => {
             ).toBeDefined();
         }
         const createApp = readFileSync(join(ROOT, 'apps/api/src/utils/create-app.ts'), 'utf8');
-        const script = readFileSync(join(ROOT, 'apps/api/scripts/cutover-b9a-step-3b.ts'), 'utf8');
-        const compose = readFileSync(
-            join(ROOT, 'apps/api/src/services/cutover-b9a/step-3b.compose.ts'),
-            'utf8'
-        );
         expect(createApp).toMatch(/trafficClassMiddleware\(\)/);
-        // The script imports @repo/payments only lazily (scripts-tsx-load), so the
-        // background class is declared in compose and called from the script.
-        expect(compose).toMatch(
-            /export function runStep3bAsBackgroundTraffic[\s\S]*?runWithTrafficClass\(\{\s*context:\s*\{\s*trafficClass:\s*'background'/
-        );
-        expect(script).toMatch(/\brunStep3bAsBackgroundTraffic\(\{\s*fn:[\s\S]*?\brunStep3b\(/);
     });
 });

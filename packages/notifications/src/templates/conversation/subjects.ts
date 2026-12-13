@@ -9,11 +9,16 @@
  * @module templates/conversation/subjects
  */
 
+import {
+    CONVERSATION_ACCESS_LINK_COPY,
+    type ConversationAccessLinkLocale
+} from './conversation-access-link.copy.js';
+
 /** Subject of the anonymous guest verification email ({@link ConversationVerify}). */
 export const CONVERSATION_VERIFY_SUBJECT =
     'Verificá tu email para continuar la conversación — Hospeda';
 
-/** Subject of the magic-link re-access email (also rendered with {@link ConversationVerify}). */
+/** Spanish subject of the magic-link re-access email. Other locales: `buildConversationAccessLinkSubject`. */
 export const CONVERSATION_ACCESS_LINK_SUBJECT = 'Tu enlace de acceso a la conversación — Hospeda';
 
 /** Input of the conversation subject builders that name the accommodation. */
@@ -53,4 +58,18 @@ export function buildConversationTokenDay15Subject(input: ConversationSubjectInp
  */
 export function buildConversationTokenDay25Subject(input: ConversationSubjectInput): string {
     return `¡Último aviso! Tu enlace vence en 5 días — ${input.accommodationName}`;
+}
+
+/**
+ * Subject of the access-link email in the guest's locale.
+ *
+ * @param params.locale - Effective locale of the conversation.
+ * @returns The subject line.
+ */
+export function buildConversationAccessLinkSubject({
+    locale
+}: {
+    readonly locale: ConversationAccessLinkLocale;
+}): string {
+    return CONVERSATION_ACCESS_LINK_COPY[locale].subject;
 }

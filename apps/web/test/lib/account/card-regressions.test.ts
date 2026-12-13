@@ -90,21 +90,24 @@ describe('CARD-164: tour enquiry audience', () => {
     const step = WEB_TOURS.find((tour) => tour.id === 'web.tourist.welcome')?.steps.find(
         (entry) => entry.id === 'inbox'
     );
+    const TOURIST = 'account.pages.dashboard.nav.myMessagesDesc';
+    const LISTING = 'account.pages.dashboard.nav.myMessagesListingDesc';
+    // HOS-2756 AC-14: an accommodation owner reads enquiries in the owner inbox, so
+    // the dashboard row names the listing audience for them too, while the tour copy
+    // (whose audience is venue/experience owners) is unchanged.
     it.each([
-        [[], 'account.welcomeTour.inbox.body'],
-        [[P.ACCOMMODATION_CREATE], 'account.welcomeTour.inbox.body'],
-        [[P.VENUE_EDIT_OWN], 'account.welcomeTour.inbox.ownerBody'],
-        [[P.EXPERIENCE_EDIT_OWN], 'account.welcomeTour.inbox.ownerBody'],
-        [[P.EXPERIENCE_EDIT_ALL], 'account.welcomeTour.inbox.ownerBody']
-    ] as const)('selects copy from effective permissions %j', (permissions, expected) => {
+        [[], 'account.welcomeTour.inbox.body', TOURIST],
+        [[P.ACCOMMODATION_CREATE], 'account.welcomeTour.inbox.body', LISTING],
+        [[P.VENUE_EDIT_OWN], 'account.welcomeTour.inbox.ownerBody', LISTING],
+        [[P.EXPERIENCE_EDIT_OWN], 'account.welcomeTour.inbox.ownerBody', LISTING],
+        [[P.EXPERIENCE_EDIT_ALL], 'account.welcomeTour.inbox.ownerBody', LISTING]
+    ] as const)('selects copy from effective permissions %j', (permissions, expectedBody, expectedDescription) => {
         if (!step) throw new Error('Missing inbox tour step');
-        expect(resolveTourStepBody({ step, permissions })).toBe(expected);
+        expect(resolveTourStepBody({ step, permissions })).toBe(expectedBody);
         const messages = buildGeneralDashboardLinks({ permissions }).find(
             (row) => row.id === 'messages'
         );
-        expect(messages?.descriptionKey?.endsWith('myMessagesListingDesc')).toBe(
-            expected.endsWith('ownerBody')
-        );
+        expect(messages?.descriptionKey).toBe(expectedDescription);
     });
 });
 

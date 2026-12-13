@@ -1,81 +1,105 @@
 /**
  * Tests for DELETE /api/v1/protected/search-history/:id
  *
- * Verifies route registration and basic response shape under the test
- * environment (DISABLE_AUTH=true). Auth/gate behavior is covered by the
- * service-layer tests in packages/service-core/test/services/userSearchHistory/.
+ * The service is spied on, so no DB is needed.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { ServiceErrorCode } from '@repo/schemas';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app.js';
 import type { AppOpenAPI } from '../../../src/types.js';
+import { ENTRY_ID, serviceError, UA_HEADERS, userHeaders } from './search-history-fixtures.js';
+
+const { mockService } = vi.hoisted(() => ({ mockService: { deleteOne: vi.fn() } }));
+
+// The service is replaced so no DB is needed. `ServiceError` is aligned with the copy the
+// error mapper checks: in the unit vitest config `@repo/service-core` and
+// `@repo/service-core/types` load two copies, and a refusal thrown by the route would
+// otherwise fail `instanceof` and map to 500 (same alignment as ai/chat-route.test.ts).
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError,
+    SearchHistoryService: vi.fn().mockImplementation(function () {
+        return mockService;
+    })
+}));
 
 describe('DELETE /api/v1/protected/search-history/:id (delete one entry)', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/protected/search-history';
-    const validUuid = '00000000-0000-0000-0000-000000000001';
 
-    beforeAll(async () => {
+    beforeAll(() => {
         app = initApp();
     });
 
-    it('route is registered and reachable (does not return 404 on valid UUID)', async () => {
-        try {
-            const res = await app.request(`${base}/${validUuid}`, {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            expect(res.status).not.toBe(404);
-            expect([200, 204, 400, 401, 403, 422]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    beforeEach(() => {
+        mockService.deleteOne.mockReset();
     });
 
-    it('route responds under DISABLE_AUTH test env (registration smoke — auth/gate covered by service tests)', async () => {
-        try {
-            const res = await app.request(`${base}/${validUuid}`, {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
+    it('answers 401 to a guest and never reaches the service', async () => {
+        const deleteOne = mockService.deleteOne;
 
-            expect([200, 204, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        const res = await app.request(`${base}/${ENTRY_ID}`, {
+            method: 'DELETE',
+            headers: UA_HEADERS
+        });
+
+        expect(res.status).toBe(401);
+        expect(deleteOne).not.toHaveBeenCalled();
     });
 
-    it('returns 400 or 422 when id is not a valid UUID', async () => {
-        try {
-            const res = await app.request(`${base}/not-a-valid-uuid`, {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
+    it('answers 200 and passes the path id to the service', async () => {
+        const deleteOne = mockService.deleteOne.mockResolvedValue({ data: { deleted: true } });
 
-            expect([400, 401, 403, 422]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        const res = await app.request(`${base}/${ENTRY_ID}`, {
+            method: 'DELETE',
+            headers: userHeaders()
+        });
+
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.data).toEqual({ deleted: true });
+        expect(deleteOne).toHaveBeenCalledOnce();
+        expect(deleteOne.mock.calls[0]?.[1]).toEqual({ id: ENTRY_ID });
+    });
+
+    it('answers 400 when id is not a valid UUID, before the service', async () => {
+        const deleteOne = mockService.deleteOne;
+
+        const res = await app.request(`${base}/not-a-valid-uuid`, {
+            method: 'DELETE',
+            headers: userHeaders()
+        });
+
+        expect(res.status).toBe(400);
+        expect(deleteOne).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 NOT_FOUND when the entry does not exist', async () => {
+        mockService.deleteOne.mockResolvedValue(serviceError(ServiceErrorCode.NOT_FOUND) as never);
+
+        const res = await app.request(`${base}/${ENTRY_ID}`, {
+            method: 'DELETE',
+            headers: userHeaders()
+        });
+
+        expect(res.status).toBe(404);
+        const body = await res.json();
+        expect(body.error.code).toBe(ServiceErrorCode.NOT_FOUND);
+    });
+
+    // The route only maps what the service returns. Today the service answers FORBIDDEN for
+    // an entry owned by someone else, which `error-contract.md` says should be a 404
+    // (reported in HOS-2805 T-4.5; the route test pins the mapping, not the policy).
+    it('maps a service FORBIDDEN to 403 FORBIDDEN', async () => {
+        mockService.deleteOne.mockResolvedValue(serviceError(ServiceErrorCode.FORBIDDEN) as never);
+
+        const res = await app.request(`${base}/${ENTRY_ID}`, {
+            method: 'DELETE',
+            headers: userHeaders()
+        });
+
+        expect(res.status).toBe(403);
+        const body = await res.json();
+        expect(body.error.code).toBe(ServiceErrorCode.FORBIDDEN);
     });
 });

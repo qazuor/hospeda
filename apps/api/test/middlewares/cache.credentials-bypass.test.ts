@@ -54,6 +54,15 @@ const SECURE_SESSION_COOKIE = '__Secure-better-auth.session_token=signed-token.s
 const PLAIN_SESSION_COOKIE = 'better-auth.session_token=signed-token.sig';
 /** Session cookie of the staging deployment (HOS-955 prefix). */
 const STAGING_SESSION_COOKIE = '__Secure-hospeda-staging.session_token=signed-token.sig';
+/** Admin panel session cookie in production (HOS-2766, its own prefix). */
+const ADMIN_SECURE_SESSION_COOKIE = '__Secure-hospeda-admin.session_token=signed-token.sig';
+/** Admin panel session cookie in dev and local runs (HOS-2766). */
+const ADMIN_PLAIN_SESSION_COOKIE = 'hospeda-admin.session_token=signed-token.sig';
+/** Admin panel session cookie of the staging deployment (HOS-2766). */
+const ADMIN_STAGING_SESSION_COOKIE =
+    '__Secure-hospeda-staging-admin.session_token=signed-token.sig';
+/** The admin instance's `session.cookieCache` cookie on its own (HOS-2766). */
+const ADMIN_SESSION_DATA_COOKIE = '__Secure-hospeda-admin.session_data=payload';
 /** Better Auth's `session.cookieCache` cookie on its own. */
 const SESSION_DATA_COOKIE = '__Secure-better-auth.session_data=payload';
 /** Cookies every anonymous visitor carries. */
@@ -114,6 +123,10 @@ describe('Cache middleware — requests with credentials bypass the cache (HOS-1
         ['the dev session cookie', PLAIN_SESSION_COOKIE],
         ['the staging session cookie', STAGING_SESSION_COOKIE],
         ['the session_data cookie cache alone', SESSION_DATA_COOKIE],
+        ['the admin production session cookie', ADMIN_SECURE_SESSION_COOKIE],
+        ['the admin dev session cookie', ADMIN_PLAIN_SESSION_COOKIE],
+        ['the admin staging session cookie', ADMIN_STAGING_SESSION_COOKIE],
+        ['the admin session_data cookie cache alone', ADMIN_SESSION_DATA_COOKIE],
         [
             'a session cookie among unrelated cookies',
             `${ANONYMOUS_COOKIES}; ${SECURE_SESSION_COOKIE}`

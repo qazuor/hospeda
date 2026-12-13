@@ -17,6 +17,7 @@ import { FakePaymentProvider } from '@repo/payments/fake';
 import { getServiceTestDb } from '../helpers.js';
 import { complementNow, type providerHarness } from './complement-fixtures.js';
 import { seedCoveragePlanVersion, seedCoverageUser } from './coverage-fixtures.js';
+import { liftedMarkColumns } from './lifted-mark-columns';
 
 const createAdjustableClock = ({ start }: { readonly start: Date }) => {
     let current = start;
@@ -189,7 +190,7 @@ export async function retirePauseRows(): Promise<void> {
         if (actorId)
             await db
                 .update(reconciliationMarks)
-                .set({ liftedAt: complementNow, liftedBy: actorId })
+                .set(liftedMarkColumns({ liftedAt: complementNow, liftedBy: actorId }))
                 .where(
                     and(
                         inArray(reconciliationMarks.subscriptionId, subscriptionsToRetire),

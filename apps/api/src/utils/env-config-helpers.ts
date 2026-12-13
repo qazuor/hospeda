@@ -126,13 +126,17 @@ export const getCorsConfig = () => {
             //   editor suite, which broke entirely until this was added).
             // - X-Correlation-ID: a client that already holds the correlation
             //   of a business intention sends it back (HOS-1424, NUCLEO/08 §2.1).
+            // - X-Hospeda-Surface: the admin panel sends it on every call that
+            //   is not under /api/v1/admin/* so the API reads the ADMIN session
+            //   (HOS-2766). Non-simple, so a missing entry breaks every
+            //   cross-origin admin mutation preflight.
             const parsed = parseCommaSeparated(
                 _safe.get(
                     'API_CORS_ALLOW_HEADERS',
                     'Content-Type,Authorization,X-Requested-With,X-Client-Locale'
                 )
             );
-            const REQUIRED_HEADERS = ['X-Client-Locale', 'X-Correlation-ID'];
+            const REQUIRED_HEADERS = ['X-Client-Locale', 'X-Correlation-ID', 'X-Hospeda-Surface'];
             const lowerParsed = new Set(parsed.map((h) => h.toLowerCase()));
             const missing = REQUIRED_HEADERS.filter((h) => !lowerParsed.has(h.toLowerCase()));
             return [...parsed, ...missing];
@@ -376,12 +380,36 @@ export const getResponseConfig = () => ({
 });
 
 /**
+ * Session-level Postgres timeouts applied to every connection of the API pool
+ * (HOS-2781), in milliseconds. They are sized for HTTP requests: a hung
+ * transaction otherwise holds its locks and the vacuum horizon indefinitely.
+ *
+ * - `statement_timeout`: no single statement may run longer. Work that is
+ *   legitimately longer must raise it for its own transaction with
+ *   `SET LOCAL statement_timeout` (see `search-index-refresh.job.ts`).
+ * - `lock_timeout`: give up waiting for a lock instead of queueing behind it.
+ * - `idle_in_transaction_session_timeout`: kill a session that opened a
+ *   transaction and stopped talking (a hung `await` or an external call made
+ *   inside the transaction).
+ *
+ * Code constants, not env vars: changing them is a review decision, and
+ * production works without setting anything.
+ */
+export const DATABASE_SESSION_TIMEOUTS_MS = {
+    statement_timeout: 30_000,
+    lock_timeout: 10_000,
+    idle_in_transaction_session_timeout: 30_000
+} as const;
+
+/**
  * Returns the resolved database pool configuration.
  * Defaults are tuned for the long-running Node server on the VPS — override
- * via env vars when scaling up or running test fixtures.
+ * via env vars when scaling up or running test fixtures. Includes the
+ * session timeouts of {@link DATABASE_SESSION_TIMEOUTS_MS}.
  */
 export const getDatabasePoolConfig = () => {
     return {
+        ...DATABASE_SESSION_TIMEOUTS_MS,
         max: _safe.getNumber('HOSPEDA_DB_POOL_MAX_CONNECTIONS', 10),
         idleTimeoutMillis: _safe.getNumber('HOSPEDA_DB_POOL_IDLE_TIMEOUT_MS', 30000),
         connectionTimeoutMillis: _safe.getNumber('HOSPEDA_DB_POOL_CONNECTION_TIMEOUT_MS', 2000)

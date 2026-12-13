@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file experience.columns.test.ts
  * Unit tests for the experience column factory (SPEC-240 T-031).

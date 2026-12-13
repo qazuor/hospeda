@@ -21,8 +21,13 @@ describe('GET /api/v1/admin/users/options (SPEC-169 lookup gate)', () => {
 
     const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
 
+    // `user-agent` is required by `validationMiddleware`: without it every request is a
+    // 400 MISSING_REQUIRED_HEADER before authentication and never reaches the route.
+    const guestHeaders = { 'user-agent': 'vitest', accept: 'application/json' };
+
     // Editor with ONLY admin-panel access — crucially NO USER_READ_ALL grant.
     const editorPanelOnlyHeaders = {
+        ...guestHeaders,
         'x-mock-actor-id': MOCK_USER_ID,
         'x-mock-actor-role': 'EDITOR',
         'x-mock-actor-permissions': JSON.stringify(['access.panelAdmin'])
@@ -47,19 +52,20 @@ describe('GET /api/v1/admin/users/options (SPEC-169 lookup gate)', () => {
         app = initApp();
     });
 
-    it('rejects an unauthenticated guest (401/403)', async () => {
-        const status = await requestStatus();
-        expect([400, 401, 403]).toContain(status);
+    it('rejects an unauthenticated guest (401)', async () => {
+        const status = await requestStatus(guestHeaders);
+        expect(status).toBe(401);
     });
 
     it('accepts an ACCESS_PANEL_ADMIN-only editor (no USER_READ_ALL) at the gate (not 403/404)', async () => {
         const status = await requestStatus(editorPanelOnlyHeaders);
-        expect(status).not.toBe(403);
-        expect(status).not.toBe(404);
+        expect(status).toBe(200);
     });
 
     it('resolves /options before /{id} (does not 404 as a missing user)', async () => {
-        const status = await requestStatus(editorPanelOnlyHeaders);
-        expect([200, 400]).toContain(status);
+        const res = await app.request(base, { method: 'GET', headers: editorPanelOnlyHeaders });
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body.success).toBe(true);
     });
 });

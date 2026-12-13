@@ -87,10 +87,11 @@ export type ToolHandlerResult<TData> =
     | { readonly data?: never; readonly error: ToolErrorPayload };
 
 /**
- * The channel a tool call arrives through. Closed on purpose: HOS-2185 adds
- * its own member when it ships.
+ * The channel a tool call arrives through. Closed on purpose: a new channel
+ * is a deliberate change. `whatsapp` is the HOS-2185 assistant, which runs the
+ * same tools through `executeTool`; the AI-assistant gate stays MCP-only.
  */
-export type ToolChannel = 'mcp';
+export type ToolChannel = 'mcp' | 'whatsapp';
 
 /** Per-call context handed to a handler. Transport details stay out of it. */
 export interface ToolContext {
@@ -191,6 +192,31 @@ export interface ToolDefinitionBase<TSchema extends z.ZodObject = z.ZodObject, T
     readonly description: string;
     /** Input schema. Reuse `@repo/schemas` (`.pick()`), never a new shape. */
     readonly inputSchema: TSchema;
+    /**
+     * Optional repair of the raw input a MODEL produced, applied by the WhatsApp
+     * agent BEFORE `inputSchema` validates it (never by the MCP binding, whose
+     * contract stays strict). For tools whose schema refuses a combination of
+     * fields ("send exactly one of ...") that a model fills all at once, often
+     * with placeholder junk. It must be pure, never throw, and return something
+     * the handler's own contract accepts (the schema still validates it after).
+     */
+    normalizeAgentInput?(raw: unknown): unknown;
+    /**
+     * Optional model-facing contract for the WhatsApp agent, used INSTEAD of
+     * `inputSchema` when present (never by the MCP binding, whose schema stays
+     * strict). For tools whose schema has mutually exclusive fields that a
+     * non-strict model fills all at once: the agent sees one unambiguous shape
+     * and `toToolInput` maps what it sent onto the real input. The result is
+     * still validated by `inputSchema` before the handler runs.
+     */
+    readonly agentInput?: {
+        /** Schema the model is shown. Should describe every accepted value. */
+        readonly schema: z.ZodType<Record<string, unknown>>;
+        /** Model-facing description; falls back to `description`. */
+        readonly description?: string;
+        /** Pure mapping from the parsed agent input to the real tool input. */
+        toToolInput(parsed: Record<string, unknown>): Record<string, unknown>;
+    };
     /**
      * The operation this tool performs in the email-verification allow-list
      * (`EMAIL_UNVERIFIED_ALLOWED_OPERATIONS`, `@repo/verticals`), exactly like

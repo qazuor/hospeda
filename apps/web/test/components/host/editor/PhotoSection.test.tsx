@@ -431,6 +431,8 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
 
             const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+            // The input stays disabled until the media list resolves.
+            await waitFor(() => expect(galleryInput).toBeEnabled());
             const file = new File(['img'], 'photo.jpg', { type: 'image/jpeg' });
             fireEvent.change(galleryInput, { target: { files: [file] } });
 
@@ -462,6 +464,8 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
 
             const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+            // The input stays disabled until the media list resolves.
+            await waitFor(() => expect(galleryInput).toBeEnabled());
             const file = new File(['img'], 'photo.jpg', { type: 'image/jpeg' });
             fireEvent.change(galleryInput, { target: { files: [file] } });
 
@@ -596,6 +600,8 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             const featuredInput = document.querySelector(
                 '#featured-image-input'
             ) as HTMLInputElement;
+            // The input stays disabled until the media list resolves.
+            await waitFor(() => expect(featuredInput).toBeEnabled());
             const file = new File(['img'], 'portada.jpg', { type: 'image/jpeg' });
             fireEvent.change(featuredInput, { target: { files: [file] } });
 
@@ -653,6 +659,8 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             const featuredInput = document.querySelector(
                 '#featured-image-input'
             ) as HTMLInputElement;
+            // The input stays disabled until the media list resolves.
+            await waitFor(() => expect(featuredInput).toBeEnabled());
             const file = new File(['img'], 'new-portada.jpg', { type: 'image/jpeg' });
             fireEvent.change(featuredInput, { target: { files: [file] } });
 
@@ -680,6 +688,8 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             const featuredInput = document.querySelector(
                 '#featured-image-input'
             ) as HTMLInputElement;
+            // The input stays disabled until the media list resolves.
+            await waitFor(() => expect(featuredInput).toBeEnabled());
             const file = new File(['img'], 'portada.jpg', { type: 'image/jpeg' });
             fireEvent.change(featuredInput, { target: { files: [file] } });
 
@@ -770,6 +780,8 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             render(<PhotoSection {...defaultProps} />);
             await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
             const input = document.querySelector('#gallery-image-input') as HTMLInputElement;
+            // The input stays disabled until the media list resolves, so wait before firing the change.
+            await waitFor(() => expect(input).toBeEnabled());
             fireEvent.change(input, { target: { files: [file] } });
         };
 
@@ -875,6 +887,8 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
 
             const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+            // The input stays disabled until the media list resolves.
+            await waitFor(() => expect(galleryInput).toBeEnabled());
             expect(galleryInput).toHaveAttribute('multiple');
 
             const files = [
@@ -902,6 +916,8 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(cap - 2));
 
             const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+            // The input stays disabled until the media list resolves.
+            await waitFor(() => expect(galleryInput).toBeEnabled());
             const files = [
                 new File(['a'], 'a.jpg', { type: 'image/jpeg' }),
                 new File(['b'], 'b.jpg', { type: 'image/jpeg' }),
@@ -1380,6 +1396,8 @@ describe('PhotoSection — HOS-637 portada thumbnail transform', () => {
             await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
 
             const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+            // The input stays disabled until the media list resolves.
+            await waitFor(() => expect(galleryInput).toBeEnabled());
             const file = new File(['img'], 'photo.jpg', { type: 'image/jpeg' });
             fireEvent.change(galleryInput, { target: { files: [file] } });
 
@@ -1393,6 +1411,8 @@ describe('PhotoSection — HOS-637 portada thumbnail transform', () => {
             await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
 
             const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+            // The input stays disabled until the media list resolves.
+            await waitFor(() => expect(galleryInput).toBeEnabled());
             const file = new File(['img'], 'photo.jpg', { type: 'image/jpeg' });
             fireEvent.change(galleryInput, { target: { files: [file] } });
 

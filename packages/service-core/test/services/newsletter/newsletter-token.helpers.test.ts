@@ -10,12 +10,16 @@
  *   - HOSPEDA_NEWSLETTER_HMAC_SECRET_PREV rotation fallback
  */
 
+import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+    generateScheduleOptOutToken,
     generateUnsubscribeToken,
     generateVerificationToken,
     InvalidTokenError,
     TokenExpiredError,
+    verifyScheduleOptOutToken,
     verifyUnsubscribeToken,
     verifyVerificationToken
 } from '../../../src/services/newsletter/newsletter-token.helpers.js';
@@ -25,6 +29,73 @@ const PREV_SECRET = 'b'.repeat(32);
 const SUBSCRIBER_ID = '11111111-1111-1111-1111-111111111111';
 
 describe('newsletter token helpers', () => {
+    describe('per-template opt-out', () => {
+        const input = {
+            subscriberId: '34285f50-b17d-4f15-bf3d-e0931ae78101',
+            scheduleId: 'ca6b18f5-b23d-4b21-866c-8ec89c673bf0',
+            channel: 'email' as const,
+            secret: 'fixture-old'
+        };
+
+        it('holds decoded JSON as unknown until the scoped payload is checked', () => {
+            const source = readFileSync(
+                new URL(
+                    '../../../src/services/newsletter/newsletter-token.helpers.ts',
+                    import.meta.url
+                ),
+                'utf8'
+            );
+            expect(source.split('export function verifyScheduleOptOutToken')[1]).toMatch(
+                /const \w+: unknown = JSON\.parse\(/
+            );
+        });
+
+        it('is stable, supports rotation, and never verifies as global', () => {
+            const token = generateScheduleOptOutToken(input);
+            const verify = { token, secret: 'fixture-new', secretPrev: input.secret };
+
+            expect(generateScheduleOptOutToken(input)).toBe(token);
+            expect(verifyScheduleOptOutToken(verify)).toEqual({
+                subscriberId: input.subscriberId,
+                scheduleId: input.scheduleId,
+                channel: 'email'
+            });
+            expect(() => verifyUnsubscribeToken(verify)).toThrow(InvalidTokenError);
+            expect(() => verifyScheduleOptOutToken({ token, secret: verify.secret })).toThrow(
+                InvalidTokenError
+            );
+        });
+
+        it('accepts an old global token only at the global verifier', () => {
+            const token = generateUnsubscribeToken(input);
+
+            expect(verifyUnsubscribeToken({ token, secret: input.secret })).toEqual({
+                subscriberId: input.subscriberId,
+                channel: 'email'
+            });
+            expect(() => verifyScheduleOptOutToken({ token, secret: input.secret })).toThrow(
+                InvalidTokenError
+            );
+        });
+
+        it.each([
+            { scp: 'global', sch: input.scheduleId },
+            { scp: null, sch: input.scheduleId },
+            { scp: 'schedule_optout', sch: 'invalid' }
+        ])('rejects scoped payload %j even with a valid signature', (fields) => {
+            const payload = Buffer.from(
+                JSON.stringify({ sid: input.subscriberId, ch: input.channel, ...fields })
+            ).toString('base64url');
+            const token = `${payload}.${createHmac('sha256', input.secret).update(payload).digest('base64url')}`;
+
+            expect(() => verifyScheduleOptOutToken({ token, secret: input.secret })).toThrow(
+                InvalidTokenError
+            );
+            expect(() => verifyUnsubscribeToken({ token, secret: input.secret })).toThrow(
+                InvalidTokenError
+            );
+        });
+    });
     // --------------------------------------------------------------------
     // Verification token
     // --------------------------------------------------------------------

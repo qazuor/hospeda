@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Integration tests: resolver real return shape → widget renderer (SPEC-155 fix).
  *

@@ -8,7 +8,8 @@
  *
  * - the declined-signup notice on Mi suscripción (`GET /protected/billing-subscription/`);
  * - `readOwnSubscriptions({ includeUnsettled: true })` (host dashboard);
- * - `readAccountPlanSummary` (`/users/me/stats`, the `/mi-cuenta/` card).
+ * - `readAccountPlanSummary` (`/users/me/stats`, the `/mi-cuenta/` card);
+ * - `countOverdueForUser` (`/users/me/pending`).
  *
  * Moved here from `apps/api/src/routes/billing-subscription/read-own-declined-signups.ts`
  * so service-core readers can share it. The clock is the caller's (`now`).
@@ -22,6 +23,7 @@ import {
     LIVE_SUBSCRIPTION_STATUSES,
     plans,
     planVersions,
+    subscriptionModel,
     subscriptions
 } from '@repo/db';
 
@@ -177,6 +179,18 @@ export async function readOwnDeclinedSignupNotices(input: {
 }): Promise<DeclinedSignupNotice[]> {
     const candidates = await readOwnPrincipalCandidates(input.userId);
     return selectDeclinedSignupNotices({ rows: candidates, now: input.now });
+}
+
+/** Counts grace-period subscriptions and declined signups the owner can still act on. */
+export async function countOverdueForUser(input: {
+    readonly userId: string;
+    readonly now: Date;
+}): Promise<number> {
+    const [gracePeriodCount, declinedNotices] = await Promise.all([
+        subscriptionModel.countGracePeriodForUser({ userId: input.userId }),
+        readOwnDeclinedSignupNotices(input)
+    ]);
+    return gracePeriodCount + declinedNotices.length;
 }
 
 /** Both declined-signup notices of one owner, derived from one snapshot and one instant. */

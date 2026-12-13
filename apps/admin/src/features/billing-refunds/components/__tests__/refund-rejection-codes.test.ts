@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import {
     RETRY_REFUND_PROVIDER_CALLS_REJECTIONS,
     SETTLE_REFUND_REMAINDER_REJECTIONS

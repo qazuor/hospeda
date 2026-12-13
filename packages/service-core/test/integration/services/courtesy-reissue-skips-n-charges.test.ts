@@ -2,7 +2,7 @@ import { and, eq, isNull, subscriptionPauses, subscriptions } from '@repo/db';
 import { addCalendarMonths } from '@repo/utils';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { reissueDeferredCourtesy } from '../../../src/services/billing/subscription/reissue-deferred-courtesy.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     retireReissueCourtesyCase,
     seedReissueCourtesyCase
@@ -17,7 +17,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('LISTA:B9 clause 6 (support) AC:B9b:11', () => {
+describe('LISTA:B9 clause 6 (support) AC:B9b:11', () => {
     it('reissued N = 3 months skips exactly three monthly charges after successor credit', async () => {
         const fixture = await seedReissueCourtesyCase();
         fixtures.push(fixture);

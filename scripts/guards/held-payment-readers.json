@@ -36,6 +36,12 @@
             "function": "enqueueRevocationRefundFailedNotice",
             "readers": 1,
             "reason": "Refund: it reads the column of the payment a given refund already names, only to classify the subject. It never chooses a payment."
+        },
+        {
+            "file": "packages/service-core/src/services/integration/translators/integration-billing-read-port.ts",
+            "function": "createIntegrationBillingReadPort",
+            "readers": 1,
+            "reason": "HOS-2780 outbound integration events (spec 7.13, D-12): readPayment looks up ONE payment by id, the one a refund or chargeback names, to tell a subscription payment from a one-time addon instance payment. A held page-charge row refunded or charged back is exactly such a payment, so it must be found and emitted like any other; it never decides activation, refund or credit."
         }
     ]
 }

@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import { CHARGEBACK_OUTCOME_VALUES } from './reconciliation-mark-vocabulary.js';
+
+/** Outcome recorded when a `CONTRACARGO` mark is lifted (HOS-2780 D-6). */
+export const ChargebackOutcomeSchema = z.enum(CHARGEBACK_OUTCOME_VALUES);
 
 /** One payment attached to an actionable reconciliation mark. */
 export const ReconciliationMarkHungPaymentSchema = z.object({
@@ -44,7 +48,13 @@ export const ReconciliationMarkLiftRequestSchema = z
     .object({
         expectedVersion: z.number().int().min(1),
         resolveWithoutRefund: z.array(ReconciliationMarkPaymentRefSchema).max(100).default([]),
-        note: z.string().trim().min(1).max(2000).optional()
+        note: z.string().trim().min(1).max(2000).optional(),
+        /**
+         * Required when the mark's reason is `CONTRACARGO`, refused for any other reason
+         * (HOS-2780 D-6). The shape is checked here; the reason rule needs the mark, so the
+         * service enforces it (`CHARGEBACK_OUTCOME_REQUIRED` / `CHARGEBACK_OUTCOME_NOT_ALLOWED`).
+         */
+        chargebackOutcome: ChargebackOutcomeSchema.optional()
     })
     .strict()
     .refine(
@@ -61,7 +71,9 @@ export const ReconciliationMarkLiftResponseSchema = z.object({
     liftedAt: z.string().datetime(),
     liftedBy: z.string().uuid(),
     version: z.number().int().min(2),
-    resolvedWithoutRefund: z.array(ReconciliationMarkPaymentRefSchema)
+    resolvedWithoutRefund: z.array(ReconciliationMarkPaymentRefSchema),
+    /** Recorded outcome of a `CONTRACARGO` mark; null for every other reason (HOS-2780 D-6). */
+    chargebackOutcome: ChargebackOutcomeSchema.nullable()
 });
 
 /** Parsed body of administrative action 7. */

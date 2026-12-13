@@ -2,7 +2,7 @@
  * GET /api/v1/protected/price-alerts — `closedBecauseListingGone` (HOS-1492, V8a row 27).
  */
 import { PublicationStatusEnum, RoleEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const listAlertsMock = vi.fn();
 
@@ -69,8 +69,11 @@ async function listOne(item: ReturnType<typeof alert>) {
 let app: AppOpenAPI;
 
 describe('GET /api/v1/protected/price-alerts — closedBecauseListingGone', () => {
-    beforeEach(() => {
+    beforeAll(() => {
         app = initApp() as unknown as AppOpenAPI;
+    });
+
+    beforeEach(() => {
         vi.clearAllMocks();
     });
 

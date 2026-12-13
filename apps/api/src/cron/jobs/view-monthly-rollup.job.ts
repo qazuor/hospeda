@@ -42,7 +42,11 @@
  * @module cron/jobs/view-monthly-rollup
  */
 
+import type { StatementBudgetTx } from '../statement-budget.js';
 import type { CronJobDefinition } from '../types.js';
+
+/** Whole-job budget; each bulk statement may use all of it (HOS-2781). */
+const JOB_TIMEOUT_MS = 120_000;
 
 /**
  * Returns the first instant of the month `monthsAgo` months before `from`.
@@ -67,7 +71,7 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
         'Aggregate entity_views, partner_logo_clicks and entity_interactions into their monthly rollups, so the 120-day purge does not destroy history',
     schedule: '10 4 * * *',
     enabled: true,
-    timeoutMs: 120_000,
+    timeoutMs: JOB_TIMEOUT_MS,
 
     handler: async (ctx) => {
         const { logger, startedAt, dryRun } = ctx;
@@ -98,33 +102,72 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
         try {
             // Lazy import keeps the singletons out of the module top-level,
             // preventing Vitest fork contamination when tests mock @repo/db.
-            const { entityViewModel, partnerLogoClickModel, entityInteractionModel } = await import(
-                '@repo/db'
-            );
+            const {
+                entityViewModel,
+                partnerLogoClickModel,
+                entityInteractionModel,
+                entityFavoriteActivityModel
+            } = await import('@repo/db');
 
             let viewRows = 0;
             let clickRows = 0;
             let interactionRows = 0;
+            let favoriteRows = 0;
+
+            // Each month-wide aggregation may outlive the pool's 30s statement cap, so it
+            // gets its own transaction-local budget, bounded by the job's (HOS-2781).
+            const { withStatementBudget } = await import('../statement-budget.js');
+            const budgeted = <T>(run: (tx: StatementBudgetTx) => Promise<T>) =>
+                withStatementBudget({
+                    budgetMs: JOB_TIMEOUT_MS,
+                    deadlineAt: ctx.deadlineAt,
+                    signal: ctx.signal,
+                    run
+                });
 
             for (const month of months) {
-                viewRows += await entityViewModel.rollUpMonth({ month });
-                clickRows += await partnerLogoClickModel.rollUpMonth({ month });
-                interactionRows += await entityInteractionModel.rollUpMonth({ month });
+                viewRows += await budgeted((tx) => entityViewModel.rollUpMonth({ month }, tx));
+                clickRows += await budgeted((tx) =>
+                    partnerLogoClickModel.rollUpMonth({ month }, tx)
+                );
+                interactionRows += await budgeted((tx) =>
+                    entityInteractionModel.rollUpMonth({ month, now: startedAt }, tx)
+                );
+                // HOS-2187: favorite activity rides the same rollup before its purge.
+                favoriteRows += await budgeted((tx) =>
+                    entityFavoriteActivityModel.rollUpMonth({ month }, tx)
+                );
+            }
+
+            // HOS-2187 CATCH-UP: finalize ANY closed month that still has raw interaction
+            // rows without a finalized rollup, not just the previous one. A cron that was
+            // down for days, or a month first written mid-month, would otherwise leave
+            // history that only the retention ceiling could remove. Months already
+            // handled above are skipped (they were just rewritten).
+            const handled = new Set(months.map((m) => m.toISOString().slice(0, 7)));
+            const catchUpMonths = (
+                await entityInteractionModel.listUnfinalizedClosedMonths({ now: startedAt })
+            ).filter((m) => !handled.has(m.toISOString().slice(0, 7)));
+            for (const month of catchUpMonths) {
+                interactionRows += await budgeted((tx) =>
+                    entityInteractionModel.rollUpMonth({ month, now: startedAt }, tx)
+                );
             }
 
             const durationMs = Date.now() - startedAt.getTime();
-            const processed = viewRows + clickRows + interactionRows;
+            const processed = viewRows + clickRows + interactionRows + favoriteRows;
 
             logger.info('Monthly view rollup job completed', {
                 viewRows,
                 clickRows,
                 interactionRows,
+                favoriteRows,
                 durationMs
             });
 
             return {
                 success: true,
-                message: `Rolled up ${viewRows} entity-view rows ${clickRows} logo-click rows and ${interactionRows} interaction rows across ${months.length} months`,
+                message: `Rolled up ${viewRows} entity-view rows ${clickRows} logo-click rows ${interactionRows} interaction rows and ${favoriteRows} favorite-activity rows across ${months.length} months`,
                 processed,
                 errors: 0,
                 durationMs,
@@ -132,6 +175,8 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
                     viewRows,
                     clickRows,
                     interactionRows,
+                    favoriteRows,
+                    catchUpMonths: catchUpMonths.map((m) => m.toISOString().slice(0, 7)),
                     months: months.map((m) => m.toISOString())
                 }
             };

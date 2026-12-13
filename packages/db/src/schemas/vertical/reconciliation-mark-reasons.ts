@@ -46,6 +46,16 @@ export const ADDON_INSTANCE_MARK_REASONS = [
 /** One reason a mark on an addon instance may carry (HOS-2179). */
 export type AddonInstanceMarkReason = (typeof ADDON_INSTANCE_MARK_REASONS)[number];
 
+/**
+ * How a lifted `CONTRACARGO` (MOT:17) mark ended (HOS-2780 D-6): the chargeback stood
+ * (`UPHELD`) or the bank reversed it in Hospeda's favour (`REVERSED`). A bare lift cannot
+ * tell the two apart, so lifting a chargeback mark records one of these explicitly.
+ */
+export const CHARGEBACK_OUTCOMES = ['UPHELD', 'REVERSED'] as const;
+
+/** One recorded outcome of a lifted chargeback mark (HOS-2780 D-6). */
+export type ChargebackOutcome = (typeof CHARGEBACK_OUTCOMES)[number];
+
 /** Closed default proposals for MOT:1–MOT:24 (B3.md AC:B3:16). */
 export const RECONCILIATION_MARK_DEFAULT_PROPOSALS = [
     'REFUND',

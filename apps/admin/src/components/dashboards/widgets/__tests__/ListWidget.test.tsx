@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for ListWidget component (SPEC-155 T-024).
  *

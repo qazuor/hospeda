@@ -36,12 +36,8 @@
  *
  * ## §12 Design flag
  *
- * **streamText (owner decision 2026-06-05)**: `AiService` now exposes `streamText`
- * as a first-class method. The earlier note stating it was excluded from V1 is
- * superseded by this decision. T-029 (SSE route) consumes `service.streamText`
- * rather than calling `service.engine.streamText` directly. The facade applies
- * locale defaulting identically to `generateText`. Input and output moderation are
- * wired inside `engine.streamText` (same policy as T-020 for buffered calls).
+ * **streamText (owner decision 2026-06-05)**: a first-class method (T-029 SSE
+ * route); moderation is wired inside `engine.streamText`.
  *
  * **embed (V2 stub)**: `AiService.embed` is exposed so callers already have a
  * stable import path. V1 providers throw `NotImplementedError`. The vector-search
@@ -72,11 +68,22 @@ import type { GenerateTextCapabilityInput } from '../capabilities/generate-text.
 import { executeGenerateText } from '../capabilities/generate-text.capability.js';
 import type { ModerateCapabilityInput } from '../capabilities/moderate.capability.js';
 import { executeModerate } from '../capabilities/moderate.capability.js';
+import type {
+    RunAgentCapabilityInput,
+    RunAgentCapabilityOutput,
+    RunAgentMeteringOptions
+} from '../capabilities/run-agent.capability.js';
 import type { StreamTextCapabilityInput } from '../capabilities/stream-text.capability.js';
 import { executeStreamText } from '../capabilities/stream-text.capability.js';
+import type {
+    TranscribeAudioCapabilityInput,
+    TranscribeAudioCapabilityOutput
+} from '../capabilities/transcribe-audio.capability.js';
 import type { StreamTextResult } from '../providers/ai-provider.interface.js';
 import type { AiEngine, AiEngineEvent, CreateAiEngineInput } from './engine.js';
 import { createAiEngine } from './engine.js';
+import { routeRunAgent } from './run-agent-route.js';
+import { routeTranscribeAudio } from './transcribe-route.js';
 
 // ---------------------------------------------------------------------------
 // Factory input
@@ -147,10 +154,6 @@ export interface CreateAiServiceInput {
      * simply skipped — no existing tests are affected.
      *
      * See `CreateAiEngineInput.checkCeiling` for the full contract.
-     *
-     * Decision (owner-approved 2026-06-05): forwarded here so `apps/api` can wire
-     * `checkCostCeiling` (from `@repo/ai-core`) + `createAiCostThresholdAlertHook`
-     * (from `apps/api`) into a single configured service at startup.
      */
     readonly checkCeiling?: CreateAiEngineInput['checkCeiling'];
 
@@ -163,10 +166,6 @@ export interface CreateAiServiceInput {
      * is skipped for that call.
      *
      * See `CreateAiEngineInput.getNow` for the full contract.
-     *
-     * Decision (owner-approved 2026-06-05): wired alongside `checkCeiling` so
-     * `apps/api` owns the `() => new Date()` clock and the engine stays
-     * deterministic / testable without a global clock.
      */
     readonly getNow?: CreateAiEngineInput['getNow'];
 }
@@ -174,6 +173,18 @@ export interface CreateAiServiceInput {
 // ---------------------------------------------------------------------------
 // Public service interface
 // ---------------------------------------------------------------------------
+
+/**
+ * Request accepted by {@link AiService.runAgent}: the capability input with an
+ * optional `locale` and a REQUIRED `metering` (an unmetered tool loop has no
+ * per-step usage recording and no cost ceiling, so it is refused).
+ */
+export type AiServiceRunAgentRequest = Omit<RunAgentCapabilityInput, 'locale' | 'metering'> & {
+    /** Defaults to the service `defaultLocale` when omitted. */
+    readonly locale?: LanguageEnum;
+    /** Per-step usage recording and ceiling enforcement; required. */
+    readonly metering: RunAgentMeteringOptions;
+};
 
 /**
  * The public AI capabilities facade for the Hospeda platform.
@@ -283,6 +294,47 @@ export interface AiService {
     moderate(request: ModerateCapabilityInput): Promise<ModerateResponse>;
 
     /**
+     * Runs a tool-calling agent loop for one inbound user message (HOS-2185).
+     *
+     * Resolves the provider and model for `request.feature` from the feature
+     * config, honouring the feature and provider kill-switches. The latest user
+     * message goes through the prompt-injection guard first; on a hit the result
+     * is `{ blocked: true }` and no provider is called. `request.metering`
+     * (`recordAiUsage` + `checkCostCeiling`) is REQUIRED: usage is recorded and
+     * cost ceilings enforced on every model step, and a ceiling stop yields
+     * `outcome: 'ceiling_reached'`. A request without it is refused before any
+     * provider is resolved (fail-closed).
+     *
+     * Unlike the buffered capabilities there is no retry and no provider
+     * fallback: the loop runs caller tools and records usage per step, so a
+     * rerun would repeat side effects and double-count spend.
+     *
+     * `locale` defaults to `defaultLocale` (default `'es'`) when omitted.
+     *
+     * @param request - Run-agent request; `locale` is optional.
+     * @returns The completed run, or a blocked outcome.
+     * @throws {AiMeteringRequiredError} If `request.metering` is missing at runtime.
+     * @throws {AiFeatureDisabledError} If the feature kill-switch is active.
+     * @throws {AiFeatureNotConfiguredError} If the feature has no config entry.
+     * @throws {AiNoEnabledProviderError} If every provider in the chain is disabled.
+     * @throws {NotImplementedError} If the selected provider has no `runAgent`.
+     */
+    runAgent(request: AiServiceRunAgentRequest): Promise<RunAgentCapabilityOutput>;
+
+    /**
+     * Transcribes an audio clip under `request.feature` (HOS-2923). Provider and
+     * model come from the feature config; kill switch and cost ceiling are
+     * honoured before any provider call; one `ai_usage` row is written, priced
+     * by audio seconds. Metering is required. No retry and no fallback.
+     *
+     * @throws {AiFeatureDisabledError} / {AiCeilingHitError} / {AiNoEnabledProviderError}
+     * @throws {NotImplementedError} If the routed provider has no speech-to-text.
+     */
+    transcribeAudio(
+        request: TranscribeAudioCapabilityInput
+    ): Promise<TranscribeAudioCapabilityOutput>;
+
+    /**
      * Converts text to a dense vector embedding.
      *
      * **V2 STUB** — always throws `NotImplementedError` in V1. Exposed so
@@ -310,25 +362,7 @@ export interface AiService {
  *
  * @example
  * ```ts
- * // In apps/api (T-043):
- * const service = createAiService({
- *   getProvider: (id) => {
- *     const key = vault.getDecryptedKey(id);
- *     return id === 'openai'
- *       ? new OpenAiAdapter({ apiKey: key })
- *       : new AnthropicAdapter({ apiKey: key });
- *   },
- *   recordEvent: (event) => usageQueue.push(event),
- *   defaultLocale: 'es',
- * });
- *
- * const result = await service.generateText({
- *   feature: 'text_improve',
- *   prompt: 'Fix grammar',
- *   // locale omitted → filled with 'es'
- * });
- *
- * // In tests:
+ * // apps/api builds getProvider from the credential vault (T-043). In tests:
  * const service = createAiService({
  *   getProvider: () => new StubProvider(),
  * });
@@ -402,6 +436,27 @@ export function createAiService(input: CreateAiServiceInput): AiService {
         },
 
         // -----------------------------------------------------------------------
+        // runAgent (HOS-2185 T-007)
+        // -----------------------------------------------------------------------
+
+        runAgent(request: AiServiceRunAgentRequest): Promise<RunAgentCapabilityOutput> {
+            return routeRunAgent({
+                request: { ...request, locale: request.locale ?? defaultLocale },
+                getProvider,
+                selectProviderOrder,
+                checkCeiling,
+                getNow,
+                recordEvent
+            });
+        },
+
+        transcribeAudio(
+            request: TranscribeAudioCapabilityInput
+        ): Promise<TranscribeAudioCapabilityOutput> {
+            return routeTranscribeAudio({ request, getProvider, selectProviderOrder, recordEvent });
+        },
+
+        // -----------------------------------------------------------------------
         // embed (V2 stub)
         // -----------------------------------------------------------------------
 
@@ -433,5 +488,7 @@ export type {
     GenerateObjectCapabilityInput,
     GenerateTextCapabilityInput,
     ModerateCapabilityInput,
+    RunAgentCapabilityInput,
+    RunAgentCapabilityOutput,
     StreamTextCapabilityInput
 };

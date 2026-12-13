@@ -28,6 +28,17 @@ describe('searchOwnerHelp over the real index', () => {
         expect(ids('cómo subo fotos')[0]).toBe('photos');
     });
 
+    it('answers "cómo publico mi alojamiento" with the publish requirements as well (HOS-2787)', () => {
+        expect(ids('Cómo publico mi alojamiento')).toEqual([
+            'create-listing',
+            'publish-requirements'
+        ]);
+    });
+
+    it('still finds nothing for a lone conjugated verb on another subject (HOS-2771)', () => {
+        expect(ids('cómo publico un evento')).toEqual([]);
+    });
+
     it('ignores accents and capitals (AC-7)', () => {
         expect(ids('FOTOGRAFÍAS de la GALERÍA')).toEqual(ids('fotografias de la galeria'));
         expect(ids('FOTOGRAFÍAS de la GALERÍA')).toContain('photos');

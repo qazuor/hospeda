@@ -13,11 +13,12 @@ export interface PromoCodeRedeemProps {
     readonly vertical: PublishVerticalSlug;
     readonly locale: SupportedLocale;
     readonly offer: 'SUBSCRIPTION' | 'TRIAL';
+    readonly subscriptionId?: string;
 }
-type State = 'idle' | 'pending' | 'done' | 'rejected' | 'error';
+type State = 'idle' | 'pending' | 'done' | 'rejected' | 'error' | 'empty' | 'invalid';
 
 /** Inline promo redemption for subscriptions and active trials. */
-export function PromoCodeRedeem({ vertical, locale, offer }: PromoCodeRedeemProps) {
+export function PromoCodeRedeem({ vertical, locale, offer, subscriptionId }: PromoCodeRedeemProps) {
     const { t, tPlural } = createTranslations(locale);
     // Announces hydration with `data-hydrated` (same ref-based pattern as
     // SignupCheckout, HOS-1890): the input is server-rendered, so a code typed
@@ -27,7 +28,6 @@ export function PromoCodeRedeem({ vertical, locale, offer }: PromoCodeRedeemProp
     useEffect(() => {
         rootRef.current?.setAttribute('data-hydrated', 'true');
     }, []);
-    const [code, setCode] = useState('');
     const [state, setState] = useState<State>('idle');
     const [lines, setLines] = useState<
         readonly {
@@ -39,17 +39,24 @@ export function PromoCodeRedeem({ vertical, locale, offer }: PromoCodeRedeemProp
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        const code = String(new FormData(event.currentTarget).get('code') ?? '')
+            .toUpperCase()
+            .replace(/\s+/g, '');
+        if (!code) {
+            setState('empty');
+            return;
+        }
         setState('pending');
         setReason(null);
         try {
             const result = await promoCodeApi.redeem({
-                code: code.toUpperCase().replace(/\s+/g, ''),
+                code,
                 vertical
             });
             if (!result.ok) {
                 const rejected = readRedeemRejection({ result });
                 setReason(rejected);
-                setState(rejected ? 'rejected' : 'error');
+                setState(rejected ? 'rejected' : result.error.status === 400 ? 'invalid' : 'error');
                 return;
             }
             const parsed = parseRedeemResult({ result });
@@ -59,6 +66,9 @@ export function PromoCodeRedeem({ vertical, locale, offer }: PromoCodeRedeemProp
             }
             setLines(resolveRedeemNotice({ result: parsed, locale }));
             setState('done');
+            if (parsed.kind === 'DISCOUNT' && subscriptionId) {
+                window.dispatchEvent(new Event(`subscription-promo-redeemed:${subscriptionId}`));
+            }
         } catch {
             setState('error');
         }
@@ -80,6 +90,7 @@ export function PromoCodeRedeem({ vertical, locale, offer }: PromoCodeRedeemProp
             <Disclosure summary={t(titleKey)}>
                 <form
                     className={styles.form}
+                    noValidate
                     onSubmit={(event) => void submit(event)}
                 >
                     <Field
@@ -87,13 +98,21 @@ export function PromoCodeRedeem({ vertical, locale, offer }: PromoCodeRedeemProp
                         locale={locale}
                         id={`promo-code-${vertical}-${offer}`}
                         className={styles.field}
+                        required
+                        error={
+                            state === 'empty' || state === 'invalid' ? (
+                                <span role="alert">
+                                    {t(`account.subscription.promoRedeem.${state}`)}
+                                </span>
+                            ) : undefined
+                        }
                     >
                         <TextInput
                             name="code"
                             autoComplete="off"
-                            value={code}
-                            onChange={(event) => setCode(event.currentTarget.value)}
-                            required
+                            onChange={() => {
+                                if (state === 'empty' || state === 'invalid') setState('idle');
+                            }}
                             maxLength={64}
                         />
                     </Field>

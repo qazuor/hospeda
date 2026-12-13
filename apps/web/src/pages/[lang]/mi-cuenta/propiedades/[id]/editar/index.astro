@@ -3,9 +3,10 @@
  * @file index.astro
  * @description The accommodation editor hub (HOS-318 T-011).
  *
- * Lists every section as a row with a status line. Rendered on BOTH viewports:
- * on mobile it is the navigation, on desktop it doubles as a status summary of
- * the property.
+ * The listing hub template (HOS-2756 P4): header card, «Para atender», «Editar
+ * la ficha» (six tiles plus the full section list with its status lines) and
+ * «Herramientas». Rendered on BOTH viewports: on mobile it is the navigation,
+ * on desktop it doubles as a status summary of the property.
  *
  * It deliberately does NOT redirect to the first section. A redirect here traps
  * the back button — from a section, "back" lands on the hub, which bounces
@@ -13,7 +14,7 @@
  * frustrating thing for this editor's audience (HOS-318 D-8).
  */
 
-import EditorHub from '@/components/host/editor/EditorHub.astro';
+import ListingHub from '@/components/host/editor/ListingHub.astro';
 import ListingNotices from '@/components/listing/ListingNotices.astro';
 import SupportEditNotice from '@/components/listing/SupportEditNotice.astro';
 import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
@@ -24,6 +25,7 @@ import {
 import { applyLockedSectionStatuses } from '@/lib/editor/accommodation-section-locks';
 import { resolveAccommodationCompleteness } from '@/lib/editor/editor-completeness';
 import { resolveEditorSectionStatuses } from '@/lib/editor/editor-hub-status-model';
+import { buildListingHubModel } from '@/lib/editor/listing-hub-model';
 import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import { createTranslations } from '@/lib/i18n';
@@ -44,7 +46,7 @@ const resolution = await resolveEditorPage({
 
 if (resolution.redirect) return resolution.redirect;
 
-const { data, locale, accommodationId } = resolution;
+const { data, locale, accommodationId, viewer } = resolution;
 const { t } = createTranslations(locale);
 const accommodation = data.accommodation;
 
@@ -111,6 +113,24 @@ const statuses = applyLockedSectionStatuses({
 	statuses: baseStatuses,
 	sectionStates: sectionStatesResult.ok ? sectionStatesResult.data.sections : {},
 });
+
+const hubVisibility = buildAccommodationEditorVisibility({
+	hasTranslations: data.translations !== null,
+});
+const hubModel = buildListingHubModel({
+	vertical: 'accommodation',
+	locale,
+	registry: ACCOMMODATION_EDITOR_REGISTRY,
+	entityId: accommodationId,
+	visibilityAnswers: hubVisibility,
+	statuses,
+	completeness,
+	permissions: viewer.permissions,
+	viewerOwnsListing: viewer.ownsListing,
+	publicationStatus: accommodation.publicationStatus,
+	slug: accommodation.slug,
+	hasNotices: hasListingNotices || supportEdits.items.length > 0,
+});
 ---
 
 <EditorSectionLayout
@@ -124,29 +144,29 @@ const statuses = applyLockedSectionStatuses({
 	subtitle={t('host.properties.editor.hub.subtitle', 'Elegí qué querés editar')}
 	description={t('host.properties.editor.pageDescription')}
 >
-	{hasListingNotices && (
-		<div class="editor-hub__notices" data-testid="editor-hub-listing-notices">
-			<ListingNotices
-				locale={locale}
-				vertical="accommodation"
-				listingId={accommodationId}
-				item={listingNotices.item}
-			/>
-		</div>
-	)}
-
-	<SupportEditNotice locale={locale} items={supportEdits.items} />
-
-	<EditorHub
+	<ListingHub
 		locale={locale}
-		registry={ACCOMMODATION_EDITOR_REGISTRY}
+		model={hubModel}
+		name={accommodation.name}
+		photoUrl={data.featuredImage?.url ?? data.gallery[0]?.url}
 		entityId={accommodationId}
-		visibility={buildAccommodationEditorVisibility({ hasTranslations: data.translations !== null })}
 		statuses={statuses}
 		completeness={completeness}
-        publicationStatus={accommodation.publicationStatus}
-        slug={accommodation.slug}
-	/>
+	>
+		<Fragment slot="attend">
+			{hasListingNotices && (
+				<div class="editor-hub__notices" data-testid="editor-hub-listing-notices">
+					<ListingNotices
+						locale={locale}
+						vertical="accommodation"
+						listingId={accommodationId}
+						item={listingNotices.item}
+					/>
+				</div>
+			)}
+			<SupportEditNotice locale={locale} items={supportEdits.items} />
+		</Fragment>
+	</ListingHub>
 </EditorSectionLayout>
 
 <style>

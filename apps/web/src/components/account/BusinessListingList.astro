@@ -1,0 +1,51 @@
+---
+/**
+ * @file BusinessListingList.astro
+ * @description «Mis fichas» rows of `/mi-cuenta/negocios` (HOS-2756 section 6.5):
+ * one big link per owned listing with its name, vertical word and publication
+ * state pill, pointing at that listing's hub. All listings are listed: they are
+ * rows, not cards. No per-listing pending badge is shown (none is known yet).
+ */
+
+import { ChevronRightIcon } from '@repo/icons';
+import { StatusPill } from '@/components/account/ui';
+import type { BusinessListingRow } from '@/lib/account/business-page';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
+import styles from './AccountHub.module.css';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	readonly listings: readonly BusinessListingRow[];
+}
+
+const { locale, listings } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<ul class={styles.list} data-business-listings>
+	{
+		listings.map((listing) => (
+			<li>
+				<a
+					class={styles.row}
+					href={buildUrl({ locale, path: listing.path })}
+					data-listing-row={listing.id}
+					data-vertical={listing.vertical}
+				>
+					<span class={styles.text}>
+						<span class={styles.label}>{listing.name}</span>
+						<span class={styles.meta}>
+							<span>{t(listing.verticalLabelKey)}</span>
+							{listing.statusLabelKey && (
+								<StatusPill tone={listing.statusTone}>{t(listing.statusLabelKey)}</StatusPill>
+							)}
+						</span>
+					</span>
+					<span class={styles.chevron} aria-hidden="true"><ChevronRightIcon size={20} /></span>
+				</a>
+			</li>
+		))
+	}
+</ul>
