@@ -50,6 +50,7 @@ import {
     seedOwner,
     seedPremiumCatalog,
     setAssistantEnabled,
+    unseedPremiumCatalog,
     WEBHOOK_PATH,
     waitForInboundStatus
 } from './whatsapp-flow.fixtures';
@@ -131,6 +132,7 @@ afterAll(async () => {
     // database the next file's daily reconciler sweeps those listings (listing-featured-sync saw 7
     // changes instead of 1), so the file removes its own rows.
     await testDb.clean();
+    if (catalog) await unseedPremiumCatalog(catalog);
     await testDb.teardown();
 });
 
