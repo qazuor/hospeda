@@ -1,0 +1,13 @@
+{
+    "test/arrow-left-icon.test.tsx": 96,
+    "test/basic.test.tsx": 71,
+    "test/create-brand-icon.test.tsx": 405,
+    "test/domain.test.ts": 49,
+    "test/icon-resolver.test.ts": 67,
+    "test/listing-detail-icons.test.tsx": 100,
+    "test/phosphor-props.test.tsx": 211,
+    "test/sprite-default-off.test.tsx": 59,
+    "test/sprite-symbol-membership.test.tsx": 128,
+    "test/sprite.test.tsx": 219,
+    "test/whatsapp-logo.test.tsx": 87
+}

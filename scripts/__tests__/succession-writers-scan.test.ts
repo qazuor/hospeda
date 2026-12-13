@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
     findRawSqlSuccessionWrites,
     findSuccessionWrites,
-    listProductionFiles
+    listProductionFiles,
+    mayHoldRawSqlSuccessionWrite,
+    mayHoldSuccessionProperty
 } from '../succession-writers-scan.js';
 
 const dirs: string[] = [];
@@ -59,5 +61,37 @@ const f = { succeedsId: w };`;
             'apps/api/src/a.ts',
             'packages/other/src/x.ts'
         ]);
+    });
+});
+
+describe('succession-writers-scan pre-filters (HOS-2808)', () => {
+    it('still finds a property whose name is spelled with escapes', () => {
+        // Arrange: neither line holds the word as written.
+        const source =
+            "const a = db.values({ succe\\u0065dsId: x });\nconst b = { 'succ\\x65eds_id': y };";
+
+        // Act
+        const lines = findSuccessionWrites({ file: 'a.ts', source }).map((w) => w.line);
+
+        // Assert
+        expect(source.includes('succeeds')).toBe(false);
+        expect(lines).toEqual([1, 2]);
+    });
+
+    it('skips only sources that hold neither the word nor a backslash', () => {
+        expect(mayHoldSuccessionProperty({ source: 'const a = 1;' }).mayHold).toBe(false);
+        expect(mayHoldSuccessionProperty({ source: 'x.succeedsId' }).mayHold).toBe(true);
+        expect(mayHoldSuccessionProperty({ source: "'\\n'" }).mayHold).toBe(true);
+    });
+
+    it('matches raw SQL on the raw text, in any case', () => {
+        expect(
+            mayHoldRawSqlSuccessionWrite({ source: 'UPDATE t SET SUCCEEDS_ID = 1' }).mayHold
+        ).toBe(true);
+        expect(
+            mayHoldRawSqlSuccessionWrite({ source: 'update t set succeedsId = 1' }).mayHold
+        ).toBe(false);
+        const source = ['const q = `update t set SUCCEEDS_ID = $', '{id}`;'].join('');
+        expect(findRawSqlSuccessionWrites({ file: 'a.ts', source })).toHaveLength(1);
     });
 });

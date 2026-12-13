@@ -1,0 +1,13 @@
+{
+    "test/cli.test.ts": 75,
+    "test/db-package-migrator.test.ts": 35,
+    "test/migration-hash.test.ts": 102,
+    "test/names.test.ts": 83,
+    "test/real-postgres.smoke.test.ts": 0,
+    "test/redis.test.ts": 21,
+    "test/suite-setup.test.ts": 144,
+    "test/template-default-recipe.test.ts": 47,
+    "test/template.test.ts": 159,
+    "test/worker-db.test.ts": 117,
+    "test/worker-setup.test.ts": 63
+}

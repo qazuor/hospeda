@@ -77,6 +77,32 @@ function isProjectionObject(object: ts.ObjectLiteralExpression): boolean {
     if (!ts.isPropertyAccessExpression(call.expression)) return false;
     return ['select', 'selectDistinct', 'returning'].includes(call.expression.name.text);
 }
+/**
+ * Whether `source` can hold a `succeedsId`/`succeeds_id` property at all
+ * (HOS-2808 pre-filter). The property name is compared after TypeScript
+ * unescapes it, so an escaped spelling (`succeeds\u0049d`) would not contain
+ * the word as written; every escape needs a backslash, so a file with either
+ * the word or a backslash is parsed, and only a file with neither is skipped.
+ * Skipping it changes no result: such a file cannot produce a finding.
+ */
+export function mayHoldSuccessionProperty({ source }: { readonly source: string }): {
+    readonly mayHold: boolean;
+} {
+    return { mayHold: source.includes('succeeds') || source.includes('\\') };
+}
+
+/**
+ * Whether `source` can hold a raw SQL succession write (HOS-2808 pre-filter).
+ * The SQL pattern is matched against each literal's RAW text, which is a slice
+ * of `source`, so a literal can only match if `source` itself contains
+ * `succeeds_id` (case-insensitively, like the pattern).
+ */
+export function mayHoldRawSqlSuccessionWrite({ source }: { readonly source: string }): {
+    readonly mayHold: boolean;
+} {
+    return { mayHold: /succeeds_id/i.test(source) };
+}
+
 export function findSuccessionWrites({
     file,
     source
@@ -84,6 +110,7 @@ export function findSuccessionWrites({
     readonly file: string;
     readonly source: string;
 }): readonly SuccessionWrite[] {
+    if (!mayHoldSuccessionProperty({ source }).mayHold) return [];
     const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
     const findings: SuccessionWrite[] = [];
     function visit(node: ts.Node): void {
@@ -134,6 +161,7 @@ export function findRawSqlSuccessionWrites({
     readonly file: string;
     readonly source: string;
 }): readonly RawSqlWrite[] {
+    if (!mayHoldRawSqlSuccessionWrite({ source }).mayHold) return [];
     const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
     const result: RawSqlWrite[] = [];
     const pattern = /\b(?:insert\s+into|update)\b[\s\S]*\bsucceeds_id\b/i;
