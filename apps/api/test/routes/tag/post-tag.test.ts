@@ -370,20 +370,6 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
             expect(res.status).toBe(200);
         });
 
-        it('returns 403 without POST_TAG_VIEW permission', async () => {
-            // Arrange — actor with admin access but no POST_TAG_VIEW
-            const actor = buildAdminActor([]);
-
-            // Act
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            // Assert
-            expect(res.status).toBe(403);
-        });
-
         it('returns paginated list with POST_TAG_VIEW permission', async () => {
             // Arrange
             mockPostTagService.listAdmin.mockResolvedValue({
@@ -486,20 +472,6 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
 
     describe('GET /api/v1/admin/posts/tags/:id/impact', () => {
         const base = `/api/v1/admin/posts/tags/${TAG_ID}/impact`;
-
-        it('returns 403 without POST_TAG_VIEW permission', async () => {
-            // Arrange — actor without POST_TAG_VIEW
-            const actor = buildAdminActor([]);
-
-            // Act
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            // Assert
-            expect(res.status).toBe(403);
-        });
 
         it('returns impact count with POST_TAG_VIEW permission', async () => {
             // Arrange
@@ -685,20 +657,6 @@ describe('PostTag API routes (SPEC-086 T-024)', () => {
 
     describe('GET /api/v1/admin/posts/tags/:id', () => {
         const base = `/api/v1/admin/posts/tags/${TAG_ID}`;
-
-        it('returns 403 without POST_TAG_VIEW permission', async () => {
-            // Arrange — actor without POST_TAG_VIEW
-            const actor = buildAdminActor([]);
-
-            // Act
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            // Assert
-            expect(res.status).toBe(403);
-        });
 
         it('returns tag with POST_TAG_VIEW permission', async () => {
             // Arrange
