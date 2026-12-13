@@ -23,7 +23,7 @@
  * the guard that covers every client fetch is AC:B13a:24 (`B13a.10`).
  *
  * The static twin of the "no link" half is
- * `apps/web/test/static-guards/removed-old-billing-urls.guard.test.ts`.
+ * rule `removed-old-billing-urls` of `scripts/check-web-retired-surfaces.ts`.
  */
 
 import { expect, type Page, type Request, test } from '@playwright/test';
