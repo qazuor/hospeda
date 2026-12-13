@@ -8,7 +8,7 @@
  * verticals comes from `OWNER_PROMOTION_SCOPES`: which verticals have promotions,
  * whether a null target means "all the owner's listings", and where the owner
  * manages them. A new vertical with promotions is covered by adding one registry
- * row. A static guard (`list-promotions-vertical-agnostic` in `scripts/check-api-static-guards.ts`) keeps
+ * row. A static guard (`list-promotions.vertical-agnostic.guard.test.ts`) keeps
  * this folder free of vertical names.
  *
  * "Active" means published and in force, NOT "every tourist sees it": a free
