@@ -4,16 +4,31 @@
  * or add-on instance it was issued for. A stranger's read is the same `null` as a missing id.
  */
 
-import { coveredPeriods, domainEvent, eq, getDb, inArray, payments, receipts } from '@repo/db';
+import {
+    coveredPeriods,
+    domainEvent,
+    eq,
+    getDb,
+    inArray,
+    payments,
+    receiptAccessTokens,
+    receipts,
+    refunds
+} from '@repo/db';
 import { PermissionEnum, type ReceiptSnapshot } from '@repo/schemas';
+import { hashReceiptAccessToken } from '@repo/service-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import { buildReceiptContent } from '../../../src/services/payment-receipt/receipt-content';
-import { readReceiptDetails } from '../../../src/services/payment-receipt/receipt-details-read';
+import {
+    EMPTY_RECEIPT_DETAILS,
+    readReceiptDetails
+} from '../../../src/services/payment-receipt/receipt-details-read';
 import {
     listOwnReceipts,
     readOwnReceipt
 } from '../../../src/services/payment-receipt/receipt-read';
+import { readReceiptByAccessToken } from '../../../src/services/payment-receipt/receipt-token-read';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
 import {
@@ -361,5 +376,145 @@ describe('receipt data snapshot (HOS-2687)', () => {
         const own = await readOwnReceipt({ receiptId, userId: ownerId });
 
         expect(own?.snapshot).toBeNull();
+    });
+});
+
+describe('refund state of a receipt (HOS-3027)', () => {
+    const T1 = new Date('2026-12-01T15:00:00.000Z');
+    const T2 = new Date('2026-12-05T18:30:00.000Z');
+    const T3 = new Date('2026-12-09T09:00:00.000Z');
+
+    async function refund(input: {
+        readonly paymentId?: string;
+        readonly manualPaymentId?: string;
+        readonly amount: number;
+        readonly status: 'REQUESTED' | 'CONFIRMED' | 'EXECUTED' | 'FAILED';
+        readonly executedAt?: Date;
+    }): Promise<void> {
+        const executed = input.status === 'EXECUTED';
+        await getDb()
+            .insert(refunds)
+            .values({
+                paymentId: input.paymentId ?? null,
+                manualPaymentId: input.manualPaymentId ?? null,
+                amount: input.amount,
+                reason: 'hos-3027-test',
+                status: input.status,
+                executedVia: executed ? 'EXTERNAL' : null,
+                externalChannel: executed ? 'BANK_TRANSFER' : null,
+                executedAt: executed ? (input.executedAt ?? T1) : null
+            });
+    }
+
+    async function manualReceipt(label: string) {
+        const ownerId = await seedUser(label);
+        const subscriptionId = await seedPrincipal({ ownerId, paymentMethod: 'MANUAL' });
+        const manualPaymentId = await seedManualPayment({ subscriptionId, registeredBy: ownerId });
+        const receiptId = await issue({ manualPaymentId });
+        return { ownerId, manualPaymentId, receiptId };
+    }
+
+    it('sums the executed refunds of a manual receipt and takes the latest execution date', async () => {
+        const { ownerId, manualPaymentId, receiptId } = await manualReceipt('refund-manual');
+        await refund({ manualPaymentId, amount: 100_000, status: 'EXECUTED', executedAt: T1 });
+        await refund({ manualPaymentId, amount: 200_000, status: 'EXECUTED', executedAt: T2 });
+
+        const own = await readOwnReceipt({ receiptId, userId: ownerId });
+
+        expect(own?.refund?.refundedAmountMinor).toBe(300_000);
+        expect(own?.refund?.refundedAt?.toISOString()).toBe(T2.toISOString());
+    });
+
+    it('ignores refunds that were requested, confirmed or failed but never executed', async () => {
+        const { ownerId, manualPaymentId, receiptId } = await manualReceipt('refund-pending');
+        await refund({ manualPaymentId, amount: 100_000, status: 'EXECUTED', executedAt: T1 });
+        await refund({ manualPaymentId, amount: 999_000, status: 'REQUESTED' });
+        await refund({ manualPaymentId, amount: 888_000, status: 'CONFIRMED' });
+        await refund({ manualPaymentId, amount: 777_000, status: 'FAILED' });
+
+        const own = await readOwnReceipt({ receiptId, userId: ownerId });
+
+        expect(own?.refund).toEqual({ refundedAmountMinor: 100_000, refundedAt: T1 });
+    });
+
+    it('shows no refund when only non-executed refunds exist', async () => {
+        const { ownerId, manualPaymentId, receiptId } = await manualReceipt('refund-none');
+        await refund({ manualPaymentId, amount: 50_000, status: 'REQUESTED' });
+        await refund({ manualPaymentId, amount: 60_000, status: 'FAILED' });
+
+        const own = await readOwnReceipt({ receiptId, userId: ownerId });
+
+        expect(own?.refund).toBeNull();
+    });
+
+    it('does not leak the refund of another payment into this receipt or this list', async () => {
+        const mine = await manualReceipt('refund-mine');
+        const other = await manualReceipt('refund-other');
+        await refund({
+            manualPaymentId: other.manualPaymentId,
+            amount: 400_000,
+            status: 'EXECUTED',
+            executedAt: T3
+        });
+
+        const own = await readOwnReceipt({ receiptId: mine.receiptId, userId: mine.ownerId });
+        const list = await listOwnReceipts({ userId: mine.ownerId });
+        const theirs = await readOwnReceipt({ receiptId: other.receiptId, userId: other.ownerId });
+
+        expect(own?.refund).toBeNull();
+        expect(list.map((r) => r.refund)).toEqual([null]);
+        expect(theirs?.refund?.refundedAmountMinor).toBe(400_000);
+    });
+
+    it('takes the amount of an automatic payment from payment.refunded_amount and the date from its executed refund', async () => {
+        const { ownerId, paymentId } = await seedRevocable();
+        const receiptId = await issue({ paymentId });
+        const [paid] = await getDb()
+            .select({ amount: payments.amount })
+            .from(payments)
+            .where(eq(payments.id, paymentId));
+        if (!paid) throw new Error('Expected payment');
+        await getDb()
+            .update(payments)
+            .set({ refundedAmount: paid.amount, status: 'REFUNDED' })
+            .where(eq(payments.id, paymentId));
+        await refund({ paymentId, amount: paid.amount, status: 'EXECUTED', executedAt: T2 });
+
+        const own = await readOwnReceipt({ receiptId, userId: ownerId });
+
+        expect(own?.refund).toEqual({ refundedAmountMinor: paid.amount, refundedAt: T2 });
+        expect(own?.amountMinor).toBe(paid.amount);
+    });
+
+    it('shows no refund on an automatic payment that was never refunded', async () => {
+        const { ownerId, paymentId } = await seedRevocable();
+        const receiptId = await issue({ paymentId });
+
+        const own = await readOwnReceipt({ receiptId, userId: ownerId });
+
+        expect(own?.refund).toBeNull();
+    });
+
+    it('reaches the receipt opened by its emailed token and its PDF', async () => {
+        const { ownerId, manualPaymentId, receiptId } = await manualReceipt('refund-token');
+        await refund({ manualPaymentId, amount: 120_000, status: 'EXECUTED', executedAt: T2 });
+        const token = `hos3027-${crypto.randomUUID()}`;
+        await getDb()
+            .insert(receiptAccessTokens)
+            .values({
+                receiptId,
+                userId: ownerId,
+                tokenHash: hashReceiptAccessToken({ token }).hash,
+                expiresAt: new Date(Date.now() + 60_000)
+            });
+
+        const opened = await readReceiptByAccessToken({ receiptId, token });
+        const content = opened
+            ? buildReceiptContent({ receipt: opened, details: EMPTY_RECEIPT_DETAILS })
+            : null;
+
+        expect(opened?.refund?.refundedAmountMinor).toBe(120_000);
+        expect(content?.refund?.title).toBe('Devolución registrada');
+        expect(content?.refund?.rows.map((row) => row.label)).toContain('Importe devuelto');
     });
 });
