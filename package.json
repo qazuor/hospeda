@@ -222,7 +222,7 @@
         "node": ">=22.19.0"
     },
     "dependencies": {
-        "glob": "^14.0.2",
+        "glob": "^14.0.9",
         "zod": "^4.0.8"
     },
     "workspaces": [
