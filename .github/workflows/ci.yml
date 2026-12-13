@@ -762,6 +762,11 @@ jobs:
         run: bash scripts/check-schema-drift.sh
       - name: Env registry parity (SPEC-035)
         run: pnpm env:check:registry
+      # HOS-2864 (HOS-2799 T-6.6): one module, one test location in apps/admin and
+      # apps/web. Its allowlist (scripts/guards/one-test-location-allowlist.json) is
+      # frozen at ALLOWLIST_CEILING and only shrinks. Reads ~2200 files in under 1 s.
+      - name: Check one test location per module (HOS-2864)
+        run: pnpm check:one-test-location
 
   # ------------------------------------------------------------------
   # Guards (2/2). The second half of the Guards job, split in two by

@@ -1,5 +1,5 @@
 /**
- * @file ImportFromUrlSection.test.tsx
+ * @file ImportFromUrlSection.failure-codes.test.tsx
  * @description Component tests for ImportFromUrlSection (SPEC-258 C.1):
  * a 200 response carrying `failureCode` must render the matching localized
  * error as an alert and NOT trigger the success/prefill path.
@@ -18,6 +18,11 @@
  *   9.  poll settles with a draft → prefills the form
  *   10. poll settles with a failureCode → shows the error banner
  *   11. mutation-pending vs polling-in-progress are visually distinguished
+ *
+ * Moved from `src/features/accommodations/components/__tests__/` (HOS-2864) so the
+ * component has one test location. It stays a separate file because it mocks the
+ * mutation hook module, while `ImportFromUrlSection.test.tsx` runs the real hook
+ * against MSW: `vi.mock` is per module, so the two strategies cannot share a file.
  */
 
 import type { AccommodationImportStatusResponse } from '@repo/schemas';
@@ -51,10 +56,10 @@ const mockMutateAsync = vi.fn();
 // here) — a narrow mock factory that omits it would silently return
 // `undefined` when the component calls it, breaking the 202 branch with a
 // misleading "network error" (HOS-50 T-013 gotcha, see project memory).
-vi.mock('../../hooks/useAccommodationImportMutation', async () => {
+vi.mock('@/features/accommodations/hooks/useAccommodationImportMutation', async () => {
     const actual = await vi.importActual<
-        typeof import('../../hooks/useAccommodationImportMutation')
-    >('../../hooks/useAccommodationImportMutation');
+        typeof import('@/features/accommodations/hooks/useAccommodationImportMutation')
+    >('@/features/accommodations/hooks/useAccommodationImportMutation');
     return {
         ...actual,
         useAccommodationImportMutation: () => ({
@@ -72,7 +77,7 @@ interface MockStatusQueryState {
 let currentStatusQueryState: MockStatusQueryState = { data: undefined };
 const mockUseAccommodationImportStatusQuery = vi.fn(() => currentStatusQueryState);
 
-vi.mock('../../hooks/useAccommodationImportStatusQuery', () => ({
+vi.mock('@/features/accommodations/hooks/useAccommodationImportStatusQuery', () => ({
     useAccommodationImportStatusQuery: () => mockUseAccommodationImportStatusQuery()
 }));
 
@@ -89,7 +94,7 @@ vi.mock('@/components/entity-form/context/EntityFormContext', () => ({
 // Import SUT after mocks are declared (vi.mock is hoisted by vitest).
 // ---------------------------------------------------------------------------
 
-import { ImportFromUrlSection } from '../ImportFromUrlSection';
+import { ImportFromUrlSection } from '@/features/accommodations/components/ImportFromUrlSection';
 
 // ---------------------------------------------------------------------------
 // Helpers

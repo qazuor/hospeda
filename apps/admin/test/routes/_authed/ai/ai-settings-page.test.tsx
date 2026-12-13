@@ -74,25 +74,33 @@ describe('AI settings page (HOS-3018)', () => {
         ];
     });
 
-    it('shows the stored provider, model and effort even when the model is not listed', async () => {
-        renderWithProviders(<Page />);
-        await waitFor(() => expect(screen.getAllByText(/OpenAI/).length).toBeGreaterThan(0));
-        expect(screen.queryByText('Seleccioná un proveedor...')).toBeNull();
-        expect(screen.queryByText('Seleccioná un modelo...')).toBeNull();
-        expect(screen.getAllByText(/gpt-6-luna/).length).toBeGreaterThanOrEqual(
-            ALL_FEATURES.length
-        );
-        expect(screen.getAllByText('none').length).toBeGreaterThanOrEqual(ALL_FEATURES.length);
-    });
-
-    it('marks a stored model missing from the credential list as not listed', async () => {
-        renderWithProviders(<Page />);
-        await waitFor(() =>
-            expect(screen.getAllByText(/settings\.notListed/).length).toBeGreaterThanOrEqual(
+    it(
+        'shows the stored provider, model and effort even when the model is not listed',
+        async () => {
+            renderWithProviders(<Page />);
+            await waitFor(() => expect(screen.getAllByText(/OpenAI/).length).toBeGreaterThan(0));
+            expect(screen.queryByText('Seleccioná un proveedor...')).toBeNull();
+            expect(screen.queryByText('Seleccioná un modelo...')).toBeNull();
+            expect(screen.getAllByText(/gpt-6-luna/).length).toBeGreaterThanOrEqual(
                 ALL_FEATURES.length
-            )
-        );
-    });
+            );
+            expect(screen.getAllByText('none').length).toBeGreaterThanOrEqual(ALL_FEATURES.length);
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
+
+    it(
+        'marks a stored model missing from the credential list as not listed',
+        async () => {
+            renderWithProviders(<Page />);
+            await waitFor(() =>
+                expect(screen.getAllByText(/settings\.notListed/).length).toBeGreaterThanOrEqual(
+                    ALL_FEATURES.length
+                )
+            );
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
 
     it(
         'keeps stored values on save when the user touches nothing but one field',
