@@ -255,8 +255,8 @@ describe('end to end over a real index', () => {
             content: '{ "files": {} }\n'
         });
         repo.write({ path: 'README.md', content: '# x\n' });
-        repo.git(['add', '-A']);
-        repo.git(['commit', '-q', '-m', 'base']);
+        repo.git({ args: ['add', '-A'] });
+        repo.git({ args: ['commit', '-q', '-m', 'base'] });
     }
 
     async function run(): Promise<{ exitCode: 0 | 1; ids: string[]; err: string }> {
@@ -276,7 +276,7 @@ describe('end to end over a real index', () => {
     it('a staged .md file runs zero guards', async () => {
         setUp();
         repo.write({ path: 'README.md', content: '# y\n' });
-        repo.git(['add', 'README.md']);
+        repo.git({ args: ['add', 'README.md'] });
         expect(await run()).toEqual({ exitCode: 0, ids: [], err: '' });
     });
 
@@ -285,12 +285,12 @@ describe('end to end over a real index', () => {
         setUp();
         const file = 'apps/api/src/my dir/search.ts';
         repo.write({ path: file, content: "const w = ilike(table.name, '%x%');\n" });
-        repo.git(['add', file]);
+        repo.git({ args: ['add', file] });
 
         // Act
         const blocked = await run();
         repo.write({ path: file, content: "const w = safeIlike(table.name, 'x');\n" });
-        repo.git(['add', file]);
+        repo.git({ args: ['add', file] });
         const passed = await run();
 
         // Assert
@@ -310,17 +310,17 @@ describe('end to end over a real index', () => {
             path: 'scripts/baselines/permissive-status-asserts.json',
             content: JSON.stringify({ files: { [file]: { count: 1 } } })
         });
-        repo.git(['add', '-A']);
-        repo.git(['commit', '-q', '-m', 'with baseline']);
+        repo.git({ args: ['add', '-A'] });
+        repo.git({ args: ['commit', '-q', '-m', 'with baseline'] });
 
         // Act
-        repo.git(['rm', '-q', file]);
+        repo.git({ args: ['rm', '-q', file] });
         const blocked = await run();
         repo.write({
             path: 'scripts/baselines/permissive-status-asserts.json',
             content: '{ "files": {} }\n'
         });
-        repo.git(['add', 'scripts/baselines/permissive-status-asserts.json']);
+        repo.git({ args: ['add', 'scripts/baselines/permissive-status-asserts.json'] });
         const passed = await run();
 
         // Assert
