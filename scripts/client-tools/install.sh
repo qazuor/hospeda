@@ -160,6 +160,16 @@ case ":$PATH:" in
   *) echo "AVISO: $BIN_DIR no está en el PATH; bash no va a encontrar los shims." ;;
 esac
 
+# When the standalone generic CLI (`qz` for the default prefix) is installed,
+# its own `qz-*` executables are the ones to run, and the generic commands stay
+# reachable as `hops <name>`. So no `qz-*` wrapper is written at all.
+FISH_MARKER="Generado por scripts/client-tools/install.sh"
+GENERIC_CLI=""
+if command -v "${GENERIC_PREFIX%-}" >/dev/null 2>&1; then
+  GENERIC_CLI="$(command -v "${GENERIC_PREFIX%-}")"
+  echo "AVISO: $GENERIC_CLI está instalado; no escribo wrappers ${GENERIC_PREFIX}* (usá hops <comando>)."
+fi
+
 echo "== escribiendo funciones de fish y shims de bash =="
 write_function hops 'Herramientas locales del monorepo (menu)'
 
@@ -170,6 +180,16 @@ while IFS=$'\t' read -r name summary kind; do
   # The standalone prefix is part of the project contract: qz-* is portable,
   # hops-* belongs to Hospeda. Both wrappers invoke the same registry entry.
   if [ "$kind" = "generic" ]; then
+    if [ -n "$GENERIC_CLI" ]; then
+      # The standalone CLI owns this prefix: a fish function of the same name
+      # would shadow its executable in fish. Drop one an older run left behind.
+      stale="$FISH_FUNCTIONS/${GENERIC_PREFIX}${name}.fish"
+      if [ -f "$stale" ] && grep -qF "$FISH_MARKER" "$stale"; then
+        rm "$stale"
+        echo "  borrado $stale: ${GENERIC_PREFIX}* es de $GENERIC_CLI"
+      fi
+      continue
+    fi
     write_function "${GENERIC_PREFIX}${name}" "$(printf '%s' "$summary" | tr -d "'")" "hops-$name"
   else
     write_function "${PROJECT_PREFIX}${name}" "$(printf '%s' "$summary" | tr -d "'")" "hops-$name"
