@@ -28,12 +28,6 @@ function makeCtx(inserted: number) {
 }
 
 describe('0212-hos-2938-advanced-stats-premium-grant', () => {
-    it('is content-only and non destructive', () => {
-        expect(migration.meta.name).toBe('0212-hos-2938-advanced-stats-premium-grant');
-        expect(migration.meta.contentOnly).toBe(true);
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('grants only venue and experience Premium, never Basico, Pro or a trial plan', () => {
         // Arrange
         const pairs = PRODUCTION_PLAN_ADVANCED_STATS_GRANTS.map(

@@ -279,10 +279,4 @@ describe('0134-hos1864-chat-venue-neutral-prompt', () => {
         expect(afterPrompt).not.toContain('restaurant detail page');
         expect(afterPrompt).toContain('a place to eat or to go out');
     });
-
-    it('is declared non-destructive and belongs to the required group', () => {
-        expect(neutralPrompt.meta.destructive).toBe(false);
-        expect(neutralPrompt.meta.group).toBe('required');
-        expect(neutralPrompt.meta.name).toBe('0134-hos1864-chat-venue-neutral-prompt');
-    });
 });

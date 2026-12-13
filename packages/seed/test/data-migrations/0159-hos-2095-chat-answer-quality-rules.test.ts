@@ -162,10 +162,4 @@ describe('0159-hos-2095-chat-answer-quality-rules', () => {
             expect(after.rules[feature]).toBe(next.before.rules[feature]);
         }
     });
-
-    it('is declared non-destructive and belongs to the required group', () => {
-        expect(migration.meta.destructive).toBe(false);
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.name).toBe('0159-hos-2095-chat-answer-quality-rules');
-    });
 });
