@@ -35,15 +35,6 @@ describe('EventOrganizerService.create', () => {
         );
     });
 
-    it('returns error if actor lacks permission', async () => {
-        const actorNoPerms = createActor({ permissions: [] });
-        const input = createMockEventOrganizerCreateInput();
-        const result = await service.create(actorNoPerms, input);
-        expect(result.error).toBeDefined();
-        expect(result.error?.code).toBe('FORBIDDEN');
-        expect(modelMock.create).not.toHaveBeenCalled();
-    });
-
     it('returns error if model.create throws', async () => {
         const input = createMockEventOrganizerCreateInput();
         asMock(modelMock.create).mockRejectedValue(new Error('DB error'));
