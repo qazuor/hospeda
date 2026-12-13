@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# install.sh — wire the client tools into the user's fish shell.
+# install.sh — wire the client tools into the user's fish shell, plus bash shims
+# in ~/.local/bin (override with HOPS_BIN_DIR) so bash finds them too.
 #
 # Unlike scripts/server-tools (which compiles a standalone binary for the VPS),
 # these run straight from source: bun executes TypeScript, so there is nothing
@@ -29,7 +30,7 @@ while [ "$#" -gt 0 ]; do
     --strict-staging) STRICT_STAGING=1 ;;
     --check) CHECK_ONLY=1 ;;
     --help|-h)
-      sed -n '2,14p' "$0"
+      sed -n '2,15p' "$0"
       exit 0
       ;;
     *) echo "ERROR: opción desconocida: $1" >&2; exit 2 ;;
@@ -117,9 +118,49 @@ function $name --description '$description'
 end
 EOF
   echo "  $FISH_FUNCTIONS/$name.fish"
+  write_shim "$name" "$binary_name"
 }
 
-echo "== escribiendo funciones de fish =="
+# A fish function is invisible to bash: agents, subagents and scripts run their
+# commands through bash and got `hops: command not found` (exit 127). So every
+# command also gets an executable shim in $BIN_DIR, which bash finds on PATH.
+# In fish the function still wins over the shim, so nothing changes there.
+# A shim is written only where nothing exists or where an earlier run of this
+# installer left one (it carries SHIM_MARKER): other tools ship their own
+# executables there under the same prefixes, and those are never overwritten.
+write_shim() {
+  local name="$1" binary_name="$2" target="$BIN_DIR/$1"
+  if [ -e "$target" ] && ! grep -qF "$SHIM_MARKER" "$target" 2>/dev/null; then
+    echo "  OMITIDO $target: existe y no lo generó este installer"
+    return 0
+  fi
+  cat > "$target" <<EOF
+#!/usr/bin/env bash
+# $SHIM_MARKER — no editar a mano.
+if [ "\${1:-}" = "--local" ]; then
+  here="\$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  if [ -n "\$here" ] && [ -x "\$here/scripts/client-tools/bin/$binary_name" ]; then
+    shift
+    exec "\$here/scripts/client-tools/bin/$binary_name" "\$@"
+  fi
+  echo "hops: no encontré client-tools en el repo actual" >&2
+  exit 1
+fi
+exec "$TOOLS/bin/$binary_name" "\$@"
+EOF
+  chmod +x "$target"
+  echo "  $target"
+}
+
+BIN_DIR="${HOPS_BIN_DIR:-$HOME/.local/bin}"
+SHIM_MARKER="Generado por scripts/client-tools/install.sh (shim bash)"
+mkdir -p "$BIN_DIR"
+case ":$PATH:" in
+  *":$BIN_DIR:"*) ;;
+  *) echo "AVISO: $BIN_DIR no está en el PATH; bash no va a encontrar los shims." ;;
+esac
+
+echo "== escribiendo funciones de fish y shims de bash =="
 write_function hops 'Herramientas locales del monorepo (menu)'
 
 # The command list comes from the registry itself. A second list kept by hand
