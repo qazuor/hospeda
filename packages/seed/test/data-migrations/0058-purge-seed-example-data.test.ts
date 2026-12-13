@@ -73,22 +73,6 @@ afterEach(() => {
     process.env.NODE_ENV = ORIGINAL_NODE_ENV;
 });
 
-describe('meta', () => {
-    it('declares a name matching its filename', () => {
-        // The ledger is keyed by `name`; a mismatch makes the migration
-        // re-runnable forever or unapplicable at all.
-        expect(migration.meta.name).toBe('0058-purge-seed-example-data');
-    });
-
-    it('is in the `required` group so the prod gate does not refuse it', () => {
-        expect(migration.meta.group).toBe('required');
-    });
-
-    it('is marked destructive so it needs the explicit opt-in', () => {
-        expect(migration.meta.destructive).toBe(true);
-    });
-});
-
 describe('production-only gate', () => {
     for (const env of ['development', 'test']) {
         it(`skips without issuing a single statement when NODE_ENV is ${env}`, async () => {

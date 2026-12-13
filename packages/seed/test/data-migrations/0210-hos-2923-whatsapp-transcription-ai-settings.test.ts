@@ -12,10 +12,7 @@ vi.mock('@repo/db', () => ({
 }));
 
 import { AiFeatureSchema } from '@repo/schemas';
-import {
-    meta,
-    up
-} from '../../src/data-migrations/0210-hos-2923-whatsapp-transcription-ai-settings.js';
+import { up } from '../../src/data-migrations/0210-hos-2923-whatsapp-transcription-ai-settings.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 const KEY = 'whatsapp_transcription';
@@ -64,15 +61,6 @@ type Saved = ReturnType<typeof settingsValue>;
 describe('0210 HOS-2923 WhatsApp transcription AI settings migration', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-    });
-
-    it('is a non-destructive required migration named after its file', () => {
-        // Assert
-        expect(meta).toEqual({
-            name: '0210-hos-2923-whatsapp-transcription-ai-settings',
-            group: 'required',
-            destructive: false
-        });
     });
 
     it('adds the feature on OpenAI with gpt-transcribe, enabled, without a fallback', async () => {

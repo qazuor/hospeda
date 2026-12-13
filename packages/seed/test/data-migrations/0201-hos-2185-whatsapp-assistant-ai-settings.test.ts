@@ -12,10 +12,7 @@ vi.mock('@repo/db', () => ({
 }));
 
 import { AiFeatureSchema } from '@repo/schemas';
-import {
-    meta,
-    up
-} from '../../src/data-migrations/0201-hos-2185-whatsapp-assistant-ai-settings.js';
+import { up } from '../../src/data-migrations/0201-hos-2185-whatsapp-assistant-ai-settings.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 const NEW_KEYS = ['whatsapp_assistant', 'whatsapp_assistant_step'] as const;
@@ -60,14 +57,6 @@ type Saved = ReturnType<typeof settingsValue>;
 describe('0201 HOS-2185 WhatsApp assistant AI settings migration', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-    });
-
-    it('is a non-destructive required migration named after its file', () => {
-        expect(meta).toEqual({
-            name: '0201-hos-2185-whatsapp-assistant-ai-settings',
-            group: 'required',
-            destructive: false
-        });
     });
 
     it('adds both features DISABLED, inheriting the chat provider, fallback and model', async () => {

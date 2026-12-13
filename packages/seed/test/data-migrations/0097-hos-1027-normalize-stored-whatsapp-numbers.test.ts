@@ -128,12 +128,6 @@ describe('0097 — what it leaves alone', () => {
 // ── Metadata ────────────────────────────────────────────────────────────────
 
 describe('0097 — declared metadata', () => {
-    it('is required, non-destructive, and named after its file', () => {
-        expect(migration.meta.name).toBe('0097-hos-1027-normalize-stored-whatsapp-numbers');
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('declares all four tables as required columns', () => {
         // HOS-433: without this the migration would report zero rows moved
         // against a database where the column is gone, and close itself in

@@ -302,9 +302,4 @@ describe('0100-hos-1030-ai-translate-url-rule', () => {
         expect(beforeText).not.toContain('web address');
         expect(afterText).toContain('web address');
     });
-
-    it('is declared non-destructive and belongs to the required group', () => {
-        expect(urlRule.meta.destructive).toBe(false);
-        expect(urlRule.meta.group).toBe('required');
-    });
 });

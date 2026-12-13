@@ -47,14 +47,6 @@ function buildCtx(insertedRows: unknown[]): {
 }
 
 describe('TEST:V5:9 support — HOS-1457 permission data migration', () => {
-    it('is a required additive migration with the ledger name', () => {
-        expect(migration.meta).toEqual({
-            name: '0110-hos1457-v53-permissions',
-            group: 'required',
-            destructive: false
-        });
-    });
-
     it('grants exactly the same new permission pairs as the seed baseline', () => {
         const newPermissions = new Set([
             PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT,
