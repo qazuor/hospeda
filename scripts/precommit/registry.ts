@@ -9,8 +9,9 @@
  * subset, never the gate.
  *
  * Not registered (spec section 6.4 "CI-only"): guards that need a diff base, a build or
- * the whole tree. `check-one-test-location` (F6) is not registered because it has not
- * landed.
+ * the whole tree. `check-one-test-location` (F6, HOS-2864) is not registered: a staged
+ * test file is a violation only against ANOTHER test of the same module, which can live
+ * anywhere in `apps/{admin,web}/{src,test}`, so the check needs the whole tree.
  */
 
 import {

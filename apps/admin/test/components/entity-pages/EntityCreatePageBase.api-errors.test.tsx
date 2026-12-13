@@ -12,6 +12,11 @@
  * produced them: a single 400 whose details cover a field that CAN render its
  * own error and a field that cannot. `@repo/i18n` is deliberately NOT mocked —
  * a stub `t` is precisely what let H-27 live through two green suites.
+ *
+ * Moved from `src/components/entity-pages/__tests__/` (HOS-2864) so the page has one
+ * test location. It stays beside `EntityCreatePageBase.test.tsx` instead of inside it:
+ * that suite stubs `@/components/entity-form` and `@repo/i18n`, and this one needs both
+ * real, and `vi.mock` applies to the whole module.
  */
 
 import { render, screen, waitFor } from '@testing-library/react';
