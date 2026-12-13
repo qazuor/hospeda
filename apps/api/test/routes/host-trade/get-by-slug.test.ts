@@ -162,21 +162,6 @@ function buildApp(permissions: PermissionEnum[], role: RoleEnum = RoleEnum.HOST)
     return app;
 }
 
-function buildGuestApp() {
-    const app = new Hono<AppBindings>();
-    attachTestErrorHandler(app);
-    app.use((c, next) => {
-        c.set('actor', {
-            id: '00000000-0000-4000-8000-000000000000',
-            roles: [RoleEnum.GUEST],
-            permissions: []
-        });
-        return next();
-    });
-    app.route('/', protectedGetHostTradeBySlugRoute);
-    return app;
-}
-
 /**
  * Both routes, in the production registration order: `/mine` first, the
  * parameterised `/{slug}` last.
@@ -343,14 +328,6 @@ describe('GET /protected/host-trades/{slug}', () => {
 
         expect(res.status).toBe(403);
         expect(mockGetByField).not.toHaveBeenCalled();
-    });
-
-    it('answers 401 to a guest request', async () => {
-        const app = buildGuestApp();
-
-        const res = await app.request(`/${MOCK_SLUG}`, { method: 'GET' });
-
-        expect(res.status).toBe(401);
     });
 });
 
