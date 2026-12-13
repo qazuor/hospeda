@@ -111,9 +111,30 @@ export async function scanBusinessLineDecisionsInParallel(input: {
                 releaseScans();
                 return;
             }
+            if (
+                !message.scan ||
+                !Array.isArray(message.scan.decisions) ||
+                !Array.isArray(message.scan.readers) ||
+                !Array.isArray(message.scan.imports) ||
+                scans[message.index] !== undefined
+            ) {
+                fail(
+                    new Error(
+                        `G-FAC-03 scan worker sent a malformed result for program ${message.index}`
+                    )
+                );
+                return;
+            }
             scans[message.index] = message.scan;
             finished++;
             if (finished === configs.length) {
+                const missing = scans.findIndex((scan) => scan === undefined);
+                if (missing !== -1 || scans.length !== configs.length) {
+                    fail(
+                        new Error(`G-FAC-03 scan finished without a result for program ${missing}`)
+                    );
+                    return;
+                }
                 const complete = candidates.map((files) => files ?? []);
                 const { owned } = assignScanOwnership({ candidates: complete });
                 const scannedFiles = owned.reduce((sum, files) => sum + files.length, 0);
@@ -122,9 +143,7 @@ export async function scanBusinessLineDecisionsInParallel(input: {
                     if (other.connected && !retired.has(other)) send(other, { type: 'exit' });
                 resolvePromise(
                     mergeProgramScans({
-                        scans: scans.map(
-                            (scan) => scan ?? { decisions: [], readers: [], imports: [] }
-                        ),
+                        scans: scans as ProgramScan[],
                         scannedFiles
                     })
                 );
