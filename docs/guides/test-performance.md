@@ -29,7 +29,7 @@ the budget for everything, not for one command.
 | Knob | Local default | CI default | Override | Where |
 |---|---|---|---|---|
 | vitest workers per process (unit) | `min(local, 3)`, 3 at most | the config's `ci` value, used only when `GITHUB_ACTIONS === 'true'` | `HOSPEDA_TEST_MAX_WORKERS=<1-32>` | `resolveTestWorkers()` in `vitest.shared.config.ts` |
-| vitest workers per process (integration) | 1 for `hospeda-api`, `@repo/verticals` (`fileParallelism: false`). `@repo/service-core`, `@repo/db` and `@repo/seed` use the helper (`local: 2`) | the same two stay at 1. `@repo/service-core`, `@repo/db` and `@repo/seed` take their `ci` value (3) | `HOSPEDA_TEST_MAX_WORKERS` (service-core, db and seed only) | each `vitest*integration*.config.ts` |
+| vitest workers per process (integration) | 1 for `hospeda-api` (`fileParallelism: false`). `@repo/service-core`, `@repo/verticals`, `@repo/db` and `@repo/seed` use the helper (`local: 2`) | `hospeda-api` stays at 1. `@repo/service-core`, `@repo/verticals`, `@repo/db` and `@repo/seed` take their `ci` value (3) | `HOSPEDA_TEST_MAX_WORKERS` (all but `hospeda-api`) | each `vitest*integration*.config.ts` |
 | turbo concurrency, `pnpm test` | 4 | `--concurrency=4` in `ci.yml` (unit shards) | `--concurrency` | root `package.json` |
 | turbo concurrency, `pnpm test:integration` | 2 | `--concurrency=10` on the integration "packages" leg only. The `service-core` and `hospeda-api` legs filter to one package and pass no flag | `--concurrency` | root `package.json` |
 | peak vitest workers, `pnpm test` | 4 x 3 = 12 | n/a | | |

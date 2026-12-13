@@ -23,7 +23,7 @@
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { PermissionEnum } from '@repo/schemas';
+import { ModerationStatusEnum, PermissionEnum } from '@repo/schemas';
 import type { Actor } from '../types';
 import { hasPermission } from './permission';
 
@@ -84,4 +84,22 @@ export function isAction15AuthorizedFor(input: {
     const { authorization } = resolveAdministrativeAuthorization();
     if (authorization?.action !== 'ACC_15' || authorization.subjectId !== ownerId) return false;
     return hasPermission(actor, PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT);
+}
+
+/**
+ * The moderation state a media row gets when the caller sent none.
+ *
+ * Nothing in the platform approves a `PENDING` photo and every read path keeps
+ * only `APPROVED` rows, so a photo defaulted to `PENDING` is invisible forever
+ * (and can leave the publish gate reporting the featured image missing). The
+ * default is therefore `APPROVED`, except inside an `ACC_15` scope: support
+ * editing on behalf of the owner (HOS-2785) never approves its own upload.
+ * An explicitly sent state is never routed through here; callers keep it.
+ *
+ * @returns `PENDING` inside an `ACC_15` scope, `APPROVED` otherwise.
+ */
+export function resolveDefaultMediaModerationState(): ModerationStatusEnum {
+    return resolveAdministrativeAuthorization().authorization?.action === 'ACC_15'
+        ? ModerationStatusEnum.PENDING
+        : ModerationStatusEnum.APPROVED;
 }

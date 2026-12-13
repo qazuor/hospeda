@@ -57,6 +57,7 @@ import { ModerationStatusEnum, PermissionEnum, RoleEnum, ServiceErrorCode } from
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addVenueFeaturedMedia } from '../../../src/services/venue/venue.media';
 import type { Actor } from '../../../src/types';
+import { runWithAdministrativeAuthorization } from '../../../src/utils/administrative-authorization';
 import * as permissionUtils from '../../../src/utils/permission';
 
 const VENUE_ID = '00000000-0000-4000-a000-000000000001';
@@ -167,6 +168,49 @@ describe('addVenueFeaturedMedia (HOS-803)', () => {
         expect(created.isFeatured).toBe(true);
         expect(created.state).toBe('visible');
         expect(created.venueId).toBe(VENUE_ID);
+    });
+
+    it('persists a cover sent without a moderationState as APPROVED', async () => {
+        const model = makeVenueModel({ id: VENUE_ID, ownerId: OWNER_ID });
+        arrangeGallery({ galleryCount: 1, previousFeatured: false });
+
+        await addVenueFeaturedMedia(model as unknown as ModelArg, ownerActor, {
+            venueId: VENUE_ID,
+            media: PAYLOAD
+        });
+
+        const created = mockMediaModel.create.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(created.moderationState).toBe(ModerationStatusEnum.APPROVED);
+    });
+
+    it('keeps an explicit PENDING moderationState on the cover', async () => {
+        const model = makeVenueModel({ id: VENUE_ID, ownerId: OWNER_ID });
+        arrangeGallery({ galleryCount: 1, previousFeatured: false });
+
+        await addVenueFeaturedMedia(model as unknown as ModelArg, ownerActor, {
+            venueId: VENUE_ID,
+            media: { ...PAYLOAD, moderationState: ModerationStatusEnum.PENDING }
+        });
+
+        const created = mockMediaModel.create.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(created.moderationState).toBe(ModerationStatusEnum.PENDING);
+    });
+
+    it('persists a cover sent without a moderationState as PENDING inside an ACC_15 scope', async () => {
+        const model = makeVenueModel({ id: VENUE_ID, ownerId: OWNER_ID });
+        arrangeGallery({ galleryCount: 1, previousFeatured: false });
+
+        await runWithAdministrativeAuthorization({
+            authorization: { action: 'ACC_15', subjectId: OWNER_ID },
+            run: () =>
+                addVenueFeaturedMedia(model as unknown as ModelArg, ownerActor, {
+                    venueId: VENUE_ID,
+                    media: PAYLOAD
+                })
+        });
+
+        const created = mockMediaModel.create.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(created.moderationState).toBe(ModerationStatusEnum.PENDING);
     });
 
     it('threads venueId, not another vertical key, through the reads and writes', async () => {
