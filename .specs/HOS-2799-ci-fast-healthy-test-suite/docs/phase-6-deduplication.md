@@ -228,4 +228,4 @@ results, and the on-demand coverage run is posted.
 
 | Deleted / merged (path > test) | Category | Justification | Mutation check | PR |
 |---|---|---|---|---|
-| | | | | |
+| (added, T-6.1) `apps/api/test/routes/tier-gates.table.test.ts` | T | Additive: nothing deleted. 1278 manifest rows (public 140, protected 387, admin 712, tierless 39), 96.6% covered; the rest is allowlisted in the file with a reason per entry. T-6.2 deletes against it | M1 drop `requiredPermissions` from `attraction/admin/patch.ts` → FAIL (`admin: an admin-panel user lacking the declared permission gets 403` → 500; `admin: the routes whose gate declares no permission are frozen`; `collects a manifest…`). M2a `createProtectedRoute` → `createPublicRoute` in `user/protected/ai-usage.ts` → FAIL (`protected: a guest gets exactly 401` → 400). M2b mount `protectedFeatureFlagRoutes` under `/api/v1/public/feature-flags` → FAIL (`public: a guest is never answered 401` → 401). M3 collector drops POST rows → FAIL (`collects a manifest that did not shrink past the frozen floor`) | spec/HOS-2807-t61 |
