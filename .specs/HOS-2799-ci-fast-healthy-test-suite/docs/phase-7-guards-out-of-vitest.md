@@ -510,8 +510,23 @@ that started in that window, push 49120007770, was a full cache hit.
 | After: dispatch 49116701545 (coverage) | 266 s | 326 s | 2/2 |
 | After: PR 49114654592 | 255 s | 271 s | none |
 | After: PR 49116913401 | 291 s | 277 s | none |
+| #5217 (guard speed-ups): dispatch 49130903070 | 210 s | 255 s | none |
+| #5217: first staging push 49134812453 (`d124862e75`) | 230 s | 306 s | 2/2 |
+| Rebalance (T-7.8, this PR): PR run | pending | pending | pending |
 
 - G-12 was not met before F7 either: 10 of 30 Guards jobs went over 300 s.
+- **#5217 (`d124862e75`)** made the slowest guards faster without changing what they
+  detect: G-FAC-03 94 → 38–62 s, G-FAC-R1 23 → 5 s, the shared `maskSource` (G17, G12,
+  G10), G-R1-A/B, G19 and G5. It moved no steps. On its first staging push Guards (1/2) fell
+  348 → 230 s, but Guards (2/2) stayed at 306 s: 138 s of it is `Test scripts/ tooling
+  and guards`, which #5217 did not touch.
+- **Rebalance (T-7.8).** Four steps that need only the checkout and the pnpm install moved
+  from the end of Guards (2/2) to the end of Guards (1/2). Their times on 49134812453:
+  `Check schema drift (SPEC-178)` 16 s, `Env registry parity (SPEC-035)` 9 s,
+  `Check reconciliation mark discipline (GUARD:G-R1-F)` 8 s, `Check 'as unknown as'
+  type-cast count (SPEC-039)` 7 s: 40 s in total. Expected on a 49134812453-speed runner:
+  Guards (1/2) about 270 s, Guards (2/2) about 266 s. `ci-guards-split.test.ts` and
+  `check-ci-guard-wiring` are green; no third job.
 - **What F7 added.** The 10 HOS-2808 steps in Guards (1/2) add 35 s on push 49116557763. They
   are the T-7.2 to T-7.4 checks and their fixture tests. The single step in Guards (2/2) adds 1 s.
 - **What dominates.** The largest single step is pre-existing: `Check business line
@@ -523,7 +538,16 @@ that started in that window, push 49120007770, was a full cache hit.
   every common step is within a few seconds, and the 10 new F7 steps add 36 s. The rest of
   the before spread (204–316 s) is runner speed. On a slow runner the 36 s push Guards (1/2)
   past 300 s.
-- **Verdict.** G-12 is not met.
+- **Verdict.** Pending the PR run of the rebalance. Neither job has much margin: runner speed alone moved the
+  same job by about 100 s before F7 (204–316 s), so one slow runner can still push a job
+  past 300 s. G-12 needs several runs, not one, before it can be called met.
+- **Follow-ups (Backlog).**
+  - HOS-2932: G-FAC-03 is near the Node heap limit and still the largest guard step.
+  - HOS-3012: G-FAC-03 may not flag a `switch` on `BusinessLine` in apps/api.
+  - HOS-3009: some CI guards pass without checking anything when the repo path has
+    spaces or a symlink.
+  - HOS-3010: the web dialog padding guard never fails (its regex lets `padding: 0;`
+    through).
 
 **Pre-commit (AC-F7-1), owner's machine** (Ryzen 7 7435HS, 16 threads, warm, 3 runs each).
 The worktree was on `a7eaa66a45`. Each run appended a line to the file, staged it, ran
@@ -581,7 +605,7 @@ The worktree was on `a7eaa66a45`. Each run appended a line to the file, staged i
 | AC-F7-5 | Met, one sample | Skipped on web-only PR #5203 (run 49075744503, job 150959444402, steps 58–63). Ran on push 49116557763 (job 151088080039, steps 59–64). |
 | AC-F7-6, api wall | Met (n = 2) | Median 4667 → 3840 s (−18%). Both after runs are below all 12 before runs. api/sc 1.601 → 1.370. |
 | AC-F7-6, web wall | Not demonstrable beyond noise | Median 4309 → 3487 s, but one of the two after runs is inside the before range. web/sc 1.472 → 1.392 (−5%, one run). Setup and the file counts did fall. |
-| AC-F7-6, G-12 | Not met | Guards (1/2) 351 s and Guards (2/2) 320 s on push 49116557763. Both after pushes ran over 300 s in both jobs (351/320 s and 348/321 s); 5 of the 10 after jobs are over, against 10 of 30 before F7. F7 adds 35 s to Guards (1/2). |
+| AC-F7-6, G-12 | Pending | After F7 both pushes ran over 300 s in both jobs (351/320 s, 348/321 s). #5217 sped the guards up: dispatch 49130903070 210/255 s, push 49134812453 230/306 s. The T-7.8 rebalance moved 40 s from (2/2) to (1/2): PR run pending. Follow-ups: HOS-2932, HOS-3012, HOS-3009, HOS-3010. |
 
 ## Risks and mitigations
 
@@ -660,7 +684,7 @@ Every port adds the script first, then deletes the tests in the same PR, with CI
 | the 25 ported files in vitest vs their 5 scripts, local (T-7.3) | 3.51 s (cache 0.86, retired 0.95, css 0.35, listing 0.30, i18n 1.06) | 2.60 s (0.06 + 2.10 + 0.17 + 0.16 + 0.11) |
 | the moved files, unit-node vs `static`, local (T-7.3) | 31.6 s (295 files) | 11.7 s (294 files) |
 | full web `static` project, local (T-7.3) | | 86.1 s (500 files, 6,931 tests) |
-| Guards jobs | (1/2) median 235 s, (2/2) median 274 s; 10 of 30 jobs over 300 s (15 staging pushes) | pushes 49116557763 and 49120007770: 351/320 s and 348/321 s; 5 of 10 jobs over 300 s over 5 runs. G-12 not met (T-7.8) |
+| Guards jobs | (1/2) median 235 s, (2/2) median 274 s; 10 of 30 jobs over 300 s (15 staging pushes) | pushes 49116557763 and 49120007770: 351/320 s and 348/321 s; 5 of 10 jobs over 300 s over 5 runs. After #5217: dispatch 49130903070 210/255 s, push 49134812453 230/306 s. After the T-7.8 rebalance: PR run pending (T-7.8) |
 | Pre-commit wall (1 staged api test `.ts`) | | hook 1.18–1.21 s; runner 0.25–0.27 s, of which guards 27–30 ms (4 of 5) |
 | Pre-commit wall (1 staged `.md`) | | hook 1.45–1.48 s (markdownlint); runner 0.22–0.24 s, 0 guards |
 
@@ -682,11 +706,12 @@ Every port adds the script first, then deletes the tests in the same PR, with CI
     seconds fell from about 374 s to 217–251 s.
   - Re-check web over the next full-miss runs. Use the package ÷ service-core ratio: it
     varies ±2–3%, against ±12% for the raw sum.
-- **G-12 is not met.** It was not met before F7 either (10 of 30 jobs over 300 s). F7 put
-  about 35 s of new steps in Guards (1/2), and both pushes since took 348–351 s / 320–321 s. The
-  biggest steps predate F7: G-FAC-03 at 62–94 s, and `test:scripts` at 147 s on pushes.
-  Rebalancing the two Guards jobs, or splitting into a third, is outside F7's scope. It
-  stays open against G-12.
+- **G-12.** It was not met before F7 either (10 of 30 jobs over 300 s). F7 put about 35 s
+  of new steps in Guards (1/2), and both pushes after it took 348–351 s / 320–321 s. #5217
+  made the slowest guards faster (push 49134812453: 230/306 s), and T-7.8 moved 40 s of
+  independent steps from Guards (2/2) to Guards (1/2) (PR run pending).
+  The largest steps are still G-FAC-03 (HOS-2932) and `test:scripts` (138 s
+  on a push).
 
 ## Deletion ledger
 
