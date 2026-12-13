@@ -338,8 +338,6 @@ describe('G-FAC-R1 retired venue word', () => {
         expect(history).toContain(
             'packages/seed/test/data-migrations/0134-hos1864-chat-venue-neutral-prompt.test.ts'
         );
-        expect(history).toContain('packages/seed/test/venue-cuisine-features.test.ts');
-        expect(history).toContain('packages/seed/test/venue-night-catalog-items.test.ts');
         expect(history).toContain(
             'packages/seed/test/data-migrations/hos1867-night-catalog-items.integration.test.ts'
         );

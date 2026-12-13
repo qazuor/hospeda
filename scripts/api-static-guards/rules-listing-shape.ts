@@ -244,7 +244,7 @@ const RICH_KNOWN_ROUTES = [
  * pair, after resolving the owning host's entitlements; every other route responding with
  * this schema drops it unconditionally. Scope is the WHOLE `apps/api/src/routes` tree.
  * The nested-embed axis is pinned by
- * `packages/schemas/test/entities/accommodation/nested-embed.guard.test.ts`.
+ * the `accommodation-nested-embed` rule of `pnpm check:package-scanners`.
  *
  * Strings are blanked BEFORE comments and both patterns are line-bounded: blanking
  * comments first truncates `'https://…'` at the `//` and swallows code after it, which

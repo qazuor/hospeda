@@ -176,7 +176,7 @@ export interface EnumArrayQueryParamOptions {
  *
  * Prefer this helper over `createArrayQueryParam(...).pipe(...)` for any array
  * filter whose items come from an enum. A static guard
- * (`array-query-param-enum.guard.test.ts`) fails on a bare
+ * (`pnpm check:package-scanners`, rule `array-query-param-enum`) fails on a bare
  * `createArrayQueryParam` that is not on its reviewed allowlist.
  *
  * @param description - OpenAPI description of the parameter.

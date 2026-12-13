@@ -718,6 +718,15 @@ jobs:
       # test:scripts, which the `scripts_tests` filter skips on an api-only PR.
       - name: Test the apps/api static guards' fixtures (HOS-2808)
         run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-api-static-guards.test.ts scripts/__tests__/check-api-static-guards.helpers.test.ts
+      # HOS-2808 T-7.4: the package scanners (static guard tests of packages/*/test that
+      # only read files) and the seed fixture consistency checks, moved out of vitest into
+      # one script over a tree read once (~3 s). Its own step, like every guard here.
+      - name: Check package scanners and seed fixtures (HOS-2808 T-7.4)
+        run: pnpm check:package-scanners
+      # Its fixtures overlay real apps/** and packages/** files, so they run on every PR,
+      # unlike test:scripts, which the `scripts_tests` filter skips on an apps-only PR.
+      - name: Test the package scanners' fixtures (HOS-2808 T-7.4)
+        run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-package-scanners.test.ts scripts/__tests__/check-package-scanners.mutations.test.ts scripts/__tests__/check-package-scanners.helpers.test.ts
 
   # ------------------------------------------------------------------
   # Guards (2/2). The second half of the Guards job, split in two by

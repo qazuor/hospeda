@@ -23,7 +23,7 @@
  * `@repo/db` used by `apps/api`'s default test setup — the bug only
  * reproduces when `db.query` is built from the actual schema module, which
  * a mocked model instance never exercises. See
- * `packages/db/test/models/relation-model-table-name-registration.guard.test.ts`
+ * the `model-table-name-registration` rule of `pnpm check:package-scanners`
  * for the companion static guard that keeps every model's `getTableName()`
  * pinned to its `table` field's export identifier going forward.
  */
