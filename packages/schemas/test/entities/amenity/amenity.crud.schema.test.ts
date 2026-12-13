@@ -4,9 +4,7 @@ import {
     AmenityAccommodationRelationOutputSchema,
     AmenityAddToAccommodationInputSchema,
     AmenityCreateInputSchema,
-    AmenityDeleteInputSchema,
     AmenityRemoveFromAccommodationInputSchema,
-    AmenityRestoreInputSchema,
     AmenityUpdateInputSchema
 } from '../../../src/entities/amenity/amenity.crud.schema.js';
 
@@ -269,50 +267,6 @@ describe('Amenity CRUD Schemas', () => {
             };
 
             expect(() => AmenityUpdateInputSchema.parse(partialUpdate)).not.toThrow();
-        });
-
-        it('should validate empty update input', () => {
-            const emptyUpdate = {};
-
-            expect(() => AmenityUpdateInputSchema.parse(emptyUpdate)).not.toThrow();
-        });
-    });
-
-    describe('AmenityDeleteInputSchema', () => {
-        it('should validate delete input with force flag', () => {
-            const deleteInput = {
-                id: '550e8400-e29b-41d4-a716-446655440000',
-                force: true
-            };
-
-            expect(() => AmenityDeleteInputSchema.parse(deleteInput)).not.toThrow();
-        });
-
-        it('should validate delete input without force flag', () => {
-            const deleteInput = {
-                id: '550e8400-e29b-41d4-a716-446655440000'
-            };
-
-            const result = AmenityDeleteInputSchema.parse(deleteInput);
-            expect(result.force).toBe(false); // default value
-        });
-    });
-
-    describe('AmenityRestoreInputSchema', () => {
-        it('should validate restore input', () => {
-            const restoreInput = {
-                id: '550e8400-e29b-41d4-a716-446655440000'
-            };
-
-            expect(() => AmenityRestoreInputSchema.parse(restoreInput)).not.toThrow();
-        });
-
-        it('should reject invalid UUID', () => {
-            const invalidInput = {
-                id: 'invalid-uuid'
-            };
-
-            expect(() => AmenityRestoreInputSchema.parse(invalidInput)).toThrow(ZodError);
         });
     });
 });

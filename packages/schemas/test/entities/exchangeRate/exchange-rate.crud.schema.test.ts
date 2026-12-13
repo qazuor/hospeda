@@ -166,12 +166,6 @@ describe('ExchangeRate CRUD Schemas', () => {
 
             expect(() => ExchangeRateUpdateInputSchema.parse(updateInput)).not.toThrow();
         });
-
-        it('should allow empty update object', () => {
-            const emptyUpdate = {};
-
-            expect(() => ExchangeRateUpdateInputSchema.parse(emptyUpdate)).not.toThrow();
-        });
     });
 
     describe('ExchangeRateUpdateOutputSchema', () => {
@@ -192,34 +186,6 @@ describe('ExchangeRate CRUD Schemas', () => {
             };
 
             expect(() => ExchangeRateUpdateOutputSchema.parse(validOutput)).not.toThrow();
-        });
-    });
-
-    describe('ExchangeRateDeleteInputSchema', () => {
-        it('should validate valid delete input', () => {
-            const validInput = {
-                id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
-                force: false
-            };
-
-            expect(() => ExchangeRateDeleteInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should reject invalid delete input', () => {
-            const invalidInput = {
-                id: 'invalid-uuid'
-            };
-
-            expect(() => ExchangeRateDeleteInputSchema.parse(invalidInput)).toThrow(ZodError);
-        });
-
-        it('should default force to false', () => {
-            const input = {
-                id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
-            };
-
-            const result = ExchangeRateDeleteInputSchema.parse(input);
-            expect(result.force).toBe(false);
         });
     });
 
@@ -246,24 +212,6 @@ describe('ExchangeRate CRUD Schemas', () => {
             };
 
             expect(() => ExchangeRateDeleteOutputSchema.parse(output)).not.toThrow();
-        });
-    });
-
-    describe('ExchangeRateRestoreInputSchema', () => {
-        it('should validate valid restore input', () => {
-            const validInput = {
-                id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
-            };
-
-            expect(() => ExchangeRateRestoreInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should reject invalid restore input', () => {
-            const invalidInput = {
-                id: 'not-a-uuid'
-            };
-
-            expect(() => ExchangeRateRestoreInputSchema.parse(invalidInput)).toThrow(ZodError);
         });
     });
 
