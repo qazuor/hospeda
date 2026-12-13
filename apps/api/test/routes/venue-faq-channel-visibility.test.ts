@@ -5,7 +5,7 @@
  *
  * ## Why this file exists even though the guard test covers the schema choice
  *
- * `faq-payload-schema.guard.test.ts` proves the route DECLARES
+ * The `faq-payload-schema` rule of `scripts/check-api-static-guards.ts` proves the route DECLARES
  * `FaqWithChannelVisibility{Create,Update}PayloadSchema`. It does not prove the
  * flags actually reach the service call — that gap is exactly how H-119
  * survived on accommodation despite every layer testing correctly in

@@ -20,7 +20,7 @@
  * queried the legacy QZPay + billing tables, and this suite `vi.mock`ed it to
  * inject `userEntitlements` / `userLimits` / `billingLoadFailed` directly into
  * the Hono context. This mirrors the established pattern in
- * `test/routes/ai/quota-enforcement.test.ts` and lets us assert on the
+ * the `ai-quota-enforcement` rule of `scripts/check-api-static-guards.ts` and lets us assert on the
  * downstream quota + rate-limit behaviour without seeding the billing tables.
  *
  * ## Why a stub for @repo/ai-core

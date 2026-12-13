@@ -552,7 +552,7 @@ export const AccommodationProtectedSchema = AccommodationSchema.pick({
     // comment, are what catch that — and it is worth knowing exactly what they do
     // and do not cover, because an overstated guard gets read as coverage:
     //
-    //   - `apps/api/test/routes/rich-description-strip.guard.test.ts` walks every
+    //   - the `rich-description-strip` rule of `scripts/check-api-static-guards.ts` walks every
     //     file under `apps/api/src/routes` and flags any whose `responseSchema` is
     //     this schema WRITTEN AS THE BARE IDENTIFIER. A composed value
     //     (`z.array(...)`, `z.object({ accommodation: ... })`, a local alias) is

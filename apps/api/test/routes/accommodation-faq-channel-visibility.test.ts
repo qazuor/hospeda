@@ -31,7 +31,7 @@
  * schema level and, at the HTTP level, by the unsupported-key case below.
  *
  * Admin-tier FAQ routes are covered by the static guard
- * (`faq-payload-schema.guard.test.ts`) rather than duplicated here: a missing
+ * (`faq-payload-schema` in `scripts/check-api-static-guards.ts`) rather than duplicated here: a missing
  * schema on a route is a call-site problem, and a guard states that invariant
  * once for every present and future route.
  *

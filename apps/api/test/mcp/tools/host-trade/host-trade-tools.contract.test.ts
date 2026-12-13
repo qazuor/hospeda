@@ -7,7 +7,7 @@
  *   its target, the step of a two-step call, and the note's LENGTH, never the note.
  * - **AC-C39**: the usage tools are role-blind. No role enum, no role read, and
  *   no permission, exactly like the three transitions whose route guard
- *   (`usage-endpoint-shape.guard.test.ts`) forbids `requiredPermissions`.
+ *   (`host-trade-usage-endpoint-shape` in `scripts/check-api-static-guards.ts`) forbids `requiredPermissions`.
  *
  * The static checks read the source with comments removed only for the match,
  * and each has a positive control, so an absence means something.

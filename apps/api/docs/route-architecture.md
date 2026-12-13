@@ -755,7 +755,7 @@ each vertical names its `VerticalEnum` member literally (one-vertical guard, G2)
   owner quotas, the operator cost ceiling, admin usage reports): `getQuotaMonthRange` in
   `@repo/ai-core`, `America/Argentina/Buenos_Aires` (fixed UTC-3), resetting on the 1st at
   00:00 local (03:00Z). `period.resetsAt` is that instant. A guard test forbids deriving a UTC
-  month in AI code (`test/guards/ai-quota-month-argentina.guard.test.ts`).
+  month in AI code (rule `ai-quota-month-argentina` of `scripts/check-api-static-guards.ts`).
 - **Owner refusal message.** When the OWNER's quota blocks a listing chat, the pre-stream
   `403 LIMIT_REACHED` carries `message: 'accommodations.aiChat.ownerLimitReached'` (a
   translatable key, shared by the three verticals) with `details.limitKey` the vertical's
@@ -1039,7 +1039,7 @@ would break exactly that account and keep every single-role caller working,
 which is the worst way for it to break.
 
 They therefore declare **no `requiredPermissions`**, and a static guard
-(`apps/api/test/routes/host-trade/usage-endpoint-shape.guard.test.ts`) fails CI
+(rule `host-trade-usage-endpoint-shape` of `scripts/check-api-static-guards.ts`) fails CI
 if one appears — see point 2 for why that matters.
 
 ### 2. Every foreign path answers 404, never 403

@@ -497,9 +497,16 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
                 expect(screen.getByText('Bienvenido')).toBeInTheDocument();
             });
 
-            // Act — click "Mostrame" (translated key returned as-is from mock)
+            // Act — click "Mostrame" (translated key returned as-is from mock).
+            // Radix sets `pointer-events: none` on <body> in an effect and only
+            // restores `auto` on the dialog content in the NEXT render (layer
+            // state), so the button is briefly inherited-`none` right after the
+            // modal text appears. Wait for the real readiness condition.
             const mostrame = screen.getByRole('button', {
                 name: /admin-common\.tour\.showMe/i
+            });
+            await waitFor(() => {
+                expect(getComputedStyle(mostrame).pointerEvents).not.toBe('none');
             });
             await user.click(mostrame);
 
@@ -626,6 +633,14 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
             );
 
             await flushDoubleRaf();
+
+            // The seen welcome falls through to the route's contextual tour, whose
+            // launch is scheduled behind a double-rAF once the settings fetch
+            // resolves. Wait for it so that rAF cannot fire inside the NEXT test
+            // (where it would pollute `capturedDriverSteps` under shuffled order).
+            await waitFor(() => {
+                expect(capturedDriverSteps.length).toBeGreaterThan(0);
+            });
 
             // No redirect
             expect(routerState.navigate).not.toHaveBeenCalledWith({ to: '/dashboard' });
