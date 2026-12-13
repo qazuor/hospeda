@@ -636,7 +636,7 @@
                     "free": "Free",
                     "past": "Past days",
                     "today": "Today",
-                    "outside": "Outside this month",
+                    "outside": "Previous month",
                     "manual": "Manually blocked",
                     "google": "Synced — Google Calendar",
                     "airbnb": "Synced — Airbnb",

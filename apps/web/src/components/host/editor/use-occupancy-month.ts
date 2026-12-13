@@ -25,9 +25,9 @@ import {
     compareMonths,
     type DateKey,
     getMonthGridRange,
-    getStartOfMonth,
-    toDateKey
+    getStartOfMonth
 } from '@/lib/calendar/occupancy-calendar-grid';
+import { fetchOccupancyWithContinuation } from '@/lib/calendar/occupancy-range-fetch';
 import { groupOccupancyRowsByDate } from '@/lib/calendar/occupancy-row-grouping';
 import { webLogger } from '@/lib/logger';
 
@@ -89,29 +89,36 @@ export function useOccupancyMonth({
         setIsLoading(true);
         setLoadError(false);
 
-        // The grid also shows the first days of the next month (HOS-3023), so
-        // the range runs to the day after the last grid cell.
+        // The grid also shows the first days of the next month (HOS-3023) and a
+        // stay crossing either edge must be fetched whole, so the fetch walks
+        // past the grid's edges while a stay continues.
         const { first, last } = getMonthGridRange({ month: viewedMonth });
-        const from = toDateKey({ date: first });
-        const to = toDateKey({
-            date: new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)
-        });
 
         const load = async (): Promise<void> => {
             try {
-                const result = await accommodationOccupancyApi.list({
-                    id: accommodationId,
-                    from,
-                    to
+                const rows = await fetchOccupancyWithContinuation({
+                    first,
+                    last,
+                    list: async ({ from, to }) => {
+                        const result = await accommodationOccupancyApi.list({
+                            id: accommodationId,
+                            from,
+                            to
+                        });
+                        if (!result.ok) {
+                            webLogger.warn('[CalendarSection] list failed:', result.error);
+                            return { ok: false };
+                        }
+                        return { ok: true, rows: result.data.occupancy };
+                    }
                 });
                 if (cancelled) return;
-                if (!result.ok) {
-                    webLogger.warn('[CalendarSection] list failed:', result.error);
+                if (!rows) {
                     setLoadError(true);
                     setIsLoading(false);
                     return;
                 }
-                setOccupancyByDate(groupOccupancyRowsByDate({ rows: result.data.occupancy }));
+                setOccupancyByDate(groupOccupancyRowsByDate({ rows }));
                 setIsLoading(false);
             } catch (err: unknown) {
                 if (cancelled) return;
