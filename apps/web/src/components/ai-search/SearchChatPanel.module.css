@@ -472,6 +472,19 @@
     text-align: center;
 }
 
+/* HOS-3016: the requested accommodation type matched nothing and the grid
+   below is the same search without it; says so above the cards. */
+.resultsNotice {
+    margin: 0 1.25rem 0.75rem;
+    padding: 0.625rem 0.875rem;
+    background-color: var(--core-card, #ffffff);
+    border: 1px solid var(--core-foreground-a15, #e5e7eb);
+    border-radius: var(--radius-md, 0.625rem);
+    font-family: var(--font-sans, sans-serif);
+    font-size: 0.875rem;
+    color: var(--core-foreground, #111827);
+}
+
 /* Results loading: skeleton rows while resultsLoading is true */
 .skeletonGrid {
     display: grid;

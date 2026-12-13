@@ -17,6 +17,7 @@
         "emptyState": "Ask your first question and I'll help you find the perfect accommodation.",
         "resultsLabel": "Results found",
         "resultsEmpty": "No accommodations found with those filters.",
+        "typeFallbackNotice": "We found no accommodations of type {{type}} with those filters; here are similar options.",
         "resultsCount": "{{count}} result",
         "resultsCount_other": "{{count}} results",
         "resultsLoading": "Searching accommodations…",
