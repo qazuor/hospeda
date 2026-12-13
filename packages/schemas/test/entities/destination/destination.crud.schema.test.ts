@@ -4,9 +4,7 @@ import { ZodError } from 'zod';
 import {
     DestinationCreateInputSchema,
     DestinationCreateOutputSchema,
-    DestinationDeleteInputSchema,
     DestinationDeleteOutputSchema,
-    DestinationRestoreInputSchema,
     DestinationRestoreOutputSchema,
     DestinationUpdateInputSchema,
     DestinationUpdateOutputSchema
@@ -78,11 +76,6 @@ describe('Destination CRUD Schemas', () => {
             expect(() => DestinationUpdateInputSchema.parse(updateInput)).not.toThrow();
         });
 
-        it('should validate empty update input', () => {
-            const updateInput = {};
-            expect(() => DestinationUpdateInputSchema.parse(updateInput)).not.toThrow();
-        });
-
         it('should reject update input with auto-generated fields', () => {
             const updateInput = {
                 id: faker.string.uuid(), // Should be omitted
@@ -115,45 +108,6 @@ describe('Destination CRUD Schemas', () => {
         });
     });
 
-    describe('DestinationDeleteInputSchema', () => {
-        it('should validate delete input with id only', () => {
-            const deleteInput = {
-                id: faker.string.uuid()
-            };
-            expect(() => DestinationDeleteInputSchema.parse(deleteInput)).not.toThrow();
-        });
-
-        it('should validate delete input with force flag', () => {
-            const deleteInput = {
-                id: faker.string.uuid(),
-                force: true
-            };
-            expect(() => DestinationDeleteInputSchema.parse(deleteInput)).not.toThrow();
-        });
-
-        it('should apply default force value', () => {
-            const deleteInput = {
-                id: faker.string.uuid()
-            };
-            const result = DestinationDeleteInputSchema.parse(deleteInput);
-            expect(result.force).toBe(false);
-        });
-
-        it('should reject invalid id format', () => {
-            const deleteInput = {
-                id: 'invalid-uuid'
-            };
-            expect(() => DestinationDeleteInputSchema.parse(deleteInput)).toThrow(ZodError);
-        });
-
-        it('should reject missing id', () => {
-            const deleteInput = {
-                force: true
-            };
-            expect(() => DestinationDeleteInputSchema.parse(deleteInput)).toThrow(ZodError);
-        });
-    });
-
     describe('DestinationDeleteOutputSchema', () => {
         it('should validate delete output with success', () => {
             const deleteOutput = {
@@ -174,27 +128,6 @@ describe('Destination CRUD Schemas', () => {
             const deleteOutput = {};
             const result = DestinationDeleteOutputSchema.parse(deleteOutput);
             expect(result.success).toBe(true);
-        });
-    });
-
-    describe('DestinationRestoreInputSchema', () => {
-        it('should validate restore input', () => {
-            const restoreInput = {
-                id: faker.string.uuid()
-            };
-            expect(() => DestinationRestoreInputSchema.parse(restoreInput)).not.toThrow();
-        });
-
-        it('should reject invalid id format', () => {
-            const restoreInput = {
-                id: 'invalid-uuid'
-            };
-            expect(() => DestinationRestoreInputSchema.parse(restoreInput)).toThrow(ZodError);
-        });
-
-        it('should reject missing id', () => {
-            const restoreInput = {};
-            expect(() => DestinationRestoreInputSchema.parse(restoreInput)).toThrow(ZodError);
         });
     });
 

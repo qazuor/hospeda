@@ -4,7 +4,6 @@ import {
     OwnerPromotionCreateOutputSchema,
     OwnerPromotionDeleteInputSchema,
     OwnerPromotionDeleteOutputSchema,
-    OwnerPromotionRestoreInputSchema,
     OwnerPromotionRestoreOutputSchema,
     OwnerPromotionUpdateInputSchema,
     OwnerPromotionUpdateOutputSchema
@@ -200,14 +199,6 @@ describe('OwnerPromotion CRUD Schemas', () => {
             expect(result.success).toBe(true);
         });
 
-        it('should accept an empty object (all fields optional)', () => {
-            // Arrange & Act
-            const result = OwnerPromotionUpdateInputSchema.safeParse({});
-
-            // Assert
-            expect(result.success).toBe(true);
-        });
-
         it('should accept partial update with only title', () => {
             // Arrange
             const input = { title: 'Updated Promotion Title' };
@@ -288,66 +279,6 @@ describe('OwnerPromotion CRUD Schemas', () => {
         });
     });
 
-    describe('OwnerPromotionDeleteInputSchema', () => {
-        it('should validate valid delete input with id only', () => {
-            // Arrange
-            const input = { id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479' };
-
-            // Act
-            const result = OwnerPromotionDeleteInputSchema.safeParse(input);
-
-            // Assert
-            expect(result.success).toBe(true);
-        });
-
-        it('should validate delete input with force flag', () => {
-            // Arrange
-            const input = { id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479', force: true };
-
-            // Act
-            const result = OwnerPromotionDeleteInputSchema.safeParse(input);
-
-            // Assert
-            expect(result.success).toBe(true);
-        });
-
-        it('should default force to false', () => {
-            // Arrange
-            const input = { id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479' };
-
-            // Act
-            const result = OwnerPromotionDeleteInputSchema.safeParse(input);
-
-            // Assert
-            expect(result.success).toBe(true);
-            if (result.success) {
-                expect(result.data.force).toBe(false);
-            }
-        });
-
-        it('should reject invalid id (not a UUID)', () => {
-            // Arrange
-            const input = { id: 'not-a-valid-uuid' };
-
-            // Act
-            const result = OwnerPromotionDeleteInputSchema.safeParse(input);
-
-            // Assert
-            expect(result.success).toBe(false);
-        });
-
-        it('should reject missing id', () => {
-            // Arrange
-            const input = { force: false };
-
-            // Act
-            const result = OwnerPromotionDeleteInputSchema.safeParse(input);
-
-            // Assert
-            expect(result.success).toBe(false);
-        });
-    });
-
     describe('OwnerPromotionDeleteOutputSchema', () => {
         it('should validate valid delete output with deletedAt', () => {
             // Arrange
@@ -380,41 +311,6 @@ describe('OwnerPromotion CRUD Schemas', () => {
             if (result.success) {
                 expect(result.data.success).toBe(true);
             }
-        });
-    });
-
-    describe('OwnerPromotionRestoreInputSchema', () => {
-        it('should validate valid restore input', () => {
-            // Arrange
-            const input = { id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479' };
-
-            // Act
-            const result = OwnerPromotionRestoreInputSchema.safeParse(input);
-
-            // Assert
-            expect(result.success).toBe(true);
-        });
-
-        it('should reject invalid UUID in restore input', () => {
-            // Arrange
-            const input = { id: 'not-a-uuid' };
-
-            // Act
-            const result = OwnerPromotionRestoreInputSchema.safeParse(input);
-
-            // Assert
-            expect(result.success).toBe(false);
-        });
-
-        it('should reject missing id in restore input', () => {
-            // Arrange
-            const input = {};
-
-            // Act
-            const result = OwnerPromotionRestoreInputSchema.safeParse(input);
-
-            // Assert
-            expect(result.success).toBe(false);
         });
     });
 

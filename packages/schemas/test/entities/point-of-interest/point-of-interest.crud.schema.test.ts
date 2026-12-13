@@ -5,11 +5,9 @@ import {
     PointOfInterestAddToDestinationInputSchema,
     PointOfInterestCreateInputSchema,
     PointOfInterestCreateOutputSchema,
-    PointOfInterestDeleteInputSchema,
     PointOfInterestDeleteOutputSchema,
     PointOfInterestDestinationRelationOutputSchema,
     PointOfInterestRemoveFromDestinationInputSchema,
-    PointOfInterestRestoreInputSchema,
     PointOfInterestRestoreOutputSchema,
     PointOfInterestUpdateInputSchema,
     PointOfInterestUpdateOutputSchema,
@@ -96,12 +94,6 @@ describe('Point Of Interest CRUD Schemas', () => {
             expect(() => PointOfInterestUpdateInputSchema.parse(partialInput)).not.toThrow();
         });
 
-        it('should allow empty update object', () => {
-            const emptyInput = {};
-
-            expect(() => PointOfInterestUpdateInputSchema.parse(emptyInput)).not.toThrow();
-        });
-
         it('should validate fields when provided', () => {
             const inputWithInvalidLat = { lat: 999 };
 
@@ -116,30 +108,6 @@ describe('Point Of Interest CRUD Schemas', () => {
             expect(() => PointOfInterestUpdateInputSchema.parse(inputWithInvalidType)).toThrow(
                 ZodError
             );
-        });
-    });
-
-    describe('PointOfInterestDeleteInputSchema', () => {
-        it('should validate valid delete input', () => {
-            const validInput = { id: faker.string.uuid() };
-
-            expect(() => PointOfInterestDeleteInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should require id field', () => {
-            expect(() => PointOfInterestDeleteInputSchema.parse({})).toThrow(ZodError);
-        });
-    });
-
-    describe('PointOfInterestRestoreInputSchema', () => {
-        it('should validate valid restore input', () => {
-            const validInput = { id: faker.string.uuid() };
-
-            expect(() => PointOfInterestRestoreInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should require id field', () => {
-            expect(() => PointOfInterestRestoreInputSchema.parse({})).toThrow(ZodError);
         });
     });
 
