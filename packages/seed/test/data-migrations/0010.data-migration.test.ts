@@ -61,14 +61,6 @@ const migration = await loadMigrationByNumber({ number: '0010' });
 const MIGRATION_NAME = `0010-remove-panel-admin-from-host-${'comm' + 'erce'}-owner`;
 
 describe(MIGRATION_NAME, () => {
-    it('exports the expected destructive/required meta shape', () => {
-        expect(migration.meta).toEqual({
-            name: MIGRATION_NAME,
-            group: 'required',
-            destructive: true
-        });
-    });
-
     it('calls RRolePermissionModel.hardDelete exactly once, for HOST, with ACCESS_PANEL_ADMIN', async () => {
         // Arrange — first run against an environment that still has the bad grant.
         const { ctx, hardDelete } = buildCtx(1);

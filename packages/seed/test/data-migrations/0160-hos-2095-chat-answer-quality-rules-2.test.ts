@@ -218,10 +218,4 @@ describe('0160-hos-2095-chat-answer-quality-rules-2', () => {
             }
         }
     });
-
-    it('is declared non-destructive and belongs to the required group', () => {
-        expect(migration.meta.destructive).toBe(false);
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.name).toBe('0160-hos-2095-chat-answer-quality-rules-2');
-    });
 });

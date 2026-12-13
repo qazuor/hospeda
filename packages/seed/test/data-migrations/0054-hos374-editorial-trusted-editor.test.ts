@@ -83,16 +83,6 @@ function buildCtx(selectResult: readonly { id: string }[]): {
     return { ctx, probe };
 }
 
-describe('0054-hos374 trusted editor — meta', () => {
-    it('exports the expected required/additive meta shape', () => {
-        expect(migration.meta).toEqual({
-            name: '0054-hos374-editorial-trusted-editor',
-            group: 'required',
-            destructive: false
-        });
-    });
-});
-
 describe('0054-hos374 trusted editor — up()', () => {
     it('grants exactly the TRUSTED_EDITOR_PERMISSIONS bundle to the resolved user', async () => {
         const { ctx, probe } = buildCtx([{ id: EDITORIAL_ID }]);

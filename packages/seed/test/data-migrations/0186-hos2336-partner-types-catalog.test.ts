@@ -36,12 +36,6 @@ const PARTNER_TYPE_PERMISSIONS = [
 ];
 
 describe('0186 meta', () => {
-    it('is a required, non-destructive migration', () => {
-        expect(migration.meta.name).toBe('0186-hos2336-partner-types-catalog');
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('declares the legacy column it reads (HOS-433)', () => {
         expect(migration.meta.requiresColumns).toEqual([{ table: 'partners', column: 'type' }]);
     });

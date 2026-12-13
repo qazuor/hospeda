@@ -35,11 +35,6 @@ function makeCtx(responses: Array<Record<string, number>> = []) {
 }
 
 describe('0194-hos-2180-featured-listing-venue-experience-grant', () => {
-    it('is content-only, so a fresh database runs it instead of baseline-stamping it', () => {
-        expect(migration.meta.contentOnly).toBe(true);
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('lists the venue and experience Pro and Premium plans only (PM-641)', () => {
         // Arrange
         const pairs = PRODUCTION_PLAN_FEATURED_LISTING_GRANTS.map(

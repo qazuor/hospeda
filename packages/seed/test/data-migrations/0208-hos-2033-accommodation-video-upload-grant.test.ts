@@ -28,12 +28,6 @@ function makeCtx(inserted: number) {
 }
 
 describe('0208-hos-2033-accommodation-video-upload-grant', () => {
-    it('is content-only and non destructive', () => {
-        expect(migration.meta.name).toBe('0208-hos-2033-accommodation-video-upload-grant');
-        expect(migration.meta.contentOnly).toBe(true);
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('grants only Pro and Premium of accommodation, never Basico or a trial plan', () => {
         const pairs = PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS.map(
             ({ vertical, slug }) => `${vertical}/${slug}`

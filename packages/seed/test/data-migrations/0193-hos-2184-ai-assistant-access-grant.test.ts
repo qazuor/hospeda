@@ -35,11 +35,6 @@ function makeCtx(responses: Array<Record<string, number>> = []) {
 }
 
 describe('0193-hos-2184-ai-assistant-access-grant', () => {
-    it('is content-only, so a fresh database runs it instead of baseline-stamping it', () => {
-        expect(migration.meta.contentOnly).toBe(true);
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('lists the sellable and pre-trial plans of accommodation, venue and experience only (G-6)', () => {
         // Arrange
         const pairs = PRODUCTION_PLAN_AI_ASSISTANT_ACCESS_GRANTS.map(

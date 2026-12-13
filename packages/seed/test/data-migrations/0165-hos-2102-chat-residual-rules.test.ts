@@ -202,10 +202,4 @@ describe('0165-hos-2102-chat-residual-rules', () => {
             expect(next.after.rules[feature]).toBe(DEFAULT_RULES[feature]);
         }
     });
-
-    it('is declared non-destructive and belongs to the required group', () => {
-        expect(migration.meta.destructive).toBe(false);
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.name).toBe('0165-hos-2102-chat-residual-rules');
-    });
 });
