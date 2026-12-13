@@ -66,7 +66,7 @@ export function resolvePriceCardAction({
     }
     const address = emailSchema.safeParse(email?.trim());
     if (address.success) {
-        const recipient = encodeURIComponent(address.data).replace('%40', '@');
+        const recipient = encodeURIComponent(address.data).replace(/%40/g, '@');
         return direct('email', `${COPY}.summary.writeEmail`, `mailto:${recipient}`);
     }
     return canInquire

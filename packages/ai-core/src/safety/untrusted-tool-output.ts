@@ -15,7 +15,7 @@
 export const UNTRUSTED_TOOL_OUTPUT_TAG = 'untrusted_data';
 
 /** Matches an opening or closing envelope tag, however it is spelled. */
-const ENVELOPE_TAG_PATTERN = /<(\s*\/?\s*untrusted_data)/gi;
+const ENVELOPE_TAG_PATTERN = /<(\s*(?:\/\s*)?untrusted_data)/gi;
 
 /** Input object for {@link wrapUntrustedToolOutput}. */
 export interface WrapUntrustedToolOutputInput {

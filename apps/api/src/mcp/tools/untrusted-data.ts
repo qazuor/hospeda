@@ -50,7 +50,7 @@ export const UNTRUSTED_DATA_NOTICE =
  * Matches an opening or closing envelope tag, however it is spelled:
  * `<untrusted_data`, `</UNTRUSTED_DATA`, `< / untrusted_data`.
  */
-const ENVELOPE_TAG_PATTERN = /<(\s*\/?\s*untrusted_data)/gi;
+const ENVELOPE_TAG_PATTERN = /<(\s*(?:\/\s*)?untrusted_data)/gi;
 
 /** Arguments for {@link wrapUntrustedText}. RO-RO. */
 export interface WrapUntrustedTextArgs {
