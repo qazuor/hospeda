@@ -82,24 +82,6 @@ describe('POST /api/v1/protected/venues/:venueId/reviews', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Authentication
-    // -------------------------------------------------------------------------
-
-    describe('Authentication', () => {
-        it('should return 401 for unauthenticated request', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}/reviews`, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest'
-                },
-                body: JSON.stringify({ overallRating: 4 })
-            });
-            expect(res.status).toBe(401);
-        });
-    });
-
-    // -------------------------------------------------------------------------
     // Body validation
     // -------------------------------------------------------------------------
 

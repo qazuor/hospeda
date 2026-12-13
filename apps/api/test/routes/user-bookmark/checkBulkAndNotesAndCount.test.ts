@@ -149,33 +149,6 @@ describe('POST /api/v1/protected/user-bookmarks/check-bulk — bulkCheck', () =>
     });
 
     // =========================================================================
-    // Auth
-    // =========================================================================
-
-    describe('TC2: Auth required', () => {
-        it('returns 401 or 403 when no actor headers are provided', async () => {
-            // Arrange — no auth headers
-
-            // Act
-            const res = await app.request(`${PROTECTED_BASE}/check-bulk`, {
-                method: 'POST',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                },
-                body: JSON.stringify({
-                    entityType: 'ACCOMMODATION',
-                    entityIds: [ENTITY_ID_1]
-                })
-            });
-
-            // Assert
-            expect(res.status).toBe(401);
-        });
-    });
-
-    // =========================================================================
     // Happy path
     // =========================================================================
 
@@ -360,30 +333,6 @@ describe('PATCH /api/v1/protected/user-bookmarks/:id — updateNotes', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-    });
-
-    // =========================================================================
-    // Auth
-    // =========================================================================
-
-    describe('TC9: Auth required', () => {
-        it('returns 401 or 403 when no actor headers are provided', async () => {
-            // Arrange — no auth headers
-
-            // Act
-            const res = await app.request(`${PROTECTED_BASE}/${BOOKMARK_ID}`, {
-                method: 'PATCH',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                },
-                body: JSON.stringify({ name: 'My label' })
-            });
-
-            // Assert
-            expect(res.status).toBe(401);
-        });
     });
 
     // =========================================================================

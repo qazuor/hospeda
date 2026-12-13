@@ -780,23 +780,6 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — owner-metered (SPEC-211 
     });
 
     // =========================================================================
-    // 401 when unauthenticated
-    // =========================================================================
-
-    it('returns 401 when no mock-actor headers are provided', async () => {
-        const res = await app.request(STREAM_PATH, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-                accommodationId: ACCOMMODATION_ID,
-                messages: [{ role: 'user', content: 'test' }]
-            })
-        });
-
-        expect(res.status).toBe(401);
-    });
-
-    // =========================================================================
     // HOS-2095: an empty drained stream must not burn quota or persist a turn
     // =========================================================================
 

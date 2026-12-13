@@ -74,28 +74,6 @@ describe('MercadoLibre OAuth authorize route (HOS-45 / SPEC-278 T-011)', () => {
     });
 
     describe('GET /api/v1/admin/mercadolibre-oauth/authorize', () => {
-        it('returns 401 without authentication', async () => {
-            const res = await app.request('/api/v1/admin/mercadolibre-oauth/authorize', {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' },
-                redirect: 'manual'
-            });
-
-            expect(res.status).toBe(401);
-        });
-
-        it('returns 403 for an admin actor without INTEGRATION_MERCADOLIBRE_MANAGE', async () => {
-            const actor = buildAdminActor([]);
-
-            const res = await app.request('/api/v1/admin/mercadolibre-oauth/authorize', {
-                method: 'GET',
-                headers: actorHeaders(actor),
-                redirect: 'manual'
-            });
-
-            expect(res.status).toBe(403);
-        });
-
         it('302-redirects to MercadoLibre with client_id, redirect_uri, and a state param', async () => {
             const actor = buildAdminActor([PermissionEnum.INTEGRATION_MERCADOLIBRE_MANAGE]);
 

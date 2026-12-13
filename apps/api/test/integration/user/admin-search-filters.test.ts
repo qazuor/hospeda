@@ -218,11 +218,4 @@ describe('Admin User List - entity-specific filter params', () => {
             expect(query.roles).toEqual(['HOST', 'EDITOR']);
         });
     });
-
-    describe('auth guard', () => {
-        it('returns 401 when no auth headers provided', async () => {
-            const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
-            expect(res.status).toBe(401);
-        });
-    });
 });

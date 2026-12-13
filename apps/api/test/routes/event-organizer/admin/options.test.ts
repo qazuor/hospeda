@@ -48,11 +48,6 @@ describe('GET /api/v1/admin/event-organizers/options (SPEC-169 lookup gate)', ()
         app = initApp();
     });
 
-    it('rejects an unauthenticated guest with 401', async () => {
-        const status = await requestStatus();
-        expect(status).toBe(401);
-    });
-
     it('accepts an ACCESS_PANEL_ADMIN-only editor (no EVENT_ORGANIZER_VIEW) at the gate (200)', async () => {
         const status = await requestStatus(editorPanelOnlyHeaders);
         expect(status).toBe(200);

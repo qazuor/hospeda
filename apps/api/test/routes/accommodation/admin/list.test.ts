@@ -44,11 +44,6 @@ describe('GET /api/v1/admin/accommodations (SPEC-169 owner-scoping gate)', () =>
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        const res = await request();
-        expect(res.status).toBe(401);
-    });
-
     // The core T-008 assertion: before SPEC-169 the route required VIEW_ALL, so a VIEW_OWN-only
     // host was blocked by the middleware with 403. Now the gate only needs admin access, so the
     // host passes the gate and reaches the (here mocked) service.

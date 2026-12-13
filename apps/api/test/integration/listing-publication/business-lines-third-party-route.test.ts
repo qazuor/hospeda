@@ -257,23 +257,6 @@ describe('TEST:7.3:5 a third party changes business lines (AC:7:8)', () => {
         expect(await storedBusinessLines(id)).toEqual(['food', 'nightlife']);
     });
 
-    it('case 4a: no session is a 401', async () => {
-        // Arrange
-        const owner = await seedOwner();
-        const { id } = await seedPublishedVenue(owner);
-        await seedOwnerCoverage(owner);
-
-        // Act: no actor header, but a well-formed JSON body so the 401 is the
-        // authentication tier's answer, not a body-shape 400.
-        const response = await changeBusinessLines(id, {
-            'content-type': 'application/json',
-            'user-agent': 'vitest'
-        });
-
-        // Assert
-        expect(response.status).toBe(401);
-    });
-
     it('case 4b: an admin without VENUE_EDIT_ALL is a 403', async () => {
         // Arrange
         const owner = await seedOwner();

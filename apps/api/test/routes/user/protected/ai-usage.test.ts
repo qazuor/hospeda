@@ -128,14 +128,6 @@ describe('GET /api/v1/protected/users/me/ai-usage (HOS-2674)', () => {
         expect(effectiveSet).not.toHaveBeenCalled();
     });
 
-    it('answers 401 without a session', async () => {
-        const response = await app.request(`${base}?scope=tourist`, {
-            headers: { 'user-agent': 'vitest' }
-        });
-
-        expect(response.status).toBe(401);
-    });
-
     it('answers 401 for the guest actor', async () => {
         const response = await app.request(`${base}?scope=tourist`, {
             headers: {

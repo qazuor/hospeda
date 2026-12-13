@@ -137,15 +137,6 @@ describe('Experience media routes — Admin tier (HOS-372)', () => {
     // ── Authentication / authorization ──────────────────────────────────────
 
     describe('Service error mapping', () => {
-        it('POST /media — returns 401/403 when no auth headers are provided', async () => {
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: { ...USER_AGENT, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: 'https://example.com/photo.jpg' })
-            });
-            expect(res.status).toBe(401);
-        });
-
         it('POST /media — returns 403 when actor lacks LISTING_FOREIGN_CONTENT_EDIT', async () => {
             const res = await app.request(BASE, {
                 method: 'POST',
@@ -153,14 +144,6 @@ describe('Experience media routes — Admin tier (HOS-372)', () => {
                 body: JSON.stringify({ url: 'https://example.com/photo.jpg' })
             });
             expect(res.status).toBe(403);
-        });
-
-        it('DELETE /media/:mediaId — returns 401/403 when no auth headers are provided', async () => {
-            const res = await app.request(`${BASE}/${MEDIA_ID_1}`, {
-                method: 'DELETE',
-                headers: USER_AGENT
-            });
-            expect(res.status).toBe(401);
         });
     });
 

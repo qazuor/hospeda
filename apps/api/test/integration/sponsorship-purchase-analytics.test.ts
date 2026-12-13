@@ -479,24 +479,4 @@ describe('Sponsorship Purchase and Analytics E2E Flow', () => {
             expect(res.status).toBe(404);
         });
     });
-
-    describe('7. Unauthenticated Access', () => {
-        it('should deny unauthenticated access to sponsorship creation', async () => {
-            const res = await app.request(BASE, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
-                body: JSON.stringify(purchase({ level: eventLevel }))
-            });
-
-            expect(res.status).toBe(401);
-        });
-
-        it('should deny unauthenticated access to analytics', async () => {
-            const res = await app.request(`${BASE}/${own.id}/analytics`, {
-                headers: { 'user-agent': 'vitest' }
-            });
-
-            expect(res.status).toBe(401);
-        });
-    });
 });

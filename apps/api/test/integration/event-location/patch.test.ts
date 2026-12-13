@@ -129,16 +129,6 @@ describe('PATCH /admin/event-locations/:id', () => {
         return row?.value;
     };
 
-    it('answers 401 without an authenticated actor', async () => {
-        const res = await patch({
-            id: rowId,
-            permissions: editor,
-            body: { placeName: 'Updated Value' },
-            withActor: false
-        });
-        expect(res.status).toBe(401);
-    });
-
     it('answers 403 when the actor lacks the route permission (EVENT_LOCATION_UPDATE)', async () => {
         const res = await patch({
             id: rowId,

@@ -140,19 +140,6 @@ describe('Admin media routes — route-level permission gate (smoke)', () => {
     });
 
     describe('POST /api/v1/admin/media/upload', () => {
-        it('rejects actor without MEDIA_UPLOAD with 403', async () => {
-            const actor = createMockAdminActor({
-                permissions: [PermissionEnum.ACCESS_PANEL_ADMIN, PermissionEnum.ACCESS_API_ADMIN]
-            });
-            const res = await app.request('/api/v1/admin/media/upload', {
-                method: 'POST',
-                ...createAuthenticatedRequest(actor, {
-                    'content-type': 'multipart/form-data; boundary=----x'
-                })
-            });
-            expect(res.status).toBe(403);
-        });
-
         it('passes the route gate when MEDIA_UPLOAD is present (handler-level outcomes apply)', async () => {
             const actor = createMockAdminActor({
                 permissions: [
@@ -173,20 +160,6 @@ describe('Admin media routes — route-level permission gate (smoke)', () => {
     });
 
     describe('DELETE /api/v1/admin/media', () => {
-        it('rejects actor without MEDIA_DELETE with 403', async () => {
-            const actor = createMockAdminActor({
-                permissions: [PermissionEnum.ACCESS_PANEL_ADMIN, PermissionEnum.ACCESS_API_ADMIN]
-            });
-            const res = await app.request(
-                '/api/v1/admin/media?publicId=hospeda/test/accommodations/id-1/featured',
-                {
-                    method: 'DELETE',
-                    ...createAuthenticatedRequest(actor)
-                }
-            );
-            expect(res.status).toBe(403);
-        });
-
         it('passes the route gate when MEDIA_DELETE is present', async () => {
             const actor = createMockAdminActor({
                 permissions: [

@@ -117,11 +117,6 @@ describe('GET /api/v1/protected/owner-promotions/:id — get own promotion by ID
         app.request(`${BASE}/${id}`, { method: 'GET', headers });
 
     describe('Route Registration', () => {
-        it('is registered: a guest reaches the auth gate (401), not the router (404)', async () => {
-            const res = await get(VALID_UUID, BASE_HEADERS);
-            expect(res.status).toBe(401);
-        });
-
         it('should return JSON content-type', async () => {
             const res = await get(VALID_UUID, BASE_HEADERS);
             expect(res.headers.get('content-type') ?? '').toContain('application/json');

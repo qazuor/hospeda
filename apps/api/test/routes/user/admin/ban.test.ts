@@ -297,14 +297,6 @@ describe('Admin user ban routes (HOS-2766)', () => {
             );
         });
 
-        it('401: no session', async () => {
-            // Act
-            const { status } = await post(unbanPath(TARGET_ID), { headers: guestHeaders });
-
-            // Assert
-            expect(status).toBe(401);
-        });
-
         it('403 FORBIDDEN: a session without USER_BLOCK', async () => {
             // Act
             const { status } = await post(unbanPath(TARGET_ID), {

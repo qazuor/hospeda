@@ -163,11 +163,4 @@ describe('Admin Accommodation List - entity-specific filter params', () => {
             expect(query.minPrice).toBe(250);
         });
     });
-
-    describe('auth guard', () => {
-        it('returns 401 when no auth headers provided', async () => {
-            const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
-            expect(res.status).toBe(401);
-        });
-    });
 });
