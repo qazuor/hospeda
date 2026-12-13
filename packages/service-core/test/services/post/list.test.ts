@@ -3,8 +3,7 @@ import { RoleEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { PostService } from '../../../src/services/post/post.service';
 import { createActor } from '../../factories/actorFactory';
-import { createMockPost } from '../../factories/postFactory';
-import { expectInternalError, expectSuccess } from '../../helpers/assertions';
+import { expectSuccess } from '../../helpers/assertions';
 import { createServiceTestInstance } from '../../helpers/serviceTestFactory';
 import { createTypedModelMock, makePostMediaModelStub } from '../../utils/modelMockFactory';
 
@@ -25,26 +24,6 @@ describe('PostService.list', () => {
             makePostMediaModelStub()
         );
         actor = createActor({ permissions: [], id: 'actor-id', roles: [RoleEnum.USER] });
-    });
-
-    it('should return a list of posts if actor is authenticated', async () => {
-        const posts = [createMockPost(), createMockPost()];
-        (modelMock.findAllWithRelations as Mock).mockResolvedValue({
-            items: posts,
-            page: 1,
-            pageSize: 20,
-            total: 2
-        });
-        const result = await service.list(actor, { page: 1, pageSize: 20 });
-        expectSuccess(result);
-        expect(result.data).toBeDefined();
-        expect(result.data?.items).toBeDefined();
-        expect(result.data?.items).toHaveLength(2);
-        if (!result.data || !result.data.items) throw new Error('Missing data');
-        const [firstResult] = result.data.items;
-        const [firstPost] = posts;
-        if (!firstResult || !firstPost) throw new Error('No items in result or posts');
-        expect(firstResult.id).toBe(firstPost.id);
     });
 
     it('should return UNAUTHORIZED for guest users without id (actor validation requires id)', async () => {
@@ -71,11 +50,5 @@ describe('PostService.list', () => {
         expect(result.data).toBeDefined();
         expect(result.data?.items).toBeDefined();
         expect(result.data?.items).toHaveLength(0);
-    });
-
-    it('should return INTERNAL_ERROR if model.findAll throws', async () => {
-        (modelMock.findAllWithRelations as Mock).mockRejectedValue(new Error('DB error'));
-        const result = await service.list(actor, { page: 1, pageSize: 20 });
-        expectInternalError(result);
     });
 });

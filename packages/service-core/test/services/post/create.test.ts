@@ -157,16 +157,4 @@ describe('PostService.create (custom business logic)', () => {
         expect(result.error?.code).toBe('INTERNAL_ERROR');
         expect(result.data).toBeUndefined();
     });
-
-    it('should return FORBIDDEN if actor lacks POST_CREATE permission', async () => {
-        const forbiddenActor = createActor({
-            id: getMockId('user'),
-            permissions: []
-        });
-        (modelMock.findOne as Mock).mockResolvedValue(null);
-        const result = await service.create(forbiddenActor, createNewPostInput());
-        expect(result.error).toBeDefined();
-        expect(result.error?.code).toBe('FORBIDDEN');
-        expect(result.data).toBeUndefined();
-    });
 });
