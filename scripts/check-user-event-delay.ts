@@ -71,7 +71,15 @@ export const BASELINE_PATH = 'scripts/baselines/user-event-delay.json';
 /** Fewer test files than this means the scan roots moved: not a clean tree (~7400 today). */
 export const MIN_SCANNED_FILES = 2000;
 
-const SKIPPED_DIRS = new Set(['node_modules', 'dist', '.turbo', '.astro', '.output', 'coverage']);
+/** Directory names never walked. Exported for the pre-commit runner (HOS-2808). */
+export const SKIPPED_DIRS = new Set([
+    'node_modules',
+    'dist',
+    '.turbo',
+    '.astro',
+    '.output',
+    'coverage'
+]);
 const TEST_FILE = /\.test\.tsx?$/;
 const TS_FILE = /\.tsx?$/;
 const HELPER_DIR = /(?:^|\/)(?:test|__tests__)\//;
@@ -128,7 +136,11 @@ export interface Comparison {
     readonly missing: readonly { file: string; baseline: number }[];
 }
 
-function isScannedFile({ path }: { readonly path: string }): boolean {
+/**
+ * True for a scanned path: a `*.test.ts(x)` file, or a `.ts(x)` helper under a `test/`
+ * or `__tests__/` directory. Exported for the pre-commit runner (HOS-2808).
+ */
+export function isScannedFile({ path }: { readonly path: string }): boolean {
     return TEST_FILE.test(path) || (TS_FILE.test(path) && HELPER_DIR.test(path));
 }
 

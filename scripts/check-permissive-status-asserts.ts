@@ -77,8 +77,10 @@ export const BASELINE_PATH = 'scripts/baselines/permissive-status-asserts.json';
 /** Fewer files than this means the scan root moved: not a clean tree (api tests: ~1900). */
 export const MIN_SCANNED_FILES = 500;
 
-const SKIPPED_DIRS = new Set(['node_modules', 'dist', '.turbo']);
-const SCANNED_FILE = /\.tsx?$/;
+/** Directory names never walked. Exported for the pre-commit runner (HOS-2808). */
+export const SKIPPED_DIRS = new Set(['node_modules', 'dist', '.turbo']);
+/** Scanned file names. Exported for the pre-commit runner (HOS-2808). */
+export const SCANNED_FILE = /\.tsx?$/;
 
 const STATUS_NUMBER = String.raw`[1-5]\d\d`;
 const STATUS_ARRAY = String.raw`\[\s*${STATUS_NUMBER}(?:\s*,\s*${STATUS_NUMBER})*\s*,?\s*\]`;

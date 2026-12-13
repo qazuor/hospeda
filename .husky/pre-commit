@@ -27,38 +27,25 @@ fi
 echo "🔍 Running lint-staged..."
 pnpm exec lint-staged
 
-# 1.5. SPEC-092 T-090: detect raw ilike() usage that bypasses safeIlike() (BLOCKING)
-# Only run when at least one staged TypeScript file is touched — keeps non-code
-# commits (.md, .json, fixtures) cheap.
-STAGED_TS_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.tsx?$' || true)
-if [ -n "$STAGED_TS_FILES" ]; then
-  echo "🔍 Checking for unsafe ilike() usage..."
-  if ! bash scripts/check-unsafe-ilike.sh; then
-    echo "❌ Unsafe ilike() detected in staged TypeScript. Replace with safeIlike() from @repo/db."
-    exit 1
-  fi
-fi
-
-# 1.6. HOS-2805 T-4.5: permissive status assertions only decrease (BLOCKING)
-# Staged-scoped: runs only when an api test file or the baseline is staged, deletions included.
-STAGED_API_TESTS=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '^(apps/api/test/.*\.tsx?|scripts/baselines/permissive-status-asserts\.json)$' || true)
-if [ -n "$STAGED_API_TESTS" ]; then
-  echo "🔍 Checking permissive status assertions..."
-  if ! pnpm exec tsx scripts/check-permissive-status-asserts.ts; then
-    echo "❌ Permissive status assertions rose or fell. Assert the exact status, then run: pnpm check:permissive-status-asserts --update"
-    exit 1
-  fi
-fi
-
-# 1.7. HOS-2809 T-8.5: userEvent.setup() without a delay option only decreases (BLOCKING)
-# Staged-scoped: runs only when a web/admin/packages test file or the baseline is staged, deletions included.
-STAGED_UE_TESTS=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '^((apps/(web|admin)|packages/[^/]+)/.*\.test\.tsx?|scripts/baselines/user-event-delay\.json)$' || true)
-if [ -n "$STAGED_UE_TESTS" ]; then
-  echo "🔍 Checking userEvent.setup delay..."
-  if ! pnpm exec tsx scripts/check-user-event-delay.ts; then
-    echo "❌ userEvent.setup() without delay rose or fell. Use userEvent.setup({ delay: null }), then run: pnpm check:user-event-delay --update"
-    exit 1
-  fi
+# 1.5. HOS-2808 (HOS-2799 T-7.1): staged-file guards (BLOCKING)
+# One in-process runner over the STAGED paths only. It runs just the guards whose globs
+# match them (a .md-only commit runs none) and reads the staged contents from the index.
+# It replaces the whole-repo ilike grep and the per-guard `pnpm exec tsx` steps
+# (permissive status asserts, userEvent delay). CI still runs every guard repo-wide: this
+# is a fast subset, never the gate, and never `check:guards` (spec section 6.4).
+# `tsx` resolves through the PATH husky sets, not `pnpm exec`: no pnpm dependency check
+# runs, so the hook needs no TTY. Registry: scripts/precommit/registry.ts.
+# Exit 127 means the shell could not find `tsx`: no guard ran, so the commit is blocked
+# with that cause named, never reported as a guard failure.
+echo "🔍 Running staged-file guards..."
+GUARDS_STATUS=0
+tsx scripts/precommit/cli.ts || GUARDS_STATUS=$?
+if [ "$GUARDS_STATUS" -eq 127 ]; then
+  echo "❌ tsx was not found on PATH, so the staged-file guards could not run. Run 'pnpm install' and commit again."
+  exit 1
+elif [ "$GUARDS_STATUS" -ne 0 ]; then
+  echo "❌ A staged-file guard failed. Fix the files named above."
+  exit 1
 fi
 
 # 2. Validate .claude documentation changes
