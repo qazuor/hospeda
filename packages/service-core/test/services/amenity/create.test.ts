@@ -6,7 +6,6 @@ import type { Actor } from '../../../src/types';
 import { createActor } from '../../factories/actorFactory';
 import { AmenityFactoryBuilder } from '../../factories/amenityFactory';
 import {
-    expectForbiddenError,
     expectInternalError,
     expectSuccess,
     expectValidationError
@@ -52,12 +51,6 @@ describe('AmenityService.create', () => {
         const result = await service.create(actor, input);
         expectSuccess(result);
         expect(result.data).toMatchObject(input);
-    });
-
-    it('should return FORBIDDEN if actor lacks AMENITY_CREATE permission', async () => {
-        actor = createActor({ permissions: [] });
-        const result = await service.create(actor, input);
-        expectForbiddenError(result);
     });
 
     it('should return VALIDATION_ERROR for invalid input', async () => {

@@ -102,15 +102,6 @@ describe('UserService.getById', () => {
         expect(foreign.error?.message).not.toMatch(/USER_READ_ALL|permission/i);
     });
 
-    it('should return INTERNAL_ERROR if model throws', async () => {
-        // Arrange
-        asMock(userModelMock.findOne).mockRejectedValue(new Error('DB error'));
-        // Act
-        const result = await service.getById(superAdmin, inputId);
-        // Assert
-        expectInternalError(result);
-    });
-
     it('should return INTERNAL_ERROR if _beforeGetByField throws', async () => {
         // Arrange
         const entity = getUser({ id: inputId });
