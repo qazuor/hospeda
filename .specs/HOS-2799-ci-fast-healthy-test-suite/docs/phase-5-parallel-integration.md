@@ -181,8 +181,9 @@ Suite order: verticals (smallest) → db → seed → api → service-core.
   failures in 10 flake-hunt repetitions before its PR merges.
 - **AC-F5-5.** The slowest api integration leg median is ≤ 480 s (G-5), or the measured
   number is handed to F9 for the shard decision.
-- **AC-F5-6.** S4 locally: peak processes ≤ 3 (2 workers plus main) and peak RSS sum ≤
-  the T-0.9 baseline + 10% per worker added. Record it.
+- **AC-F5-6.** S4 locally: at most 3 **vitest** processes at the peak (the vitest main
+  process plus 2 fork workers), and peak RSS sum ≤ the serial S4 baseline + 10% per
+  worker added. Record it. *Amended in T-5.8, see "AC-F5-6 amendment" below.*
 - **AC-F5-7.** After a full local run, `SELECT datname FROM pg_database WHERE datname LIKE 'hospeda_it_%' AND datname NOT LIKE 'hospeda_it_tpl_%'`
   returns no rows for that run id.
 - **AC-F5-8.** The guide documents the naming, the template reuse, how to prune templates,
@@ -216,13 +217,13 @@ T-5.1 and T-5.2 are inert until a suite opts in. Each suite flip is its own PR.
 
 ## PR plan
 
-1. `[HOS-<F5>] feat(test-db): add the template and per-worker integration database harness` (T-5.1)
-2. `[HOS-<F5>] test: build integration databases from a shared template, namespaced per worktree` (T-5.2)
-3. `[HOS-<F5>] test(verticals): run integration with parallel workers` (T-5.3)
-4. `[HOS-<F5>] test(db,seed): run integration with parallel workers` (T-5.4)
-5. `[HOS-<F5>] test(api): run integration with parallel workers` (T-5.5)
-6. `[HOS-<F5>] test(service-core): per-worker databases and fewer sweep locks` (T-5.6)
-7. `[HOS-<F5>] ci(integration): build the template once per leg and log memory` (T-5.7)
+1. `[HOS-<F5>] feat(test-db): add the template and per-worker integration database harness` (T-5.1, #5187)
+2. `[HOS-<F5>] test: build integration databases from a shared template, namespaced per worktree` (T-5.2, #5188)
+3. `[HOS-<F5>] test(verticals): run integration with parallel workers` (T-5.3, #5191)
+4. `[HOS-<F5>] test(db,seed): run integration with parallel workers` (T-5.4, #5192)
+5. `[HOS-<F5>] test(api): run integration with parallel workers` (T-5.5, #5194)
+6. `[HOS-<F5>] test(service-core): per-worker databases and fewer sweep locks` (T-5.6, #5195)
+7. `[HOS-<F5>] ci(integration): build the template once per leg and log memory` (T-5.7, #5197)
 8. `[HOS-<F5>] docs(test): document per-worker integration databases` (T-5.8). The last PR carries `Closes HOS-<F5>`.
 
 ## Tasks
@@ -253,10 +254,82 @@ T-5.1 and T-5.2 are inert until a suite opts in. Each suite flip is its own PR.
 
 | Suite | Leg median before | After | Workers | Peak runner MB |
 |---|---|---|---|---|
-| api (slowest shard) | | | | |
-| db+seed+verticals (packages leg) | | | | |
-| service-core | | | | |
-| S4 local peak procs / RSS | | | | |
+| api (slowest shard) | 1550 s (G-5); 1488 s after F3 | jobs 7.4 / 8.5 / 10.9 / 11.0 min (PR #5195 run); vitest 447 / 439 / 576 / 568 s (run 49060892975); flake-hunt medians 400-446 s | CI 3, local 2 | ~5300 of 16000 |
+| db+seed+verticals (packages leg) | not reliable (F3's 96 s includes turbo cache hits) | job 5.2 min (PR #5195 run); vitest 447 s (run 49060892975) | CI 3, local 2 | ~7900 of 16000 |
+| service-core | 597 s after F3 | vitest 455 / 509 s (run 49060892975) | CI 3, local 2 | not reported separately |
+| S4 local peak procs / RSS | serial: 7 session procs, 2 vitest procs / 984.5 MB, 103.6 s | 2 workers: 7-8 session procs, 3 vitest procs / 1359-1367 MB warm, 1838-1859 MB cold, 54.7-65.8 s | local 2 | n/a |
+
+Run 49060892975 is the T-5.7 dispatch (#5197). Postgres peak connections over its legs
+were 4-18, far under `max_connections = 100`.
+
+Local suite times, 1 → 2 workers (full integration suite of each package, measured in
+T-5.3 and T-5.4): verticals 139 → 57 s, db 629 → 315 s, seed 366 → 214 s.
+
+### S4 local runs (T-5.8, 2026-12-13)
+
+Machine load average 2.3-3.3 before each run. Every run reported 40 files and 200 tests
+passed, logged `template reused: hospeda_it_tpl_c914092c` in 25-30 ms (AC-F5-3), and its
+teardown dropped its own worker databases. "Session procs" is `measure-test-rss.sh`'s
+`peak_procs`; "vitest procs" counts the processes whose command line is vitest's (main
+plus fork workers), sampled every 0.5 s.
+
+| Run | Wall | vitest duration | Peak summed RSS | `time` max RSS | Session procs | vitest procs | Worker DBs |
+|---|---|---|---|---|---|---|---|
+| Serial (`HOSPEDA_TEST_MAX_WORKERS=1`), warm | 103.6 s | 102.1 s | 984.5 MB | 513.8 MB | 7 | 2 | `hospeda_it_vert_fd8475_s2tm_w1` |
+| 2 workers, alone, cold (first run in the worktree) | 64.1 s | 57.3 s | 1859.4 MB | 934.4 MB | 8 | not sampled | `…_fd8475_7cf1_w1`, `_w2` |
+| 2 workers, alone, warm | 54.7 s | 52.5 s | 1366.9 MB | 461.4 MB | 8 | 3 | `…_fd8475_6pqj_w1`, `_w2` |
+| Concurrent, worktree A (warm) | 59.0 s | 55.8 s | 1359.4 MB | 461.4 MB | 7 | 3 | `…_fd8475_rl8p_w1`, `_w2` |
+| Concurrent, worktree B (fresh, cold) | 65.8 s | 59.5 s | 1838.5 MB | 920.8 MB | 7 | 3 | `…_24cef7_1x6q_w1`, `_w2` |
+
+- **AC-F5-2.** The two concurrent runs overlapped for ~55 s. Both passed, with different
+  worktree hashes (`fd8475`, `24cef7`) and the same template. No `flock`.
+- **AC-F5-7.** Afterwards `pg_database` held only `hospeda_it_tpl_c914092c` under
+  `hospeda_it_%`.
+- **Cold vs warm.** The cold runs differ in the vitest main process (`time` max RSS
+  ~930 MB against ~460 MB), which transforms the sources while vite's cache is empty.
+
+### AC-F5-6 amendment (T-5.8)
+
+The original wording was "peak processes ≤ 3 (2 workers plus main) and peak RSS sum ≤ the
+T-0.9 baseline + 10% per worker added". Two parts of it could not be measured as written:
+
+- **Process count.** `measure-test-rss.sh` counts every process of the session
+  (`/usr/bin/time`, two `pnpm`, `sh`, esbuild, vitest), so even the serial run peaks at 7.
+  The amended clause counts vitest processes only: 3 at the peak with 2 workers. **Met.**
+- **Baseline.** T-0.9 measured S1-S3 only; S4 starts in F5. The amended baseline is a
+  serial S4 run (`HOSPEDA_TEST_MAX_WORKERS=1`) on the same machine and day.
+
+The RSS clause is **not met** as worded. With 1 worker added the limit is 984.5 × 1.10 =
+1083 MB; the warm 2-worker runs peak at 1359-1367 MB (+38-39%), the cold ones at
+1838-1859 MB. Against T-5.3's serial run (1547 MB, PR #5191) the warm runs pass, which
+shows how noisy the serial number is. The cause is structural: the suite uses the forks
+pool, so each added worker is a whole node process (~380 MB here), and "+10% per worker"
+assumes workers share memory. Proposed, **pending the owner**: "peak summed RSS, warm run,
+≤ the serial S4 baseline × (1 + 0.5 per worker added)", which the warm runs meet (×1.39)
+and the cold runs do not (×1.87-1.89).
+
+### AC status at the close of F5
+
+| AC | Status | Evidence |
+|---|---|---|
+| AC-F5-1 | Met | #5187: 149 unit tests, ~50 mutations killed (sweep anchors, every hash input); #5188: 221 tests, 22 more mutations killed |
+| AC-F5-2 | Met | #5188, and the concurrent S4 runs above |
+| AC-F5-3 | Met | `template reused` in 25-30 ms (globalSetup), runs above |
+| AC-F5-4 | Met | flake-hunt `repeat=10`, 3 workers, `with_postgres=true`, 0 failures: #5191 (verticals), #5192 (db, seed), #5194 (api), #5195 (service-core) |
+| AC-F5-5 | Handed to F9 | slowest api leg vitest 576 s, flake-hunt medians 400-446 s; F9 T-9.3 decides the shard count |
+| AC-F5-6 | Process clause met; RSS clause not met | see the amendment above |
+| AC-F5-7 | Met | only the template remained after the S4 runs |
+| AC-F5-8 | Met | `docs/guides/test-performance.md` "Integration databases", `packages/test-db/README.md` |
+
+### Known follow-ups (not done in F5)
+
+- `packages/seed/mappings/id-mappings.json` is written by every seed run (the path is
+  relative to the cwd), so seed integration workers can write it at the same time.
+- About 15 api integration files run crons over the whole worker database without
+  cleaning it first. Rows an earlier file of the same worker left can change their
+  result. They passed 40 of 40 flake hunts, but the risk depends on file order.
+- Redis isolation is per worker, not per worktree: two worktrees' worker 1 share logical
+  DB 1. Only tests that prefix their keys with the run id are safe across worktrees.
 
 ## Deletion ledger
 
