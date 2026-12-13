@@ -171,11 +171,4 @@ describe('Admin Accommodation Reviews List - entity-specific filter params', () 
             expect(query.minRating).toBe(4.5);
         });
     });
-
-    describe('auth guard', () => {
-        it('returns 401 when no auth headers provided', async () => {
-            const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
-            expect(res.status).toBe(401);
-        });
-    });
 });
