@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, billingDeadlineVersions, emailOutbox, eq, getDb } from '@repo/db';
+import { and, billingDeadlineVersions, emailOutbox, eq, getDb, sql } from '@repo/db';
 import { MercadoPagoPaymentProvider } from '@repo/payments';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { startFakeProviderServer } from '@repo/payments/fake-server';
@@ -23,6 +23,14 @@ export async function startPeriodChargesFixture() {
     process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
     process.env.HOSPEDA_MERCADO_PAGO_WEBHOOK_SECRET = SIGNING_KEY;
     await testDb.setup();
+    // Start from an empty database (HOS-2799 T-5.5). The reconciliation sweep these
+    // files run reads EVERY subscription, and files that ran earlier on this worker's
+    // database leave theirs behind: their provider ids answer 404 here, so the sweep
+    // grew with whatever preceded it and TEST:1669:4 hit the 30 s timeout in the flake
+    // hunt. `billing_deadline_version` survives clean(), and mercadopago-read-scope
+    // publishes a newer version, so it is reset to exactly version 1 below.
+    await testDb.clean();
+    await getDb().execute(sql`TRUNCATE TABLE billing_deadline_version CASCADE`);
     validateApiEnv();
     const clock = createAdjustableClock({ start: START });
     const fake = new FakePaymentProvider({
@@ -61,8 +69,7 @@ export async function startPeriodChargesFixture() {
                 '18': { days: 180 },
                 '19': { minutes: 60 }
             }
-        })
-        .onConflictDoNothing();
+        });
     const billingOptionId = await createSignupOption();
     const lifterId = await createLifter();
 

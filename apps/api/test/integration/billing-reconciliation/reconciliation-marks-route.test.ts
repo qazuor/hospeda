@@ -59,6 +59,10 @@ async function seedMark(
 beforeAll(async () => {
     process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
     await testDb.setup();
+    // The first test counts every mark the list returns. Files that ran earlier on this
+    // worker's database leave marks behind (most never clean), so start from empty
+    // (HOS-2799 T-5.5: which files share a worker changes with the worker count).
+    await testDb.clean();
     validateApiEnv();
     app = initApp();
 });
