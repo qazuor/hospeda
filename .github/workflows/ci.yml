@@ -709,6 +709,11 @@ jobs:
       # GUARD:G2 halves (a) and (b) (HOS-1463, AC:V5:22). Its own step, like every guard here.
       - name: Check every domain operation declares its vertical and reads it from the resource (GUARD:G2 a, b)
         run: pnpm check:vertical-context
+      # HOS-2808 T-7.4: the package scanners (static guard tests of packages/*/test that
+      # only read files) and the seed fixture consistency checks, moved out of vitest into
+      # one script over a tree read once (~3 s). Its own step, like every guard here.
+      - name: Check package scanners and seed fixtures (HOS-2808 T-7.4)
+        run: pnpm check:package-scanners
 
   # ------------------------------------------------------------------
   # Guards (2/2). The second half of the Guards job, split in two by
