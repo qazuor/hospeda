@@ -66,6 +66,13 @@ describe('script entry guard under a symlinked path with a space', () => {
         expect(result.stdout).toMatch(/OK: \d+ rule\(s\) passed\./);
         expect(result.status).toBe(0);
     });
+
+    it('runs check-admin-route-permissions and prints its route count', () => {
+        const result = runLinked('check-admin-route-permissions.ts');
+
+        expect(result.stdout).toMatch(/check-admin-route-permissions: OK, \d+ guarded route/);
+        expect(result.status).toBe(0);
+    });
 });
 
 describe('invokedDirectly', () => {
