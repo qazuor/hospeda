@@ -139,58 +139,118 @@
     padding: 4px 12px;
 }
 
-/* Canonical "Destacado / Featured" badge — accent fill, white text, star icon.
- * Shared across cards (accommodation, destination, event, post), detail
- * headers, and map popups so the platform speaks the same visual language
- * for featured items. Callers add their own absolute-positioning class
- * (top/left/right) on top of this one; this rule only owns look + spacing. */
-.featured-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    background-color: var(--brand-accent);
-    color: var(--primary-foreground);
-    font-family: var(--font-sans);
-    font-weight: 700;
-    font-size: 14px;
-    line-height: 22.4px;
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    white-space: nowrap;
-}
-
 /* =======================================================================
-   LISTING DETAIL HEADER BADGES — one size for every vertical
-   (owner smoke, HOS-2520 items 2 and 15)
+   SHARED BADGE GEOMETRY (HOS-2962) — ONE source for every type, featured and
+   info badge: height, radius, font size and weight, line height, padding, icon
+   size and gap. Colours stay per badge below. «Nuevo» in the listing header is
+   the only exception (see `.listing-header-badge--new`).
 
-   Accommodation, venue and experience headers each styled their badges on
-   their own (24 / 26 / 30px tall, 12–14px text). The row container takes
-   `.listing-header-badges`, every badge in it takes `.listing-header-badge`,
-   and size comes only from the tokens below; each badge keeps its own colours,
-   icon and casing. The compact wave-header state shrinks all of them together.
-
-   The doubled class lifts the rule over component-scoped rules (one class plus
-   the `data-astro-cid` attribute) and over `.featured-badge`, so no vertical can
-   drift back to its own height.
+   Callers add layout only (position, flex-shrink, max-width); they must NOT
+   declare size, colour, radius or text-transform of their own. The static guard
+   `type-and-highlight-badge-unified.guard.test.ts` enforces it.
+   The tokens live on :root so a context (the compact wave header) can scale
+   every badge of its row together by overriding them.
    ======================================================================= */
-.listing-header-badges {
-    --listing-badge-height: 1.75rem;
-    --listing-badge-font-size: 0.75rem;
-    --listing-badge-padding-inline: 0.75rem;
+:root {
+    --badge-block-size: 1.5rem;
+    --badge-font-size: 0.6875rem;
+    --badge-font-weight: 700;
+    --badge-line-height: 1;
+    --badge-padding-inline: 0.625rem;
+    --badge-gap: 0.3rem;
+    --badge-icon-size: 0.75rem;
 }
 
-.listing-header-badges .listing-header-badge.listing-header-badge {
+.type-badge,
+.featured-badge {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    block-size: var(--listing-badge-height);
-    padding: 0 var(--listing-badge-padding-inline);
-    font-size: var(--listing-badge-font-size);
+    gap: var(--badge-gap);
+    block-size: var(--badge-block-size);
+    padding: 0 var(--badge-padding-inline);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill, 9999px);
+    font-family: var(--font-sans);
+    font-size: var(--badge-font-size);
+    font-weight: var(--badge-font-weight);
+    line-height: var(--badge-line-height);
+    text-transform: none;
+    white-space: nowrap;
+}
+
+/* Optical centring (HOS-2962, measured on the real page): the label's line box
+ * is font-metric tall (13px for 11px Roboto: 10 ascent + 3 descent), so cap-height
+ * ink sat 0.5px above the pill's centre while the icon sat exactly on it. Trimming
+ * the label box to cap-height..baseline makes `align-items: center` centre the
+ * letters themselves; the icon is already centred by the same rule. Engines
+ * without `text-box` keep the box-centred layout (<= 0.5px off). */
+@supports (text-box: trim-both cap alphabetic) {
+    .type-badge > span,
+    .featured-badge > span {
+        text-box: trim-both cap alphabetic;
+    }
+}
+
+.type-badge > svg,
+.featured-badge > svg {
+    flex-shrink: 0;
+    inline-size: var(--badge-icon-size);
+    block-size: var(--badge-icon-size);
+}
+
+/* Canonical "Destacado / Featured" badge (HOS-2962, owner variant D): warm
+ * accent fill with the accent foreground, star icon. Shared across cards
+ * (accommodation, destination, event, post), detail headers and map popups.
+ * Colours only; geometry is the shared block above. Callers add their own
+ * absolute-positioning class on top. */
+.featured-badge {
+    background-color: var(--brand-accent);
+    color: var(--accent-foreground);
+}
+
+/* Modifier of `.featured-badge` for trust markers ("Verificado"): same shape,
+ * success tokens. */
+.featured-badge.featured-badge--info {
+    background-color: var(--success);
+    color: var(--success-foreground);
+}
+
+/* TYPE badge (Departamento, Heladeria, Excursion...), owner variant D: dark
+ * brand blue with a lighter brand border, for EVERY vertical. Sentence case
+ * everywhere: the i18n label is shown as written. */
+.type-badge {
+    flex-shrink: 0;
+    border-color: var(--brand-primary);
+    background-color: var(--brand-primary-dark);
+    color: var(--primary-foreground);
+}
+
+/* =======================================================================
+   LISTING DETAIL HEADER BADGES (owner smoke, HOS-2520; HOS-2962)
+
+   Type, featured and info badges in the row use the shared geometry above, so
+   they are the same size as on the cards. The compact wave-header state scales
+   the shared tokens for the whole row.
+
+   «Nuevo» is the one badge outside the shared geometry: it keeps its own header
+   size, driven by the `--listing-new-*` tokens, and shrinks in compact mode.
+   ======================================================================= */
+.listing-header-badges {
+    --listing-new-height: 1.75rem;
+    --listing-new-font-size: 0.75rem;
+    --listing-new-padding-inline: 0.75rem;
+}
+
+.listing-header-badges .listing-header-badge--new {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    block-size: var(--listing-new-height);
+    padding: 0 var(--listing-new-padding-inline);
+    font-size: var(--listing-new-font-size);
     line-height: 1;
     white-space: nowrap;
-    /* AccommodationTypeBadge sizes itself from these two props. */
-    --acc-type-padding: 0 var(--listing-badge-padding-inline);
-    --acc-type-font-size: var(--listing-badge-font-size);
     transition:
         block-size var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease),
         padding var(--wave-header-anim-duration, 0.3s) var(--wave-header-anim-ease, ease),
@@ -198,20 +258,16 @@
 }
 
 .wave-header.wave-header--compact .listing-header-badges {
-    --listing-badge-height: 1.375rem;
-    --listing-badge-font-size: 0.625rem;
-    --listing-badge-padding-inline: 0.625rem;
-}
-
-/* Beats the generic `.wh-compact-badge` shrink, which would set its own
-   padding and font size on only some of the badges. */
-.wave-header.wave-header--compact .listing-header-badges .listing-header-badge {
-    padding: 0 var(--listing-badge-padding-inline);
-    font-size: var(--listing-badge-font-size);
+    --listing-new-height: 1.375rem;
+    --listing-new-font-size: 0.625rem;
+    --listing-new-padding-inline: 0.625rem;
+    --badge-block-size: 1.375rem;
+    --badge-font-size: 0.625rem;
+    --badge-padding-inline: 0.625rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .listing-header-badges .listing-header-badge.listing-header-badge {
+    .listing-header-badges .listing-header-badge--new {
         transition: none;
     }
 }

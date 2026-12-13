@@ -42,6 +42,13 @@ export interface ProposedRefundActionsProps {
      * confirm, because declining a revocation refund is not part of that flow.
      */
     readonly allowDecline?: boolean;
+    /**
+     * Called after a 409 `REFUND_SOURCE_NOT_PROVIDER_REFUNDABLE` (the refund hangs from a manual
+     * payment, so the provider can never send it). The dialog closes instead of looping on the same
+     * button; the caller decides what replaces it (HOS-2893). When omitted the refusal shows inside
+     * the dialog as before.
+     */
+    readonly onNotProviderRefundable?: () => void;
 }
 
 /**
@@ -52,7 +59,8 @@ export interface ProposedRefundActionsProps {
 export function ProposedRefundActions({
     refund,
     amountLabel,
-    allowDecline = true
+    allowDecline = true,
+    onNotProviderRefundable
 }: ProposedRefundActionsProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
@@ -88,6 +96,14 @@ export function ProposedRefundActions({
                 variant: result.outcome === 'SENT' ? 'success' : 'warning'
             });
         } catch (error) {
+            if (
+                onNotProviderRefundable &&
+                readRefundDecisionReason({ error }) === 'REFUND_SOURCE_NOT_PROVIDER_REFUNDABLE'
+            ) {
+                close();
+                onNotProviderRefundable();
+                return;
+            }
             setErrorKey(refundDecisionErrorKey({ error }));
         } finally {
             submitting.current = false;

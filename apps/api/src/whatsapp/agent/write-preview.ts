@@ -69,6 +69,7 @@ export type { ListingNameResult, WritePreviewDeps };
  */
 export const TWO_STEP_WRITE_TOOLS: ReadonlySet<string> = new Set([
     'reply_inquiry',
+    'reply_review',
     'create_listing',
     'confirm_benefit_usage',
     'reject_benefit_usage'
@@ -135,6 +136,8 @@ export async function buildWritePreview(input: {
     readonly input: Readonly<Record<string, unknown>>;
     readonly context: ToolContext;
     readonly deps?: WritePreviewDeps;
+    /** The turn's text came from a voice-note transcript (HOS-2923). */
+    readonly fromVoiceNote?: boolean;
 }): Promise<WritePreviewResult> {
     const { definition, actor, context } = input;
     const args = input.input;
@@ -202,6 +205,7 @@ export async function buildWritePreview(input: {
         args,
         step1,
         listingName,
+        fromVoiceNote: input.fromVoiceNote === true,
         deps
     });
     if (!built.ok) return { ok: false, failure: built.failure };

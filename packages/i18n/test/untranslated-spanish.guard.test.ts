@@ -43,6 +43,7 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Autores: ['pt'],
     Editores: ['pt'],
     Comparar: ['pt'],
+    Estado: ['pt'], // HOS-2939: 'status' is spelled the same in Spanish and Portuguese.
     Destinos: ['pt'],
     Eventos: ['pt'],
     Funcionalidades: ['pt'],
@@ -55,6 +56,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     VIP: ['en', 'pt'],
     Promo: ['en', 'pt'],
     'Para todos': ['pt'],
+    // HOS-2985 What's New section heading and filter chip: identical spelling in Brazilian Portuguese.
+    'Para editores': ['pt'],
+    Todas: ['pt'],
     // HOS-2626 owner lists: identical spelling in Brazilian Portuguese.
     Publicadas: ['pt'],
     'Ver código QR': ['pt'],
@@ -99,6 +103,11 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // Same word in Brazilian Portuguese (HOS-2628 favorites singular card type).
     Evento: ['pt'],
     Confirmar: ['pt'],
+    // HOS-2952 Cloudinary usage page: same wording in Brazilian Portuguese; "Normal" is also correct English.
+    Normal: ['en', 'pt'],
+    'Créditos consumidos': ['pt'],
+    '{{used}} de {{limit}} créditos': ['pt'],
+    'Último email de alerta': ['pt'],
     // HOS-2685 direct emails: identical spelling in Brazilian Portuguese.
     Enviar: ['pt'],
     Enviado: ['pt'],

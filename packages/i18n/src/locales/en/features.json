@@ -140,9 +140,7 @@
                     "label": "Exclusive offers"
                 },
                 "hostWhatsapp": {
-                    "label": "Host's WhatsApp",
-                    "plusValue": "view",
-                    "vipValue": "direct"
+                    "label": "Host's WhatsApp"
                 },
                 "aiSearch": {
                     "label": "AI search",

@@ -69,3 +69,11 @@ export type {
     StreamTextCapabilityInput
 } from './stream-text.capability.js';
 export { executeStreamText } from './stream-text.capability.js';
+// transcribeAudio (HOS-2923)
+export type {
+    ExecuteTranscribeAudioInput,
+    TranscribeAudioCapabilityInput,
+    TranscribeAudioCapabilityOutput,
+    TranscribeAudioMeteringOptions
+} from './transcribe-audio.capability.js';
+export { executeTranscribeAudio } from './transcribe-audio.capability.js';

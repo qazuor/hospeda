@@ -64,6 +64,22 @@ function boundaryOf(event: {
 }
 
 /**
+ * The instant an applied S38 change took effect, exactly as {@link readAppliedChange}
+ * reports it (`boundaryOf`). The HOS-2780 backfill dates its chunk windows with it: the
+ * `subscription.plan_changed` an S38 event yields occurs at this instant, not at the
+ * event's `occurred_at`.
+ *
+ * @param event - The S38 event's `occurredAt` and `changes`.
+ * @returns The recorded `effective_at`, or `occurredAt` when none (or none valid) is recorded.
+ */
+export function appliedChangeEffectiveAt(event: {
+    readonly occurredAt: Date;
+    readonly changes: readonly EventChange[];
+}): Date {
+    return boundaryOf(event);
+}
+
+/**
  * HOS-2345: resolves the anchor that governed a charge made at `at`, from the
  * `subscription.scheduled_change_applied` (S38) events. S38 is the only writer that
  * moves a live subscription's anchor to a different price, and it deletes its queue

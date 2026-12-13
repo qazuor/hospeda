@@ -101,22 +101,17 @@ describe('POST /api/v1/public/contact (T-033)', () => {
                 body: JSON.stringify(VALID_BODY)
             });
 
-            // Either 200 (success) or — under heavy parallel rate-limit pressure
-            // from sibling tests — 429. Never any other code.
-            expect([200, 429]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const body = (await res.json()) as { success?: boolean };
-                expect(body.success).toBe(true);
+            const body = (await res.json()) as { success?: boolean };
+            expect(body.success).toBe(true);
 
-                // Logger received the "received" event, not the "honeypot" one.
-                const receivedCall = loggerInfo.mock.calls.find(
-                    (call) =>
-                        typeof call[1] === 'string' &&
-                        call[1] === 'Contact form submission received'
-                );
-                expect(receivedCall).toBeDefined();
-            }
+            // Logger received the "received" event, not the "honeypot" one.
+            const receivedCall = loggerInfo.mock.calls.find(
+                (call) =>
+                    typeof call[1] === 'string' && call[1] === 'Contact form submission received'
+            );
+            expect(receivedCall).toBeDefined();
         });
 
         it('returns 200 for a valid accommodation-typed submission with accommodationId', async () => {
@@ -134,7 +129,7 @@ describe('POST /api/v1/public/contact (T-033)', () => {
                 })
             });
 
-            expect([200, 429]).toContain(res.status);
+            expect(res.status).toBe(200);
         });
     });
 
@@ -157,26 +152,23 @@ describe('POST /api/v1/public/contact (T-033)', () => {
                 })
             });
 
-            expect([200, 429]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const body = (await res.json()) as { success?: boolean };
-                expect(body.success).toBe(true);
+            const body = (await res.json()) as { success?: boolean };
+            expect(body.success).toBe(true);
 
-                // The handler must have logged the honeypot event, NOT the
-                // normal "received" event.
-                const honeypotCall = loggerInfo.mock.calls.find(
-                    (call) => typeof call[1] === 'string' && call[1].includes('honeypot')
-                );
-                expect(honeypotCall).toBeDefined();
+            // The handler must have logged the honeypot event, NOT the
+            // normal "received" event.
+            const honeypotCall = loggerInfo.mock.calls.find(
+                (call) => typeof call[1] === 'string' && call[1].includes('honeypot')
+            );
+            expect(honeypotCall).toBeDefined();
 
-                const receivedCall = loggerInfo.mock.calls.find(
-                    (call) =>
-                        typeof call[1] === 'string' &&
-                        call[1] === 'Contact form submission received'
-                );
-                expect(receivedCall).toBeUndefined();
-            }
+            const receivedCall = loggerInfo.mock.calls.find(
+                (call) =>
+                    typeof call[1] === 'string' && call[1] === 'Contact form submission received'
+            );
+            expect(receivedCall).toBeUndefined();
         });
     });
 
@@ -200,26 +192,23 @@ describe('POST /api/v1/public/contact (T-033)', () => {
                 })
             });
 
-            expect([200, 429]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const body = (await res.json()) as { success?: boolean };
-                expect(body.success).toBe(true);
+            const body = (await res.json()) as { success?: boolean };
+            expect(body.success).toBe(true);
 
-                const receivedCall = loggerInfo.mock.calls.find(
-                    (call) =>
-                        typeof call[1] === 'string' &&
-                        call[1] === 'Contact form submission received'
-                );
-                expect(receivedCall).toBeDefined();
+            const receivedCall = loggerInfo.mock.calls.find(
+                (call) =>
+                    typeof call[1] === 'string' && call[1] === 'Contact form submission received'
+            );
+            expect(receivedCall).toBeDefined();
 
-                const logged = receivedCall?.[0] as Record<string, unknown>;
-                expect(logged.contactType).toBe('report_destination_info');
-                expect(logged.emailDomain).toBe('example.com');
-                // No full email and no name in the audit entry.
-                expect(JSON.stringify(logged)).not.toContain('ada@example.com');
-                expect(JSON.stringify(logged)).not.toContain('Ada');
-            }
+            const logged = receivedCall?.[0] as Record<string, unknown>;
+            expect(logged.contactType).toBe('report_destination_info');
+            expect(logged.emailDomain).toBe('example.com');
+            // No full email and no name in the audit entry.
+            expect(JSON.stringify(logged)).not.toContain('ada@example.com');
+            expect(JSON.stringify(logged)).not.toContain('Ada');
         });
 
         it('accepts photo_submission and editor_application submissions', async () => {
@@ -234,7 +223,7 @@ describe('POST /api/v1/public/contact (T-033)', () => {
                     body: JSON.stringify({ ...VALID_BODY, type })
                 });
 
-                expect([200, 429]).toContain(res.status);
+                expect(res.status).toBe(200);
             }
         });
 
@@ -253,17 +242,15 @@ describe('POST /api/v1/public/contact (T-033)', () => {
                 })
             });
 
-            expect([200, 429]).toContain(res.status);
+            expect(res.status).toBe(200);
 
-            if (res.status === 200) {
-                const body = (await res.json()) as { success?: boolean };
-                expect(body.success).toBe(true);
+            const body = (await res.json()) as { success?: boolean };
+            expect(body.success).toBe(true);
 
-                const honeypotCall = loggerInfo.mock.calls.find(
-                    (call) => typeof call[1] === 'string' && call[1].includes('honeypot')
-                );
-                expect(honeypotCall).toBeDefined();
-            }
+            const honeypotCall = loggerInfo.mock.calls.find(
+                (call) => typeof call[1] === 'string' && call[1].includes('honeypot')
+            );
+            expect(honeypotCall).toBeDefined();
         });
 
         it('maps the three contribution types to Spanish triage labels', () => {
@@ -297,8 +284,7 @@ describe('POST /api/v1/public/contact (T-033)', () => {
                 body: JSON.stringify({ firstName: 'X' })
             });
 
-            // 400 is the canonical answer; 429 only if rate-limited first.
-            expect([400, 429]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
 
         // NOTE: removed the "type=accommodation requires accommodationId"
@@ -321,7 +307,7 @@ describe('POST /api/v1/public/contact (T-033)', () => {
                 })
             });
 
-            expect([400, 429]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
 
         it('returns 400 for a too-short message', async () => {
@@ -338,7 +324,7 @@ describe('POST /api/v1/public/contact (T-033)', () => {
                 })
             });
 
-            expect([400, 429]).toContain(res.status);
+            expect(res.status).toBe(400);
         });
     });
 });

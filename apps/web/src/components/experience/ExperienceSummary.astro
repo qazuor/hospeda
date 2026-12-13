@@ -3,6 +3,7 @@
  * @file ExperienceSummary.astro
  * @description Public price, optional duration and primary contact below the gallery.
  */
+import { EntityInteractionKindEnum } from '@repo/schemas';
 import { ClockIcon } from '@repo/icons';
 import { ListingSummaryActions } from '@/components/listing/contact/ListingSummaryActions.client';
 import ListingPriceCard from '@/components/listing/contact/ListingPriceCard.astro';
@@ -10,6 +11,7 @@ import { formatDurationMinutes } from '@/lib/experience-duration';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
+import { hasListingPrice } from '@/lib/listing-contact/listing-contact-price';
 import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
 
 interface Props {
@@ -39,7 +41,14 @@ const {
     fallbackHref
 } = Astro.props;
 const { t } = createTranslations(locale);
-const primary = resolvePriceCardAction({ phoneHref, email, canInquire: hasContactChannel });
+const primary = resolvePriceCardAction({
+    phoneHref,
+    email,
+    canInquire: hasContactChannel,
+    hasPrice: hasListingPrice({ price }),
+    // HOS-2187: the experience page counts phone taps for the owner panel.
+    interactionKinds: { phone: EntityInteractionKindEnum.PHONE_CLICK }
+});
 
 /**
  * HOS-898: `null` when the owner declared no duration, which is also what the

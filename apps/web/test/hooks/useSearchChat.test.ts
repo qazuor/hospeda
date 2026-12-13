@@ -174,6 +174,83 @@ describe('useSearchChat', () => {
         expect(result.current.hasSearched).toBe(true);
     });
 
+    // ── HOS-3016: zero-results fallback without the type filter ─────────────
+
+    const emptyPage = {
+        ok: true as const,
+        data: { items: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 } }
+    };
+
+    /** Streams one `filters` turn whose search params carry a `type`. */
+    async function sendTypedSearch(phrase: string, type: string) {
+        mockStreamSearchChat.mockImplementation(async function (p: {
+            onEvent: (e: SearchChatSseEvent) => void;
+        }) {
+            p.onEvent(makeFiltersEvent({ type }));
+            p.onEvent({ type: 'done', conversationId: CONV_ID });
+        });
+        const hook = renderHook(() => useSearchChat(baseParams));
+        await act(async () => {
+            hook.result.current.send(phrase);
+        });
+        return hook.result;
+    }
+
+    it('retries without the type when it matches nothing and flags the fallback ("casa quinta en concepcion del uruguay")', async () => {
+        mockAccommodationsList
+            .mockResolvedValueOnce(emptyPage)
+            .mockResolvedValueOnce(makeAccommodationsResponse());
+
+        const result = await sendTypedSearch('casa quinta en concepcion del uruguay', 'HOUSE');
+
+        expect(mockAccommodationsList).toHaveBeenCalledTimes(2);
+        expect((mockAccommodationsList.mock.calls[0][0] as Record<string, unknown>).type).toBe(
+            'HOUSE'
+        );
+        const retryParams = mockAccommodationsList.mock.calls[1][0] as Record<string, unknown>;
+        expect('type' in retryParams).toBe(false);
+        expect(retryParams.minGuests).toBe(4);
+        expect(result.current.results).toHaveLength(1);
+        expect(result.current.typeFallback).toEqual(['HOUSE']);
+    });
+
+    it('does not flag a fallback when the type search itself has results ("depto para 4")', async () => {
+        const result = await sendTypedSearch('depto para 4', 'APARTMENT');
+
+        expect(mockAccommodationsList).toHaveBeenCalledOnce();
+        expect(result.current.results).toHaveLength(1);
+        expect(result.current.typeFallback).toBeNull();
+    });
+
+    it('stays empty with no fallback flag when the retry is empty too ("house with pool")', async () => {
+        mockAccommodationsList.mockResolvedValue(emptyPage);
+
+        const result = await sendTypedSearch('house with pool', 'HOUSE');
+
+        expect(mockAccommodationsList).toHaveBeenCalledTimes(2);
+        expect(result.current.results).toEqual([]);
+        expect(result.current.typeFallback).toBeNull();
+        expect(result.current.hasSearched).toBe(true);
+    });
+
+    it('never retries a search that had no type filter ("cabaña con pileta" without type)', async () => {
+        mockAccommodationsList.mockResolvedValue(emptyPage);
+
+        mockStreamSearchChat.mockImplementation(async function (p: {
+            onEvent: (e: SearchChatSseEvent) => void;
+        }) {
+            p.onEvent(makeFiltersEvent());
+            p.onEvent({ type: 'done', conversationId: CONV_ID });
+        });
+        const { result } = renderHook(() => useSearchChat(baseParams));
+        await act(async () => {
+            result.current.send('cabaña con pileta');
+        });
+
+        expect(mockAccommodationsList).toHaveBeenCalledOnce();
+        expect(result.current.typeFallback).toBeNull();
+    });
+
     // ── filters event fires accommodations GET ───────────────────────────────
 
     it('fires accommodations GET with params from the filters event', async () => {

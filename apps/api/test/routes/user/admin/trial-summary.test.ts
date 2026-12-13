@@ -45,7 +45,7 @@ describe('TEST:V8a:7 (panel, fila 4) admin trial summary route', () => {
             startedAt: '2026-01-01T00:00:00.000Z',
             endsAt: '2026-02-15T00:00:00.000Z',
             totalDays: 45,
-            origins: { base: 30, promo: 10, support: 5 }
+            origins: { base: 30, promo: 10, support: 5, reopen: 0, uncovered: 0 }
         } as const;
         vi.mocked(readAdminTrialSummary).mockResolvedValue({ summary, ceilingDays: 90 });
         const response = await app.request(`${base}?vertical=experience`, { headers: headers() });

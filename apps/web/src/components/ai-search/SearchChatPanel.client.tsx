@@ -409,6 +409,7 @@ export function SearchChatPanel({
                         resultsLoading={chat.resultsLoading}
                         results={chat.results}
                         locale={locale}
+                        typeFallback={chat.typeFallback}
                         t={t}
                     />
                 )}

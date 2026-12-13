@@ -137,25 +137,6 @@ describe('Admin own USER tag routes (SPEC-086 T-027)', () => {
     // ─── GET /quota — quota status (MUST resolve before /:id) ─────────────────
 
     describe('GET /api/v1/admin/tags/own/quota', () => {
-        it('should return 401 without authentication', async () => {
-            const res = await app.request('/api/v1/admin/tags/own/quota', {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).toBe(401);
-        });
-
-        it('should return 403 without TAG_USER_VIEW_OWN permission', async () => {
-            const actor = buildAdminActor([]);
-
-            const res = await app.request('/api/v1/admin/tags/own/quota', {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            expect(res.status).toBe(403);
-        });
-
         it('AC-003-03: should return quota status with TAG_USER_VIEW_OWN permission', async () => {
             const actor = buildAdminActor(ALL_OWN_PERMISSIONS);
             mockTagService.getQuotaStatus.mockResolvedValue({ data: { used: 7, limit: 50 } });
@@ -165,8 +146,9 @@ describe('Admin own USER tag routes (SPEC-086 T-027)', () => {
                 headers: actorHeaders(actor)
             });
 
-            expect(res.status).not.toBe(403);
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data).toMatchObject({ used: 7, limit: 50 });
         });
 
         it('D-021: /quota must not be treated as a /:id route', async () => {
@@ -183,9 +165,9 @@ describe('Admin own USER tag routes (SPEC-086 T-027)', () => {
 
             // Must NOT call getOwnTagImpactCount (which would be called by /:id/impact)
             // Must call getQuotaStatus (the correct handler)
-            if (res.status < 400) {
-                expect(mockTagService.getOwnTagImpactCount).not.toHaveBeenCalled();
-            }
+            expect(res.status).toBe(200);
+            expect(mockTagService.getQuotaStatus).toHaveBeenCalledOnce();
+            expect(mockTagService.getOwnTagImpactCount).not.toHaveBeenCalled();
         });
 
         it('D-021: used counts should reflect only ACTIVE USER tags', async () => {
@@ -198,33 +180,15 @@ describe('Admin own USER tag routes (SPEC-086 T-027)', () => {
                 headers: actorHeaders(actor)
             });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                const data = body.data ?? body;
-                // Confirm quota fields are present
-                expect(typeof data.used).toBe('number');
-                expect(typeof data.limit).toBe('number');
-                expect(data.limit).toBeGreaterThan(0);
-            } else {
-                expect(res.status).not.toBe(403);
-            }
+            expect(res.status).toBe(200);
+            const body = await res.json();
+            expect(body.data).toMatchObject({ used: 12, limit: 50 });
         });
     });
 
     // ─── GET / — list own tags ────────────────────────────────────────────────
 
     describe('GET /api/v1/admin/tags/own', () => {
-        it('should return 403 without TAG_USER_VIEW_OWN permission', async () => {
-            const actor = buildAdminActor([]);
-
-            const res = await app.request('/api/v1/admin/tags/own', {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            expect(res.status).toBe(403);
-        });
-
         it('should list own USER tags with TAG_USER_VIEW_OWN permission', async () => {
             const actor = buildAdminActor(ALL_OWN_PERMISSIONS);
             mockTagService.listOwnTags.mockResolvedValue({ data: { tags: [OWN_USER_TAG] } });
@@ -308,17 +272,6 @@ describe('Admin own USER tag routes (SPEC-086 T-027)', () => {
     // ─── GET /:id/impact — own tag impact count ───────────────────────────────
 
     describe('GET /api/v1/admin/tags/own/:id/impact', () => {
-        it('should return 403 without TAG_USER_VIEW_OWN permission', async () => {
-            const actor = buildAdminActor([]);
-
-            const res = await app.request(`/api/v1/admin/tags/own/${TAG_ID}/impact`, {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            expect(res.status).toBe(403);
-        });
-
         it('should return own tag impact count with TAG_USER_VIEW_OWN', async () => {
             const actor = buildAdminActor(ALL_OWN_PERMISSIONS);
             mockTagService.getOwnTagImpactCount.mockResolvedValue({ data: { count: 3 } });

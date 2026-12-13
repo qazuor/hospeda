@@ -1,5 +1,12 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
+import { DurationSequencer } from '../../vitest.duration-sequencer';
+import { resolveStaticTestFiles, resolveTestWorkers } from '../../vitest.shared.config';
+import {
+    STATIC_EXTRA_FILES,
+    STATIC_KEEP_IN_MAIN,
+    STATIC_TEST_PATTERNS
+} from './test/static-test-files';
 
 // Pin NODE_ENV=test authoritatively for the whole run. A developer's
 // apps/api/.env.local carries NODE_ENV=development, which src/utils/logger.ts and
@@ -16,12 +23,30 @@ import { defineConfig } from 'vitest/config';
 // an inert no-op for runtime helpers that read process.env.NODE_ENV.
 process.env.NODE_ENV = 'test';
 
+/** Never unit files: e2e and integration run with their own configs (vitest.config.e2e.ts). */
+const UNIT_EXCLUDE = [
+    'test/e2e/**/*.test.ts',
+    'test/integration/**/*.test.ts',
+    'node_modules/**'
+] as const;
+
+/** HOS-2799 T-7.6: the files of the `static` project, resolved once for both projects. */
+const staticTestFiles = resolveStaticTestFiles({
+    root: import.meta.dirname,
+    patterns: STATIC_TEST_PATTERNS,
+    ignore: UNIT_EXCLUDE,
+    extraFiles: STATIC_EXTRA_FILES,
+    keepInMain: STATIC_KEEP_IN_MAIN
+});
+
 export default defineConfig({
     cacheDir: resolve(import.meta.dirname, '../../.vite/api'),
     test: {
         globals: true,
         environment: 'node',
-        setupFiles: ['./test/setup.ts'],
+        // HOS-2799 T-7.6: `setupFiles`, `include` and `exclude` live in the `unit` project
+        // below. Inline projects inherit this block and CONCATENATE arrays, so a root value
+        // could not be removed for the `static` project.
         // Default 5s is too tight under parallel load (3 forks + concurrent monorepo
         // packages). A handful of tests cold-import and instantiate Hono apps. 15s held
         // until the suite grew (SPEC-156/165/177 + baseline-recovery); under CI load the
@@ -48,10 +73,30 @@ export default defineConfig({
         // instead of 10s.
         hookTimeout: 30000,
         pool: 'forks',
-        maxWorkers: 3,
-        include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
-        // E2E and integration tests run separately with vitest.config.e2e.ts
-        exclude: ['test/e2e/**/*.test.ts', 'test/integration/**/*.test.ts', 'node_modules/**'],
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
+        // HOS-2799 T-9.2: CI shards split by measured duration (test-durations/).
+        sequence: { sequencer: DurationSequencer },
+        // HOS-2799 T-7.6: `unit` is the suite as it always ran; `static` runs the
+        // source-reading tests (`test/static-test-files.ts`) with NO setupFiles. `unit`
+        // excludes exactly that resolved list, so each file runs once. Both run in the
+        // same `test` task, so `--shard` still splits across them.
+        projects: [
+            {
+                test: {
+                    name: 'unit',
+                    setupFiles: ['./test/setup.ts'],
+                    include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
+                    exclude: [...UNIT_EXCLUDE, ...staticTestFiles]
+                }
+            },
+            {
+                test: {
+                    name: 'static',
+                    include: [...staticTestFiles]
+                }
+            }
+        ],
         coverage: {
             provider: 'v8',
             reporter: ['text', 'json', 'html'],

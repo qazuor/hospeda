@@ -25,6 +25,7 @@ process.env.API_PORT = '3001';
 process.env.HOSPEDA_API_URL = 'http://localhost:3001';
 process.env.HOSPEDA_DATABASE_URL = 'postgresql://test:test@localhost:5432/test_db';
 process.env.HOSPEDA_BETTER_AUTH_SECRET = 'test_better_auth_secret_key_32chars!';
+process.env.HOSPEDA_BETTER_AUTH_ADMIN_SECRET = 'test_better_auth_ADMIN_secret_32chars!';
 process.env.HOSPEDA_BETTER_AUTH_URL = 'http://localhost:3001/api/auth';
 process.env.API_VALIDATION_AUTH_ENABLED = 'false';
 // Enable mock authentication for tests (required for isMockAuthAllowed())
@@ -175,7 +176,8 @@ vi.mock('@repo/logger', () => {
         USER_ADMIN_MUTATION: 'user.admin.mutation',
         ROUTE_MUTATION: 'route.mutation',
         MCP_TOOL_CALL: 'mcp.tool.call',
-        MCP_CONNECTION_REVOKED: 'mcp.connection.revoked'
+        MCP_CONNECTION_REVOKED: 'mcp.connection.revoked',
+        WHATSAPP_LINK_REVIEW_RESOLVED: 'whatsapp.link_review.resolved'
     };
 
     return {

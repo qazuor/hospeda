@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
 
 /**
  * WhatsApp assistant linking schemas (HOS-2185 spec 6.4, AC-5).
@@ -31,22 +32,79 @@ export const WhatsAppLinkCodeResponseSchema = z.object({
 /** TypeScript type inferred from {@link WhatsAppLinkCodeResponseSchema}. */
 export type WhatsAppLinkCodeResponse = z.infer<typeof WhatsAppLinkCodeResponseSchema>;
 
+/** A quota limit: a non-negative integer, or the literal `'unlimited'`. */
+const WhatsAppQuotaLimitSchema = z.union([z.number().int().nonnegative(), z.literal('unlimited')]);
+
 /**
- * Interactions used this month against the monthly limit (HOS-2185 T-049).
+ * Where part of a quota term's limit comes from (HOS-2783 spec 6.8): the trial
+ * plan for a trial term, or each plan, add-on or grant behind the monthly term.
+ */
+export const WhatsAppQuotaSourceSchema = z.object({
+    sourceKind: z.enum(['TRIAL', 'PLAN', 'ADDON', 'COURTESY', 'PERMANENT_GRANT']),
+    vertical: VerticalEnumSchema,
+    /** `plan.name` or the add-on's name; `null` when there is none. Shown as stored. */
+    name: z.string().nullable(),
+    limit: WhatsAppQuotaLimitSchema
+});
+
+/** TypeScript type inferred from {@link WhatsAppQuotaSourceSchema}. */
+export type WhatsAppQuotaSource = z.infer<typeof WhatsAppQuotaSourceSchema>;
+
+/**
+ * One WhatsApp quota term (HOS-2783 spec 6.5): the monthly quota or the trial
+ * of one vertical, with its own counting window.
+ */
+export const WhatsAppQuotaTermSchema = z.object({
+    /** `'monthly'` or `'trial:<vertical>'`. */
+    id: z.string(),
+    kind: z.enum(['trial', 'monthly']),
+    limit: WhatsAppQuotaLimitSchema,
+    used: z.number().int().nonnegative(),
+    remaining: WhatsAppQuotaLimitSchema,
+    /** ISO instant the window ends (exclusive): the end of the month or the trial's `endsAt`. */
+    windowEndsAt: z.string().datetime(),
+    sources: z.array(WhatsAppQuotaSourceSchema)
+});
+
+/** TypeScript type inferred from {@link WhatsAppQuotaTermSchema}. */
+export type WhatsAppQuotaTerm = z.infer<typeof WhatsAppQuotaTermSchema>;
+
+/** The period the panel words the usage over (HOS-2783 spec 6.7). */
+export const WhatsAppUsagePeriodSchema = z.object({
+    kind: z.enum(['calendar_month', 'trial_period', 'mixed']),
+    /** ISO instant the period ends (exclusive). */
+    endsAt: z.string().datetime()
+});
+
+/** TypeScript type inferred from {@link WhatsAppUsagePeriodSchema}. */
+export type WhatsAppUsagePeriod = z.infer<typeof WhatsAppUsagePeriodSchema>;
+
+/**
+ * WhatsApp assistant usage against its quota (HOS-2185 T-049, HOS-2783 spec 6.8).
  *
- * The month is the Argentina calendar month, the same one the assistant's gate
- * enforces. `count` is the number of interactions (one per owner message that
- * got an answer), never the per-step model calls.
+ * The same numbers the gate enforces. `count` is the number of interactions
+ * (one per owner message that got an answer), never the per-step model calls.
+ * `count`, `limit` and `remaining` are the totals over `terms`, so
+ * `count = limit - remaining` whenever the quota is limited (an overdrawn term
+ * clamps at its limit). Every field is required (owner decision, HOS-2783 Q2).
  */
 export const WhatsAppUsageSchema = z.object({
-    /** Interactions counted this month. `0` when the plan has no access. */
+    /**
+     * Interactions counted across the visible terms (`limit - remaining` when
+     * limited). `0` when the plan has no access.
+     */
     count: z.number().int().nonnegative(),
     /**
-     * Monthly limit summed over the verticals that grant access, or the literal
-     * `'unlimited'` when any of them is unlimited (the resolver's own
-     * representation). `0` when the plan has no access.
+     * Limits summed over the terms, or `'unlimited'` when any of them is
+     * unlimited. `0` when the plan has no access.
      */
-    limit: z.union([z.number().int().nonnegative(), z.literal('unlimited')])
+    limit: WhatsAppQuotaLimitSchema,
+    /** Balances summed over the terms; `0` means the assistant is cut off. */
+    remaining: WhatsAppQuotaLimitSchema,
+    /** `null` without access or when unlimited. */
+    period: WhatsAppUsagePeriodSchema.nullable(),
+    /** Terms with a limit above 0, in consumption order (trials, then monthly). */
+    terms: z.array(WhatsAppQuotaTermSchema)
 });
 
 /** TypeScript type inferred from {@link WhatsAppUsageSchema}. */

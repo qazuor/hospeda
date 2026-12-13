@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for the shared widget-states module (SPEC-155 T-028).
  *

@@ -34,6 +34,24 @@ const row = (overrides: Partial<InboundRow> = {}): InboundRow =>
 
 type BindResult = Awaited<ReturnType<LinkingPortDeps['bind']>>;
 
+/** HOS-2939 ports, inert: no pending code, no owed notice, no review taps. */
+const inertReviewDeps = () => ({
+    codes: { findPendingByHash: vi.fn(async () => null) },
+    attempts: { reserve: vi.fn(async () => ({ allowed: true })) },
+    reviews: {
+        findUnnotifiedResolvedByPhone: vi.fn(async () => null),
+        markRequesterNotified: vi.fn(async () => true)
+    },
+    reviewContext: {
+        remember: vi.fn(async () => {}),
+        recall: vi.fn(async () => ({ codeHash: null }))
+    },
+    requestReview: vi.fn(async () => ({ outcome: 'created' as const, requestId: 'r-1' })),
+    sendButtons: vi.fn(async () => ({ ok: true as const })),
+    contactUrl: () => 'https://hospeda.test/es/contacto/',
+    buildWelcome: vi.fn(async () => 'welcome')
+});
+
 const setup = (input?: {
     readonly active?: boolean;
     readonly bind?: BindResult;
@@ -51,23 +69,28 @@ const setup = (input?: {
     const findActiveByPhone = vi.fn(async () =>
         input?.active ? ({ userId: 'u-1', phoneE164: PHONE } as never) : null
     );
+    const buildWelcome = vi.fn<LinkingPortDeps['buildWelcome']>(
+        async ({ userId }) => `welcome for ${userId}`
+    );
     const port = createLinkingPort({
+        ...inertReviewDeps(),
         sendReply,
         bind,
         links: { findActiveByPhone },
         panelUrl: () => PANEL,
-        now: input?.now ?? (() => NOW)
+        now: input?.now ?? (() => NOW),
+        buildWelcome
     });
-    return { port, sendReply, bind, findActiveByPhone };
+    return { port, sendReply, bind, findActiveByPhone, buildWelcome };
 };
 
 describe('createLinkingPort', () => {
     afterEach(() => resetReplyWindowMemory());
 
     describe('link codes (AC-5)', () => {
-        it('should bind a code message and confirm with link_confirmed', async () => {
+        it('should bind a code message and answer with the welcome of the linked account (HOS-2971)', async () => {
             // Arrange
-            const { port, sendReply, bind } = setup({
+            const { port, sendReply, bind, buildWelcome } = setup({
                 bind: { status: 'linked', userId: 'u-1', phoneE164: PHONE }
             });
 
@@ -87,8 +110,34 @@ describe('createLinkingPort', () => {
                 toE164: PHONE,
                 inboundId: 'in-1',
                 kind: 'link_confirmed',
-                text: WHATSAPP_COPY.linkConfirmed
+                text: 'welcome for u-1'
             });
+            expect(buildWelcome).toHaveBeenCalledWith({
+                userId: 'u-1',
+                toE164: PHONE,
+                inboundId: 'in-1'
+            });
+        });
+
+        it('should treat a code inside a sentence as a link attempt, even after the unlinked notice', async () => {
+            // Arrange
+            const { port, sendReply, bind } = setup();
+            await port.tryHandle({ inbound: row({ body: 'hola' }) });
+            sendReply.mockClear();
+
+            // Act
+            await port.tryHandle({
+                inbound: row({
+                    id: 'in-2',
+                    body: 'perdon me equivoque, el codigo es hos-suky-2h5s'
+                })
+            });
+
+            // Assert
+            expect(bind).toHaveBeenCalledTimes(1);
+            expect(sendReply).toHaveBeenCalledWith(
+                expect.objectContaining({ text: WHATSAPP_COPY.linkInvalidCode })
+            );
         });
 
         it('should answer a wrong code with the invalid-code copy', async () => {
@@ -109,7 +158,7 @@ describe('createLinkingPort', () => {
             );
         });
 
-        it('should answer a link conflict with the conflict copy', async () => {
+        it('should answer an account conflict with the account copy (HOS-2939 AC-2)', async () => {
             // Arrange
             const { port, sendReply } = setup({
                 bind: { status: 'conflict', conflictsOn: 'user' }
@@ -120,7 +169,7 @@ describe('createLinkingPort', () => {
 
             // Assert
             expect(sendReply).toHaveBeenCalledWith(
-                expect.objectContaining({ kind: 'reply', text: WHATSAPP_COPY.linkConflict })
+                expect.objectContaining({ kind: 'reply', text: WHATSAPP_COPY.linkUserConflict })
             );
         });
 
@@ -192,7 +241,7 @@ describe('createLinkingPort', () => {
     });
 
     describe('unlinked and revoked numbers (AC-6)', () => {
-        it('should send one unlinked_notice with the panel URL and stay silent after', async () => {
+        it('should send an unlinked_notice with the panel URL and stay silent inside the brake window', async () => {
             // Arrange
             const { port, sendReply, bind } = setup();
 
@@ -225,14 +274,68 @@ describe('createLinkingPort', () => {
             );
         });
 
-        it('should notify again after 24 hours', async () => {
+        it('AC-12: should notify again 11 minutes later, but not after 2', async () => {
             // Arrange
             let now = NOW;
             const { port, sendReply } = setup({ now: () => now });
             await port.tryHandle({ inbound: row() });
 
             // Act
-            now = new Date(NOW.getTime() + 24 * 60 * 60_000 + 1);
+            now = new Date(NOW.getTime() + 2 * 60_000);
+            await port.tryHandle({ inbound: row({ id: 'in-2' }) });
+            const afterTwo = sendReply.mock.calls.length;
+            now = new Date(NOW.getTime() + 11 * 60_000);
+            await port.tryHandle({ inbound: row({ id: 'in-3' }) });
+
+            // Assert
+            expect(afterTwo).toBe(1);
+            expect(sendReply).toHaveBeenCalledTimes(2);
+        });
+
+        it('should hand the brake slot back when the send throws, and still propagate', async () => {
+            // Arrange
+            let fail = true;
+            const sendReply = vi.fn<LinkingPortDeps['sendReply']>(async () => {
+                if (fail) throw new Error('socket hang up');
+                return { ok: true };
+            });
+            const port = createLinkingPort({
+                ...inertReviewDeps(),
+                sendReply,
+                bind: vi.fn(),
+                links: { findActiveByPhone: vi.fn(async () => null) },
+                panelUrl: () => PANEL,
+                now: () => NOW
+            });
+            await expect(port.tryHandle({ inbound: row() })).rejects.toThrow('socket hang up');
+            fail = false;
+
+            // Act
+            await port.tryHandle({ inbound: row({ id: 'in-2' }) });
+
+            // Assert
+            expect(sendReply).toHaveBeenCalledTimes(2);
+        });
+
+        it('should hand the brake slot back when the notice failed, so the next message gets one', async () => {
+            // Arrange
+            let sendResult: Awaited<ReturnType<LinkingPortDeps['sendReply']>> = {
+                ok: false,
+                code: 'window_closed'
+            };
+            const sendReply = vi.fn<LinkingPortDeps['sendReply']>(async () => sendResult);
+            const port = createLinkingPort({
+                ...inertReviewDeps(),
+                sendReply,
+                bind: vi.fn(),
+                links: { findActiveByPhone: vi.fn(async () => null) },
+                panelUrl: () => PANEL,
+                now: () => NOW
+            });
+            await port.tryHandle({ inbound: row() });
+            sendResult = { ok: true };
+
+            // Act
             await port.tryHandle({ inbound: row({ id: 'in-2' }) });
 
             // Assert
@@ -258,6 +361,27 @@ describe('createLinkingPort', () => {
             // Act
             const result = await port.tryHandle({
                 inbound: row({ type: 'interactive', body: 'HOS-K7PM-3QXD', buttonPayload: 'x' })
+            });
+
+            // Assert
+            expect(result).toEqual({ handled: true });
+            expect(bind).not.toHaveBeenCalled();
+            expect(sendReply).toHaveBeenCalledWith(
+                expect.objectContaining({ kind: 'unlinked_notice' })
+            );
+        });
+
+        it('should send the notice for a voice note from an unlinked number (HOS-2923 AC-2)', async () => {
+            // Arrange
+            const { port, sendReply, bind } = setup();
+
+            // Act
+            const result = await port.tryHandle({
+                inbound: row({
+                    type: 'audio',
+                    body: null,
+                    mediaId: 'media-1'
+                } as Partial<InboundRow>)
             });
 
             // Assert

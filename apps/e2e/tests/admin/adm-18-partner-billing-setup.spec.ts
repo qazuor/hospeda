@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import type { CreatedUser } from '../../fixtures/api-helpers.ts';
 import { createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { seedCookieConsent } from '../../fixtures/browser-helpers.ts';
@@ -48,12 +49,7 @@ test.describe('TEST:V7:18 AC:V7:17 admin confirms before the Partner billing set
         const partnerId = inserted[0]?.id;
         if (!partnerId) throw new Error('Expected seeded Partner row.');
         partnerIds.push(partnerId);
-        await page.context().addCookies(
-            admin.sessionCookie.split('; ').map((cookie) => {
-                const [name, ...value] = cookie.split('=');
-                return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-            })
-        );
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         let postObserved = false;
         page.on('request', (request) => {
             if (
@@ -126,12 +122,7 @@ test.describe('TEST:V7:18 AC:V7:17 admin confirms before the Partner billing set
         ownedUserIds.push(withoutPermission.id);
         await markAdminToursSeen({ userId: withoutPermission.id });
         await page.context().clearCookies();
-        await page.context().addCookies(
-            withoutPermission.sessionCookie.split('; ').map((cookie) => {
-                const [name, ...value] = cookie.split('=');
-                return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-            })
-        );
+        await useAdminSession({ page, user: withoutPermission, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/partners/${partnerId}`, { waitUntil: 'domcontentloaded' });
         await expect(
             page.getByTestId('partner-billing-setup-card').getByRole('button')

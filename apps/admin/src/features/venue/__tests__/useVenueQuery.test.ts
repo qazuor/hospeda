@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file useVenueQuery.test.ts
  * Unit tests for venue CRUD hooks (SPEC-239 T-059).

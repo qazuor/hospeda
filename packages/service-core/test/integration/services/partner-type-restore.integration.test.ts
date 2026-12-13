@@ -16,9 +16,8 @@ import { describe, expect, it } from 'vitest';
 import { PartnerTypeService } from '../../../src/services/partner-type/partner-type.service';
 import type { Actor, ServiceContext } from '../../../src/types';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { isServiceTestDbAvailable, withServiceTestTransaction } from './helpers';
+import { withServiceTestTransaction } from './helpers';
 
-const dbAvailable = isServiceTestDbAvailable();
 const RUN = crypto.randomUUID().slice(0, 8);
 
 const actor: Actor = {
@@ -33,7 +32,7 @@ const actor: Actor = {
     ]
 };
 
-describe.skipIf(!dbAvailable)('PartnerTypeService.restore — real DB (HOS-2366)', () => {
+describe('PartnerTypeService.restore — real DB (HOS-2366)', () => {
     it('a type deactivated by the admin comes back INACTIVE, with its slug, after delete + restore (AC-3.5)', async () => {
         await withServiceTestTransaction(async (tx) => {
             // Arrange: the acting admin (FK target of updated_by/deleted_by) and an

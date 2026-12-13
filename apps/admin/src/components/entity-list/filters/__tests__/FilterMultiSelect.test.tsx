@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for FilterMultiSelect (HOS-919 T-046): any-of filter whose options are
  * loaded at runtime and whose value is a comma-separated string in the URL.

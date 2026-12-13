@@ -10,6 +10,8 @@
  */
 
 import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.client';
+import TypeBadge from '@/components/shared/ui/TypeBadge.astro';
+import { getVenueTypeIcon } from '@/lib/venue-type-icons';
 import { VenueOpenNowBadge } from '@/components/venue/VenueOpenNowBadge.client';
 import CardPromotionPills from '@/components/shared/cards/CardPromotionPills.astro';
 import CardPriceFooter from '@/components/shared/cards/CardPriceFooter.astro';
@@ -43,6 +45,8 @@ const { t } = createTranslations(locale);
 // entity → public-URL registry, not here.
 const detailUrl = buildUrl({ locale, path: ENTITY_PUBLIC_PATHS.venue(data.slug) });
 
+/** Per-type icon shown inside the type badge. */
+const TypeIcon = getVenueTypeIcon({ type: data.type });
 /** Type label from i18n (e.g. 'RESTAURANT' → 'Restaurante'). */
 const typeLabel = t(`venue.types.${data.type}`, data.type);
 
@@ -153,7 +157,9 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
         <div class="venue-card__content">
             <!-- Type + Location row -->
             <div class="venue-card__category-row">
-                <span class="venue-card__type-badge">{typeLabel}</span>
+                <TypeBadge label={typeLabel}>
+                    <Fragment slot="icon"><TypeIcon size={12} weight="bold" aria-hidden="true" /></Fragment>
+                </TypeBadge>
                 <CardPromotionPills badges={promoBadges} windows={promoBadges.windows} locale={locale} />
                 <div class="venue-card__location-bar">
                     <LocationIcon size={12} weight="fill" aria-hidden="true" />

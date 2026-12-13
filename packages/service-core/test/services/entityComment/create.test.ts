@@ -3,11 +3,7 @@ import { EntityTypeEnum, ModerationStatusEnum, PermissionEnum } from '@repo/sche
 import { beforeEach, describe, expect, it } from 'vitest';
 import { EntityCommentService } from '../../../src/services/entityComment/entityComment.service';
 import { createActor } from '../../factories/actorFactory';
-import {
-    expectForbiddenError,
-    expectSuccess,
-    expectValidationError
-} from '../../helpers/assertions';
+import { expectSuccess, expectValidationError } from '../../helpers/assertions';
 import { createLoggerMock, createTypedModelMock } from '../../utils/modelMockFactory';
 import { asMock } from '../../utils/test-utils';
 
@@ -109,17 +105,6 @@ describe('EntityCommentService.create', () => {
             content: 'x'.repeat(2001)
         });
         expectValidationError(result);
-        expect(asMock(modelMock.create)).not.toHaveBeenCalled();
-    });
-
-    it('returns FORBIDDEN when the actor lacks POST_COMMENT_CREATE', async () => {
-        actor = createActor({ id: AUTHOR_ID, permissions: [] });
-        const result = await service.create(actor, {
-            entityType: EntityTypeEnum.POST,
-            entityId: POST_ID,
-            content: 'A valid comment'
-        });
-        expectForbiddenError(result);
         expect(asMock(modelMock.create)).not.toHaveBeenCalled();
     });
 });

@@ -10,6 +10,7 @@ import { zodJitlessClientPlugin } from './integrations/zod-jitless/index.ts';
 import { validateWebEnv } from './src/env.ts';
 import { ALLOWED_REMOTE_HOSTS } from './src/lib/media.ts';
 import {
+    failBuildOnSentryUploadError,
     resolveSentrySourcemapsOption,
     resolveSourcemapSetting
 } from './src/lib/sourcemap-config.ts';
@@ -185,6 +186,12 @@ export default defineConfig({
             org: 'qazuor',
             project: 'hospeda-web',
             authToken: process.env.SENTRY_AUTH_TOKEN,
+            // A failed release/upload must fail the build (the plugin only logs
+            // by default). Registered only with a token: tokenless builds
+            // disable source maps and never reach the upload.
+            ...(process.env.SENTRY_AUTH_TOKEN
+                ? { errorHandler: failBuildOnSentryUploadError }
+                : {}),
             sourcemaps: resolveSentrySourcemapsOption({
                 authToken: process.env.SENTRY_AUTH_TOKEN
             })

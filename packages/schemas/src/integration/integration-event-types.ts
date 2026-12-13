@@ -21,6 +21,7 @@ export const INTEGRATION_EVENT_TYPES = [
     'listing.status_changed',
     'trial.started',
     'trial.extended',
+    'trial.reopened',
     'trial.ended',
     'subscription.created',
     'subscription.status_changed',

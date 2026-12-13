@@ -52,13 +52,13 @@ const hasChannels = Boolean(
         {hasChannels && (
             <div class="contact-host-shell__channels">
                 {contactInfo?.phone && (
-                    <a href={`tel:${contactInfo.phone}`} class="contact-host-shell__link">
+                    <a href={`tel:${contactInfo.phone}`} class="contact-host-shell__link" data-interaction-kind="PHONE_CLICK">
                         <PhoneIcon size={16} aria-hidden="true" />
                         <span>{contactInfo.phone}</span>
                     </a>
                 )}
                 {contactInfo?.landlinePhone && (
-                    <a href={`tel:${contactInfo.landlinePhone}`} class="contact-host-shell__link">
+                    <a href={`tel:${contactInfo.landlinePhone}`} class="contact-host-shell__link" data-interaction-kind="PHONE_CLICK">
                         <PhoneIcon size={16} aria-hidden="true" />
                         <span>{formatArgentinePhone({ phone: contactInfo.landlinePhone })}</span>
                     </a>
@@ -73,6 +73,7 @@ const hasChannels = Boolean(
                     <a
                         href={websiteHref}
                         class="contact-host-shell__link"
+                        data-interaction-kind="WEBSITE_CLICK"
                         target="_blank"
                         rel="noopener noreferrer"
                     >

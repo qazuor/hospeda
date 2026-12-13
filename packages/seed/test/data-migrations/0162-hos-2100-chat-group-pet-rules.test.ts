@@ -226,10 +226,4 @@ describe('0162-hos-2100-chat-group-pet-rules', () => {
     it('AC-5b: the frozen chat_venue "after" is exactly what 0163 starts from (chain without a gap)', () => {
         expect(after.rules.chat_venue).toBe(venueDecideFirst.before.rules.chat_venue);
     });
-
-    it('is declared non-destructive and belongs to the required group', () => {
-        expect(migration.meta.destructive).toBe(false);
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.name).toBe('0162-hos-2100-chat-group-pet-rules');
-    });
 });

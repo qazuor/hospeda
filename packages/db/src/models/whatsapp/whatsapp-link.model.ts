@@ -43,6 +43,28 @@ export interface CreateActiveLinkInput {
 export interface RevokeLinkInput {
     readonly userId: string;
     readonly now?: Date;
+    /**
+     * Who revoked it (HOS-2939): the user themself from the panel. Stored with
+     * `revoked_kind = 'USER'`; omitted, both columns stay `NULL`.
+     */
+    readonly revokedBy?: string;
+    readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link WhatsappLinkModel.revokeById}. */
+export interface RevokeLinkByIdInput {
+    readonly linkId: string;
+    /** The admin who resolved the link review request. */
+    readonly revokedBy: string;
+    /** The admin's reason, stored on the link. */
+    readonly reason: string;
+    readonly now: Date;
+    readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link WhatsappLinkModel.findById}. */
+export interface FindLinkByIdInput {
+    readonly linkId: string;
     readonly tx?: DrizzleClient;
 }
 
@@ -129,7 +151,10 @@ export class WhatsappLinkModel extends BaseModelImpl<SelectWhatsappLink> {
         try {
             const rows = await this.getClient(input.tx)
                 .update(whatsappLinks)
-                .set({ revokedAt: input.now ?? new Date() })
+                .set({
+                    revokedAt: input.now ?? new Date(),
+                    ...(input.revokedBy ? { revokedBy: input.revokedBy, revokedKind: 'USER' } : {})
+                })
                 .where(and(eq(whatsappLinks.userId, input.userId), isNull(whatsappLinks.revokedAt)))
                 .returning();
             logWhatsappOk({
@@ -141,6 +166,62 @@ export class WhatsappLinkModel extends BaseModelImpl<SelectWhatsappLink> {
             return rows[0] ?? null;
         } catch (error) {
             failWhatsappModel({ entity: this.entityName, method: 'revoke', context, error });
+        }
+    }
+
+    /**
+     * Revokes ONE link by id as an admin (HOS-2939 spec 6.4): `UPDATE ... WHERE
+     * id = :id AND revoked_at IS NULL`, writing `revoked_kind = 'ADMIN'`, who and
+     * why. A link that is already revoked is left untouched.
+     *
+     * @returns The revoked link, or null when it was already revoked or unknown.
+     * @throws DbError if the update fails.
+     */
+    async revokeById(input: RevokeLinkByIdInput): Promise<SelectWhatsappLink | null> {
+        const context = { linkId: input.linkId, revokedBy: input.revokedBy };
+        try {
+            const rows = await this.getClient(input.tx)
+                .update(whatsappLinks)
+                .set({
+                    revokedAt: input.now,
+                    revokedBy: input.revokedBy,
+                    revokedReason: input.reason,
+                    revokedKind: 'ADMIN'
+                })
+                .where(and(eq(whatsappLinks.id, input.linkId), isNull(whatsappLinks.revokedAt)))
+                .returning();
+            logWhatsappOk({
+                entity: this.entityName,
+                method: 'revokeById',
+                context,
+                result: { revoked: rows.length }
+            });
+            return rows[0] ?? null;
+        } catch (error) {
+            failWhatsappModel({ entity: this.entityName, method: 'revokeById', context, error });
+        }
+    }
+
+    /**
+     * Reads one link by id, active or revoked.
+     *
+     * @throws DbError if the query fails.
+     */
+    async findByLinkId(input: FindLinkByIdInput): Promise<SelectWhatsappLink | null> {
+        try {
+            const [row] = await this.getClient(input.tx)
+                .select()
+                .from(whatsappLinks)
+                .where(eq(whatsappLinks.id, input.linkId))
+                .limit(1);
+            return row ?? null;
+        } catch (error) {
+            failWhatsappModel({
+                entity: this.entityName,
+                method: 'findByLinkId',
+                context: { linkId: input.linkId },
+                error
+            });
         }
     }
 

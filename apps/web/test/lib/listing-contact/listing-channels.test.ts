@@ -44,7 +44,33 @@ describe('buildExperienceChannels', () => {
         });
 
         expect(channels.filter((channel) => channel.kind === 'phone')).toEqual([
-            { kind: 'phone', href: 'tel:+543442421234', text: '+54 3442 421234', external: false }
+            {
+                kind: 'phone',
+                href: 'tel:+543442421234',
+                text: '+54 3442 421234',
+                external: false,
+                interactionKind: 'PHONE_CLICK'
+            }
+        ]);
+    });
+
+    it('counts the experience phone and website taps for the owner panel (HOS-2187)', () => {
+        const channels = buildExperienceChannels({
+            contactInfo: {
+                workPhone: '03442 42-1234',
+                mobilePhone: '+54 3447 412233',
+                workEmail: 'hola@ejemplo.com',
+                website: 'https://ejemplo.com/tour'
+            }
+        });
+
+        expect(
+            channels.map(({ kind, interactionKind }) => [kind, interactionKind ?? null])
+        ).toEqual([
+            ['phone', 'PHONE_CLICK'],
+            ['phone', 'PHONE_CLICK'],
+            ['email', null],
+            ['website', 'WEBSITE_CLICK']
         ]);
     });
 

@@ -16,6 +16,17 @@
  *   `https://res.cloudinary.com` — Hospeda's one media CDN, already allowed by
  *   both apps' CSP `img-src`). A different origin still needs the checklist below.
  *   See SPEC-175 §9 (TBD-2, resolved) and T-016/T-018 for the original ops task.
+ * - **`section`** (HOS-2985, required): what the entry is ABOUT, one of
+ *   `accommodation | venue | experience | all-owners | partner | provider | editor | traveler`.
+ *   It groups the weekly email under headings and drives the badge and filter
+ *   chips on `/mi-cuenta/novedades/`. It is independent of `roles`, which keeps
+ *   deciding who receives the entry; the one exception is `provider`, which is
+ *   decided by data (the recipient owns a live host-trade listing) because a
+ *   provider has no role.
+ *   TODO(HOS-2986): this is a temporary exception to "roles decides visibility,
+ *   section only groups"; HOS-2986 replaces it with a provider role or marker,
+ *   or computed audiences. `scripts/check-whats-new-catalog.sh` fails an entry
+ *   without a valid `section`.
  * - **ids**: ids are stable — never reuse a retired id. User settings may still
  *   reference it; a collision would silently mark a new entry as already seen.
  * - **`// origin:` comment**: an entry written by the smoke sign-off (HOS-1214
@@ -122,6 +133,7 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
  * //   id: '2026-05-29-cron-history',
  * //   publishedAt: '2026-05-29T00:00:00Z',
  * //   highlight: true,
+ * //   section: 'editor',
  * //   title: {
  * //     es: 'Historial de trabajos programados',
  * //     en: 'Cron job history',
@@ -152,29 +164,501 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4963
+    {
+        id: '2026-12-06-experience-welcome-tour',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['EXPERIENCE_OWNER'],
+        section: 'experience',
+        title: {
+            es: 'El tour de bienvenida de Mis experiencias habla de tu experiencia',
+            en: 'The My experiences welcome tour talks about your experience',
+            pt: 'O tour de boas-vindas de Minhas experiências fala da sua experiência'
+        },
+        body: {
+            es: 'Si además tenés un local en Comer y salir, el tour de **Mis experiencias** ya no te habla de tu local: cada paso se refiere a tu experiencia, y el de **Mis locales** sigue mostrando el de tu comercio.',
+            en: 'If you also have a venue in Eat & go out, the **My experiences** tour no longer talks about your venue: every step refers to your experience, and **My venues** still shows the one for your business.',
+            pt: 'Se você também tem um local em Comer e sair, o tour de **Minhas experiências** não fala mais do seu local: cada passo se refere à sua experiência, e o de **Meus locais** continua mostrando o do seu comércio.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4961
+    {
+        id: '2026-12-06-checkout-tourist-category',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['USER'],
+        section: 'traveler',
+        title: {
+            es: 'El resumen del checkout de Turista VIP muestra bien la categoría',
+            en: 'The Tourist VIP checkout summary shows the right category',
+            pt: 'O resumo do checkout de Turista VIP mostra a categoria certa'
+        },
+        body: {
+            es: 'Al confirmar una suscripción, la fila **Categoría** del resumen ahora dice «Turista» (no el nombre del plan), y el aviso de la suscripción que ya tenés muestra la fecha sin puntos de más.',
+            en: 'When you confirm a subscription, the **Category** row of the summary now says “Tourist” (not the plan name), and the notice about the subscription you already have shows its date without stray periods.',
+            pt: 'Ao confirmar uma assinatura, a linha **Categoria** do resumo agora diz “Turista” (não o nome do plano), e o aviso da assinatura que você já tem mostra a data sem pontos a mais.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4938, #4946
+    {
+        id: '2026-12-05-mobile-navigation-redesign',
+        publishedAt: '2026-12-13T07:18:33Z',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Nueva navegación en el celular: botón «Menú», pestañas en Mi cuenta y Mis negocios',
+            en: 'New mobile navigation: a «Menu» button, tabs in My account and My businesses',
+            pt: 'Nova navegação no celular: botão «Menu», abas em Minha conta e Meus negócios'
+        },
+        body: {
+            es: 'En el celular, el avatar y el menú hamburguesa se reemplazaron por un solo botón **Menú**, con un contador rojo de lo que tenés para atender: mensajes sin leer, reseñas para responder y usos de beneficios para confirmar. Adentro encontrás «Ir a mi cuenta», las secciones del sitio y Publicar.\n\nTodas las páginas de Mi cuenta tienen abajo una barra de pestañas: Inicio, Mis negocios, Mis viajes y Mi perfil. Se esconde cuando bajás y vuelve cuando subís. Si publicás en Hospeda, **Mis negocios** junta todas tus fichas (alojamientos, locales y experiencias) en un solo lugar, y cada ficha tiene su página con lo que tenés para atender, el acceso para editarla, sus herramientas y «Ver la ficha como la ven los turistas».',
+            en: 'On your phone, the avatar and the hamburger menu are replaced by a single **Menu** button, with a red counter of what needs your attention: unread messages, reviews to answer and benefit usages to confirm. Inside you find «Go to my account», the site sections and Publish.\n\nEvery My account page has a tab bar at the bottom: Home, My businesses, My trips and My profile. It hides when you scroll down and comes back when you scroll up. If you publish on Hospeda, **My businesses** gathers all your listings (accommodations, venues and experiences) in one place, and each listing has its own page with what needs your attention, the way in to edit it, its tools and «See the listing as tourists see it».',
+            pt: 'No celular, o avatar e o menu de hambúrguer foram substituídos por um único botão **Menu**, com um contador vermelho do que você tem para resolver: mensagens não lidas, avaliações para responder e usos de benefícios para confirmar. Dentro você encontra «Ir para minha conta», as seções do site e Publicar.\n\nTodas as páginas de Minha conta têm embaixo uma barra de abas: Início, Meus negócios, Minhas viagens e Meu perfil. Ela se esconde quando você rola para baixo e volta quando você rola para cima. Se você publica no Hospeda, **Meus negócios** reúne todos os seus anúncios (hospedagens, locais e experiências) em um só lugar, e cada anúncio tem sua página com o que você tem para resolver, o acesso para editá-lo, suas ferramentas e «Ver o anúncio como os turistas veem».'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5142, #5178, #5114, #5135
+    {
+        id: '2026-12-12-addon-store-unified',
+        publishedAt: '2026-12-13T06:18:33Z',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Todos los complementos en una sola tienda, con a qué y cómo aplica cada uno',
+            en: 'All add-ons in one store, showing what each one applies to',
+            pt: 'Todos os complementos em uma só loja, mostrando a que se aplica cada um'
+        },
+        body: {
+            es: 'En **Mi suscripción → Complementos** ya no hay una sección por vertical: todos los complementos están juntos, cada uno con su etiqueta de vertical (Alojamiento, Comer y salir, Experiencias) y de alcance (por ficha, por suscripción o por cuenta), y podés filtrarlos por vertical. Si hay un solo destino posible, se elige solo y te mostramos cuál antes de pagar.\n\n**Tus complementos activos** ahora muestra a qué se aplica cada uno, su precio y la fecha de la próxima renovación. Al volver de Mercado Pago, el complemento que pagaste aparece solo, sin recargar la página. Un complemento que ya tenés se ve en la tienda marcado como «Activo», y para darlo de baja la confirmación se abre con el foco en «Cancelar», así un doble clic no lo cancela sin que lo leas.',
+            en: 'In **My subscription → Add-ons** there is no longer one section per vertical: all add-ons are together, each with its vertical label (Accommodation, Food & nightlife, Experiences) and its scope label (per listing, per subscription or per account), and you can filter them by vertical. When there is only one possible destination, it is picked for you and we show it to you before you pay.\n\n**Your active add-ons** now shows what each one applies to, its price and its next renewal date. When you come back from Mercado Pago, the add-on you paid for shows up by itself, without reloading the page. An add-on you already have is marked «Active» in the store, and when you withdraw one, the confirmation opens with the focus on «Cancel», so a double click cannot withdraw it before you read it.',
+            pt: 'Em **Minha assinatura → Complementos** não há mais uma seção por vertical: todos os complementos ficam juntos, cada um com sua etiqueta de vertical (Hospedagem, Comer e sair, Experiências) e de alcance (por anúncio, por assinatura ou por conta), e você pode filtrá-los por vertical. Quando há um só destino possível, ele é escolhido sozinho e mostramos qual é antes de você pagar.\n\n**Seus complementos ativos** agora mostra a que se aplica cada um, o preço e a data da próxima renovação. Ao voltar do Mercado Pago, o complemento que você pagou aparece sozinho, sem recarregar a página. Um complemento que você já tem aparece na loja marcado como «Ativo», e para cancelá-lo a confirmação abre com o foco em «Voltar», assim um clique duplo não o cancela sem que você leia.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5027
+    {
+        id: '2026-12-09-assistant-explains-limits-and-links',
+        publishedAt: '2026-12-13T05:18:33Z',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Si tu asistente de IA no puede hacer algo, te explica por qué y te lleva al lugar exacto del panel',
+            en: 'If your AI assistant cannot do something, it explains why and takes you to the exact place in the panel',
+            pt: 'Se o seu assistente de IA não puder fazer algo, ele explica por quê e leva você ao lugar exato do painel'
+        },
+        body: {
+            es: 'Si le pedís a tu asistente de IA conectado algo que no puede hacer desde el chat, como cambiar el nombre de una ficha, las fotos, el plan, los pagos o los precios, te explica que es una decisión de Hospeda, por qué, y te deja el enlace a la sección exacta del panel donde lo hacés vos (si es de tu ficha, a la sección exacta del editor).\n\nTambién te puede decir los precios actuales de los planes de tu vertical, cambiar el nivel de precios de tu local (Económico, Moderado, Elevado, Premium) con una vista previa para confirmar, y avisarte si una ficha está completa para publicarse (fotos, fechas bloqueadas).',
+            en: 'If you ask your connected AI assistant for something it cannot do from the chat, such as changing a listing name, photos, your plan, payments or prices, it explains that it is a Hospeda decision and why, and gives you the link to the exact panel section where you do it yourself (for a listing, the exact section of the editor).\n\nIt can also tell you the current prices of your vertical plans, change the price level of your venue (Económico, Moderado, Elevado, Premium) with a preview for you to confirm, and tell you whether a listing is complete enough to publish (photos, blocked dates).',
+            pt: 'Se você pedir ao seu assistente de IA conectado algo que ele não pode fazer pelo chat, como mudar o nome de um anúncio, as fotos, o plano, os pagamentos ou os preços, ele explica que é uma decisão do Hospeda e por quê, e deixa o link para a seção exata do painel onde você mesmo faz isso (se for do seu anúncio, a seção exata do editor).\n\nTambém pode dizer os preços atuais dos planos da sua vertical, mudar o nível de preços do seu local (Económico, Moderado, Elevado, Premium) com uma prévia para você confirmar, e avisar se um anúncio está completo para ser publicado (fotos, datas bloqueadas).'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5040, #5087
+    {
+        id: '2026-12-09-assistant-summary-by-date-range',
+        publishedAt: '2026-12-13T04:18:33Z',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Pedile a tu asistente de IA el resumen del período que quieras',
+            en: 'Ask your AI assistant for the summary of any period',
+            pt: 'Peça ao seu assistente de IA o resumo do período que quiser'
+        },
+        body: {
+            es: 'Si le preguntás a tu asistente de IA conectado «cómo me fue los últimos 15 días» o «resumen del mes pasado», las visitas y las reseñas nuevas del resumen cubren exactamente ese rango: los últimos N días hasta 90, este mes o el mes anterior. Siempre te aclara las fechas exactas. Las consultas sin responder y los favoritos muestran su valor actual.',
+            en: 'If you ask your connected AI assistant «how did I do in the last 15 days» or «summary of last month», the views and new reviews in the summary cover exactly that range: the last N days up to 90, this month or the previous month. It always tells you the exact dates. Unanswered inquiries and favorites show their current value.',
+            pt: 'Se você perguntar ao seu assistente de IA conectado «como fui nos últimos 15 dias» ou «resumo do mês passado», as visitas e as avaliações novas do resumo cobrem exatamente esse período: os últimos N dias até 90, este mês ou o mês anterior. Ele sempre informa as datas exatas. As consultas sem resposta e os favoritos mostram o valor atual.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5045, #5052, #5109
+    {
+        id: '2026-12-09-assistant-replies-to-reviews',
+        publishedAt: '2026-12-13T03:18:33Z',
+        highlight: false,
+        roles: ['HOST'],
+        section: 'accommodation',
+        title: {
+            es: 'Respondé las reseñas de tu alojamiento desde tu asistente de IA',
+            en: 'Reply to your accommodation reviews from your AI assistant',
+            pt: 'Responda às avaliações da sua hospedagem pelo seu assistente de IA'
+        },
+        body: {
+            es: 'Desde un asistente de IA conectado podés responder una reseña de tu alojamiento. Te muestra una vista previa con el texto exacto y un extracto de la reseña, y publica la respuesta solo cuando lo confirmás; si cancelás, se descarta. Las respuestas que frena el filtro de moderación quedan pendientes. También podés pedirle que te liste las reseñas que todavía no respondiste.',
+            en: 'From a connected AI assistant you can reply to a review of your accommodation. It shows you a preview with the exact text and an excerpt of the review, and publishes the reply only when you confirm; if you cancel, it is discarded. Replies held back by the moderation filter stay pending. You can also ask it to list the reviews you have not answered yet.',
+            pt: 'Em um assistente de IA conectado você pode responder a uma avaliação da sua hospedagem. Ele mostra uma prévia com o texto exato e um trecho da avaliação, e só publica a resposta quando você confirma; se você cancelar, ela é descartada. As respostas retidas pelo filtro de moderação ficam pendentes. Você também pode pedir que ele liste as avaliações que você ainda não respondeu.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5039, #5122
+    {
+        id: '2026-12-09-assistant-lists-promotions',
+        publishedAt: '2026-12-13T02:18:33Z',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Consultá tus promociones desde tu asistente de IA',
+            en: 'Check your promotions from your AI assistant',
+            pt: 'Consulte suas promoções pelo seu assistente de IA'
+        },
+        body: {
+            es: 'Los asistentes de IA conectados ahora te cuentan qué promociones tenés. Por defecto muestran las activas, y si se lo pedís también las pausadas, las vencidas o todas. De cada una te dicen a qué alojamiento, local o experiencia aplica, la franja horaria semanal si tiene, y te dan un enlace a la sección Promociones. Si la lista es larga, la recorre por páginas.',
+            en: 'Connected AI assistants can now tell you which promotions you have. By default they show the active ones, and if you ask they also show the paused, the expired or all of them. For each one they tell you which accommodation, venue or experience it applies to and its weekly time slot if it has one, and give you a link to the Promotions section. If the list is long, they go through it page by page.',
+            pt: 'Os assistentes de IA conectados agora contam quais promoções você tem. Por padrão mostram as ativas e, se você pedir, também as pausadas, as vencidas ou todas. De cada uma dizem a que hospedagem, local ou experiência se aplica e a faixa de horário semanal, se houver, e dão um link para a seção Promoções. Se a lista for longa, eles a percorrem página por página.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5134
+    {
+        id: '2026-12-11-whats-new-grouped-by-section',
+        publishedAt: '2026-12-13T01:18:33Z',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Las novedades ahora vienen separadas por tipo de aviso',
+            en: 'Hospeda updates now come grouped by type of listing',
+            pt: 'As novidades agora vêm separadas por tipo de anúncio'
+        },
+        body: {
+            es: 'El mail semanal de novedades agrupa lo nuevo en secciones como «Para tus alojamientos», «Para tus locales», «Para todos tus avisos» y «Como viajero», así encontrás rápido lo que te toca. En **Mi cuenta → Novedades de Hospeda** cada novedad muestra a qué aplica y podés filtrarlas por sección.',
+            en: 'The weekly updates email groups what is new into sections such as «For your accommodations», «For your venues», «For all your listings» and «As a traveler», so you quickly find what applies to you. In **My account → Hospeda updates** each update shows what it applies to, and you can filter them by section.',
+            pt: 'O e-mail semanal de novidades agrupa o que há de novo em seções como «Para as suas hospedagens», «Para os seus estabelecimentos», «Para todos os seus anúncios» e «Como viajante», para você encontrar rápido o que é para você. Em **Minha conta → Novidades do Hospeda** cada novidade mostra a que se aplica e você pode filtrá-las por seção.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5065, #5125, #5129
+    {
+        id: '2026-12-10-admin-web-separate-sessions',
+        publishedAt: '2026-12-13T00:18:33Z',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'El panel de administración ahora tiene su propia sesión, separada de la web',
+            en: 'The admin panel now has its own session, separate from the website',
+            pt: 'O painel de administração agora tem sua própria sessão, separada do site'
+        },
+        body: {
+            es: 'Podés estar logueado en el panel con una cuenta y en la web pública con otra, en el mismo navegador, y cerrar sesión en una no te saca de la otra. El panel tiene su propia pantalla de ingreso con email y contraseña; si te olvidás la contraseña, usás la recuperación de la web y volvés al ingreso del panel.\n\nLa primera vez tenés que volver a ingresar al panel: las sesiones anteriores se cierran una sola vez.',
+            en: 'You can be signed in to the admin panel with one account and to the public website with another, in the same browser, and signing out of one does not sign you out of the other. The panel has its own sign-in page with email and password; if you forget your password, you use the website password recovery and then go back to the panel sign-in.\n\nThe first time, you will have to sign in to the panel again: the previous sessions are closed once.',
+            pt: 'Você pode estar conectado no painel com uma conta e no site público com outra, no mesmo navegador, e sair de uma não desconecta você da outra. O painel tem sua própria tela de login com e-mail e senha; se você esquecer a senha, usa a recuperação do site e volta para o login do painel.\n\nNa primeira vez você precisará entrar de novo no painel: as sessões anteriores são encerradas uma única vez.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5074, #5121, #5123, #5124, #5050
+    {
+        id: '2026-12-10-weekly-whats-new-newsletter',
+        publishedAt: '2026-12-12T23:18:33Z',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Las novedades de Hospeda, una vez por semana en tu mail',
+            en: 'Hospeda updates, once a week in your inbox',
+            pt: 'As novidades do Hospeda, uma vez por semana no seu e-mail'
+        },
+        body: {
+            es: 'Cada semana te mandamos por mail las novedades de Hospeda que te sirven. Si no hay nada nuevo, no te escribimos. Al final de cada mail encontrás «¿Querés ver todas las novedades? Miralas acá», que abre la lista completa en Mi cuenta. Cada resumen trae un link para dejar de recibir solo ese resumen sin darte de baja de todo; los que dejaste de recibir aparecen en Mi cuenta → Newsletter por mail, y desde ahí podés volver a recibirlos.',
+            en: 'Every week we email you the Hospeda updates that are useful to you. If there is nothing new, we do not write. At the end of each email you will find «Want to see all the news? See them here», which opens the full list in My account. Each digest has a link to stop receiving only that digest without unsubscribing from everything; the ones you stopped receiving are listed in My account → Email newsletter, where you can turn them back on.',
+            pt: 'Toda semana enviamos por e-mail as novidades do Hospeda que servem para você. Se não houver nada novo, não escrevemos. No final de cada e-mail você encontra «Quer ver todas as novidades? Veja aqui», que abre a lista completa em Minha conta. Cada resumo traz um link para deixar de receber só aquele resumo sem cancelar tudo; os que você deixou de receber aparecem em Minha conta → Newsletter por e-mail, e de lá você pode voltar a recebê-los.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5092, #5108
+    {
+        id: '2026-12-10-cloudinary-usage-alert',
+        publishedAt: '2026-12-12T22:18:33Z',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'Aviso cuando Cloudinary se acerca al tope del plan',
+            en: 'An alert when Cloudinary nears the plan limit',
+            pt: 'Um aviso quando o Cloudinary se aproxima do limite do plano'
+        },
+        body: {
+            es: 'La nueva página **Uso de Cloudinary** muestra los créditos consumidos, medidos cada hora. Al llegar al 80 % te avisamos por email y en Sentry, una sola vez por día.',
+            en: 'The new **Cloudinary Usage** page shows the credits used, measured every hour. At 80 % we alert you by email and in Sentry, once a day.',
+            pt: 'A nova página **Uso do Cloudinary** mostra os créditos consumidos, medidos a cada hora. Ao chegar a 80 % avisamos você por e-mail e no Sentry, uma única vez por dia.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5075, #4978, #5113
+    {
+        id: '2026-12-10-advanced-stats-venues-experiences',
+        publishedAt: '2026-12-12T21:18:33Z',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Mirá cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu ficha',
+            en: 'See how many times your contact channels were tapped and how many people saved your listing',
+            pt: 'Veja quantas vezes tocaram nos seus canais de contato e quantas pessoas salvaram seu anúncio'
+        },
+        body: {
+            es: 'En **Contactos y favoritos**, dentro del panel de tus alojamientos, locales o experiencias, ves por período cuántas veces tocaron el teléfono, el WhatsApp, la web y tus otros canales de contacto, y cuántas personas guardaron tu ficha. Varios toques de la misma persona en media hora cuentan como uno.\n\nVienen incluidas en el plan Premium de cada vertical. Con Básico o Profesional las sumás con el complemento mensual **Estadísticas avanzadas** de tu vertical, para todas tus fichas de esa vertical.',
+            en: 'In **Contacts and favorites**, inside the panel of your accommodations, venues or experiences, you see by period how many times the phone, WhatsApp, website and your other contact channels were tapped, and how many people saved your listing. Several taps from the same person within half an hour count as one.\n\nThey are included in the Premium plan of each vertical. With Basic or Professional you can add them with the monthly **Advanced statistics** add-on of your vertical, for all your listings in that vertical.',
+            pt: 'Em **Contatos e favoritos**, dentro do painel das suas hospedagens, locais ou experiências, você vê por período quantas vezes tocaram no telefone, no WhatsApp, no site e nos seus outros canais de contato, e quantas pessoas salvaram seu anúncio. Vários toques da mesma pessoa em meia hora contam como um.\n\nEstão incluídas no plano Premium de cada vertical. Com Básico ou Profissional você pode somá-las com o complemento mensal **Estatísticas avançadas** da sua vertical, para todos os seus anúncios dessa vertical.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5080, #5146
+    {
+        id: '2026-12-10-listing-header-redesign',
+        publishedAt: '2026-12-12T20:18:33Z',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Las fichas tienen un encabezado más claro',
+            en: 'Listings have a clearer header',
+            pt: 'Os anúncios têm um cabeçalho mais claro'
+        },
+        body: {
+            es: 'En alojamientos, comer y salir y experiencias, el nombre ocupa todo el ancho y los botones de guardar, compartir y comparar quedan juntos al lado de la ubicación. En el celular esos botones están siempre a mano en la barra de abajo, y al bajar por la ficha el encabezado se achica a dos líneas: el nombre arriba y el tipo con la ubicación abajo.',
+            en: 'On accommodation, eat & drink and experience listings, the name takes the full width and the save, share and compare buttons sit together next to the location. On your phone those buttons are always at hand in the bottom bar, and as you scroll the header shrinks to two lines: the name on top, and the type and location below.',
+            pt: 'Em acomodações, comer e sair e experiências, o nome ocupa toda a largura e os botões de salvar, compartilhar e comparar ficam juntos ao lado da localização. No celular esses botões estão sempre à mão na barra de baixo, e ao rolar o anúncio o cabeçalho diminui para duas linhas: o nome em cima e o tipo com a localização embaixo.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5090, #5096
+    {
+        id: '2026-12-10-free-tourist-compares-two',
+        publishedAt: '2026-12-12T19:18:33Z',
+        highlight: false,
+        roles: ['USER'],
+        section: 'traveler',
+        title: {
+            es: 'Con tu cuenta gratis ya podés comparar alojamientos',
+            en: 'Your free account can now compare accommodations',
+            pt: 'Sua conta grátis agora pode comparar acomodações'
+        },
+        body: {
+            es: 'Tocá **Agregar a comparación** en una ficha: con tu cuenta gratis comparás alojamientos lado a lado, con un tope más chico que el de Turista VIP. Si querés sumar más, te contamos cuántos compara Turista VIP y te llevamos a los planes.',
+            en: 'Tap **Add to comparison** on a listing: with your free account you compare accommodations side by side, with a smaller cap than Turista VIP. If you want to add more, we tell you how many Turista VIP can compare and take you to the plans.',
+            pt: 'Toque em **Adicionar à comparação** em um anúncio: com sua conta grátis você compara acomodações lado a lado, com um limite menor que o do Turista VIP. Se quiser adicionar mais, mostramos quantas o Turista VIP pode comparar e levamos você aos planos.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #4966
+    {
+        id: '2026-12-06-open-receipt-from-email',
+        publishedAt: '2026-12-12T18:18:33Z',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Abrí tu recibo desde el mail, sin iniciar sesión',
+            en: 'Open your receipt from the email, without signing in',
+            pt: 'Abra seu recibo pelo e-mail, sem fazer login'
+        },
+        body: {
+            es: 'El botón **Ver recibo** del mail de pago ahora abre el PDF directo, sin pedirte que inicies sesión. El enlace sirve solo para ese recibo. Tus recibos siguen en **Mi suscripción**.',
+            en: 'The **View receipt** button in the payment email now opens the PDF directly, without asking you to sign in. The link works only for that receipt. Your receipts are still in **My subscription**.',
+            pt: 'O botão **Ver recibo** do e-mail de pagamento agora abre o PDF direto, sem pedir que você faça login. O link serve só para esse recibo. Seus recibos continuam em **Minha assinatura**.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #4965
+    {
+        id: '2026-12-06-clearer-conversation-emails',
+        publishedAt: '2026-12-12T17:18:33Z',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Los avisos de mensajes ahora dicen quién te escribió y a qué hora',
+            en: 'Message emails now say who wrote to you and when',
+            pt: 'Os avisos de mensagem agora dizem quem escreveu para você e a que horas'
+        },
+        body: {
+            es: 'Cuando recibís un mail por un mensaje nuevo, ahora nombra a quien escribió y muestra la hora de Argentina. Si pedís el enlace para volver a una consulta, el mail te lleva directo a la conversación.',
+            en: 'When you get an email about a new message, it now names who wrote it and shows the time in Argentina. If you ask for the link to get back to an inquiry, the email takes you straight to the conversation.',
+            pt: 'Quando você recebe um e-mail por uma mensagem nova, ele agora mostra quem escreveu e o horário da Argentina. Se você pedir o link para voltar a uma consulta, o e-mail leva você direto à conversa.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #4973
+    {
+        id: '2026-12-07-export-your-calendar-as-ical',
+        publishedAt: '2026-12-12T16:18:33Z',
+        highlight: false,
+        roles: ['HOST'],
+        section: 'accommodation',
+        title: {
+            es: 'Llevá tu calendario de Hospeda a Airbnb, Booking y Google',
+            en: 'Take your Hospeda calendar to Airbnb, Booking and Google',
+            pt: 'Leve seu calendário do Hospeda para o Airbnb, o Booking e o Google'
+        },
+        body: {
+            es: 'En **Calendario** → **Conectar calendarios externos** → **Exportar tu calendario**, generá un link iCal y pegalo en Airbnb, Booking o Google Calendar. Los días que bloqueás en Hospeda aparecen ahí como no disponibles. Disponible desde el plan Profesional.',
+            en: 'In **Calendar** → **Connect external calendars** → **Export your calendar**, generate an iCal link and paste it into Airbnb, Booking or Google Calendar. The days you block on Hospeda show up there as unavailable. Available from the Professional plan.',
+            pt: 'Em **Calendário** → **Conectar calendários externos** → **Exportar seu calendário**, gere um link iCal e cole no Airbnb, no Booking ou no Google Agenda. Os dias que você bloqueia no Hospeda aparecem lá como indisponíveis. Disponível a partir do plano Profissional.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #4978
+    {
+        id: '2026-12-07-provider-contact-attempts-total',
+        publishedAt: '2026-12-12T15:18:33Z',
+        highlight: false,
+        roles: ['HOST'],
+        section: 'provider',
+        title: {
+            es: 'Mirá cuántos anfitriones te contactaron desde el directorio',
+            en: 'See how many hosts contacted you from the directory',
+            pt: 'Veja quantos anfitriões entraram em contato com você pelo diretório'
+        },
+        body: {
+            es: 'Si ofrecés servicios en el directorio de proveedores, en **Mi ficha de proveedor** hay una pestaña nueva, **Estadísticas**, con cuántas veces otros anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Solo lo ves vos, y si el mismo anfitrión toca varias veces en media hora, cuenta una.',
+            en: 'If you offer services in the provider directory, **My provider listing** has a new tab, **Statistics**, with how many times other hosts tapped your phone, WhatsApp, website or email from the directory. Only you can see it, and if the same host taps several times within half an hour, it counts as one.',
+            pt: 'Se você oferece serviços no diretório de fornecedores, em **Minha ficha de fornecedor** há uma nova aba, **Estatísticas**, com quantas vezes outros anfitriões tocaram no seu telefone, WhatsApp, site ou e-mail pelo diretório. Só você vê isso, e se o mesmo anfitrião tocar várias vezes em meia hora, conta como um.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #4975
+    {
+        id: '2026-12-07-whatsapp-for-every-signed-in-traveller',
+        publishedAt: '2026-12-12T14:18:33Z',
+        highlight: false,
+        roles: ['USER'],
+        section: 'traveler',
+        title: {
+            es: 'WhatsApp del anfitrión para cualquier cuenta',
+            en: "The host's WhatsApp for every account",
+            pt: 'WhatsApp do anfitrião para qualquer conta'
+        },
+        body: {
+            es: 'Con la sesión iniciada ya podés escribirle por WhatsApp al dueño de alojamientos, locales de comer y salir y experiencias. No hace falta el plan VIP.',
+            en: 'When you are signed in you can now message the owner of accommodations, food & nightlife venues and experiences on WhatsApp. No VIP plan needed.',
+            pt: 'Com a sessão iniciada, agora você pode mandar mensagem pelo WhatsApp ao dono de hospedagens, locais de comer e sair e experiências. Não precisa do plano VIP.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #5001
+    {
+        id: '2026-12-07-admin-subscription-refunds-screen',
+        publishedAt: '2026-12-12T13:18:33Z',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'Asentá desde la suscripción una devolución hecha por fuera',
+            en: 'Record a refund made outside Hospeda from the subscription itself',
+            pt: 'Registre pela própria assinatura uma devolução feita por fora'
+        },
+        body: {
+            es: 'La ficha de cada suscripción, también la de un complemento, tiene una pantalla «Reembolsos» que lista sus pagos. Si devolviste uno desde el panel de Mercado Pago, lo asentás ahí mismo, sin esperar a la conciliación de la madrugada, y el barrido ya no abre una marca por ese pago.',
+            en: 'Every subscription page, including an add-on subscription, has a «Refunds» screen that lists its payments. If you refunded one from the Mercado Pago panel, you record it right there without waiting for the overnight reconciliation, and the sweep no longer opens a mark for that payment.',
+            pt: 'A ficha de cada assinatura, inclusive a de um complemento, tem uma tela «Devoluções» que lista os pagamentos. Se você devolveu um pelo painel do Mercado Pago, registra ali mesmo, sem esperar a conciliação da madrugada, e a varredura não abre mais uma marca para esse pagamento.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #4996
+    {
+        id: '2026-12-07-venue-publish-from-editor-home',
+        publishedAt: '2026-12-12T12:18:33Z',
+        highlight: false,
+        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Publicá tu local o experiencia desde la home del editor',
+            en: 'Publish your venue or experience from the editor home',
+            pt: 'Publique seu local ou experiência pela home do editor'
+        },
+        body: {
+            es: 'Cuando tu ficha en borrador está completa, en la home del editor aparece un botón **Publicar** junto al indicador de completitud, donde dice «Tu ficha tiene todo lo necesario para publicarse». Si tu ficha fue dada de baja por falta de pago, el botón dice «Publicar de nuevo». Antes de publicar te pide confirmación.',
+            en: 'When your draft listing is complete, the editor home shows a **Publish** button next to the completeness indicator, where it says «Your listing has everything it needs to be published». If your listing was taken down for lack of payment, the button says «Publish again». It asks you to confirm before publishing.',
+            pt: 'Quando seu anúncio em rascunho está completo, a home do editor mostra um botão **Publicar** ao lado do indicador de completude, onde diz «Seu anúncio tem tudo o que precisa para ser publicado». Se seu anúncio foi retirado por falta de pagamento, o botão diz «Publicar novamente». Antes de publicar, ele pede confirmação.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #4955
+    {
+        id: '2026-12-06-mcp-whoami-tool',
+        publishedAt: '2026-12-12T11:18:33Z',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Tu asistente de IA ya sabe con qué cuenta está conectado',
+            en: 'Your AI assistant now knows which account it is connected to',
+            pt: 'Seu assistente de IA agora sabe a qual conta está conectado'
+        },
+        body: {
+            es: 'Preguntale a tu asistente de IA conectado a Hospeda «¿con qué cuenta estoy?» y te responde tu nombre, si está en el sitio real o en el de pruebas, y en qué rubros tenés publicaciones. No muestra tu email ni otros datos personales.',
+            en: 'Ask your AI assistant connected to Hospeda «which account am I on?» and it tells you your name, whether it is on the live site or the test site, and in which categories you have listings. It does not show your email or other personal data.',
+            pt: 'Pergunte ao seu assistente de IA conectado ao Hospeda «em qual conta estou?» e ele responde seu nome, se está no site real ou no de testes, e em quais categorias você tem publicações. Ele não mostra seu e-mail nem outros dados pessoais.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #4950
+    {
+        id: '2026-12-06-mcp-help-more-topics',
+        publishedAt: '2026-12-12T10:18:33Z',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Respuestas de ayuda más completas en tu asistente de IA',
+            en: 'More complete help answers in your AI assistant',
+            pt: 'Respostas de ajuda mais completas no seu assistente de IA'
+        },
+        body: {
+            es: 'Cuando le preguntás a tu asistente cómo publicar, ahora también te trae qué hace falta para hacerlo. La ayuda sobre fotos explica que podés ampliar el tope con un pack de fotos o cambiando de plan, y cada enlace a los planes dice de qué rubro es.',
+            en: 'When you ask your assistant how to publish, it now also tells you what you need in order to do it. The help on photos explains that you can raise the limit with a photo pack or by changing your plan, and each link to the plans says which category it is for.',
+            pt: 'Quando você pergunta ao seu assistente como publicar, agora ele também diz o que é preciso para isso. A ajuda sobre fotos explica que você pode ampliar o limite com um pacote de fotos ou mudando de plano, e cada link para os planos diz de qual categoria é.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
+    // origin: #4952, #4983
+    {
+        id: '2026-12-06-admin-confirm-revocation-refunds',
+        publishedAt: '2026-12-12T09:18:33Z',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'Las devoluciones de una revocación se resuelven desde su pantalla',
+            en: 'Revocation refunds are resolved from their own screen',
+            pt: 'As devoluções de uma revogação são resolvidas na própria tela'
+        },
+        body: {
+            es: 'En la pantalla de revocación de una suscripción, cada devolución abierta de un pago con Mercado Pago ofrece «Confirmar y enviar». Las de pagos manuales no se confirman: se asientan con el formulario de asentar, y la pantalla lo explica. Las que Mercado Pago rechazó aparecen con el aviso del rechazo, aunque no haya quedado el motivo, y con el formulario para asentarlas. Al asentar o confirmar, la lista se actualiza sola.',
+            en: "On a subscription's revocation screen, each open refund of a Mercado Pago payment offers «Confirm and send». Refunds of manual payments are not confirmed: they are settled with the settle form, and the screen explains it. Refunds that Mercado Pago rejected show the rejection notice, even if no reason was recorded, together with the form to settle them. When you settle or confirm, the list refreshes by itself.",
+            pt: 'Na tela de revogação de uma assinatura, cada devolução aberta de um pagamento com Mercado Pago oferece «Confirmar e enviar». As de pagamentos manuais não são confirmadas: são liquidadas com o formulário de liquidação, e a tela explica isso. As que o Mercado Pago recusou aparecem com o aviso da recusa, mesmo sem motivo registrado, e com o formulário para liquidá-las. Ao liquidar ou confirmar, a lista se atualiza sozinha.'
+        },
+        translations: { en: 'declared', pt: 'declared' }
+    },
     // origin: #4281, #4286
     {
         id: '2026-11-11-plan-price-change-notice',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T08:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Te avisamos por mail antes de que cambie el precio de tu plan',
             en: 'We email you before your plan price changes',
             pt: 'Avisamos você por e-mail antes de o preço do seu plano mudar'
         },
         body: {
-            es: 'Cuando el precio de tu plan va a cambiar, te mandamos un mail unos días antes del próximo cobro con el precio actual, el nuevo y la fecha desde la que rige. Si pagás con tarjeta, Mercado Pago también te avisa del cambio de monto.',
-            en: 'When your plan price is about to change, we email you a few days before your next charge with the current price, the new one and the date it starts. If you pay by card, Mercado Pago also notifies you of the amount change.',
-            pt: 'Quando o preço do seu plano vai mudar, enviamos um e-mail alguns dias antes da próxima cobrança com o preço atual, o novo e a data de início. Se você paga com cartão, o Mercado Pago também avisa sobre a mudança de valor.'
+            es: 'Cuando el precio de tu plan va a cambiar, te avisamos por mail con anticipación: primero un aviso con el precio actual, el nuevo y la fecha desde la que rige, y después recordatorios a medida que se acerca esa fecha. Si pagás con tarjeta, Mercado Pago también te avisa del cambio de monto.',
+            en: 'When your plan price is going to change, we email you well in advance: first a notice with the current price, the new one and the date it applies from, and then reminders as that date gets closer. If you pay by card, Mercado Pago also notifies you of the amount change.',
+            pt: 'Quando o preço do seu plano vai mudar, avisamos você por e-mail com antecedência: primeiro um aviso com o preço atual, o novo e a data a partir da qual vale, e depois lembretes conforme essa data se aproxima. Se você paga com cartão, o Mercado Pago também avisa sobre a mudança de valor.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4657, #4649, #4663, #4674
     {
         id: '2026-11-21-account-area-redesign',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T07:18:33Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Mi cuenta estrena diseño en computadora y celular',
             en: 'My account has a new look on desktop and mobile',
@@ -182,53 +666,56 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Rediseñamos Mi cuenta: menú lateral y encabezado nuevos, tarjetas y avisos más claros, estados vacíos con una acción principal y una barra «Mi cuenta» fija en el celular. Todas las páginas (inicio, alojamientos, suscripción, consultas, favoritos, perfil y ayuda) comparten ahora el mismo estilo.',
-            en: 'We redesigned My account: a new side menu and header, clearer cards and notices, empty states with a main action and a sticky "My account" bar on mobile. Every page (home, listings, subscription, inquiries, favourites, profile and help) now shares the same style.',
+            en: 'We redesigned My account: a new side menu and header, clearer cards and notices, empty states with one main action and a sticky «My account» bar on mobile. Every page (home, accommodations, subscription, inquiries, favorites, profile and help) now shares the same style.',
             pt: 'Redesenhamos a Minha conta: novo menu lateral e cabeçalho, cartões e avisos mais claros, estados vazios com uma ação principal e uma barra «Minha conta» fixa no celular. Todas as páginas (início, hospedagens, assinatura, consultas, favoritos, perfil e ajuda) agora compartilham o mesmo estilo.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4655, #4661, #4665
     {
         id: '2026-11-21-help-center-in-your-account',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T06:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Un centro de ayuda dentro de Mi cuenta',
-            en: 'A help centre inside My account',
+            en: 'A help center inside My account',
             pt: 'Uma central de ajuda dentro da Minha conta'
         },
         body: {
             es: 'En Mi cuenta → Ayuda encontrás artículos paso a paso para publicar en Hospeda, con buscador e índice de cada artículo. Además, los botones «?» de Suscripción y Complementos te llevan directo al artículo que explica esa pantalla.',
-            en: 'In My account → Help you will find step-by-step articles on publishing on Hospeda, with a search box and a table of contents for each article. The "?" buttons in Subscription and Add-ons also take you straight to the article that explains that screen.',
-            pt: 'Em Minha conta → Ajuda você encontra artigos passo a passo para publicar na Hospeda, com busca e índice em cada artigo. Além disso, os botões «?» de Assinatura e Complementos levam direto ao artigo que explica essa tela.'
+            en: 'In My account → Help you will find step-by-step articles on publishing on Hospeda, with a search box and a table of contents for each article. The «?» buttons in Subscription and Add-ons also take you straight to the article that explains that screen.',
+            pt: 'Em Minha conta → Ajuda você encontra artigos passo a passo para publicar no Hospeda, com busca e índice em cada artigo. Além disso, os botões «?» de Assinatura e Complementos levam direto ao artigo que explica essa tela.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4324
     {
         id: '2026-11-12-partner-installment-card',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T05:18:33Z',
         highlight: false,
         roles: ['SPONSOR'],
+        section: 'partner',
         title: {
             es: 'Tu cuota a pagar, a la vista en tu panel de aliado',
-            en: 'Your installment due, visible in your partner panel',
+            en: 'Your installment to pay, visible in your partner panel',
             pt: 'Sua parcela a pagar, à vista no seu painel de parceiro'
         },
         body: {
-            es: 'Si pagás tu plan de aliado por transferencia, en Mi cuenta → Aliado ves una tarjeta «Tu cuota a pagar» con el plan, el monto, la fecha de vencimiento y cómo pagarla. También te avisamos por mail cuando se abre una cuota.',
-            en: 'If you pay your partner plan by bank transfer, My account → Partner shows an "Installment due" card with the plan, amount, due date and how to pay it. We also email you when an installment opens.',
-            pt: 'Se você paga seu plano de parceiro por transferência, em Minha conta → Parceiro aparece um cartão «Parcela a pagar» com o plano, o valor, o vencimento e como pagá-la. Também avisamos por e-mail quando uma parcela é aberta.'
+            es: 'Si pagás tu plan de aliado por transferencia, en Mi cuenta → Mi ficha de aliado ves una tarjeta «Tu cuota a pagar» con el plan, el monto (o el aviso de que el equipo te lo confirma), la fecha de vencimiento y cómo pagarla. También te avisamos por mail cuando se abre una cuota.',
+            en: 'If you pay your partner plan by bank transfer, My account → My partner listing shows a «Your installment to pay» card with the plan, the amount (or a note that the team will confirm it), the due date and how to pay it. We also email you when an installment opens.',
+            pt: 'Se você paga seu plano de parceiro por transferência, em Minha conta → Minha ficha de parceiro aparece um cartão «Sua parcela a pagar» com o plano, o valor (ou o aviso de que a equipe vai confirmá-lo), o vencimento e como pagá-la. Também avisamos por e-mail quando uma parcela é aberta.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4360, #4431, #4797, #4800, #4802, #4809, #4816
     {
         id: '2026-11-14-connect-your-ai-assistant-to-hospeda',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T13:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Manejá tus publicaciones desde Claude, ChatGPT o Gemini',
             en: 'Manage your listings from Claude, ChatGPT or Gemini',
@@ -239,14 +726,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "Connect your AI assistant to your Hospeda account and ask it in the chat to show your accommodations, venues and experiences, change the description, hours or contact details, pause or resume a listing, read your guests' inquiries and give you your stats. To answer an inquiry, the assistant shows you the text and sends it only once you confirm. It is included at no extra cost in every plan. The steps to connect it and the list of connected assistants are in My account → AI assistants, where you can disconnect one at any time.",
             pt: 'Conecte seu assistente de IA à sua conta da Hospeda e peça no chat que mostre suas hospedagens, estabelecimentos e experiências, mude a descrição, os horários ou os dados de contato, pause ou reative um anúncio, leia as consultas dos hóspedes e mostre suas estatísticas. Para responder uma consulta, o assistente mostra o texto e só envia quando você confirma. Está incluído sem custo extra em todos os planos. Os passos para conectá-lo e a lista de assistentes conectados ficam em Minha conta → Assistentes de IA, onde você pode desconectar um quando quiser.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4865, #4875
     {
         id: '2026-11-28-receipt-direct-link-and-branded-pdf',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T12:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Tu recibo de pago se abre directo desde el mail',
             en: 'Your payment receipt opens straight from the email',
@@ -257,14 +745,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'The "View receipt" button in the "We received your payment" email now opens the receipt PDF directly (it asks you to sign in first if needed). The receipt also has a new Hospeda-branded design with all the payment details.',
             pt: 'O botão «Ver recibo» do e-mail «Recebemos o seu pagamento» agora abre o PDF do recibo diretamente (pede para você entrar na conta, se for preciso). Além disso, o recibo ganhou um novo design com a identidade da Hospeda e todos os dados do pagamento.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4867
     {
         id: '2026-11-28-listing-qr-own-page-sticker',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T11:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El código QR de tu ficha tiene su propia página y un calco listo para imprimir',
             en: 'Your listing QR code has its own page and a print-ready sticker',
@@ -275,32 +764,34 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "Open the «⋯» menu on your published listing and choose «QR code». There you see the code and download an A4 sheet with a Hospeda sticker showing your place's name, ready to cut out and stick on the door or counter. When you publish a listing for the first time, we let you know it is ready.",
             pt: 'Abra o menu «⋯» do seu anúncio publicado e escolha «Código QR». Lá você vê o código e baixa uma folha A4 com um adesivo da Hospeda com o nome do seu lugar, para recortar e colar na porta ou no balcão. Quando você publica um anúncio pela primeira vez, avisamos que ele já está pronto.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4817
     {
         id: '2026-11-26-reply-to-reviews',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T10:06:04Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Ahora podés responder las reseñas de tu alojamiento',
             en: "You can now reply to your accommodation's reviews",
-            pt: 'Agora você pode responder às avaliações do seu alojamento'
+            pt: 'Agora você pode responder às avaliações da sua hospedagem'
         },
         body: {
             es: 'En **Mi cuenta > Reseñas recibidas** ves las reseñas de tus alojamientos y respondés a cada huésped. Podés editar o eliminar tu respuesta, volver a responder y filtrar las reseñas **Sin responder**. Tu respuesta se muestra en la ficha pública. Responder está incluido en los planes de alojamiento que lo ofrecen.',
-            en: "In **My account > Received reviews** you see your accommodations' reviews and reply to each guest. You can edit or delete your reply, reply again, and filter the reviews **Unanswered**. Your reply is shown on the public listing. Replying is included in the accommodation plans that offer it.",
-            pt: 'Em **Minha conta > Avaliações recebidas** você vê as avaliações dos seus alojamentos e responde a cada hóspede. Você pode editar ou excluir sua resposta, responder de novo e filtrar as avaliações **Sem resposta**. Sua resposta aparece na página pública. Responder está incluído nos planos de alojamento que o oferecem.'
+            en: "In **My account > Received reviews** you see your accommodations' reviews and reply to each guest. You can edit or delete your reply, reply again, and filter to see only the **Unanswered** reviews. Your reply is shown on the public listing. Replying is included in the accommodation plans that offer it.",
+            pt: 'Em **Minha conta > Avaliações recebidas** você vê as avaliações das suas hospedagens e responde a cada hóspede. Você pode editar ou excluir sua resposta, responder de novo e filtrar as avaliações **Sem resposta**. Sua resposta aparece na página pública. Responder está incluído nos planos de hospedagem que oferecem esse recurso.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4845, #4843, #4837
     {
         id: '2026-11-27-price-alert-target-price',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T09:06:04Z',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Elegí cuándo te avisamos si baja un precio',
             en: 'Choose when we tell you a price drops',
@@ -311,14 +802,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you create a price alert you can set a percentage drop or simply the price you want to pay, and you instantly see the price at which we will notify you. The active alert shows that threshold. Also, the notice about saving favorites without an account is now easier to read on your phone.',
             pt: 'Ao criar um alerta de preço, você pode definir uma porcentagem de queda ou diretamente o preço que quer pagar, e vê na hora a que preço vamos avisar. O alerta ativo mostra esse limite. Além disso, o aviso para salvar favoritos sem conta agora se lê melhor no celular.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4834
     {
         id: '2026-11-27-host-dashboard-plan-card',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T08:06:04Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Tu tablero muestra tu plan y cuándo es tu próximo cobro',
             en: 'Your dashboard now shows your plan and your next charge',
@@ -329,14 +821,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'The **My account** dashboard has a **Plan** card next to your properties and messages. It shows your current plan and the next step, such as «Your next charge is in 4 days», with a link to **My subscription**.',
             pt: 'O painel de **Minha conta** tem um cartão **Plano** ao lado das suas propriedades e mensagens. Ele mostra o seu plano atual e o próximo passo, como «Sua próxima cobrança é em 4 dias», com um link para **Minha assinatura**.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4830
     {
         id: '2026-11-27-listing-translations-one-model',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T07:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Las traducciones de tu ficha se hacen solas y podés corregirlas',
             en: 'Your listing translations are now automatic, and you can correct them',
@@ -347,13 +840,14 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you save a text in Spanish, we translate it into English and Portuguese. If you correct a translation in the **Translations** section, it stays yours and is never overwritten; if you later change the Spanish, we warn you it may be outdated and you can regenerate it with **Translate with AI**. It works the same for accommodations, venues and experiences.',
             pt: 'Quando você salva um texto em espanhol, nós o traduzimos para o inglês e o português. Se você corrigir uma tradução na seção **Traduções**, ela fica sua e nunca é sobrescrita; se depois você mudar o espanhol, avisamos que pode estar desatualizada e você pode gerá-la de novo com **Traduzir com IA**. Funciona igual para hospedagens, estabelecimentos e experiências.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4826
     {
         id: '2026-11-26-listing-detail-actions-and-compare',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T06:06:04Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'La ficha tiene acciones más claras y modo comparar',
             en: 'Listings have clearer actions and a compare mode',
@@ -364,14 +858,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'On mobile, the action bar shows a label under each icon, and the price card has a button that matches the channel (Call, Write an email or Ask for price). VIP features are marked before you tap them, you can compare using checkboxes and the AI chat shows your monthly quota.',
             pt: 'No celular, a barra de ações mostra o nome sob cada ícone, e o cartão de preço tem um botão conforme o canal (Ligar, Escrever um e-mail ou Pedir preço). Os recursos VIP são marcados antes de você tocar neles, você pode comparar com caixas de seleção e o chat de IA mostra sua cota mensal.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4799
     {
         id: '2026-11-26-venue-experience-minimal-create-step',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T05:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Creá tu comercio o experiencia con solo cuatro datos',
             en: 'Create your venue or experience with just four details',
@@ -382,31 +877,33 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'Creating a venue or an experience now asks only for a name, category, summary and destination. A draft is created and the editor opens, telling you what is still missing to publish, such as the description.',
             pt: 'O cadastro de um comércio ou de uma experiência agora pede apenas nome, categoria, resumo e destino. Um rascunho é criado e o editor abre, avisando o que falta para publicar, como a descrição.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4714, #4715, #4718, #4720, #4735, #4737, #4739, #4747, #4754, #4755, #4758, #4759, #4766, #4781, #4784
     {
         id: '2026-11-23-listing-pages-easier-to-browse',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T04:06:04Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Las fichas de alojamientos, experiencias y comer y salir son más fáciles de recorrer',
             en: 'Accommodation, experience and food and nightlife pages are easier to browse',
-            pt: 'As páginas de hospedagens, experiências e gastronomia e saídas ficaram mais fáceis de explorar'
+            pt: 'As páginas de hospedagens, experiências e comer e sair ficaram mais fáceis de explorar'
         },
         body: {
             es: 'Las pestañas de sección quedan fijas al bajar, las comodidades y la descripción larga se resumen con «Ver todas» y «Leer más», y cada alojamiento muestra a su anfitrión y sus reseñas destacadas. Las fotos se abren al instante en pantalla completa, sobre un fondo más oscuro. Además, las tres fichas siguen ahora el mismo orden y el mismo encabezado: el contacto aparece en un solo bloque con los logos de cada red, los locales muestran su mapa y su agenda junto a la carta en «Lo que ofrece», y las experiencias muestran el punto de encuentro en el mapa. En el celular, una barra fija abajo junta Consultar, WhatsApp, Llamar, Favorito, Compartir y Comparar.',
             en: 'Section tabs stay fixed as you scroll, amenities and long descriptions are summarized with «See all» and «Read more», and each accommodation shows its host and featured reviews. Photos open instantly in full screen, over a darker background. The three pages now also follow the same order and the same header: contact details sit in a single block with the logo of each network, venues show their map and their schedule next to the menu under «What they offer», and experiences show the meeting point on the map. On mobile, a bar fixed at the bottom gathers Ask, WhatsApp, Call, Favorite, Share and Compare.',
             pt: 'As abas de seção ficam fixas ao rolar, as comodidades e a descrição longa são resumidas com «Ver todas» e «Ler mais», e cada hospedagem mostra seu anfitrião e suas avaliações em destaque. As fotos abrem na hora em tela cheia, sobre um fundo mais escuro. Além disso, as três páginas agora seguem a mesma ordem e o mesmo cabeçalho: o contato fica em um único bloco com o logo de cada rede, os estabelecimentos mostram seu mapa e sua agenda junto ao cardápio em «O que oferece», e as experiências mostram o ponto de encontro no mapa. No celular, uma barra fixa embaixo reúne Consultar, WhatsApp, Ligar, Favorito, Compartilhar e Comparar.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4732
     {
         id: '2026-11-23-unpublish-without-plan',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T03:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Podés despublicar o pausar tu ficha aunque no tengas un plan activo',
             en: 'You can unpublish or pause your listing even without an active plan',
@@ -415,15 +912,16 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         body: {
             es: 'Si no tenés un plan activo, ahora podés despublicar o pausar una ficha. En alojamientos, desde «Más acciones → Despublicar»; en comercios y experiencias, a través del asistente de IA. Para volver a publicarla sigue haciendo falta un plan.',
             en: 'If you have no active plan, you can now unpublish or pause a listing. For accommodations, use "More actions → Unpublish"; for venues and experiences, use the AI assistant. Publishing it again still requires a plan.',
-            pt: 'Se você não tem um plano ativo, agora pode despublicar ou pausar um anúncio. Em acomodações, use «Mais ações → Despublicar»; em estabelecimentos e experiências, use o assistente de IA. Para publicá-lo novamente ainda é necessário um plano.'
+            pt: 'Se você não tem um plano ativo, agora pode despublicar ou pausar um anúncio. Em hospedagens, use «Mais ações → Despublicar»; em estabelecimentos e experiências, use o assistente de IA. Para publicá-lo novamente ainda é necessário um plano.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4713
     {
         id: '2026-11-23-faster-mobile-home',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T02:06:04Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'La página de inicio carga más rápido en el celular',
             en: 'The home page loads faster on mobile',
@@ -434,14 +932,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'The home page shows its content sooner and the main image appears in less than half the time. We also improved the contrast and labels of several buttons so the site is easier to use with screen readers.',
             pt: 'A página inicial mostra seu conteúdo antes e a imagem principal aparece em menos da metade do tempo. Também melhoramos o contraste e os rótulos de vários botões para que o site seja mais fácil de usar com leitores de tela.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4414
     {
         id: '2026-11-16-owners-can-downgrade-their-plan',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T01:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Ya podés bajar de plan sin que te lo rechacen',
             en: 'You can now move to a lower plan without being turned down',
@@ -452,14 +951,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'If you pay by card, you can ask for a smaller plan from My subscription. The change is scheduled for your next charge date, the next charge already comes at the new price, and until then you keep everything in your current plan.',
             pt: 'Se você paga com cartão, pode pedir um plano menor em Minha assinatura. A mudança fica programada para a sua próxima data de cobrança, a próxima cobrança já sai com o preço novo e, até lá, você mantém tudo o que o seu plano atual oferece.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4618, #4636
     {
         id: '2026-11-20-buy-one-time-highlights-in-store',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T00:06:04Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Ya podés comprar destaques de pago único en la tienda',
             en: 'You can now buy one-time highlights in the store',
@@ -470,14 +970,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In **Buy add-ons** you pick a 7- or 30-day visibility boost and the listing you want to highlight, and pay once on Mercado Pago, without entering your card on Hospeda. If the listing is not published, we tell you before you pay.',
             pt: 'Em **Comprar complementos** você escolhe um impulso de visibilidade de 7 ou 30 dias e o anúncio que quer destacar, e paga uma só vez no Mercado Pago, sem informar o cartão no Hospeda. Se o anúncio não estiver publicado, avisamos antes de pagar.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4594, #4543, #4550, #4607, #4609
     {
         id: '2026-11-19-venue-pro-premium-promotions',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-30T23:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Con el plan Profesional o Premium ya podés cargar promociones',
             en: 'With the Professional or Premium plan you can now add promotions',
@@ -488,14 +989,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In your venue editor, «Promotions» lets you create, pause and reactivate discounts and offers: up to 5 active at a time with Professional, no limit with Premium. Paused ones do not count toward the limit. If your plan does not include them, the section tells you which plan unlocks them and takes you to compare plans.',
             pt: 'No editor do seu local, «Promoções» permite criar, pausar e reativar descontos e ofertas: até 5 ativas ao mesmo tempo com Profissional, sem limite com Premium. As pausadas não contam para o limite. Se o seu plano não as inclui, a seção mostra a partir de qual plano estão disponíveis e leva você a comparar planos.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4541, #4608
     {
         id: '2026-11-19-venue-promotion-happy-hour',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-30T22:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Tus promos pueden valer solo en ciertos días y horas',
             en: 'Your promotions can run only on certain days and hours',
@@ -506,14 +1008,15 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you add a promotion you can turn on a weekly window, for example Thursday from 22 to 01, even past midnight. Your page shows the schedule and, while the window is on, both your page and your venue card in the listing say "Now".',
             pt: 'Ao cadastrar uma promoção você pode ativar uma faixa semanal, por exemplo quinta das 22 à 01, mesmo depois da meia-noite. A página mostra o horário e, enquanto a faixa está vigente, tanto a página quanto o cartão do seu local na listagem dizem «Agora».'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4528
     {
         id: '2026-11-19-venue-event-ticket-link',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-30T21:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Tus eventos ya pueden tener un botón «Comprar entrada»',
             en: 'Your events can now have a «Buy tickets» button',
@@ -524,13 +1027,14 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In **My business → Events** you can paste the link to the ticketing site where you already sell tickets (Passline, Venti or your own website). On your listing, that event shows a «Buy tickets» button that opens the sale in a new tab.',
             pt: 'Em **Meu comércio → Eventos** você pode colar o link da plataforma onde já vende os ingressos (Passline, Venti ou seu site). Na ficha, esse evento mostra o botão «Comprar ingresso», que abre a venda em uma nova aba.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4457
     {
         id: '2026-11-17-ai-search-keeps-every-filter',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-30T20:06:04Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'La búsqueda con IA respeta todos los filtros que pedís',
             en: 'AI search keeps every filter you ask for',
@@ -541,13 +1045,14 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you ask AI search for something like "a cabin for 4 with a pool in Colón", it now always applies the destination, type, number of guests and amenities you named. Before, one of them could sometimes be dropped without notice.',
             pt: 'Quando você pede à busca com IA algo como «cabana para 4 com piscina em Colón», agora ela sempre aplica o destino, o tipo, a quantidade de hóspedes e os serviços que você mencionou. Antes, às vezes algum se perdia sem aviso.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4308, #4329
     {
         id: '2026-11-12-gallery-lightbox-captions',
         publishedAt: '2026-11-13T05:26:56Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Las fotos de cada alojamiento muestran su epígrafe y su descripción',
             en: "Each stay's photos show their caption and description",
@@ -566,6 +1071,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-13T04:26:56Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'La IA te sugiere la respuesta de tus preguntas frecuentes',
             en: 'AI suggests answers for your FAQs',
@@ -583,6 +1089,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-12-listing-chat-knows-deposit-languages-events',
         publishedAt: '2026-11-13T03:26:56Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El chat de cada alojamiento sabe de seña, idiomas y eventos',
             en: "Each stay's chat knows about deposits, languages and events",
@@ -601,6 +1108,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-13T02:26:56Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Elegir servicios y comodidades ahora es más simple',
             en: 'Picking services and amenities is now simpler',
@@ -619,6 +1127,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-13T01:26:56Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Contá si pedís seña, en qué idiomas atendés y cómo son los eventos',
             en: 'Say whether you take a deposit, which languages you speak and how events work',
@@ -637,6 +1146,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-13T00:26:56Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Estadía mínima y máxima, una al lado de la otra',
             en: 'Minimum and maximum stay, side by side',
@@ -655,6 +1165,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-12T23:26:56Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Ordená tus fotos arrastrándolas',
             en: 'Reorder your photos by dragging them',
@@ -672,6 +1183,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-12-account-menu-collapsible-groups',
         publishedAt: '2026-11-12T22:26:56Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El menú de tu cuenta se pliega por secciones',
             en: 'Your account menu now collapses by section',
@@ -689,6 +1201,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-11-external-reputation-on-listings',
         publishedAt: '2026-11-12T03:47:08Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Las fichas de alojamiento muestran sus reseñas de Google',
             en: 'Stay pages show their Google reviews',
@@ -707,6 +1220,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-12T02:47:08Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Tus reseñas de Google se publican solas en cuanto cargan',
             en: 'Your Google reviews go live on their own as soon as they load',
@@ -724,6 +1238,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-11-account-emails-plain-text',
         publishedAt: '2026-11-12T01:47:08Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los mails de tu cuenta llegan mejor a tu bandeja',
             en: 'Your account emails reach your inbox more reliably',
@@ -741,6 +1256,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-11-listing-only-priced-filter',
         publishedAt: '2026-11-12T00:47:08Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El filtro de alojamientos con precio definido ya funciona',
             en: 'The filter for stays with a set price now works',
@@ -758,6 +1274,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-11-listing-chat-honest-answers',
         publishedAt: '2026-11-11T23:47:08Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El asistente de cada ficha responde en tu idioma y no inventa',
             en: 'Each listing assistant answers in your language and never makes things up',
@@ -776,6 +1293,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-11T22:47:08Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Indicá desde cuándo rige la edad mínima de tu local',
             en: "Say when your venue's minimum age applies",
@@ -794,6 +1312,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-11T21:47:08Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Mirá qué le preguntan los turistas al asistente de tu ficha',
             en: 'See what travellers ask your listing assistant',
@@ -812,6 +1331,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-10T01:05:30Z',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Un editor de servicios más claro para tu local o experiencia',
             en: 'A clearer services editor for your venue or experience',
@@ -830,6 +1350,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-10T00:05:30Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Normas y políticas en tu ficha',
             en: 'House rules and policies on your listing',
@@ -848,6 +1369,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-09T23:05:30Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Publicá tu bar o tu boliche en Comer y salir',
             en: 'List your bar or nightclub in Comer y salir',
@@ -866,6 +1388,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T22:01:16Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Contá si cada comodidad es privada o compartida, y si está todo el año',
             en: 'Say whether each amenity is private or shared, and whether it is available year-round',
@@ -883,6 +1406,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-06-complete-amenity-filter-in-listings',
         publishedAt: '2026-11-06T21:01:16Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El filtro de comodidades de alojamientos ahora muestra todas',
             en: 'The accommodation amenity filter now lists them all',
@@ -901,6 +1425,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T20:01:16Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Elegí tu plan desde tu prueba gratis',
             en: 'Choose your plan from your free trial',
@@ -918,6 +1443,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-05-why-checkout-asks-for-your-email',
         publishedAt: '2026-11-06T19:01:16Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Ahora queda claro por qué el pago te pide el email de Mercado Pago',
             en: 'The checkout now explains why it asks for your Mercado Pago email',
@@ -936,6 +1462,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T18:01:16Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Al pasar de la prueba gratis a un plan, tus fichas publicadas siguen igual',
             en: 'Moving from the free trial to a plan keeps your published listings as they are',
@@ -953,6 +1480,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-05-price-on-request-cards',
         publishedAt: '2026-11-06T17:01:16Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los alojamientos sin precio ahora dicen «Precio a consultar»',
             en: 'Properties without a price now say “Price on request”',
@@ -971,6 +1499,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T16:01:16Z',
         highlight: false,
         roles: ['USER', 'HOST'],
+        section: 'accommodation',
         title: {
             es: 'Importá tu primer alojamiento desde un link, aunque todavía no tengas plan',
             en: 'Import your first property from a link, even before you have a plan',
@@ -989,6 +1518,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T15:01:16Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Escribí tu teléfono como siempre: nosotros lo ordenamos',
             en: 'Type your phone number however you like: we tidy it up',
@@ -1007,6 +1537,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T14:01:16Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'La foto principal ya no ocupa un lugar de tu galería',
             en: 'Your main photo no longer takes a gallery slot',
@@ -1025,6 +1556,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T13:01:16Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Los textos de tus fotos ahora se guardan y se cierran solos',
             en: 'Your photo texts now save and close on their own',
@@ -1043,6 +1575,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T12:01:16Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Ahora podés sumar un video a tu alojamiento desde el plan Básico',
             en: 'You can now add a video to your listing from the Basic plan',
@@ -1061,6 +1594,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-11-06T11:01:16Z',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Volvé a publicar las fichas que tu plan dejó sin publicar',
             en: 'Republish the listings your plan unpublished',
@@ -1078,6 +1612,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-02-out-of-range-listing-pages-show-not-found',
         publishedAt: '2026-11-06T10:01:16Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Las páginas de un listado que no existen ahora avisan que no hay nada',
             en: 'Listing pages that do not exist now say so',
@@ -1095,6 +1630,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-02-lifting-a-moderation-keeps-published-listings',
         publishedAt: '2026-11-06T09:01:16Z',
         roles: ['HOST'],
+        section: 'accommodation',
         highlight: false,
         title: {
             es: 'Al levantar una moderación no se baja ninguna ficha publicada',
@@ -1113,6 +1649,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-02-admin-moderation-terms-list-loads',
         publishedAt: '2026-11-06T08:01:16Z',
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         highlight: false,
         title: {
             es: 'La lista de términos de moderación vuelve a cargar',
@@ -1131,6 +1668,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-03-rich-text-editor-toolbar-dark-mode',
         publishedAt: '2026-11-06T07:01:16Z',
         roles: ['HOST', 'EDITOR'],
+        section: 'accommodation',
         highlight: false,
         title: {
             es: 'El editor de texto se ve bien en modo oscuro',
@@ -1149,6 +1687,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-02-accommodation-save-rejects-unknown-fields',
         publishedAt: '2026-11-06T06:01:16Z',
         roles: ['HOST'],
+        section: 'accommodation',
         highlight: false,
         title: {
             es: 'Al guardar un alojamiento, los campos mal enviados ahora avisan',
@@ -1167,6 +1706,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-11-03-accommodation-list-filter-by-currency-and-date',
         publishedAt: '2026-11-06T05:01:16Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los alojamientos se pueden filtrar por moneda y por fecha de alta',
             en: 'Accommodations can now be filtered by currency and listing date',
@@ -1184,6 +1724,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-29-restaurants-section-is-now-comer-y-salir',
         publishedAt: '2026-10-30T06:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Restaurantes y bares ahora están en Comer y salir',
             en: 'Restaurants and bars now live in Food & nightlife',
@@ -1202,6 +1743,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-10-30T05:31:48Z',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'Los valores secretos de la configuración de redes ya no se muestran',
             en: 'Secret social settings values are no longer shown',
@@ -1219,6 +1761,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-25-listing-summary-in-portuguese',
         publishedAt: '2026-10-30T04:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los listados de Comer y salir y de experiencias se leen en portugués',
             en: 'Food & nightlife and experiences listings now read in Portuguese',
@@ -1236,6 +1779,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-26-checkout-straight-to-mercadopago',
         publishedAt: '2026-10-30T03:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Suscribirte ahora te lleva directo a Mercado Pago',
             en: 'Subscribing now takes you straight to Mercado Pago',
@@ -1253,6 +1797,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-25-grace-period-reminders',
         publishedAt: '2026-10-30T02:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Te avisamos antes de que termine el plazo para regularizar tu pago',
             en: 'We remind you before the time to settle your payment runs out',
@@ -1271,6 +1816,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-10-30T01:31:48Z',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
+        section: 'editor',
         title: {
             es: 'El listado de suscriptores al newsletter vuelve a cargar',
             en: 'The newsletter subscribers list loads again',
@@ -1288,6 +1834,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-20-plans-for-every-listing',
         publishedAt: '2026-10-30T00:31:48Z',
         highlight: false,
+        section: 'all-owners',
         title: {
             es: 'Nuevos planes para publicar alojamientos, locales de Comer y salir y experiencias',
             en: 'New plans to list accommodations, Food & nightlife venues and experiences',
@@ -1305,6 +1852,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-21-passwords-accept-any-symbol',
         publishedAt: '2026-10-29T23:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Tu contraseña puede llevar cualquier símbolo',
             en: 'Your password can include any symbol',
@@ -1322,6 +1870,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-23-account-and-forms-polish',
         publishedAt: '2026-10-29T22:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Tu cuenta y los formularios, más prolijos',
             en: 'Your account and forms, tidier',
@@ -1339,6 +1888,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-23-withdrawal-button-readable',
         publishedAt: '2026-10-29T21:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El botón de arrepentimiento se lee bien en tema claro y oscuro',
             en: 'The withdrawal button is readable in light and dark themes',
@@ -1356,6 +1906,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-25-safer-data-validation',
         publishedAt: '2026-10-29T20:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Actualizamos la validación de datos con un parche de seguridad',
             en: 'We updated data validation with a security patch',
@@ -1373,6 +1924,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-10-24-mobile-floating-dock',
         publishedAt: '2026-10-29T19:31:48Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'En el celular, los botones flotantes ya no tapan las tarjetas',
             en: 'On mobile, floating buttons no longer cover the cards',
@@ -1390,6 +1942,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-22-pages-recover-after-an-outage',
         publishedAt: '2026-10-01T10:45:21Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Si una sección falla, se recupera apenas se arregla',
             en: 'When a section fails, it recovers as soon as it is fixed',
@@ -1407,6 +1960,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-22-rss-feeds-signal-outages',
         publishedAt: '2026-10-01T09:45:21Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los feeds RSS avisan cuando algo falla, en vez de aparecer vacíos',
             en: 'RSS feeds now signal an outage instead of looking empty',
@@ -1425,6 +1979,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-10-01T08:45:21Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER', 'EDITOR'],
+        section: 'all-owners',
         title: {
             es: 'Guardar dos veces seguidas ya no te da un error',
             en: 'Saving twice in a row no longer gives you an error',
@@ -1441,6 +1996,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-mobile-menu-single-controls',
         publishedAt: '2026-09-23T15:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El menú del celular ya no repite los mismos botones',
             en: 'The mobile menu no longer repeats the same buttons',
@@ -1457,6 +2013,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-dialog-back-button',
         publishedAt: '2026-09-23T14:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'El botón «atrás» del celular cierra el diálogo, no la página',
             en: 'The phone back button closes the dialog, not the page',
@@ -1474,6 +2031,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T13:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Tus borradores no se ven desde tu perfil público',
             en: 'Your drafts don’t show on your public profile',
@@ -1490,6 +2048,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-single-brand-phone-number',
         publishedAt: '2026-09-23T12:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Un solo teléfono de contacto en todo el sitio',
             en: 'A single contact phone number across the whole site',
@@ -1507,6 +2066,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T11:25:19Z',
         highlight: true,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Registrá el uso del beneficio y valorá a los proveedores',
             en: 'Record benefit usage and rate providers',
@@ -1524,6 +2084,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T10:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Las fotos que subís se muestran optimizadas en las tarjetas',
             en: 'The photos you upload are shown optimized on cards',
@@ -1540,6 +2101,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-provider-signup-benefit-value',
         publishedAt: '2026-09-23T09:25:19Z',
         highlight: false,
+        section: 'provider',
         title: {
             es: 'El alta de proveedor sólo pide el valor cuando hace falta',
             en: 'Provider signup only asks for the value when it is needed',
@@ -1557,6 +2119,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T08:25:19Z',
         highlight: true,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'El asistente responde con los datos reales de la ficha',
             en: 'The assistant answers with the listing’s real data',
@@ -1574,6 +2137,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T07:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'El enlace de tu ficha no cambia solo al renombrarla',
             en: 'Your listing’s link no longer changes on its own when renamed',
@@ -1591,6 +2155,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T06:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Subí muchas fotos de una sola vez',
             en: 'Upload many photos at once',
@@ -1608,6 +2173,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T05:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'El editor de tu ficha quedó más prolijo',
             en: 'Your listing editor got tidier',
@@ -1625,6 +2191,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T04:25:19Z',
         highlight: true,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Importá tu ficha desde otra plataforma sin perder el formato',
             en: 'Import your listing from another platform without losing formatting',
@@ -1642,6 +2209,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T03:25:19Z',
         highlight: true,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Subí tu carta como foto o PDF, no sólo como enlace',
             en: 'Upload your menu as a photo or PDF, not just a link',
@@ -1658,6 +2226,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-no-native-browser-dialogs',
         publishedAt: '2026-09-23T02:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Se terminaron los avisos grises del navegador',
             en: 'No more gray browser pop-ups',
@@ -1674,6 +2243,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-single-auth-screen-with-tabs',
         publishedAt: '2026-09-23T01:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Entrar y registrarse, en una sola pantalla',
             en: 'Sign in and sign up on a single screen',
@@ -1691,6 +2261,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-23T00:25:19Z',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: '«Alojamientos similares» muestra fotos de verdad',
             en: '“Similar accommodations” shows real photos',
@@ -1708,6 +2279,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T23:25:19Z',
         highlight: true,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Buscá sin tildes y encontrá igual',
             en: 'Search without accents and still find it',
@@ -1725,6 +2297,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T22:25:19Z',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Crear una colección ya no recarga la página',
             en: 'Creating a collection no longer reloads the page',
@@ -1742,6 +2315,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T21:25:19Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Todos los editores tienen el mismo «Volver»',
             en: 'Every editor has the same “Back”',
@@ -1758,6 +2332,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-menu-headers-readable',
         publishedAt: '2026-09-22T20:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Los títulos de los menús se distinguen de sus opciones',
             en: 'Menu headings now stand apart from their items',
@@ -1775,6 +2350,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T19:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Te avisamos si tus fotos quedaron sin descripción',
             en: 'We let you know if your photos were left without a description',
@@ -1792,6 +2368,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T18:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Los botones ya no tapan tus fotos',
             en: 'Buttons no longer cover your photos',
@@ -1809,6 +2386,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T17:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Te avisamos antes de subir más fotos de las que entran',
             en: 'We warn you before uploading more photos than fit',
@@ -1826,6 +2404,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T16:25:19Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El informe que compartís se ve limpio',
             en: 'The report you share looks clean',
@@ -1843,6 +2422,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T15:25:19Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'La oferta para destacar aparece donde editás tu ficha',
             en: 'The offer to feature your listing shows where you edit it',
@@ -1860,6 +2440,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T14:25:19Z',
         highlight: true,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Tu carta, en español, inglés y portugués',
             en: 'Your menu in Spanish, English and Portuguese',
@@ -1877,6 +2458,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T13:25:19Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Una foto por plato en tu carta',
             en: 'A photo per dish on your menu',
@@ -1894,6 +2476,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T12:25:19Z',
         highlight: true,
         roles: ['USER', 'VENUE_OWNER'],
+        section: 'traveler',
         title: {
             es: 'Filtrá restaurantes por opciones sin gluten, veganas o sin lactosa',
             en: 'Filter restaurants by gluten-free, vegan or lactose-free options',
@@ -1911,6 +2494,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T11:25:19Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Si tenés varias suscripciones, las ves todas',
             en: 'If you have several subscriptions, you see them all',
@@ -1928,6 +2512,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T10:25:19Z',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Las páginas de restaurantes y experiencias muestran sus características',
             en: 'Restaurant and experience pages now show their features',
@@ -1945,6 +2530,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T09:25:19Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'El tipo de local y el tipo de cocina son dos cosas distintas',
             en: 'Venue type and cuisine type are two different things',
@@ -1962,6 +2548,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T08:25:19Z',
         highlight: true,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'El editor de tu comercio ahora va por secciones',
             en: 'Your business editor now works section by section',
@@ -1979,6 +2566,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T07:25:19Z',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Comprar un complemento te sube el cupo al instante',
             en: 'Buying an add-on raises your quota instantly',
@@ -1996,6 +2584,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T06:25:19Z',
         highlight: false,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Guardar un favorito te devuelve al listado con tu filtro',
             en: 'Saving a favorite returns you to the list with your filter',
@@ -2013,6 +2602,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-22T05:25:19Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER', 'EDITOR'],
+        section: 'all-owners',
         title: {
             es: 'Ayuda con IA para escribir y traducir tus textos',
             en: 'AI help to write and translate your copy',
@@ -2029,6 +2619,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         id: '2026-09-08-whats-new-has-content',
         publishedAt: '2026-09-22T04:25:19Z',
         highlight: false,
+        section: 'traveler',
         title: {
             es: 'Esta sección ahora te cuenta lo que cambió',
             en: 'This section now tells you what changed',
@@ -2046,6 +2637,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-07T12:00:00Z',
         highlight: true,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
         title: {
             es: 'Publicá tu comercio gratis con la prueba de 30 días',
             en: 'Publish your business for free with the 30-day trial',
@@ -2062,6 +2654,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-07T09:00:00Z',
         highlight: false,
         roles: ['HOST'],
+        section: 'accommodation',
         title: {
             es: 'Sumá un video a tu alojamiento',
             en: 'Add a video to your listing',
@@ -2078,6 +2671,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-07T06:00:00Z',
         highlight: true,
         roles: ['USER'],
+        section: 'traveler',
         title: {
             es: 'Chat con IA en restaurantes y experiencias',
             en: 'AI chat on restaurants and experiences',
@@ -2094,6 +2688,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         publishedAt: '2026-09-07T03:00:00Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
+        section: 'venue',
         title: {
             es: 'Publicá el menú del día en tu página',
             en: "Publish today's specials on your page",

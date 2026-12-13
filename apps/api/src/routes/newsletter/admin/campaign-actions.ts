@@ -98,7 +98,9 @@ export const adminSendCampaignRoute = createAdminRoute({
         try {
             const result = await campaignSvc.send(getActorFromContext(ctx), {
                 id: params.id as string,
-                ...(sendBody?.ignoreSoftCap === true ? { ignoreSoftCap: true } : {}),
+                ...(sendBody?.ignoreSoftCap === undefined
+                    ? {}
+                    : { ignoreSoftCap: sendBody.ignoreSoftCap }),
                 ...(previewSelection ? { previewSelection } : {})
             });
             if (result.error)
@@ -212,9 +214,17 @@ export const adminCampaignAudienceCountRoute = createAdminRoute({
         ctx.header('Cache-Control', 'no-store');
         const result = await campaignSvc.getAudienceEstimate(getActorFromContext(ctx), {
             id: params.id as string,
-            ignoreSoftCap: query?.ignoreSoftCap === 'true'
+            ...(query?.ignoreSoftCap === undefined
+                ? {}
+                : { ignoreSoftCap: query.ignoreSoftCap === 'true' })
         });
-        if (result.error) throw new Error(`${result.error.code}: ${result.error.message}`);
+        if (result.error)
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         return result.data;
     }
 });

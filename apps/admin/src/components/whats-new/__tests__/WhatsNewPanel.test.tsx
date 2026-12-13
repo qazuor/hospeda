@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for WhatsNewPanel component.
  *
@@ -69,6 +68,7 @@ const UNSEEN_ENTRY = {
     highlight: true,
     title: 'Unseen entry',
     body: 'Unseen body',
+    section: 'traveler' as const,
     seen: false
 };
 
@@ -78,6 +78,7 @@ const SEEN_ENTRY = {
     highlight: false,
     title: 'Seen entry',
     body: 'Seen body',
+    section: 'traveler' as const,
     seen: true
 };
 
@@ -132,7 +133,7 @@ describe('WhatsNewPanel', () => {
     describe('"Marcar todo como leído" button', () => {
         it('calls markAllSeen when clicked', async () => {
             setupHook([UNSEEN_ENTRY], 1);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <WhatsNewPanel
@@ -189,7 +190,7 @@ describe('WhatsNewPanel', () => {
     describe('row click', () => {
         it('opens WhatsNewModal with the clicked entryId', async () => {
             setupHook([UNSEEN_ENTRY, SEEN_ENTRY]);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <WhatsNewPanel
@@ -213,7 +214,7 @@ describe('WhatsNewPanel', () => {
 
         it('opens WhatsNewModal with the correct entryId for a seen entry', async () => {
             setupHook([UNSEEN_ENTRY, SEEN_ENTRY]);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(
                 <WhatsNewPanel

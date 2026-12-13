@@ -17,7 +17,8 @@
  * The breakpoint is read from the TS constant and asserted against the CSS, so
  * the number is never written twice in this file.
  *
- * Mirrors the fs-based scanning style of `dialog-panel-padding.test.ts` —
+ * Mirrors the fs-based scanning style of the `dialog-panel-padding` rule
+ * (`scripts/web-source-contracts/rules-css.ts`) —
  * no new tooling required.
  *
  * @module test/static-guards/search-bar-breakpoint-sync

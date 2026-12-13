@@ -16,7 +16,7 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import { AccommodationService } from '@repo/service-core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const HELPER_NAMES = [
     'getEventMedia',
@@ -105,9 +105,12 @@ describe('HOS-1929 protected CRUD routes reject guest actors', () => {
     let app: AppOpenAPI;
     let adminGetMediaSpy: ReturnType<typeof vi.spyOn>;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         adminGetMediaSpy = vi.spyOn(AccommodationService.prototype, 'adminGetMedia');
         for (const name of HELPER_NAMES) {
             helperMocks[name]?.mockResolvedValue({ data: { media: [] }, error: undefined });

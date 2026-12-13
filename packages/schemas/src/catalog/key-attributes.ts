@@ -64,12 +64,30 @@ export type KeyClass = (typeof KEY_CLASSES)[number];
 export const KeyClassSchema = z.enum(KEY_CLASSES);
 
 /**
- * One catalog entry: a name plus its four declared attributes (scope,
- * aggregation strategy, enforcement strategy, class). `kind` only says which of
- * the two lists the name belongs to.
+ * Counting window of a limit key (HOS-2783): the period over which its consumption
+ * is counted against the limit. Closed list. Only limit keys declare one; an
+ * entitlement key has no window (`null`).
+ *
+ * - `calendar_month`: the Argentina calendar month of the moment being evaluated.
+ *   Every key that existed before HOS-2783 counts this way.
+ * - `trial_period`: the whole trial, from `startedAt` to `endsAt`, extensions
+ *   included (an extension moves `endsAt` in place). Only valid on a trial plan.
+ *
+ * `anchored_month` (a month anchored to the subscription start) is deliberately
+ * NOT here: it has no single anchor today and lives in a separate issue.
+ */
+export const COUNTING_WINDOWS = ['calendar_month', 'trial_period'] as const;
+export type CountingWindow = (typeof COUNTING_WINDOWS)[number];
+export const CountingWindowSchema = z.enum(COUNTING_WINDOWS);
+
+/**
+ * One catalog entry: a name plus its declared attributes (scope, aggregation
+ * strategy, enforcement strategy, class and, for limits, counting window).
+ * `kind` only says which of the two lists the name belongs to.
  *
  * The schema is STRICT on purpose: a value, price or plan assignment attached to
- * a key is rejected, because code holds names and attributes only.
+ * a key is rejected, because code holds names and attributes only. A limit key
+ * MUST declare its counting window; an entitlement key MUST carry `null`.
  */
 export const CatalogKeyDefinitionSchema = z
     .object({
@@ -78,7 +96,24 @@ export const CatalogKeyDefinitionSchema = z
         scope: KeyScopeSchema,
         aggregationStrategy: AggregationStrategySchema,
         enforcementStrategy: EnforcementStrategySchema,
-        keyClass: KeyClassSchema
+        keyClass: KeyClassSchema,
+        countingWindow: CountingWindowSchema.nullable()
     })
-    .strict();
+    .strict()
+    .superRefine((definition, ctx) => {
+        if (definition.kind === 'limit' && definition.countingWindow === null) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['countingWindow'],
+                message: 'A limit key must declare its counting window'
+            });
+        }
+        if (definition.kind === 'entitlement' && definition.countingWindow !== null) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['countingWindow'],
+                message: 'An entitlement key has no counting window'
+            });
+        }
+    });
 export type CatalogKeyDefinition = z.infer<typeof CatalogKeyDefinitionSchema>;

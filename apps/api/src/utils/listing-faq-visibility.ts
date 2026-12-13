@@ -11,7 +11,7 @@
  * The filter runs server-side so a hidden FAQ never enters the payload; hiding
  * it in the Astro component would still ship it in the page HTML.
  *
- * A guard test (`listing-faq-visibility.guard.test.ts`) requires every public
+ * A static guard (`listing-faq-visibility` in `scripts/check-api-static-guards.ts`) requires every public
  * venue or experience route that returns a whole listing to go through this helper.
  *
  * @module utils/listing-faq-visibility

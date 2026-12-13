@@ -6,7 +6,7 @@ import { openReconciliationMark } from '../../../src/services/billing/reconcilia
 import { confirmRefund } from '../../../src/services/billing/refund/confirm-refund.service.js';
 import { executeRefundFromProviderRead } from '../../../src/services/billing/refund/execute-refund.service.js';
 import { requestRefund } from '../../../src/services/billing/refund/request-refund.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { refundConfirmFixture } from './support/refund-confirm-fixtures.js';
 import {
     confirmedExecuteFixture,
@@ -15,213 +15,198 @@ import {
 } from './support/refund-execute-fixtures.js';
 
 afterAll(closeServiceTestPool);
-const skip = !isServiceTestDbAvailable();
 
 describe('TEST:B6:4 AC:B6:5 provider refund execution', () => {
-    it.skipIf(skip)(
-        '(a) executes two accredited partials through P4 and writes PROVIDER',
-        async () => {
-            // Arrange
-            const seeded = await confirmedExecuteFixture();
-            const before = await executeRows(seeded.refundId, seeded.payment.id);
-            expect(before.calls.map((call) => call.amount)).toEqual([5000, 2500, 2500]);
-            const rejectedKey = before.keys.find(
-                (key) => (key.result as { outcome?: string } | null)?.outcome === 'REJECTED'
-            );
-            expect(rejectedKey?.result).toMatchObject({ outcome: 'REJECTED' });
+    it('(a) executes two accredited partials through P4 and writes PROVIDER', async () => {
+        // Arrange
+        const seeded = await confirmedExecuteFixture();
+        const before = await executeRows(seeded.refundId, seeded.payment.id);
+        expect(before.calls.map((call) => call.amount)).toEqual([5000, 2500, 2500]);
+        const rejectedKey = before.keys.find(
+            (key) => (key.result as { outcome?: string } | null)?.outcome === 'REJECTED'
+        );
+        expect(rejectedKey?.result).toMatchObject({ outcome: 'REJECTED' });
 
-            // Act
-            const result = await executeRefundFromProviderRead(
-                { refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
-            );
+        // Act
+        const result = await executeRefundFromProviderRead(
+            { refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
+        );
 
-            // Assert
-            const after = await executeRows(seeded.refundId, seeded.payment.id);
-            expect(result.outcome).toBe('EXECUTED');
-            expect(result.paymentEffect?.outcome).toBe('P4');
-            expect(after.refund).toMatchObject({
-                status: 'EXECUTED',
-                executedVia: 'PROVIDER',
-                settledBy: null,
-                version: before.refund!.version + 1
-            });
-            // HOS-2780 D-14: RF3 records the execution instant from the injected clock.
-            expect(before.refund?.executedAt).toBeNull();
-            expect(after.refund?.executedAt).toEqual(seeded.fixture.clock.now());
-            expect(after.payment).toMatchObject({
-                status: 'PARTIALLY_REFUNDED',
-                refundedAmount: 5000,
-                version: before.payment!.version + 1
-            });
-        }
-    );
+        // Assert
+        const after = await executeRows(seeded.refundId, seeded.payment.id);
+        expect(result.outcome).toBe('EXECUTED');
+        expect(result.paymentEffect?.outcome).toBe('P4');
+        expect(after.refund).toMatchObject({
+            status: 'EXECUTED',
+            executedVia: 'PROVIDER',
+            settledBy: null,
+            version: before.refund!.version + 1
+        });
+        // HOS-2780 D-14: RF3 records the execution instant from the injected clock.
+        expect(before.refund?.executedAt).toBeNull();
+        expect(after.refund?.executedAt).toEqual(seeded.fixture.clock.now());
+        expect(after.payment).toMatchObject({
+            status: 'PARTIALLY_REFUNDED',
+            refundedAmount: 5000,
+            version: before.payment!.version + 1
+        });
+    });
 
-    it.skipIf(skip)(
-        'uses accredited provider amounts when a recorded call amount differs',
-        async () => {
-            // Arrange
-            const seeded = await confirmedExecuteFixture();
-            const accepted = (await executeRows(seeded.refundId, seeded.payment.id)).calls.filter(
-                (call) => call.providerRefundId !== null
-            );
-            expect(accepted).toHaveLength(2);
-            await getServiceTestDb()
-                .update(refundCalls)
-                .set({ amount: 2000 })
-                .where(eq(refundCalls.id, accepted[1]!.id));
-            const before = await executeRows(seeded.refundId, seeded.payment.id);
-            expect(before.calls.map((call) => call.amount)).toEqual([5000, 2500, 2000]);
-            const act = { kind: 'decision' as const, startedAt: seeded.fixture.clock.now() };
-            actStartInstant({ act });
-            const read = await seeded.fixture.provider.readCharge({
-                chargeId: seeded.charge.chargeId
-            });
-            const providerRefunds = assertFreshForAct({ read, act }).snapshot.refunds;
-            expect(
-                providerRefunds.find((entry) => entry.refundId === accepted[1]!.providerRefundId)
-            ).toMatchObject({ amount: { amountMinor: 2500, currency: 'ARS' }, accredited: true });
+    it('uses accredited provider amounts when a recorded call amount differs', async () => {
+        // Arrange
+        const seeded = await confirmedExecuteFixture();
+        const accepted = (await executeRows(seeded.refundId, seeded.payment.id)).calls.filter(
+            (call) => call.providerRefundId !== null
+        );
+        expect(accepted).toHaveLength(2);
+        await getServiceTestDb()
+            .update(refundCalls)
+            .set({ amount: 2000 })
+            .where(eq(refundCalls.id, accepted[1]!.id));
+        const before = await executeRows(seeded.refundId, seeded.payment.id);
+        expect(before.calls.map((call) => call.amount)).toEqual([5000, 2500, 2000]);
+        const act = { kind: 'decision' as const, startedAt: seeded.fixture.clock.now() };
+        actStartInstant({ act });
+        const read = await seeded.fixture.provider.readCharge({
+            chargeId: seeded.charge.chargeId
+        });
+        const providerRefunds = assertFreshForAct({ read, act }).snapshot.refunds;
+        expect(
+            providerRefunds.find((entry) => entry.refundId === accepted[1]!.providerRefundId)
+        ).toMatchObject({ amount: { amountMinor: 2500, currency: 'ARS' }, accredited: true });
 
-            // Act
-            const result = await executeRefundFromProviderRead(
-                { refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
-            );
+        // Act
+        const result = await executeRefundFromProviderRead(
+            { refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
+        );
 
-            // Assert
-            const after = await executeRows(seeded.refundId, seeded.payment.id);
-            expect(result.paymentEffect?.outcome).toBe('P4');
-            expect(result.outcome).toBe('EXECUTED');
-            expect(after.refund?.status).toBe('EXECUTED');
-            expect(after.payment).toMatchObject({
-                status: 'PARTIALLY_REFUNDED',
-                refundedAmount: 5000,
-                version: before.payment!.version + 1
-            });
-        }
-    );
+        // Assert
+        const after = await executeRows(seeded.refundId, seeded.payment.id);
+        expect(result.paymentEffect?.outcome).toBe('P4');
+        expect(result.outcome).toBe('EXECUTED');
+        expect(after.refund?.status).toBe('EXECUTED');
+        expect(after.payment).toMatchObject({
+            status: 'PARTIALLY_REFUNDED',
+            refundedAmount: 5000,
+            version: before.payment!.version + 1
+        });
+    });
 
-    it.skipIf(skip)(
-        '(b) keeps a partial rejection confirmed without moving the payment',
-        async () => {
-            // Arrange
-            const seeded = await confirmedExecuteFixture();
-            const accepted = (await executeRows(seeded.refundId, seeded.payment.id)).calls.filter(
-                (call) => call.providerRefundId !== null
-            );
-            expect(accepted).toHaveLength(2);
-            await seeded.fixture.provider.rejectRefund({
-                chargeId: seeded.charge.chargeId,
-                refundId: accepted[1]!.providerRefundId!
-            });
-            await seeded.fixture.provider.refund({
-                chargeId: seeded.charge.chargeId,
-                amount: { amountMinor: 2500, currency: 'ARS' },
-                reference: `panel-${crypto.randomUUID()}`
-            });
-            const act = { kind: 'decision' as const, startedAt: seeded.fixture.clock.now() };
-            actStartInstant({ act });
-            const read = await seeded.fixture.provider.readCharge({
-                chargeId: seeded.charge.chargeId
-            });
-            const snapshot = assertFreshForAct({ read, act }).snapshot;
-            expect(snapshot.refundedAmount.amountMinor).toBe(5000);
-            expect(
-                snapshot.refunds
-                    .filter((entry) =>
-                        accepted.some((call) => call.providerRefundId === entry.refundId)
-                    )
-                    .map((entry) => entry.accredited)
-            ).toEqual([true, false]);
-            const before = await executeRows(seeded.refundId, seeded.payment.id);
+    it('(b) keeps a partial rejection confirmed without moving the payment', async () => {
+        // Arrange
+        const seeded = await confirmedExecuteFixture();
+        const accepted = (await executeRows(seeded.refundId, seeded.payment.id)).calls.filter(
+            (call) => call.providerRefundId !== null
+        );
+        expect(accepted).toHaveLength(2);
+        await seeded.fixture.provider.rejectRefund({
+            chargeId: seeded.charge.chargeId,
+            refundId: accepted[1]!.providerRefundId!
+        });
+        await seeded.fixture.provider.refund({
+            chargeId: seeded.charge.chargeId,
+            amount: { amountMinor: 2500, currency: 'ARS' },
+            reference: `panel-${crypto.randomUUID()}`
+        });
+        const act = { kind: 'decision' as const, startedAt: seeded.fixture.clock.now() };
+        actStartInstant({ act });
+        const read = await seeded.fixture.provider.readCharge({
+            chargeId: seeded.charge.chargeId
+        });
+        const snapshot = assertFreshForAct({ read, act }).snapshot;
+        expect(snapshot.refundedAmount.amountMinor).toBe(5000);
+        expect(
+            snapshot.refunds
+                .filter((entry) =>
+                    accepted.some((call) => call.providerRefundId === entry.refundId)
+                )
+                .map((entry) => entry.accredited)
+        ).toEqual([true, false]);
+        const before = await executeRows(seeded.refundId, seeded.payment.id);
 
-            // Act
-            const result = await executeRefundFromProviderRead(
-                { refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
-            );
+        // Act
+        const result = await executeRefundFromProviderRead(
+            { refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
+        );
 
-            // Assert
-            const after = await executeRows(seeded.refundId, seeded.payment.id);
-            expect(result).toEqual({
-                refundId: seeded.refundId,
-                outcome: 'NOT_ACCREDITED_KEPT_CONFIRMED',
-                paymentEffect: null
-            });
-            expect(after.refund).toMatchObject({
-                status: 'CONFIRMED',
-                version: before.refund!.version
-            });
-            expect({
-                status: after.payment?.status,
-                refundedAmount: after.payment?.refundedAmount,
-                version: after.payment?.version
-            }).toEqual({
-                status: before.payment?.status,
-                refundedAmount: before.payment?.refundedAmount,
-                version: before.payment?.version
-            });
-        }
-    );
+        // Assert
+        const after = await executeRows(seeded.refundId, seeded.payment.id);
+        expect(result).toEqual({
+            refundId: seeded.refundId,
+            outcome: 'NOT_ACCREDITED_KEPT_CONFIRMED',
+            paymentEffect: null
+        });
+        expect(after.refund).toMatchObject({
+            status: 'CONFIRMED',
+            version: before.refund!.version
+        });
+        expect({
+            status: after.payment?.status,
+            refundedAmount: after.payment?.refundedAmount,
+            version: after.payment?.version
+        }).toEqual({
+            status: before.payment?.status,
+            refundedAmount: before.payment?.refundedAmount,
+            version: before.payment?.version
+        });
+    });
 
-    it.skipIf(skip)(
-        '(c) ignores an unrelated panel refund even when the charge total matches',
-        async () => {
-            // Arrange
-            const seeded = await refundConfirmFixture(10000, 10000);
-            await confirmRefund(
-                { actor: seeded.actor, refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
-            );
-            const accepted = (await executeRows(seeded.refundId, seeded.payment.id)).calls.filter(
-                (call) => call.providerRefundId !== null
-            );
-            expect(accepted).toHaveLength(1);
-            await seeded.fixture.provider.rejectRefund({
-                chargeId: seeded.charge.chargeId,
-                refundId: accepted[0]!.providerRefundId!
-            });
-            await seeded.fixture.provider.refund({
-                chargeId: seeded.charge.chargeId,
-                amount: { amountMinor: 10000, currency: 'ARS' },
-                reference: `panel-${crypto.randomUUID()}`
-            });
-            const act = { kind: 'decision' as const, startedAt: seeded.fixture.clock.now() };
-            actStartInstant({ act });
-            const read = await seeded.fixture.provider.readCharge({
-                chargeId: seeded.charge.chargeId
-            });
-            expect(assertFreshForAct({ read, act }).snapshot.refundedAmount.amountMinor).toBe(
-                10000
-            );
-            const before = await executeRows(seeded.refundId, seeded.payment.id);
+    it('(c) ignores an unrelated panel refund even when the charge total matches', async () => {
+        // Arrange
+        const seeded = await refundConfirmFixture(10000, 10000);
+        await confirmRefund(
+            { actor: seeded.actor, refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
+        );
+        const accepted = (await executeRows(seeded.refundId, seeded.payment.id)).calls.filter(
+            (call) => call.providerRefundId !== null
+        );
+        expect(accepted).toHaveLength(1);
+        await seeded.fixture.provider.rejectRefund({
+            chargeId: seeded.charge.chargeId,
+            refundId: accepted[0]!.providerRefundId!
+        });
+        await seeded.fixture.provider.refund({
+            chargeId: seeded.charge.chargeId,
+            amount: { amountMinor: 10000, currency: 'ARS' },
+            reference: `panel-${crypto.randomUUID()}`
+        });
+        const act = { kind: 'decision' as const, startedAt: seeded.fixture.clock.now() };
+        actStartInstant({ act });
+        const read = await seeded.fixture.provider.readCharge({
+            chargeId: seeded.charge.chargeId
+        });
+        expect(assertFreshForAct({ read, act }).snapshot.refundedAmount.amountMinor).toBe(10000);
+        const before = await executeRows(seeded.refundId, seeded.payment.id);
 
-            // Act
-            const result = await executeRefundFromProviderRead(
-                { refundId: seeded.refundId },
-                { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
-            );
+        // Act
+        const result = await executeRefundFromProviderRead(
+            { refundId: seeded.refundId },
+            { clock: seeded.fixture.clock, provider: seeded.fixture.provider }
+        );
 
-            // Assert
-            const after = await executeRows(seeded.refundId, seeded.payment.id);
-            expect(result.outcome).toBe('NOT_ACCREDITED_KEPT_CONFIRMED');
-            expect(after.refund).toMatchObject({
-                status: 'CONFIRMED',
-                version: before.refund!.version
-            });
-            expect({
-                status: after.payment?.status,
-                refundedAmount: after.payment?.refundedAmount,
-                version: after.payment?.version
-            }).toEqual({
-                status: before.payment?.status,
-                refundedAmount: before.payment?.refundedAmount,
-                version: before.payment?.version
-            });
-        }
-    );
+        // Assert
+        const after = await executeRows(seeded.refundId, seeded.payment.id);
+        expect(result.outcome).toBe('NOT_ACCREDITED_KEPT_CONFIRMED');
+        expect(after.refund).toMatchObject({
+            status: 'CONFIRMED',
+            version: before.refund!.version
+        });
+        expect({
+            status: after.payment?.status,
+            refundedAmount: after.payment?.refundedAmount,
+            version: after.payment?.version
+        }).toEqual({
+            status: before.payment?.status,
+            refundedAmount: before.payment?.refundedAmount,
+            version: before.payment?.version
+        });
+    });
 
-    it.skipIf(skip)('(d) executes a total refund through P3 and releases coverage', async () => {
+    it('(d) executes a total refund through P3 and releases coverage', async () => {
         // Arrange
         const seeded = await totalHonestM13Fixture();
         const [coverage] = await getServiceTestDb()
@@ -251,7 +236,7 @@ describe('TEST:B6:4 AC:B6:5 provider refund execution', () => {
         expect(released?.releasedAt).toEqual(seeded.fixture.clock.now());
     });
 
-    it.skipIf(skip)('(e) excludes another open refund from the executed accumulation', async () => {
+    it('(e) excludes another open refund from the executed accumulation', async () => {
         // Arrange
         const seeded = await confirmedExecuteFixture();
         const other = await requestRefund(
@@ -281,7 +266,7 @@ describe('TEST:B6:4 AC:B6:5 provider refund execution', () => {
         expect(other.refundId).toEqual(expect.any(String));
     });
 
-    it.skipIf(skip)('(f) treats a repeated execution as a normal unchanged result', async () => {
+    it('(f) treats a repeated execution as a normal unchanged result', async () => {
         // Arrange
         const seeded = await confirmedExecuteFixture();
         const ports = { clock: seeded.fixture.clock, provider: seeded.fixture.provider };
@@ -305,7 +290,7 @@ describe('TEST:B6:4 AC:B6:5 provider refund execution', () => {
         });
     });
 
-    it.skipIf(skip)('(i) resolves a hung reconciliation payment with this refund id', async () => {
+    it('(i) resolves a hung reconciliation payment with this refund id', async () => {
         // Arrange
         const seeded = await confirmedExecuteFixture();
         const { mark } = await openReconciliationMark(

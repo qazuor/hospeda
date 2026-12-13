@@ -42,7 +42,7 @@ describe('ListingContactBar for channel-only verticals', () => {
         expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument();
     });
 
-    it('AC-2.8: asks for the price when the experience has none', () => {
+    it('AC-2.8 / HOS-2964: asks for the price with one «Consultar» button and no price text', () => {
         render(
             <ListingContactBar
                 {...experience}
@@ -50,7 +50,8 @@ describe('ListingContactBar for channel-only verticals', () => {
             />
         );
 
-        expect(screen.getByText('Consultar precio')).toBeInTheDocument();
+        expect(screen.queryByText('Consultar precio')).not.toBeInTheDocument();
+        expect(screen.getAllByLabelText('Consultar')).toHaveLength(1);
     });
 
     it('opens the panel without reporting a channel that does not exist', () => {

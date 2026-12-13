@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file EntityFormSection.business-lines.test.tsx
  * Wiring test for the BUSINESS_LINES field branch (HOS-1873, TEST:7.1:5).

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file useAccommodationImportStatusQuery.test.ts
  * @description Unit tests for `useAccommodationImportStatusQuery` (HOS-50 T-014).

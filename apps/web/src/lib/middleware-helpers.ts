@@ -597,6 +597,7 @@ export interface ProfileStatus {
     readonly setPasswordPrompted: boolean;
     readonly hasOAuthAccount: boolean;
     readonly hasCredentialAccount: boolean;
+    readonly canChooseNewsletter?: boolean;
 }
 
 /**
@@ -1163,7 +1164,9 @@ export function buildCspHeader({
         // subdomain); when unset the directive is unchanged. See
         // `buildFrameAncestors`.
         buildFrameAncestors({ isDev, umamiOrigin }),
-        "media-src 'self'",
+        // HOS-2033: the owner's own MP4 plays from the media provider's delivery host
+        // (signed URL). Nothing else may serve media.
+        "media-src 'self' https://res.cloudinary.com",
         'upgrade-insecure-requests',
         sentryReportUri ? `report-uri ${sentryReportUri}` : null
     ]
@@ -1189,16 +1192,25 @@ export { buildSentryReportUri };
  * per-app-DSN behavior keeps working exactly as before.
  *
  * @param params - Object with the app's own Sentry DSN and the optional
- *   dedicated CSP report-uri override.
- * @returns The report-uri target, or `null` when neither is configured.
+ *   dedicated CSP report-uri override, plus `sampled`: whether this response
+ *   reports at all. The middleware passes `isCspReportSampled()` so only a
+ *   fraction of responses report, since CSP reports share the org-wide Sentry
+ *   error quota with real errors. Defaults to `true`.
+ * @returns The report-uri target, or `null` when neither is configured or the
+ *   response is not sampled.
  */
 export function resolveSentryReportUri({
     sentryDsn,
-    dedicatedCspReportUri
+    dedicatedCspReportUri,
+    sampled = true
 }: {
     readonly sentryDsn: string | undefined;
     readonly dedicatedCspReportUri: string | undefined;
+    readonly sampled?: boolean;
 }): string | null {
+    if (!sampled) {
+        return null;
+    }
     if (dedicatedCspReportUri) {
         return dedicatedCspReportUri;
     }
@@ -1464,6 +1476,7 @@ export async function parseProfileStatus({
                 setPasswordPrompted?: boolean;
                 hasOAuthAccount?: boolean;
                 hasCredentialAccount?: boolean;
+                canChooseNewsletter?: boolean;
             };
         };
 
@@ -1475,7 +1488,8 @@ export async function parseProfileStatus({
             profileCompleted: data.data.profileCompleted ?? false,
             setPasswordPrompted: data.data.setPasswordPrompted ?? false,
             hasOAuthAccount: data.data.hasOAuthAccount ?? false,
-            hasCredentialAccount: data.data.hasCredentialAccount ?? false
+            hasCredentialAccount: data.data.hasCredentialAccount ?? false,
+            canChooseNewsletter: data.data.canChooseNewsletter === true
         };
     } catch {
         webLogger.warn('[middleware] Failed to fetch profile status from API');

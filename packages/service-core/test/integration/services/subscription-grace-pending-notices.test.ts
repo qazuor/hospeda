@@ -3,7 +3,7 @@ import { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { applyGraceReminder } from '../../../src/services/billing/subscription/grace-reminder-notice.js';
 import { enqueueGraceStartedNotice } from '../../../src/services/billing/subscription/grace-started-notice.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     pausedNow,
     retirePausedCancellationRows,
@@ -71,61 +71,58 @@ async function mail(subscriptionId: string, template: string) {
     );
 }
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B8b:25 grace notice pending succession payload',
-    () => {
-        it.each([
-            false,
-            true
-        ])('grace started sets optional pending=%s only for a live successor', async (pending) => {
-            const seeded = await fixture(pending);
-            const [subscription] = await getServiceTestDb()
-                .select()
-                .from(subscriptions)
-                .where(eq(subscriptions.id, seeded.subscriptionId));
-            if (!subscription) throw new Error('Seeded subscription missing');
-            await getServiceTestDb().transaction((tx) =>
-                enqueueGraceStartedNotice({
-                    tx,
-                    subscription,
-                    chargeId: crypto.randomUUID(),
-                    graceEndsAt: instant('2099-03-20')
-                })
-            );
-            const notice = await mail(seeded.subscriptionId, 'billing.grace-started');
-            expect(notice?.payload).toEqual({
-                subscriptionId: seeded.subscriptionId,
-                vertical: 'accommodation',
-                graceEndsAt: instant('2099-03-20').toISOString(),
-                ...(pending ? { planChangePending: true } : {})
-            });
+describe('TEST:B8b:25 grace notice pending succession payload', () => {
+    it.each([
+        false,
+        true
+    ])('grace started sets optional pending=%s only for a live successor', async (pending) => {
+        const seeded = await fixture(pending);
+        const [subscription] = await getServiceTestDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, seeded.subscriptionId));
+        if (!subscription) throw new Error('Seeded subscription missing');
+        await getServiceTestDb().transaction((tx) =>
+            enqueueGraceStartedNotice({
+                tx,
+                subscription,
+                chargeId: crypto.randomUUID(),
+                graceEndsAt: instant('2099-03-20')
+            })
+        );
+        const notice = await mail(seeded.subscriptionId, 'billing.grace-started');
+        expect(notice?.payload).toEqual({
+            subscriptionId: seeded.subscriptionId,
+            vertical: 'accommodation',
+            graceEndsAt: instant('2099-03-20').toISOString(),
+            ...(pending ? { planChangePending: true } : {})
         });
+    });
 
-        it.each([
-            false,
-            true
-        ])('grace reminder sets optional pending=%s only for a live successor', async (pending) => {
-            const seeded = await fixture(pending);
-            await insertGraceReminderDeadline({
-                version: deadlineVersion,
-                createdAt: instant('2099-02-01'),
-                daysBefore: [3]
-            });
-            const result = await getServiceTestDb().transaction((tx) =>
-                applyGraceReminder({
-                    tx,
-                    subscriptionId: seeded.subscriptionId,
-                    now: instant('2099-03-17')
-                })
-            );
-            expect(result.outcome).toBe('ENQUEUED');
-            const notice = await mail(seeded.subscriptionId, 'billing.grace-reminder');
-            expect(notice?.payload).toMatchObject({
-                subscriptionId: seeded.subscriptionId,
-                daysBefore: 3,
-                ...(pending ? { planChangePending: true } : {})
-            });
-            expect(Object.hasOwn(notice?.payload ?? {}, 'planChangePending')).toBe(pending);
+    it.each([
+        false,
+        true
+    ])('grace reminder sets optional pending=%s only for a live successor', async (pending) => {
+        const seeded = await fixture(pending);
+        await insertGraceReminderDeadline({
+            version: deadlineVersion,
+            createdAt: instant('2099-02-01'),
+            daysBefore: [3]
         });
-    }
-);
+        const result = await getServiceTestDb().transaction((tx) =>
+            applyGraceReminder({
+                tx,
+                subscriptionId: seeded.subscriptionId,
+                now: instant('2099-03-17')
+            })
+        );
+        expect(result.outcome).toBe('ENQUEUED');
+        const notice = await mail(seeded.subscriptionId, 'billing.grace-reminder');
+        expect(notice?.payload).toMatchObject({
+            subscriptionId: seeded.subscriptionId,
+            daysBefore: 3,
+            ...(pending ? { planChangePending: true } : {})
+        });
+        expect(Object.hasOwn(notice?.payload ?? {}, 'planChangePending')).toBe(pending);
+    });
+});

@@ -23,13 +23,7 @@ import {
     recalculateHostTradeAggregates,
     reconcileAllHostTradeAggregates
 } from '../../../src/services/hostTrade/host-trade-aggregates';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 
 /** Inserts a user and returns its id. */
 async function insertUser(tx: DrizzleClient): Promise<string> {
@@ -163,7 +157,7 @@ afterAll(async () => {
     await closeServiceTestPool();
 });
 
-describe.skipIf(!dbAvailable)('recalculateHostTradeAggregates — usage counters', () => {
+describe('recalculateHostTradeAggregates — usage counters', () => {
     /**
      * The case most easily implemented wrong: three visits by ONE host are
      * three usages but one client. `distinctHostsCount` is the anti-collusion
@@ -256,7 +250,7 @@ describe.skipIf(!dbAvailable)('recalculateHostTradeAggregates — usage counters
     });
 });
 
-describe.skipIf(!dbAvailable)('recalculateHostTradeAggregates — review counters', () => {
+describe('recalculateHostTradeAggregates — review counters', () => {
     it('averages only APPROVED reviews and counts the honoured benefit', async () => {
         await withServiceTestTransaction(async (tx) => {
             const owner = await insertUser(tx);
@@ -394,7 +388,7 @@ describe.skipIf(!dbAvailable)('recalculateHostTradeAggregates — review counter
     });
 });
 
-describe.skipIf(!dbAvailable)('recalculateHostTradeAggregates — return value', () => {
+describe('recalculateHostTradeAggregates — return value', () => {
     it('returns what it wrote, so callers do not have to re-read the row', async () => {
         await withServiceTestTransaction(async (tx) => {
             const owner = await insertUser(tx);
@@ -424,7 +418,7 @@ describe.skipIf(!dbAvailable)('recalculateHostTradeAggregates — return value',
  * Its cron suite mocks this function entirely, so nothing above this layer has
  * ever seen it read, compare, or write.
  */
-describe.skipIf(!dbAvailable)('reconcileAllHostTradeAggregates', () => {
+describe('reconcileAllHostTradeAggregates', () => {
     /** Writes a deliberately wrong counter straight onto the listing. */
     async function corruptStoredCount(
         tx: DrizzleClient,

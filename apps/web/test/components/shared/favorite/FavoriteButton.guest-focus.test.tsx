@@ -39,7 +39,7 @@ describe('FavoriteButton guest prompt keyboard access (default behavior)', () =>
     });
 
     it('moves focus into the popover, wires aria and returns focus to the heart on Escape', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <FavoriteButton
                 entityId="entity-1"
@@ -68,7 +68,7 @@ describe('FavoriteButton guest prompt keyboard access (default behavior)', () =>
     });
 
     it('returns focus to the heart when the close button is activated', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <FavoriteButton
                 entityId="entity-1"

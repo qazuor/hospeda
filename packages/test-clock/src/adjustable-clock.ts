@@ -3,7 +3,8 @@
  * in place of the system time, so a test can move the time the code reads.
  *
  * TEST-ONLY. This package is a devDependency wherever it appears, and no
- * production build imports it (`test/never-in-production.test.ts`).
+ * production build imports it (`pnpm check:package-scanners`, rule
+ * `test-clock-never-in-production`).
  */
 import type { Clock } from '@repo/billing-verticals-contract';
 import { z } from 'zod';

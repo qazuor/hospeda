@@ -155,10 +155,10 @@ export function buildPatchPayload({
         payload.richDescription = current.richDescription;
     }
 
-    // HOS-2256: the venue WhatsApp number rides the same merged `contactInfo`
-    // block, and like the landline its key travels only when it changed, so a
-    // listing that never had one is not given an explicit `null` (an experience
-    // never changes it, so it never reaches that payload).
+    // HOS-2256, HOS-2709: the WhatsApp number of a venue or an experience rides
+    // the same merged `contactInfo` block, and like the landline its key travels
+    // only when it changed, so a listing that never had one is not given an
+    // explicit `null`. Clearing it travels as `null`, which removes the button.
     const whatsappChanged = current.whatsapp !== baseline.whatsapp;
     if (!sameValue(current.contact, baseline.contact) || whatsappChanged) {
         payload.contactInfo = {
@@ -259,9 +259,6 @@ interface VerticalPatchFieldsArgs {
     readonly baseline: ListingEditData;
 }
 
-/** Visibility a venue WhatsApp number gets when the owner never picked one (HOS-2557). */
-const DEFAULT_WHATSAPP_VISIBILITY = 'PUBLIC';
-
 /**
  * Fields only the venue update schema owns: the price tier and nightInfo.
  *
@@ -282,20 +279,6 @@ function buildVenuePatchFields({
 
     if (current.priceRange !== baseline.priceRange) {
         payload.priceRange = current.priceRange || null;
-    }
-    // HOS-2256: who may see the WhatsApp button. Writable only through the
-    // venue update schema, hence here and not in the shared diff.
-    if (current.whatsappVisibility !== baseline.whatsappVisibility) {
-        payload.whatsappVisibility = current.whatsappVisibility || null;
-    } else if (
-        // HOS-2557: "public" is the default. The radio shows it while nothing is
-        // stored, so a number entered for the first time saves it with the number
-        // (an owner's explicit pick, sent above, always wins).
-        current.whatsappVisibility === '' &&
-        current.whatsapp !== '' &&
-        current.whatsapp !== baseline.whatsapp
-    ) {
-        payload.whatsappVisibility = DEFAULT_WHATSAPP_VISIBILITY;
     }
     const location = buildLocationPatch({ current: current.location, baseline: baseline.location });
     if (location) {

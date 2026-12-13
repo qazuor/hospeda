@@ -26,7 +26,9 @@ import type { ButtonReplyResult } from '../../../src/whatsapp/agent/confirmation
 import type { ConversationHandlerDeps } from '../../../src/whatsapp/agent/conversation-handler';
 import type { HistoryMessage } from '../../../src/whatsapp/agent/history-store';
 import { buildAgentTools } from '../../../src/whatsapp/agent/tool-adapter';
+import type { TranscribeVoiceNote, VoiceNoteOutcome } from '../../../src/whatsapp/agent/voice-note';
 import type { WhatsAppGateResult } from '../../../src/whatsapp/gate/whatsapp-assistant-gate';
+import type { WhatsAppQuotaTerm } from '../../../src/whatsapp/gate/whatsapp-quota-terms';
 import type {
     InboundRow,
     SendReplyResult
@@ -90,17 +92,43 @@ export interface HarnessOptions {
     readonly sendResults?: readonly SendReplyResult[];
     readonly button?: ButtonReplyResult;
     readonly interactionRecordError?: Error;
+    /** HOS-2783: makes the attribution port throw (it must not, but the handler survives). */
+    readonly attributeError?: Error;
     readonly appendError?: Error;
+    /** HOS-2901: previews still awaiting a tap. Default: none. */
+    readonly pending?: readonly { readonly toolName: string }[];
+    /** HOS-2901: makes the pending-previews read throw. */
+    readonly pendingError?: Error;
+    /** HOS-2902: makes the history note write throw. */
+    readonly noteError?: Error;
+    /** HOS-2923: what the voice-note transcriber answers. Default: a transcript. */
+    readonly voiceNote?: VoiceNoteOutcome;
+    /** HOS-2923: replaces the transcriber (e.g. the real one over fakes). */
+    readonly transcribe?: TranscribeVoiceNote;
+    /** HOS-2923: makes the transcript write throw. */
+    readonly saveTranscriptError?: Error;
+    /** HOS-2971: result of every `sendList` call. Default: ok. */
+    readonly listResult?: SendReplyResult;
+    /** HOS-2971: makes `sendList` throw. */
+    readonly listError?: Error;
+    /** HOS-2971: the pilot allowlist. Default: unset (everyone passes). */
+    readonly pilotUserIds?: readonly string[];
 }
 
 /** Builds the deps, with spies and an ordered call log. */
 export function makeHarness(options: HarnessOptions = {}) {
     const calls: string[] = [];
     const usage: RecordAiUsageInput[] = [];
+    const attributions: Parameters<ConversationHandlerDeps['attributeInteraction']>[0][] = [];
     const sent: Array<{ kind: string; text: string; toE164: string; userId: string | null }> = [];
+    /** Every send input as received, with `inboundId` and `quotaKey` (HOS-2921). */
+    const sentFull: Array<Record<string, unknown>> = [];
     const requests: AiServiceRunAgentRequest[] = [];
     const appended: Array<Parameters<ConversationHandlerDeps['history']['appendTurn']>[0]> = [];
+    const notes: Array<{ conversationId: string; text: string }> = [];
     const toolHandler = vi.fn();
+    /** HOS-2971: every list sent, as received. */
+    const lists: Array<Parameters<ConversationHandlerDeps['sendList']>[0]> = [];
     let sendIndex = 0;
 
     const statsTool = defineTool({
@@ -140,8 +168,16 @@ export function makeHarness(options: HarnessOptions = {}) {
     const getAiService = vi.fn(async () => ({ runAgent }));
 
     const send = vi.fn(
-        async (input: { kind: string; text: string; toE164: string; userId: string | null }) => {
+        async (input: {
+            kind: string;
+            text: string;
+            toE164: string;
+            userId: string | null;
+            inboundId?: string;
+            quotaKey?: string;
+        }) => {
             calls.push(`send:${input.kind}`);
+            sentFull.push({ ...input });
             sent.push({
                 kind: input.kind,
                 text: input.text,
@@ -155,9 +191,29 @@ export function makeHarness(options: HarnessOptions = {}) {
         }
     );
 
+    const sendList = vi.fn(async (input: Parameters<ConversationHandlerDeps['sendList']>[0]) => {
+        calls.push(`sendList:${input.kind}`);
+        lists.push(input);
+        if (options.listError) throw options.listError;
+        return options.listResult ?? { ok: true as const };
+    });
+
+    /** HOS-2971: an in-memory menu brake, one slot per subject for the whole harness. */
+    const brakeSlots = new Set<string>();
+    const menuBrake = {
+        claim: vi.fn(async ({ subject }: { subject: string; now: Date }) => {
+            if (brakeSlots.has(subject)) return { first: false };
+            brakeSlots.add(subject);
+            return { first: true };
+        }),
+        release: vi.fn(async ({ subject }: { subject: string }) => {
+            brakeSlots.delete(subject);
+        })
+    };
+
     const evaluateGate = vi.fn(async () => {
         calls.push('gate');
-        return options.gate ?? ({ decision: 'allow' } as const);
+        return options.gate ?? ({ decision: 'allow', terms: DEFAULT_TERMS } as WhatsAppGateResult);
     });
     const resolveButton = vi.fn(async () => {
         calls.push('button');
@@ -175,11 +231,32 @@ export function makeHarness(options: HarnessOptions = {}) {
             throw options.interactionRecordError;
         }
         usage.push(input);
+        return { id: `usage-${usage.length}` };
+    });
+    const attributeInteraction = vi.fn(
+        async (input: Parameters<ConversationHandlerDeps['attributeInteraction']>[0]) => {
+            calls.push('attribute');
+            attributions.push(input);
+            if (options.attributeError) throw options.attributeError;
+        }
+    );
+
+    const transcribe = vi.fn(async (input: Parameters<TranscribeVoiceNote>[0]) => {
+        calls.push('transcribe');
+        if (options.transcribe) return options.transcribe(input);
+        return options.voiceNote ?? { kind: 'ok' as const, text: '¿cuántas consultas tengo?' };
+    });
+    const saveTranscript = vi.fn(async (_input: { id: string; text: string }) => {
+        calls.push('saveTranscript');
+        if (options.saveTranscriptError) throw options.saveTranscriptError;
     });
 
     const deps: ConversationHandlerDeps = {
         now: () => NOW,
         send: send as unknown as ConversationHandlerDeps['send'],
+        sendList,
+        pilotUserIds: () => options.pilotUserIds,
+        menuBrake,
         buildActor: vi.fn(async () => (options.actor === undefined ? actor : options.actor)),
         evaluateGate,
         resolveButton,
@@ -198,31 +275,79 @@ export function makeHarness(options: HarnessOptions = {}) {
                 calls.push('append');
                 if (options.appendError) throw options.appendError;
                 appended.push(input);
+            }),
+            appendNote: vi.fn(async (input) => {
+                calls.push('note');
+                if (options.noteError) throw options.noteError;
+                notes.push(input);
             })
         },
+        listPendingPreviews: vi.fn(async () => {
+            if (options.pendingError) throw options.pendingError;
+            return options.pending ?? [];
+        }),
         buildTools: (input) => buildAgentTools({ ...input, definitions: [statsTool] }),
         metering: {
             recordUsage,
             checkCeiling: vi.fn(async () => undefined),
             loadRateOverrides: vi.fn(async () => undefined)
-        }
+        },
+        attributeInteraction,
+        voiceNotes: { transcribe, saveTranscript }
     };
     return {
+        transcribe,
+        saveTranscript,
         deps,
         calls,
         usage,
         sent,
+        sentFull,
         requests,
         appended,
+        notes,
         toolHandler,
         runAgent,
         getAiService,
         send,
+        sendList,
+        lists,
+        menuBrake,
         evaluateGate,
         resolveButton,
-        recordUsage
+        recordUsage,
+        attributeInteraction,
+        attributions
     };
 }
+
+/** The terms a plain `allow` gate hands back: a trial with room, then the month. */
+export const DEFAULT_TERMS: readonly WhatsAppQuotaTerm[] = [
+    {
+        id: 'trial:accommodation',
+        kind: 'trial',
+        vertical: 'accommodation' as WhatsAppQuotaTerm['vertical'],
+        limit: 50,
+        used: 10,
+        remaining: 40,
+        window: {
+            from: new Date('2026-11-10T03:00:00.000Z'),
+            to: new Date('2026-12-10T03:00:00.000Z')
+        }
+    },
+    {
+        id: 'monthly',
+        kind: 'monthly',
+        vertical: null,
+        limit: 0,
+        used: 0,
+        remaining: 0,
+        window: {
+            from: new Date('2026-12-01T03:00:00.000Z'),
+            to: new Date('2027-01-01T03:00:00.000Z')
+        }
+    }
+];
 
 export const interactionRows = (usage: readonly RecordAiUsageInput[]) =>
     usage.filter((row) => row.feature === 'whatsapp_assistant');

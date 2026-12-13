@@ -13,7 +13,7 @@ import { accommodationMediaModel, experienceMediaModel, venueMediaModel } from '
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { AccommodationService } from '@repo/service-core';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
     mockAddVenueMedia,
@@ -116,11 +116,14 @@ const CASES = [
 describe.each(CASES)('$vertical protected media writes run step 7 (HOS-2495)', (c) => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         photoCap.value = 15;
         listingFacts.mode = 'own';
-        app = initApp();
         c.gallery.mockResolvedValue({ data: { id: 'media-1' }, error: undefined });
         c.cover.mockResolvedValue({
             data: { media: { id: 'cover-1' }, previousFeatured: null },
@@ -224,10 +227,13 @@ const ORDERING_CASES = [
 describe.each(ORDERING_CASES)('$vertical gallery write: 404 before step 7 (HOS-2495)', (c) => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         photoCap.value = 0;
-        app = initApp();
         c.count().mockResolvedValue({ items: [], total: 15 } as never);
     });
 

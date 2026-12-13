@@ -11,7 +11,7 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import { PartnerService } from '@repo/service-core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
@@ -22,9 +22,12 @@ describe('POST /protected/partners/mine/logo — guest gate', () => {
     let app: AppOpenAPI;
     let getOwnSpy: ReturnType<typeof vi.spyOn>;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        app = initApp();
         getOwnSpy = vi.spyOn(PartnerService.prototype, 'getOwn');
     });
 

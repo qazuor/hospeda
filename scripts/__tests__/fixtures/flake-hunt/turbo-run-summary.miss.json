@@ -1,0 +1,38 @@
+{
+    "id": "fixture",
+    "version": "1",
+    "turboVersion": "2.11.10",
+    "envMode": "strict",
+    "tasks": [
+        {
+            "taskId": "hospeda-api#build",
+            "task": "build",
+            "package": "hospeda-api",
+            "hash": "0",
+            "cache": {
+                "local": true,
+                "remote": false,
+                "status": "HIT",
+                "timeSaved": 10
+            },
+            "execution": null
+        },
+        {
+            "taskId": "hospeda-api#test",
+            "task": "test",
+            "package": "hospeda-api",
+            "hash": "1",
+            "cache": {
+                "local": false,
+                "remote": false,
+                "status": "MISS",
+                "timeSaved": 0
+            },
+            "execution": {
+                "startTime": 1,
+                "endTime": 2,
+                "exitCode": 0
+            }
+        }
+    ]
+}

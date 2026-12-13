@@ -29,6 +29,7 @@
 
 import type { AiToolDefinition } from '@repo/ai-core';
 import type { Actor } from '@repo/service-core';
+import { type ZodType, z } from 'zod';
 import { MCP_TOOL_DEFINITIONS } from '../../mcp/tools/registry';
 import { parseToolInput, runTool } from '../../mcp/tools/run-tool';
 import type { ToolContext, ToolDefinition } from '../../mcp/tools/tool-definition';
@@ -37,11 +38,13 @@ import { isToolVisibleTo } from '../../mcp/tools/tool-visibility';
 import { UNTRUSTED_DATA_NOTICE } from '../../mcp/tools/untrusted-data';
 import { apiLogger } from '../../utils/logger';
 import { WHATSAPP_COPY } from '../copy';
+import { dropPlaceholderInputs } from './agent-input-placeholders';
 import {
     createPendingAction,
     type PendingActionStoreDeps,
     resolvePendingAction
 } from './pending-action-store';
+import { buildWhatsAppUsageTool, type ReadWhatsAppUsage } from './usage-tool';
 import {
     buildWritePreview,
     type ConfirmationRecipient,
@@ -63,10 +66,17 @@ export interface BuildAgentToolsInput {
     readonly pendingDeps?: PendingActionStoreDeps;
     /** Where the Enviar / Cancelar confirmation of a write goes (the linked owner's number). */
     readonly reply: Omit<ConfirmationRecipient, 'userId'>;
+    /**
+     * The turn's text is a voice-note transcript (HOS-2923): write previews say
+     * so, because a transcription error would otherwise reach a guest unseen.
+     */
+    readonly fromVoiceNote?: boolean;
     /** Outbound sender override (defaults to `sendWhatsAppMessage`). */
     readonly send?: Parameters<typeof sendConfirmation>[0]['send'];
     /** Preview ports override (defaults to `get_listing`). */
     readonly previewDeps?: WritePreviewDeps;
+    /** Usage reader of the `get_whatsapp_usage` tool (defaults to the panel's). */
+    readonly readUsage?: ReadWhatsAppUsage;
 }
 
 /** What a tool answers the model with when it refuses (error as data). */
@@ -77,6 +87,12 @@ export interface AgentToolError {
     readonly code: string;
     /** Spanish, user-facing message. */
     readonly message: string;
+    /** Absolute portal URL where the user can resolve the refusal (HOS-2922 §6.4). */
+    readonly actionUrl?: string;
+    /** Spanish label of {@link AgentToolError.actionUrl}. */
+    readonly actionLabel?: string;
+    /** Id of the help topic that explains the refusal (fetch it with `get_help`). */
+    readonly helpTopicId?: string;
 }
 
 /** What a write tool answers the model with: nothing ran yet. */
@@ -94,8 +110,21 @@ export interface AwaitingConfirmation {
 const AWAITING_INSTRUCTIONS =
     'Todavía NO se hizo nada. Se le pidió al usuario que confirme con los botones. No llames a la herramienta de nuevo ni afirmes que ya se hizo; avisale que está esperando su confirmación.';
 
+/**
+ * A tool failure as data for the model. The portal link and help topic a
+ * refusal carries (HOS-2326) are passed along, never dropped: the model has no
+ * other way to give the owner a link (HOS-2922 §6.4).
+ */
 function toErrorData(failure: ToolFailure): AgentToolError {
-    return { status: 'error', code: failure.code, message: failure.message };
+    return {
+        status: 'error',
+        code: failure.code,
+        message: failure.message,
+        ...(failure.action === undefined
+            ? {}
+            : { actionUrl: failure.action.url, actionLabel: failure.action.label }),
+        ...(failure.helpTopicId === undefined ? {} : { helpTopicId: failure.helpTopicId })
+    };
 }
 
 /** Never put the model-supplied token into a stored action. */
@@ -104,14 +133,51 @@ function stripConfirmationToken(input: Record<string, unknown>): Record<string, 
     return rest;
 }
 
+/**
+ * The schema the model-facing SDK validates with. The SDK refuses a bad input
+ * before `execute` is ever reached, so repairs must run inside the schema, as a
+ * `z.preprocess` BEFORE validation. A READ tool always gets the generic
+ * placeholder drop ({@link dropPlaceholderInputs}: the model fills optional
+ * fields with filler such as a nil UUID), then the tool's own
+ * `normalizeAgentInput` when it declares one. Writes keep the strict schema
+ * unless they declare a normalizer: a write's text must never be altered.
+ * Zod's JSON-schema output for a preprocess is the inner schema's, so the model
+ * sees the same contract; `runTool` still validates with the strict original.
+ */
+function agentInputSchema(definition: ToolDefinition): ZodType<Record<string, unknown>> {
+    const agent = definition.agentInput;
+    if (agent !== undefined && !definition.isWrite) {
+        // The model sees `agent.schema` (a pipe's input side is what Zod publishes as
+        // JSON schema); `toToolInput` yields the real input, which `runTool` re-validates.
+        return z.pipe(
+            z.preprocess(dropPlaceholderInputs, agent.schema),
+            z.transform((parsed) => agent.toToolInput(parsed))
+        );
+    }
+    const own = definition.normalizeAgentInput?.bind(definition);
+    if (definition.isWrite && own === undefined) {
+        return definition.inputSchema;
+    }
+    const normalize = (raw: unknown): unknown => {
+        const cleaned = definition.isWrite ? raw : dropPlaceholderInputs(raw);
+        return own === undefined ? cleaned : own(cleaned);
+    };
+    return z.preprocess(normalize, definition.inputSchema) as ZodType<Record<string, unknown>>;
+}
+
+/** The description the model reads: the agent-specific one when the tool declares it. */
+function agentDescription(definition: ToolDefinition): string {
+    return definition.agentInput?.description ?? definition.description;
+}
+
 function buildReadTool(
     definition: ToolDefinition,
     input: BuildAgentToolsInput
 ): AiToolDefinition<Record<string, unknown>> {
     return {
         name: definition.name,
-        description: definition.description,
-        inputSchema: definition.inputSchema,
+        description: agentDescription(definition),
+        inputSchema: agentInputSchema(definition),
         untrustedOutput: definition.description.includes(UNTRUSTED_DATA_NOTICE),
         async execute({ input: raw }) {
             const outcome = await runTool({
@@ -132,7 +198,7 @@ function buildWriteTool(
     return {
         name: definition.name,
         description: definition.description,
-        inputSchema: definition.inputSchema,
+        inputSchema: agentInputSchema(definition),
         untrustedOutput: definition.description.includes(UNTRUSTED_DATA_NOTICE),
         async execute({ input: raw }) {
             const parsed = parseToolInput({
@@ -149,7 +215,8 @@ function buildWriteTool(
                 actor: input.actor,
                 input: stored,
                 context: input.context,
-                deps: input.previewDeps
+                deps: input.previewDeps,
+                fromVoiceNote: input.fromVoiceNote === true
             });
             if (!preview.ok) {
                 return { output: toErrorData(preview.failure) };
@@ -218,17 +285,25 @@ function buildWriteTool(
  * visible to the actor (permission-based, never role-based).
  *
  * @param input - Actor, WhatsApp context and optional injections.
- * @returns One `AiToolDefinition` per visible tool, same order as the registry.
+ * @returns One `AiToolDefinition` per visible registry tool (registry order), then
+ *   the channel's own `get_whatsapp_usage`.
  */
 export function buildAgentTools(
     input: BuildAgentToolsInput
 ): readonly AiToolDefinition<Record<string, unknown>>[] {
     const definitions = input.definitions ?? MCP_TOOL_DEFINITIONS;
-    return definitions
+    const registryTools = definitions
         .filter((definition) => isToolVisibleTo({ definition, actor: input.actor }))
         .map((definition) =>
             definition.isWrite
                 ? buildWriteTool(definition, input)
                 : buildReadTool(definition, input)
         );
+    // Channel-local read tool (HOS-2898): the quota belongs to the channel, not to the MCP registry.
+    const usageTool = buildWhatsAppUsageTool({
+        userId: input.actor.id,
+        ...(input.now ? { now: input.now } : {}),
+        ...(input.readUsage ? { readUsage: input.readUsage } : {})
+    });
+    return [...registryTools, usageTool];
 }

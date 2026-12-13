@@ -930,6 +930,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `refresh-external-reputation` | content | `0 2 * * 1` | `apps/api/src/cron/jobs/refresh-external-reputation.job.ts` |
 | `social-publish-dispatch` | content | `*/5 * * * *` | `apps/api/src/cron/jobs/social-publish-dispatch.job.ts` |
 | `cloudinary-e2e-cleanup` | media | `0 2 * * 0` | `apps/api/src/cron/jobs/cloudinary-e2e-cleanup.job.ts` |
+| `cloudinary-usage-watch` | media | `17 * * * *` | `apps/api/src/cron/jobs/cloudinary-usage-watch.job.ts` |
 | `media-orphan-cleanup` | media | `0 0 * * 0` | `apps/api/src/cron/jobs/media-orphan-cleanup.job.ts` |
 | `ai-questions-weekly-digest` | notifications | `0 9 * * 1` | `apps/api/src/cron/jobs/ai-questions-weekly-digest.job.ts` |
 | `alerts-digest` | notifications | `0 8 * * *` | `apps/api/src/cron/jobs/alerts-digest.job.ts` |
@@ -939,6 +940,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `host-trade-usage-reminder` | notifications | `30 4 * * *` | `apps/api/src/cron/jobs/host-trade-usage-reminder.job.ts` |
 | `lead-intake-backstop` | notifications | `20 */4 * * *` | `apps/api/src/cron/jobs/lead-intake-backstop.job.ts` |
 | `newsletter-close-campaigns` | notifications | `*/5 * * * *` | `apps/api/src/cron/jobs/newsletter-close-campaigns.job.ts` |
+| `newsletter-schedule-tick` | notifications | `*/5 * * * *` | `apps/api/src/cron/jobs/newsletter-schedule-tick.job.ts` |
 | `notification-log-purge` | notifications | `0 3 * * *` | `apps/api/src/cron/jobs/notification-log-purge.job.ts` |
 | `notification-schedule` | notifications | `0 8 * * *` | `apps/api/src/cron/jobs/notification-schedule.job.ts` |
 | `page-revalidation` | search-cache | `0 * * * *` | `apps/api/src/cron/jobs/page-revalidation.job.ts` |
@@ -946,10 +948,14 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `ai-listing-questions-retention` | system | `45 3 * * *` | `apps/api/src/cron/jobs/ai-listing-questions-retention.job.ts` |
 | `app-log-purge` | system | `0 5 * * *` | `apps/api/src/cron/jobs/app-log-purge.job.ts` |
 | `conversation-token-cleanup` | system | `0 3 * * *` | `apps/api/src/cron/jobs/conversation-token-cleanup.job.ts` |
+| `db-timeouts-probe-budget` | system | manual only (`scheduled: false`) | `apps/api/src/cron/jobs/db-timeouts-probe-budget.job.ts` (HOS-2950: runs `pg_sleep` under `withStatementBudget` and expects SQLSTATE 57014, then an exhausted budget that refuses SQL. Touches no data. Dispatch: `hops --target=staging cron-trigger db-timeouts-probe-budget --yes`) |
+| `db-timeouts-probe-idle` | system | manual only (`scheduled: false`) | `apps/api/src/cron/jobs/db-timeouts-probe-idle.job.ts` (HOS-2950: holds a transaction idle for 35s on the API pool and expects `idle_in_transaction_session_timeout` to terminate it, SQLSTATE 25P03. Touches no data. Dispatch: `hops --target=staging cron-trigger db-timeouts-probe-idle --yes`) |
 | `cron-run-purge` | system | `0 4 * * *` | `apps/api/src/cron/jobs/cron-run-purge.job.ts` |
 | `entity-views-purge` | system | `30 3 * * *` | `apps/api/src/cron/jobs/entity-views-purge.job.ts` |
 | `exchange-rate-fetch` | system | `0 */3 * * *` | `apps/api/src/cron/jobs/exchange-rate-fetch.job.ts` |
 | `integration-relay` | system | `* * * * *` | `apps/api/src/cron/jobs/integration-relay.job.ts` (HOS-2780: translates `integration_fact` into `integration_event` under the relay advisory lock; warns when the oldest fact is older than 10 minutes) |
+| `accommodation-video-cleanup` | system | `15 * * * *` | `apps/api/src/cron/jobs/accommodation-video-cleanup.job.ts` (HOS-2033: provider removal of deleted, failed and abandoned own MP4s, retried until acknowledged) |
+| `integration-event-retention` | system | `50 3 * * *` | `apps/api/src/cron/jobs/integration-event-retention.job.ts` (HOS-2780: deletes `integration_event` rows older than 400 days whose deliveries are all `delivered`/`dead`, under `app.integration_retention`) |
 | `listing-coverage-reconciler` | system | `0 5 * * *` | `apps/api/src/cron/jobs/listing-coverage-reconciler.job.ts` |
 | `listing-inactivity-archive` | system | `30 5 * * *` | `apps/api/src/cron/jobs/listing-inactivity-archive.job.ts` |
 | `listing-remote-deletion-retry` | system | `45 5 * * *` | `apps/api/src/cron/jobs/listing-remote-deletion-retry.job.ts` |
@@ -974,6 +980,17 @@ UPDATE subscription_scheduled_change SET attempt_count = 0 WHERE id = '<id>';
 ```
 
 ---
+
+### newsletter-schedule-tick
+
+Every five minutes, the tick processes up to 50 due recurring newsletter schedules in order.
+Overlapping API containers coordinate through PostgreSQL's unique schedule/slot claim and
+compare-and-set status updates. A tick that loses a claim defers other dispatches for that slot
+while the winner is working, so its pending deliveries count toward the soft-cap.
+
+- **Dry run:** uses the live tick's eligibility rules without writing or initializing delivery. `details.claimed` means **would attempt**: a concurrent tick can still win the claim. Dry runs see committed in-flight runs but do not reconcile stale runs or predict send outcomes.
+- **Delivery unavailable:** the live job reports failure without claiming slots when Redis or the email API key is missing.
+- **Stale runs:** after 15 minutes, the tick checks the original delivery reservations. It may submit a complete, untouched reservation set with the same job IDs used by the original sender; it never creates a new campaign or reruns `send()`. A run is recorded as sent only with delivery evidence. An ambiguous or partial dispatch without confirmation fails and raises a `stale_claim` alert; a queue outage leaves the run for a later tick and raises a reconciliation error. Scheduled handoffs use fixed batches of up to 100 to keep job IDs and payloads stable across rollouts.
 
 ### notification-schedule
 

@@ -38,6 +38,18 @@ export const meta = {
 /** Feature keys HOS-2185 added, spelled as literals so the delta stays fixed. */
 const NEW_FEATURE_KEYS = ['whatsapp_assistant', 'whatsapp_assistant_step'] as const;
 
+/**
+ * Feature keys appended to `AiFeatureSchema` AFTER this migration, each added
+ * to the stored blob by a later data-migration. `AiSettingsValueSchema` is the
+ * schema of today's code, so on an environment where this migration runs late
+ * (prod, behind a promotion) it already demands those keys, and the later
+ * migration that adds them has not run yet. Their absence is tolerated here
+ * and nothing else is: the later migration validates the blob in full.
+ *
+ * - `whatsapp_transcription`: added by 0210-hos-2923.
+ */
+const LATER_FEATURE_KEYS: readonly string[] = ['whatsapp_transcription'];
+
 /** Fallback config when the blob has no `chat` entry: disabled, on the `stub` provider. */
 const FALLBACK_FEATURE_CONFIG = {
     enabled: false,
@@ -46,6 +58,31 @@ const FALLBACK_FEATURE_CONFIG = {
     model: 'gpt-6-luna',
     params: {}
 } as const;
+
+/**
+ * True when a validation issue only reports a missing key that a later
+ * migration adds (see {@link LATER_FEATURE_KEYS}).
+ *
+ * @param input.issue - One Zod issue from validating the patched blob.
+ * @param input.features - The patched features map.
+ * @returns Whether the issue is that tolerated gap and nothing else.
+ */
+function isLaterFeatureGap({
+    issue,
+    features
+}: {
+    readonly issue: { readonly path: readonly PropertyKey[] };
+    readonly features: Record<string, unknown>;
+}): boolean {
+    const [root, featureKey, ...rest] = issue.path;
+    return (
+        root === 'features' &&
+        typeof featureKey === 'string' &&
+        rest.length === 0 &&
+        LATER_FEATURE_KEYS.includes(featureKey) &&
+        !(featureKey in features)
+    );
+}
 
 /** Adds the two WhatsApp assistant AI features (disabled) when absent. */
 export async function up({ db }: SeedMigrationCtx): Promise<SeedMigrationResult> {
@@ -82,9 +119,13 @@ export async function up({ db }: SeedMigrationCtx): Promise<SeedMigrationResult>
     for (const featureKey of missing) {
         features[featureKey] = { ...template, enabled: false };
     }
-    const parsed = AiSettingsValueSchema.safeParse({ ...blob, features });
-    if (!parsed.success) {
-        const issues = parsed.error.issues
+    const patched = { ...blob, features };
+    const parsed = AiSettingsValueSchema.safeParse(patched);
+    const blockingIssues = parsed.success
+        ? []
+        : parsed.error.issues.filter((issue) => !isLaterFeatureGap({ issue, features }));
+    if (blockingIssues.length > 0) {
+        const issues = blockingIssues
             .slice(0, 5)
             .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
             .join('; ');
@@ -95,7 +136,7 @@ export async function up({ db }: SeedMigrationCtx): Promise<SeedMigrationResult>
     await db
         .update(aiSettings)
         .set({
-            value: parsed.data as Record<string, unknown>,
+            value: (parsed.success ? parsed.data : patched) as Record<string, unknown>,
             updatedBy: SYSTEM_USER_ID,
             updatedAt: new Date()
         })

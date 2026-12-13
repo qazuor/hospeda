@@ -212,13 +212,16 @@ describe('update_listing_basic: free text and exact values', () => {
     });
 
     it('should render nested opening hours field by field', async () => {
+        const day = { closed: false, shifts: [{ open: '09:00', close: '18:00' }] };
         const result = await previewBasic({
-            openingHours: { monday: { open: '09:00', close: '18:00' } }
+            openingHours: {
+                days: { mon: day, tue: day, wed: day, thu: day, fri: day, sat: day, sun: day }
+            }
         });
 
         expect(result.ok).toBe(true);
         if (!result.ok) return;
-        expect(result.previewParts).toContain('09:00');
+        expect(result.previewParts[0]).toContain('09:00–18:00');
         expect(result.previewParts[0]).not.toMatch(/[{}[\]]/);
     });
 

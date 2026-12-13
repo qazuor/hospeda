@@ -7,9 +7,10 @@
  * - a `'deny'` effect persists;
  * - the `permission_effect_enum` type rejects any value outside `grant`/`deny`.
  *
- * Uses the SPEC-061 infrastructure: globalSetup creates the
- * `hospeda_integration_test` database and pushes the current Drizzle schema
- * (including the new `effect` column), so no manual migration step is needed here.
+ * Uses the integration infrastructure: each worker runs on its own
+ * `hospeda_it_db_*` database, cloned from the `@repo/test-db` template that the
+ * versioned migrations built (including the `effect` column), so no manual
+ * migration step is needed here.
  */
 import { eq } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';

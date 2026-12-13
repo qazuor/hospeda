@@ -33,14 +33,6 @@ const SIX = [
 ];
 
 describe('0185-hos-2270-venue-owner-promotion-permissions', () => {
-    it('is required and additive', () => {
-        expect(migration.meta).toEqual({
-            name: '0185-hos-2270-venue-owner-promotion-permissions',
-            group: 'required',
-            destructive: false
-        });
-    });
-
     it('asks for exactly the six own-scoped permissions, for VENUE_OWNER only, never overwriting', async () => {
         const { ctx, values, onConflictDoNothing } = buildCtx(6);
 

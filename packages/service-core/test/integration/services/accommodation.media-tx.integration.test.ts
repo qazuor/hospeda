@@ -30,9 +30,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
 import { createSuperAdminActor } from '../../factories/actorFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
 // ---------------------------------------------------------------------------
 // Shared actor + service
@@ -41,13 +39,11 @@ const dbAvailable = isServiceTestDbAvailable();
 let service: AccommodationService;
 
 beforeAll(() => {
-    if (!dbAvailable) return;
     getServiceTestDb();
     service = new AccommodationService({ logger: createLoggerMock() });
 });
 
 afterAll(async () => {
-    if (!dbAvailable) return;
     await closeServiceTestPool();
 });
 
@@ -67,7 +63,6 @@ const cleanup: {
 };
 
 afterEach(async () => {
-    if (!dbAvailable) return;
     const db = getServiceTestDb();
 
     // Delete in FK-safe order: accommodation_media rows cascade when the
@@ -205,109 +200,103 @@ const MEDIA_PAYLOAD = {
 // ---------------------------------------------------------------------------
 
 describe('SPEC-204 FIX 1 regression — AccommodationService media-only tx', () => {
-    it.skipIf(!dbAvailable)(
-        'T-011-h: create() with media payload and no junction fields succeeds and writes accommodation_media rows',
-        async () => {
-            // Arrange: seed destination + owner COMMITTED so the service's own
-            // tx can see them when it calls _assertDestinationIsCity.
-            const { userId, destinationId } = await seedCommittedUserAndDestination();
-            const actor = createSuperAdminActor({ id: userId });
+    it('T-011-h: create() with media payload and no junction fields succeeds and writes accommodation_media rows', async () => {
+        // Arrange: seed destination + owner COMMITTED so the service's own
+        // tx can see them when it calls _assertDestinationIsCity.
+        const { userId, destinationId } = await seedCommittedUserAndDestination();
+        const actor = createSuperAdminActor({ id: userId });
 
-            const createInput = {
-                name: 'Media-Only Regression Hotel',
-                slug: `media-only-regression-${crypto.randomUUID().slice(0, 8)}`,
-                summary: 'Regression test accommodation for SPEC-204 FIX 1',
-                description: 'Tests that a media-only create payload opens a transaction.',
-                type: 'HOTEL',
-                ownerId: userId,
-                destinationId,
-                location: {
-                    state: 'Entre Rios',
-                    country: 'Argentina',
-                    coordinates: { lat: '-32.48', long: '-58.23' }
-                },
-                media: MEDIA_PAYLOAD
-                // Intentionally NO amenityIds or featureIds — pure media payload.
-            } as unknown as AccommodationCreateInput;
+        const createInput = {
+            name: 'Media-Only Regression Hotel',
+            slug: `media-only-regression-${crypto.randomUUID().slice(0, 8)}`,
+            summary: 'Regression test accommodation for SPEC-204 FIX 1',
+            description: 'Tests that a media-only create payload opens a transaction.',
+            type: 'HOTEL',
+            ownerId: userId,
+            destinationId,
+            location: {
+                state: 'Entre Rios',
+                country: 'Argentina',
+                coordinates: { lat: '-32.48', long: '-58.23' }
+            },
+            media: MEDIA_PAYLOAD
+            // Intentionally NO amenityIds or featureIds — pure media payload.
+        } as unknown as AccommodationCreateInput;
 
-            // Act — no ctx.tx so the service must open its own transaction.
-            // Before FIX 1, this threw ServiceError(INTERNAL_ERROR) because
-            // needsMedia was not included in the needsTx condition.
-            const result = await service.create(actor, createInput);
+        // Act — no ctx.tx so the service must open its own transaction.
+        // Before FIX 1, this threw ServiceError(INTERNAL_ERROR) because
+        // needsMedia was not included in the needsTx condition.
+        const result = await service.create(actor, createInput);
 
-            // Assert: no error, accommodation created
-            expect(result.error).toBeUndefined();
-            expect(result.data).toBeDefined();
-            if (!result.data) throw new Error('expected result.data to be defined');
+        // Assert: no error, accommodation created
+        expect(result.error).toBeUndefined();
+        expect(result.data).toBeDefined();
+        if (!result.data) throw new Error('expected result.data to be defined');
 
-            const accommodationId = result.data.id;
-            // Register for cleanup (created by service, not manually seeded)
-            cleanup.accommodationIds.push(accommodationId);
+        const accommodationId = result.data.id;
+        // Register for cleanup (created by service, not manually seeded)
+        cleanup.accommodationIds.push(accommodationId);
 
-            // Assert: accommodation_media rows were written (1 featured + 1 gallery)
-            const db = getServiceTestDb();
-            const rows = await db
-                .select()
-                .from(accommodationMedia)
-                .where(eq(accommodationMedia.accommodationId, accommodationId));
+        // Assert: accommodation_media rows were written (1 featured + 1 gallery)
+        const db = getServiceTestDb();
+        const rows = await db
+            .select()
+            .from(accommodationMedia)
+            .where(eq(accommodationMedia.accommodationId, accommodationId));
 
-            expect(rows.length).toBe(2);
+        expect(rows.length).toBe(2);
 
-            const featured = rows.find((r) => r.isFeatured);
-            expect(featured).toBeDefined();
-            expect(featured?.url).toBe('https://cdn.example.com/regression-featured.jpg');
-            expect(featured?.state).toBe('visible');
+        const featured = rows.find((r) => r.isFeatured);
+        expect(featured).toBeDefined();
+        expect(featured?.url).toBe('https://cdn.example.com/regression-featured.jpg');
+        expect(featured?.state).toBe('visible');
 
-            const gallery = rows.find((r) => !r.isFeatured);
-            expect(gallery).toBeDefined();
-            expect(gallery?.url).toBe('https://cdn.example.com/regression-gal-0.jpg');
-            expect(gallery?.state).toBe('visible');
-        }
-    );
+        const gallery = rows.find((r) => !r.isFeatured);
+        expect(gallery).toBeDefined();
+        expect(gallery?.url).toBe('https://cdn.example.com/regression-gal-0.jpg');
+        expect(gallery?.state).toBe('visible');
+    });
 
     // -----------------------------------------------------------------------
     // T-011-i — update() media-only: must NOT throw INTERNAL_ERROR
     // -----------------------------------------------------------------------
 
-    it.skipIf(!dbAvailable)(
-        'T-011-i: update() with media-only payload succeeds and does NOT write accommodation_media rows (gallery managed by granular endpoints)',
-        async () => {
-            // Arrange: seed user + destination + accommodation COMMITTED.
-            const { userId, destinationId } = await seedCommittedUserAndDestination();
-            const { accommodationId } = await seedCommittedAccommodation({ userId, destinationId });
-            const actor = createSuperAdminActor({ id: userId });
+    it('T-011-i: update() with media-only payload succeeds and does NOT write accommodation_media rows (gallery managed by granular endpoints)', async () => {
+        // Arrange: seed user + destination + accommodation COMMITTED.
+        const { userId, destinationId } = await seedCommittedUserAndDestination();
+        const { accommodationId } = await seedCommittedAccommodation({ userId, destinationId });
+        const actor = createSuperAdminActor({ id: userId });
 
-            const updatedMedia = {
-                featuredImage: {
-                    url: 'https://cdn.example.com/update-regression-featured.jpg',
-                    moderationState: 'APPROVED' as const
-                }
-                // No gallery — just a featured image update
-            };
+        const updatedMedia = {
+            featuredImage: {
+                url: 'https://cdn.example.com/update-regression-featured.jpg',
+                moderationState: 'APPROVED' as const
+            }
+            // No gallery — just a featured image update
+        };
 
-            const updateInput = {
-                media: updatedMedia
-                // Intentionally NO amenityIds or featureIds — pure media payload.
-            } as AccommodationUpdateInput;
+        const updateInput = {
+            media: updatedMedia
+            // Intentionally NO amenityIds or featureIds — pure media payload.
+        } as AccommodationUpdateInput;
 
-            // Act — no ctx.tx so the service must open its own transaction.
-            // Before FIX 1, this threw ServiceError(INTERNAL_ERROR).
-            const result = await service.update(actor, accommodationId, updateInput);
+        // Act — no ctx.tx so the service must open its own transaction.
+        // Before FIX 1, this threw ServiceError(INTERNAL_ERROR).
+        const result = await service.update(actor, accommodationId, updateInput);
 
-            // Assert: no error, accommodation updated
-            expect(result.error).toBeUndefined();
-            expect(result.data).toBeDefined();
+        // Assert: no error, accommodation updated
+        expect(result.error).toBeUndefined();
+        expect(result.data).toBeDefined();
 
-            // SPEC-204 cutover: UPDATE no longer manages the gallery, so a
-            // media-only update must NOT write any accommodation_media rows.
-            // The accommodation was seeded without media rows; it stays empty.
-            const db = getServiceTestDb();
-            const rows = await db
-                .select()
-                .from(accommodationMedia)
-                .where(eq(accommodationMedia.accommodationId, accommodationId));
+        // SPEC-204 cutover: UPDATE no longer manages the gallery, so a
+        // media-only update must NOT write any accommodation_media rows.
+        // The accommodation was seeded without media rows; it stays empty.
+        const db = getServiceTestDb();
+        const rows = await db
+            .select()
+            .from(accommodationMedia)
+            .where(eq(accommodationMedia.accommodationId, accommodationId));
 
-            expect(rows.length).toBe(0);
-        }
-    );
+        expect(rows.length).toBe(0);
+    });
 });

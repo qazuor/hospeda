@@ -7,8 +7,9 @@ import {
     PermissionEnum,
     UpdateNewsletterCampaignSchema
 } from '@repo/schemas';
-import { DrizzleDynamicSource, resolveCampaignPreview, ServiceError } from '@repo/service-core';
+import { resolveCampaignPreview, ServiceError } from '@repo/service-core';
 import { HTTPException } from 'hono/http-exception';
+import { createNewsletterDynamicSource } from '../../../services/newsletter/dynamic-source-factory';
 import { getActorFromContext } from '../../../utils/actor';
 import { env } from '../../../utils/env';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination';
@@ -85,12 +86,15 @@ export const adminCreateCampaignRoute = createAdminRoute({
             createdBy: actor.id
         });
         if (result.error)
-            throw new ServiceError(
-                result.error.code,
-                result.error.message,
-                result.error.details,
-                result.error.reason
-            );
+            return handleCampaignError({
+                ctx,
+                error: new ServiceError(
+                    result.error.code,
+                    result.error.message,
+                    result.error.details,
+                    result.error.reason
+                )
+            });
         return result.data;
     }
 });
@@ -199,7 +203,7 @@ export const adminResolvePreviewCampaignRoute = createAdminRoute({
             return await resolveCampaignPreview({
                 actor: getActorFromContext(ctx),
                 id: params.id as string,
-                port: new DrizzleDynamicSource({
+                port: createNewsletterDynamicSource({
                     siteUrl: env.HOSPEDA_SITE_URL ?? 'https://hospeda.com.ar'
                 }),
                 renderNewsletterEmailFn: renderNewsletterEmail,

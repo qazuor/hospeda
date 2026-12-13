@@ -1,0 +1,14 @@
+{
+    "test/cap-data.test.ts": 50,
+    "test/capture.test.ts": 53,
+    "test/categories.test.ts": 18,
+    "test/config.test.ts": 16,
+    "test/environment.test.ts": 23,
+    "test/format.test.ts": 39,
+    "test/formatter.test.ts": 107,
+    "test/hooks.test.ts": 44,
+    "test/index.test.ts": 84,
+    "test/log-entry.test.ts": 97,
+    "test/redact.error-own-properties.guard.test.ts": 34,
+    "test/redact.test.ts": 2117
+}

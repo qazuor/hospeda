@@ -23,7 +23,7 @@
  */
 
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
     FilterGroup,
     FilterSidebarProps
@@ -50,6 +50,21 @@ beforeAll(() => {
             dispatchEvent: vi.fn()
         })
     });
+});
+
+// Changing a filter arms useFilterDebounce's 500 ms setTimeout, which the hook
+// does not cancel on unmount. On real timers it could fire after the file's
+// jsdom environment was torn down and throw `window is not defined` as an
+// unhandled error, failing the shard with every test green (HOS-2942). Fake
+// timers keep the debounce inside the test, and clearing them at the end
+// discards it. No test here awaits anything, so faking setTimeout is safe.
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+});
+
+afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
 });
 
 // ---------------------------------------------------------------------------
@@ -645,6 +660,10 @@ describe('FilterSidebar — categories group URL-init round-trip (HOS-96 T-014/T
         const musicBtn = screen.getAllByRole('button', { name: 'Música' })[0];
         expect(musicBtn).toHaveAttribute('aria-pressed', 'true');
         expect(cultureBtn).toHaveAttribute('aria-pressed', 'true');
+        // HOS-2942: the click armed the 500 ms navigation debounce on the fake
+        // clock, so the file-level afterEach discards it instead of letting it
+        // fire after jsdom teardown.
+        expect(vi.getTimerCount()).toBeGreaterThan(0);
     });
 });
 

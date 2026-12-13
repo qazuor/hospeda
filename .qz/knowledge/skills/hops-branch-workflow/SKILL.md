@@ -5,11 +5,11 @@ description: Flujo de ramas, promociones y back-merges de Hospeda.
 
 # Branch workflow
 
-- El desarrollo normal nace desde `develop` y llega primero a `develop`.
-- La promoción `develop → staging` es explícita; no la hagas automáticamente
-  al terminar una issue.
-- `staging` acepta también PRs directos cuando el responsable lo pide para un
-  hotfix o una urgencia.
+- El desarrollo normal nace desde `staging` y llega a `staging` por PR.
+  `develop` está muerta y no forma parte del flujo.
+- El trabajo de varias fases usa ramas paraguas `epic/**` (ver CLAUDE.md,
+  «Umbrella integration branches»).
+- El único back-merge es `main → staging`.
 - `main` sólo recibe una promoción explícita después del soak requerido.
 - Las promociones y back-merges se ejecutan con los comandos del adapter; no
   reconstruyas manualmente los pasos de GitHub.

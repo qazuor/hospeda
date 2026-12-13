@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Regression tests for the StatusWidget "Errores" metric tile (HOS-1751).
  *

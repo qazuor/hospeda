@@ -304,7 +304,7 @@ describe('TourProvider / useTour', () => {
 
         it('clicking Mostrame starts driver and closes modal', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             let tourCtx!: ReturnType<typeof useTour>;
             renderWithProvider({
                 onMount: (ctx) => {
@@ -329,7 +329,7 @@ describe('TourProvider / useTour', () => {
 
         it('clicking Saltar calls markSeen and fires skipped event without starting driver', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             let tourCtx!: ReturnType<typeof useTour>;
             renderWithProvider({
                 onMount: (ctx) => {

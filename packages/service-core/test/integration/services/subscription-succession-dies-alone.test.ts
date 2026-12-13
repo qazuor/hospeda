@@ -6,7 +6,7 @@ import { declineFirstCharge } from '../../../src/services/billing/subscription/d
 import { startSubscription } from '../../../src/services/billing/subscription/start-subscription.service.js';
 import { createSuccessionCloser } from '../../../src/services/billing/subscription/succession-closer.service.js';
 import type { Actor } from '../../../src/types/index.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { unusedComplementPolicy } from './support/cancel-active-fixtures.js';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice.js';
 import { closePorts } from './support/succession-close-fixtures.js';
@@ -67,7 +67,7 @@ async function rejectNewOrigin(ids: { readonly userId: string; readonly successo
     expect(result).toEqual({ code: '23505', constraint: 'uq_subscription_commitment_origin' });
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:11 first-charge predecessor death', () => {
+describe('TEST:B8b:11 first-charge predecessor death', () => {
     it('(a) closes the succession in S16 and leaves the pending successor as the unique origin', async () => {
         const ids = await seedDiesAloneCase();
         owned.push(ids);

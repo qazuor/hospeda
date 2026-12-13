@@ -11,7 +11,7 @@ import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addo
 import type { BillingFactSink } from '../../../src/services/billing/facts/billing-fact-sink';
 import { processProviderNotice } from '../../../src/services/billing/notice/process-provider-notice.service';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { payingPrincipal } from './support/addon-a2-fixtures';
 import {
     addonFactSpy,
@@ -108,7 +108,7 @@ async function activeAddon() {
     return { f, principal, instanceId: bought.instanceId, authorizationId: link.providerId };
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-1883 add-on facts: provider cancellation', () => {
+describe('HOS-1883 add-on facts: provider cancellation', () => {
     it('a complement cancelled at the provider emits one addon_cancelled PROVIDER_CANCELLED; a redelivery emits nothing more', async () => {
         // Arrange
         const { f, instanceId, authorizationId } = await activeAddon();

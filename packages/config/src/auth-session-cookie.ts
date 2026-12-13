@@ -20,7 +20,13 @@
  *
  * Production and local runs keep Better Auth's default prefix, so shipping
  * this does not sign out any production user.
+ *
+ * HOS-2766: the admin app has its own Better Auth instance and therefore its
+ * own prefix per environment. Both resolvers take an optional `surface`
+ * (default `'web'`) so every pre-existing caller keeps getting the web value.
  */
+
+import type { AuthSurface } from './auth-surface.js';
 
 /** Better Auth's default cookie prefix. Kept for production and local runs. */
 export const DEFAULT_AUTH_COOKIE_PREFIX = 'better-auth';
@@ -28,12 +34,20 @@ export const DEFAULT_AUTH_COOKIE_PREFIX = 'better-auth';
 /** Cookie prefix used by the staging deployment (`HOSPEDA_DEPLOY_ENV=preview`). */
 export const STAGING_AUTH_COOKIE_PREFIX = 'hospeda-staging';
 
+/** Cookie prefix of the admin surface in production and local runs (HOS-2766). */
+export const ADMIN_AUTH_COOKIE_PREFIX = 'hospeda-admin';
+
+/** Cookie prefix of the admin surface on the staging deployment (HOS-2766). */
+export const STAGING_ADMIN_AUTH_COOKIE_PREFIX = 'hospeda-staging-admin';
+
 /**
  * Input for {@link resolveAuthCookiePrefix}. RO-RO.
  */
 export interface ResolveAuthCookiePrefixInput {
     /** Raw `HOSPEDA_DEPLOY_ENV` value (`dev | test | preview | prod`, or unset). */
     readonly deployEnv: string | undefined;
+    /** The app the session belongs to. Defaults to `'web'`. */
+    readonly surface?: AuthSurface;
 }
 
 /**
@@ -52,10 +66,15 @@ export interface ResolveAuthCookiePrefixInput {
  * resolveAuthCookiePrefix({ deployEnv: 'prod' });    // 'better-auth'
  * ```
  */
-export function resolveAuthCookiePrefix({ deployEnv }: ResolveAuthCookiePrefixInput): string {
-    return deployEnv?.trim() === 'preview'
-        ? STAGING_AUTH_COOKIE_PREFIX
-        : DEFAULT_AUTH_COOKIE_PREFIX;
+export function resolveAuthCookiePrefix({
+    deployEnv,
+    surface = 'web'
+}: ResolveAuthCookiePrefixInput): string {
+    const isStaging = deployEnv?.trim() === 'preview';
+    if (surface === 'admin') {
+        return isStaging ? STAGING_ADMIN_AUTH_COOKIE_PREFIX : ADMIN_AUTH_COOKIE_PREFIX;
+    }
+    return isStaging ? STAGING_AUTH_COOKIE_PREFIX : DEFAULT_AUTH_COOKIE_PREFIX;
 }
 
 /**
@@ -64,6 +83,8 @@ export function resolveAuthCookiePrefix({ deployEnv }: ResolveAuthCookiePrefixIn
 export interface GetAuthSessionCookieNamesInput {
     /** Raw `HOSPEDA_DEPLOY_ENV` value (`dev | test | preview | prod`, or unset). */
     readonly deployEnv: string | undefined;
+    /** The app the session belongs to. Defaults to `'web'`. */
+    readonly surface?: AuthSurface;
 }
 
 /**
@@ -83,8 +104,9 @@ export interface GetAuthSessionCookieNamesInput {
  * ```
  */
 export function getAuthSessionCookieNames({
-    deployEnv
+    deployEnv,
+    surface = 'web'
 }: GetAuthSessionCookieNamesInput): readonly [string, string] {
-    const prefix = resolveAuthCookiePrefix({ deployEnv });
+    const prefix = resolveAuthCookiePrefix({ deployEnv, surface });
     return [`${prefix}.session_token`, `__Secure-${prefix}.session_token`] as const;
 }

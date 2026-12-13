@@ -10,7 +10,7 @@ import {
     trials,
     users
 } from '@repo/db';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
@@ -124,10 +124,13 @@ function request(body: unknown, actorId?: string, role?: string) {
 beforeAll(async () => {
     process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
     await testDb.setup();
+    await testDb.clean();
     validateApiEnv();
 });
-beforeEach(async () => testDb.clean());
-afterAll(async () => testDb.teardown());
+afterAll(async () => {
+    await testDb.clean();
+    await testDb.teardown();
+});
 
 describe('TEST:V4:11 administrative trial extension', () => {
     it('SUPER_ADMIN passes the filled ceiling, records the origin, and does not redeem', async () => {
@@ -300,20 +303,17 @@ describe('TEST:V5:8 TEST:1691:2 action 11 refuses the actor on their own account
                 .where(eq(trialRedemptions.userId, user.id))
         ).toHaveLength(0);
     });
-    it('measures whether the request schema accepts uppercase account ids', async () => {
+    it('refuses the actor on their own account even when the id is written in uppercase', async () => {
         const { user, trial, end } = await fixture();
         if (!trial) throw new Error('Missing trial');
         const response = await request(
             { userId: user.id.toUpperCase(), vertical: 'accommodation', days: 15, reason: 'self' },
             user.id
         );
-        expect([400, 403]).toContain(response.status);
-        if (response.status === 400) {
-            // The schema rejects uppercase UUIDs; the domain resolver still covers case-insensitive comparison.
-            expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
-        } else {
-            expect((await response.json()).error.code).toBe('FORBIDDEN');
-        }
+        // The request schema accepts an uppercase UUID, and the domain resolver compares
+        // account ids case-insensitively, so it is still the actor acting on their own account.
+        expect(response.status).toBe(403);
+        expect((await response.json()).error.code).toBe('FORBIDDEN');
         const [stored] = await getDb().select().from(trials).where(eq(trials.id, trial.id));
         expect(stored?.endsAt?.toISOString()).toBe(end.toISOString());
         expect(

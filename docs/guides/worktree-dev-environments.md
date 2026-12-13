@@ -36,11 +36,20 @@ The lifecycle splits into two symmetric axes — don't conflate them:
 
 ## Where this lives
 
-The orchestrator scripts (`wt-up.sh`, `wt-down.sh`, `wt-db.sh`, …) live in the
-**global worktree skill** at `~/.claude/skills/worktree/scripts/`, driven by this
-repo's `.claude/project.config.json`. The repo only ships the CLI entry points
-(`servers-up` / `servers-down` / `wt-clean` under `hops`) and that config. This
-is why the scripts are not under `scripts/` in the repo.
+The orchestrator scripts (`wt-up.sh`, `wt-down.sh`, `wt-db.sh`, `wt-remove.sh`, …)
+live in this repo under **`scripts/worktree/`**, driven by
+`.claude/project.config.json`. That copy is the single source of truth:
+
+- `hops servers-up`, `servers-down`, `wt-clean` and `start-issue` run it directly.
+- The global worktree skill (`~/.claude/skills/worktree/scripts/`) **delegates** to
+  it. When a skill script runs inside this repo, it execs the same-named script
+  from `scripts/worktree/` with the same arguments and prints
+  `[worktree skill] delegating to the project copy: <path>` on stderr. The
+  `bash ~/.claude/skills/worktree/scripts/…` commands in this guide keep working.
+
+So **fix worktree scripts here, by PR**. Editing the skill copy changes nothing
+for this repo. A command run from the main clone uses the main clone's checkout
+of `scripts/worktree/`, so keep that checkout current.
 
 ## Commands
 
@@ -102,6 +111,13 @@ prints the current URLs and exits without touching anything.
   spec number becomes `worktree_spec_197`; otherwise the sanitized directory name.
 - **Provisioning** uses the `hospeda_template` template DB for an instant
   `createdb --template`, so a new worktree DB comes up fully seeded in milliseconds.
+- **Integration tests are separate** from that dev DB and no longer collide across
+  worktrees (HOS-2799 F5): each run clones its own `hospeda_it_*` worker databases from
+  a migration-hash template (`hospeda_it_tpl_<hash8>`, not `hospeda_template`), with the
+  worktree hash in the name, so no `flock` is needed. In a fresh worktree, build
+  `@repo/test-db` before the first integration run
+  (`CI=true pnpm turbo build --filter=@repo/test-db`). Details:
+  [test-performance.md, "Integration databases"](./test-performance.md#integration-databases-hos-2799-f5).
 
 ### Auto-heal
 

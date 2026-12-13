@@ -16,11 +16,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createPaymentReconciliationMarkPayments } from '../../../src/services/billing/payment/payment-ledger.js';
 import { openReconciliationMark } from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service.js';
 import type { IntegrationEventDraft } from '../../../src/services/integration';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 import {
     expectValid,
     factsOf,
@@ -91,122 +87,119 @@ async function translateHungRows(input: {
 }
 
 describe('one chargeback event per charged-back payment (real facts)', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'two chargebacks on one open mark → two payment.refunded, two payment.chargeback_reversed',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange: one subscription, two payments charged back a month apart.
-                const userId = await insertUser(tx);
-                const { planVersionId, billingOptionId } = await insertPlan(tx);
-                const inserted = await tx.execute<{ id: string }>(
-                    sql`INSERT INTO subscription (user_id, vertical, payment_method, status, class, plan_version_id, billing_option_id)
+    it('two chargebacks on one open mark → two payment.refunded, two payment.chargeback_reversed', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange: one subscription, two payments charged back a month apart.
+            const userId = await insertUser(tx);
+            const { planVersionId, billingOptionId } = await insertPlan(tx);
+            const inserted = await tx.execute<{ id: string }>(
+                sql`INSERT INTO subscription (user_id, vertical, payment_method, status, class, plan_version_id, billing_option_id)
                         VALUES (${userId}, 'accommodation', 'CARD', 'ACTIVE', 'PRINCIPAL', ${planVersionId}, ${billingOptionId})
                         RETURNING id`
-                );
-                const subscriptionId = String(inserted.rows[0]?.id);
-                const first = await insertPayment({ tx, subscriptionId, amount: 150000 });
-                const second = await insertPayment({ tx, subscriptionId, amount: 160000 });
-                const opened = await chargeBack({
-                    tx,
-                    subscriptionId,
-                    paymentId: first,
-                    hungAt: FIRST_HUNG_AT
-                });
-                const accumulated = await chargeBack({
-                    tx,
-                    subscriptionId,
-                    paymentId: second,
-                    hungAt: SECOND_HUNG_AT
-                });
-                const markId = opened.mark.id;
+            );
+            const subscriptionId = String(inserted.rows[0]?.id);
+            const first = await insertPayment({ tx, subscriptionId, amount: 150000 });
+            const second = await insertPayment({ tx, subscriptionId, amount: 160000 });
+            const opened = await chargeBack({
+                tx,
+                subscriptionId,
+                paymentId: first,
+                hungAt: FIRST_HUNG_AT
+            });
+            const accumulated = await chargeBack({
+                tx,
+                subscriptionId,
+                paymentId: second,
+                hungAt: SECOND_HUNG_AT
+            });
+            const markId = opened.mark.id;
 
-                // Act
-                const fromMark = await translate({
-                    tx,
-                    table: 'reconciliation_mark',
-                    rowId: markId
-                });
-                const refunded = await translateHungRows({ tx, markId });
-                await tx.execute(
-                    sql`UPDATE reconciliation_mark
+            // Act
+            const fromMark = await translate({
+                tx,
+                table: 'reconciliation_mark',
+                rowId: markId
+            });
+            const refunded = await translateHungRows({ tx, markId });
+            await tx.execute(
+                sql`UPDATE reconciliation_mark
                         SET lifted_at = '2027-04-02T09:30:00Z', lifted_by = ${userId}, chargeback_outcome = 'REVERSED'
                         WHERE id = ${markId}`
-                );
-                const allMarkDrafts = await translate({
-                    tx,
-                    table: 'reconciliation_mark',
-                    rowId: markId
-                });
-
-                // Assert: the second chargeback accumulated, so there is ONE mark INSERT fact.
-                expect([opened.outcome, accumulated.outcome]).toEqual(['OPENED', 'ACCUMULATED']);
-                expect(accumulated.mark.id).toBe(markId);
-                expect(
-                    (await factsOf({ tx, table: 'reconciliation_mark', rowId: markId })).map(
-                        (fact) => fact.op
-                    )
-                ).toEqual(['INSERT', 'UPDATE']);
-                expect(fromMark).toEqual([]);
-                expectValid(refunded);
-                expect(refunded.map((draft) => [draft.naturalKey, draft.data])).toEqual([
-                    [
-                        `payment.refunded:chargeback:${markId}:payment:${first}`,
-                        {
-                            creditId: null,
-                            paymentId: first,
-                            manualPaymentId: null,
-                            refundId: null,
-                            subscriptionId,
-                            chainId: subscriptionId,
-                            sequence: null,
-                            kind: 'chargeback',
-                            amountMinor: 150000,
-                            partial: false,
-                            executedAt: FIRST_HUNG_AT.toISOString(),
-                            currency: 'ARS'
-                        }
-                    ],
-                    [
-                        `payment.refunded:chargeback:${markId}:payment:${second}`,
-                        {
-                            creditId: null,
-                            paymentId: second,
-                            manualPaymentId: null,
-                            refundId: null,
-                            subscriptionId,
-                            chainId: subscriptionId,
-                            sequence: null,
-                            kind: 'chargeback',
-                            amountMinor: 160000,
-                            partial: false,
-                            executedAt: SECOND_HUNG_AT.toISOString(),
-                            currency: 'ARS'
-                        }
-                    ]
-                ]);
-                expectValid(allMarkDrafts);
-                expect(allMarkDrafts.map((draft) => draft.naturalKey)).toEqual([
-                    `payment.chargeback_reversed:${markId}:payment:${first}`,
-                    `payment.chargeback_reversed:${markId}:payment:${second}`
-                ]);
-                const reversed = (paymentId: string, amountMinor: number) => ({
-                    creditId: null,
-                    markId,
-                    paymentId,
-                    manualPaymentId: null,
-                    subscriptionId,
-                    chainId: subscriptionId,
-                    sequence: null,
-                    amountMinor,
-                    reversedAt: '2027-04-02T09:30:00.000Z',
-                    currency: 'ARS'
-                });
-                expect(allMarkDrafts.map((draft) => draft.data)).toEqual([
-                    reversed(first, 150000),
-                    reversed(second, 160000)
-                ]);
-                expect(allMarkDrafts[0]?.subject).toEqual({ userId, vertical: 'accommodation' });
+            );
+            const allMarkDrafts = await translate({
+                tx,
+                table: 'reconciliation_mark',
+                rowId: markId
             });
-        }
-    );
+
+            // Assert: the second chargeback accumulated, so there is ONE mark INSERT fact.
+            expect([opened.outcome, accumulated.outcome]).toEqual(['OPENED', 'ACCUMULATED']);
+            expect(accumulated.mark.id).toBe(markId);
+            expect(
+                (await factsOf({ tx, table: 'reconciliation_mark', rowId: markId })).map(
+                    (fact) => fact.op
+                )
+            ).toEqual(['INSERT', 'UPDATE']);
+            expect(fromMark).toEqual([]);
+            expectValid(refunded);
+            expect(refunded.map((draft) => [draft.naturalKey, draft.data])).toEqual([
+                [
+                    `payment.refunded:chargeback:${markId}:payment:${first}`,
+                    {
+                        creditId: null,
+                        paymentId: first,
+                        manualPaymentId: null,
+                        refundId: null,
+                        subscriptionId,
+                        chainId: subscriptionId,
+                        sequence: null,
+                        kind: 'chargeback',
+                        amountMinor: 150000,
+                        partial: false,
+                        executedAt: FIRST_HUNG_AT.toISOString(),
+                        currency: 'ARS'
+                    }
+                ],
+                [
+                    `payment.refunded:chargeback:${markId}:payment:${second}`,
+                    {
+                        creditId: null,
+                        paymentId: second,
+                        manualPaymentId: null,
+                        refundId: null,
+                        subscriptionId,
+                        chainId: subscriptionId,
+                        sequence: null,
+                        kind: 'chargeback',
+                        amountMinor: 160000,
+                        partial: false,
+                        executedAt: SECOND_HUNG_AT.toISOString(),
+                        currency: 'ARS'
+                    }
+                ]
+            ]);
+            expectValid(allMarkDrafts);
+            expect(allMarkDrafts.map((draft) => draft.naturalKey)).toEqual([
+                `payment.chargeback_reversed:${markId}:payment:${first}`,
+                `payment.chargeback_reversed:${markId}:payment:${second}`
+            ]);
+            const reversed = (paymentId: string, amountMinor: number) => ({
+                creditId: null,
+                markId,
+                paymentId,
+                manualPaymentId: null,
+                subscriptionId,
+                chainId: subscriptionId,
+                sequence: null,
+                amountMinor,
+                reversedAt: '2027-04-02T09:30:00.000Z',
+                currency: 'ARS'
+            });
+            expect(allMarkDrafts.map((draft) => draft.data)).toEqual([
+                reversed(first, 150000),
+                reversed(second, 160000)
+            ]);
+            expect(allMarkDrafts[0]?.subject).toEqual({ userId, vertical: 'accommodation' });
+        });
+    });
 });

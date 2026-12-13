@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Render regression: the moderation-term selects must actually receive their
  * options through the property `EntityFormSection` reads (HOS-1068).

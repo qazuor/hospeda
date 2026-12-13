@@ -26,3 +26,32 @@ describe('TEST:1768:10 ListingPageHeader mobile tagline', () => {
         expect(rule).toMatch(/max-height\s+var\(--wave-header-anim-duration,\s*0\.3s\)/);
     });
 });
+
+describe('ListingPageHeader compact title (HOS-2987)', () => {
+    it('sizes the compact title 22-24px on one ellipsised line, outranking wh-compact-title', () => {
+        expect(source).toMatch(
+            /:global\(\.wave-header\.wave-header--compact\) \.listing-page-header \.listing-page-header__title\s*\{[^}]*font-size:\s*clamp\(1\.375rem, 2\.2vw, 1\.5rem\);[^}]*white-space:\s*nowrap;[^}]*text-overflow:\s*ellipsis;/
+        );
+    });
+
+    it('keeps the tagline a direct 4px above the title (no extra air)', () => {
+        expect(ruleFor('listing-page-header__tagline')).toMatch(/margin:\s*0 0 var\(--space-1\)/);
+    });
+});
+
+describe('ListingPageHeader compact vertical centring (HOS-2987)', () => {
+    it('pads the compact band symmetrically so the title sits on its centre', () => {
+        expect(source).toMatch(
+            /:global\(\.wave-header\.wave-header--compact \.wave-header__content:has\(\.listing-page-header\)\)\s*\{\s*padding-top:\s*1\.375rem;\s*padding-bottom:\s*1\.375rem;/
+        );
+    });
+
+    it('drops the margins of the collapsed tagline and subtitle', () => {
+        expect(source).toMatch(
+            /:global\(\.wave-header--compact\) \.listing-page-header__tagline\s*\{\s*margin-bottom:\s*0;/
+        );
+        expect(source).toMatch(
+            /:global\(\.wave-header--compact\) \.listing-page-header__subtitle\s*\{\s*margin-top:\s*0;/
+        );
+    });
+});

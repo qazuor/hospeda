@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for app-logs preserved cell components (SPEC-184 migration).
  *

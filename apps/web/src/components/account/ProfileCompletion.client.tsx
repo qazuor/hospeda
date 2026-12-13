@@ -68,6 +68,8 @@ export interface ProfileCompletionProps {
     readonly initialLastName?: string;
     /** OAuth avatar URL from the provider (users.image). */
     readonly initialAvatarUrl?: string;
+    /** Whether onboarding should offer a first newsletter choice. */
+    readonly canChooseNewsletter: boolean;
     /**
      * Where to land once the profile is complete and no further gate applies.
      *
@@ -101,6 +103,7 @@ export function ProfileCompletion({
     initialFirstName = '',
     initialLastName = '',
     initialAvatarUrl,
+    canChooseNewsletter,
     returnUrl,
     setPasswordUrl
 }: ProfileCompletionProps) {
@@ -218,7 +221,7 @@ export function ProfileCompletion({
             acceptedTerms,
             locale: selectedLocale,
             theme: selectedTheme,
-            newsletterOptIn: newsletter,
+            ...(canChooseNewsletter && { newsletterOptIn: newsletter }),
             ...(birthDateForValidation && { birthDate: birthDateForValidation }),
             ...(imageUrl && imageUrl !== initialAvatarUrl && { imageUrl }),
             ...(phone && { phone }),
@@ -416,6 +419,7 @@ export function ProfileCompletion({
                     >
                         <ProfileCompletionConsentFields
                             locale={locale}
+                            canChooseNewsletter={canChooseNewsletter}
                             newsletter={newsletter}
                             acceptedTerms={acceptedTerms}
                             errors={consentFieldErrors}

@@ -573,7 +573,7 @@ describe('CreatePropertyMiniForm — step indicator (HOS-456)', () => {
 
 describe('CreatePropertyMiniForm — select errors clear on pick (HOS-2447)', () => {
     it('clears the type error once a valid type is chosen', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         await user.click(getSubmitButton());
@@ -587,7 +587,7 @@ describe('CreatePropertyMiniForm — select errors clear on pick (HOS-2447)', ()
     });
 
     it('clears the city error once a city is chosen', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         await user.click(getSubmitButton());
@@ -601,7 +601,7 @@ describe('CreatePropertyMiniForm — select errors clear on pick (HOS-2447)', ()
 
 describe('CreatePropertyMiniForm — character counters (HOS-783 B5)', () => {
     it('should show a live counter for the name field', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         expect(screen.getByTestId('name-char-counter')).toHaveTextContent(
@@ -621,7 +621,7 @@ describe('CreatePropertyMiniForm — character counters (HOS-783 B5)', () => {
     });
 
     it('should mark the short-description counter as danger at the max length', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         await user.type(
@@ -636,7 +636,7 @@ describe('CreatePropertyMiniForm — character counters (HOS-783 B5)', () => {
     });
 
     it('should show a counter for the imported long description textarea', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         await triggerFullImport(user);
@@ -699,7 +699,7 @@ describe('CreatePropertyMiniForm — post-submit redirect', () => {
                 .mockResolvedValueOnce(buildFetchResponse({ ok: true, body: {} }))
         );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         await fillAllFields(user);
@@ -739,7 +739,7 @@ describe('CreatePropertyMiniForm — post-submit redirect', () => {
                 .mockResolvedValueOnce(buildFetchResponse({ ok: true, body: {} }))
         );
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         await fillAllFields(user);
@@ -818,7 +818,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
         const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
         fetchMock.mockResolvedValue(buildFetchResponse({ ok: false, body: {} }));
         vi.stubGlobal('fetch', fetchMock);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
         const city = screen.getByTestId('property-city-mock-select');
@@ -860,7 +860,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
 
     it('pre-fills the name input from the import draft', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Act
@@ -873,7 +873,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
 
     it('pre-fills the summary textarea from the import draft', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Act
@@ -892,7 +892,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
         // when the import fires and the component passing typeItem down.
         // The simplest assertion: the CABIN value is now tracked in state, which we
         // can confirm by verifying that the confidence badge for type renders.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Act
@@ -905,7 +905,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
 
     it('renders confidence badges for all prefilled fields', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Act
@@ -932,7 +932,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
 
     it('shows the review notice after a successful import', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Assert notice is absent before import.
@@ -950,7 +950,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
 
     it('surfaces the destination hint near the city picker when response carries destinationHint', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Act
@@ -964,7 +964,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
 
     it('auto-selects the city when the locality resolved to exactly one destination', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Assert: nothing selected before the import.
@@ -988,7 +988,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
 
     it('does NOT auto-select the city when the single match is only a heuristic guess', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Act
@@ -1013,7 +1013,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
         // auto-select conditional introduced a stale-state path: the field kept
         // the FIRST city while the banner below told the host to pick one, and
         // that stale destinationId is what would be submitted (HOS-286).
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         await triggerImport(user);
@@ -1042,7 +1042,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
         // all. Clearing on it would wipe a city the host had just picked by
         // hand, with the banner disappearing at the same moment so there is no
         // visible explanation (HOS-286 judgment-day).
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         await user.click(screen.getByTestId('import-toggle'));
@@ -1069,7 +1069,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
         // Arrange — the other half of the `length === 1 && confident` gate.
         // Two catalog rows share a normalized name, so the exact tier returns
         // both: confident, but there is still nothing to pick (HOS-286).
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Act
@@ -1090,7 +1090,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
 
     it('does NOT auto-select the city when the locality resolved to several destinations', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Act
@@ -1111,7 +1111,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
 
     it('surfaces the price-conversion advisory banner when response carries priceConversion (BETA-181)', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Assert: banner absent before import.
@@ -1131,7 +1131,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
 
     it('does NOT surface the price-conversion banner when the import has no priceConversion', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Act
@@ -1145,7 +1145,7 @@ describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
         // Arrange: stub fetch so we can verify it is never invoked during import.
         const fetchMock = vi.fn();
         vi.stubGlobal('fetch', fetchMock);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Act: trigger the import only, do not click submit.
@@ -1172,7 +1172,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
 
     it('does NOT render the extras section when import returns only core fields (no extras)', async () => {
         // FIXTURE_IMPORT_RESPONSE has only name/summary/type — no extras.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerImport(user);
 
@@ -1180,7 +1180,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
     });
 
     it('renders the extras section when import returns extra fields', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
 
@@ -1188,7 +1188,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
     });
 
     it('renders description textarea when import provides description', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
 
@@ -1199,7 +1199,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
     });
 
     it('renders number inputs for capacity fields when imported', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
 
@@ -1215,7 +1215,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
     });
 
     it('renders base price input with currency adornment when imported', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
 
@@ -1227,7 +1227,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
     });
 
     it('renders read-only coordinates indicator when imported', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
 
@@ -1238,7 +1238,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
     });
 
     it('renders street and number inputs when imported', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
 
@@ -1250,7 +1250,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
     });
 
     it('renders phone and website inputs when imported', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
 
@@ -1262,7 +1262,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
     });
 
     it('renders amenity count chip when resolvedAmenityIds are present', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
 
@@ -1272,7 +1272,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
     });
 
     it('confidence badges render for extra imported fields', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
 
@@ -1286,7 +1286,7 @@ describe('CreatePropertyMiniForm — imported extras (SPEC-258)', () => {
     });
 
     it('collapses the extras section when the toggle is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await triggerFullImport(user);
 
@@ -1325,7 +1325,7 @@ describe('CreatePropertyMiniForm — submit payload with extras (SPEC-258)', () 
 
         vi.stubGlobal('fetch', fetchMock);
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Trigger a full import (name, summary, type + all extras)
@@ -1398,7 +1398,7 @@ describe('CreatePropertyMiniForm — submit payload with extras (SPEC-258)', () 
 
         vi.stubGlobal('fetch', fetchMock);
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Fill the form manually (no import)
@@ -1438,7 +1438,7 @@ describe('CreatePropertyMiniForm — submit payload with extras (SPEC-258)', () 
         const fetchMock = vi.fn();
         vi.stubGlobal('fetch', fetchMock);
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Full import auto-fills name/summary/type AND auto-selects the
@@ -1466,7 +1466,7 @@ describe('CreatePropertyMiniForm — submit payload with extras (SPEC-258)', () 
 
 describe('CreatePropertyMiniForm — import analytics (SPEC-258 A7)', () => {
     it('fires PropertyImportSucceeded event when import succeeds with extras', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         await triggerFullImport(user);
@@ -1479,7 +1479,7 @@ describe('CreatePropertyMiniForm — import analytics (SPEC-258 A7)', () => {
     });
 
     it('fires PropertyImportSucceeded with source from the response', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
         // Base fixture has source: 'generic'
@@ -1569,7 +1569,7 @@ describe('CreatePropertyMiniForm — double submit guard (HOS-2745)', () => {
         // Arrange: a start request that never settles keeps the form mid-flight
         const fetchMock = vi.fn().mockImplementation(() => new Promise(() => {}));
         vi.stubGlobal('fetch', fetchMock);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { container } = render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await fillAllFields(user);
         const form = container.querySelector('form') as HTMLFormElement;
@@ -1589,7 +1589,7 @@ describe('CreatePropertyMiniForm — double submit guard (HOS-2745)', () => {
             .mockResolvedValueOnce(createdResponse())
             .mockResolvedValueOnce(buildFetchResponse({ ok: true, body: {} }));
         vi.stubGlobal('fetch', fetchMock);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { container } = render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await fillAllFields(user);
 
@@ -1618,7 +1618,7 @@ describe('CreatePropertyMiniForm — double submit guard (HOS-2745)', () => {
             .mockResolvedValueOnce(createdResponse())
             .mockResolvedValueOnce(buildFetchResponse({ ok: true, body: {} }));
         vi.stubGlobal('fetch', fetchMock);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
         await fillAllFields(user);
 

@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { getAdminSubscriptionDetail } from '../../../src/services/billing/subscription/admin-subscription-detail.service.js';
 import { grantTemporaryCourtesy } from '../../../src/services/billing/subscription/grant-temporary-courtesy.service.js';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     retireAdminSubscriptionReadFixtures,
     seedAdminSubscriptionReadPrincipal,
@@ -109,229 +109,224 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'HOS-2081 el detalle de suscripción con su estado, plan, próximo cobro, pausa y cortesía vigentes',
-    () => {
-        describe('HOS-2081 reads the detail, rejects unknown ids, and authorizes before reading', () => {
-            it('returns the entire active detail with persisted version and price', async () => {
-                const owner = await seedAdminSubscriptionReadPrincipal({
-                    token: crypto.randomUUID(),
-                    label: 'active'
-                });
-                const nextChargeAt = new Date('2026-11-01T09:30:00.000Z');
-                const serviceEndsAt = new Date('2026-12-01T09:30:00.000Z');
-                await setNextChargeAt(owner.subscriptionId, nextChargeAt);
-                await db()
-                    .update(subscriptions)
-                    .set({ serviceEndsAt })
-                    .where(eq(subscriptions.id, owner.subscriptionId));
-                expect(await detail(owner.subscriptionId)).toEqual(
-                    await expectedBase({ ...owner, nextChargeAt, serviceEndsAt })
-                );
+describe('HOS-2081 el detalle de suscripción con su estado, plan, próximo cobro, pausa y cortesía vigentes', () => {
+    describe('HOS-2081 reads the detail, rejects unknown ids, and authorizes before reading', () => {
+        it('returns the entire active detail with persisted version and price', async () => {
+            const owner = await seedAdminSubscriptionReadPrincipal({
+                token: crypto.randomUUID(),
+                label: 'active'
             });
+            const nextChargeAt = new Date('2026-11-01T09:30:00.000Z');
+            const serviceEndsAt = new Date('2026-12-01T09:30:00.000Z');
+            await setNextChargeAt(owner.subscriptionId, nextChargeAt);
+            await db()
+                .update(subscriptions)
+                .set({ serviceEndsAt })
+                .where(eq(subscriptions.id, owner.subscriptionId));
+            expect(await detail(owner.subscriptionId)).toEqual(
+                await expectedBase({ ...owner, nextChargeAt, serviceEndsAt })
+            );
+        });
 
-            it('reads a customer pause written by the real pause service', async () => {
-                const owner = await seedAdminSubscriptionReadPrincipal({
-                    token: crypto.randomUUID(),
-                    label: 'paused'
-                });
-                const result = await pauseSubscription(
-                    { subscriptionId: owner.subscriptionId, requestedMonths: 2 },
-                    {
-                        provider: owner.harness.provider,
-                        clock: { now: () => complementNow },
-                        planPolicy: pausePlanPolicy(),
-                        complements: {
-                            addonPolicy: async () => {
-                                throw new Error('No addon expected');
-                            },
-                            listing: async () => {
-                                throw new Error('No listing expected');
-                            }
+        it('reads a customer pause written by the real pause service', async () => {
+            const owner = await seedAdminSubscriptionReadPrincipal({
+                token: crypto.randomUUID(),
+                label: 'paused'
+            });
+            const result = await pauseSubscription(
+                { subscriptionId: owner.subscriptionId, requestedMonths: 2 },
+                {
+                    provider: owner.harness.provider,
+                    clock: { now: () => complementNow },
+                    planPolicy: pausePlanPolicy(),
+                    complements: {
+                        addonPolicy: async () => {
+                            throw new Error('No addon expected');
                         },
-                        coverageNotices: { emitCoverageChanged: async () => undefined }
-                    }
-                );
-                if (result.outcome !== 'PAUSED')
-                    throw new Error(`Unexpected pause: ${result.outcome}`);
-                const [pause] = await db()
-                    .select()
-                    .from(subscriptionPauses)
-                    .where(eq(subscriptionPauses.subscriptionId, owner.subscriptionId));
-                if (!pause) throw new Error('pause missing');
-                expect(await detail(owner.subscriptionId)).toEqual({
-                    ...(await expectedBase(owner)),
-                    pause: {
-                        reason: 'CUSTOMER_REQUEST',
-                        startsAt: pause.startsAt,
-                        expectedEndAt: result.expectedEndAt,
-                        requestedMonths: 2
-                    }
-                });
-            });
-
-            it('reads real courtesy and its pause using the injected clock', async () => {
-                const owner = await seedCourtesyPrincipal();
-                const result = await grantTemporaryCourtesy(
-                    {
-                        subscriptionId: owner.subscriptionId,
-                        months: 2,
-                        grantedBy: owner.userId,
-                        reason: 'detail test'
+                        listing: async () => {
+                            throw new Error('No listing expected');
+                        }
                     },
-                    owner.ports
-                );
-                if (result.outcome !== 'GRANTED')
-                    throw new Error(`Unexpected grant: ${result.outcome}`);
-                const [pause] = await db()
-                    .select()
-                    .from(subscriptionPauses)
-                    .where(eq(subscriptionPauses.subscriptionId, owner.subscriptionId));
-                if (!pause) throw new Error('courtesy pause missing');
-                const [user] = await db()
-                    .select({ email: users.email, displayName: users.displayName })
-                    .from(users)
-                    .where(eq(users.id, owner.userId));
-                if (!user) throw new Error('courtesy owner missing');
-                const base = await expectedBase({
-                    ...owner,
-                    email: user.email,
-                    displayName: user.displayName
-                });
-                expect(await detail(owner.subscriptionId)).toEqual({
-                    ...base,
-                    pause: {
-                        reason: 'COURTESY',
-                        startsAt: pause.startsAt,
-                        expectedEndAt: pause.expectedEndAt,
-                        requestedMonths: pause.requestedMonths
-                    },
-                    courtesy: {
-                        courtesyGrantId: result.courtesyGrantId,
-                        months: 2,
-                        startsAt: courtesyNow,
-                        endsAt: result.endsAt,
-                        remainingMonths: 2
-                    }
-                });
-                expect(
-                    await detail(owner.subscriptionId, new Date(result.endsAt.getTime() + 1))
-                ).toEqual({
-                    ...base,
-                    pause: {
-                        reason: 'COURTESY',
-                        startsAt: pause.startsAt,
-                        expectedEndAt: pause.expectedEndAt,
-                        requestedMonths: pause.requestedMonths
-                    },
-                    courtesy: null
-                });
-                // Boundary: at the exact end instant the endsAt > now predicate is false.
-                expect(await detail(owner.subscriptionId, result.endsAt)).toEqual({
-                    ...base,
-                    pause: {
-                        reason: 'COURTESY',
-                        startsAt: pause.startsAt,
-                        expectedEndAt: pause.expectedEndAt,
-                        requestedMonths: pause.requestedMonths
-                    },
-                    courtesy: null
-                });
-                // Fixture state: close the balance directly; no read-only service performs this transition.
-                await db()
-                    .update(courtesyGrants)
-                    .set({
-                        balanceMonths: 1,
-                        balanceClosedAt: courtesyNow,
-                        closeReason: 'GRANT_PERMANENTE_OTORGADO'
-                    })
-                    .where(eq(courtesyGrants.id, result.courtesyGrantId));
-                expect(await detail(owner.subscriptionId)).toEqual({
-                    ...base,
-                    pause: {
-                        reason: 'COURTESY',
-                        startsAt: pause.startsAt,
-                        expectedEndAt: pause.expectedEndAt,
-                        requestedMonths: pause.requestedMonths
-                    },
-                    courtesy: null
-                });
-            });
-
-            it('ignores a closed pause', async () => {
-                const owner = await seedAdminSubscriptionReadPrincipal({
-                    token: crypto.randomUUID(),
-                    label: 'closed'
-                });
-                // Fixture seeding: seedClosedPause inserts the closed row S10 would write.
-                await seedClosedPause({
-                    subscriptionId: owner.subscriptionId,
-                    startsAt: courtesyNow,
-                    actualEndAt: new Date(courtesyNow.getTime() + 1)
-                });
-                expect(await detail(owner.subscriptionId)).toEqual(await expectedBase(owner));
-            });
-
-            it('uses the owner email and never the declared payer email', async () => {
-                const owner = await seedAdminSubscriptionReadPrincipal({
-                    token: crypto.randomUUID(),
-                    label: 'payer'
-                });
-                // Fixture state: only checkout writes the declared payer email.
-                await db()
-                    .update(subscriptions)
-                    .set({ declaredPayerEmail: `declared-${crypto.randomUUID()}@example.test` })
-                    .where(eq(subscriptions.id, owner.subscriptionId));
-                expect(await detail(owner.subscriptionId)).toEqual(await expectedBase(owner));
-            });
-
-            it('reads a tombstone by its exact id', async () => {
-                // Fixture seeding: the read fixture sets class and status on a principal row.
-                const subscriptionId = await seedAdminSubscriptionReadTombstone();
-                const [row] = await db()
-                    .select({
-                        userId: subscriptions.userId,
-                        planVersionId: subscriptions.planVersionId
-                    })
-                    .from(subscriptions)
-                    .where(eq(subscriptions.id, subscriptionId));
-                if (!row?.userId || !row.planVersionId)
-                    throw new Error('tombstone fixture missing');
-                const [owner] = await db()
-                    .select({ email: users.email, displayName: users.displayName })
-                    .from(users)
-                    .where(eq(users.id, row.userId));
-                if (!owner) throw new Error('tombstone owner missing');
-                expect(await detail(subscriptionId)).toEqual({
-                    ...(await expectedBase({
-                        subscriptionId,
-                        userId: row.userId,
-                        email: owner.email,
-                        displayName: owner.displayName,
-                        planVersionId: row.planVersionId
-                    })),
-                    status: 'CANCELLED',
-                    class: 'LAPIDA'
-                });
-            });
-
-            it('returns NOT_FOUND for an unknown id and FORBIDDEN before reading without permission', async () => {
-                await expect(detail(crypto.randomUUID())).rejects.toMatchObject({
-                    code: ServiceErrorCode.NOT_FOUND
-                });
-                await expect(detail('invalid')).rejects.toMatchObject({
-                    code: ServiceErrorCode.VALIDATION_ERROR
-                });
-                await expect(
-                    getAdminSubscriptionDetail(
-                        {
-                            actor: { ...actor, permissions: [] },
-                            subscriptionId: crypto.randomUUID()
-                        },
-                        { clock }
-                    )
-                ).rejects.toMatchObject({ code: ServiceErrorCode.FORBIDDEN });
+                    coverageNotices: { emitCoverageChanged: async () => undefined }
+                }
+            );
+            if (result.outcome !== 'PAUSED') throw new Error(`Unexpected pause: ${result.outcome}`);
+            const [pause] = await db()
+                .select()
+                .from(subscriptionPauses)
+                .where(eq(subscriptionPauses.subscriptionId, owner.subscriptionId));
+            if (!pause) throw new Error('pause missing');
+            expect(await detail(owner.subscriptionId)).toEqual({
+                ...(await expectedBase(owner)),
+                pause: {
+                    reason: 'CUSTOMER_REQUEST',
+                    startsAt: pause.startsAt,
+                    expectedEndAt: result.expectedEndAt,
+                    requestedMonths: 2
+                }
             });
         });
-    }
-);
+
+        it('reads real courtesy and its pause using the injected clock', async () => {
+            const owner = await seedCourtesyPrincipal();
+            const result = await grantTemporaryCourtesy(
+                {
+                    subscriptionId: owner.subscriptionId,
+                    months: 2,
+                    grantedBy: owner.userId,
+                    reason: 'detail test'
+                },
+                owner.ports
+            );
+            if (result.outcome !== 'GRANTED')
+                throw new Error(`Unexpected grant: ${result.outcome}`);
+            const [pause] = await db()
+                .select()
+                .from(subscriptionPauses)
+                .where(eq(subscriptionPauses.subscriptionId, owner.subscriptionId));
+            if (!pause) throw new Error('courtesy pause missing');
+            const [user] = await db()
+                .select({ email: users.email, displayName: users.displayName })
+                .from(users)
+                .where(eq(users.id, owner.userId));
+            if (!user) throw new Error('courtesy owner missing');
+            const base = await expectedBase({
+                ...owner,
+                email: user.email,
+                displayName: user.displayName
+            });
+            expect(await detail(owner.subscriptionId)).toEqual({
+                ...base,
+                pause: {
+                    reason: 'COURTESY',
+                    startsAt: pause.startsAt,
+                    expectedEndAt: pause.expectedEndAt,
+                    requestedMonths: pause.requestedMonths
+                },
+                courtesy: {
+                    courtesyGrantId: result.courtesyGrantId,
+                    months: 2,
+                    startsAt: courtesyNow,
+                    endsAt: result.endsAt,
+                    remainingMonths: 2
+                }
+            });
+            expect(
+                await detail(owner.subscriptionId, new Date(result.endsAt.getTime() + 1))
+            ).toEqual({
+                ...base,
+                pause: {
+                    reason: 'COURTESY',
+                    startsAt: pause.startsAt,
+                    expectedEndAt: pause.expectedEndAt,
+                    requestedMonths: pause.requestedMonths
+                },
+                courtesy: null
+            });
+            // Boundary: at the exact end instant the endsAt > now predicate is false.
+            expect(await detail(owner.subscriptionId, result.endsAt)).toEqual({
+                ...base,
+                pause: {
+                    reason: 'COURTESY',
+                    startsAt: pause.startsAt,
+                    expectedEndAt: pause.expectedEndAt,
+                    requestedMonths: pause.requestedMonths
+                },
+                courtesy: null
+            });
+            // Fixture state: close the balance directly; no read-only service performs this transition.
+            await db()
+                .update(courtesyGrants)
+                .set({
+                    balanceMonths: 1,
+                    balanceClosedAt: courtesyNow,
+                    closeReason: 'GRANT_PERMANENTE_OTORGADO'
+                })
+                .where(eq(courtesyGrants.id, result.courtesyGrantId));
+            expect(await detail(owner.subscriptionId)).toEqual({
+                ...base,
+                pause: {
+                    reason: 'COURTESY',
+                    startsAt: pause.startsAt,
+                    expectedEndAt: pause.expectedEndAt,
+                    requestedMonths: pause.requestedMonths
+                },
+                courtesy: null
+            });
+        });
+
+        it('ignores a closed pause', async () => {
+            const owner = await seedAdminSubscriptionReadPrincipal({
+                token: crypto.randomUUID(),
+                label: 'closed'
+            });
+            // Fixture seeding: seedClosedPause inserts the closed row S10 would write.
+            await seedClosedPause({
+                subscriptionId: owner.subscriptionId,
+                startsAt: courtesyNow,
+                actualEndAt: new Date(courtesyNow.getTime() + 1)
+            });
+            expect(await detail(owner.subscriptionId)).toEqual(await expectedBase(owner));
+        });
+
+        it('uses the owner email and never the declared payer email', async () => {
+            const owner = await seedAdminSubscriptionReadPrincipal({
+                token: crypto.randomUUID(),
+                label: 'payer'
+            });
+            // Fixture state: only checkout writes the declared payer email.
+            await db()
+                .update(subscriptions)
+                .set({ declaredPayerEmail: `declared-${crypto.randomUUID()}@example.test` })
+                .where(eq(subscriptions.id, owner.subscriptionId));
+            expect(await detail(owner.subscriptionId)).toEqual(await expectedBase(owner));
+        });
+
+        it('reads a tombstone by its exact id', async () => {
+            // Fixture seeding: the read fixture sets class and status on a principal row.
+            const subscriptionId = await seedAdminSubscriptionReadTombstone();
+            const [row] = await db()
+                .select({
+                    userId: subscriptions.userId,
+                    planVersionId: subscriptions.planVersionId
+                })
+                .from(subscriptions)
+                .where(eq(subscriptions.id, subscriptionId));
+            if (!row?.userId || !row.planVersionId) throw new Error('tombstone fixture missing');
+            const [owner] = await db()
+                .select({ email: users.email, displayName: users.displayName })
+                .from(users)
+                .where(eq(users.id, row.userId));
+            if (!owner) throw new Error('tombstone owner missing');
+            expect(await detail(subscriptionId)).toEqual({
+                ...(await expectedBase({
+                    subscriptionId,
+                    userId: row.userId,
+                    email: owner.email,
+                    displayName: owner.displayName,
+                    planVersionId: row.planVersionId
+                })),
+                status: 'CANCELLED',
+                class: 'LAPIDA'
+            });
+        });
+
+        it('returns NOT_FOUND for an unknown id and FORBIDDEN before reading without permission', async () => {
+            await expect(detail(crypto.randomUUID())).rejects.toMatchObject({
+                code: ServiceErrorCode.NOT_FOUND
+            });
+            await expect(detail('invalid')).rejects.toMatchObject({
+                code: ServiceErrorCode.VALIDATION_ERROR
+            });
+            await expect(
+                getAdminSubscriptionDetail(
+                    {
+                        actor: { ...actor, permissions: [] },
+                        subscriptionId: crypto.randomUUID()
+                    },
+                    { clock }
+                )
+            ).rejects.toMatchObject({ code: ServiceErrorCode.FORBIDDEN });
+        });
+    });
+});

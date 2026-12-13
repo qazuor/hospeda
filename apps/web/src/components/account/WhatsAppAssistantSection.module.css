@@ -7,23 +7,6 @@
     gap: var(--space-4);
 }
 
-.code {
-    margin: 0;
-    padding: var(--space-3) var(--space-4);
-    inline-size: fit-content;
-    max-inline-size: 100%;
-    overflow-wrap: anywhere;
-    font: var(--app-control);
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: var(--app-stat-size);
-    letter-spacing: 0.08em;
-    color: var(--core-foreground);
-    background: var(--core-card);
-    border: 1px solid var(--core-foreground-a08);
-    border-radius: var(--radius-md);
-    user-select: all;
-}
-
 .codeLabel,
 .hint,
 .countdown,

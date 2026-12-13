@@ -109,6 +109,11 @@ describe('useMediaUpload — happy path', () => {
         expect(init?.body).toBeInstanceOf(FormData);
         // Credentials are forwarded (session cookie).
         expect(init?.credentials).toBe('include');
+        // HOS-2766: the admin surface header rides along, and no Content-Type
+        // is forced (the browser must set the multipart boundary).
+        const sentHeaders = new Headers(init?.headers);
+        expect(sentHeaders.get('x-hospeda-surface')).toBe('admin');
+        expect(sentHeaders.get('content-type')).toBeNull();
     });
 
     it('sends the role, entityType, and entityId as FormData fields', async () => {

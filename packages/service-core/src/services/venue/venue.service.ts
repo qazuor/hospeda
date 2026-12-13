@@ -697,7 +697,7 @@ export class VenueService extends BaseListingService<
             payload: data as Record<string, unknown>,
             current: null
         });
-        // HOS-2557: a number written without a visibility is PUBLIC by default.
+        // HOS-2709: a number written without a visibility is LOGGED_IN_ONLY; PUBLIC is never stored.
         const whatsapp = resolveDefaultWhatsappVisibility({
             contactInfo: data.contactInfo,
             requested: data.whatsappVisibility,
@@ -749,7 +749,7 @@ export class VenueService extends BaseListingService<
             current: current as unknown as LocationRuleCurrent | null,
             tx: ctx.tx
         });
-        // HOS-2557: a number written without a visibility is PUBLIC unless a choice is stored.
+        // HOS-2709: a number written without a visibility is LOGGED_IN_ONLY; PUBLIC is never stored.
         const whatsapp = resolveDefaultWhatsappVisibility({
             contactInfo: data.contactInfo,
             requested: data.whatsappVisibility,

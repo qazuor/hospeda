@@ -58,9 +58,13 @@ function getTestConnectionString(): string {
     return url;
 }
 
-/** Returns true when the integration DB env var is wired up. */
-export function isServiceTestDbAvailable(): boolean {
-    return Boolean(process.env.HOSPEDA_TEST_DATABASE_URL);
+/**
+ * Throws when the integration DB variable is missing, so a suite run without a
+ * database fails instead of passing with every test skipped (HOS-2804 / T-3.6).
+ * Called once per worker from the integration setup file.
+ */
+export function requireServiceTestDb(): void {
+    getTestConnectionString();
 }
 
 /** Lazy-initialised pg.Pool, scoped to the worker process. */

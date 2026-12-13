@@ -61,6 +61,12 @@ ENV SKIP_PACKAGE_DTS=true
 # Coolify VPS (see apps/admin/Dockerfile for the 2026-06-06 incident rationale).
 RUN echo "[build] Sentry release: ${HOSPEDA_SENTRY_RELEASE:-(empty, falling back to 'development' in code)}" && \
     pnpm turbo run build --filter=hospeda-api --concurrency=1
+# Source maps: inject debug IDs into the build output and upload them to
+# Sentry. No-op without SENTRY_AUTH_TOKEN; FAILS the build when the token is
+# set and the upload breaks. Must run here, before `pnpm deploy` copies the
+# output to /prod/api: `inject` rewrites the JS files, so the runtime image
+# needs the injected ones.
+RUN pnpm --filter hospeda-api run sentry:sourcemaps
 # `pnpm deploy` resolves workspace deps as real packages and ships only prod
 # deps into a self-contained directory at /prod/api. This is the critical
 # layer that keeps the runner image small (avoids shipping playwright +

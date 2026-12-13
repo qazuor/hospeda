@@ -130,13 +130,13 @@ const RENDERS_LOCATION_FORM: Readonly<Record<VenueOrExperience, boolean>> = {
 };
 
 /**
- * Whether the WhatsApp number and its visibility choice render for each vertical
- * (HOS-2256). They exist on the venue update schema only; an experience's
- * WhatsApp CTA is a different, retired surface (HOS-363).
+ * Whether the WhatsApp number renders for each vertical. HOS-2709: venues and
+ * experiences both hold an owner-configured number that any signed-in visitor
+ * can read (no visibility choice); the public payload never carries it.
  */
 const RENDERS_WHATSAPP_FORM: Readonly<Record<VenueOrExperience, boolean>> = {
     venue: true,
-    experience: false
+    experience: true
 };
 
 /**
@@ -379,16 +379,6 @@ export const LISTING_SECTION_RENDERERS: Readonly<
                               value: context.data.whatsapp,
                               onChange: (value) => context.onFieldChange('whatsapp', value),
                               error: context.errors['contactInfo.whatsapp']
-                          }
-                        : undefined
-                }
-                whatsappVisibility={
-                    RENDERS_WHATSAPP_FORM[context.vertical]
-                        ? {
-                              name: 'whatsappVisibility',
-                              value: context.data.whatsappVisibility,
-                              onChange: (value) =>
-                                  context.onFieldChange('whatsappVisibility', value)
                           }
                         : undefined
                 }

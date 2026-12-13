@@ -13,7 +13,7 @@ import {
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { resolveCourtesySources } from '../../../src/services/billing/coverage/courtesy-sources.js';
 import { reissueDeferredCourtesy } from '../../../src/services/billing/subscription/reissue-deferred-courtesy.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     closeReissueCourtesyBalance,
     pauseProviderWithHook,
@@ -30,7 +30,7 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:12 S9 deferred courtesy reissue', () => {
+describe('TEST:B8b:12 S9 deferred courtesy reissue', () => {
     it('(a, f) moves the same grant, pauses after provider reread, and is idempotent', async () => {
         const fixture = await seedReissueCourtesyCase();
         fixtures.push(fixture);

@@ -68,15 +68,35 @@ describe('DynamicBlockConfigSchema', () => {
         ]);
     });
 
-    it('declares support for every entity, with only accommodations populated', () => {
+    it.each([
+        ['minItems', 2],
+        ['ifBelowMin', 'hide_block'],
+        ['ifBelowMin', 'send_anyway']
+    ])('rejects a What’s New block that overrides %s with %s', (field, value) => {
+        const result = DynamicBlockConfigSchema.safeParse({
+            ...validConfig,
+            entityType: 'WHATS_NEW',
+            source: 'published_since_last_edition',
+            [field]: value
+        });
+        expect(result.error?.issues).toEqual([expect.objectContaining({ path: [field] })]);
+    });
+
+    it('declares support for every entity, with accommodations and What’s New populated', () => {
         expect(Object.keys(DYNAMIC_SOURCES_BY_ENTITY_TYPE)).toEqual(
             Object.values(NewsletterDynamicEntityTypeEnum)
         );
         expect(DYNAMIC_SOURCES_BY_ENTITY_TYPE.ACCOMMODATION).toEqual(
-            Object.values(NewsletterDynamicSourceEnum)
+            Object.values(NewsletterDynamicSourceEnum).filter(
+                (source) => source !== NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
+            )
         );
         for (const entityType of Object.values(NewsletterDynamicEntityTypeEnum)) {
-            if (entityType !== NewsletterDynamicEntityTypeEnum.ACCOMMODATION) {
+            if (entityType === NewsletterDynamicEntityTypeEnum.WHATS_NEW) {
+                expect(DYNAMIC_SOURCES_BY_ENTITY_TYPE[entityType]).toEqual([
+                    NewsletterDynamicSourceEnum.PUBLISHED_SINCE_LAST_EDITION
+                ]);
+            } else if (entityType !== NewsletterDynamicEntityTypeEnum.ACCOMMODATION) {
                 expect(DYNAMIC_SOURCES_BY_ENTITY_TYPE[entityType]).toEqual([]);
             }
         }

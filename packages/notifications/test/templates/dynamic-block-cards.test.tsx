@@ -2,6 +2,7 @@ import { render } from '@react-email/components';
 import { describe, expect, it } from 'vitest';
 import {
     DynamicBlockCards,
+    groupCardIds,
     type NewsletterDynamicCard,
     type NewsletterResolvedBlock,
     truncateSummary
@@ -153,5 +154,113 @@ describe('DynamicBlockCards', () => {
     it('renders nothing for hidden or empty blocks', () => {
         expect(DynamicBlockCards({ block: { ...block, hidden: true }, locale: 'es' })).toBeNull();
         expect(DynamicBlockCards({ block: { ...block, itemIds: [] }, locale: 'es' })).toBeNull();
+    });
+});
+
+describe('section grouping (HOS-2985)', () => {
+    const section = (key: string, rank: number, title: string) => ({ key, rank, title });
+    const cardIn = (name: string, sec?: ReturnType<typeof section>): NewsletterDynamicCard => ({
+        ...card,
+        name,
+        ...(sec ? { section: sec } : {})
+    });
+    const venue = section('venue', 1, 'Para tus locales');
+    const traveler = section('traveler', 7, 'Como viajero');
+    const accommodation = section('accommodation', 0, 'Para tus alojamientos');
+
+    it('orders groups by rank, keeps date order inside a group and titles each group once', async () => {
+        const grouped: NewsletterResolvedBlock = {
+            blockKey: 'news',
+            hidden: false,
+            // Incoming order is newest first: traveler, venue, traveler, accommodation.
+            itemIds: ['t1', 'v1', 't2', 'a1'],
+            cards: {
+                t1: { es: cardIn('Viajero uno', traveler) },
+                v1: { es: cardIn('Local uno', venue) },
+                t2: { es: cardIn('Viajero dos', traveler) },
+                a1: { es: cardIn('Alojamiento uno', accommodation) }
+            }
+        };
+
+        const html = await render(
+            <DynamicBlockCards
+                block={grouped}
+                locale="es"
+            />
+        );
+
+        const order = ['Para tus alojamientos', 'Alojamiento uno', 'Para tus locales', 'Local uno']
+            .concat(['Como viajero', 'Viajero uno', 'Viajero dos'])
+            .map((text) => html.indexOf(text));
+        expect(order.every((position) => position >= 0)).toBe(true);
+        expect([...order].sort((a, b) => a - b)).toEqual(order);
+        expect(html.match(/Como viajero/g)).toHaveLength(1);
+        expect(html.match(/<h2/g)).toHaveLength(3);
+    });
+
+    it('renders no heading when the recipient has a single group', async () => {
+        const single: NewsletterResolvedBlock = {
+            blockKey: 'news',
+            hidden: false,
+            itemIds: ['t1', 't2'],
+            cards: {
+                t1: { es: cardIn('Viajero uno', traveler) },
+                t2: { es: cardIn('Viajero dos', traveler) }
+            }
+        };
+
+        const html = await render(
+            <DynamicBlockCards
+                block={single}
+                locale="es"
+            />
+        );
+
+        expect(html).not.toContain('Como viajero');
+        expect(html).not.toContain('<h2');
+        expect(html.match(/data-newsletter-card=/g)).toHaveLength(2);
+    });
+
+    it('does not group when any card carries no section (other newsletters are untouched)', () => {
+        const mixed: NewsletterResolvedBlock = {
+            blockKey: 'news',
+            hidden: false,
+            itemIds: ['a', 'b'],
+            cards: { a: { es: cardIn('A', venue) }, b: { es: cardIn('B') } }
+        };
+
+        const result = groupCardIds({ block: mixed, locale: 'es' });
+
+        expect(result.ids).toEqual(['a', 'b']);
+        expect(result.headings.size).toBe(0);
+    });
+
+    it('uses the localized heading of the recipient locale', async () => {
+        const localized: NewsletterResolvedBlock = {
+            blockKey: 'news',
+            hidden: false,
+            itemIds: ['v1', 't1'],
+            cards: {
+                v1: {
+                    es: cardIn('Local', venue),
+                    en: cardIn('Venue', section('venue', 1, 'For your venues'))
+                },
+                t1: {
+                    es: cardIn('Viajero', traveler),
+                    en: cardIn('Traveler', section('traveler', 7, 'As a traveler'))
+                }
+            }
+        };
+
+        const html = await render(
+            <DynamicBlockCards
+                block={localized}
+                locale="en"
+            />
+        );
+
+        expect(html).toContain('For your venues');
+        expect(html).toContain('As a traveler');
+        expect(html).not.toContain('Para tus locales');
     });
 });

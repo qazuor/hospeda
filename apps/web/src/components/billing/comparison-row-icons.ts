@@ -32,7 +32,6 @@ import {
     ImportIcon,
     MegaphoneIcon,
     PaletteIcon,
-    PhoneIcon,
     QrCodeIcon,
     QuotesIcon,
     RefreshIcon,
@@ -42,8 +41,7 @@ import {
     StarIcon,
     TrendingUpIcon,
     VenueIcon,
-    VideoIcon,
-    WhatsappIcon
+    VideoIcon
 } from '@repo/icons';
 import type { ComponentType } from 'react';
 
@@ -60,8 +58,6 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     compare: ColumnIcon,
     searchHistory: ClockIcon,
     alertsOffers: BellIcon,
-    whatsappDisplay: WhatsappIcon,
-    whatsappDirect: PhoneIcon,
     // Tourist AI
     aiSearch: SearchIcon,
     aiChat: ChatIcon,

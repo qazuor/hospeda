@@ -1,13 +1,12 @@
 /**
  * @file plan-gate-names.hos2554.test.tsx
- * @description HOS-2554: the comparison and WhatsApp upsells name the plans the SSR page read
- * from the catalog, never a hardcoded "Plus y VIP". Each surface gets a DIFFERENT plan name,
+ * @description HOS-2554: the comparison upsells name the plans the SSR page read
+ * from the catalog (the WhatsApp upsell left this list in HOS-2709: the number is no longer a paid perk), never a hardcoded "Plus y VIP". Each surface gets a DIFFERENT plan name,
  * and an unreadable catalog (no names) must name no plan at all.
  */
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { WhatsAppContact } from '../../../../src/components/accommodation/WhatsAppContact.client';
 import { CompareButton } from '../../../../src/components/shared/compare/CompareButton.client';
 import { CompareCardSelect } from '../../../../src/components/shared/compare/CompareCardSelect.client';
 import { ComparisonMatrix } from '../../../../src/components/shared/compare/ComparisonMatrix.client';
@@ -29,8 +28,7 @@ vi.mock('../../../../src/lib/cn', () => ({
 for (const css of [
     'shared/compare/CompareButton',
     'shared/compare/CompareCardSelect',
-    'shared/compare/ComparisonMatrix',
-    'accommodation/WhatsAppContact'
+    'shared/compare/ComparisonMatrix'
 ]) {
     vi.doMock(`../../../../src/components/${css}.module.css`, () => ({
         default: new Proxy({} as Record<string, string>, { get: (_t, p) => String(p) })
@@ -76,7 +74,6 @@ vi.mock('../../../../src/hooks/use-account-permissions', () => ({
 vi.mock('../../../../src/lib/analytics/umami-client', () => ({ trackEvent: vi.fn() }));
 
 const KEY_BASE = 'accommodations.comparison.upsell.message';
-const WA_BASE = 'accommodations.detail.whatsapp.upsellText';
 
 type Surface = {
     readonly label: string;
@@ -137,28 +134,10 @@ const SURFACES: readonly Surface[] = [
             );
             return document.body.textContent ?? '';
         }
-    },
-    {
-        label: 'WhatsAppContact',
-        planName: 'Anfitrión Club',
-        keyBase: WA_BASE,
-        noPlans: /Tu plan actual no incluye ver el WhatsApp del anfitrión/,
-        run: async (names) => {
-            render(
-                <WhatsAppContact
-                    accommodationId="a"
-                    accommodationName="Cabaña"
-                    plansHref="/es/precios/"
-                    locale="es"
-                    gatePlanNames={names}
-                />
-            );
-            return document.body.textContent ?? '';
-        }
     }
 ];
 
-describe('comparison and WhatsApp upsells name the catalog plans (HOS-2554)', () => {
+describe('comparison upsells name the catalog plans (HOS-2554)', () => {
     beforeEach(() => {
         mockAddToast.mockClear();
         setCompareMode(false);

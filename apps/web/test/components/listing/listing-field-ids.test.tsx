@@ -208,7 +208,11 @@ const NO_SINGLE_CONTROL: Readonly<Record<string, string>> = {
     // HOS-1787 leaf 5.3 / DEC-FAC-062 — the menu link moved out of `price` into
     // the carta. `VenueMenuLinkField` still renders the same `ce-menuUrl` id,
     // but it is mounted by the carta route, not by `ListingEditor`.
-    menuUrl: 'edited by the carta section, not the price form'
+    menuUrl: 'edited by the carta section, not the price form',
+    // HOS-2709: the legacy visibility column. The write schema still accepts it so an
+    // old client does not 4xx, but the owner no longer chooses who sees the number:
+    // the service normalizes every write to LOGGED_IN_ONLY and no control exists.
+    whatsappVisibility: 'legacy column, no longer edited (HOS-2709)'
 };
 
 /**

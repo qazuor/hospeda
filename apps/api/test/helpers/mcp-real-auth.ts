@@ -57,8 +57,22 @@ export function createMemoryDrizzleAdapter() {
     return memoryAdapter(authMemoryStore);
 }
 
-/** `auth-deleted-user-guard` stub: nobody is deleted. */
-export const deletedUserGuardMock = { isUserSoftDeleted: async () => false };
+/** `auth-deleted-user-guard` stub: nobody is deleted or banned. */
+export const deletedUserGuardMock = {
+    isUserSoftDeleted: async () => false,
+    isUserAccessRefused: async () => false,
+    // The real predicate, copied: `findActiveUserForActor` imports it from the
+    // mocked module, and a constant would silently disable its ban check.
+    isBanActive: ({
+        banned,
+        banExpires,
+        now = new Date()
+    }: {
+        readonly banned: boolean | null | undefined;
+        readonly banExpires: Date | null | undefined;
+        readonly now?: Date;
+    }) => banned === true && (!banExpires || banExpires > now)
+};
 
 /** `auth-signup-baseline-role` stub: the role write needs the user tables. */
 export const baselineRoleMock = { grantBaselineUserRole: async () => {} };

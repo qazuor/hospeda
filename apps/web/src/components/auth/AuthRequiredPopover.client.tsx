@@ -61,6 +61,11 @@ export interface AuthRequiredPopoverProps {
     readonly keyboardEntryId?: string;
     /** Opt into resize dismissal and provide a focus target if the anchor becomes hidden. */
     readonly hiddenAnchorFallbackRef?: RefObject<HTMLElement | null>;
+    /**
+     * Decorative glyph of the header strip. Defaults to the heart, the feature
+     * this popover was built for; another feature (compare, HOS-2761) passes its own.
+     */
+    readonly icon?: JSX.Element;
 }
 
 // ---------------------------------------------------------------------------
@@ -148,6 +153,7 @@ function computePosition(
  */
 export function AuthRequiredPopover({
     benefit,
+    icon,
     anchorRef,
     message,
     onClose,
@@ -316,11 +322,13 @@ export function AuthRequiredPopover({
             {/* Header strip with icon and message */}
             <div className={styles.header}>
                 <div className={styles.iconWrapper}>
-                    <FavoriteIcon
-                        size={16}
-                        weight="duotone"
-                        aria-hidden="true"
-                    />
+                    {icon ?? (
+                        <FavoriteIcon
+                            size={16}
+                            weight="duotone"
+                            aria-hidden="true"
+                        />
+                    )}
                 </div>
                 <p className={styles.message}>{message}</p>
                 {benefit && <p className={styles.benefit}>{benefit}</p>}

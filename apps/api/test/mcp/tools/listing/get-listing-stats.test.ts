@@ -53,6 +53,7 @@ import {
     getListingStatsTool,
     LISTING_STATS_LATEST_REVIEWS
 } from '../../../../src/mcp/tools/listing/get-listing-stats';
+import { listingToolEngagementService } from '../../../../src/mcp/tools/listing/listing-services';
 import { runTool } from '../../../../src/mcp/tools/run-tool';
 import {
     TOOL_NOT_FOUND_MESSAGE,
@@ -125,6 +126,26 @@ function givenViews(
     });
 }
 
+const ENGAGEMENT = {
+    window: '30d',
+    clicks: {
+        measuredSince: '2026-12-01T10:00:00.000Z',
+        total: 5,
+        byKind: { PHONE_CLICK: { unique: 2, total: 5 } },
+        daily: [{ date: '2026-12-06', total: 5 }]
+    },
+    favorites: {
+        measuredSince: '2026-12-01T10:00:00.000Z',
+        activeSaves: 3,
+        periodSaves: 4,
+        daily: [{ date: '2026-12-06', total: 4 }]
+    }
+};
+
+/** Points the shared engagement reader (the one behind the panel routes) at a canned block. */
+const givenEngagement = () =>
+    vi.spyOn(listingToolEngagementService, 'getForOwner').mockResolvedValue(ENGAGEMENT as never);
+
 const run = (input: Record<string, unknown>, actor: Actor = actorFor(OWNER_ID)) =>
     runTool({ definition: getListingStatsTool, actor, input, context });
 
@@ -133,6 +154,7 @@ describe('get_listing_stats', () => {
         latestReviews.mockResolvedValue([]);
         enforceGate.mockResolvedValue(undefined);
         effectiveKeys.mockResolvedValue({ view_advanced_stats: true });
+        givenEngagement();
     });
 
     afterEach(() => {
@@ -185,6 +207,59 @@ describe('get_listing_stats', () => {
                 }
             });
         });
+    });
+
+    describe.each(VERTICALS)('engagement block (HOS-2187) — %s', (vertical) => {
+        it('returns the shared owner reader result for the selected period', async () => {
+            // Arrange
+            givenGetById(vertical, { data: listingRow() });
+            givenViews();
+            const reader = givenEngagement();
+
+            // Act
+            const outcome = await run({ vertical, listingId: LISTING_ID, period: '1d' });
+
+            // Assert: the very reader behind the panel routes, same window, same owner
+            expect(reader).toHaveBeenCalledWith({
+                ownerUserId: OWNER_ID,
+                vertical,
+                listingId: LISTING_ID,
+                window: '1d'
+            });
+            expect(outcome).toMatchObject({
+                ok: true,
+                data: { period: '1d', engagement: ENGAGEMENT }
+            });
+        });
+
+        it('leaves the block out and says why when the plan has no advanced stats', async () => {
+            // Arrange
+            givenGetById(vertical, { data: listingRow() });
+            givenViews();
+            const reader = givenEngagement();
+            effectiveKeys.mockResolvedValue({ view_advanced_stats: false });
+
+            // Act
+            const outcome = await run({ vertical, listingId: LISTING_ID });
+
+            // Assert: omitted, never reported as zero, and never read
+            expect(reader).not.toHaveBeenCalled();
+            expect(outcome).toMatchObject({
+                ok: true,
+                data: { omitted: { engagement: 'not_in_plan' } }
+            });
+            expect(outcome.ok && 'engagement' in outcome.data).toBe(false);
+        });
+    });
+
+    it('accepts the 1d period and keeps 90d without a comparison', () => {
+        expect(
+            GetListingStatsInputSchema.safeParse({
+                vertical: 'venue',
+                listingId: LISTING_ID,
+                period: '1d'
+            }).success
+        ).toBe(true);
     });
 
     it('defaults the period to 30 days', async () => {

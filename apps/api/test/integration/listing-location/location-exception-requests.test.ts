@@ -127,7 +127,7 @@ beforeAll(async () => {
 afterEach(async () => {
     for (const userId of users.splice(0)) {
         // The events table rejects row UPDATE and DELETE by trigger; TRUNCATE is the
-        // test-only reset (this suite runs alone on its database, under flock).
+        // test-only reset (the database is this worker's own clone, HOS-2799 F5).
         await getDb().execute(sql`TRUNCATE location_exception_event`);
         await getDb().execute(
             sql`DELETE FROM location_exception_request WHERE entity_id IN (SELECT id FROM venues WHERE owner_id = ${userId}::uuid)`
@@ -259,20 +259,6 @@ describe('admin queue, approve and reject', () => {
         const row = body.data.items.find((item) => item.listing.id === draft);
         expect(row?.reason).toBe(REASON);
         expect(row?.collidingListings.map((c) => c.id)).toEqual([published]);
-    });
-
-    it('answers 403 to an admin without the permission and 401 without a session', async () => {
-        const admin = await seedUser();
-
-        const forbidden = await app.request(`${ADMIN_BASE}/location-exception-requests`, {
-            headers: adminHeaders(admin, [])
-        });
-        const anonymous = await app.request(`${ADMIN_BASE}/location-exception-requests`, {
-            headers: { 'user-agent': 'vitest' }
-        });
-
-        expect(forbidden.status).toBe(403);
-        expect(anonymous.status).toBe(401);
     });
 
     it('approves: grants the exception bound to the key and records admin, reason and event', async () => {
@@ -586,8 +572,16 @@ describe('review fixes (HOS-2192)', () => {
             })
         ]);
 
-        expect([200, 201, 409]).toContain(approve.status);
-        expect([200, 201, 409]).toContain(grant.status);
+        // The listing row lock serialises the two writers, so which one goes first is a
+        // genuine race. The grant answers 201 in both orders (it also resolves a pending
+        // request). The approval answers 200 when it goes first, and 409 when the grant got
+        // there first and already resolved the request (LOCATION_EXCEPTION_REQUEST_NOT_PENDING).
+        expect(grant.status).toBe(201);
+        if (approve.status === 409) {
+            expect((await approve.json()).error.code).toBe('ALREADY_EXISTS');
+        } else {
+            expect(approve.status).toBe(200);
+        }
         expect(await grantColumns(draft)).toMatchObject({ key: KEY });
         expect((await requestRows(draft))[0]?.status).toBe('APPROVED');
     });

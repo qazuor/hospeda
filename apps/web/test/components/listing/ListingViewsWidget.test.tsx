@@ -254,7 +254,8 @@ describe('ListingViewsWidget (HOS-734)', () => {
             />
         );
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar las vistas');
+        await screen.findByText('No pudimos cargar las vistas. Probá de nuevo más tarde.');
+        expect(screen.getByRole('alert')).toHaveTextContent('No pudimos cargar las vistas');
         expect(screen.queryByTestId('listing-views-locked')).toBeNull();
     });
 
@@ -272,7 +273,8 @@ describe('ListingViewsWidget (HOS-734)', () => {
             />
         );
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar las vistas');
+        await screen.findByText('No pudimos cargar las vistas. Probá de nuevo más tarde.');
+        expect(screen.getByRole('alert')).toHaveTextContent('No pudimos cargar las vistas');
         expect(screen.queryByTestId('listing-views-locked')).toBeNull();
     });
 
@@ -335,13 +337,20 @@ describe('ListingViewsWidget (HOS-734)', () => {
             );
 
             const stub = await screen.findByTestId('traffic-stub');
+            // `findBy*` resolves as soon as the node is in the DOM, which is a
+            // commit; the island's mount effect is passive and flushes later. Under
+            // CPU contention that gap is observable, so flush it deterministically
+            // instead of racing it (HOS-2411).
+            await act(async () => undefined);
             expect(stub).toHaveAttribute('data-window', '30d');
             expect(mockIslandMounted).toHaveBeenCalledTimes(1);
 
+            // `fireEvent` is act-wrapped: the click re-renders and runs the effect
+            // that re-fetches before it returns, so no wait is needed.
             fireEvent.click(screen.getByText('7 días'));
 
             // The views read is still in flight: the section must not vanish.
-            await waitFor(() => expect(mockGetViews).toHaveBeenCalledTimes(2));
+            expect(mockGetViews).toHaveBeenCalledTimes(2);
             expect(screen.getByTestId('listing-traffic-section-venue')).toBeTruthy();
             expect(screen.getByTestId('traffic-stub')).toHaveAttribute('data-window', '7d');
 
@@ -366,8 +375,13 @@ describe('ListingViewsWidget (HOS-734)', () => {
                 />
             );
 
-            const region = await screen.findByRole('region', { name: 'La Parrilla del Puerto' });
-            expect(region).toContainElement(screen.getByTestId('traffic-stub'));
+            // Wait on a cheap test-id query, then resolve the role synchronously:
+            // `findByRole` re-runs the (slow in jsdom) accessible-name computation on
+            // every poll, so under CPU contention it exhausted its 1 s budget by
+            // itself (HOS-2411).
+            const stub = await screen.findByTestId('traffic-stub');
+            const region = screen.getByRole('region', { name: 'La Parrilla del Puerto' });
+            expect(region).toContainElement(stub);
         });
 
         it('renders no traffic island for a PURGED listing but keeps it in the views list', async () => {
@@ -464,7 +478,8 @@ describe('ListingViewsWidget (HOS-734)', () => {
                 />
             );
 
-            await screen.findByRole('alert');
+            await screen.findByText('No pudimos cargar las vistas. Probá de nuevo más tarde.');
+            expect(screen.getByRole('alert')).toBeTruthy();
             expect(screen.queryByTestId('listing-traffic-section-venue')).toBeNull();
             expect(screen.queryByTestId('listing-traffic-section-experience')).toBeNull();
         });

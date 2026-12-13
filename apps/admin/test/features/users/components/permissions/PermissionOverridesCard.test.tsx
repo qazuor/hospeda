@@ -113,7 +113,7 @@ describe('PermissionOverridesCard', () => {
             isLoading: false,
             isError: false
         };
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderWithProviders(<PermissionOverridesCard userId="u1" />);
 
         await user.click(screen.getByRole('button', { name: `${K}.removeOverride` }));
@@ -159,7 +159,7 @@ describe('PermissionOverridesCard — trusted editor (HOS-374)', () => {
 
     it('marks the user as a trusted editor when the toggle is switched on', async () => {
         overrides.value = dataWith(false);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderWithProviders(<PermissionOverridesCard userId="u1" />);
 
         await user.click(screen.getByRole('switch', { name: `${K}.trustedEditor` }));
@@ -170,7 +170,7 @@ describe('PermissionOverridesCard — trusted editor (HOS-374)', () => {
     it('unmarks the user when the toggle is switched off', async () => {
         overrides.value = dataWith(true);
         trustedEditorMutate.mockResolvedValue({ isTrustedEditor: false, changed: true });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderWithProviders(<PermissionOverridesCard userId="u1" />);
 
         await user.click(screen.getByRole('switch', { name: `${K}.trustedEditor` }));
@@ -187,7 +187,7 @@ describe('PermissionOverridesCard — trusted editor (HOS-374)', () => {
     it('keeps the switch on the server state when the action fails', async () => {
         overrides.value = dataWith(false);
         trustedEditorMutate.mockRejectedValue(new Error('user is a super admin'));
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderWithProviders(<PermissionOverridesCard userId="u1" />);
 
         await user.click(screen.getByRole('switch', { name: `${K}.trustedEditor` }));

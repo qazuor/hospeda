@@ -4,7 +4,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import type { CoverageNotices } from '../../../src/services/billing/payment/payment-ports.js';
 import { applyDueScheduledChanges } from '../../../src/services/billing/subscription/apply-due-scheduled-changes.service.js';
 import * as scheduledChangeService from '../../../src/services/billing/subscription/apply-scheduled-change.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { retirePlanChanges, seedPlanChange } from './support/plan-change-fixtures.js';
 import { scheduledChangesOf, seedScheduledChange } from './support/scheduled-change-fixtures.js';
 import { successionClock } from './support/succession-fixtures.js';
@@ -38,7 +38,7 @@ function notices(onEmit: (event: CoverageChangedEvent) => void): CoverageNotices
     };
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:15 S38 due-change batch', () => {
+describe('TEST:B8b:15 S38 due-change batch', () => {
     it('applies due live rows, counts paused rows waiting, skips future rows and emits one post-commit notice', async () => {
         const now = successionClock.now();
         const active = await seed('ACTIVE', new Date('2000-01-01T00:00:00Z'));

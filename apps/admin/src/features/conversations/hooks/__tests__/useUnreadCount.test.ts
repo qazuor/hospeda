@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `useUnreadCount` (HOS-109 T-006).
  *

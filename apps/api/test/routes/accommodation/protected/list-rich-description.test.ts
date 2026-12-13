@@ -7,7 +7,7 @@
  * that field. Declaring them there declares them for all eight routes on that
  * schema, so every route other than `getById` drops the pair unconditionally.
  *
- * `rich-description-strip.guard.test.ts` proves the strip is CALLED in each of
+ * The `rich-description-strip` rule of `scripts/check-api-static-guards.ts` proves the strip is CALLED in each of
  * them. This proves it WORKS on the one route whose shape differs: the list maps
  * over items instead of stripping a single object, and passing the array itself
  * would object-spread it into `{0: …, 1: …}`.

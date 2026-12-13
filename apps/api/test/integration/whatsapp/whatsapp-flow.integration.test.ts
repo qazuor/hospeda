@@ -15,8 +15,9 @@
  * global setup: SQL migration 0269 (the add-on) and seed data-migration 0202
  * (the Premium grant, run for real by `seedPremiumCatalog`).
  *
- * Run with a private database so it never races another session:
- * `HOSPEDA_TEST_DATABASE_NAME=hospeda_it_hos2185_t057 CI=true pnpm exec vitest run
+ * Run it alone (each run gets its own per-worker database, so it never races
+ * another session, HOS-2799 F5):
+ * `CI=true pnpm exec vitest run
  *  --config vitest.config.integration.ts test/integration/whatsapp/whatsapp-flow.integration.test.ts`
  *
  * @module test/integration/whatsapp/whatsapp-flow.integration
@@ -49,6 +50,7 @@ import {
     seedOwner,
     seedPremiumCatalog,
     setAssistantEnabled,
+    unseedPremiumCatalog,
     WEBHOOK_PATH,
     waitForInboundStatus
 } from './whatsapp-flow.fixtures';
@@ -130,6 +132,7 @@ afterAll(async () => {
     // database the next file's daily reconciler sweeps those listings (listing-featured-sync saw 7
     // changes instead of 1), so the file removes its own rows.
     await testDb.clean();
+    if (catalog) await unseedPremiumCatalog(catalog);
     await testDb.teardown();
 });
 
@@ -206,7 +209,9 @@ describe('AC-5: linking an unlinked number with a code', () => {
         const link = await findActiveLink(owner.userId);
         expect(link?.phoneE164).toBe(phone);
         expect(graph.sent).toHaveLength(1);
-        expect(graph.sent[0]?.body).toBe(WHATSAPP_COPY.linkConfirmed);
+        // HOS-2971: the Hospedín welcome, built from the account's real tools.
+        expect(graph.sent[0]?.body).toContain(WHATSAPP_COPY.linkWelcomeIntro);
+        expect(graph.sent[0]?.body).toContain(WHATSAPP_COPY.linkWelcomeMenuHint);
         const ledger = await outboundRowsTo(phone);
         expect(ledger.map((r) => [r.kind, r.status])).toEqual([['link_confirmed', 'sent']]);
     });
@@ -238,6 +243,9 @@ describe('AC-7, AC-12, AC-3: a read question answered by the agent', () => {
             'Tu cabaña tuvo 0 vistas en los últimos 30 días.'
         ]);
         expect(graph.reads).toEqual([wamid]);
+        // The agent answered: the typing indicator showed, no reaction on a text.
+        expect(graph.typings).toEqual([wamid]);
+        expect(graph.reactions).toHaveLength(0);
         const usage = await getDb().select().from(aiUsage).where(eq(aiUsage.userId, owner.userId));
         expect(usage.filter((r) => r.feature === 'whatsapp_assistant')).toHaveLength(1);
         expect(usage.filter((r) => r.feature === 'whatsapp_assistant_step')).toHaveLength(2);

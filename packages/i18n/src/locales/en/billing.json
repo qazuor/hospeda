@@ -285,10 +285,11 @@
                 "planAlreadyGranted": "You already have this plan granted with no expiry: there is no need to pay for it",
                 "commitmentTaken": "You already have an active subscription in this vertical.",
                 "generic": "We could not start your subscription. Please try again in a few minutes.",
-                "providerRejected": "Mercado Pago didn't accept the payment details. Check that the email is the one on your Mercado Pago account and try again.",
+                "providerRejected": "Mercado Pago could not create the payment. Try again; if it happens again, contact us.",
                 "providerBusy": "Mercado Pago is very busy right now. Wait a minute and try again.",
                 "providerUnavailable": "The payment provider did not respond. Please try again in a few minutes.",
-                "planNotSelfService": "Partner subscriptions cannot be purchased here. Our team will contact you to coordinate payment and activation."
+                "planNotSelfService": "Partner subscriptions cannot be purchased here. Our team will contact you to coordinate payment and activation.",
+                "payerEmailNotAccepted": "Mercado Pago did not accept that email. Enter the email of your Mercado Pago account and try again."
             },
             "trialNotice": {
                 "running_one": "You are on your trial: {{days}} day left, until {{date}}.",
@@ -317,7 +318,9 @@
         "return": {
             "confirmed": {
                 "title": "Your subscription is active",
-                "body": "Mercado Pago confirmed the payment. You can start using your plan."
+                "body": "Mercado Pago confirmed the payment. You can start using your plan.",
+                "staleCard": "Your subscription is still updating on this page.",
+                "refresh": "Refresh the page"
             },
             "processing": {
                 "title": "We are confirming your payment",
@@ -326,7 +329,8 @@
             "stillProcessing": {
                 "title": "We do not have the confirmation yet",
                 "body": "We do not see the payment yet. If you already completed it, it can take a few minutes to show up. If you did not complete it, you can finish the payment on Mercado Pago.",
-                "refresh": "Check again"
+                "refresh": "Check again",
+                "dontCancel": "If you already paid, do not cancel the attempt: the confirmation can take a few more minutes."
             },
             "rejected": {
                 "title": "Mercado Pago did not approve the payment",
@@ -482,6 +486,9 @@
         "max_whatsapp_interactions_per_month": {
             "title": "WhatsApp interactions limit reached for this calendar month"
         },
+        "max_whatsapp_interactions_per_trial": {
+            "title": "WhatsApp interactions limit reached for your trial"
+        },
         "max_free_visible_promotions": {
             "title": "Visible promotions limit reached"
         }
@@ -571,7 +578,7 @@
         },
         "tourist-vip": {
             "name": "VIP",
-            "description": "VIP support, exclusive promotions, and direct WhatsApp contact with hosts."
+            "description": "VIP support and exclusive promotions."
         },
         "venue-basico": {
             "name": "Basic",
@@ -628,6 +635,7 @@
         "create_promotions": "Create promotions",
         "can_use_rich_description": "Rich descriptions",
         "can_embed_video": "Embed videos in your listing",
+        "can_upload_accommodation_video": "Upload your own video (MP4)",
         "can_use_calendar": "Availability calendar",
         "can_sync_external_calendar": "Sync external calendars",
         "can_contact_whatsapp_display": "Show WhatsApp contact",
@@ -711,8 +719,6 @@
             "compare": "Compare accommodations",
             "searchHistory": "Search history",
             "alertsOffers": "Alerts & offers",
-            "whatsappDisplay": "WhatsApp contact",
-            "whatsappDirect": "Direct WhatsApp with owner",
             "aiSearch": "AI-powered search",
             "aiChat": "AI chat about the accommodation",
             "publish": "Published accommodations",
@@ -761,8 +767,6 @@
             "compare": "See key details of multiple accommodations side by side.",
             "searchHistory": "Quickly pick up where your last search left off.",
             "alertsOffers": "Get notified when deals appear on accommodations you're following.",
-            "whatsappDisplay": "Shows the owner's WhatsApp number directly on the listing.",
-            "whatsappDirect": "Start a WhatsApp chat with the owner directly from Hospeda.",
             "aiSearch": "Search by describing what you want in plain, natural language.",
             "aiChat": "Ask anything about a listing and get instant AI answers.",
             "publish": "Number of active listings you can have published at once.",
@@ -837,7 +841,8 @@
             "max_active_private_galleries": "Active private galleries",
             "max_ai_faq_draft_per_month": "AI FAQ answer drafts per month",
             "max_free_visible_promotions": "Promotions visible on the free plan",
-            "max_whatsapp_interactions_per_month": "WhatsApp interactions per month"
+            "max_whatsapp_interactions_per_month": "WhatsApp interactions per month",
+            "max_whatsapp_interactions_per_trial": "WhatsApp interactions during the trial"
         },
         "lineMark": "For listings in the {{rubro}} category"
     },
@@ -868,7 +873,8 @@
         "max_active_private_galleries": "How many private galleries you can keep alive at the same time. Each gallery expires on its own once its term is up and is deleted, so slots free up as they lapse.",
         "max_ai_faq_draft_per_month": "How many AI answer drafts you can generate each month for questions about your listings. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
         "max_free_visible_promotions": "How many \"for everyone\" promotions a tourist on the free plan sees in full per page. The rest appear blurred, with an invitation to become VIP.",
-        "max_whatsapp_interactions_per_month": "How many interactions you can have per month with the WhatsApp assistant. It follows the calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or first used it."
+        "max_whatsapp_interactions_per_month": "How many interactions you can have per month with the WhatsApp assistant. It follows the calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or first used it.",
+        "max_whatsapp_interactions_per_trial": "How many interactions you can have with the WhatsApp assistant during your whole free trial of that vertical. It does not renew when a new month starts: it lasts as long as the trial, even if the trial is extended."
     },
     "addon": {
         "extra-accommodations-5": {
@@ -922,11 +928,26 @@
         "whatsapp-assistant": {
             "name": "WhatsApp Assistant",
             "description": "Use the Hospeda assistant from WhatsApp: ask about your listings and act on them from chat."
+        },
+        "accommodation-video-upload": {
+            "name": "Own video for your accommodation",
+            "description": "Upload your own MP4 video to your accommodation. It shows with a cover image and plays only when a visitor chooses, once the team has reviewed it."
+        },
+        "advanced-stats-accommodation": {
+            "name": "Advanced stats for accommodations",
+            "description": "See how many times your contact channels were tapped and how many people saved each of your accommodations. Renews monthly."
+        },
+        "advanced-stats-venue": {
+            "name": "Advanced stats for venues",
+            "description": "See how many times your contact channels were tapped and how many people saved each of your venue listings. Renews monthly."
+        },
+        "advanced-stats-experience": {
+            "name": "Advanced stats for experiences",
+            "description": "See how many times your contact channels were tapped and how many people saved each of your experiences. Renews monthly."
         }
     },
     "addonPurchase": {
         "addSectionTitle": "Add add-ons",
-        "verticalTitle": "Add-ons for {{vertical}}",
         "filterCategory": "Filter add-ons by category",
         "allCategories": "All",
         "category": {
@@ -935,7 +956,10 @@
             "media": "Photos and media",
             "other": "Other"
         },
-        "group": { "packs": "Recurring packs", "boosts": "Listing boosts and extras" },
+        "group": {
+            "packs": "Recurring packs",
+            "boosts": "Listing boosts and extras"
+        },
         "title": "Buy add-ons",
         "noSubscription": {
             "title": "You need to subscribe to a plan first",
@@ -1010,6 +1034,8 @@
         "recurringAddons": {
             "title": "Your active add-ons",
             "loading": "Loading active add-ons…",
+            "processing": "We are confirming your purchase. Your add-on will show here as soon as it activates.",
+            "processingSlow": "Your purchase is still being processed and is not listed here yet. If it does not show up in a few minutes, reload the page; we will also email you when it activates.",
             "empty": "You have no active add-ons.",
             "viewSubscriptions": "View subscriptions and add-ons",
             "emptyPurchaseBelow": "You can add add-ons right below.",
@@ -1017,19 +1043,43 @@
             "viewSubscription": "View my subscription",
             "loadError": "We could not load your active add-ons.",
             "invalidListing": "The listing is invalid.",
-            "noListing": "No associated listing",
             "withdraw": "Withdraw",
             "confirmText": "Confirming stops charges and deactivates the add-on today. There is no refund. The provider may send a cancellation email.",
             "confirm": "Confirm withdrawal",
             "cancel": "Cancel",
             "withdrawn": "The add-on was withdrawn.",
-            "withdrawError": "We could not withdraw the add-on."
+            "withdrawError": "We could not withdraw the add-on.",
+            "destination": {
+                "subscription": "Your {{vertical}} subscription",
+                "subscriptions": "Your compatible subscriptions",
+                "account": "Your whole account",
+                "listingGone": "This add-on's listing no longer exists"
+            }
         },
         "steps": {
             "label": "Purchase steps",
             "offer": "Add-on",
             "target": "Target",
             "confirm": "Confirm"
+        },
+        "filterVertical": "Filter add-ons by vertical",
+        "allVerticals": "All verticals",
+        "scope": {
+            "listing": "Per listing",
+            "subscription": "Per subscription",
+            "account": "Per account"
+        },
+        "appliesTo": {
+            "all": "All verticals"
+        },
+        "autoSelected": {
+            "account": "Your account",
+            "subscription": "{{vertical}} · your {{plan}} subscription",
+            "listing": "{{name}} · {{vertical}}"
+        },
+        "renewal": {
+            "next": "Next renewal: {{date}}",
+            "withSubscription": "Renews with your subscription"
         }
     }
 }

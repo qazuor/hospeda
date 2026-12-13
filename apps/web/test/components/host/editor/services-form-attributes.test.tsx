@@ -91,7 +91,7 @@ describe('ServicesForm amenityAttributes (HOS-2058, dialog since HOS-2123)', () 
     });
 
     it('loads the declared values into the dialog radios', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         const dialog = await openPoolDetails(user);
@@ -100,7 +100,7 @@ describe('ServicesForm amenityAttributes (HOS-2058, dialog since HOS-2123)', () 
     });
 
     it('sends only amenityAttributes when the host declares availability and applies', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         const dialog = await openPoolDetails(user);
@@ -116,7 +116,7 @@ describe('ServicesForm amenityAttributes (HOS-2058, dialog since HOS-2123)', () 
     });
 
     it('sends amenityIds plus the attributes of a newly selected amenity', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         const [grillTile] = screen.getAllByRole('button', { pressed: false });
@@ -137,7 +137,7 @@ describe('ServicesForm amenityAttributes (HOS-2058, dialog since HOS-2123)', () 
     });
 
     it('sends extraCharge true when the host checks "Con cargo extra" (HOS-2084)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         const dialog = await openPoolDetails(user);
@@ -154,7 +154,7 @@ describe('ServicesForm amenityAttributes (HOS-2058, dialog since HOS-2123)', () 
     });
 
     it('discards the draft when the host cancels the dialog', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         const dialog = await openPoolDetails(user);
@@ -168,7 +168,7 @@ describe('ServicesForm amenityAttributes (HOS-2058, dialog since HOS-2123)', () 
     });
 
     it('treats a change put back to its saved value as no change', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         const dialog = await openPoolDetails(user);
@@ -181,7 +181,7 @@ describe('ServicesForm amenityAttributes (HOS-2058, dialog since HOS-2123)', () 
         expect(mockUpdate).not.toHaveBeenCalled();
     });
     it('drops the attributes of an amenity the host deselects (regression)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderForm();
 
         // Declare something new on the pool so its entry would differ...
@@ -201,7 +201,7 @@ describe('ServicesForm amenityAttributes (HOS-2058, dialog since HOS-2123)', () 
     });
 
     it('never sends policies from the services page (HOS-2123)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <ServicesForm
                 locale="es"

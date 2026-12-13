@@ -123,6 +123,36 @@ const EDITOR_PERMISSIONS: readonly PermissionEnum[] = [
 // ---------------------------------------------------------------------------
 
 describe(`AC-13 — ${RoleEnum.EDITOR} role navigation`, () => {
+    it('hides the recurring templates link and quick-create action', () => {
+        const group = validatedConfig.sidebars.marketingSidebar.items.find(
+            (item) => item.id === 'newsletter'
+        );
+        const schedules =
+            group?.type === 'group'
+                ? group.items.find((item) => item.id === 'plantillas-recurrentes')
+                : undefined;
+        const action = validatedConfig.createActions.newNewsletterSchedule;
+
+        expect(schedules?.type).toBe('link');
+        expect(
+            isPermissionGateGranted({
+                gate: schedules?.type === 'link' ? schedules.permissions : undefined,
+                userPermissions: EDITOR_PERMISSIONS
+            })
+        ).toBe(false);
+        expect(
+            isPermissionGateGranted({
+                gate: action.permissions,
+                userPermissions: EDITOR_PERMISSIONS
+            })
+        ).toBe(false);
+    });
+    it('grants campaign authoring without recurring schedule permissions', () => {
+        expect(EDITOR_PERMISSIONS).toContain(PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE);
+        expect(
+            EDITOR_PERMISSIONS.filter((permission) => permission.startsWith('newsletter.schedule.'))
+        ).toEqual([]);
+    });
     // ── mainMenu ────────────────────────────────────────────────────────────
 
     it('mainMenu is exactly [inicio, editorial, marketing, analisis, miCuenta] — 5 sections', () => {

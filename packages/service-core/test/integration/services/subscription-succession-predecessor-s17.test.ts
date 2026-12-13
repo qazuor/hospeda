@@ -2,7 +2,7 @@ import { emailOutbox, eq, subscriptionPauses, subscriptions, users } from '@repo
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { cancelSuccessionPredecessor } from '../../../src/services/billing/subscription/cancel-succession-predecessor.service.js';
 import { reevaluateSuccessionPredecessors } from '../../../src/services/billing/subscription/reevaluate-succession-predecessors.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     deleteScheduledChanges,
     scheduledChangesOf,
@@ -41,7 +41,7 @@ async function notices(predecessorId: string, userId: string) {
     );
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:9 S17 predecessor cancellation', () => {
+describe('TEST:B8b:9 S17 predecessor cancellation', () => {
     it('(a) waits for a pending notice, then reevaluates the same succession', async () => {
         const seeded = await seedS17({});
         const ports = s17Ports(seeded.provider);

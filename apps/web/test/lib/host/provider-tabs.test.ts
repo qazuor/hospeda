@@ -34,6 +34,12 @@ describe('resolveProviderTab', () => {
         expect(resolveProviderTab('us')).toBe(DEFAULT_PROVIDER_TAB);
     });
 
+    it('offers the contact statistics tab (HOS-920) and still defaults to the listing', () => {
+        expect(PROVIDER_TABS).toContain('estadisticas');
+        expect(resolveProviderTab('estadisticas')).toBe('estadisticas');
+        expect(resolveProviderTab('Estadisticas')).toBe(DEFAULT_PROVIDER_TAB);
+    });
+
     it('defaults to the listing, which is the tab that always has content', () => {
         expect(DEFAULT_PROVIDER_TAB).toBe('ficha');
     });

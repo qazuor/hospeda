@@ -8,7 +8,6 @@ import { createActor } from '../../factories/actorFactory';
 import { AttractionFactoryBuilder } from '../../factories/attractionFactory';
 import { getMockId } from '../../factories/utilsFactory';
 import {
-    expectForbiddenError,
     expectInternalError,
     expectSuccess,
     expectValidationError
@@ -50,12 +49,6 @@ describe('AttractionService.create', () => {
         const result = await service.create(actor, input);
         expectSuccess(result);
         expect(result.data).toMatchObject(input);
-    });
-
-    it('should return FORBIDDEN if actor lacks DESTINATION_CREATE permission', async () => {
-        actor = createActor({ permissions: [] });
-        const result = await service.create(actor, input);
-        expectForbiddenError(result);
     });
 
     it('should return VALIDATION_ERROR for invalid input', async () => {

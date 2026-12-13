@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `AccountCloseOnRequestCard` (HOS-1494, action 24, AC:V8a:11).
  *
@@ -103,7 +102,7 @@ function renderCard(onClosed = vi.fn()) {
 }
 
 async function openDialog() {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await user.click(screen.getByTestId('account-close-on-request'));
     const dialog = await screen.findByTestId('account-close-on-request-dialog');
     return { user, dialog };

@@ -43,8 +43,8 @@
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
-    background-color: var(--core-card);
-    border: 1px solid var(--border);
+    background-color: var(--subcard-bg, var(--core-card));
+    border: 1px solid var(--subcard-border, var(--border));
     border-radius: var(--radius-surface);
     color: var(--core-foreground);
 }
@@ -131,7 +131,7 @@
     justify-content: space-between;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
-    border-block-start: 1px solid var(--border);
+    border-block-start: 1px solid var(--subcard-border, var(--border));
 }
 
 .primary {
@@ -145,7 +145,7 @@
 
 .footer {
     padding: var(--space-3) var(--space-4);
-    border-block-start: 1px solid var(--border);
+    border-block-start: 1px solid var(--subcard-border, var(--border));
 }
 
 /* An Astro page hands the island one element per declared slot even when the

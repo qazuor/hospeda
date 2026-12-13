@@ -30,7 +30,7 @@
  * counter and split the listing's scan counts between them — which is why
  * `test/routes/listing-qr-code.test.ts` executes both routes and compares the
  * two mint calls argument for argument, and why
- * `test/utils/entity-qr-purpose.guard.test.ts` accounts for this call site by
+ * the `entity-qr-purpose` rule of `scripts/check-api-static-guards.ts` accounts for this call site by
  * name.
  *
  * Same row is NOT same picture, and this route shipped a review believing it

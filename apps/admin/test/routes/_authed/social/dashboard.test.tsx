@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Smoke tests for the social dashboard page (SPEC-254 T-041).
  *

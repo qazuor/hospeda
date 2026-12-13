@@ -12,9 +12,9 @@
  *   workers
  * - {@link testData}: minimal factories (user, destination, tag) for tests
  *
- * Connection string is read from `HOSPEDA_TEST_DATABASE_URL`, set by
- * {@link ./global-setup.ts} after creating the ephemeral
- * `hospeda_integration_test` database.
+ * Connection string is read from `HOSPEDA_TEST_DATABASE_URL`, which
+ * `@repo/test-db/vitest-worker-setup` points at the worker's own
+ * `hospeda_it_db_*` database (cloned from the template; see ./global-setup.ts).
  */
 import { ModerationStatusEnum } from '@repo/schemas';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -161,43 +161,6 @@ export async function closeTestPool(): Promise<void> {
         await pool.end();
         pool = null;
     }
-}
-
-// ---------------------------------------------------------------------------
-// Legacy helpers (pre-SPEC-061)
-// ---------------------------------------------------------------------------
-// These predate the SPEC-061 globalSetup pipeline and are still consumed by
-// `test/migrations/*.test.ts` to introspect the dev database via
-// `HOSPEDA_DATABASE_URL`. Do NOT use them in new tests — prefer
-// `withTestTransaction` + `getTestDb`.
-
-/** Legacy: true when `HOSPEDA_DATABASE_URL` is set (dev DB available). */
-export function isDbAvailable(): boolean {
-    return Boolean(process.env.HOSPEDA_DATABASE_URL);
-}
-
-/** Legacy context returned by {@link getIntegrationContext}. */
-export interface IntegrationContext {
-    db: ReturnType<typeof drizzle>;
-    pool: Pool;
-}
-
-/**
- * Legacy: builds a Drizzle client + Pool against `HOSPEDA_DATABASE_URL` for
- * one-off migration introspection tests. Callers must `await ctx.pool.end()`
- * in their `afterAll` hook.
- */
-export function getIntegrationContext(): IntegrationContext {
-    const connectionString = process.env.HOSPEDA_DATABASE_URL;
-    if (!connectionString) {
-        throw new Error(
-            'Integration tests require HOSPEDA_DATABASE_URL. ' +
-                'Run `pnpm db:start` and ensure apps/api/.env.local is populated.'
-        );
-    }
-    const legacyPool = new Pool({ connectionString, max: 3 });
-    const db = drizzle(legacyPool);
-    return { db, pool: legacyPool };
 }
 
 /**

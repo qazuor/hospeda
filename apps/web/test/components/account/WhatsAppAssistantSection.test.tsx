@@ -24,6 +24,32 @@ import {
 } from '../../../src/components/account/WhatsAppAssistantSection.helpers';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
+const MONTH_END = '2027-01-01T03:00:00.000Z';
+
+/** A complete monthly usage payload (every contract field is required, HOS-2783). */
+function monthlyUsage(count: number, limit: number) {
+    const remaining = Math.max(0, limit - count);
+    return {
+        count,
+        limit,
+        remaining,
+        period: { kind: 'calendar_month', endsAt: MONTH_END },
+        terms: [
+            {
+                id: 'monthly',
+                kind: 'monthly',
+                limit,
+                used: count,
+                remaining,
+                windowEndsAt: MONTH_END,
+                sources: []
+            }
+        ]
+    };
+}
+
+/** The usage payload without access. */
+const NO_ACCESS_USAGE = { count: 0, limit: 0, remaining: 0, period: null, terms: [] };
 const FIFTEEN_MIN_MS = 15 * 60 * 1000;
 
 function statusData(overrides: Record<string, unknown> = {}) {
@@ -33,7 +59,7 @@ function statusData(overrides: Record<string, unknown> = {}) {
         linkedAt: null,
         hasAccess: true,
         addonAvailable: false,
-        usage: { count: 3, limit: 50 },
+        usage: monthlyUsage(3, 50),
         ...overrides
     };
 }
@@ -137,7 +163,7 @@ describe('WhatsAppAssistantSection', () => {
         await renderSection();
         await clickLink();
 
-        expect(screen.getByText('HOS-ABCD-2345')).toBeTruthy();
+        expect(screen.getByDisplayValue('HOS-ABCD-2345')).toBeTruthy();
         const open = screen.getByRole('link', { name: /Abrir WhatsApp con el código/ });
         expect(open.getAttribute('href')).toBe('https://wa.me/5493442000000?text=HOS-ABCD-2345');
         expect(screen.getByText('Vence en 15:00')).toBeTruthy();
@@ -146,13 +172,74 @@ describe('WhatsAppAssistantSection', () => {
         expect(screen.getByText('Vence en 14:55')).toBeTruthy();
     });
 
+    describe('copy button (HOS-2958)', () => {
+        const writeText = vi.fn();
+
+        beforeEach(() => {
+            writeText.mockReset();
+            Object.defineProperty(navigator, 'clipboard', {
+                value: { writeText },
+                configurable: true
+            });
+        });
+
+        it('copies the code and confirms with «Copiado» in the live region', async () => {
+            writeText.mockResolvedValue(undefined);
+            api.getLinkStatus.mockResolvedValue(ok(statusData()));
+            api.createLinkCode.mockResolvedValue(ok(codeData()));
+            await renderSection();
+            await clickLink();
+
+            await act(async () => {
+                fireEvent.click(screen.getByRole('button', { name: /Copiar/ }));
+            });
+
+            expect(writeText).toHaveBeenCalledTimes(1);
+            expect(writeText).toHaveBeenCalledWith('HOS-ABCD-2345');
+            const confirmation = screen.getByText(/Copiado/);
+            expect(confirmation.getAttribute('aria-live')).toBe('polite');
+        });
+
+        it('shows the manual-copy fallback and does not throw when the clipboard fails', async () => {
+            writeText.mockRejectedValue(new Error('denied'));
+            api.getLinkStatus.mockResolvedValue(ok(statusData()));
+            api.createLinkCode.mockResolvedValue(ok(codeData()));
+            await renderSection();
+            await clickLink();
+
+            await act(async () => {
+                fireEvent.click(screen.getByRole('button', { name: /Copiar/ }));
+            });
+
+            expect(screen.getByText(/No pudimos copiar/)).toBeTruthy();
+            expect(screen.queryByText(/Copiado/)).toBeNull();
+        });
+
+        it('does not throw when the clipboard API is unavailable', async () => {
+            Object.defineProperty(navigator, 'clipboard', {
+                value: undefined,
+                configurable: true
+            });
+            api.getLinkStatus.mockResolvedValue(ok(statusData()));
+            api.createLinkCode.mockResolvedValue(ok(codeData()));
+            await renderSection();
+            await clickLink();
+
+            await act(async () => {
+                fireEvent.click(screen.getByRole('button', { name: /Copiar/ }));
+            });
+
+            expect(screen.getByText(/No pudimos copiar/)).toBeTruthy();
+        });
+    });
+
     it('shows the code without the button when there is no wa.me link', async () => {
         api.getLinkStatus.mockResolvedValue(ok(statusData()));
         api.createLinkCode.mockResolvedValue(ok(codeData({ waMeUrl: null })));
         await renderSection();
         await clickLink();
 
-        expect(screen.getByText('HOS-ABCD-2345')).toBeTruthy();
+        expect(screen.getByDisplayValue('HOS-ABCD-2345')).toBeTruthy();
         expect(screen.queryByRole('link', { name: /Abrir WhatsApp/ })).toBeNull();
     });
 
@@ -164,7 +251,7 @@ describe('WhatsAppAssistantSection', () => {
 
         await advance(FIFTEEN_MIN_MS + 1_000);
         expect(screen.getByText('El código venció. Generá uno nuevo.')).toBeTruthy();
-        expect(screen.queryByText('HOS-ABCD-2345')).toBeNull();
+        expect(screen.queryByDisplayValue('HOS-ABCD-2345')).toBeNull();
 
         const callsAtExpiry = api.getLinkStatus.mock.calls.length;
         await advance(60_000);
@@ -180,7 +267,7 @@ describe('WhatsAppAssistantSection', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Generar otro código' }));
         await advance(0);
-        expect(screen.getByText('HOS-ZZZZ-9999')).toBeTruthy();
+        expect(screen.getByDisplayValue('HOS-ZZZZ-9999')).toBeTruthy();
     });
 
     it('polls the status while the code is pending and flips to linked', async () => {
@@ -197,7 +284,7 @@ describe('WhatsAppAssistantSection', () => {
         await advance(POLL_INTERVAL_MS);
         expect(screen.getByText('Vinculado al número +54 ••• 3456')).toBeTruthy();
         expect(screen.getByText('¡Listo! Tu WhatsApp quedó vinculado.')).toBeTruthy();
-        expect(screen.queryByText('HOS-ABCD-2345')).toBeNull();
+        expect(screen.queryByDisplayValue('HOS-ABCD-2345')).toBeNull();
 
         const callsAtLink = api.getLinkStatus.mock.calls.length;
         await advance(POLL_INTERVAL_MS * 3);
@@ -235,7 +322,16 @@ describe('WhatsAppAssistantSection', () => {
 
     it('shows the linked state with the masked phone, date and usage', async () => {
         api.getLinkStatus.mockResolvedValue(
-            ok({ ...LINKED, usage: { count: 7, limit: 'unlimited' } })
+            ok({
+                ...LINKED,
+                usage: {
+                    count: 7,
+                    limit: 'unlimited',
+                    remaining: 'unlimited',
+                    period: null,
+                    terms: []
+                }
+            })
         );
         await renderSection();
         expect(screen.getByText('Vinculado al número +54 ••• 3456')).toBeTruthy();
@@ -245,7 +341,8 @@ describe('WhatsAppAssistantSection', () => {
     });
 
     it('asks for confirmation, then unlinks and returns to the unlinked state', async () => {
-        api.getLinkStatus.mockResolvedValue(ok(LINKED));
+        api.getLinkStatus.mockResolvedValueOnce(ok(LINKED));
+        api.getLinkStatus.mockResolvedValue(ok(statusData()));
         api.unlink.mockResolvedValue(ok(undefined));
         await renderSection();
 
@@ -263,6 +360,28 @@ describe('WhatsAppAssistantSection', () => {
         expect(document.activeElement).toBe(
             screen.getByRole('button', { name: 'Vincular WhatsApp' })
         );
+    });
+
+    it('re-reads the usage after unlinking so the count is not stale (HOS-2916)', async () => {
+        const stale = statusData({
+            linked: true,
+            phoneMasked: '+54 ••• 3456',
+            usage: monthlyUsage(40, 50)
+        });
+        api.getLinkStatus.mockResolvedValueOnce(ok(stale));
+        api.unlink.mockResolvedValue(ok(undefined));
+        api.getLinkStatus.mockResolvedValueOnce(ok(statusData({ usage: monthlyUsage(41, 50) })));
+        await renderSection();
+        expect(screen.getByText('40 de 50 interacciones este mes')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Desvincular' }));
+        await advance(0);
+        fireEvent.click(screen.getByRole('button', { name: 'Sí, desvincular' }));
+        await advance(0);
+
+        expect(api.getLinkStatus).toHaveBeenCalledTimes(2);
+        expect(screen.getByText('41 de 50 interacciones este mes')).toBeTruthy();
+        expect(screen.queryByText('40 de 50 interacciones este mes')).toBeNull();
     });
 
     it('does not unlink when the confirmation is cancelled', async () => {
@@ -296,7 +415,7 @@ describe('WhatsAppAssistantSection', () => {
                 statusData({
                     hasAccess: false,
                     addonAvailable: true,
-                    usage: { count: 0, limit: 0 }
+                    usage: NO_ACCESS_USAGE
                 })
             )
         );
@@ -312,7 +431,7 @@ describe('WhatsAppAssistantSection', () => {
                 statusData({
                     hasAccess: false,
                     addonAvailable: false,
-                    usage: { count: 0, limit: 0 }
+                    usage: NO_ACCESS_USAGE
                 })
             )
         );
@@ -322,14 +441,14 @@ describe('WhatsAppAssistantSection', () => {
     });
 
     it('warns at 80% of the limit and when it is reached', async () => {
-        api.getLinkStatus.mockResolvedValue(ok(statusData({ usage: { count: 40, limit: 50 } })));
+        api.getLinkStatus.mockResolvedValue(ok(statusData({ usage: monthlyUsage(40, 50) })));
         await renderSection();
         expect(screen.getByText('Ya usaste el 80% de tus interacciones de este mes.')).toBeTruthy();
         expect(screen.queryByText('Llegaste al límite de interacciones de este mes.')).toBeNull();
     });
 
     it('says the limit is reached when usage equals it', async () => {
-        api.getLinkStatus.mockResolvedValue(ok(statusData({ usage: { count: 50, limit: 50 } })));
+        api.getLinkStatus.mockResolvedValue(ok(statusData({ usage: monthlyUsage(50, 50) })));
         await renderSection();
         expect(screen.getByText('Llegaste al límite de interacciones de este mes.')).toBeTruthy();
         expect(screen.queryByText('Ya usaste el 80% de tus interacciones de este mes.')).toBeNull();

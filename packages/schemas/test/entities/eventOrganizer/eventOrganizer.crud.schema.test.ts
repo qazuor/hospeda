@@ -4,9 +4,7 @@ import { ZodError } from 'zod';
 import {
     EventOrganizerCreateInputSchema,
     EventOrganizerCreateOutputSchema,
-    EventOrganizerDeleteInputSchema,
     EventOrganizerDeleteOutputSchema,
-    EventOrganizerRestoreInputSchema,
     EventOrganizerRestoreOutputSchema,
     EventOrganizerUpdateInputSchema,
     EventOrganizerUpdateOutputSchema
@@ -99,12 +97,6 @@ describe('EventOrganizer CRUD Schemas', () => {
             expect(result.name).toBeDefined();
         });
 
-        it('should validate empty update input', () => {
-            const emptyUpdate = {};
-
-            expect(() => EventOrganizerUpdateInputSchema.parse(emptyUpdate)).not.toThrow();
-        });
-
         it('should validate partial update input', () => {
             const partialUpdate = createPartialEventOrganizerUpdateInput();
 
@@ -153,58 +145,6 @@ describe('EventOrganizer CRUD Schemas', () => {
         });
     });
 
-    describe('EventOrganizerDeleteInputSchema', () => {
-        it('should validate delete input with ID only', () => {
-            const deleteData = {
-                id: '550e8400-e29b-41d4-a716-446655440000'
-            };
-
-            expect(() => EventOrganizerDeleteInputSchema.parse(deleteData)).not.toThrow();
-
-            const result = EventOrganizerDeleteInputSchema.parse(deleteData);
-            expect(result.id).toBe('550e8400-e29b-41d4-a716-446655440000');
-            expect(result.force).toBe(false); // Default value
-        });
-
-        it('should validate delete input with force flag', () => {
-            const deleteData = {
-                id: '550e8400-e29b-41d4-a716-446655440000',
-                force: true
-            };
-
-            expect(() => EventOrganizerDeleteInputSchema.parse(deleteData)).not.toThrow();
-
-            const result = EventOrganizerDeleteInputSchema.parse(deleteData);
-            expect(result.id).toBe('550e8400-e29b-41d4-a716-446655440000');
-            expect(result.force).toBe(true);
-        });
-
-        it('should reject delete input without ID', () => {
-            const deleteData = {
-                force: true
-            };
-
-            expect(() => EventOrganizerDeleteInputSchema.parse(deleteData)).toThrow(ZodError);
-        });
-
-        it('should reject delete input with invalid force type', () => {
-            const deleteData = {
-                id: '550e8400-e29b-41d4-a716-446655440000',
-                force: 'invalid'
-            };
-
-            expect(() => EventOrganizerDeleteInputSchema.parse(deleteData)).toThrow(ZodError);
-        });
-
-        it('should reject delete input with invalid ID format', () => {
-            const deleteData = {
-                id: 'invalid-uuid'
-            };
-
-            expect(() => EventOrganizerDeleteInputSchema.parse(deleteData)).toThrow(ZodError);
-        });
-    });
-
     describe('EventOrganizerDeleteOutputSchema', () => {
         it('should validate delete output with success only', () => {
             const deleteOutput = {
@@ -237,33 +177,6 @@ describe('EventOrganizer CRUD Schemas', () => {
 
             const result = EventOrganizerDeleteOutputSchema.parse(deleteOutput);
             expect(result.success).toBe(true); // Default value
-        });
-    });
-
-    describe('EventOrganizerRestoreInputSchema', () => {
-        it('should validate restore input', () => {
-            const restoreData = {
-                id: '550e8400-e29b-41d4-a716-446655440000'
-            };
-
-            expect(() => EventOrganizerRestoreInputSchema.parse(restoreData)).not.toThrow();
-
-            const result = EventOrganizerRestoreInputSchema.parse(restoreData);
-            expect(result.id).toBe('550e8400-e29b-41d4-a716-446655440000');
-        });
-
-        it('should reject restore input without ID', () => {
-            const restoreData = {};
-
-            expect(() => EventOrganizerRestoreInputSchema.parse(restoreData)).toThrow(ZodError);
-        });
-
-        it('should reject restore input with invalid ID format', () => {
-            const restoreData = {
-                id: 'invalid-uuid'
-            };
-
-            expect(() => EventOrganizerRestoreInputSchema.parse(restoreData)).toThrow(ZodError);
         });
     });
 

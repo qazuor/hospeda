@@ -31,7 +31,13 @@ vi.mock('../../../src/whatsapp/gate/whatsapp-usage-status', () => ({
     getWhatsAppUsageStatus: async () => ({
         hasAccess: true,
         addonAvailable: false,
-        usage: { count: 0, limit: 300 }
+        usage: {
+            count: 0,
+            limit: 300,
+            remaining: 300,
+            period: { kind: 'calendar_month', endsAt: '2027-01-01T03:00:00.000Z' },
+            terms: []
+        }
     })
 }));
 vi.mock('../../../src/whatsapp/linking/link-status', async (importOriginal) => {

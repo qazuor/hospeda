@@ -12,7 +12,7 @@ import { listActionableReconciliationMarks } from '../../../src/services/billing
 import { confirmRefund } from '../../../src/services/billing/refund/confirm-refund.service';
 import { executeRefundFromProviderRead } from '../../../src/services/billing/refund/execute-refund.service';
 import { resendUnansweredRefundCalls } from '../../../src/services/billing/refund/resend-refund-call.service';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool } from './helpers';
 import { retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import {
     deliver,
@@ -29,8 +29,6 @@ import {
 } from './support/held-charge-refund-fixtures';
 import { heldPagePayments, retirePageMarks } from './support/one-time-page-fixtures';
 import { seedAdminActor } from './support/refund-fixtures';
-
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -52,27 +50,24 @@ async function listed(markId: string) {
 
 describe('HOS-2179 D1 a held-charge mark proposes its refund', () => {
     for (const reason of HELD_CHARGE_CASES) {
-        it.skipIf(skip)(
-            `${reason}: one REQUESTED MARK_PROPOSAL refund for the whole held amount`,
-            async () => {
-                // Arrange + Act
-                const { held } = await heldChargeFor(reason);
+        it(`${reason}: one REQUESTED MARK_PROPOSAL refund for the whole held amount`, async () => {
+            // Arrange + Act
+            const { held } = await heldChargeFor(reason);
 
-                // Assert
-                const proposals = await refundsOf(held.payment.id);
-                expect(proposals).toHaveLength(1);
-                expect(proposals[0]).toMatchObject({
-                    status: 'REQUESTED',
-                    reason: 'MARK_PROPOSAL',
-                    amount: held.payment.amount,
-                    confirmedBy: null
-                });
-                expect((await listed(held.markId)).defaultProposal).toBe('REFUND');
-            }
-        );
+            // Assert
+            const proposals = await refundsOf(held.payment.id);
+            expect(proposals).toHaveLength(1);
+            expect(proposals[0]).toMatchObject({
+                status: 'REQUESTED',
+                reason: 'MARK_PROPOSAL',
+                amount: held.payment.amount,
+                confirmedBy: null
+            });
+            expect((await listed(held.markId)).defaultProposal).toBe('REFUND');
+        });
     }
 
-    it.skipIf(skip)('the sweep that opens mark 23 proposes the refund too', async () => {
+    it('the sweep that opens mark 23 proposes the refund too', async () => {
         // Arrange
         const { s, instance } = await paidWithoutLiveInstance();
         s.f.fake.takeDeliveries();
@@ -90,7 +85,7 @@ describe('HOS-2179 D1 a held-charge mark proposes its refund', () => {
         ]);
     });
 
-    it.skipIf(skip)('a notice and the sweep opening mark 23 at once leave one refund', async () => {
+    it('a notice and the sweep opening mark 23 at once leave one refund', async () => {
         // Arrange
         const { s, instance } = await paidWithoutLiveInstance();
         const deliveries = takeDue(s);
@@ -111,69 +106,63 @@ describe('HOS-2179 D1 a held-charge mark proposes its refund', () => {
         expect(await refundsOf(row.payment.id)).toHaveLength(1);
     });
 
-    it.skipIf(skip)(
-        'a confirmed proposal executes on the notice, resolves the payment and lets the mark lift',
-        async () => {
-            // Arrange
-            const { s, held } = await heldChargeFor('DIVERGENCIA_DE_MONTO');
-            const [proposal] = await refundsOf(held.payment.id);
-            if (!proposal) throw new Error('proposal missing');
-            const person = await seedAdminActor([PermissionEnum.BILLING_REFUND]);
+    it('a confirmed proposal executes on the notice, resolves the payment and lets the mark lift', async () => {
+        // Arrange
+        const { s, held } = await heldChargeFor('DIVERGENCIA_DE_MONTO');
+        const [proposal] = await refundsOf(held.payment.id);
+        if (!proposal) throw new Error('proposal missing');
+        const person = await seedAdminActor([PermissionEnum.BILLING_REFUND]);
 
-            // Act
-            await confirmRefund(
-                { actor: person, refundId: proposal.id },
-                { clock: s.f.ports.clock, provider: s.f.fake }
-            );
-            await deliver(s, takeDue(s));
-            const lifted = await liftByAdmin(s, held.markId);
+        // Act
+        await confirmRefund(
+            { actor: person, refundId: proposal.id },
+            { clock: s.f.ports.clock, provider: s.f.fake }
+        );
+        await deliver(s, takeDue(s));
+        const lifted = await liftByAdmin(s, held.markId);
 
-            // Assert
-            expect((await refundsOf(held.payment.id))[0]?.status).toBe('EXECUTED');
-            expect(await heldLink(held.payment.id)).toMatchObject({ refundId: proposal.id });
-            expect(lifted).toBeDefined();
-            expect((await markRow(held.markId)).liftedAt).not.toBeNull();
-        }
-    );
+        // Assert
+        expect((await refundsOf(held.payment.id))[0]?.status).toBe('EXECUTED');
+        expect(await heldLink(held.payment.id)).toMatchObject({ refundId: proposal.id });
+        expect(lifted).toBeDefined();
+        expect((await markRow(held.markId)).liftedAt).not.toBeNull();
+    });
 });
 
 describe('HOS-2179 D1 nothing executes a proposed refund on its own', () => {
-    it.skipIf(skip)(
-        'stays REQUESTED through a repeated notice, both sweep passes and the refund jobs',
-        async () => {
-            // Arrange
-            const { s, instance, held, deliveries } = await heldChargeFor('MARK_23');
-            expect(deliveries.length).toBeGreaterThan(0);
-            const [proposal] = await refundsOf(held.payment.id);
-            if (!proposal) throw new Error('proposal missing');
+    it('stays REQUESTED through a repeated notice, both sweep passes and the refund jobs', async () => {
+        // Arrange
+        const { s, instance, held, deliveries } = await heldChargeFor('MARK_23');
+        expect(deliveries.length).toBeGreaterThan(0);
+        const [proposal] = await refundsOf(held.payment.id);
+        if (!proposal) throw new Error('proposal missing');
 
-            // Act
-            await deliver(s, deliveries);
-            await sweepPagePayments(s, [instance.id]);
-            await sweepCreditedPayments(s, [held.payment.id]);
-            const resent = await resendUnansweredRefundCalls(
-                { refundId: proposal.id },
-                { provider: s.f.fake, clock: s.f.ports.clock }
-            );
-            const read = await executeRefundFromProviderRead(
-                { refundId: proposal.id },
-                { provider: s.f.fake, clock: s.f.ports.clock }
-            );
+        // Act
+        await deliver(s, deliveries);
+        await sweepPagePayments(s, [instance.id]);
+        await sweepCreditedPayments(s, [held.payment.id]);
+        const resent = await resendUnansweredRefundCalls(
+            { refundId: proposal.id },
+            { provider: s.f.fake, clock: s.f.ports.clock }
+        );
+        const read = await executeRefundFromProviderRead(
+            { refundId: proposal.id },
+            { provider: s.f.fake, clock: s.f.ports.clock }
+        );
 
-            // Assert
-            expect(resent.outcomes).toEqual([]);
-            expect(read.outcome).toBe('NOT_CONFIRMED');
-            const after = await refundsOf(held.payment.id);
-            expect(after).toHaveLength(1);
-            expect(after[0]).toMatchObject({
-                id: proposal.id,
-                status: 'REQUESTED',
-                version: proposal.version
-            });
-            expect(await heldLink(held.payment.id)).toMatchObject({
-                resolvedAt: null,
-                refundId: null
-            });
-        }
-    );
+        // Assert
+        expect(resent.outcomes).toEqual([]);
+        expect(read.outcome).toBe('NOT_CONFIRMED');
+        const after = await refundsOf(held.payment.id);
+        expect(after).toHaveLength(1);
+        expect(after[0]).toMatchObject({
+            id: proposal.id,
+            status: 'REQUESTED',
+            version: proposal.version
+        });
+        expect(await heldLink(held.payment.id)).toMatchObject({
+            resolvedAt: null,
+            refundId: null
+        });
+    });
 });

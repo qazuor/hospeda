@@ -207,11 +207,30 @@ export async function seedPrincipal(input: {
     return row.id;
 }
 
-/** A credited (`SUCCEEDED`) provider payment on `subscriptionId`. */
+/** An ACTIVE complement (photo pack) of `ownerId`: no plan version, no billing option (HOS-2929). */
+export async function seedComplement(input: { readonly ownerId: string }): Promise<string> {
+    const [row] = await getDb()
+        .insert(subscriptions)
+        .values({
+            userId: input.ownerId,
+            vertical: VerticalEnum.ACCOMMODATION,
+            paymentMethod: 'CARD',
+            status: 'ACTIVE',
+            class: 'COMPLEMENTO'
+        })
+        .returning({ id: subscriptions.id });
+    if (!row) throw new Error('Expected complement');
+    created.subscriptions.push(row.id);
+    return row.id;
+}
+
+/** A provider payment on `subscriptionId`, `SUCCEEDED` unless `status` says otherwise. */
 export async function seedCreditedPayment(input: {
     readonly subscriptionId: string;
     readonly factAt?: Date;
     readonly amount?: number;
+    readonly status?: string;
+    readonly refundedAmount?: number;
 }): Promise<string> {
     const [row] = await getDb()
         .insert(payments)
@@ -219,7 +238,8 @@ export async function seedCreditedPayment(input: {
             subscriptionId: input.subscriptionId,
             amount: input.amount ?? OPTION_AMOUNT,
             currency: 'ARS',
-            status: 'SUCCEEDED',
+            status: input.status ?? 'SUCCEEDED',
+            refundedAmount: input.refundedAmount ?? 0,
             provider: 'FAKE',
             providerFactId: `b55-route-${crypto.randomUUID()}`,
             factAt: input.factAt ?? CHARGED_AT

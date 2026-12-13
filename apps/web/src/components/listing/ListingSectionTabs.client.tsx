@@ -3,7 +3,8 @@
  * @description Sticky in-page section tabs of the listing detail pages (HOS-2527).
  * Plain anchors that work before hydration; the island adds the active-tab tracking
  * and, on desktop, the price plus contact CTA (analytics origin `tabs`) once the
- * gallery scrolls out of view.
+ * gallery scrolls out of view. The CTA follows one pattern in the three verticals
+ * (HOS-2761): the amount when there is a real one, then the button.
  */
 import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -318,7 +319,10 @@ export function ListingSectionTabs(props: ListingSectionTabsProps) {
                 hidden={!galleryOut}
                 data-listing-section-cta
             >
-                {display && (
+                {/* One pattern on every vertical (HOS-2761): a real amount, then the
+                    button. «Consultar precio» is not shown next to a button that
+                    already says «Consultar». */}
+                {display && !display.onRequest && (
                     <p className={styles.price}>
                         <strong>{display.amount}</strong>{' '}
                         {display.unit && <span>{display.unit}</span>}

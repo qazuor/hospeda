@@ -36,6 +36,8 @@ export interface CreateOutboundInput {
     readonly kind: WhatsappOutboundKind;
     readonly userId?: string | null;
     readonly inboundId?: string | null;
+    /** HOS-2783: the quota-term set a quota notice is sent for (see the column). */
+    readonly quotaKey?: string | null;
     readonly tx?: DrizzleClient;
 }
 
@@ -61,6 +63,12 @@ export interface CountOutboundByKindInput {
     readonly from: Date;
     /** Exclusive upper bound on `created_at`. */
     readonly to: Date;
+    /**
+     * HOS-2783: when given, only rows sent for this quota-term set count, so a
+     * notice of an earlier set (a trial before a paid plan) never suppresses
+     * the notice of the current one.
+     */
+    readonly quotaKey?: string;
     readonly tx?: DrizzleClient;
 }
 
@@ -118,7 +126,8 @@ export class WhatsappOutboundMessageModel extends BaseModelImpl<SelectWhatsappOu
                     toPhone: input.toPhone,
                     kind: input.kind,
                     userId: input.userId ?? null,
-                    inboundId: input.inboundId ?? null
+                    inboundId: input.inboundId ?? null,
+                    quotaKey: input.quotaKey ?? null
                 })
                 .returning();
             if (!row) throw new Error('whatsapp_outbound_message insert returned no row');
@@ -220,7 +229,10 @@ export class WhatsappOutboundMessageModel extends BaseModelImpl<SelectWhatsappOu
                         eq(whatsappOutboundMessages.kind, input.kind),
                         ne(whatsappOutboundMessages.status, 'failed'),
                         gte(whatsappOutboundMessages.createdAt, input.from),
-                        lt(whatsappOutboundMessages.createdAt, input.to)
+                        lt(whatsappOutboundMessages.createdAt, input.to),
+                        input.quotaKey === undefined
+                            ? undefined
+                            : eq(whatsappOutboundMessages.quotaKey, input.quotaKey)
                     )
                 );
             return Number(row?.total ?? 0);

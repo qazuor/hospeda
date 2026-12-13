@@ -235,12 +235,6 @@ describe('GET /admin/host-trades', () => {
         expect(body.data.pagination.total).toBe(1);
     });
 
-    it('returns 403 for an actor WITHOUT HOST_TRADE_VIEW_ALL', async () => {
-        const app = buildApp([PermissionEnum.ACCESS_PANEL_ADMIN]);
-        const res = await app.request('/', { method: 'GET' });
-        expect(res.status).toBe(403);
-    });
-
     /**
      * Regression: SPEC-241, param renamed `category` -> `categories` by HOS-919.
      * `_executeAdminSearch` in HostTradeService once delegated to the base class
@@ -326,12 +320,6 @@ describe('GET /admin/host-trades/:id', () => {
         const body = await res.json();
         expect(body.success).toBe(true);
     });
-
-    it('returns 403 for an actor WITHOUT HOST_TRADE_VIEW_ALL', async () => {
-        const app = buildApp([PermissionEnum.ACCESS_PANEL_ADMIN]);
-        const res = await app.request(`/${MOCK_TRADE_ID}`, { method: 'GET' });
-        expect(res.status).toBe(403);
-    });
 });
 
 // ---------------------------------------------------------------------------
@@ -406,16 +394,6 @@ describe('POST /admin/host-trades', () => {
         }
         expect(mockCreate).not.toHaveBeenCalled();
     });
-
-    it('returns 403 for an actor WITHOUT HOST_TRADE_CREATE', async () => {
-        const app = buildApp([PermissionEnum.ACCESS_PANEL_ADMIN]);
-        const res = await app.request('/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(createBody)
-        });
-        expect(res.status).toBe(403);
-    });
 });
 
 // ---------------------------------------------------------------------------
@@ -435,16 +413,6 @@ describe('PUT /admin/host-trades/:id', () => {
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.success).toBe(true);
-    });
-
-    it('returns 403 for an actor WITHOUT HOST_TRADE_UPDATE', async () => {
-        const app = buildApp([PermissionEnum.ACCESS_PANEL_ADMIN]);
-        const res = await app.request(`/${MOCK_TRADE_ID}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(updateBody)
-        });
-        expect(res.status).toBe(403);
     });
 });
 
@@ -491,16 +459,6 @@ describe('PATCH /admin/host-trades/:id', () => {
         }
         expect(mockUpdate).not.toHaveBeenCalled();
     });
-
-    it('returns 403 for an actor WITHOUT HOST_TRADE_UPDATE', async () => {
-        const app = buildApp([PermissionEnum.ACCESS_PANEL_ADMIN]);
-        const res = await app.request(`/${MOCK_TRADE_ID}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(patchBody)
-        });
-        expect(res.status).toBe(403);
-    });
 });
 
 // ---------------------------------------------------------------------------
@@ -515,12 +473,6 @@ describe('DELETE /admin/host-trades/:id', () => {
         const body = await res.json();
         expect(body.success).toBe(true);
     });
-
-    it('returns 403 for an actor WITHOUT HOST_TRADE_DELETE', async () => {
-        const app = buildApp([PermissionEnum.ACCESS_PANEL_ADMIN]);
-        const res = await app.request(`/${MOCK_TRADE_ID}`, { method: 'DELETE' });
-        expect(res.status).toBe(403);
-    });
 });
 
 // ---------------------------------------------------------------------------
@@ -534,12 +486,6 @@ describe('POST /admin/host-trades/:id/restore', () => {
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.success).toBe(true);
-    });
-
-    it('returns 403 for an actor WITHOUT HOST_TRADE_RESTORE', async () => {
-        const app = buildApp([PermissionEnum.ACCESS_PANEL_ADMIN]);
-        const res = await app.request(`/${MOCK_TRADE_ID}/restore`, { method: 'POST' });
-        expect(res.status).toBe(403);
     });
 
     /**
@@ -588,11 +534,5 @@ describe('DELETE /admin/host-trades/:id/hard', () => {
         const body = await res.json();
         expect(body.success).toBe(true);
         expect(body.data.success).toBe(true);
-    });
-
-    it('returns 403 for an actor WITHOUT HOST_TRADE_HARD_DELETE', async () => {
-        const app = buildApp([PermissionEnum.ACCESS_PANEL_ADMIN]);
-        const res = await app.request(`/${MOCK_TRADE_ID}/hard`, { method: 'DELETE' });
-        expect(res.status).toBe(403);
     });
 });

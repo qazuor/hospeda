@@ -22,8 +22,10 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { mockUser } from '../fixtures';
+import { setupMsw } from '../helpers/setup-msw';
 import { mockSuccessResponse } from '../mocks/handlers';
-import { server } from '../mocks/server';
+
+const { server } = setupMsw();
 
 // ---------------------------------------------------------------------------
 // Test harness: reproduces EntityCreateContent's handleSave logic
@@ -223,7 +225,7 @@ describe('Users Create Flow', () => {
 
         it('renders cancel button that navigates to base path', async () => {
             // Arrange
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             const onNavigate = vi.fn();
 
             render(

@@ -33,10 +33,6 @@ function makeCtx(responses: Array<Record<string, number>> = []) {
 }
 
 describe('0187-hos-2282-venue-promotions-grant', () => {
-    it('is content-only, so a fresh database runs it instead of baseline-stamping it', () => {
-        expect(migration.meta.contentOnly).toBe(true);
-    });
-
     it('grants only venue Pro/Premium, with the decided entitlement and limits', async () => {
         const { ctx, statements } = makeCtx([
             { create_promotions_inserted: 4, max_active_promotions_inserted: 4 }

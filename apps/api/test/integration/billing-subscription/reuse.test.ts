@@ -19,12 +19,13 @@ const path = '/api/v1/protected/billing/subscriptions';
 const clock = { now: () => new Date('2026-10-08T20:00:00.000Z') };
 
 /**
- * Migration `0138_woozy_dagger.sql` owns billing deadline version 1, but every
- * `hospeda-api` integration file shares one database and runs in series
- * (`vitest.config.integration.ts`: `fileParallelism: false`). `testDb.clean()`
+ * Migration `0138_woozy_dagger.sql` owns billing deadline version 1, but the
+ * `hospeda-api` integration files that land on one vitest worker share that
+ * worker's database and run in series (`vitest.config.integration.ts`, one
+ * cloned database per worker since HOS-2799 T-5.5). `testDb.clean()`
  * truncates `billing_deadline_version` (it is not in the exempt catalog list)
  * and `billing-deadlines.test.ts` truncates it explicitly after every test, so
- * by the time this file runs the migration row is gone. The reuse path reads
+ * by the time this file runs the migration row may be gone. The reuse path reads
  * `values['10'].cardHours` (`resolve-live-commitment.ts:43`), therefore this
  * file must recreate version 1 instead of assuming it survives.
  * `onConflictDoNothing` keeps the seed idempotent and never triggers the

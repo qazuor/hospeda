@@ -26,14 +26,18 @@ import type { DynamicBlockEditInput } from './dynamic-block.extension';
 /** Configuration form for an existing atomic newsletter block. */
 export function DynamicBlockConfigPanel({
     selection,
+    allowWhatsNew = false,
     dynamicBlockCount,
     onSave
 }: {
     readonly selection: DynamicBlockEditInput;
+    readonly allowWhatsNew?: boolean;
     readonly dynamicBlockCount: number;
     readonly onSave: (input: DynamicBlockEditInput) => void;
 }) {
     const { t } = useTranslations();
+    const isTemplateOnly = (type: NewsletterDynamicEntityTypeEnum) =>
+        !allowWhatsNew && type === NewsletterDynamicEntityTypeEnum.WHATS_NEW;
     const [manual, setManual] = useState(selection.ifBelowMinManual);
     const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
     const form = useForm({
@@ -56,13 +60,43 @@ export function DynamicBlockConfigPanel({
         }
     });
     useEffect(() => {
-        if (manual) return;
+        if (manual || form.state.values.entityType === NewsletterDynamicEntityTypeEnum.WHATS_NEW)
+            return;
+        form.setFieldValue(
+            'ifBelowMin',
+            dynamicBlockCount <= 1
+                ? NewsletterIfBelowMinEnum.SKIP_RUN
+                : NewsletterIfBelowMinEnum.HIDE_BLOCK
+        );
+    }, [dynamicBlockCount, manual, form]);
+
+    const changeEntityType = (entityType: NewsletterDynamicEntityTypeEnum) => {
+        const current = form.state.values;
+        const sources = DYNAMIC_SOURCES_BY_ENTITY_TYPE[entityType];
+        const source = sources.includes(current.source) ? current.source : sources[0];
+        if (!source) return;
+        const isWhatsNew = entityType === NewsletterDynamicEntityTypeEnum.WHATS_NEW;
         const defaults = applyDynamicBlockDefaults({
-            config: selection.config,
+            // What's New uses an internal count, never the draft listing controls.
+            config: {
+                blockKey: current.blockKey,
+                entityType,
+                source,
+                count: isWhatsNew ? 1 : current.count
+            },
             dynamicBlockCount: Math.max(1, dynamicBlockCount)
         });
+        form.setFieldValue('entityType', entityType);
+        form.setFieldValue('source', source);
+        if (isWhatsNew) form.setFieldValue('count', defaults.count);
+        form.setFieldValue('minItems', defaults.minItems);
         form.setFieldValue('ifBelowMin', defaults.ifBelowMin);
-    }, [dynamicBlockCount, manual, selection, form]);
+        form.setFieldValue('params', defaults.params);
+        form.setFieldValue('excludeRecentEditions', defaults.excludeRecentEditions);
+        form.setFieldValue('fillWithRepeats', defaults.fillWithRepeats);
+        setErrors({});
+        setManual(false);
+    };
 
     const error = (name: string) =>
         errors[name] ? (
@@ -94,7 +128,7 @@ export function DynamicBlockConfigPanel({
                         <Select
                             value={field.state.value}
                             onValueChange={(value) =>
-                                field.handleChange(value as NewsletterDynamicEntityTypeEnum)
+                                changeEntityType(value as NewsletterDynamicEntityTypeEnum)
                             }
                         >
                             <SelectTrigger id="dynamic-entity">
@@ -105,9 +139,20 @@ export function DynamicBlockConfigPanel({
                                     <SelectItem
                                         key={type}
                                         value={type}
-                                        disabled={!ENABLED_DYNAMIC_ENTITY_TYPES.includes(type)}
+                                        disabled={
+                                            isTemplateOnly(type) ||
+                                            !ENABLED_DYNAMIC_ENTITY_TYPES.includes(type)
+                                        }
                                     >
                                         {t(`admin-newsletter.dynamicBlock.entities.${type}`)}
+                                        {isTemplateOnly(type) && (
+                                            <Badge
+                                                variant="secondary"
+                                                className="ml-2"
+                                            >
+                                                {t('admin-newsletter.dynamicBlock.templateOnly')}
+                                            </Badge>
+                                        )}
                                         {!ENABLED_DYNAMIC_ENTITY_TYPES.includes(type) && (
                                             <Badge
                                                 variant="secondary"
@@ -188,57 +233,80 @@ export function DynamicBlockConfigPanel({
                     </form.Field>
                 )}
             </form.Subscribe>
-            {(['count', 'minItems', 'excludeRecentEditions'] as const).map((name) => (
-                <form.Field
-                    key={name}
-                    name={name}
-                >
-                    {(field) => (
-                        <div>
-                            <label htmlFor={`dynamic-${name}`}>
-                                {t(`admin-newsletter.dynamicBlock.${name}`)}
-                            </label>
-                            <Input
-                                id={`dynamic-${name}`}
-                                type="number"
-                                value={field.state.value}
-                                aria-invalid={!!errors[name]}
-                                aria-describedby={errors[name] ? `error-${name}` : undefined}
-                                onChange={(event) => field.handleChange(event.target.valueAsNumber)}
-                            />
-                            {error(name)}
-                        </div>
-                    )}
-                </form.Field>
-            ))}
-            <form.Field name="ifBelowMin">
-                {(field) => (
-                    <div>
-                        <label htmlFor="dynamic-policy">
-                            {t('admin-newsletter.dynamicBlock.ifBelowMin')}
-                        </label>
-                        <select
-                            id="dynamic-policy"
-                            className="w-full rounded-md border bg-background p-2"
-                            value={field.state.value}
-                            onChange={(event) => {
-                                setManual(true);
-                                field.handleChange(event.target.value as NewsletterIfBelowMinEnum);
-                            }}
-                        >
-                            {Object.values(NewsletterIfBelowMinEnum).map((policy) => (
-                                <option
-                                    key={policy}
-                                    value={policy}
-                                >
-                                    {t(`admin-newsletter.dynamicBlock.actions.${policy}`)}
-                                </option>
-                            ))}
-                        </select>
-                        {error('ifBelowMin')}
-                    </div>
+            <form.Subscribe
+                selector={(state) =>
+                    state.values.entityType === NewsletterDynamicEntityTypeEnum.WHATS_NEW
+                }
+            >
+                {(isWhatsNew) => (
+                    <>
+                        {(isWhatsNew
+                            ? (['minItems'] as const)
+                            : (['count', 'minItems', 'excludeRecentEditions'] as const)
+                        ).map((name) => (
+                            <form.Field
+                                key={name}
+                                name={name}
+                            >
+                                {(field) => (
+                                    <div>
+                                        <label htmlFor={`dynamic-${name}`}>
+                                            {t(`admin-newsletter.dynamicBlock.${name}`)}
+                                        </label>
+                                        <Input
+                                            id={`dynamic-${name}`}
+                                            type="number"
+                                            disabled={isWhatsNew && name === 'minItems'}
+                                            value={field.state.value}
+                                            aria-invalid={!!errors[name]}
+                                            aria-describedby={
+                                                errors[name] ? `error-${name}` : undefined
+                                            }
+                                            onChange={(event) =>
+                                                field.handleChange(event.target.valueAsNumber)
+                                            }
+                                        />
+                                        {error(name)}
+                                    </div>
+                                )}
+                            </form.Field>
+                        ))}
+                        <form.Field name="ifBelowMin">
+                            {(field) => (
+                                <div>
+                                    <label htmlFor="dynamic-policy">
+                                        {t('admin-newsletter.dynamicBlock.ifBelowMin')}
+                                    </label>
+                                    <select
+                                        id="dynamic-policy"
+                                        disabled={isWhatsNew}
+                                        className="w-full rounded-md border bg-background p-2"
+                                        value={field.state.value}
+                                        onChange={(event) => {
+                                            setManual(true);
+                                            field.handleChange(
+                                                event.target.value as NewsletterIfBelowMinEnum
+                                            );
+                                        }}
+                                    >
+                                        {Object.values(NewsletterIfBelowMinEnum).map((policy) => (
+                                            <option
+                                                key={policy}
+                                                value={policy}
+                                            >
+                                                {t(
+                                                    `admin-newsletter.dynamicBlock.actions.${policy}`
+                                                )}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {error('ifBelowMin')}
+                                </div>
+                            )}
+                        </form.Field>
+                    </>
                 )}
-            </form.Field>
+            </form.Subscribe>
             <form.Field name="params.destinationId">
                 {(field) => (
                     <fieldset>
@@ -296,18 +364,26 @@ export function DynamicBlockConfigPanel({
                     );
                 }}
             </form.Subscribe>
-            <form.Field name="fillWithRepeats">
-                {(field) => (
-                    <label className="flex items-center gap-2">
-                        <input
-                            type="checkbox"
-                            checked={field.state.value}
-                            onChange={(event) => field.handleChange(event.target.checked)}
-                        />
-                        {t('admin-newsletter.dynamicBlock.fillWithRepeats')}
-                    </label>
-                )}
-            </form.Field>
+            <form.Subscribe selector={(state) => state.values.entityType}>
+                {(entityType) =>
+                    entityType !== NewsletterDynamicEntityTypeEnum.WHATS_NEW && (
+                        <form.Field name="fillWithRepeats">
+                            {(field) => (
+                                <label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={field.state.value}
+                                        onChange={(event) =>
+                                            field.handleChange(event.target.checked)
+                                        }
+                                    />
+                                    {t('admin-newsletter.dynamicBlock.fillWithRepeats')}
+                                </label>
+                            )}
+                        </form.Field>
+                    )
+                }
+            </form.Subscribe>
             <Button type="submit">{t('admin-newsletter.dynamicBlock.save')}</Button>
         </form>
     );

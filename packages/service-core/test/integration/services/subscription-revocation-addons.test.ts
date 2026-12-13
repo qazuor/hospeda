@@ -19,7 +19,7 @@ import {
     type RevokeSubscriptionPorts,
     revokeSubscription
 } from '../../../src/services/billing/subscription/revoke-subscription.service';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool } from './helpers';
 import {
     seedComplementCharge,
     seedOrphanInstance,
@@ -38,12 +38,13 @@ const created: { instanceId: string; paymentId?: string }[] = [];
 const createdSubscriptions: string[] = [];
 
 /** D-2: a financial no-op is not a valid default for S36's orphanhood port. */
-export function requireOrphanhoodPort(
+function requireOrphanhoodPort(
     ports: Omit<RevokeSubscriptionPorts, 'orphanhood'>
 ): RevokeSubscriptionPorts {
     // @ts-expect-error `orphanhood` must remain required so A5/S21 cannot silently disappear.
     return ports;
 }
+void requireOrphanhoodPort; // kept for its compile-time assertion
 
 afterAll(closeServiceTestPool);
 afterEach(async () => {
@@ -78,7 +79,7 @@ afterEach(async () => {
     await retireRevocationRows();
 });
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B5:12 AC:B5:24 S36 orphan refunds', () => {
+describe('TEST:B5:12 AC:B5:24 S36 orphan refunds', () => {
     it.each([
         2, -7
     ])('TEST:B5:12 (b) cancels UNA_VEZ and refunds only a payment from day %i', async (purchaseDay) => {

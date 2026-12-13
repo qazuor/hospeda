@@ -44,11 +44,11 @@ import {
     type EventMediaUpdateInput,
     EventMediaUpdateInputSchema,
     getGalleryCap,
-    ModerationStatusEnum,
     ServiceErrorCode
 } from '@repo/schemas';
 import type { Actor, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
 import { deleteMediaAssetOrThrow } from '../media/delete-media-asset';
 import { buildMediaTextPatch } from '../media/media-text-patch';
 import { checkEventCanEditMedia } from './event.permissions';
@@ -126,7 +126,7 @@ function toErrorOutput(err: unknown) {
  * - `state`      → `'visible'` (newly added photos are always visible)
  * - `isFeatured` → `false` (featured is managed by {@link setFeaturedEventMedia})
  * - `sortOrder`  → max(current visible sortOrder) + 1, or 0 when none exist
- * - `moderationState` → defaults to `ModerationStatusEnum.PENDING` when omitted
+ * - `moderationState` → defaults to `APPROVED` when omitted (`PENDING` inside an ACC_15 scope)
  *
  * @param model - EventModel instance.
  * @param actor - The actor performing the action.
@@ -193,7 +193,8 @@ export async function addEventMedia(
             {
                 ...validated.media,
                 eventId: validated.eventId,
-                moderationState: validated.media.moderationState ?? ModerationStatusEnum.PENDING,
+                moderationState:
+                    validated.media.moderationState ?? resolveDefaultMediaModerationState(),
                 state: 'visible' as const,
                 isFeatured: false,
                 sortOrder: nextSortOrder

@@ -27,21 +27,8 @@
  */
 
 import type { AiUsageQuotaKey } from '../../storage/index.js';
-import { countAiUsageForUserFeatureMonth } from '../../storage/index.js';
+import { getCallCountInRange } from './call-count-in-range.js';
 import { getQuotaMonthRange } from './month-range.js';
-
-// ---------------------------------------------------------------------------
-// QUOTA_COUNT_STATUSES
-// ---------------------------------------------------------------------------
-
-/**
- * The `status` values that count against a user's monthly AI quota.
- *
- * Decision (owner-approved T-031): only successful deliveries consume quota.
- * Provider errors and rejected attempts are excluded. See module JSDoc for the
- * full rationale.
- */
-const QUOTA_COUNT_STATUSES: readonly string[] = ['success', 'fallback'] as const;
 
 // ---------------------------------------------------------------------------
 // Input / Output
@@ -111,12 +98,11 @@ export async function getMonthlyCallCount(input: GetMonthlyCallCountInput): Prom
 
     const { monthStart, monthEnd } = getQuotaMonthRange({ now });
 
-    return countAiUsageForUserFeatureMonth({
+    // HOS-2783: the calendar month is now just one range of the generic counter.
+    return getCallCountInRange({
         userId,
         features,
-        monthStart,
-        monthEnd,
-        statuses: QUOTA_COUNT_STATUSES,
+        range: { from: monthStart, to: monthEnd },
         ...(keyedBy === undefined ? {} : { keyedBy })
     });
 }

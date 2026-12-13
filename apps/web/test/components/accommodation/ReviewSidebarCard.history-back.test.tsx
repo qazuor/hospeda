@@ -155,7 +155,7 @@ describe('ReviewSidebarCard — back button closes the dialog (HOS-334)', () => 
     });
 
     it('closes the dialog on back instead of navigating off the page, keeping typed content', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<ReviewSidebarCard {...DEFAULT_PROPS} />);
 
         await user.click(screen.getByRole('button', { name: /dejar reseña/i }));

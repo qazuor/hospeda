@@ -6,7 +6,7 @@
 import { PaymentProviderError } from '@repo/payments';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addon.service';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool } from './helpers';
 import { payingPrincipal } from './support/addon-a2-fixtures';
 import { purchaseFixture, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import {
@@ -15,8 +15,6 @@ import {
     pageSetup,
     retirePageMarks
 } from './support/one-time-page-fixtures';
-
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -33,7 +31,7 @@ async function boughtAndBack() {
 }
 
 describe('HOS-2179 T-6 review: a retry over the same owner pending page purchase', () => {
-    it.skipIf(skip)('answers the open page link to pay it, opening no second page', async () => {
+    it('answers the open page link to pay it, opening no second page', async () => {
         const { s, instance, retry } = await boughtAndBack();
         const page = vi.spyOn(s.f.fake, 'requestOneTimePayment');
         const answer = await purchaseAddon(retry, s.f.ports);
@@ -47,83 +45,71 @@ describe('HOS-2179 T-6 review: a retry over the same owner pending page purchase
         expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
     });
 
-    it.skipIf(skip)(
-        'releases a page that stopped taking payments with none approved and opens a new one',
-        async () => {
-            const { s, instance, retry } = await boughtAndBack();
-            if (!instance.paymentPageExpiresAt) throw new Error('Page expiry missing');
-            s.f.advanceTo(new Date(instance.paymentPageExpiresAt.getTime() + 1));
-            const search = vi.spyOn(s.f.fake, 'searchCharges');
-            const answer = await purchaseAddon(retry, s.f.ports);
-            expect(answer).toMatchObject({
-                outcome: 'CREATED',
-                chargeKind: 'UNA_VEZ',
-                checkoutUrl: expect.stringMatching(/^https:\/\//)
-            });
-            if (answer.outcome !== 'CREATED') throw new Error(answer.outcome);
-            expect(answer.instanceId).not.toBe(instance.id);
-            expect(search).toHaveBeenCalledWith(
-                expect.objectContaining({ reference: s.request.orderRequestId })
-            );
-            expect((await pageInstance(instance.id)).status).toBe('ABANDONED');
-            expect((await pageInstance(answer.instanceId)).paymentPageId).not.toBeNull();
-        }
-    );
+    it('releases a page that stopped taking payments with none approved and opens a new one', async () => {
+        const { s, instance, retry } = await boughtAndBack();
+        if (!instance.paymentPageExpiresAt) throw new Error('Page expiry missing');
+        s.f.advanceTo(new Date(instance.paymentPageExpiresAt.getTime() + 1));
+        const search = vi.spyOn(s.f.fake, 'searchCharges');
+        const answer = await purchaseAddon(retry, s.f.ports);
+        expect(answer).toMatchObject({
+            outcome: 'CREATED',
+            chargeKind: 'UNA_VEZ',
+            checkoutUrl: expect.stringMatching(/^https:\/\//)
+        });
+        if (answer.outcome !== 'CREATED') throw new Error(answer.outcome);
+        expect(answer.instanceId).not.toBe(instance.id);
+        expect(search).toHaveBeenCalledWith(
+            expect.objectContaining({ reference: s.request.orderRequestId })
+        );
+        expect((await pageInstance(instance.id)).status).toBe('ABANDONED');
+        expect((await pageInstance(answer.instanceId)).paymentPageId).not.toBeNull();
+    });
 
-    it.skipIf(skip)(
-        'activates an expired page that holds an approved payment and answers it as active',
-        async () => {
-            const { s, instance, paymentPageId, retry } = await boughtAndBack();
-            if (!instance.paymentPageExpiresAt) throw new Error('Page expiry missing');
-            // Paid in time, but the notice never came (M6): only the search finds it.
-            s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            s.f.advanceTo(new Date(instance.paymentPageExpiresAt.getTime() + 1));
-            const answer = await purchaseAddon(retry, s.f.ports);
-            expect(answer).toEqual({ outcome: 'REFUSED', reason: 'ALREADY_ACTIVE' });
-            expect((await pageInstance(instance.id)).status).toBe('ACTIVE');
-        }
-    );
+    it('activates an expired page that holds an approved payment and answers it as active', async () => {
+        const { s, instance, paymentPageId, retry } = await boughtAndBack();
+        if (!instance.paymentPageExpiresAt) throw new Error('Page expiry missing');
+        // Paid in time, but the notice never came (M6): only the search finds it.
+        s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        s.f.advanceTo(new Date(instance.paymentPageExpiresAt.getTime() + 1));
+        const answer = await purchaseAddon(retry, s.f.ports);
+        expect(answer).toEqual({ outcome: 'REFUSED', reason: 'ALREADY_ACTIVE' });
+        expect((await pageInstance(instance.id)).status).toBe('ACTIVE');
+    });
 
-    it.skipIf(skip)(
-        'decides nothing about an expired page when the search does not answer',
-        async () => {
-            const { s, instance, retry } = await boughtAndBack();
-            if (!instance.paymentPageExpiresAt) throw new Error('Page expiry missing');
-            s.f.advanceTo(new Date(instance.paymentPageExpiresAt.getTime() + 1));
-            vi.spyOn(s.f.fake, 'searchCharges').mockRejectedValueOnce(new Error('down'));
-            const attempt = purchaseAddon(retry, s.f.ports);
-            await expect(attempt).rejects.toBeInstanceOf(PaymentProviderError);
-            await expect(attempt).rejects.toMatchObject({ transient: { kind: 'UNAVAILABLE' } });
-            expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
-        }
-    );
+    it('decides nothing about an expired page when the search does not answer', async () => {
+        const { s, instance, retry } = await boughtAndBack();
+        if (!instance.paymentPageExpiresAt) throw new Error('Page expiry missing');
+        s.f.advanceTo(new Date(instance.paymentPageExpiresAt.getTime() + 1));
+        vi.spyOn(s.f.fake, 'searchCharges').mockRejectedValueOnce(new Error('down'));
+        const attempt = purchaseAddon(retry, s.f.ports);
+        await expect(attempt).rejects.toBeInstanceOf(PaymentProviderError);
+        await expect(attempt).rejects.toMatchObject({ transient: { kind: 'UNAVAILABLE' } });
+        expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
+    });
 
-    it.skipIf(skip)(
-        "shares nothing with another owner's pending page purchase of the same product",
-        async () => {
-            const { s, instance } = await boughtAndBack();
-            const other = await purchaseFixture();
-            await payingPrincipal(other);
-            const answer = await purchaseAddon(
-                {
-                    ...other.input(),
-                    productId: s.request.productId,
-                    expectedAddonVersionId: s.request.expectedAddonVersionId
-                },
-                s.f.ports
-            );
-            expect(answer).toMatchObject({ outcome: 'CREATED', chargeKind: 'UNA_VEZ' });
-            if (answer.outcome !== 'CREATED') throw new Error(answer.outcome);
-            expect(answer.instanceId).not.toBe(instance.id);
-            const first = await pageInstance(instance.id);
-            const second = await pageInstance(answer.instanceId);
-            expect(second.ownerId).toBe(other.ownerId);
-            expect(second.paymentPageId).not.toBe(first.paymentPageId);
-            expect(first.status).toBe('PENDING_AUTHORIZATION');
-        }
-    );
+    it("shares nothing with another owner's pending page purchase of the same product", async () => {
+        const { s, instance } = await boughtAndBack();
+        const other = await purchaseFixture();
+        await payingPrincipal(other);
+        const answer = await purchaseAddon(
+            {
+                ...other.input(),
+                productId: s.request.productId,
+                expectedAddonVersionId: s.request.expectedAddonVersionId
+            },
+            s.f.ports
+        );
+        expect(answer).toMatchObject({ outcome: 'CREATED', chargeKind: 'UNA_VEZ' });
+        if (answer.outcome !== 'CREATED') throw new Error(answer.outcome);
+        expect(answer.instanceId).not.toBe(instance.id);
+        const first = await pageInstance(instance.id);
+        const second = await pageInstance(answer.instanceId);
+        expect(second.ownerId).toBe(other.ownerId);
+        expect(second.paymentPageId).not.toBe(first.paymentPageId);
+        expect(first.status).toBe('PENDING_AUTHORIZATION');
+    });
 
-    it.skipIf(skip)('a one-time purchase is always paid on a page', async () => {
+    it('a one-time purchase is always paid on a page', async () => {
         const s = await pageSetup();
         const page = vi.spyOn(s.f.fake, 'requestOneTimePayment');
         const answer = await purchaseAddon(s.request, s.f.ports);

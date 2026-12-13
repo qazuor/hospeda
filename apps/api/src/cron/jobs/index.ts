@@ -13,6 +13,7 @@
  * ```
  */
 
+export { accommodationVideoCleanupJob } from './accommodation-video-cleanup.job.js';
 export { aiListingQuestionsRetentionJob } from './ai-listing-questions-retention.job.js';
 export { aiQuestionsWeeklyDigestJob } from './ai-questions-weekly-digest.job.js';
 export { alertsDigestJob } from './alerts-digest.job.js';
@@ -27,10 +28,13 @@ export { billingReconciliationSweepJob } from './billing-reconciliation-sweep.jo
 export { calendarSyncGoogleJob } from './calendar-sync-google.job.js';
 export { calendarSyncIcalJob } from './calendar-sync-ical.job.js';
 export { cloudinaryE2eCleanupJob } from './cloudinary-e2e-cleanup.job.js';
+export { cloudinaryUsageWatchJob } from './cloudinary-usage-watch.job.js';
 export { conversationNotificationJob } from './conversation-notification.job.js';
 export { conversationTokenCleanupJob } from './conversation-token-cleanup.job.js';
 export { conversationTokenReminderJob } from './conversation-token-reminder.job.js';
 export { cronRunPurgeJob } from './cron-run-purge.job.js';
+export { dbTimeoutsProbeBudgetJob } from './db-timeouts-probe-budget.job.js';
+export { dbTimeoutsProbeIdleJob } from './db-timeouts-probe-idle.job.js';
 export { destinationWeatherFetchJob } from './destination-weather-fetch.job.js';
 export { emailOutboxSenderJob } from './email-outbox-sender.job.js';
 export { entityViewsPurgeJob } from './entity-views-purge.job.js';
@@ -38,6 +42,7 @@ export { exchangeRateFetchJob } from './exchange-rate-fetch.job.js';
 export { hostTradeStatsReconcileJob } from './host-trade-stats-reconcile.job.js';
 export { hostTradeUsageExpiryJob } from './host-trade-usage-expiry.job.js';
 export { hostTradeUsageReminderJob } from './host-trade-usage-reminder.job.js';
+export { integrationEventRetentionJob } from './integration-event-retention.job.js';
 export { integrationRelayJob } from './integration-relay.job.js';
 export { leadIntakeBackstopJob } from './lead-intake-backstop.job.js';
 export { listingCoverageReconcilerJob } from './listing-coverage-reconciler.job.js';
@@ -49,6 +54,8 @@ export { manualInstallmentOpenJob } from './manual-installment-open.job.js';
 export { mcpAuditRetentionJob } from './mcp-audit-retention.job.js';
 export { mediaOrphanCleanupJob } from './media-orphan-cleanup.job.js';
 export { newsletterCloseCampaignsJob } from './newsletter-close-campaigns.job.js';
+export { newsletterScheduleTickJob } from './newsletter-schedule-tick.job.js';
+export { newsletterSignupReconciliationJob } from './newsletter-signup-reconciliation.job.js';
 export { notificationLogPurgeJob } from './notification-log-purge.job.js';
 export { notificationScheduleJob } from './notification-schedule.job.js';
 export { pageRevalidationJob } from './page-revalidation.job.js';

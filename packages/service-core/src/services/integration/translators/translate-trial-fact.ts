@@ -14,6 +14,11 @@ import type { IntegrationReadPort } from './integration-read-port';
  *   instant (the trial row stores no conversion time).
  * - An active trial whose `ends_at` moved later → `trial.extended`. A shortened
  *   trial emits nothing: the contract has no event for it.
+ * - `TRIAL_EXPIRED` → `TRIAL_ACTIVE` (transition T9, an admin reopen; HOS-2983) →
+ *   `trial.reopened`, keyed on the new `ends_at`.
+ *
+ * `trial.ended` is keyed per cycle (`trial.ended:<id>:<cycle ends_at>`), so the
+ * second expiry of a reopened trial is not dropped as a duplicate of the first.
  *
  * A partner trial emits nothing, ever: the partner vertical has no trial (its
  * activation event is null; AC-13a). `subject.vertical` is the row's vertical.
@@ -44,6 +49,26 @@ export const translateTrialFact: IntegrationTranslator<IntegrationReadPort> = as
     }
 
     const previousStatus = factString({ row: fact.old, column: 'status' });
+    const previousEndsAt = factDate({ row: fact.old, column: 'ends_at' });
+
+    if (previousStatus === TrialStatusEnum.TRIAL_EXPIRED) {
+        if (status !== TrialStatusEnum.TRIAL_ACTIVE || endsAt === null || previousEndsAt === null) {
+            return [];
+        }
+        const reopened: IntegrationEventDraft = {
+            type: 'trial.reopened',
+            occurredAt: fact.capturedAt,
+            subject,
+            naturalKey: `trial.reopened:${trialId}:${endsAt.toISOString()}`,
+            data: {
+                trialId,
+                endsAt: endsAt.toISOString(),
+                previousEndsAt: previousEndsAt.toISOString()
+            }
+        };
+        return [reopened];
+    }
+
     if (previousStatus !== TrialStatusEnum.TRIAL_ACTIVE) return [];
 
     if (status === TrialStatusEnum.TRIAL_EXPIRED || status === TrialStatusEnum.TRIAL_CONVERTED) {
@@ -53,7 +78,7 @@ export const translateTrialFact: IntegrationTranslator<IntegrationReadPort> = as
             type: 'trial.ended',
             occurredAt: endedAt,
             subject,
-            naturalKey: `trial.ended:${trialId}`,
+            naturalKey: `trial.ended:${trialId}:${(endsAt ?? previousEndsAt ?? fact.capturedAt).toISOString()}`,
             data: {
                 trialId,
                 outcome: expired ? 'expired' : 'converted',
@@ -63,7 +88,6 @@ export const translateTrialFact: IntegrationTranslator<IntegrationReadPort> = as
         return [draft];
     }
 
-    const previousEndsAt = factDate({ row: fact.old, column: 'ends_at' });
     if (
         status !== TrialStatusEnum.TRIAL_ACTIVE ||
         endsAt === null ||

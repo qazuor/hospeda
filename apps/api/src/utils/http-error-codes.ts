@@ -79,3 +79,17 @@ export const resolveErrorCodeForStatus = (status: number): ServiceErrorCode => {
  */
 export const MAPPED_HTTP_STATUSES: readonly number[] =
     Object.keys(HTTP_STATUS_TO_ERROR_CODE).map(Number);
+
+/** Resolve transport overrides for specific typed service refusals in either error handler. */
+export function resolveServiceErrorOverride(error: {
+    readonly code: ServiceErrorCode;
+    readonly reason?: string;
+}): { readonly statusCode: 422; readonly code: 'SEND_MODE_NOT_AVAILABLE' } | undefined {
+    if (
+        error.code === ServiceErrorCode.VALIDATION_ERROR &&
+        error.reason === 'SEND_MODE_NOT_AVAILABLE'
+    ) {
+        return { statusCode: 422, code: error.reason };
+    }
+    return undefined;
+}

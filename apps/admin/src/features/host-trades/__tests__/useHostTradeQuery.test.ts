@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Unit tests for host-trade query hooks (T-019 — SPEC-241).
  *

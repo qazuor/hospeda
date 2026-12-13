@@ -31,6 +31,7 @@ import { buildAuthorizationReturnUrl } from './authorization-return-url';
 import type { BeforeCancelNoticeKind } from './before-cancel-notice-kinds';
 import type { TouristVipInheritancePort } from './cancel-inherited-tourist-vip.service';
 import type { ChargebackSuspensionNoticeContent } from './chargeback-suspension-notice';
+import { creationKeyWriteFailed } from './creation-key-write-error';
 import {
     assertNewPaidSignupsOpen,
     type PaidSignupsFreezePort,
@@ -45,9 +46,8 @@ import { replacePendingAttempt } from './replace-pending-attempt.service';
 import {
     appliedAuthorizationResult,
     previousAttemptInProgress,
-    rejectedCreationResult,
     resolveLiveCommitmentReuse,
-    throttledCreationResult
+    storedCreationRefusal
 } from './resolve-live-commitment';
 
 export { assertTouristVipPurchaseAllowed } from './assert-tourist-vip-purchase-allowed';
@@ -239,15 +239,25 @@ export async function authorizePendingSubscription(input: {
             !input.paymentToken &&
             (error.code === 'REJECTED' || error.transient?.kind === 'RATE_LIMITED')
         ) {
-            await subscriptionModel.recordCreationRejected({
-                idempotencyKey: pending.idempotencyKey,
-                subscriptionId: pending.subscription.id,
-                result:
-                    error.transient?.kind === 'RATE_LIMITED'
-                        ? throttledCreationResult()
-                        : rejectedCreationResult(),
-                completedAt: input.clock.now()
-            });
+            // HOS-2728: a measured refusal keeps its meaning; an earlier ambiguous one is kept.
+            try {
+                await subscriptionModel.recordCreationRejected({
+                    idempotencyKey: pending.idempotencyKey,
+                    subscriptionId: pending.subscription.id,
+                    result: await storedCreationRefusal({
+                        error,
+                        pending,
+                        payerEmail: input.payerEmail
+                    }),
+                    completedAt: input.clock.now()
+                });
+            } catch (writeError) {
+                // The driver error carries the bound result, payer email included (HOS-2728).
+                throw creationKeyWriteFailed({
+                    operation: 'recordCreationRejected',
+                    error: writeError
+                });
+            }
         }
         throw error;
     }

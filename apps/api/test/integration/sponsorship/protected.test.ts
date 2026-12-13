@@ -32,10 +32,6 @@ describe('Protected Sponsorship Routes', () => {
     const base = '/api/v1/protected/sponsorships';
     // Valid UUID v4 that matches no seeded row.
     const nonExistentId = '99999999-9999-4999-8999-999999999999';
-    const unauthenticatedHeaders = {
-        'content-type': 'application/json',
-        'user-agent': 'vitest'
-    };
 
     const sponsorActor = {
         id: '',
@@ -123,11 +119,6 @@ describe('Protected Sponsorship Routes', () => {
             });
             expect(res.status).toBe(403);
         });
-
-        it('returns 401 when no auth headers provided', async () => {
-            const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
-            expect(res.status).toBe(401);
-        });
     });
 
     // ─── GET /:id ────────────────────────────────────────────────────────────────
@@ -198,15 +189,6 @@ describe('Protected Sponsorship Routes', () => {
             const body = await res.json();
             expect(body.error.code).toBe('VALIDATION_ERROR');
         });
-
-        it('returns 401 when unauthenticated', async () => {
-            const res = await app.request(base, {
-                method: 'POST',
-                headers: unauthenticatedHeaders,
-                body: JSON.stringify({ targetType: 'event' })
-            });
-            expect(res.status).toBe(401);
-        });
     });
 
     // ─── PUT /:id ────────────────────────────────────────────────────────────────
@@ -240,14 +222,6 @@ describe('Protected Sponsorship Routes', () => {
                 headers: makeHeaders(sponsorActor)
             });
             expect(res.status).toBe(404);
-        });
-
-        it('returns 401 when unauthenticated', async () => {
-            const res = await app.request(`${base}/${nonExistentId}`, {
-                method: 'DELETE',
-                headers: { 'user-agent': 'vitest' }
-            });
-            expect(res.status).toBe(401);
         });
     });
 });

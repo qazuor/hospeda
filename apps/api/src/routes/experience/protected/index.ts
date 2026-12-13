@@ -13,7 +13,7 @@
  * resolves a static segment ahead of a param at the same position regardless of
  * insertion order. Verified by mutation on the post/event twin of these routes
  * (registering the DELETE first leaves
- * `test/routes/post-protected-media.test.ts` green). There is no equivalent
+ * `test/routes/event-post-protected-media.test.ts` green). There is no equivalent
  * venue/experience-side route test to re-run that mutation against here, but it is the
  * same Hono router. The other two entries are very likely the same, but were
  * not verified — do not read them as proven.
@@ -31,9 +31,11 @@ import {
 } from './certificates';
 import { protectedCreateExperienceListingRoute } from './create';
 import { protectedCreateExperienceReviewRoute } from './createReview';
+import { protectedExperienceEngagementStatsRoute } from './engagementStats';
 import { protectedGetExperienceByIdRoute } from './getById';
 import { protectedGetExperienceMediaRoute } from './getMedia';
 import { protectedGetExperiencePhotoAllowanceRoute } from './getPhotoAllowance';
+import { protectedGetExperienceWhatsappRoute } from './getWhatsapp';
 import { protectedListMyExperienceRoute } from './listMine';
 import { protectedExperienceMineStatsRoute } from './mineStats';
 import { protectedPatchExperienceRoute } from './patch';
@@ -77,6 +79,9 @@ app.route('/', protectedListMyExperienceRoute);
 app.route('/', protectedExperienceViewStatsRoute);
 app.route('/', protectedExperienceMineStatsRoute);
 app.route('/', protectedExperienceViewStatsDailySeriesRoute);
+// GET /{id}/stats - contact attempts and favorites (HOS-2187). Registered after
+// the literal /mine/* routes: `/mine/stats` has the same segment count.
+app.route('/', protectedExperienceEngagementStatsRoute);
 
 // GET /{id}/brochure — Printable PDF sheet (HOS-1058). Registered before
 // /{id} for the same DEFENSIVE reason as the media entries: Hono resolves a
@@ -107,6 +112,8 @@ app.route('/', protectedPurgeExperienceRoute);
 app.route('/', protectedExperiencePurgePreviewRoute);
 app.route('/', protectedExperienceSupportEditsRoute);
 app.route('/', protectedExperienceReportFixedRoute);
+// GET /{id}/whatsapp - the number for any signed-in visitor (HOS-2709).
+app.route('/', protectedGetExperienceWhatsappRoute);
 app.route('/', protectedGetExperienceByIdRoute);
 
 // PATCH /{id} — Owner operational update.

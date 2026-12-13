@@ -3,7 +3,7 @@
  * @description Static guard for HOS-2768: every contact link a venue page can
  * render names its `data-interaction-kind`.
  *
- * The owner panel counts taps through `VenueInteractionTracker`, which listens
+ * The owner panel counts taps through `ListingInteractionTracker`, which listens
  * only to `[data-interaction-kind]`. A link without the attribute is silently
  * not counted: the price card's «Llamar» went unnoticed until a prod smoke
  * counted two `PHONE_CLICK` rows for three taps. So an `<a>` tag that is a
@@ -19,8 +19,9 @@
  *   they are not `<a>` tags in these files. `ListingContactBlock`,
  *   `ListingSocialLinks` and `VenueWhatsAppButton` pass the kind as props there.
  * - Whether the VALUE is right, or whether the channel is counted at all on a
- *   given page: only the venue page mounts the tracker. Accommodation and
- *   experience pages record no interactions, by design (`entityType: 'VENUE'`).
+ *   given page. Since HOS-2187 the accommodation and experience pages mount the
+ *   same tracker (`ListingInteractionTracker`), so the shared contact components
+ *   and the accommodation/experience contact surfaces are scanned too.
  * - Contact URLs built outside the tag (a variable holding `tel:…`) when the
  *   tag also lacks `data-contact-channel`.
  */
@@ -35,7 +36,12 @@ const WEB_ROOT = resolve(__dirname, '../..');
 const SCANNED = [
     'src/components/listing/contact',
     'src/components/venue',
-    'src/pages/[lang]/comer-y-salir/[slug].astro'
+    'src/pages/[lang]/comer-y-salir/[slug].astro',
+    // HOS-2187: the accommodation and experience pages count phone, website and
+    // WhatsApp taps through the same tracker, so the same rule holds for them.
+    'src/components/accommodation/ContactHostShell.astro',
+    'src/components/accommodation/WhatsAppContact.client.tsx',
+    'src/components/experience'
 ] as const;
 
 /**
@@ -48,6 +54,11 @@ const EXEMPT: readonly { readonly file: string; readonly marker: string; readonl
             file: 'src/components/listing/contact/ListingActionBarButtons.tsx',
             marker: 'data-contact-channel="menu"',
             why: 'Opens the venue menu; EntityInteractionKindEnum has no menu kind.'
+        },
+        {
+            file: 'src/components/accommodation/ContactHostShell.astro',
+            marker: 'href={`mailto:${contactInfo.email}`}',
+            why: 'Email is not a counted channel: EntityInteractionKindEnum has no email kind.'
         },
         {
             file: 'src/components/listing/contact/ListingContactActions.tsx',

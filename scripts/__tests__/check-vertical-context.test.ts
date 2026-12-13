@@ -10,6 +10,7 @@ import {
     run,
     UPLOAD_ENTITY_FILE
 } from '../check-vertical-context';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const MIDDLEWARE = 'apps/api/src/middlewares/listing-access.ts';
@@ -307,7 +308,7 @@ describe('TEST:V5:26 - G2 (a) and (b): the vertical context is declared and take
         expect(scripts['check:guards']).toContain('pnpm check:vertical-context');
         expect(scripts['check:guards'].trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toContain(
             'name: Check every domain operation declares its vertical and reads it from the resource (GUARD:G2 a, b)'
         );

@@ -9,7 +9,7 @@
  */
 
 import { PlatformSettingsService } from '@repo/service-core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The global setup swaps `ServiceError` for a double the error handler does not
 // recognise; the real class is restored so 403 / 503 / 400 map correctly.
@@ -57,8 +57,11 @@ describe('POST /api/v1/admin/session-recording/purge', () => {
     let app: AppOpenAPI;
     let retention: ReturnType<typeof vi.spyOn>;
 
-    beforeEach(() => {
+    beforeAll(() => {
         app = initApp();
+    });
+
+    beforeEach(() => {
         purgeMock.mockReset();
         retention = vi
             .spyOn(PlatformSettingsService.prototype, 'getSessionRecordingRetentionDays')
@@ -180,7 +183,7 @@ describe('POST /api/v1/admin/session-recording/purge', () => {
 describe('PATCH analytics.sessionRecording retention period', () => {
     let app: AppOpenAPI;
 
-    beforeEach(() => {
+    beforeAll(() => {
         app = initApp();
     });
 
@@ -212,8 +215,11 @@ describe('PATCH analytics.sessionRecording partial writes merge with the stored 
     let findByKey: ReturnType<typeof vi.spyOn>;
     let upsertByKey: ReturnType<typeof vi.spyOn>;
 
-    beforeEach(async () => {
+    beforeAll(() => {
         app = initApp();
+    });
+
+    beforeEach(async () => {
         const { PlatformSettingsModel } = await import('@repo/db');
         findByKey = vi.spyOn(PlatformSettingsModel.prototype, 'findByKey');
         upsertByKey = vi.spyOn(PlatformSettingsModel.prototype, 'upsertByKey').mockImplementation(

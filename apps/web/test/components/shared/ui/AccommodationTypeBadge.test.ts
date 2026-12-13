@@ -105,52 +105,27 @@ describe('AccommodationTypeBadge.astro', () => {
             expect(src).toContain('type.toLowerCase()');
         });
 
-        it('renders the base + size classes', () => {
-            expect(src).toContain('acc-type-badge');
-            expect(src).toMatch(/acc-type-badge--size-\$\{size\}/);
+        it('renders the base class plus the shared type badge (HOS-2962)', () => {
+            expect(src).toContain("'acc-type-badge'");
+            expect(src).toContain("'type-badge'");
         });
 
-        it('uses smaller icon (14px) for the xs density and 16px for sm', () => {
-            expect(src).toMatch(/iconSize\s*=\s*size === 'xs' \? 14 : 16/);
+        it('uses the shared 12px icon for the decorative badge', () => {
+            expect(src).toMatch(/const iconSize\s*=\s*12;/);
         });
     });
 
-    describe('unified colour identity', () => {
-        it('uses brand-primary-dark as the badge surface for every type', () => {
-            expect(src).toMatch(/background-color:\s*var\(--brand-primary-dark\)/);
+    describe('shared type-badge look (HOS-2962)', () => {
+        const styles = src.split('<style>')[1] ?? '';
+
+        it('declares no surface of its own for the decorative variant', () => {
+            expect(styles).not.toMatch(/^\s*\.acc-type-badge\s*\{/m);
+            expect(styles).not.toContain('--brand-primary-dark');
+            expect(styles).not.toContain('uppercase');
         });
 
-        it('uses the primary foreground token for the label colour', () => {
-            expect(src).toMatch(/color:\s*var\(--primary-foreground/);
-        });
-
-        it('does not import the per-type colour helper anymore', () => {
+        it('does not import the per-type colour helper', () => {
             expect(src).not.toContain('getAccommodationTypeColorSolid');
-        });
-
-        it('does not expose --acc-type-bg / --acc-type-text inline custom properties', () => {
-            expect(src).not.toContain('--acc-type-bg:');
-            expect(src).not.toContain('--acc-type-text:');
-        });
-    });
-
-    describe('size variants', () => {
-        it('xs variant uses 0.625rem font (listing card density)', () => {
-            expect(src).toMatch(/acc-type-badge--size-xs[\s\S]*?--acc-type-font-size:\s*0\.625rem/);
-        });
-
-        it('sm variant uses 0.7rem font (detail header density)', () => {
-            expect(src).toMatch(/acc-type-badge--size-sm[\s\S]*?--acc-type-font-size:\s*0\.7rem/);
-        });
-    });
-
-    describe('exposed API for ancestors', () => {
-        it('consumes --acc-type-padding from the size variant', () => {
-            expect(src).toContain('padding: var(--acc-type-padding)');
-        });
-
-        it('consumes --acc-type-font-size from the size variant', () => {
-            expect(src).toContain('font-size: var(--acc-type-font-size)');
         });
     });
 
@@ -202,14 +177,6 @@ describe('AccommodationTypeBadge.astro', () => {
         it('drops the uppercase/bold decorative treatment for the anchor variant', () => {
             expect(src).toMatch(/a\.acc-type-badge\s*\{[^}]*text-transform:\s*none/);
             expect(src).toMatch(/a\.acc-type-badge\s*\{[^}]*font-weight:\s*500/);
-        });
-
-        it('keeps the decorative span variant on the brand-primary-dark surface (unchanged)', () => {
-            // Regression guard: only the interactive anchor variant changed —
-            // the decorative card/detail-header badge keeps its original look.
-            expect(src).toMatch(
-                /^\s*\.acc-type-badge\s*\{[^}]*background-color:\s*var\(--brand-primary-dark\)/m
-            );
         });
     });
 });

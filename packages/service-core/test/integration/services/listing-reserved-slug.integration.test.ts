@@ -18,12 +18,9 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedVenue,
     withServiceTestTransaction
 } from './helpers';
-
-const dbAvailable = isServiceTestDbAvailable();
 
 describe('AC:6:6 a venue with slug "rubro" cannot be created', () => {
     let venueService: VenueService;
@@ -31,7 +28,6 @@ describe('AC:6:6 a venue with slug "rubro" cannot be created', () => {
     let seededAdminId: string;
 
     beforeAll(async () => {
-        if (!dbAvailable) return;
         const db = getServiceTestDb();
         venueService = new VenueService({ logger: createLoggerMock() });
 
@@ -55,7 +51,6 @@ describe('AC:6:6 a venue with slug "rubro" cannot be created', () => {
     });
 
     afterAll(async () => {
-        if (!dbAvailable) return;
         if (seededAdminId) {
             const db = getServiceTestDb();
             const { users, eq } = await import('@repo/db');
@@ -64,7 +59,7 @@ describe('AC:6:6 a venue with slug "rubro" cannot be created', () => {
         await closeServiceTestPool();
     });
 
-    it.skipIf(!dbAvailable)('rejects an explicit "rubro" slug and writes no row', async () => {
+    it('rejects an explicit "rubro" slug and writes no row', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { ownerId, destinationId } = await seedVenue(tx);
             const ctx: ServiceContext = { tx };
@@ -100,7 +95,7 @@ describe('AC:6:6 a venue with slug "rubro" cannot be created', () => {
         });
     });
 
-    it.skipIf(!dbAvailable)('gives a venue named "Rubro" a suffixed generated slug', async () => {
+    it('gives a venue named "Rubro" a suffixed generated slug', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { ownerId, destinationId } = await seedVenue(tx);
             const ctx: ServiceContext = { tx };

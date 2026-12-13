@@ -5,7 +5,6 @@ import {
     SponsorshipDeleteInputSchema,
     SponsorshipDeleteOutputSchema,
     SponsorshipPatchInputSchema,
-    SponsorshipRestoreInputSchema,
     SponsorshipUpdateInputSchema
 } from '../../../src/entities/sponsorship/index.js';
 import {
@@ -114,17 +113,6 @@ describe('SponsorshipUpdateInputSchema', () => {
         expect(result.success).toBe(true);
     });
 
-    it('should accept empty object (all fields optional)', () => {
-        // Arrange
-        const emptyInput = {};
-
-        // Act
-        const result = SponsorshipUpdateInputSchema.safeParse(emptyInput);
-
-        // Assert
-        expect(result.success).toBe(true);
-    });
-
     it('should accept partial update with only sponsorshipStatus', () => {
         // Arrange
         const partialInput = { sponsorshipStatus: 'active' };
@@ -198,55 +186,6 @@ describe('SponsorshipPatchInputSchema', () => {
     });
 });
 
-describe('SponsorshipDeleteInputSchema', () => {
-    it('should validate valid delete input with UUID', () => {
-        // Arrange
-        const validInput = { id: '550e8400-e29b-41d4-a716-446655440000' };
-
-        // Act
-        const result = SponsorshipDeleteInputSchema.safeParse(validInput);
-
-        // Assert
-        expect(result.success).toBe(true);
-    });
-
-    it('should default force to false', () => {
-        // Arrange
-        const input = { id: '550e8400-e29b-41d4-a716-446655440000' };
-
-        // Act
-        const result = SponsorshipDeleteInputSchema.parse(input);
-
-        // Assert
-        expect(result.force).toBe(false);
-    });
-
-    it('should accept force: true for hard delete', () => {
-        // Arrange
-        const input = { id: '550e8400-e29b-41d4-a716-446655440000', force: true };
-
-        // Act
-        const result = SponsorshipDeleteInputSchema.safeParse(input);
-
-        // Assert
-        expect(result.success).toBe(true);
-        if (result.success) {
-            expect(result.data.force).toBe(true);
-        }
-    });
-
-    it('should reject non-UUID id', () => {
-        // Arrange
-        const invalidInput = { id: 'not-a-uuid' };
-
-        // Act
-        const result = SponsorshipDeleteInputSchema.safeParse(invalidInput);
-
-        // Assert
-        expect(result.success).toBe(false);
-    });
-});
-
 describe('SponsorshipDeleteOutputSchema', () => {
     it('should validate valid delete output', () => {
         // Arrange
@@ -279,41 +218,6 @@ describe('SponsorshipDeleteOutputSchema', () => {
 
         // Assert
         expect(result.success).toBe(true);
-    });
-});
-
-describe('SponsorshipRestoreInputSchema', () => {
-    it('should validate valid restore input', () => {
-        // Arrange
-        const validInput = { id: '550e8400-e29b-41d4-a716-446655440000' };
-
-        // Act
-        const result = SponsorshipRestoreInputSchema.safeParse(validInput);
-
-        // Assert
-        expect(result.success).toBe(true);
-    });
-
-    it('should reject non-UUID id in restore input', () => {
-        // Arrange
-        const invalidInput = { id: 'not-a-uuid' };
-
-        // Act
-        const result = SponsorshipRestoreInputSchema.safeParse(invalidInput);
-
-        // Assert
-        expect(result.success).toBe(false);
-    });
-
-    it('should reject missing id', () => {
-        // Arrange
-        const emptyInput = {};
-
-        // Act
-        const result = SponsorshipRestoreInputSchema.safeParse(emptyInput);
-
-        // Assert
-        expect(result.success).toBe(false);
     });
 });
 

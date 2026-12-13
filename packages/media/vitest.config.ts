@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { resolveTestWorkers } from '../../vitest.shared.config';
 
 /**
  * Vitest configuration for `@repo/media`.
@@ -25,7 +26,8 @@ export default defineConfig({
         globals: true,
         environment: 'node',
         pool: 'forks',
-        maxWorkers: 3,
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
         include: ['src/**/*.test.ts'],
         coverage: {
             provider: 'v8',

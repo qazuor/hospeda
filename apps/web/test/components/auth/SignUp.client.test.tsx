@@ -129,10 +129,9 @@ describe('SignUp email + password guards (HOS-190 slice 3)', () => {
             'href',
             '/es/legal/terminos/'
         );
-        expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute(
-            'href',
-            '/es/legal/privacidad/'
-        );
+        for (const link of screen.getAllByRole('link', { name: 'Política de privacidad' })) {
+            expect(link).toHaveAttribute('href', '/es/legal/privacidad/');
+        }
     });
 
     it('blocks submit when email is empty', async () => {
@@ -196,9 +195,19 @@ describe('SignUp email + password guards (HOS-190 slice 3)', () => {
         expect(signUpEmailMock).not.toHaveBeenCalled();
     });
 
-    it('trims the email and calls signUp.email for valid data', async () => {
+    it.each([
+        true,
+        false
+    ])('trims the email and submits newsletterOptIn=%s', async (newsletterOptIn) => {
         renderIsland();
         await readyForm();
+        const choice = screen.getByRole('checkbox', { name: 'Quiero recibir novedades por email' });
+        expect(choice).toBeChecked();
+        expect(screen.getAllByRole('link', { name: 'Política de privacidad' })[0]).toHaveAttribute(
+            'href',
+            '/es/legal/privacidad/'
+        );
+        if (!newsletterOptIn) fireEvent.click(choice);
 
         fireEvent.change(screen.getByLabelText(/Correo electrónico/), {
             target: { value: '  user@example.com  ' }
@@ -216,6 +225,8 @@ describe('SignUp email + password guards (HOS-190 slice 3)', () => {
                 email: 'user@example.com',
                 password: VALID_PASSWORD,
                 name: '',
+                newsletterOptIn,
+                newsletterLocale: 'es',
                 callbackURL: 'https://hospeda.com.ar/es/mi-cuenta/'
             });
         });

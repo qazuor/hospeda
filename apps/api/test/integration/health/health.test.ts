@@ -76,7 +76,7 @@ describe('Health Routes (Migrated)', () => {
     });
 
     describe('GET /health/db', () => {
-        it('should return database status (handles both connected and disconnected)', async () => {
+        it('should report the database as down when it was never initialized', async () => {
             const app = initApp();
 
             const res = await app.request('/health/db', {
@@ -85,17 +85,16 @@ describe('Health Routes (Migrated)', () => {
                 }
             });
 
-            // In test environment, database might not be available
-            // So we accept both 200 (connected) and 503 (disconnected)
-            expect([200, 503]).toContain(res.status);
+            // This file never calls `initializeDb()`, so `getDb()` throws inside the route
+            // and the handler answers its "database is down" 503 (the envelope still says
+            // `success: true`: it is the probe's payload, not an error response).
+            expect(res.status).toBe(503);
 
             const data = await res.json();
 
             expect(data.success).toBe(true);
-            expect(data.data.status).toBeDefined();
-            expect(['up', 'down']).toContain(data.data.status);
-            expect(data.data.database.status).toBeDefined();
-            expect(['connected', 'disconnected']).toContain(data.data.database.status);
+            expect(data.data.status).toBe('down');
+            expect(data.data.database.status).toBe('disconnected');
             expect(data.data.database.responseTime).toBeDefined();
             expect(data.data.timestamp).toBeDefined();
             expect(data.data.uptime).toBeDefined();
@@ -103,10 +102,7 @@ describe('Health Routes (Migrated)', () => {
             expect(data.metadata.timestamp).toBeDefined();
             expect(data.metadata.requestId).toBeDefined();
 
-            // If database is down, should have error message
-            if (data.data.status === 'down') {
-                expect(data.data.database.error).toBeDefined();
-            }
+            expect(data.data.database.error).toBeDefined();
         });
 
         it('should include request ID in metadata', async () => {
@@ -119,8 +115,8 @@ describe('Health Routes (Migrated)', () => {
                 }
             });
 
-            // Accept both 200 and 503 status codes
-            expect([200, 503]).toContain(res.status);
+            // No `initializeDb()` in this file: the handler answers its 503 (see above).
+            expect(res.status).toBe(503);
 
             const data = await res.json();
             expect(data.metadata.requestId).toBe('test-request-456');
@@ -166,12 +162,8 @@ describe('Health Routes (Migrated)', () => {
                     }
                 });
 
-                // For /health/db, accept both 200 and 503
-                if (endpoint === '/health/db') {
-                    expect([200, 503]).toContain(res.status);
-                } else {
-                    expect(res.status).toBe(200);
-                }
+                // /health/db answers 503 here: no `initializeDb()` in this file.
+                expect(res.status).toBe(endpoint === '/health/db' ? 503 : 200);
             }
         });
 
@@ -187,12 +179,8 @@ describe('Health Routes (Migrated)', () => {
                     }
                 });
 
-                // For /health/db, accept both 200 and 503
-                if (endpoint === '/health/db') {
-                    expect([200, 503]).toContain(res.status);
-                } else {
-                    expect(res.status).toBe(200);
-                }
+                // /health/db answers 503 here: no `initializeDb()` in this file.
+                expect(res.status).toBe(endpoint === '/health/db' ? 503 : 200);
             }
         });
     });

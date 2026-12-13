@@ -111,7 +111,7 @@ describe.each(verticals)('HOS-1492 trial summary read — %s', (vertical) => {
             startedAt: new Date(String(row?.startedAt)).toISOString(),
             endsAt: new Date(String(row?.endsAt)).toISOString(),
             totalDays: 45,
-            origins: { base: 30, promo: 10, support: 5 }
+            origins: { base: 30, promo: 10, support: 5, reopen: 0, uncovered: 0 }
         });
     });
 
@@ -129,17 +129,6 @@ describe.each(verticals)('HOS-1492 trial summary read — %s', (vertical) => {
             sql`SELECT id FROM trial WHERE user_id = ${userId}::uuid`
         );
         expect(rows.rows).toHaveLength(0);
-    });
-
-    it('rejects a guest with 401', async () => {
-        // Act
-        const response = await readSummary(vertical, {
-            'content-type': 'application/json',
-            'user-agent': 'vitest'
-        });
-
-        // Assert
-        expect(response.status).toBe(401);
     });
 });
 

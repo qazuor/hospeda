@@ -45,7 +45,7 @@ const baseProps: ListingContactCardProps = {
     },
     accommodationName: 'Casa del Río',
     hasWhatsapp: false,
-    whatsappPlansHref: '/es/planes/turistas/precios/',
+    whatsappSignInHref: '/es/auth/signin/?returnUrl=%2Fes%2Falojamientos%2Fcasa%2F',
     capacity: 4,
     locale: 'es'
 };
@@ -79,17 +79,11 @@ describe('ListingContactCard', () => {
         vi.unstubAllGlobals();
     });
 
-    it.each([
-        'guest',
-        'free'
-    ])('puts the compact WhatsApp plans link after the %s form', async (viewer) => {
-        if (viewer === 'free') session.user = { id: 'free' };
-        getWhatsApp.mockResolvedValue({ ok: true, data: { number: null, entitled: false } });
+    it('puts the compact WhatsApp sign-in link after the guest form', async () => {
         render(
             <ListingContactCard
                 {...baseProps}
                 hasWhatsapp
-                gatePlanNames={['Catalog plan']}
             />
         );
 
@@ -98,14 +92,18 @@ describe('ListingContactCard', () => {
             message().compareDocumentPosition(gate) & Node.DOCUMENT_POSITION_FOLLOWING
         ).toBeTruthy();
         expect(within(gate).queryByRole('heading')).not.toBeInTheDocument();
-        expect(gate).toHaveTextContent('Ver el WhatsApp del anfitrión · Ver planes');
-        expect(within(gate).getByRole('link')).toHaveAccessibleDescription('Catalog plan');
+        expect(gate).toHaveTextContent('Ver el WhatsApp del anfitrión · Iniciá sesión');
+        expect(within(gate).getByRole('link')).toHaveAttribute(
+            'href',
+            baseProps.whatsappSignInHref
+        );
+        expect(getWhatsApp).not.toHaveBeenCalled();
     });
 
     it('puts direct WhatsApp before the form with the number and the exact encoded preview', async () => {
-        session.user = { id: 'entitled' };
+        session.user = { id: 'free-account' };
         const number = '+54 9 3442 123456';
-        getWhatsApp.mockResolvedValue({ ok: true, data: { number, direct: true, entitled: true } });
+        getWhatsApp.mockResolvedValue({ ok: true, data: { number } });
         render(
             <ListingContactCard
                 {...baseProps}

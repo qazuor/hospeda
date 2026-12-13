@@ -19,6 +19,7 @@ button.
 - [Pipeline](#pipeline)
 - [Design decisions](#design-decisions)
 - [Linking a phone](#linking-a-phone)
+- [Number linked to another account](#number-linked-to-another-account)
 - [Confirmation flow](#confirmation-flow)
 - [Environment variables](#environment-variables)
 - [Pilot allowlist](#pilot-allowlist)
@@ -145,6 +146,57 @@ phone they want to link. The webhook binds the sender number to that user.
   area plus number is always 10 digits.
 - Unlinking (`DELETE .../link`) sets `revoked_at` and keeps the row as history. A link
   is the user's consent record: the retention cron never deletes it.
+  Since HOS-2939 the unlink also records the user in `revoked_by` (`revoked_kind =
+  'USER'`) and closes any open review request for that number as `SUPERSEDED`.
+
+## Number linked to another account
+
+HOS-2939. A link conflict gets one of two answers, and neither names the other account:
+
+- **The number is linked to another account** (`conflictsOn: 'phone'`). The bot
+  answers `linkPhoneConflict` with one reply button, «Pedir revisión»
+  (`wa_link_review:request`). This also happens when an ALREADY linked number sends a
+  valid code of a DIFFERENT account. The code is read with `findPendingByHash`, which
+  does not consume it. Any other message from a linked number still goes to the
+  conversation.
+- **The account already has a number** (`conflictsOn: 'user'`). The bot answers the
+  text `linkUserConflict` with no button. The fix is to unlink from the panel.
+
+The tap opens a request (`whatsapp_link_review_request`, keyed by the NUMBER, the
+sender of the tap). The server revalidates everything and the visible answer is the
+same in every case, so it is no oracle:
+
+- one open request per number (partial unique index on `PENDING`);
+- at most 3 requests per number in 30 days;
+- no new request for 7 days after a rejection;
+- if the number is no longer linked, the bot says to send a new code instead.
+
+The request stores the requester's account when the conflicting code was still valid
+(D-6). The conflict step remembers the code hash per number in Redis (or memory) for
+the code's TTL, and the tap reads it back. The tap acknowledgement goes out at most
+once per number every 10 minutes. Extra taps still run the rules but get no reply,
+so taps cannot be used to farm outbound messages.
+
+An admin with `whatsapp.linkReview.manage` (SUPER_ADMIN only at first) resolves it in
+the panel (AI → WhatsApp link reviews), always with a reason of 10 to 500 characters:
+
+- **Revoke.** In one transaction under a row lock, the number's CURRENT active link is
+  revoked (`revoked_by`, `revoked_reason`, `revoked_kind = 'ADMIN'`) and the request
+  becomes `REVOKED`. If the owner already unlinked, the request becomes `SUPERSEDED`
+  and the call answers 409 `LINK_REVIEW_NOT_PENDING`.
+- **Reject.** The link stays and the request becomes `REJECTED`.
+
+After the commit:
+
+- the number is told on WhatsApp if its 24 h window is open
+  (`requester_notified_at` is set);
+- otherwise the notice stays owed and the bot delivers it once, on the number's next
+  message;
+- the requester's account gets an email when known;
+- on revoke, the old account gets an informative email with no requester data;
+- an audit entry `whatsapp.link_review.resolved` records the ids, never the number.
+
+The admin's reason is internal. Neither the bot nor the emails ever show it.
 
 ## Confirmation flow
 
@@ -154,7 +206,7 @@ A write tool call from the model NEVER runs the tool.
    (`agent/write-preview-builders.ts`) builds the preview text from that exact
    validated input, never paraphrased.
 2. A pending action (10 minute TTL) stores the input, and for the two-step tools
-   (`reply_inquiry`, `create_listing`, the benefit-usage answers) also the single-use
+   (`reply_inquiry`, `reply_review`, `create_listing`, the benefit-usage answers) also the single-use
    step-1 token. The preview step makes the only handler call a preview ever makes,
    and only for those tools.
 3. The preview goes out with Enviar / Cancelar buttons that reference the pending
@@ -164,7 +216,9 @@ A write tool call from the model NEVER runs the tool.
    is claimed with one conditional update, so a double tap or a redelivery cannot
    execute twice. Another user's tap, an unknown id and an expired one all read as
    "venció" and leak nothing. Cancelar claims the action as cancelled and stops. Enviar
-   runs the STORED input, and content rules run again inside the tool.
+   runs the STORED input, and content rules run again inside the tool. The success
+   text is `actionSent`, except for the tools in `agent/success-copy.ts`: a
+   `reply_review` the content filter held says it is under review, not "ya está hecho".
 
 A rejected preview (content rules, target not found, a write tool with no builder)
 stores nothing and sends no buttons.
@@ -231,30 +285,63 @@ Who has it:
   (owner decision 2026-12-05), so it cannot be bought until it is priced; pricing it is
   one later migration that adds the product row.
 
-How the quota is computed (`gate/whatsapp-quota-resolver.ts`):
+How the quota is computed (`gate/whatsapp-quota-resolver.ts`, pure rules in
+`gate/whatsapp-quota-terms.ts`, HOS-2783):
 
-- The limit is the SUM of `max_whatsapp_interactions_per_month` over every vertical
-  (accommodation, venue, experience) where the person holds the entitlement. A limit in
-  a vertical without access never counts. Any unlimited value makes the whole quota
-  unlimited.
-- ONE counter covers all the person's interactions, whatever the vertical: the number
-  of `ai_usage` rows of feature `whatsapp_assistant` in the Argentina calendar month.
+- The quota is a list of TERMS, each a limit with its own counting window:
+  - the **monthly** term: the SUM of `max_whatsapp_interactions_per_month` over every
+    vertical (accommodation, venue, experience) where the person holds the entitlement,
+    counted over the Argentina calendar month;
+  - one **trial** term per vertical whose effective set carries
+    `max_whatsapp_interactions_per_trial` (50 on the trial plans, seed data-migration
+    `0207-hos-2783-whatsapp-trial-limit`) while that trial is `TRIAL_ACTIVE` and
+    `now < endsAt`. Its window is `[startedAt, endsAt)`: a month boundary resets
+    nothing and an extension keeps what was used.
+- A limit in a vertical without access never counts. Any unlimited term makes the whole
+  quota unlimited.
+- Terms are consumed in a FIXED order: trials by `endsAt` (ties: accommodation, venue,
+  experience), then monthly. Each term's balance is `max(0, limit - used)` and the total
+  is their sum, so an overdrawn term never eats another.
+- **Attribution.** After an answer is recorded (one `ai_usage` row of feature
+  `whatsapp_assistant`), `gate/whatsapp-quota-attribution.ts` assigns it to the first
+  term with room, recounted under a per-user advisory lock, and writes one
+  `whatsapp_quota_consumption` row naming that term and its window (unique per inbound
+  message, so a retry is a no-op). A trial term counts its attribution rows; the
+  monthly term counts the `ai_usage` rows NOT attributed to a trial, so an attribution
+  that fails (logged as `error`) leaves the interaction counted as monthly.
+- A trial past `endsAt` that the `trial-machine-expiry` cron has not closed yet (AC-13)
+  gives no trial term. The resolver logs it at `warn` once per (user, vertical, trial)
+  per process, and at `debug` after that.
 - An interaction is ONE completed answer. Button taps, notices, failed runs and model
   steps are not interactions. Model steps are recorded separately under
   `whatsapp_assistant_step` so their cost can be reported and ceiling-checked.
-- A trial limit key is not implemented in the resolver.
 
 Gate order (`gate/whatsapp-assistant-gate.ts`):
 
 1. Pilot allowlist. Not listed: silence.
 2. No access: ONE not-in-plan reply per 24 hours, silence after.
 3. Unlimited: allowed, no notices.
-4. `count + 1 > limit`: ONE cut-off notice per Argentina month, silence after.
-5. `(count + 1) / limit >= 80%`: ONE warning per month rides along the answer.
+4. Total balance 0: ONE cut-off notice per quota set, silence after. With a trial term
+   the cut-off uses the trial wording and links to the plans of the trial's vertical;
+   for a trial past `endsAt` before the cron, the same trial cut-off goes out once per
+   that trial window (never the monthly "until next month" text).
+5. `(limit - remaining + 1) / limit >= 80%`: ONE warning per quota set rides along the
+   answer, worded for a monthly, trial or mixed quota.
 
-"Once per month" is a count of the outbound ledger by notice kind inside the month, and
-failed sends do not count, so a notice that never left is retried. Two concurrent
-messages of one user can both send the same notice; this is accepted.
+**Notice deduplication.** The notice period has a `key`: the ids and window starts of
+the terms that formed it (for example
+`trial:venue@2026-11-10T03:00:00.000Z|monthly@2026-12-01T03:00:00.000Z`). Each quota
+notice stores it in `whatsapp_outbound_message.quota_key` (migration `0274`), and the
+gate counts only notices with the same key inside the period's range. A new month, a
+new trial, or a paid plan arriving after a trial changes the key, so its notices go
+out even when the new period started before the earlier ones. A trial extension keeps
+the key. Failed sends do not count, so a notice that never left is retried. Notices
+sent before migration `0274` have no key and may repeat once. Two concurrent messages
+of one user can both send the same notice; this is accepted.
+
+The panel (`gate/whatsapp-usage-status.ts`) reads the same resolver. Its `count` is
+what the VISIBLE terms consumed (`limit - remaining`), so a hidden 0-limit monthly term
+never inflates it. `remaining`, `period` and `terms` are required in the response.
 
 ## Security properties
 

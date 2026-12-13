@@ -83,6 +83,16 @@ export { ApiEnvBaseSchema };
  * origins. The plain key set lives in {@link ApiEnvBaseSchema}.
  */
 const ApiEnvSchema = ApiEnvBaseSchema.superRefine((data, ctx) => {
+    // HOS-2766: with one shared secret the admin Better Auth instance accepts a
+    // web session token renamed to the admin cookie. Refuse to boot instead.
+    if (data.HOSPEDA_BETTER_AUTH_ADMIN_SECRET === data.HOSPEDA_BETTER_AUTH_SECRET) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['HOSPEDA_BETTER_AUTH_ADMIN_SECRET'],
+            message:
+                'HOSPEDA_BETTER_AUTH_ADMIN_SECRET must differ from HOSPEDA_BETTER_AUTH_SECRET (generate a new one with: openssl rand -base64 32)'
+        });
+    }
     if (
         data.NODE_ENV === 'production' &&
         (!data.HOSPEDA_REDIS_URL || data.HOSPEDA_REDIS_URL.trim() === '')

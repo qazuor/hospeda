@@ -49,6 +49,7 @@
  * @see https://tanstack.com/start/latest/docs/framework/react/middleware
  */
 
+import { isCspReportSampled } from '@repo/utils';
 import { createMiddleware } from '@tanstack/react-start';
 import { buildCspDirectives } from './lib/csp-helpers';
 import { applySecurityHeaders } from './lib/security-headers';
@@ -94,7 +95,18 @@ export const cspMiddleware = createMiddleware({ type: 'request' }).server(async 
     // HOS-2119: the Umami origin (derived from the tracker script URL) joins
     // script-src and connect-src. Unset => no origin is added.
     const umamiScriptUrl = import.meta.env.VITE_UMAMI_SCRIPT_URL ?? '';
-    const cspValue = buildCspDirectives({ nonce, sentryDsn, cspReportUri, umamiScriptUrl });
+    // The API is cross-origin from the admin, so its origin joins connect-src.
+    const apiUrl = import.meta.env.VITE_API_URL ?? '';
+    const cspValue = buildCspDirectives({
+        nonce,
+        sentryDsn,
+        cspReportUri,
+        umamiScriptUrl,
+        apiUrl,
+        // Only a sample of responses report violations: CSP reports share the
+        // org-wide Sentry error quota with real errors (see CSP_REPORT_SAMPLE_RATE).
+        includeReportUri: isCspReportSampled()
+    });
 
     const result = await next({ context: { cspNonce: nonce } });
 

@@ -5,6 +5,7 @@ import { partnerClaimsPublicApi } from '@/lib/api/endpoints';
 import { refreshBetterAuthSession, signIn } from '@/lib/auth-client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { NewsletterSignupCheckbox } from '../auth/NewsletterSignupCheckbox';
 import styles from './PartnerClaim.module.css';
 
 /** Props for token-bound Partner account creation. */
@@ -27,6 +28,7 @@ export function PartnerClaimSignUpForm({
     onAccountExists
 }: PartnerClaimSignUpFormProps) {
     const { t } = createTranslations(locale);
+    const [newsletterOptIn, setNewsletterOptIn] = useState(true);
     const [password, setPassword] = useState('');
     const [confirmation, setConfirmation] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -63,7 +65,13 @@ export function PartnerClaimSignUpForm({
         }
         setBusy(true);
         try {
-            const result = await partnerClaimsPublicApi.signUp({ partnerId, secret, password });
+            const result = await partnerClaimsPublicApi.signUp({
+                partnerId,
+                secret,
+                password,
+                newsletterOptIn,
+                newsletterLocale: locale
+            });
             if (!result.ok) {
                 if (
                     result.error.status === 409 &&
@@ -138,6 +146,12 @@ export function PartnerClaimSignUpForm({
                     {error}
                 </p>
             )}
+            <NewsletterSignupCheckbox
+                locale={locale}
+                checked={newsletterOptIn}
+                onChange={setNewsletterOptIn}
+                disabled={busy}
+            />
             <button
                 className={styles.button}
                 type="submit"

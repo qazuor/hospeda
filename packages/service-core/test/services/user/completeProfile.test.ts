@@ -9,10 +9,12 @@
  * the rest of the package exports remain as-is.
  */
 
-import { UserModel } from '@repo/db';
-import { RoleEnum } from '@repo/schemas';
+import { NewsletterSubscriberModel, UserModel } from '@repo/db';
+import { NewsletterSourceEnum, RoleEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import type { Actor } from '../../../src';
+import { runNewsletterBulkSubscribe } from '../../../src/services/newsletter/newsletter-bulk-subscribe';
+import { NewsletterSubscriberService } from '../../../src/services/newsletter/newsletter-subscriber.service';
 import { UserService } from '../../../src/services/user/user.service';
 import { createActor } from '../../factories/actorFactory';
 import { createUser } from '../../factories/userFactory';
@@ -131,6 +133,64 @@ describe('UserService.completeProfile', () => {
         // Assert
         expectSuccess(result);
         expect(result.data?.requiresSetPassword).toBe(true);
+    });
+
+    it('persists refusal with profile completion so bulk skips even without a subscriber row', async () => {
+        const user = getUser({ id: userId, emailVerified: true });
+        asMock(userModelMock.findById).mockResolvedValue(user);
+        asMock(userModelMock.update).mockImplementation(async (_where, patch) => ({
+            ...user,
+            ...patch
+        }));
+        mockAccountQuery([{ providerId: 'credential' }]);
+
+        const result = await service.completeProfile(actor, {
+            userId,
+            firstName: 'Test',
+            lastName: 'User',
+            acceptedTerms: true,
+            newsletterOptIn: false
+        });
+        const insert = vi.spyOn(NewsletterSubscriberModel.prototype, 'insertAccountConsent');
+        insert.mockRejectedValueOnce(new Error('Newsletter table unavailable'));
+        const writer = new NewsletterSubscriberService({}, { hmacSecret: '' });
+        const refusal = await writer.recordRefusal({
+            userId,
+            email: user.email,
+            source: NewsletterSourceEnum.ACCOUNT_PREFERENCES,
+            consent: { version: 'spec-113-v1' }
+        });
+        expect(insert).toHaveBeenCalledOnce();
+        expect(refusal.error?.code).toBe('INTERNAL_ERROR');
+        insert.mockRestore();
+        // The only remaining evidence after the subscriber write fails is the user patch.
+        const persisted = asMock(userModelMock.update).mock.lastCall?.[1];
+        const ensureDefaultSubscription = vi
+            .fn()
+            .mockResolvedValue({ data: { status: 'created' } });
+        const bulk = await runNewsletterBulkSubscribe({
+            model: {
+                listBulkAccounts: async ({ after }) =>
+                    after
+                        ? []
+                        : [
+                              {
+                                  userId,
+                                  email: user.email,
+                                  locale: 'en',
+                                  hasHistory: false,
+                                  refusedAtSignup: persisted?.newsletterProfileRefused === true
+                              }
+                          ]
+            },
+            service: { ensureDefaultSubscription },
+            mode: 'apply'
+        });
+
+        expectSuccess(result);
+        expect(persisted).toMatchObject({ profileCompleted: true, newsletterProfileRefused: true });
+        expect(bulk).toMatchObject({ skipped: 1, created: 0 });
+        expect(ensureDefaultSubscription).not.toHaveBeenCalled();
     });
 
     it('should auto-derive displayName from firstName + lastName when not provided', async () => {

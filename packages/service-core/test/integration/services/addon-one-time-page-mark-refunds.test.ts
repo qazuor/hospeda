@@ -27,7 +27,7 @@ import { liftReconciliationMark } from '../../../src/services/billing/reconcilia
 import { confirmRefund } from '../../../src/services/billing/refund/confirm-refund.service';
 import { settleExternalRefund } from '../../../src/services/billing/refund/settle-external-refund.service';
 import { requestOneTimeAddonRefunds } from '../../../src/services/billing/subscription/revocation-addon-refunds';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { purchaseNow, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import {
     activationPagePayments,
@@ -41,8 +41,6 @@ import {
     retirePageMarks
 } from './support/one-time-page-fixtures';
 import { seedAdminActor } from './support/refund-fixtures';
-
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -183,86 +181,77 @@ async function paidAfterAbandon(input: { readonly twice?: boolean } = {}) {
 }
 
 describe('HOS-2179 D1 a charge only a mark holds is refunded through the ordinary path', () => {
-    it.skipIf(skip)(
-        'DIVERGENCIA_DE_MONTO: holds the charge, a person refunds it, the notice settles it',
-        async () => {
-            // Arrange
-            const s = await pageSetup();
-            const { instance, paymentPageId } = await boughtPage(s);
-            const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            await pagePriceIs(instance.productId, 12000);
-            expect(
-                await confirmOneTimePagePayment(
-                    { instanceId: instance.id, chargeId: paid.chargeId },
-                    s.ports
-                )
-            ).toEqual({ outcome: 'AMOUNT_MISMATCH' });
-            const held = await onlyHeld(instance.id);
-            expect(held).toMatchObject({ reason: 'DIVERGENCIA_DE_MONTO', resolvedAt: null });
-            expect(held.payment).toMatchObject({
-                providerFactId: paid.chargeId,
-                amount: 10000,
-                status: 'SUCCEEDED',
-                subscriptionId: null
-            });
+    it('DIVERGENCIA_DE_MONTO: holds the charge, a person refunds it, the notice settles it', async () => {
+        // Arrange
+        const s = await pageSetup();
+        const { instance, paymentPageId } = await boughtPage(s);
+        const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await pagePriceIs(instance.productId, 12000);
+        expect(
+            await confirmOneTimePagePayment(
+                { instanceId: instance.id, chargeId: paid.chargeId },
+                s.ports
+            )
+        ).toEqual({ outcome: 'AMOUNT_MISMATCH' });
+        const held = await onlyHeld(instance.id);
+        expect(held).toMatchObject({ reason: 'DIVERGENCIA_DE_MONTO', resolvedAt: null });
+        expect(held.payment).toMatchObject({
+            providerFactId: paid.chargeId,
+            amount: 10000,
+            status: 'SUCCEEDED',
+            subscriptionId: null
+        });
 
-            // Act
-            const { refundId, refund } = await refundFromMark(s, held.payment.id, 10000);
+        // Act
+        const { refundId, refund } = await refundFromMark(s, held.payment.id, 10000);
 
-            // Assert
-            expect(refund?.status).toBe('EXECUTED');
-            await expectSettledAndLiftable(s, instance, refundId);
-            expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
-        }
-    );
+        // Assert
+        expect(refund?.status).toBe('EXECUTED');
+        await expectSettledAndLiftable(s, instance, refundId);
+        expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
+    });
 
-    it.skipIf(skip)(
-        'COBRO_DUPLICADO: refunds the duplicate and leaves the activating payment alone',
-        async () => {
-            // Arrange
-            const { s, instance, first, second } = await activatedWithDuplicate();
-            const held = await onlyHeld(instance.id);
-            expect(held).toMatchObject({ reason: 'COBRO_DUPLICADO', resolvedAt: null });
-            expect(held.payment.providerFactId).toBe(second.chargeId);
+    it('COBRO_DUPLICADO: refunds the duplicate and leaves the activating payment alone', async () => {
+        // Arrange
+        const { s, instance, first, second } = await activatedWithDuplicate();
+        const held = await onlyHeld(instance.id);
+        expect(held).toMatchObject({ reason: 'COBRO_DUPLICADO', resolvedAt: null });
+        expect(held.payment.providerFactId).toBe(second.chargeId);
 
-            // Act
-            const { refundId, refund } = await refundFromMark(s, held.payment.id, 10000);
+        // Act
+        const { refundId, refund } = await refundFromMark(s, held.payment.id, 10000);
 
-            // Assert
-            expect(refund?.status).toBe('EXECUTED');
-            await expectSettledAndLiftable(s, instance, refundId);
-            const [activation] = await activationPagePayments(instance.id);
-            expect(activation).toMatchObject({
-                providerFactId: first.chargeId,
-                status: 'SUCCEEDED',
-                refundedAmount: 0
-            });
-            expect((await pageInstance(instance.id)).status).toBe('ACTIVE');
-        }
-    );
+        // Assert
+        expect(refund?.status).toBe('EXECUTED');
+        await expectSettledAndLiftable(s, instance, refundId);
+        const [activation] = await activationPagePayments(instance.id);
+        expect(activation).toMatchObject({
+            providerFactId: first.chargeId,
+            status: 'SUCCEEDED',
+            refundedAmount: 0
+        });
+        expect((await pageInstance(instance.id)).status).toBe('ACTIVE');
+    });
 
-    it.skipIf(skip)(
-        'mark 23: holds a payment on an abandoned purchase opened by its notice and refunds it',
-        async () => {
-            // Arrange
-            const { s, instance, paid } = await paidAfterAbandon();
-            const answers = await deliverDue(s);
-            expect(answers).toContainEqual({ ack: 'OK', outcome: 'ADDON_LATE_PAYMENT_MARKED' });
-            const held = await onlyHeld(instance.id);
-            expect(held).toMatchObject({ reason: 'ORDEN_PAGADA_SIN_INSTANCIA', resolvedAt: null });
-            expect(held.payment.providerFactId).toBe(paid.chargeId);
+    it('mark 23: holds a payment on an abandoned purchase opened by its notice and refunds it', async () => {
+        // Arrange
+        const { s, instance, paid } = await paidAfterAbandon();
+        const answers = await deliverDue(s);
+        expect(answers).toContainEqual({ ack: 'OK', outcome: 'ADDON_LATE_PAYMENT_MARKED' });
+        const held = await onlyHeld(instance.id);
+        expect(held).toMatchObject({ reason: 'ORDEN_PAGADA_SIN_INSTANCIA', resolvedAt: null });
+        expect(held.payment.providerFactId).toBe(paid.chargeId);
 
-            // Act
-            const { refundId, refund } = await refundFromMark(s, held.payment.id, 10000);
+        // Act
+        const { refundId, refund } = await refundFromMark(s, held.payment.id, 10000);
 
-            // Assert
-            expect(refund?.status).toBe('EXECUTED');
-            await expectSettledAndLiftable(s, instance, refundId);
-            expect((await pageInstance(instance.id)).status).toBe('ABANDONED');
-        }
-    );
+        // Assert
+        expect(refund?.status).toBe('EXECUTED');
+        await expectSettledAndLiftable(s, instance, refundId);
+        expect((await pageInstance(instance.id)).status).toBe('ABANDONED');
+    });
 
-    it.skipIf(skip)('admin action 14 settles a held charge refunded outside the flow', async () => {
+    it('admin action 14 settles a held charge refunded outside the flow', async () => {
         // Arrange
         const { s, instance } = await paidAfterAbandon();
         await deliverDue(s);
@@ -288,126 +277,114 @@ describe('HOS-2179 D1 a charge only a mark holds is refunded through the ordinar
 });
 
 describe('HOS-2179 D1 safeguard 1: the held row never blocks nor fakes an activation', () => {
-    it.skipIf(skip)(
-        'activates a correct later payment after a held divergence, and credits only it',
-        async () => {
-            // Arrange
-            const s = await pageSetup();
-            const { instance, paymentPageId } = await boughtPage(s);
-            const divergent = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            await pagePriceIs(instance.productId, 12000);
-            await confirmOneTimePagePayment(
-                { instanceId: instance.id, chargeId: divergent.chargeId },
-                s.ports
-            );
-            await pagePriceIs(instance.productId, 10000);
-            const correct = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+    it('activates a correct later payment after a held divergence, and credits only it', async () => {
+        // Arrange
+        const s = await pageSetup();
+        const { instance, paymentPageId } = await boughtPage(s);
+        const divergent = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await pagePriceIs(instance.productId, 12000);
+        await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: divergent.chargeId },
+            s.ports
+        );
+        await pagePriceIs(instance.productId, 10000);
+        const correct = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
 
-            // Act
-            const result = await confirmOneTimePagePayment(
-                { instanceId: instance.id, chargeId: correct.chargeId },
-                s.ports
-            );
+        // Act
+        const result = await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: correct.chargeId },
+            s.ports
+        );
 
-            // Assert
-            expect(result).toMatchObject({ outcome: 'ACTIVATED' });
-            expect((await pageInstance(instance.id)).status).toBe('ACTIVE');
-            const [activation] = await activationPagePayments(instance.id);
-            expect(activation).toMatchObject({
-                providerFactId: correct.chargeId,
-                status: 'SUCCEEDED'
-            });
-            expect((await onlyHeld(instance.id)).payment.providerFactId).toBe(divergent.chargeId);
-        }
-    );
+        // Assert
+        expect(result).toMatchObject({ outcome: 'ACTIVATED' });
+        expect((await pageInstance(instance.id)).status).toBe('ACTIVE');
+        const [activation] = await activationPagePayments(instance.id);
+        expect(activation).toMatchObject({
+            providerFactId: correct.chargeId,
+            status: 'SUCCEEDED'
+        });
+        expect((await onlyHeld(instance.id)).payment.providerFactId).toBe(divergent.chargeId);
+    });
 
-    it.skipIf(skip)(
-        'does not activate with the held charge itself once the price matches it',
-        async () => {
-            // Arrange
-            const s = await pageSetup();
-            const { instance, paymentPageId } = await boughtPage(s);
-            const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            await pagePriceIs(instance.productId, 12000);
-            await confirmOneTimePagePayment(
-                { instanceId: instance.id, chargeId: paid.chargeId },
-                s.ports
-            );
-            await pagePriceIs(instance.productId, 10000);
+    it('does not activate with the held charge itself once the price matches it', async () => {
+        // Arrange
+        const s = await pageSetup();
+        const { instance, paymentPageId } = await boughtPage(s);
+        const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await pagePriceIs(instance.productId, 12000);
+        await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: paid.chargeId },
+            s.ports
+        );
+        await pagePriceIs(instance.productId, 10000);
 
-            // Act
-            const result = await confirmOneTimePagePayment(
-                { instanceId: instance.id, chargeId: paid.chargeId },
-                s.ports
-            );
+        // Act
+        const result = await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: paid.chargeId },
+            s.ports
+        );
 
-            // Assert
-            expect(result).toEqual({ outcome: 'AMOUNT_MISMATCH' });
-            expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
-            expect(await activationPagePayments(instance.id)).toHaveLength(0);
-            expect(await pageMarks(instance.id)).toEqual([
-                { reason: 'DIVERGENCIA_DE_MONTO', liftedAt: null }
-            ]);
-        }
-    );
+        // Assert
+        expect(result).toEqual({ outcome: 'AMOUNT_MISMATCH' });
+        expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
+        expect(await activationPagePayments(instance.id)).toHaveLength(0);
+        expect(await pageMarks(instance.id)).toEqual([
+            { reason: 'DIVERGENCIA_DE_MONTO', liftedAt: null }
+        ]);
+    });
 
-    it.skipIf(skip)(
-        'calls a second payment on an abandoned purchase late, not a duplicate of the held one',
-        async () => {
-            // Arrange
-            const { s, instance, paid, again } = await paidAfterAbandon({ twice: true });
-            if (!again) throw new Error('second payment missing');
-            await confirmOneTimePagePayment(
-                { instanceId: instance.id, chargeId: paid.chargeId },
-                s.ports
-            );
+    it('calls a second payment on an abandoned purchase late, not a duplicate of the held one', async () => {
+        // Arrange
+        const { s, instance, paid, again } = await paidAfterAbandon({ twice: true });
+        if (!again) throw new Error('second payment missing');
+        await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: paid.chargeId },
+            s.ports
+        );
 
-            // Act
-            const result = await confirmOneTimePagePayment(
-                { instanceId: instance.id, chargeId: again.chargeId },
-                s.ports
-            );
+        // Act
+        const result = await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: again.chargeId },
+            s.ports
+        );
 
-            // Assert
-            expect(result).toEqual({ outcome: 'LATE_PAYMENT' });
-            expect(await pageMarks(instance.id)).toEqual([
-                { reason: 'ORDEN_PAGADA_SIN_INSTANCIA', liftedAt: null }
-            ]);
-            expect(
-                (await heldPagePayments(instance.id)).map((row) => row.payment.providerFactId)
-            ).toEqual([paid.chargeId, again.chargeId]);
-        }
-    );
+        // Assert
+        expect(result).toEqual({ outcome: 'LATE_PAYMENT' });
+        expect(await pageMarks(instance.id)).toEqual([
+            { reason: 'ORDEN_PAGADA_SIN_INSTANCIA', liftedAt: null }
+        ]);
+        expect(
+            (await heldPagePayments(instance.id)).map((row) => row.payment.providerFactId)
+        ).toEqual([paid.chargeId, again.chargeId]);
+    });
 
-    it.skipIf(skip)(
-        'confirms the activating payment again after a price change instead of marking it',
-        async () => {
-            // Arrange
-            const s = await pageSetup();
-            const { instance, paymentPageId } = await boughtPage(s);
-            const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            await confirmOneTimePagePayment(
-                { instanceId: instance.id, chargeId: paid.chargeId },
-                s.ports
-            );
-            await pagePriceIs(instance.productId, 12000);
+    it('confirms the activating payment again after a price change instead of marking it', async () => {
+        // Arrange
+        const s = await pageSetup();
+        const { instance, paymentPageId } = await boughtPage(s);
+        const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: paid.chargeId },
+            s.ports
+        );
+        await pagePriceIs(instance.productId, 12000);
 
-            // Act
-            const result = await confirmOneTimePagePayment(
-                { instanceId: instance.id, chargeId: paid.chargeId },
-                s.ports
-            );
+        // Act
+        const result = await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: paid.chargeId },
+            s.ports
+        );
 
-            // Assert
-            expect(result).toEqual({ outcome: 'ALREADY_CONFIRMED' });
-            expect(await pageMarks(instance.id)).toEqual([]);
-            expect(await heldPagePayments(instance.id)).toHaveLength(0);
-        }
-    );
+        // Assert
+        expect(result).toEqual({ outcome: 'ALREADY_CONFIRMED' });
+        expect(await pageMarks(instance.id)).toEqual([]);
+        expect(await heldPagePayments(instance.id)).toHaveLength(0);
+    });
 });
 
 describe('HOS-2179 D1 the shared activation refuses a held row', () => {
-    it.skipIf(skip)('fails closed when asked to activate with a charge a mark holds', async () => {
+    it('fails closed when asked to activate with a charge a mark holds', async () => {
         // Arrange: a divergent charge, held by DIVERGENCIA_DE_MONTO, on a waiting purchase.
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
@@ -451,7 +428,7 @@ describe('HOS-2179 D1 the shared activation refuses a held row', () => {
 });
 
 describe('HOS-2179 D1 safeguard 2: the revocation refunds the payment that activated', () => {
-    it.skipIf(skip)('picks the activating payment, not the newer held duplicate', async () => {
+    it('picks the activating payment, not the newer held duplicate', async () => {
         // Arrange
         const { s, instance, first } = await activatedWithDuplicate();
         const [activation] = await activationPagePayments(instance.id);
@@ -496,7 +473,7 @@ describe('HOS-2179 D1 safeguard 2: the revocation refunds the payment that activ
 });
 
 describe('HOS-2179 D1 safeguard 3: the held row never counts as credited revenue', () => {
-    it.skipIf(skip)('issues no receipt and no coverage, so it is never revenue', async () => {
+    it('issues no receipt and no coverage, so it is never revenue', async () => {
         // Arrange
         const { instance } = await activatedWithDuplicate();
         const held = await onlyHeld(instance.id);

@@ -123,8 +123,12 @@ async function readCommittedFacts(input: {
  * The stored reason of a failed fact. Built from the error's class name and its
  * code (an SQLSTATE or an upper-case code), never from its message, which can carry
  * row values. A draft rejected by the storability check keeps its fixed reason.
+ * Also the reason the backfill reports for a row it could not translate.
+ *
+ * @param cause - The caught error.
+ * @returns The reason, at most `INTEGRATION_FACT_FAILURE_REASON_MAX_LENGTH` characters.
  */
-function failureReasonOf(cause: unknown): string {
+export function integrationFactFailureReason(cause: unknown): string {
     if (cause instanceof IntegrationEventDraftError) {
         return `${cause.name}:${cause.reason}`.slice(0, INTEGRATION_FACT_FAILURE_REASON_MAX_LENGTH);
     }
@@ -240,7 +244,7 @@ export async function translateIntegrationFacts<TRead>(
                 quarantined.push(...outcome.written.quarantined);
                 translatedIds.push(fact.id);
             } catch (cause) {
-                const reason = failureReasonOf(cause);
+                const reason = integrationFactFailureReason(cause);
                 await tx
                     .update(integrationFacts)
                     .set({ failedAt: now, failureReason: reason })

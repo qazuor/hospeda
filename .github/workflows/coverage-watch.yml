@@ -1,0 +1,169 @@
+name: Coverage Watch
+
+# Weekly coverage watch on `staging` (HOS-2810, T-9.4; OQ-5 = (a) + (b)).
+#
+# PRs to staging do not measure coverage (the `Coverage Threshold` job only runs
+# on PRs and pushes to `main`), so a slow drift on `staging` goes unseen until a
+# promotion. This workflow dispatches `ci.yml` on `staging` with `coverage=true`,
+# waits for it (rerunning failed jobs ONCE, because shards are sometimes cut by
+# their timeout on a cold turbo cache), merges the shard coverage and compares it
+# with scripts/ci/coverage-baseline.json (the F0 baseline).
+#
+# A package that is below its floor, more than 0.5 pt under its baseline, or has
+# no data at all opens (or comments on) ONE Hospeda Linear issue and turns this
+# job red. A clean run touches nothing.
+#
+# `schedule` only fires from the default branch (main), so the weekly run starts
+# after this file is promoted to `main`. `workflow_dispatch` works earlier.
+#
+# Logic and verdict rules: scripts/ci/coverage-watch.ts and
+# scripts/ci/coverage-watch-issue.sh.
+
+on:
+  schedule:
+    - cron: '0 5 * * 0' # Sundays 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  actions: write # dispatch ci.yml and rerun its failed jobs
+  contents: read
+
+concurrency:
+  group: coverage-watch
+  cancel-in-progress: false
+
+env:
+  CI_BRANCH: staging
+  # Whole budget for dispatch + wait (+ one rerun + wait), in seconds.
+  WAIT_BUDGET_SECONDS: '7200'
+
+jobs:
+  watch:
+    name: Staging coverage watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - name: Dispatch CI with coverage on staging
+        id: dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Taken before the dispatch; the run is matched by creation time.
+          START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh workflow run ci.yml --ref "$CI_BRANCH" -f coverage=true
+
+          # The new run is not listed instantly: retry for up to ~2 minutes.
+          RUN_ID=""
+          for attempt in $(seq 1 12); do
+            sleep 10
+            RUN_ID="$(gh run list --workflow ci.yml --event workflow_dispatch --branch "$CI_BRANCH" \
+              --limit 20 --json databaseId,createdAt |
+              jq -r --arg start "$START" '[.[] | select(.createdAt >= $start)] | sort_by(.createdAt) | .[0].databaseId // empty')"
+            [ -z "$RUN_ID" ] || break
+            echo "Dispatched run not visible yet ($attempt/12)"
+          done
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::Dispatched ci.yml run on $CI_BRANCH not found after 2 minutes (looked for workflow_dispatch runs created at or after $START)."
+            exit 1
+          fi
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "run_url=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "Watching ci.yml run $RUN_ID"
+
+      - name: Wait for CI (rerun failed jobs once)
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.dispatch.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          DEADLINE=$(( $(date +%s) + WAIT_BUDGET_SECONDS ))
+
+          # Waits until the run has finished attempt number >= $1. Prints the conclusion.
+          wait_for_attempt() {
+            local min_attempt="$1" view
+            while :; do
+              view="$(gh run view "$RUN_ID" --json status,conclusion,attempt)"
+              if [ "$(jq -r '.status' <<<"$view")" = "completed" ] &&
+                 [ "$(jq -r '.attempt' <<<"$view")" -ge "$min_attempt" ]; then
+                jq -r '.conclusion' <<<"$view"
+                return 0
+              fi
+              if [ "$(date +%s)" -ge "$DEADLINE" ]; then
+                echo "::error::ci.yml run $RUN_ID did not finish within ${WAIT_BUDGET_SECONDS}s."
+                return 1
+              fi
+              sleep 60
+            done
+          }
+
+          CONCLUSION="$(wait_for_attempt 1)"
+          echo "Attempt 1 concluded: $CONCLUSION"
+          if [ "$CONCLUSION" = "failure" ]; then
+            # A shard cut by its timeout is the usual cause; one rerun of the
+            # failed jobs usually makes the run green. Never a second one.
+            echo "Rerunning failed jobs once."
+            gh run rerun "$RUN_ID" --failed
+            CONCLUSION="$(wait_for_attempt 2)"
+            echo "Attempt 2 concluded: $CONCLUSION"
+          fi
+          echo "conclusion=$CONCLUSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download and merge coverage shards
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.dispatch.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          # One directory per artifact, as merge-coverage.mjs expects. `gh run
+          # download --pattern` would extract a single match straight into the
+          # target dir, so each artifact is fetched by name instead.
+          NAMES="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts" \
+            --jq '.artifacts[] | select(.expired == false) | .name | select(startswith("coverage-shard-"))' | sort -u)"
+          if [ -z "$NAMES" ]; then
+            echo "::error::Run $RUN_ID has no coverage-shard-* artifacts; nothing to compare."
+            exit 1
+          fi
+          while IFS= read -r NAME; do
+            gh run download "$RUN_ID" --name "$NAME" --dir "coverage-shards/$NAME"
+          done <<<"$NAMES"
+          node scripts/ci/merge-coverage.mjs coverage-shards coverage-merged
+
+      - name: Compare with the baseline
+        id: watch
+        run: |
+          set +e
+          pnpm exec tsx scripts/ci/coverage-watch.ts coverage-merged --report-file coverage-watch-report.md
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Open or update the Linear issue
+        if: steps.watch.outputs.exit_code == '1'
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          RUN_URL: ${{ steps.dispatch.outputs.run_url }}
+        run: bash scripts/ci/coverage-watch-issue.sh coverage-watch-report.md
+
+      - name: Fail the job when the watch did not come out clean
+        if: always()
+        env:
+          WATCH_EXIT: ${{ steps.watch.outputs.exit_code }}
+          CI_CONCLUSION: ${{ steps.wait.outputs.conclusion }}
+          RUN_URL: ${{ steps.dispatch.outputs.run_url }}
+        run: |
+          if [ "$WATCH_EXIT" = "1" ]; then
+            echo "::error::Coverage regression on $CI_BRANCH. Report in the job summary; the Linear issue was opened or updated."
+            exit 1
+          fi
+          if [ "$WATCH_EXIT" != "0" ]; then
+            echo "::error::The coverage comparison did not run to a verdict (exit '${WATCH_EXIT:-none}'). See the earlier steps."
+            exit 1
+          fi
+          if [ "$CI_CONCLUSION" != "success" ]; then
+            echo "::error::Coverage is fine, but the ci.yml run ended '$CI_CONCLUSION' even after one rerun: $RUN_URL"
+            exit 1
+          fi

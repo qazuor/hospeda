@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for UserTagModerationTable component.
  *
@@ -185,7 +184,7 @@ describe('UserTagModerationTable', () => {
      */
     it('calls onDeleteClick with the correct tag when the delete button is clicked', async () => {
         const onDeleteClick = vi.fn();
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <UserTagModerationTable

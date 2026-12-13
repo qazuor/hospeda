@@ -262,7 +262,6 @@ describe('searchOwnerHelp', () => {
 describe('stop words never stem-match', () => {
     it.each([
         'cómo elimino mi cuenta',
-        'cómo cambio mi contraseña',
         'cómo pago',
         'cómo cancelo',
         'cómo publico un evento',
@@ -270,6 +269,12 @@ describe('stop words never stem-match', () => {
         'me falta cobrar'
     ])('returns no topic for "%s"', (question) => {
         expect(ids(question)).toEqual([]);
+    });
+
+    it('answers "cómo cambio mi contraseña" with the password guide alone (HOS-2941)', () => {
+        // The question was here as a no-answer case while no guide existed;
+        // its noun now has one, and the stop words still add nothing.
+        expect(ids('cómo cambio mi contraseña')).toEqual(['password']);
     });
 
     it('returns only the right topic for "cómo elimino una foto"', () => {

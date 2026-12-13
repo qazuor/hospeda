@@ -70,6 +70,7 @@ const VALID_DATA: { readonly [K in IntegrationEventType]: Record<string, unknown
     'listing.status_changed': LISTING,
     'trial.started': { trialId: ID, startedAt: AT, endsAt: AT },
     'trial.extended': { trialId: ID, endsAt: AT, previousEndsAt: AT },
+    'trial.reopened': { trialId: ID, endsAt: AT, previousEndsAt: AT },
     'trial.ended': { trialId: ID, outcome: 'converted', endedAt: AT },
     'subscription.created': {
         subscriptionId: ID,
@@ -179,14 +180,15 @@ function envelope(type: IntegrationEventType, overrides: Record<string, unknown>
 }
 
 describe('INTEGRATION_EVENT_TYPES', () => {
-    it('holds the 15 contract types plus catalog.changed and payment.chargeback_reversed, once each', () => {
+    it('holds the 15 contract types plus catalog.changed, payment.chargeback_reversed and trial.reopened, once each', () => {
         // Arrange / Act
         const unique = new Set(INTEGRATION_EVENT_TYPES);
         // Assert
-        expect(INTEGRATION_EVENT_TYPES).toHaveLength(17);
-        expect(unique.size).toBe(17);
+        expect(INTEGRATION_EVENT_TYPES).toHaveLength(18);
+        expect(unique.size).toBe(18);
         expect(INTEGRATION_EVENT_TYPES).toContain('catalog.changed');
         expect(INTEGRATION_EVENT_TYPES).toContain('payment.chargeback_reversed');
+        expect(INTEGRATION_EVENT_TYPES).toContain('trial.reopened');
     });
 
     it('fits the 64-character type column of integration_event', () => {

@@ -18,6 +18,7 @@
  */
 
 import { PhotoSection } from '@/components/host/editor/PhotoSection.client';
+import { HostedVideoSection } from '@/components/host/editor/HostedVideoSection.client';
 import { VideoSection } from '@/components/host/editor/VideoSection.client';
 import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
 import { resolveGenericOwnerTrialDays } from '@/lib/billing/generic-trial-days';
@@ -79,6 +80,11 @@ const publishContext = {
 		locale={locale}
 		accommodationId={accommodationId}
 		initialVideos={data.accommodation.videos}
+		client:load
+	/>
+	<HostedVideoSection
+		locale={locale}
+		accommodationId={accommodationId}
 		client:load
 	/>
 </EditorSectionLayout>

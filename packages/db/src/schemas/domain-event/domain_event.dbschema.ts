@@ -34,6 +34,10 @@ import {
  * - `trial.extended`: a running trial extended by the administrative action 11
  *   (origin `SUPER_ADMIN`, mandatory `reason`; HOS-1445, AC:V4:9). The
  *   redemption extensions are NOT here: they live in `canje_de_trial`.
+ * - `trial.reopened`: an expired trial reopened by the administrative action
+ *   11 through `T9` (`TRIAL_EXPIRED` → `TRIAL_ACTIVE`; origin `SUPER_ADMIN`,
+ *   mandatory `reason`; HOS-2966). Distinct from `trial.extended` so the audit
+ *   trail tells a reopen from an extension.
  * - `account.closed_on_request`: an account closed by the administrative
  *   action 24 at its owner's request (`entity_type = 'user'`, the account is
  *   the subject). The account is pseudonymized, so `changes` carries only FIELD
@@ -95,6 +99,8 @@ export const DOMAIN_EVENT_TYPES = [
     'listing.fix_request_opened',
     'listing.fix_request_closed',
     'trial.extended',
+    /** An expired trial reopened by administrative action 11 through T9 (HOS-2966). */
+    'trial.reopened',
     'reconciliation.mark_opened',
     'account.closed_on_request',
     'partner_application.email_replaced',

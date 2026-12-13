@@ -1,26 +1,33 @@
 /**
- * Unit/integration tests for POST /api/v1/admin/accommodations/:id/media
- * Add a photo to an accommodation gallery — Admin endpoint (SPEC-204)
+ * Route tests for POST `/{admin,protected}/accommodations/:id/media`: add a photo to
+ * an accommodation gallery (SPEC-204), table-driven over `[adminCtx, protectedCtx]`.
+ *
+ * HOS-2807 T-6.5 merged the twins `accommodation-add-media.test.ts` (admin) and
+ * `accommodation-protected-add-media.test.ts` (protected) into this file. Every case
+ * both had runs once per tier; the admin-only refusal of a USER stays admin-scoped.
  *
  * Coverage:
- * - Authentication: unauthenticated requests return 401
- * - Happy path: photo inserted, sortOrder appended, media row returned
- * - Error: accommodation not found returns 404
+ * - Authentication: a guest gets 401 on both tiers; a USER without admin-panel access
+ *   gets 403 on the admin tier
+ * - Happy path: photo inserted, media row returned with the sortOrder the service set
+ * - Error: accommodation not found returns 404; invalid body and non-UUID id return 400
  *
- * Testing strategy: mock `@repo/service-core` so no DB is needed.
- * `@repo/db` (accommodationMediaModel.findByAccommodation) is mocked so the
- * plan cap check does not need a real DB. The actor is mocked to be an admin
- * with `ACCOMMODATION_UPDATE_ANY`, bypassing the per-plan cap enforcement
- * (same semantics as the upload route for admin actors).
+ * Testing strategy: mock `@repo/service-core` so no DB is needed. `@repo/db`
+ * (`accommodationMediaModel.findByAccommodation`) is mocked so the plan cap check
+ * does not need a real DB. The admin actor holds `ACCOMMODATION_UPDATE_ANY` and the
+ * listing belongs to someone else, bypassing the per-plan cap (same semantics as the
+ * upload route for admin actors). The protected actor is the HOST owner
+ * (`ownerId === actor.id`), so the cap check always applies; the gallery holds two
+ * photos and the new one is appended at sortOrder 2.
  *
  * @module test/routes/accommodation-add-media
  */
 
-import { ModerationStatusEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ModerationStatusEnum, ServiceErrorCode } from '@repo/schemas';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
-// Hoist mocks — vi.hoisted() ensures variables are available before vi.mock()
+// Hoist mocks: vi.hoisted() ensures variables are available before vi.mock()
 // factory functions execute (vitest hoists vi.mock() calls to the top of the
 // file, so plain `const` declarations are NOT yet initialized at that point).
 // ---------------------------------------------------------------------------
@@ -55,15 +62,10 @@ vi.mock('@repo/db', async () => {
     };
 });
 
-// Mock actor — admin with ACCOMMODATION_UPDATE_ANY so plan cap is bypassed.
-const mockActor = {
-    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    roles: ['SUPER_ADMIN'],
-    permissions: ['accommodation.update.any', 'access.panelAdmin']
-};
-vi.mock('../../src/utils/actor.js', () => ({
-    getActorFromContext: () => mockActor
-}));
+// The listing and the plan come from the listing-access ports, never the database.
+vi.mock('../../src/utils/listing-access/ports', async () =>
+    (await import('./accommodation/accommodation-route-fixtures')).listingAccessPortsFactory()
+);
 
 vi.mock('../../src/utils/logger.js', () => ({
     apiLogger: {
@@ -74,23 +76,65 @@ vi.mock('../../src/utils/logger.js', () => ({
     }
 }));
 
-// Mock limit-enforcement: partial mock — preserve real exports, override only what we need.
-
-// Mock limit-check utils (plan cap bypassed for admin but module must resolve).
-
 // ---------------------------------------------------------------------------
 // Import app AFTER mocks are set up
 // ---------------------------------------------------------------------------
 import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
+import {
+    ACCOMMODATION_ID,
+    ACTOR_ID,
+    actorHeaders,
+    MEDIA_ID,
+    UA_HEADERS
+} from './accommodation/accommodation-route-fixtures';
+
+// ---------------------------------------------------------------------------
+// Tier contexts
+// ---------------------------------------------------------------------------
+
+/** One tier the add-media endpoint lives under, with the state that tier implies. */
+interface TierCtx {
+    readonly tier: 'admin' | 'protected';
+    /** Headers of the actor allowed to add a photo on this tier. */
+    readonly authHeaders: Record<string, string>;
+    /** Owner of the listing `getById` returns. */
+    readonly ownerId: string;
+    /** Photos already in the gallery, as the plan cap check counts them. */
+    readonly existingCount: number;
+    /** sortOrder the service assigns the new photo. */
+    readonly sortOrder: number;
+}
+
+/** An admin-panel actor who may update any accommodation it does not own. */
+const adminCtx: TierCtx = {
+    tier: 'admin',
+    authHeaders: actorHeaders({
+        role: 'ADMIN',
+        permissions: ['access.panelAdmin', 'access.apiAdmin', 'accommodation.update.any'],
+        json: true
+    }),
+    ownerId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    existingCount: 0,
+    sortOrder: 0
+};
+
+/** The HOST owner of the stubbed accommodation. */
+const protectedCtx: TierCtx = {
+    tier: 'protected',
+    authHeaders: actorHeaders({
+        role: 'HOST',
+        permissions: ['accommodation.update.own'],
+        json: true
+    }),
+    ownerId: ACTOR_ID,
+    existingCount: 2,
+    sortOrder: 2
+};
 
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
-const ACCOMMODATION_ID = '00000000-0000-0000-0000-000000000001';
-const MEDIA_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const BASE_URL = `/api/v1/admin/accommodations/${ACCOMMODATION_ID}/media`;
-
 const VALID_BODY = {
     url: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
     publicId: 'hospeda/dev/sample',
@@ -100,7 +144,7 @@ const VALID_BODY = {
 
 const NOW = new Date('2026-01-15T12:00:00.000Z');
 
-const CREATED_MEDIA_ROW = {
+const buildCreatedMediaRow = ({ sortOrder }: { readonly sortOrder: number }) => ({
     id: MEDIA_ID,
     accommodationId: ACCOMMODATION_ID,
     url: VALID_BODY.url,
@@ -112,158 +156,135 @@ const CREATED_MEDIA_ROW = {
     moderationState: ModerationStatusEnum.PENDING,
     state: 'visible' as const,
     isFeatured: false,
-    sortOrder: 0,
+    sortOrder,
     archivedAt: null,
     createdAt: NOW,
     updatedAt: NOW,
     deletedAt: null
-};
-
-const ACCOMMODATION_STUB = {
-    id: ACCOMMODATION_ID,
-    // ownerId differs from actor.id so admin bypass semantics apply
-    ownerId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
-};
+});
 
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
-describe('POST /api/v1/admin/accommodations/:id/media — addMedia (SPEC-204)', () => {
+describe('POST /{tier}/accommodations/:id/media — addMedia (SPEC-204)', () => {
     let app: AppOpenAPI;
 
-    beforeEach(() => {
-        vi.clearAllMocks();
+    beforeAll(() => {
         app = initApp();
-
-        // Default stub: accommodation exists, no plan cap applied (actor != owner).
-        mockGetById.mockResolvedValue({ data: ACCOMMODATION_STUB, error: undefined });
-        mockFindByAccommodation.mockResolvedValue({ items: [], total: 0 });
-        mockAddMedia.mockResolvedValue({ data: { media: CREATED_MEDIA_ROW }, error: undefined });
     });
 
-    // ── Authentication ─────────────────────────────────────────────────────────
+    describe.each([adminCtx, protectedCtx])('$tier tier', (ctx) => {
+        const BASE_URL = `/api/v1/${ctx.tier}/accommodations/${ACCOMMODATION_ID}/media`;
+        const AUTH = ctx.authHeaders;
 
-    describe('Authentication', () => {
-        it('should return 401 when no Authorization header is provided', async () => {
-            // The admin middleware rejects requests without a valid session.
-            // In test mode the middleware still validates the header — no header → 401.
-            const res = await app.request(BASE_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(VALID_BODY)
+        beforeEach(() => {
+            vi.clearAllMocks();
+
+            mockGetById.mockResolvedValue({
+                data: { id: ACCOMMODATION_ID, ownerId: ctx.ownerId },
+                error: undefined
             });
-            // 401/403 = auth rejection; 400 = body/validation rejection before auth check.
-            // All three indicate the request was rejected, NOT a route-not-found (404) or success (2xx).
-            expect([400, 401, 403]).toContain(res.status);
+            mockFindByAccommodation.mockResolvedValue({ items: [], total: ctx.existingCount });
+            mockAddMedia.mockResolvedValue({
+                data: { media: buildCreatedMediaRow({ sortOrder: ctx.sortOrder }) },
+                error: undefined
+            });
         });
-    });
 
-    // ── Happy path ────────────────────────────────────────────────────────────
+        const post = (headers: Record<string, string>, url = BASE_URL) =>
+            app.request(url, { method: 'POST', headers, body: JSON.stringify(VALID_BODY) });
 
-    describe('Happy path', () => {
-        it('should return 201 with the created media row', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    // Provide a mock Bearer token — admin middleware accepts any
-                    // non-empty token in test mode when actor is mocked.
-                    Authorization: 'Bearer test-admin-token'
-                },
-                body: JSON.stringify(VALID_BODY)
+        describe('Authentication', () => {
+            it('should return 401 for a guest (no actor)', async () => {
+                const res = await post({ ...UA_HEADERS, 'content-type': 'application/json' });
+
+                expect(res.status).toBe(401);
+                expect(mockAddMedia).not.toHaveBeenCalled();
             });
+        });
 
-            // The route factory uses POST → 201 by default.
-            if (res.status === 201) {
+        describe('Happy path', () => {
+            it('should return 201 with the created media row', async () => {
+                const res = await post(AUTH);
+
+                expect(res.status).toBe(201);
                 const body = await res.json();
                 // Standard envelope: { success: true, data: { media: {...} }, metadata: {...} }
                 expect(body.success).toBe(true);
-                expect(body.data).toBeDefined();
-                expect(body.data.media).toBeDefined();
                 expect(body.data.media.id).toBe(MEDIA_ID);
                 expect(body.data.media.accommodationId).toBe(ACCOMMODATION_ID);
                 expect(body.data.media.url).toBe(VALID_BODY.url);
                 expect(body.data.media.state).toBe('visible');
                 expect(body.data.media.isFeatured).toBe(false);
-                expect(body.data.media.sortOrder).toBe(0);
-            } else {
-                // If middleware rejects in test env, at least it shouldn't be 404
-                // (meaning the route IS registered).
-                expect(res.status).not.toBe(404);
-            }
-        });
-
-        it('should call service.addMedia with accommodationId from URL param', async () => {
-            await app.request(BASE_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-admin-token'
-                },
-                body: JSON.stringify(VALID_BODY)
+                expect(body.data.media.sortOrder).toBe(ctx.sortOrder);
             });
 
-            if (mockAddMedia.mock.calls.length > 0) {
+            it('should call service.addMedia with accommodationId from URL param', async () => {
+                const res = await post(AUTH);
+
+                expect(res.status).toBe(201);
+                expect(mockAddMedia).toHaveBeenCalledTimes(1);
                 const firstCall = mockAddMedia.mock.calls[0] as [
                     unknown,
                     { accommodationId: string; media: { url: string } }
                 ];
                 expect(firstCall[1].accommodationId).toBe(ACCOMMODATION_ID);
                 expect(firstCall[1].media.url).toBe(VALID_BODY.url);
-            }
-            // If admin middleware blocked the request in test env,
-            // we skip the service-call assertion — route registration is the priority.
+            });
+        });
+
+        describe('Error handling', () => {
+            it('should return 404 NOT_FOUND when the accommodation is not found', async () => {
+                mockGetById.mockResolvedValue({
+                    data: undefined,
+                    error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
+                });
+
+                const res = await post(AUTH);
+
+                expect(res.status).toBe(404);
+                const body = await res.json();
+                expect(body.error.code).toBe(ServiceErrorCode.NOT_FOUND);
+                expect(mockAddMedia).not.toHaveBeenCalled();
+            });
+
+            it('should return 400 when the body is not a valid media payload', async () => {
+                const res = await app.request(BASE_URL, {
+                    method: 'POST',
+                    headers: AUTH,
+                    body: JSON.stringify({ url: 'not-a-url' })
+                });
+
+                expect(res.status).toBe(400);
+                expect(mockAddMedia).not.toHaveBeenCalled();
+            });
+
+            it('should return 400 when the id is not a UUID', async () => {
+                const res = await post(AUTH, `/api/v1/${ctx.tier}/accommodations/not-a-uuid/media`);
+
+                expect(res.status).toBe(400);
+                expect(mockAddMedia).not.toHaveBeenCalled();
+            });
         });
     });
 
-    // ── Service error mapping ──────────────────────────────────────────────────
-
-    describe('Error handling', () => {
-        it('should return 4xx when accommodation is not found', async () => {
-            mockGetById.mockResolvedValue({
-                data: undefined,
-                error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
-            });
-
-            const res = await app.request(BASE_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-admin-token'
-                },
-                body: JSON.stringify(VALID_BODY)
-            });
-
-            // 404 from the route's NOT_FOUND guard, or 401/403 from auth middleware
-            // in test env. Must not be 201.
-            expect(res.status).not.toBe(201);
+    describe('admin tier only', () => {
+        beforeEach(() => {
+            vi.clearAllMocks();
         });
 
-        it('should not be reachable at GET method (wrong verb returns 405 or 404)', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'GET',
-                headers: { Authorization: 'Bearer test-admin-token' }
-            });
-            // Hono returns 404 for unmatched routes; 405 for wrong method; 400 if
-            // a route matches but body parsing fails. None of these are success codes.
-            expect([400, 404, 405]).toContain(res.status);
-        });
-    });
+        it('should return 403 for a USER without admin-panel access', async () => {
+            const res = await app.request(
+                `/api/v1/admin/accommodations/${ACCOMMODATION_ID}/media`,
+                {
+                    method: 'POST',
+                    headers: actorHeaders({ role: 'USER', json: true }),
+                    body: JSON.stringify(VALID_BODY)
+                }
+            );
 
-    // ── Route registration sanity ─────────────────────────────────────────────
-
-    describe('Route registration', () => {
-        it('should be registered (POST to the path does not return 404 for the route itself)', async () => {
-            const res = await app.request(BASE_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: 'Bearer test-admin-token'
-                },
-                body: JSON.stringify(VALID_BODY)
-            });
-            // 404 means the route was not registered. Any other code is acceptable.
-            expect(res.status).not.toBe(404);
+            expect(res.status).toBe(403);
+            expect(mockAddMedia).not.toHaveBeenCalled();
         });
     });
 });

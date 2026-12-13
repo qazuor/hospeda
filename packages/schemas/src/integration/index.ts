@@ -1,5 +1,6 @@
 export * from './account-closed.data.schema.js';
 export * from './catalog-changed.data.schema.js';
+export * from './integration-admin.schema.js';
 export * from './integration-captured-tables.js';
 export * from './integration-catalog.schema.js';
 export * from './integration-client.schema.js';
@@ -20,6 +21,7 @@ export * from './subscription-plan-changed.data.schema.js';
 export * from './subscription-status-changed.data.schema.js';
 export * from './trial-ended.data.schema.js';
 export * from './trial-extended.data.schema.js';
+export * from './trial-reopened.data.schema.js';
 export * from './trial-started.data.schema.js';
 export * from './user-created.data.schema.js';
 export * from './user-updated.data.schema.js';

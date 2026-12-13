@@ -1877,24 +1877,32 @@ export const PRODUCTION_PLAN_CATALOG = [
  * package (migration 0133 consumes the entitlement list, HOS-2037; migration 0156
  * the quota-grant list, HOS-2077; migration 0188 the tourist-key removals from the
  * owner plans, HOS-2398; migration 0191 the HOS-2589 promotion grants; migration 0193
- * the HOS-2184 AI assistant grants; migration 0194 the HOS-2180 featured-listing
- * grants; migration 0195 the HOS-2658 AI translation grants); re-exported here so the
+ * the HOS-2184 AI assistant grants; migration 0205 the HOS-2709 removal of the WhatsApp perk
+ * from Tourist VIP; migration 0194 the HOS-2180 featured-listing
+ * grants; migration 0195 the HOS-2658 AI translation grants; migration 0212 the HOS-2938
+ * advanced-statistics grants to venue and experience Premium; migration 0214 the HOS-2961
+ * comparison grant on the Tourist floor); re-exported here so the
  * catalog source stays the one place to read the whole catalog. Not part of the
  * generated SQL on purpose: see the constants' own docblock (GUARD:G18).
  */
 export {
     OWNER_PLAN_REMOVED_TOURIST_ENTITLEMENT_KEYS,
     OWNER_PLAN_REMOVED_TOURIST_LIMIT_KEYS,
+    PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS,
+    PRODUCTION_PLAN_ADVANCED_STATS_GRANTS,
     PRODUCTION_PLAN_AI_ASSISTANT_ACCESS_GRANTS,
     PRODUCTION_PLAN_AI_TRANSLATE_GRANTS,
     PRODUCTION_PLAN_FEATURED_LISTING_GRANTS,
+    PRODUCTION_PLAN_FREE_TOURIST_COMPARE_GRANT,
     PRODUCTION_PLAN_FREE_VISIBLE_PROMOTIONS_LIMIT,
     PRODUCTION_PLAN_LISTING_PHOTO_LIMIT_GRANTS,
     PRODUCTION_PLAN_NEXT_VERSION_ENTITLEMENTS,
     PRODUCTION_PLAN_NEXT_VERSION_QUOTA_GRANTS,
     PRODUCTION_PLAN_NEXT_VERSION_TOURIST_KEY_REMOVALS,
+    PRODUCTION_PLAN_NEXT_VERSION_WHATSAPP_PERK_REMOVALS,
     PRODUCTION_PLAN_VIP_ONLY_PROMOTIONS_GRANTS,
-    PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS
+    PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS,
+    TOURIST_VIP_RETIRED_WHATSAPP_ENTITLEMENT_KEYS
 } from '../../packages/seed/src/catalog/next-version-entitlements.js';
 
 /** V2.4a fixture retained for the mechanism tests. */

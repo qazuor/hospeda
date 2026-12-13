@@ -204,8 +204,15 @@ export const logMethodEnd = (methodName: string, output: unknown): void => {
  * @param error - The error object that was caught.
  * @param input - The input data that may have caused the error.
  * @param actor - The actor that was executing the method.
+ * @param options - Suppress raw error text for operations with sensitive inputs.
  */
-export const logError = (methodName: string, error: Error, input: unknown, actor: Actor): void => {
+export const logError = (
+    methodName: string,
+    error: Error,
+    input: unknown,
+    actor: Actor,
+    options?: { readonly omitErrorText: boolean }
+): void => {
     // EXPECTED outcomes (401/403/404) are not application faults: emit them at a
     // reduced level (info/warn) so they don't flood the error stream with stack
     // traces (HOS-109 / OQ-1). Real faults stay at `error`.
@@ -215,7 +222,7 @@ export const logError = (methodName: string, error: Error, input: unknown, actor
     const data: Record<string, unknown> = {
         input,
         actor: buildActorSummary(actor),
-        errorMessage: error.message
+        ...(!options?.omitErrorText && { errorMessage: error.message })
     };
     if (postgresCause !== undefined) {
         data.postgresErrorCode = postgresCause.code;
@@ -235,7 +242,9 @@ export const logError = (methodName: string, error: Error, input: unknown, actor
 
     _logger[level](
         data,
-        `Error in ${methodName}: ${summarizeErrorMessage(error.message, postgresCause)}`
+        options?.omitErrorText
+            ? `Error in ${methodName}`
+            : `Error in ${methodName}: ${summarizeErrorMessage(error.message, postgresCause)}`
     );
 };
 

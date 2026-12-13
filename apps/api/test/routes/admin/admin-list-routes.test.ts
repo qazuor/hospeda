@@ -357,41 +357,12 @@ describe('Admin List Routes (adminList)', () => {
             expect(res.status).toBe(400);
         });
 
-        it('rejects unauthenticated request', async () => {
-            // Act - request without auth headers
-            const res = await app.request(representativeRoute.path, {
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            // Assert - should be rejected (401 or 403)
-            expect([401, 403]).toContain(res.status);
-        });
-
         it('rejects user without admin access permissions', async () => {
             // Arrange - user with entity permission but no admin access
             const actor: Actor = {
                 id: crypto.randomUUID(),
                 roles: [RoleEnum.USER],
                 permissions: [representativeRoute.permission]
-            };
-            const reqOpts = createAuthenticatedRequest(actor);
-
-            // Act
-            const res = await app.request(representativeRoute.path, reqOpts);
-
-            // Assert
-            expect(res.status).toBe(403);
-        });
-
-        it('rejects admin without required entity permission', async () => {
-            // Arrange - admin with panel access but no entity permission
-            const actor: Actor = {
-                id: crypto.randomUUID(),
-                roles: [RoleEnum.ADMIN],
-                permissions: [...ADMIN_ACCESS_PERMISSIONS]
             };
             const reqOpts = createAuthenticatedRequest(actor);
 

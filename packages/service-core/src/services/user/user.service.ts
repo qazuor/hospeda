@@ -17,6 +17,7 @@ import type {
     RoleEnum,
     User,
     UserAdminStats,
+    UserBanResponse,
     UserOnboarding,
     UserOnboardingWhatsNew
 } from '@repo/schemas';
@@ -71,6 +72,14 @@ import { entityNotFoundError, normalizePhoneNumber, serviceLogger } from '../../
 import { checkCanFindOptions, hasPermission } from '../../utils/permission';
 import { USER_ENTITY_NAME } from '../entity-names';
 import { grantRole } from '../user-role/user-role.service.js';
+import {
+    assertCanBlockUsers,
+    executeBanUser,
+    executeUnbanUser,
+    type ReadTargetPermissions,
+    UserBanServiceInputSchema,
+    UserUnbanServiceInputSchema
+} from './user.ban';
 import {
     normalizeCreateInput,
     normalizeListInput,
@@ -1194,9 +1203,8 @@ export class UserService extends BaseCrudService<
      * Theme is stored in `settings.themeWeb` (HOS-313) — both are optional and
      * shallow-merged into existing settings so omitting one never clobbers the
      * other or any other settings key.
-     * `newsletterOptIn` is intentionally NOT persisted here — the route layer
-     * delegates newsletter subscription to `NewsletterSubscriberService` before
-     * calling this method.
+     * An explicit newsletter refusal is persisted in the profile update itself,
+     * so it survives a subsequent failure writing the subscriber audit row.
      *
      * @param actor - The actor performing the action.
      * @param input - Validated form fields plus the target userId.
@@ -1225,6 +1233,7 @@ export class UserService extends BaseCrudService<
                     phone,
                     locale,
                     theme,
+                    newsletterOptIn,
                     bio,
                     website,
                     occupation,
@@ -1302,6 +1311,7 @@ export class UserService extends BaseCrudService<
                     lastName: lastName.trim(),
                     displayName: resolvedDisplayName,
                     profileCompleted: true,
+                    ...(newsletterOptIn === false && { newsletterProfileRefused: true }),
                     ...(Object.keys(contactInfo).length > 0 && { contactInfo }),
                     ...(Object.keys(settings).length > 0 && { settings }),
                     ...(Object.keys(profile).length > 0 && { profile }),
@@ -1766,6 +1776,81 @@ export class UserService extends BaseCrudService<
                 );
                 return { registered: true as const };
             }
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // HOS-2766 — Ban (the only write path of users.banned)
+    // -----------------------------------------------------------------------
+
+    /**
+     * Bans a user and deletes every session of that user (web and admin) in
+     * one transaction. A failed revocation rolls the ban back. See
+     * `user.ban.ts` for the contract.
+     *
+     * Refusal order: FORBIDDEN (no `USER_BLOCK`) → VALIDATION_ERROR (bad id or
+     * body) → NOT_FOUND (missing or deleted user) → VALIDATION_ERROR with
+     * reason `CANNOT_BAN_SELF` → FORBIDDEN with reason
+     * `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10).
+     *
+     * @param params - `{ actor, userId, reason, expiresAt?, readTargetPermissions, ctx? }`.
+     * @returns `{ userId, banned: true, banExpires, revokedSessionCount }`.
+     */
+    public async banUser(params: {
+        readonly actor: Actor;
+        readonly userId: string;
+        readonly reason: string;
+        readonly expiresAt?: string;
+        /** Reads the target's effective permissions (D-10 privileged-target rule). */
+        readonly readTargetPermissions: ReadTargetPermissions;
+        readonly ctx?: ServiceContext;
+    }): Promise<ServiceOutput<UserBanResponse>> {
+        const { actor, ctx, readTargetPermissions, ...input } = params;
+        return this.runWithLoggingAndValidation({
+            methodName: 'banUser',
+            input: { ...input, actor },
+            schema: UserBanServiceInputSchema,
+            ctx,
+            authorize: assertCanBlockUsers,
+            execute: async (validated, validatedActor, execCtx) =>
+                executeBanUser({
+                    model: this.model,
+                    actor: validatedActor,
+                    input: validated,
+                    readTargetPermissions,
+                    ctx: execCtx
+                })
+        });
+    }
+
+    /**
+     * Lifts a ban. Clears the three ban columns and never touches sessions.
+     *
+     * @param params - `{ actor, userId, readTargetPermissions, ctx? }`.
+     * @returns `{ userId, banned: false, banExpires: null, revokedSessionCount: 0 }`.
+     */
+    public async unbanUser(params: {
+        readonly actor: Actor;
+        readonly userId: string;
+        /** Reads the target's effective permissions (D-10 privileged-target rule). */
+        readonly readTargetPermissions: ReadTargetPermissions;
+        readonly ctx?: ServiceContext;
+    }): Promise<ServiceOutput<UserBanResponse>> {
+        const { actor, ctx, readTargetPermissions, ...input } = params;
+        return this.runWithLoggingAndValidation({
+            methodName: 'unbanUser',
+            input: { ...input, actor },
+            schema: UserUnbanServiceInputSchema,
+            ctx,
+            authorize: assertCanBlockUsers,
+            execute: async (validated, validatedActor, execCtx) =>
+                executeUnbanUser({
+                    model: this.model,
+                    actor: validatedActor,
+                    input: validated,
+                    readTargetPermissions,
+                    ctx: execCtx
+                })
         });
     }
 

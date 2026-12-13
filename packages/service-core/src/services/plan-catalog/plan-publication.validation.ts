@@ -1,5 +1,6 @@
 import {
     FLOOR_PLAN_ROLE,
+    getCatalogKey,
     NON_SELLABLE_PLAN_ROLES,
     PRE_TRIAL_PLAN_ROLE,
     ServiceErrorCode,
@@ -14,7 +15,7 @@ import {
     FLOOR_REQUIRED_KEYS,
     PLAN_PUBLICATION_REJECTIONS,
     TOURIST_FLOOR_EXCEPTION,
-    TRIAL_OVERRIDE_LIMIT_KEY_BY_VERTICAL
+    TRIAL_OVERRIDE_LIMIT_KEYS_BY_VERTICAL
 } from './plan-publication.rejections.js';
 import type { PublicationContext } from './plan-publication.types.js';
 
@@ -64,15 +65,27 @@ export function validatePublication(input: { context: PublicationContext }): voi
         reject(PLAN_PUBLICATION_REJECTIONS.trialStoresEffects);
     }
 
+    // HOS-2783: a key counted over the trial window (`trial_period`) is only
+    // accepted on a version of the trial plan. Any other plan is rejected with
+    // its own message.
+    if (
+        role !== TRIAL_PLAN_ROLE &&
+        content.limits.some(
+            (item) => getCatalogKey({ key: item.key })?.countingWindow === 'trial_period'
+        )
+    ) {
+        reject(PLAN_PUBLICATION_REJECTIONS.trialWindowOutsideTrialPlan);
+    }
+
     // A trial plan accepts limits only from the closed override list
-    // (Coord-22, DEC-TRIAL-001). If the vertical has no override key, any
-    // limit is rejected.
+    // (Coord-22, DEC-TRIAL-001, HOS-2783). If the vertical has no override
+    // list, any limit is rejected.
     if (role === TRIAL_PLAN_ROLE && content.limits.length > 0) {
-        const allowedKey =
-            TRIAL_OVERRIDE_LIMIT_KEY_BY_VERTICAL[
-                vertical as keyof typeof TRIAL_OVERRIDE_LIMIT_KEY_BY_VERTICAL
-            ];
-        const outside = content.limits.some((item) => item.key !== allowedKey);
+        const allowedKeys: readonly string[] =
+            TRIAL_OVERRIDE_LIMIT_KEYS_BY_VERTICAL[
+                vertical as keyof typeof TRIAL_OVERRIDE_LIMIT_KEYS_BY_VERTICAL
+            ] ?? [];
+        const outside = content.limits.some((item) => !allowedKeys.includes(item.key));
         if (outside) {
             reject(PLAN_PUBLICATION_REJECTIONS.trialLimitOutsideOverrides);
         }

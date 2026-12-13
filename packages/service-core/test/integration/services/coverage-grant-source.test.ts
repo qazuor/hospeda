@@ -5,17 +5,13 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createBillingCoverage } from '../../../src/services/billing/coverage/billing-coverage';
 import { resolveGrantSources } from '../../../src/services/billing/coverage/grant-sources';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 import { coverageNow, frozenClock, seedCoverageUser } from './support/coverage-fixtures';
 import { seedPermanentGrant } from './support/permanent-grant-fixtures';
 
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B9a:12 real GRANT source', () => {
+describe('TEST:B9a:12 real GRANT source', () => {
     it('emits the live anchor floor, scoped to its vertical, and coverage validates', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { userId } = await seedCoverageUser(tx);

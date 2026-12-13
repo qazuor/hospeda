@@ -107,5 +107,9 @@ export const WATCHED_BY_HAND: readonly WatchedByHand[] = [
     {
         row: 'RP20',
         reason: 'the return parameters of a payment page need a person paying on the provider page (HOS-2179)'
+    },
+    {
+        row: 'RP21',
+        reason: 'a refused authorization creation needs a payer email the provider does not accept, and it is read from the api logs of a real signup (HOS-2728)'
     }
 ];

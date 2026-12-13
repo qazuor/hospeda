@@ -13,9 +13,10 @@
  */
 
 import { type AggregationStrategy, AggregationStrategySchema } from '@repo/schemas';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import {
+    addons,
     addonVersionEntitlements,
     addonVersionLimits,
     addonVersions,
@@ -23,6 +24,7 @@ import {
 } from '../../schemas/vertical/addon-catalog.dbschema.ts';
 import { catalogKeys } from '../../schemas/vertical/catalog-key.dbschema.ts';
 import {
+    plans,
     planVersionEntitlements,
     planVersionLimits,
     planVersions,
@@ -315,6 +317,86 @@ export class PlanCatalogModel {
             return effects;
         } catch (error) {
             this.fail('findAddonVersionEffects', logContext, error);
+        }
+    }
+
+    /**
+     * Display names of plans by plan id (HOS-2783 spec 6.8: the trial term names
+     * its trial plan from `trial.trialPlanId`). Cosmetic: shown as stored.
+     *
+     * @param input - The plan ids and an optional transaction.
+     * @returns `planId → plan.name`; an unknown id is simply absent.
+     * @throws DbError if the query fails.
+     */
+    async findPlanNamesByPlanIds(input: {
+        readonly planIds: readonly string[];
+        readonly tx?: DrizzleClient;
+    }): Promise<ReadonlyMap<string, string>> {
+        const logContext = { planIds: input.planIds };
+        if (input.planIds.length === 0) return new Map();
+        try {
+            const rows = await this.client(input.tx)
+                .select({ id: plans.id, name: plans.name })
+                .from(plans)
+                .where(inArray(plans.id, [...input.planIds]));
+            this.logOk('findPlanNamesByPlanIds', logContext, rows);
+            return new Map(rows.map((row) => [row.id, row.name]));
+        } catch (error) {
+            this.fail('findPlanNamesByPlanIds', logContext, error);
+        }
+    }
+
+    /**
+     * Display names of plans by plan VERSION id (`plan_version` joined with
+     * `plan`), for the sources behind a monthly quota (HOS-2783 spec 6.8).
+     *
+     * @param input - The plan version ids and an optional transaction.
+     * @returns `planVersionId → plan.name`; an unknown id is simply absent.
+     * @throws DbError if the query fails.
+     */
+    async findPlanNamesByVersionIds(input: {
+        readonly versionIds: readonly string[];
+        readonly tx?: DrizzleClient;
+    }): Promise<ReadonlyMap<string, string>> {
+        const logContext = { versionIds: input.versionIds };
+        if (input.versionIds.length === 0) return new Map();
+        try {
+            const rows = await this.client(input.tx)
+                .select({ id: planVersions.id, name: plans.name })
+                .from(planVersions)
+                .innerJoin(plans, eq(plans.id, planVersions.planId))
+                .where(inArray(planVersions.id, [...input.versionIds]));
+            this.logOk('findPlanNamesByVersionIds', logContext, rows);
+            return new Map(rows.map((row) => [row.id, row.name]));
+        } catch (error) {
+            this.fail('findPlanNamesByVersionIds', logContext, error);
+        }
+    }
+
+    /**
+     * Display names of add-ons by add-on VERSION id (`addon_version` joined with
+     * `addon`), the add-on counterpart of {@link findPlanNamesByVersionIds}.
+     *
+     * @param input - The add-on version ids and an optional transaction.
+     * @returns `addonVersionId → addon.name`; an unknown id is simply absent.
+     * @throws DbError if the query fails.
+     */
+    async findAddonNamesByVersionIds(input: {
+        readonly versionIds: readonly string[];
+        readonly tx?: DrizzleClient;
+    }): Promise<ReadonlyMap<string, string>> {
+        const logContext = { versionIds: input.versionIds };
+        if (input.versionIds.length === 0) return new Map();
+        try {
+            const rows = await this.client(input.tx)
+                .select({ id: addonVersions.id, name: addons.name })
+                .from(addonVersions)
+                .innerJoin(addons, eq(addons.id, addonVersions.addonId))
+                .where(inArray(addonVersions.id, [...input.versionIds]));
+            this.logOk('findAddonNamesByVersionIds', logContext, rows);
+            return new Map(rows.map((row) => [row.id, row.name]));
+        } catch (error) {
+            this.fail('findAddonNamesByVersionIds', logContext, error);
         }
     }
 

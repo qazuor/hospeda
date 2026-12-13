@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for TourAutoTrigger (SPEC-174 T-013, §7.6, D9, D13).
  *

@@ -152,9 +152,12 @@ export class IntegrationEventModel {
     }
 
     /**
-     * Finds the `seq` of the `size`-th event above `afterSeq` (any type), so a
-     * fan-out run can bound how many events it considers. Null when fewer than
-     * `size` events lie above it.
+     * Finds the `seq` of the `size`-th PUSHABLE event above `afterSeq` (any type,
+     * neither historical nor quarantined), so a fan-out run can bound how many events
+     * it considers. Historical and quarantined events never get a delivery, so they do
+     * not count: a large backfill is skipped over in one run instead of delaying live
+     * push in proportion to its size. Null when fewer than `size` pushable events lie
+     * above it.
      *
      * @param input - The window start, its size and an optional transaction.
      * @returns The window's last `seq`, or null.
@@ -165,7 +168,13 @@ export class IntegrationEventModel {
             const [row] = await this.client(input.tx)
                 .select({ seq: integrationEvents.seq })
                 .from(integrationEvents)
-                .where(gt(integrationEvents.seq, input.afterSeq))
+                .where(
+                    and(
+                        gt(integrationEvents.seq, input.afterSeq),
+                        eq(integrationEvents.historical, false),
+                        isNull(integrationEvents.quarantinedAt)
+                    )
+                )
                 .orderBy(asc(integrationEvents.seq))
                 .offset(Math.max(0, input.size - 1))
                 .limit(1);

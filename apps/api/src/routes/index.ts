@@ -6,8 +6,10 @@
  *   - Admin:     /api/v1/admin/*     (admin role + permissions)
  */
 
+import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
 import { ApiInfoSchema } from '@repo/schemas';
 import { mountAccommodationCacheInvalidation } from '../middlewares/accommodation-cache-invalidation';
+import { adminAuthOriginGuard } from '../middlewares/admin-auth-origin-guard';
 import { mustChangePasswordGate } from '../middlewares/must-change-password';
 import { mountPartnerCacheInvalidation } from '../middlewares/partner-cache-invalidation';
 import { mountPublicCacheWriteRules } from '../middlewares/public-cache-strategy';
@@ -59,7 +61,7 @@ import {
 import { adminAuditLogRoutes, adminSecurityLogRoutes } from './audit-logs';
 // ─── Non-entity route imports ─────────────────────────────────────────────────
 import { adminAuthRoutes, authRoutes, protectedAuthRoutes } from './auth';
-import { betterAuthHandler } from './auth/handler';
+import { createBetterAuthRouter } from './auth/handler';
 import { publicAuthorRoutes } from './author/public/index.js';
 import { protectedAddonPurchaseRoutes } from './billing-addon/index.js';
 import { adminBillingAddonProductRoutes } from './billing-addon-product/admin/index.js';
@@ -133,7 +135,11 @@ import { protectedHostOnboardingRoutes } from './host-onboarding';
 import { adminHostTradeRoutes, protectedHostTradeRoutes } from './host-trade';
 import { adminHostTradeCategoryRoutes, publicHostTradeCategoryRoutes } from './host-trade-category';
 import { adminHostTradeCategoryGroupRoutes } from './host-trade-category-group';
-import { adminIntegrationClientRoutes } from './integration-client/admin';
+import {
+    adminIntegrationClientRoutes,
+    adminIntegrationDeliveryRoutes,
+    adminIntegrationEventRoutes
+} from './integration-client/admin';
 import { integrationCatalogRoute, integrationEventsRoute } from './integration-machine';
 import {
     mercadoLibreAuthorizeRoute,
@@ -349,7 +355,12 @@ export const setupRoutes = (app: AppOpenAPI) => {
     app.route('/api/v1/admin/metrics', metricsRoutes);
 
     // ─── Auth routes ──────────────────────────────────────────────────────────
-    app.route('/api/auth', betterAuthHandler);
+    // HOS-2766: each app has its own Better Auth instance, cookie and secret.
+    app.route(WEB_AUTH_BASE_PATH, createBetterAuthRouter({ surface: 'web' }));
+    // HOS-2766 I-2: only the admin app's Origin (or none) may reach the admin
+    // Better Auth router; the admin cookie is also sent from the web origin.
+    app.use(`${ADMIN_AUTH_BASE_PATH}/*`, adminAuthOriginGuard());
+    app.route(ADMIN_AUTH_BASE_PATH, createBetterAuthRouter({ surface: 'admin' }));
     app.route('/api/v1/public/auth', authRoutes);
 
     try {
@@ -809,6 +820,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/integrations/catalog', integrationCatalogRoute);
         // HOS-2780: admin management of integration clients (INTEGRATION_CLIENT_*).
         app.route('/api/v1/admin/integrations/clients', adminIntegrationClientRoutes);
+        app.route('/api/v1/admin/integrations/deliveries', adminIntegrationDeliveryRoutes);
+        app.route('/api/v1/admin/integrations/events', adminIntegrationEventRoutes);
 
         // Feature flags admin (FEATURE_FLAG_MANAGE permission — SUPER_ADMIN only)
         app.route('/api/v1/admin/feature-flags', adminFeatureFlagRoutes);

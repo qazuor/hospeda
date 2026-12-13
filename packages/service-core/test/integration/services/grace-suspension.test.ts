@@ -20,7 +20,7 @@ import {
     type SuspendForArrearsPorts,
     suspendForArrears
 } from '../../../src/services/billing/subscription/suspend-for-arrears.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
 
 afterAll(closeServiceTestPool);
@@ -178,297 +178,257 @@ async function suspensionFixture({
 }
 
 describe('TEST:B7:5 — S6 when the grace clock runs out (AC:B7:7)', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        'TEST:1878:9 grace-expiry sweep emits suspension for the owner with SYSTEM actor after commit',
-        async () => {
-            const s = await suspensionFixture();
-            const facts: SinkFact[] = [];
-            const occurredAt = s.fixture.clock.now();
-            await s.runCheck({ billingFacts: { emit: (fact) => facts.push(fact) } });
+    it('TEST:1878:9 grace-expiry sweep emits suspension for the owner with SYSTEM actor after commit', async () => {
+        const s = await suspensionFixture();
+        const facts: SinkFact[] = [];
+        const occurredAt = s.fixture.clock.now();
+        await s.runCheck({ billingFacts: { emit: (fact) => facts.push(fact) } });
 
-            const row = await subscriptionRow(s.subscriptionId);
-            expect(row.status).toBe('SUSPENDED');
-            expect(row.graceStartedAt).toEqual(s.graceStartedAt);
-            expect(row.graceEndsAt).toEqual(s.graceEndsAt);
-            expect(s.cancel).toHaveBeenCalledTimes(1);
-            expect(await s.authorizationStatus()).toBe('cancelled');
-            expect(s.beforeCancel).toHaveBeenCalledTimes(1);
-            expect(s.beforeCancel).toHaveBeenCalledWith({
-                subscriptionId: s.subscriptionId,
-                userId: s.fixture.user.id,
-                kind: 'ARREARS_SUSPENSION',
-                occurrenceId: `${s.subscriptionId}:grace-expired:${s.graceEndsAt.toISOString()}`,
-                content: {
-                    vertical: 'accommodation',
-                    paymentMethod: 'CARD',
-                    touristVipLost: false,
-                    oneTimeAddons: [],
-                    promoLost: false
-                }
-            });
-            expect(s.coverageSeen).toEqual([
-                {
-                    event: {
-                        userId: s.fixture.user.id,
-                        vertical: 'accommodation',
-                        sourceType: 'SUBSCRIPTION',
-                        change: 'REMOVED'
-                    },
-                    statusAtEmit: 'SUSPENDED'
-                }
-            ]);
-            expect(facts.filter((fact) => fact.subscriptionId === s.subscriptionId)).toEqual([
-                {
-                    kind: 'SUSPENDED_FOR_ARREARS',
+        const row = await subscriptionRow(s.subscriptionId);
+        expect(row.status).toBe('SUSPENDED');
+        expect(row.graceStartedAt).toEqual(s.graceStartedAt);
+        expect(row.graceEndsAt).toEqual(s.graceEndsAt);
+        expect(s.cancel).toHaveBeenCalledTimes(1);
+        expect(await s.authorizationStatus()).toBe('cancelled');
+        expect(s.beforeCancel).toHaveBeenCalledTimes(1);
+        expect(s.beforeCancel).toHaveBeenCalledWith({
+            subscriptionId: s.subscriptionId,
+            userId: s.fixture.user.id,
+            kind: 'ARREARS_SUSPENSION',
+            occurrenceId: `${s.subscriptionId}:grace-expired:${s.graceEndsAt.toISOString()}`,
+            content: {
+                vertical: 'accommodation',
+                paymentMethod: 'CARD',
+                touristVipLost: false,
+                oneTimeAddons: [],
+                promoLost: false
+            }
+        });
+        expect(s.coverageSeen).toEqual([
+            {
+                event: {
                     userId: s.fixture.user.id,
                     vertical: 'accommodation',
-                    subscriptionId: s.subscriptionId,
-                    subscriptionClass: 'PRINCIPAL',
-                    actorKind: 'SYSTEM',
-                    occurredAt,
-                    trigger: 'GRACE_EXPIRED',
-                    occurrenceId: s.occurrenceId,
-                    daysInGrace: Math.floor(
-                        (occurredAt.getTime() - s.graceStartedAt!.getTime()) / DAY_MS
-                    )
-                }
-            ]);
-            expect(await s.runS6()).toEqual({ outcome: 'NOT_APPLICABLE', reason: 'NOT_IN_GRACE' });
-            expect(facts.filter((fact) => fact.subscriptionId === s.subscriptionId)).toHaveLength(
-                1
-            );
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'b — our notice goes out before the provider cancel',
-        async () => {
-            const s = await suspensionFixture();
-            await s.runCheck();
-            expect(s.sequence).toEqual(['notice', 'cancel']);
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'c — a failed cancel defers without writing; the next run suspends',
-        async () => {
-            const s = await suspensionFixture();
-            s.setCancel('THROW');
-            expect(await s.runS6()).toEqual({
-                outcome: 'DEFERRED',
-                subscriptionId: s.subscriptionId,
-                reason: 'CANCEL_FAILED'
-            });
-            const deferred = await subscriptionRow(s.subscriptionId);
-            expect(deferred.status).toBe('GRACE_PERIOD');
-            expect(deferred.graceEndsAt).toEqual(s.graceEndsAt);
-            expect(deferred.graceStartedAt).toEqual(s.graceStartedAt);
-            expect(s.coverageSeen).toEqual([]);
-
-            s.setCancel('OK');
-            s.fixture.clock.advance({ ms: DAY_MS });
-            await s.runCheck();
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
-            expect(await s.authorizationStatus()).toBe('cancelled');
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'd — a transient notice defers without calling the provider',
-        async () => {
-            const s = await suspensionFixture({ notice: 'NOT_YET_SENT' });
-            expect(await s.runS6()).toEqual({
-                outcome: 'DEFERRED',
-                subscriptionId: s.subscriptionId,
-                reason: 'NOTICE_NOT_SENT'
-            });
-            expect(s.cancel).not.toHaveBeenCalled();
-            const row = await subscriptionRow(s.subscriptionId);
-            expect(row.status).toBe('GRACE_PERIOD');
-            expect(row.graceEndsAt).toEqual(s.graceEndsAt);
-            expect(await s.authorizationStatus()).not.toBe('cancelled');
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'TEST:1878:9 LOST_RACE during S6 emits no suspension fact',
-        async () => {
-            const s = await suspensionFixture();
-            const facts: SinkFact[] = [];
-            s.onCancel(async () => {
-                await getServiceTestDb()
-                    .update(subscriptions)
-                    .set({ status: 'CANCELLED' })
-                    .where(eq(subscriptions.id, s.subscriptionId));
-            });
-            const outcome = await s.runS6({ billingFacts: { emit: (fact) => facts.push(fact) } });
-            expect(outcome).toEqual({ outcome: 'NOT_APPLICABLE', reason: 'LOST_RACE' });
-            expect(facts.filter((fact) => fact.subscriptionId === s.subscriptionId)).toHaveLength(
-                0
-            );
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'e1 — a definitively failed notice cancels anyway and escalates',
-        async () => {
-            const s = await suspensionFixture({ notice: 'DELIVERY_EXHAUSTED' });
-            expect(await s.runS6()).toEqual({
-                outcome: 'SUSPENDED',
-                subscriptionId: s.subscriptionId,
-                cancelCall: 'SENT',
-                escalated: 'DELIVERY_EXHAUSTED'
-            });
-            expect(s.cancel).toHaveBeenCalledTimes(1);
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'e2 — no recipient cancels anyway and escalates',
-        async () => {
-            const s = await suspensionFixture({ notice: 'NO_RECIPIENT' });
-            expect(await s.runS6()).toEqual({
-                outcome: 'SUSPENDED',
-                subscriptionId: s.subscriptionId,
-                cancelCall: 'SENT',
-                escalated: 'NO_RECIPIENT'
-            });
-            expect(s.cancel).toHaveBeenCalledTimes(1);
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'f — already cancelled: not cancelled again, the notice is enqueued once and does not block (AC:B7:30, H2)',
-        async () => {
-            const s = await suspensionFixture({ notice: 'NOT_YET_SENT' });
-            await s.fixture.provider.cancel({ authorizationId: s.fixture.started.authorizationId });
-            expect(await s.runS6()).toEqual({
-                outcome: 'SUSPENDED',
-                subscriptionId: s.subscriptionId,
-                cancelCall: 'NOT_NEEDED'
-            });
-            expect(s.cancel).toHaveBeenCalledTimes(0);
-            expect(s.beforeCancel).toHaveBeenCalledTimes(1);
-            expect(s.beforeCancel).toHaveBeenCalledWith({
-                subscriptionId: s.subscriptionId,
-                userId: s.fixture.user.id,
-                kind: 'ARREARS_SUSPENSION',
-                occurrenceId: s.occurrenceId,
-                content: {
-                    vertical: 'accommodation',
-                    paymentMethod: 'CARD',
-                    touristVipLost: false,
-                    oneTimeAddons: [],
-                    promoLost: false
-                }
-            });
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
-        }
-    );
-
-    it.skipIf(!isServiceTestDbAvailable())(
-        'g — GR-2 branch 1: no late provider payment after suspending',
-        async () => {
-            const s = await suspensionFixture();
-            await s.runCheck();
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
-
-            const failed = await s.fixture.provider.readCharge({ chargeId: s.fixture.chargeId });
-            const expiresAt = Date.parse(failed.snapshot.expiresAt ?? '');
-            expect(Number.isFinite(expiresAt)).toBe(true);
-            s.fixture.clock.advance({
-                ms: expiresAt + DAY_MS - s.fixture.clock.now().getTime()
-            });
-            const { chargeIds } = await s.fixture.provider.listCharges({
-                authorizationId: s.fixture.started.authorizationId
-            });
-            const sinceFailed = [];
-            for (const chargeId of chargeIds) {
-                const { snapshot } = await s.fixture.provider.readCharge({ chargeId });
-                if (Date.parse(snapshot.createdAt) >= s.fixture.chargeCreatedAt)
-                    sinceFailed.push(snapshot);
+                    sourceType: 'SUBSCRIPTION',
+                    change: 'REMOVED'
+                },
+                statusAtEmit: 'SUSPENDED'
             }
-            expect(sinceFailed.length).toBeGreaterThan(0);
-            expect(sinceFailed.some((charge) => charge.status === 'approved')).toBe(false);
+        ]);
+        expect(facts.filter((fact) => fact.subscriptionId === s.subscriptionId)).toEqual([
+            {
+                kind: 'SUSPENDED_FOR_ARREARS',
+                userId: s.fixture.user.id,
+                vertical: 'accommodation',
+                subscriptionId: s.subscriptionId,
+                subscriptionClass: 'PRINCIPAL',
+                actorKind: 'SYSTEM',
+                occurredAt,
+                trigger: 'GRACE_EXPIRED',
+                occurrenceId: s.occurrenceId,
+                daysInGrace: Math.floor(
+                    (occurredAt.getTime() - s.graceStartedAt!.getTime()) / DAY_MS
+                )
+            }
+        ]);
+        expect(await s.runS6()).toEqual({ outcome: 'NOT_APPLICABLE', reason: 'NOT_IN_GRACE' });
+        expect(facts.filter((fact) => fact.subscriptionId === s.subscriptionId)).toHaveLength(1);
+    });
 
-            await s.runCheck();
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+    it('b — our notice goes out before the provider cancel', async () => {
+        const s = await suspensionFixture();
+        await s.runCheck();
+        expect(s.sequence).toEqual(['notice', 'cancel']);
+    });
+
+    it('c — a failed cancel defers without writing; the next run suspends', async () => {
+        const s = await suspensionFixture();
+        s.setCancel('THROW');
+        expect(await s.runS6()).toEqual({
+            outcome: 'DEFERRED',
+            subscriptionId: s.subscriptionId,
+            reason: 'CANCEL_FAILED'
+        });
+        const deferred = await subscriptionRow(s.subscriptionId);
+        expect(deferred.status).toBe('GRACE_PERIOD');
+        expect(deferred.graceEndsAt).toEqual(s.graceEndsAt);
+        expect(deferred.graceStartedAt).toEqual(s.graceStartedAt);
+        expect(s.coverageSeen).toEqual([]);
+
+        s.setCancel('OK');
+        s.fixture.clock.advance({ ms: DAY_MS });
+        await s.runCheck();
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+        expect(await s.authorizationStatus()).toBe('cancelled');
+    });
+
+    it('d — a transient notice defers without calling the provider', async () => {
+        const s = await suspensionFixture({ notice: 'NOT_YET_SENT' });
+        expect(await s.runS6()).toEqual({
+            outcome: 'DEFERRED',
+            subscriptionId: s.subscriptionId,
+            reason: 'NOTICE_NOT_SENT'
+        });
+        expect(s.cancel).not.toHaveBeenCalled();
+        const row = await subscriptionRow(s.subscriptionId);
+        expect(row.status).toBe('GRACE_PERIOD');
+        expect(row.graceEndsAt).toEqual(s.graceEndsAt);
+        expect(await s.authorizationStatus()).not.toBe('cancelled');
+    });
+
+    it('TEST:1878:9 LOST_RACE during S6 emits no suspension fact', async () => {
+        const s = await suspensionFixture();
+        const facts: SinkFact[] = [];
+        s.onCancel(async () => {
+            await getServiceTestDb()
+                .update(subscriptions)
+                .set({ status: 'CANCELLED' })
+                .where(eq(subscriptions.id, s.subscriptionId));
+        });
+        const outcome = await s.runS6({ billingFacts: { emit: (fact) => facts.push(fact) } });
+        expect(outcome).toEqual({ outcome: 'NOT_APPLICABLE', reason: 'LOST_RACE' });
+        expect(facts.filter((fact) => fact.subscriptionId === s.subscriptionId)).toHaveLength(0);
+    });
+
+    it('e1 — a definitively failed notice cancels anyway and escalates', async () => {
+        const s = await suspensionFixture({ notice: 'DELIVERY_EXHAUSTED' });
+        expect(await s.runS6()).toEqual({
+            outcome: 'SUSPENDED',
+            subscriptionId: s.subscriptionId,
+            cancelCall: 'SENT',
+            escalated: 'DELIVERY_EXHAUSTED'
+        });
+        expect(s.cancel).toHaveBeenCalledTimes(1);
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+    });
+
+    it('e2 — no recipient cancels anyway and escalates', async () => {
+        const s = await suspensionFixture({ notice: 'NO_RECIPIENT' });
+        expect(await s.runS6()).toEqual({
+            outcome: 'SUSPENDED',
+            subscriptionId: s.subscriptionId,
+            cancelCall: 'SENT',
+            escalated: 'NO_RECIPIENT'
+        });
+        expect(s.cancel).toHaveBeenCalledTimes(1);
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+    });
+
+    it('f — already cancelled: not cancelled again, the notice is enqueued once and does not block (AC:B7:30, H2)', async () => {
+        const s = await suspensionFixture({ notice: 'NOT_YET_SENT' });
+        await s.fixture.provider.cancel({ authorizationId: s.fixture.started.authorizationId });
+        expect(await s.runS6()).toEqual({
+            outcome: 'SUSPENDED',
+            subscriptionId: s.subscriptionId,
+            cancelCall: 'NOT_NEEDED'
+        });
+        expect(s.cancel).toHaveBeenCalledTimes(0);
+        expect(s.beforeCancel).toHaveBeenCalledTimes(1);
+        expect(s.beforeCancel).toHaveBeenCalledWith({
+            subscriptionId: s.subscriptionId,
+            userId: s.fixture.user.id,
+            kind: 'ARREARS_SUSPENSION',
+            occurrenceId: s.occurrenceId,
+            content: {
+                vertical: 'accommodation',
+                paymentMethod: 'CARD',
+                touristVipLost: false,
+                oneTimeAddons: [],
+                promoLost: false
+            }
+        });
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+    });
+
+    it('g — GR-2 branch 1: no late provider payment after suspending', async () => {
+        const s = await suspensionFixture();
+        await s.runCheck();
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+
+        const failed = await s.fixture.provider.readCharge({ chargeId: s.fixture.chargeId });
+        const expiresAt = Date.parse(failed.snapshot.expiresAt ?? '');
+        expect(Number.isFinite(expiresAt)).toBe(true);
+        s.fixture.clock.advance({
+            ms: expiresAt + DAY_MS - s.fixture.clock.now().getTime()
+        });
+        const { chargeIds } = await s.fixture.provider.listCharges({
+            authorizationId: s.fixture.started.authorizationId
+        });
+        const sinceFailed = [];
+        for (const chargeId of chargeIds) {
+            const { snapshot } = await s.fixture.provider.readCharge({ chargeId });
+            if (Date.parse(snapshot.createdAt) >= s.fixture.chargeCreatedAt)
+                sinceFailed.push(snapshot);
         }
-    );
+        expect(sinceFailed.length).toBeGreaterThan(0);
+        expect(sinceFailed.some((charge) => charge.status === 'approved')).toBe(false);
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'h — GR-2 branch 2: a charge in flight at S6 is credited; S5 does not run and S7 schedules the end (AC:B7:13)',
-        async () => {
-            const s = await suspensionFixture();
-            let inFlight: string | undefined;
-            s.onCancel(async () => {
-                const charged = await s.fixture.provider.charge({
-                    authorizationId: s.fixture.started.authorizationId,
-                    amount: { amountMinor: 250000, currency: 'ARS' },
-                    reference: s.subscriptionId
-                });
-                inFlight = charged.chargeId;
-            });
-            await s.runCheck();
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
-            expect(await s.authorizationStatus()).toBe('cancelled');
-            if (!inFlight) throw new Error('In-flight charge was not created');
+        await s.runCheck();
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+    });
 
-            const recorded = await recordChargeFact(
-                { chargeId: inFlight },
-                {
-                    provider: s.fixture.provider,
-                    clock: s.fixture.clock,
-                    beforeCancelNotice: { beforeCancel: async () => 'SENT' },
-                    payments: creditedPaymentsFromLedger,
-                    coverageNotices: s.coverageNotices
-                }
-            );
-            expect(recorded).toMatchObject({ outcome: 'CREDITED' });
-            if (recorded.outcome !== 'CREDITED') throw new Error('Not credited');
-            expect(recorded.credit.outcome).toBe('CREDITED');
-            expect(recorded.exit).toBeUndefined();
-            // HOS-1560: the cancelled authorization sends it to CANCEL_SCHEDULED by S7, never ACTIVE.
-            expect(recorded.reactivation).toMatchObject({
-                outcome: 'REACTIVATED',
-                destination: 'CANCEL_SCHEDULED'
+    it('h — GR-2 branch 2: a charge in flight at S6 is credited; S5 does not run and S7 schedules the end (AC:B7:13)', async () => {
+        const s = await suspensionFixture();
+        let inFlight: string | undefined;
+        s.onCancel(async () => {
+            const charged = await s.fixture.provider.charge({
+                authorizationId: s.fixture.started.authorizationId,
+                amount: { amountMinor: 250000, currency: 'ARS' },
+                reference: s.subscriptionId
             });
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('CANCEL_SCHEDULED');
-        }
-    );
+            inFlight = charged.chargeId;
+        });
+        await s.runCheck();
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('SUSPENDED');
+        expect(await s.authorizationStatus()).toBe('cancelled');
+        if (!inFlight) throw new Error('In-flight charge was not created');
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'i — a clock that has not run out changes nothing',
-        async () => {
-            const s = await suspensionFixture({ expired: false });
-            await s.runCheck();
-            const row = await subscriptionRow(s.subscriptionId);
-            expect(row.status).toBe('GRACE_PERIOD');
-            expect(row.graceEndsAt).toEqual(s.graceEndsAt);
-            expect(s.cancel).not.toHaveBeenCalled();
-            expect(s.beforeCancel).not.toHaveBeenCalled();
-        }
-    );
+        const recorded = await recordChargeFact(
+            { chargeId: inFlight },
+            {
+                provider: s.fixture.provider,
+                clock: s.fixture.clock,
+                beforeCancelNotice: { beforeCancel: async () => 'SENT' },
+                payments: creditedPaymentsFromLedger,
+                coverageNotices: s.coverageNotices
+            }
+        );
+        expect(recorded).toMatchObject({ outcome: 'CREDITED' });
+        if (recorded.outcome !== 'CREDITED') throw new Error('Not credited');
+        expect(recorded.credit.outcome).toBe('CREDITED');
+        expect(recorded.exit).toBeUndefined();
+        // HOS-1560: the cancelled authorization sends it to CANCEL_SCHEDULED by S7, never ACTIVE.
+        expect(recorded.reactivation).toMatchObject({
+            outcome: 'REACTIVATED',
+            destination: 'CANCEL_SCHEDULED'
+        });
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('CANCEL_SCHEDULED');
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'j — a payment retained by S19 keeps the row in grace',
-        async () => {
-            const s = await suspensionFixture();
-            const retainedPeriodPayment: RetainedPeriodPayment = {
-                hasRetainedPeriodPayment: vi.fn(async () => true)
-            };
-            expect(await s.runS6({ retainedPeriodPayment })).toEqual({
-                outcome: 'NOT_APPLICABLE',
-                reason: 'RETAINED_PAYMENT'
-            });
-            expect(retainedPeriodPayment.hasRetainedPeriodPayment).toHaveBeenCalledWith({
-                subscriptionId: s.subscriptionId
-            });
-            expect(s.beforeCancel).not.toHaveBeenCalled();
-            expect(s.cancel).not.toHaveBeenCalled();
-            expect((await subscriptionRow(s.subscriptionId)).status).toBe('GRACE_PERIOD');
-        }
-    );
+    it('i — a clock that has not run out changes nothing', async () => {
+        const s = await suspensionFixture({ expired: false });
+        await s.runCheck();
+        const row = await subscriptionRow(s.subscriptionId);
+        expect(row.status).toBe('GRACE_PERIOD');
+        expect(row.graceEndsAt).toEqual(s.graceEndsAt);
+        expect(s.cancel).not.toHaveBeenCalled();
+        expect(s.beforeCancel).not.toHaveBeenCalled();
+    });
+
+    it('j — a payment retained by S19 keeps the row in grace', async () => {
+        const s = await suspensionFixture();
+        const retainedPeriodPayment: RetainedPeriodPayment = {
+            hasRetainedPeriodPayment: vi.fn(async () => true)
+        };
+        expect(await s.runS6({ retainedPeriodPayment })).toEqual({
+            outcome: 'NOT_APPLICABLE',
+            reason: 'RETAINED_PAYMENT'
+        });
+        expect(retainedPeriodPayment.hasRetainedPeriodPayment).toHaveBeenCalledWith({
+            subscriptionId: s.subscriptionId
+        });
+        expect(s.beforeCancel).not.toHaveBeenCalled();
+        expect(s.cancel).not.toHaveBeenCalled();
+        expect((await subscriptionRow(s.subscriptionId)).status).toBe('GRACE_PERIOD');
+    });
 });

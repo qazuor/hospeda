@@ -15,12 +15,7 @@ import {
     type LateManualPaymentReturnPorts,
     readLateManualPaymentReturn
 } from '../../../src/services/billing/subscription/late-manual-payment-return-facts';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    getServiceTestPool,
-    isServiceTestDbAvailable
-} from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers.js';
 import { seedCoveragePlanVersion } from './support/coverage-fixtures.js';
 import {
     retirePlanChanges,
@@ -214,7 +209,7 @@ function ports(incompleteId: string): LateManualPaymentReturnPorts {
 const outcomes = (items: readonly { readonly id: string; readonly outcome: string }[]) =>
     Object.fromEntries(items.map((item) => [item.id, item.outcome]));
 
-describe.skipIf(!isServiceTestDbAvailable())('HOS-1640 MP4 preview reads (real DB)', () => {
+describe('HOS-1640 MP4 preview reads (real DB)', () => {
     it('I3: classifies every listing case exactly, with more candidates than quota', async () => {
         // Arrange
         const { seeded, userId, ids } = await seedListings();

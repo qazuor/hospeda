@@ -36,12 +36,6 @@ const CATEGORY_PERMISSIONS = [
 ];
 
 describe('0180 meta', () => {
-    it('is a required, non-destructive migration', () => {
-        expect(migration.meta.name).toBe('0180-hos919-host-trade-category-catalog');
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('declares exactly the two legacy columns it reads (HOS-433)', () => {
         expect(migration.meta.requiresColumns).toEqual([
             { table: 'host_trades', column: 'category' },

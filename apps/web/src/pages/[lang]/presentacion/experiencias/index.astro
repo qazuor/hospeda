@@ -41,8 +41,8 @@
  *
  * TWO PIECES OF COPY ARE FROZEN BY TESTS. Both were rewritten away once already, on 2026-09-05.
  *  - THE CONTACT PARAGRAPHS, in "Hoy no se vende el cupo por acá" (title qualified with "hoy" on
- *    2026-10-31 because reservations are listed as a future, optional add-on):"El WhatsApp <strong>no</strong> se
- *    muestra" and "el sistema no te va a dejar publicar" are asserted verbatim by
+ *    2026-10-31 because reservations are listed as a future, optional add-on):"El WhatsApp lo ve el turista que entra
+ *    con su cuenta" (HOS-2709: shown to signed-in tourists, not to anonymous visitors) and "el sistema no te va a dejar publicar" are asserted verbatim by
  *    `test/pages/presentacion-experiencias-contact-copy.test.ts` (HOS-924), which also EXECUTES
  *    `resolveListingCompleteness`, so the claim cannot pass by being merely well-worded. They moved
  *    section (they used to own "Cómo te van a contactar") but not a character.
@@ -192,7 +192,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
     </div>
     <p>Hoy Hospeda <strong>no es una plataforma de reservas</strong>. No hay carrito, el turista no paga por el sitio, y no manejamos tu cupo ni tu agenda. Cuando sumemos reservas, va a ser <strong>un complemento opcional</strong>: si no lo activás, todo sigue como ahora. Tampoco hay mensajero interno: el que se interesa <strong>te llama o te escribe</strong> al teléfono o al correo que publicaste, y de ahí en adelante &mdash; el precio, la seña, el día &mdash; es entre esa persona y vos.</p>
     <p>Por eso el dato de contacto es la parte que no se puede dejar a medias. En la ficha <strong>se muestran el teléfono, el celular, el correo de trabajo y tu sitio web</strong>. Cualquiera de los tres primeros alcanza para publicar, y el que cargues es el que va a aparecer.</p>
-    <p>El WhatsApp <strong>no</strong> se muestra en la ficha, así que <strong>no cuenta</strong> como tu dato de contacto: si es lo único que cargaste, el sistema no te va a dejar publicar y te lo va a pedir en la lista de lo que falta. Es a propósito, y te evita la peor versión de este problema: estar publicado, pagando, y que nadie tenga cómo llamarte.</p>
+    <p>El WhatsApp lo ve el turista que entra con su cuenta de Hospeda; el que entra sin cuenta no lo ve. Pero <strong>no cuenta</strong> como tu dato de contacto para publicar: si es lo único que cargaste, el sistema no te va a dejar publicar y te lo va a pedir en la lista de lo que falta. Es a propósito, y te evita la peor versión de este problema: estar publicado, pagando, y que el que no tiene cuenta no tenga cómo llamarte.</p>
     <p>Si buscabas algo que le cobre la salida al turista y te la deposite, no somos eso. Si buscabas que te llamen para salir, sin dejar una comisión en el camino, sí.</p>
   </section>
 
@@ -265,8 +265,8 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
           <tbody>
             <tr><td>Experiencias publicadas</td><td class="mono">1</td><td class="mono">5</td><td class="mono">10</td></tr>
             <tr><td>Fotos por experiencia</td><td class="mono">15</td><td class="mono">30</td><td class="mono">50</td></tr>
-            <tr><td>Punto de encuentro en la ficha</td><td>sí</td><td>sí</td><td>sí</td></tr>
-            <tr><td>Mapa del punto de encuentro y cómo llegar</td><td>—</td><td>sí</td><td>sí</td></tr>
+            <tr><td>Punto de encuentro con mapa</td><td>sí</td><td>sí</td><td>sí</td></tr>
+            <tr><td>Indicaciones de cómo llegar</td><td>—</td><td>sí</td><td>sí</td></tr>
             <tr><td>Certificado para quien hizo la salida</td><td>—</td><td>sí</td><td>sí</td></tr>
             <tr><td>Tu ficha en PDF con QR, para imprimir</td><td>—</td><td>—</td><td>sí</td></tr>
             <tr><td>Chat con inteligencia artificial en tu ficha <span class="mono">(1250 consultas por mes)</span></td><td>—</td><td>—</td><td>sí</td></tr>
@@ -292,6 +292,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
         </thead>
         <tbody>
           <tr><td data-label="Complemento">Destacar tu experiencia por 7 o 30 días</td><td data-label="Qué te da">Tu experiencia aparece destacada en los resultados durante 7 o 30 días.</td><td data-label="Cómo se cobra">Por única vez</td></tr>
+          <tr><td data-label="Complemento">20 fotos más</td><td data-label="Qué te da">20 fotos más en cada una de tus experiencias, además de las de tu plan.</td><td data-label="Cómo se cobra">Por mes</td></tr>
           <tr><td data-label="Complemento">1 experiencia más</td><td data-label="Qué te da">Una experiencia más por encima del tope de tu plan.</td><td data-label="Cómo se cobra">Por mes</td></tr>
         </tbody>
       </table>
@@ -307,14 +308,13 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <li><span class="tick">&rarr;</span><span><strong>Más consultas al chat de IA.</strong> Más respuestas por mes cuando se agota la cuota de tu plan. <em>Por mes calendario.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Página propia.</strong> Una página completa tuya, independiente del portal.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Estadísticas avanzadas.</strong> Más detalle de quién mira tu ficha y de dónde llega.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Bot de WhatsApp con IA.</strong> Contesta las consultas que te llegan por WhatsApp.</span></li>
+      <li><span class="tick">&rarr;</span><span><strong>Bot de WhatsApp con IA para tus huéspedes.</strong> Contesta las consultas que les llegan a los turistas en el número de tu ficha.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Material gráfico con IA.</strong> Piezas generadas con inteligencia artificial, listas para imprimir.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Destacar una salida con fecha.</strong> Tu salida de un día puntual arriba de la agenda.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Recomendado junto a alojamientos cercanos.</strong> Tu experiencia aparece en las fichas de los alojamientos de la zona.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Reservas o turnos.</strong> Que quien se interesa deje pedido su lugar en una salida.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Galerías de fotos por fecha.</strong> Las fotos de cada salida, para que se las lleve quien la hizo. <em>Hoy, desde Premium.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Tarjeta turista.</strong> Podés formar parte de un grupo de comercios que brindan beneficios al turista que visita tu ciudad.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Mapa del punto de encuentro y cómo llegar.</strong> Que el turista llegue sin llamarte. <em>Hoy, desde Profesional.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Certificado para quien hizo la salida.</strong> Un comprobante de que la hizo. <em>Hoy, desde Profesional.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Tu ficha en PDF con QR.</strong> Para imprimir y repartir. <em>Hoy, desde Premium.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Chat con IA en tu ficha.</strong> Responde las dudas del que mira tu ficha. <em>Hoy, desde Premium.</em></span></li>
@@ -334,6 +334,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <li><span class="tick">&check;</span><span><strong>Horarios semanales</strong>, si trabajás con horarios fijos. No son obligatorios para publicar: si salís a demanda, dejás el campo vacío y listo.</span></li>
       <li><span class="tick">&check;</span><span><strong>Preguntas frecuentes propias</strong>, para todo lo que no entra en los campos: si van chicos, si se puede pagar en el momento, si hay baños en el lugar. De cada una decidís dos cosas: si se ve en la ficha, y si el asistente de inteligencia artificial la puede usar para contestar.</span></li>
       <li><span class="tick">&check;</span><span><strong>Tu ficha en español, inglés y portugués.</strong> Escribís en castellano y la inteligencia artificial la traduce. El turista brasileño te lee en portugués sin que vos hagas nada.</span></li>
+      <li><span class="tick">&check;</span><span><strong>Tu ficha, manejada desde WhatsApp.</strong> Le escribís o le mandás un audio a nuestro asistente, y te cuenta cómo van tus fichas, tus consultas y tus reseñas, o hace cambios por vos: te muestra cómo va a quedar y lo aplica cuando tocás «Enviar». En el plan Premium, y pronto como complemento para los otros planes.</span></li>
       <li><span class="tick">&check;</span><span><strong>Reseñas</strong>, que deja cualquier persona con cuenta en Hospeda, una por persona. Ninguna se publica sola: las revisamos antes de que aparezcan.</span></li>
       <li><span class="tick">&check;</span><span>Consultá los totales de visitas y visitantes únicos de tu ficha en los últimos 7 y 30 días.</span></li>
     </ul>
@@ -376,7 +377,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
         <h3>El punto de encuentro</h3>
         <ul class="plain">
           <li><span class="tick">&check;</span><span><strong>Dónde arranca</strong>, en los tres planes. Puede ser una dirección o una referencia del lugar &mdash; "muelle 3 del puerto, frente a la caseta azul". Sin eso, tu ficha no le sirve a nadie.</span></li>
-          <li><span class="tick">&check;</span><span><strong>El mapa y cómo llegar</strong>, desde el plan Profesional: dónde estacionar, qué colectivo tomar, cuánto se camina desde la ruta, qué referencia buscar.</span></li>
+          <li><span class="tick">&check;</span><span><strong>El mapa, en todos los planes. Las indicaciones para llegar, desde Profesional:</strong> dónde estacionar, qué colectivo tomar, cuánto se camina desde la ruta, qué referencia buscar.</span></li>
           <li><span class="tick">&check;</span><span>Muchas salidas del Litoral arrancan en <strong>un camino vecinal, una bajada al río o un puesto sobre la ruta</strong>, sin dirección postal que sirva de nada. Ahí una indicación bien escrita vale más que la dirección, y es la diferencia entre que el turista llegue o que te llame perdido diez minutos tarde.</span></li>
         </ul>
       </div>
@@ -442,7 +443,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
     <ul class="plain">
       <li><span class="tick tick--no">!</span><span><strong>Todavía no podés responder una reseña.</strong> Está en la lista de lo que viene, pero hoy no existe la pantalla. Si aparece una que te parece injusta, escribinos y la miramos.</span></li>
       <li><span class="tick tick--no">!</span><span><strong>Las estadísticas son visitas.</strong> Cuántas veces vieron tu ficha y cuánta gente distinta llegó. De qué destino venían o qué buscaron antes, todavía no.</span></li>
-      <li><span class="tick tick--no">!</span><span><strong>Tu WhatsApp no se muestra y no alcanza para publicar.</strong> Cargá un teléfono o un correo de trabajo que puedas atender.</span></li>
+      <li><span class="tick tick--no">!</span><span><strong>Tu WhatsApp lo ve el turista con cuenta, pero no alcanza para publicar.</strong> Cargá además un teléfono o un correo de trabajo que puedas atender.</span></li>
       <li><span class="tick tick--no">!</span><span><strong>La prueba es una sola, por única vez.</strong> Son 30 días desde que publicás tu primera experiencia, y no se renuevan: si la dejás pasar y volvés más adelante, ya entrás pagando.</span></li>
       <li><span class="tick tick--no">!</span><span>Si dejás de pagar, tu ficha <strong>deja de verse pero no se borra</strong>: tus fotos, tus textos y tus reseñas quedan, y vuelven a estar en línea cuando reactivás.</span></li>
     </ul>

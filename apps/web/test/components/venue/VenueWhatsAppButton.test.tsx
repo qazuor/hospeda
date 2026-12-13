@@ -1,28 +1,35 @@
 /**
  * @file VenueWhatsAppButton.test.tsx
- * @description Tests for the venue WhatsApp island (HOS-2256, AC-17, AC-18).
+ * @description Tests for the venue and experience WhatsApp island (HOS-2256,
+ * HOS-2709).
  *
- * The property that matters: in `LOGGED_IN_ONLY` mode the server-rendered markup
- * never contains the number, and only the resolved link carries the interaction
- * attribute that makes the tap count as `WHATSAPP_CLICK`.
+ * The properties that matter: the server-rendered markup never contains the
+ * number, any signed-in account gets it from the protected endpoint, only the
+ * resolved link carries the interaction attribute that makes the tap count as
+ * `WHATSAPP_CLICK`, and a sign-out or listing change drops the link even when an
+ * earlier fetch lands afterwards.
  */
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { userState, getWhatsApp } = vi.hoisted(() => ({
+const { userState, getWhatsApp, getExperienceWhatsApp } = vi.hoisted(() => ({
     userState: { user: null as { id: string } | null },
-    getWhatsApp: vi.fn()
+    getWhatsApp: vi.fn(),
+    getExperienceWhatsApp: vi.fn()
 }));
 
 vi.mock('@/hooks/use-account-permissions', () => ({
     useAccountPermissions: () => ({ user: userState.user, permissions: null, roles: [] })
 }));
 vi.mock('@/lib/api/endpoints-protected', () => ({
-    protectedVenuesApi: { getWhatsApp: (...args: unknown[]) => getWhatsApp(...args) }
+    protectedVenuesApi: { getWhatsApp: (...args: unknown[]) => getWhatsApp(...args) },
+    protectedExperiencesApi: {
+        getWhatsApp: (...args: unknown[]) => getExperienceWhatsApp(...args)
+    }
 }));
 vi.mock('@/lib/i18n', () => ({
     createTranslations: () => ({
@@ -31,6 +38,7 @@ vi.mock('@/lib/i18n', () => ({
 }));
 
 import { VenueWhatsAppButton } from '@/components/venue/VenueWhatsAppButton.client';
+import { AUTH_CLEARED_EVENT } from '@/lib/auth-cleared-event';
 import { findBareInkDeclarations } from '../../static-guards/ink-literals';
 
 const NUMBER = '+54 9 343 7654321';
@@ -41,32 +49,15 @@ describe('VenueWhatsAppButton', () => {
     beforeEach(() => {
         userState.user = null;
         getWhatsApp.mockReset();
+        getExperienceWhatsApp.mockReset();
     });
 
-    it('AC-17 renders the wa.me link, tracked as WHATSAPP_CLICK, in PUBLIC mode', () => {
-        render(
-            <VenueWhatsAppButton
-                {...base}
-                whatsapp={{ mode: 'PUBLIC', number: NUMBER }}
-            />
-        );
-
-        const link = screen.getByRole('link', { name: /Escribir por WhatsApp/ });
-        expect(link).toHaveAttribute('href', expect.stringContaining('https://wa.me/549343'));
-        expect(link).toHaveAttribute('data-interaction-kind', 'WHATSAPP_CLICK');
-        expect(link).toHaveClass('btn-gradient', 'btn-gradient--md');
-        expect(getWhatsApp).not.toHaveBeenCalled();
-    });
-
-    it.each([
-        'PUBLIC',
-        'LOGGED_IN_ONLY'
-    ] as const)('uses the phone button treatment for the inline %s channel', (mode) => {
+    it('uses the phone button treatment for the inline channel', () => {
         render(
             <VenueWhatsAppButton
                 {...base}
                 inlineChannel
-                whatsapp={mode === 'PUBLIC' ? { mode, number: NUMBER } : { mode }}
+                whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
             />
         );
 
@@ -77,12 +68,10 @@ describe('VenueWhatsAppButton', () => {
             'listing-contact__channel'
         );
         expect(link.querySelector('svg')).toHaveAttribute('width', '16');
-        if (mode === 'PUBLIC')
-            expect(link).toHaveAttribute('data-interaction-kind', 'WHATSAPP_CLICK');
-        else expect(link).not.toHaveAttribute('data-interaction-kind');
+        expect(link).not.toHaveAttribute('data-interaction-kind');
     });
 
-    it('AC-18 server markup of LOGGED_IN_ONLY has no number and sends anonymous visitors to sign in', () => {
+    it('server markup has no number and sends anonymous visitors to sign in', () => {
         const html = renderToStaticMarkup(
             <VenueWhatsAppButton
                 {...base}
@@ -111,7 +100,7 @@ describe('VenueWhatsAppButton', () => {
         expect(link).not.toHaveAttribute('data-interaction-kind');
     });
 
-    it('AC-18 resolves the number for a signed-in visitor and tracks the tap', async () => {
+    it('resolves the number for any signed-in visitor and tracks the tap', async () => {
         userState.user = { id: 'u-1' };
         getWhatsApp.mockResolvedValue({ ok: true, data: { number: NUMBER } });
 
@@ -176,15 +165,100 @@ describe('VenueWhatsAppButton', () => {
         await waitFor(() => expect(container).toBeEmptyDOMElement());
     });
 
-    it('renders nothing for a PUBLIC number that is not dialable', () => {
+    it('renders nothing for a stored number that is not dialable', async () => {
+        userState.user = { id: 'u-1' };
+        getWhatsApp.mockResolvedValue({ ok: true, data: { number: 'ver web' } });
+
         const { container } = render(
             <VenueWhatsAppButton
                 {...base}
-                whatsapp={{ mode: 'PUBLIC', number: 'ver web' }}
+                whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
             />
         );
 
-        expect(container).toBeEmptyDOMElement();
+        await waitFor(() => expect(getWhatsApp).toHaveBeenCalled());
+        await waitFor(() => expect(container).toBeEmptyDOMElement());
+    });
+
+    it('asks the experience endpoint for an experience', async () => {
+        userState.user = { id: 'u-1' };
+        getExperienceWhatsApp.mockResolvedValue({ ok: true, data: { number: NUMBER } });
+
+        render(
+            <VenueWhatsAppButton
+                {...base}
+                vertical="experience"
+                whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
+            />
+        );
+
+        const link = await screen.findByRole('link', { name: /Escribir por WhatsApp/ });
+        expect(getExperienceWhatsApp).toHaveBeenCalledWith({ id: 'v-1' });
+        expect(getWhatsApp).not.toHaveBeenCalled();
+        expect(link).toHaveAttribute('href', expect.stringContaining('https://wa.me/549343'));
+    });
+
+    it('drops the link on sign-out and ignores a fetch that lands afterwards (AC-3)', async () => {
+        userState.user = { id: 'u-1' };
+        let resolveLate: (value: unknown) => void = () => undefined;
+        getWhatsApp
+            .mockResolvedValueOnce({ ok: true, data: { number: NUMBER } })
+            .mockReturnValue(new Promise((resolve) => (resolveLate = resolve)));
+
+        render(
+            <VenueWhatsAppButton
+                {...base}
+                whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
+            />
+        );
+        await screen.findByRole('link', { name: /Escribir por WhatsApp/ });
+
+        act(() => {
+            window.dispatchEvent(new Event(AUTH_CLEARED_EVENT));
+        });
+
+        expect(screen.queryByRole('link', { name: /Escribir por WhatsApp/ })).toBeNull();
+        expect(screen.getByRole('link')).toHaveAttribute('href', SIGN_IN);
+        await act(async () => {
+            resolveLate({ ok: true, data: { number: NUMBER } });
+        });
+        expect(screen.queryByRole('link', { name: /Escribir por WhatsApp/ })).toBeNull();
+    });
+
+    it('never shows the previous listing number after a listing change (AC-3)', async () => {
+        userState.user = { id: 'u-1' };
+        let resolveSecond: (value: unknown) => void = () => undefined;
+        getWhatsApp
+            .mockResolvedValueOnce({ ok: true, data: { number: NUMBER } })
+            .mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
+
+        const { rerender } = render(
+            <VenueWhatsAppButton
+                {...base}
+                whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
+            />
+        );
+        await screen.findByRole('link', { name: /Escribir por WhatsApp/ });
+
+        rerender(
+            <VenueWhatsAppButton
+                {...base}
+                venueId="v-2"
+                whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
+            />
+        );
+
+        // The old number is gone in the very render that changed the listing.
+        expect(screen.queryByRole('link', { name: /Escribir por WhatsApp/ })).toBeNull();
+        expect(getWhatsApp).toHaveBeenLastCalledWith({ id: 'v-2' });
+        await act(async () => {
+            resolveSecond({ ok: true, data: { number: '+54 9 11 55556666' } });
+        });
+        expect(
+            (await screen.findByRole('link', { name: /Escribir por WhatsApp/ })).getAttribute(
+                'href'
+            )
+        ).toContain('wa.me/5491155556666');
     });
 });
 

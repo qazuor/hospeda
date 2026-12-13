@@ -4,7 +4,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { confirmOneTimePagePayment } from '../../../src/services/billing/addon/addon-instance-a2-one-time-page';
 import { abandonOneTimeAddon } from '../../../src/services/billing/addon/expire-addon-authorization-windows-one-time';
 import { runReconciliationSweep } from '../../../src/services/billing/reconciliation/sweep/reconciliation-sweep.service';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers';
+import { closeServiceTestPool } from './helpers';
 import { withSeededReconciliationInventory } from './reconciliation-sweep-fixtures';
 import { purchaseNow, retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 import {
@@ -23,7 +23,6 @@ import {
 import { orderDeadlines } from './support/paid-order-fixtures';
 
 const DAY_MS = 86_400_000;
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -108,46 +107,43 @@ async function paidTwiceUnnoticed() {
 }
 
 describe('TEST:B11:20 HOS-2179 §5.10 the sweep searches page payments', () => {
-    it.skipIf(skip)(
-        'LISTA:B11 cláusula 7 (página de pago, HOS-2179): opens mark 23 for a paid purchase with no live instance',
-        async () => {
-            const { s, instance, paid } = await paidWithoutLiveInstance();
-            const search = vi.spyOn(s.f.fake, 'searchCharges');
-            const read = vi.spyOn(s.f.fake, 'readCharge');
+    it('LISTA:B11 cláusula 7 (página de pago, HOS-2179): opens mark 23 for a paid purchase with no live instance', async () => {
+        const { s, instance, paid } = await paidWithoutLiveInstance();
+        const search = vi.spyOn(s.f.fake, 'searchCharges');
+        const read = vi.spyOn(s.f.fake, 'readCharge');
 
-            const summary = await sweepPagePayments(s, [instance.id]);
+        const summary = await sweepPagePayments(s, [instance.id]);
 
-            expect(summary.pagePayments).toEqual({
-                examined: 1,
-                duplicateMarked: 0,
-                lateMarked: 1,
-                divergenceMarked: 0,
-                failures: []
-            });
-            expect(search).toHaveBeenCalledWith({
-                reference: instance.orderRequestId,
-                createdFrom: new Date(purchaseNow.getTime() - 3_600_000).toISOString(),
-                createdTo: s.f.ports.clock.now().toISOString()
-            });
-            // The search only yields ids: the decision comes from the read by id (INV:D6).
-            expect(read).toHaveBeenCalledWith({ chargeId: paid.chargeId });
-            expect(await pageMarks(instance.id)).toEqual([
-                { reason: 'ORDEN_PAGADA_SIN_INSTANCIA', liftedAt: null }
-            ]);
-            const [event] = await pageMarkEvents(instance.id);
-            expect(event?.actorType).toBe('job');
-            expect(changeOf(event ?? { changes: [] }, 'provider.charge_id')).toBe(paid.chargeId);
-            expect((await pageInstance(instance.id)).status).toBe('ABANDONED');
-            // D1: the sweep hangs the charge's own payment row from the mark, never credited.
-            const held = await heldPagePayments(instance.id);
-            expect(
-                held.map((row) => [row.payment.providerFactId, row.reason, row.payment.status])
-            ).toEqual([[paid.chargeId, 'ORDEN_PAGADA_SIN_INSTANCIA', 'SUCCEEDED']]);
-            expect(await activationPagePayments(instance.id)).toHaveLength(0);
-        }
-    );
+        expect(summary.pagePayments).toEqual({
+            examined: 1,
+            duplicateMarked: 0,
+            lateMarked: 1,
+            divergenceMarked: 0,
+            failures: []
+        });
+        expect(search).toHaveBeenCalledWith({
+            reference: instance.orderRequestId,
+            createdFrom: new Date(purchaseNow.getTime() - 3_600_000).toISOString(),
+            createdTo: s.f.ports.clock.now().toISOString()
+        });
+        // The search only yields ids: the decision comes from the read by id (INV:D6).
+        expect(read).toHaveBeenCalledWith({ chargeId: paid.chargeId });
+        expect(await pageMarks(instance.id)).toEqual([
+            { reason: 'ORDEN_PAGADA_SIN_INSTANCIA', liftedAt: null }
+        ]);
+        const [event] = await pageMarkEvents(instance.id);
+        expect(event?.actorType).toBe('job');
+        expect(changeOf(event ?? { changes: [] }, 'provider.charge_id')).toBe(paid.chargeId);
+        expect((await pageInstance(instance.id)).status).toBe('ABANDONED');
+        // D1: the sweep hangs the charge's own payment row from the mark, never credited.
+        const held = await heldPagePayments(instance.id);
+        expect(
+            held.map((row) => [row.payment.providerFactId, row.reason, row.payment.status])
+        ).toEqual([[paid.chargeId, 'ORDEN_PAGADA_SIN_INSTANCIA', 'SUCCEEDED']]);
+        expect(await activationPagePayments(instance.id)).toHaveLength(0);
+    });
 
-    it.skipIf(skip)('does not mark the same payment again on the next run', async () => {
+    it('does not mark the same payment again on the next run', async () => {
         const { s, instance } = await paidWithoutLiveInstance();
         await sweepPagePayments(s, [instance.id]);
         const read = vi.spyOn(s.f.fake, 'readCharge');
@@ -159,7 +155,7 @@ describe('TEST:B11:20 HOS-2179 §5.10 the sweep searches page payments', () => {
         expect(await pageMarkEvents(instance.id)).toHaveLength(1);
     });
 
-    it.skipIf(skip)('never reopens a mark 23 a person lifted', async () => {
+    it('never reopens a mark 23 a person lifted', async () => {
         const { s, instance } = await paidWithoutLiveInstance();
         await sweepPagePayments(s, [instance.id]);
         await liftPageMarks(instance.id, instance.ownerId);
@@ -169,7 +165,7 @@ describe('TEST:B11:20 HOS-2179 §5.10 the sweep searches page payments', () => {
         expect(marks[0]?.liftedAt).not.toBeNull();
     });
 
-    it.skipIf(skip)('opens COBRO_DUPLICADO for a second approved payment', async () => {
+    it('opens COBRO_DUPLICADO for a second approved payment', async () => {
         const { s, instance, first, second } = await paidTwiceUnnoticed();
         const read = vi.spyOn(s.f.fake, 'readCharge');
 
@@ -197,7 +193,7 @@ describe('TEST:B11:20 HOS-2179 §5.10 the sweep searches page payments', () => {
         expect(await heldPagePayments(instance.id)).toHaveLength(1);
     });
 
-    it.skipIf(skip)('skips a payment that already carries the amount divergence', async () => {
+    it('skips a payment that already carries the amount divergence', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -242,7 +238,7 @@ describe('TEST:B11:20 HOS-2179 §5.10 the sweep searches page payments', () => {
         ]);
     });
 
-    it.skipIf(skip)('marks nothing when the page only took rejected payments', async () => {
+    it('marks nothing when the page only took rejected payments', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         s.f.fake.payOnPage({ paymentPageId, outcome: 'rejected' });
@@ -259,7 +255,7 @@ describe('TEST:B11:20 HOS-2179 §5.10 the sweep searches page payments', () => {
         expect(await pageMarks(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('leaves a purchase still waiting to A3', async () => {
+    it('leaves a purchase still waiting to A3', async () => {
         const s = await pageSetup();
         const { instance, paymentPageId } = await boughtPage(s);
         s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -270,7 +266,7 @@ describe('TEST:B11:20 HOS-2179 §5.10 the sweep searches page payments', () => {
         expect((await pageInstance(instance.id)).status).toBe('PENDING_AUTHORIZATION');
     });
 
-    it.skipIf(skip)('leaves out a purchase whose page key is older than the window', async () => {
+    it('leaves out a purchase whose page key is older than the window', async () => {
         const { s, instance } = await paidWithoutLiveInstance();
         s.f.advanceTo(new Date(purchaseNow.getTime() + 31 * DAY_MS));
         const summary = await sweepPagePayments(s, [instance.id], { days: 30 });
@@ -278,27 +274,24 @@ describe('TEST:B11:20 HOS-2179 §5.10 the sweep searches page payments', () => {
         expect(await pageMarks(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)(
-        'records a failure and marks nothing when the search does not answer',
-        async () => {
-            const { s, instance } = await paidWithoutLiveInstance();
-            vi.spyOn(s.f.fake, 'searchCharges').mockRejectedValue(
-                new PaymentProviderError({
-                    code: 'UNAVAILABLE',
-                    capability: 'read',
-                    message: 'down'
-                })
-            );
-            const summary = await sweepPagePayments(s, [instance.id]);
-            expect(summary.pagePayments).toMatchObject({ examined: 1, lateMarked: 0 });
-            expect(summary.pagePayments?.failures).toEqual([
-                { addonInstanceId: instance.id, message: expect.any(String) }
-            ]);
-            expect(await pageMarks(instance.id)).toHaveLength(0);
-        }
-    );
+    it('records a failure and marks nothing when the search does not answer', async () => {
+        const { s, instance } = await paidWithoutLiveInstance();
+        vi.spyOn(s.f.fake, 'searchCharges').mockRejectedValue(
+            new PaymentProviderError({
+                code: 'UNAVAILABLE',
+                capability: 'read',
+                message: 'down'
+            })
+        );
+        const summary = await sweepPagePayments(s, [instance.id]);
+        expect(summary.pagePayments).toMatchObject({ examined: 1, lateMarked: 0 });
+        expect(summary.pagePayments?.failures).toEqual([
+            { addonInstanceId: instance.id, message: expect.any(String) }
+        ]);
+        expect(await pageMarks(instance.id)).toHaveLength(0);
+    });
 
-    it.skipIf(skip)('records a charge it could not read as undecided', async () => {
+    it('records a charge it could not read as undecided', async () => {
         const { s, instance, paid } = await paidWithoutLiveInstance();
         vi.spyOn(s.f.fake, 'readCharge').mockRejectedValue(new Error('down'));
         const summary = await sweepPagePayments(s, [instance.id]);

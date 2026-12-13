@@ -182,6 +182,13 @@ export enum ServiceErrorCode {
     PARTNER_TYPE_IN_USE = 'PARTNER_TYPE_IN_USE',
 
     /**
+     * A WhatsApp link review request is no longer `PENDING` (HOS-2939 AC-15):
+     * another admin resolved it, or the owner unlinked meanwhile and it became
+     * `SUPERSEDED`. Maps to HTTP 409; the spec names the code.
+     */
+    LINK_REVIEW_NOT_PENDING = 'LINK_REVIEW_NOT_PENDING',
+
+    /**
      * The caller is a sandbox (demo) account (`users.is_sandbox_account`,
      * HOS-2184): it may read what its session allows but may not change
      * anything outside a minimal allowlist, and nothing it does may become

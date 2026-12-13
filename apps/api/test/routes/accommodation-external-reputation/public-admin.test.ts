@@ -258,24 +258,13 @@ describe('GET /:id/external-reputation (public)', () => {
         expect(body.data.items).toHaveLength(0);
     });
 
-    it('returns 200 with empty block with no auth (null actor / no Authorization header)', async () => {
-        // No actor injected — simulates unauthenticated request.
-        const app = buildApp(null, publicExternalReputationRoutes);
-        const res = await app.request(`/${ACCOMMODATION_ID}/external-reputation`);
-        // Public route — should not require auth.
-        expect(res.status).not.toBe(401);
-        expect(res.status).not.toBe(403);
-        // May be 200 or possibly an error from the actor helper — guard both.
-        expect([200, 400, 500]).toContain(res.status);
-    });
-
-    it('does not return 401 when called without Authorization header', async () => {
+    it('returns 200 when called without Authorization header (guest actor)', async () => {
         const app = buildApp(guestActor, publicExternalReputationRoutes);
         // No Authorization header — purely testing the contract.
         const res = await app.request(`/${ACCOMMODATION_ID}/external-reputation`, {
             headers: { accept: 'application/json' }
         });
-        expect(res.status).not.toBe(401);
+        expect(res.status).toBe(200);
     });
 });
 

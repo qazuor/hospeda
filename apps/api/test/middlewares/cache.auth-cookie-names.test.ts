@@ -12,6 +12,7 @@
  * bypasses on every one of them. The names are never typed in here.
  */
 
+import type { AuthSurface } from '@repo/config';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -62,28 +63,38 @@ import { validateApiEnv } from '../../src/utils/env';
 const ROUTE = '/api/v1/public/posts/slug/some-post';
 
 /** The deployment shapes `lib/auth.ts` can run in: secure on/off x cookie prefix. */
-const DEPLOYMENTS = [
+const DEPLOYMENT_SHAPES = [
     { label: 'dev / local', nodeEnv: 'test', deployEnv: undefined },
     { label: 'staging', nodeEnv: 'production', deployEnv: 'preview' },
     { label: 'production', nodeEnv: 'production', deployEnv: 'prod' },
     { label: 'dev against the staging prefix', nodeEnv: 'test', deployEnv: 'preview' }
 ] as const;
 
+/**
+ * Every deployment shape for BOTH Better Auth instances (HOS-2766): the web
+ * and the admin panel write cookies under different prefixes.
+ */
+const DEPLOYMENTS = (['web', 'admin'] as const).flatMap((surface) =>
+    DEPLOYMENT_SHAPES.map((shape) => ({ ...shape, surface, label: `${surface} ${shape.label}` }))
+);
+
 /** Builds the real Better Auth instance for a deployment and returns every cookie name it writes. */
 async function readRealAuthCookieNames({
     nodeEnv,
-    deployEnv
+    deployEnv,
+    surface
 }: {
     readonly nodeEnv: string;
     readonly deployEnv: string | undefined;
+    readonly surface: AuthSurface;
 }): Promise<readonly string[]> {
     vi.resetModules();
     envOverrides.NODE_ENV = nodeEnv;
     envOverrides.HOSPEDA_DEPLOY_ENV = deployEnv;
     const { validateApiEnv: validate } = await import('../../src/utils/env');
     validate();
-    const { getAuth } = await import('../../src/lib/auth');
-    const context = await getAuth().$context;
+    const { getAuthForSurface } = await import('../../src/lib/auth-instance');
+    const context = await getAuthForSurface({ surface }).$context;
     return Object.values(context.authCookies).map((cookie) => (cookie as { name: string }).name);
 }
 
@@ -107,10 +118,11 @@ describe('Cache middleware — bypass covers every cookie the REAL Better Auth w
 
     it.each(DEPLOYMENTS)('$label: every real auth cookie name bypasses the cache', async ({
         nodeEnv,
-        deployEnv
+        deployEnv,
+        surface
     }) => {
         // Arrange
-        const names = await readRealAuthCookieNames({ nodeEnv, deployEnv });
+        const names = await readRealAuthCookieNames({ nodeEnv, deployEnv, surface });
         // Guard against the test going vacuous: Better Auth must expose several.
         expect(names.length).toBeGreaterThanOrEqual(3);
         expect(names.some((name) => name.endsWith('.session_token'))).toBe(true);
@@ -130,6 +142,38 @@ describe('Cache middleware — bypass covers every cookie the REAL Better Auth w
             });
             expect(response.headers.get('x-cache'), `cookie "${name}"`).toBe('BYPASS');
         }
+    });
+
+    it.each(
+        DEPLOYMENTS
+    )('$label: any cookie under the real prefix bypasses, even a key Better Auth does not write yet', async ({
+        nodeEnv,
+        deployEnv,
+        surface
+    }) => {
+        // Arrange: the key-suffix list is the fail-closed half; the PREFIX list
+        // must recognise the instance on its own, so a future Better Auth cookie
+        // under this prefix is still treated as a credential.
+        const names = await readRealAuthCookieNames({ nodeEnv, deployEnv, surface });
+        const sessionToken = names.find((name) => name.endsWith('.session_token'));
+        expect(sessionToken).toBeDefined();
+        const futureCookie = `${(sessionToken ?? '').slice(0, -'.session_token'.length)}.future_cookie`;
+        vi.resetModules();
+        const { createCacheMiddleware: freshCache, clearCache: freshClear } = await import(
+            '../../src/middlewares/cache'
+        );
+        freshClear();
+        const app = new Hono();
+        app.use('*', freshCache());
+        app.get(ROUTE, (c) => c.json({ data: [] }));
+
+        // Act
+        const response = await app.request(ROUTE, {
+            headers: { Cookie: `hospeda_vid=anon; ${futureCookie}=value` }
+        });
+
+        // Assert
+        expect(response.headers.get('x-cache'), `cookie "${futureCookie}"`).toBe('BYPASS');
     });
 
     it('control: a request with only unrelated cookies is still cached', async () => {

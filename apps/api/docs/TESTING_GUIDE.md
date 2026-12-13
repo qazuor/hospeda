@@ -330,7 +330,7 @@ describe('User List Endpoint', () => {
 ### **Middleware Integration Testing**
 
 ```typescript
-// test/integration/middleware-interactions.test.ts
+// test/middlewares/middleware-interactions.test.ts
 import { describe, expect, it, beforeEach } from 'vitest';
 import { initApp } from '../../src/app';
 

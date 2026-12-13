@@ -110,6 +110,45 @@ describe('AC:V4:8 (unitaria) redemption T4', () => {
         );
     });
 
+    it('does not count the uncovered days of a reopen toward the ceiling (HOS-2966)', async () => {
+        // Span is 30 days, 12 of them uncovered (old end on day 3, reopened on day 15): 18 granted days.
+        const f = setup();
+        f.machine.seedAdminReopen({
+            trialId: 'trial-1',
+            userId,
+            vertical,
+            actorId: otherUserId,
+            reason: 'reopened',
+            days: 5,
+            previousEndsAt: new Date(startedAt.getTime() + 3 * DAY),
+            endsAt: initialEndsAt,
+            occurredAt: new Date(startedAt.getTime() + 15 * DAY)
+        });
+        // 18 + 22 = 40 granted days: exactly the ceiling. Counting the span (30 + 22) would refuse it.
+        const answer = await f.call(22);
+        expectValid(answer);
+        expect(answer).toEqual({ outcome: 'ACCEPTED' });
+    });
+
+    it('still refuses an extension whose granted days pass the ceiling after a reopen (HOS-2966)', async () => {
+        // Same reopen: 18 granted days, and 18 + 23 = 41 > 40.
+        const f = setup();
+        f.machine.seedAdminReopen({
+            trialId: 'trial-1',
+            userId,
+            vertical,
+            actorId: otherUserId,
+            reason: 'reopened',
+            days: 5,
+            previousEndsAt: new Date(startedAt.getTime() + 3 * DAY),
+            endsAt: initialEndsAt,
+            occurredAt: new Date(startedAt.getTime() + 15 * DAY)
+        });
+        const refused = await f.call(23);
+        expectValid(refused);
+        expect(refused).toEqual({ outcome: 'REJECTED', reason: 'CEILING_REACHED' });
+    });
+
     it.each([
         { ceiling: 40, days: 11 },
         { ceiling: 30, days: 1 }

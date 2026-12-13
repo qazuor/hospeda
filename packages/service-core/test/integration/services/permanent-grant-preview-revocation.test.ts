@@ -4,7 +4,7 @@ import { applyA5 } from '../../../src/services/billing/addon/addon-instance-a5.j
 import { previewPermanentGrantRevocation } from '../../../src/services/billing/grant/permanent-grant-preview.js';
 import { revokePermanentGrant } from '../../../src/services/billing/grant/permanent-grant-revoke.js';
 import { runS20InTransaction } from '../../../src/services/billing/grant/permanent-grant-s20.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { grantSignerActor } from './support/permanent-grant-fixtures.js';
 import {
     createRevokeScenario,
@@ -20,7 +20,7 @@ afterEach(async () => {
 });
 const db = getServiceTestDb;
 
-describe.skipIf(!isServiceTestDbAvailable())('AC:B13a:6 (support) — revocation preview', () => {
+describe('AC:B13a:6 (support) — revocation preview', () => {
     it('lists only the live titled addons and the vertical losing service; revocation matches', async () => {
         const s = await createRevokeScenario({ withPrincipal: true });
         if (!s.addon) throw new Error('fixture addon missing');

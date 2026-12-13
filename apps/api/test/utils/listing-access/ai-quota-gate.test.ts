@@ -16,7 +16,13 @@ vi.mock('@repo/ai-core', async (importOriginal) => ({
     recordAiUsage: vi.fn(async () => undefined)
 }));
 
-import { enforceAiQuota, evaluateAiQuota } from '../../../src/utils/listing-access/ai-quota-gate';
+import { getLimitKeyCountingWindow } from '@repo/schemas';
+import {
+    AI_LIMIT_KEY_BY_FEATURE,
+    enforceAiQuota,
+    evaluateAiQuota,
+    UnsupportedCountingWindowError
+} from '../../../src/utils/listing-access/ai-quota-gate';
 
 function makeEffectiveSet(args: { entitlement: number; limit?: number }) {
     return {
@@ -239,5 +245,34 @@ describe('AI quota gate', () => {
                 limitKey: 'max_ai_text_improve_per_month'
             })
         ).resolves.toMatchObject({ allowed: false, reason: 'quota', max: 0, count: 0 });
+    });
+});
+
+describe('HOS-2783 — the AI quota gate only counts calendar_month keys', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        state.effectiveSet.mockImplementation(async () =>
+            makeEffectiveSet({ entitlement: 1, limit: 50 })
+        );
+    });
+
+    it('AC-8: throws UnsupportedCountingWindowError for a trial_period key, before counting', async () => {
+        await expect(
+            evaluateAiQuota({
+                userId: 'owner',
+                vertical: VerticalEnum.ACCOMMODATION,
+                feature: 'whatsapp_assistant',
+                limitKey: 'max_whatsapp_interactions_per_trial'
+            })
+        ).rejects.toBeInstanceOf(UnsupportedCountingWindowError);
+        expect(getMonthlyCallCount).not.toHaveBeenCalled();
+    });
+
+    it('every key of AI_LIMIT_KEY_BY_FEATURE counts over calendar_month', () => {
+        const keys = Object.values(AI_LIMIT_KEY_BY_FEATURE);
+        expect(keys.length).toBeGreaterThan(0);
+        for (const key of keys) {
+            expect(getLimitKeyCountingWindow({ key })).toBe('calendar_month');
+        }
     });
 });

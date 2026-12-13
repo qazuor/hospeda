@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
+import { resolveTestWorkers } from '../../vitest.shared.config';
 
 export default defineConfig({
     plugins: [react(), tsconfigPaths()],
@@ -9,7 +10,8 @@ export default defineConfig({
         environment: 'jsdom',
         setupFiles: ['./test/setup.tsx'],
         pool: 'forks',
-        maxWorkers: 3,
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
         include: [
             'test/**/*.test.ts',
             'test/**/*.test.tsx',

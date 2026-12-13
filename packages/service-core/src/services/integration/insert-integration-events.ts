@@ -88,9 +88,13 @@ export async function tryAcquireIntegrationRelayLock(input: {
 
 /**
  * Validates one draft as the envelope it will become. A schema failure or an
- * envelope over 256 KiB returns the reason it must be quarantined.
+ * envelope over 256 KiB returns the reason it must be quarantined. The backfill's dry
+ * run uses it to count what a real run would quarantine.
+ *
+ * @param input - `{ draft, now }`: the draft and its `emittedAt` stand-in.
+ * @returns The quarantine reason (Zod paths and codes, or `oversized`), or null when valid.
  */
-function quarantineReason(input: {
+export function integrationDraftQuarantineReason(input: {
     readonly draft: IntegrationEventDraft;
     readonly now: Date;
 }): string | null {
@@ -215,7 +219,7 @@ export async function writeIntegrationEventRows(
 
     const quarantined = new Map<string, QuarantinedIntegrationEvent>();
     const rows = drafts.map((draft) => {
-        const reason = quarantineReason({ draft, now: input.now });
+        const reason = integrationDraftQuarantineReason({ draft, now: input.now });
         if (reason !== null) {
             quarantined.set(draft.naturalKey, {
                 naturalKey: draft.naturalKey,

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Unit tests for useSocialDashboard date-range filtering (HOS-66 T-009).
  *

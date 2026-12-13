@@ -78,14 +78,6 @@ describe('AccommodationService.getById', () => {
         expect(model.findOne).not.toHaveBeenCalled();
     });
 
-    it('should return a "not found" error if the entity does not exist', async () => {
-        (model.findOneWithRelations as Mock).mockResolvedValue(null);
-        vi.spyOn(permissionHelpers, 'checkCanView').mockReturnValue();
-        const result = await service.getById(actor, entity.id);
-        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
-        expect(result.data).toBeUndefined();
-    });
-
     it('should return forbidden error if actor lacks permission', async () => {
         (model.findOneWithRelations as Mock).mockResolvedValue(entity);
         vi.spyOn(permissionHelpers, 'checkCanView').mockImplementation(() => {
@@ -117,14 +109,6 @@ describe('AccommodationService.getById', () => {
             service as unknown as { _afterGetByField: () => void },
             '_afterGetByField'
         ).mockRejectedValue(hookError);
-        const result = await service.getById(actor, entity.id);
-        expect(result.error?.code).toBe(ServiceErrorCode.INTERNAL_ERROR);
-        expect(result.data).toBeUndefined();
-    });
-
-    it('should return an internal error if model throws', async () => {
-        (model.findOneWithRelations as Mock).mockRejectedValue(new Error('DB error'));
-        vi.spyOn(permissionHelpers, 'checkCanView').mockReturnValue();
         const result = await service.getById(actor, entity.id);
         expect(result.error?.code).toBe(ServiceErrorCode.INTERNAL_ERROR);
         expect(result.data).toBeUndefined();

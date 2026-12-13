@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     getLinkStatus,
     type LinkStatusDeps,
@@ -9,6 +9,7 @@ import {
 const NOW = new Date('2026-12-05T12:00:00Z');
 const LINKED_AT = new Date('2026-12-01T09:30:00Z');
 const USER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const TX = { tx: true } as never;
 
 interface LinkRow {
     userId: string;
@@ -19,13 +20,19 @@ interface LinkRow {
 
 /** In-memory ports with the real model's semantics (a revoked row is no longer active). */
 function createFakes(rows: LinkRow[]) {
+    const supersedePendingForPhone = vi.fn(async () => null);
+    const revokeCalls: unknown[] = [];
     const deps: LinkStatusDeps = {
+        reviews: { supersedePendingForPhone },
+        runInTransaction: async (fn) => fn(TX),
         links: {
             async findActiveByUser({ userId }) {
                 return (rows.find((r) => r.userId === userId && r.revokedAt === null) ??
                     null) as never;
             },
-            async revoke({ userId, now }) {
+            async revoke(args) {
+                revokeCalls.push(args);
+                const { userId, now } = args;
                 const row = rows.find((r) => r.userId === userId && r.revokedAt === null);
                 if (!row) return null;
                 row.revokedAt = now ?? new Date();
@@ -33,7 +40,7 @@ function createFakes(rows: LinkRow[]) {
             }
         }
     };
-    return { deps, rows };
+    return { deps, rows, supersedePendingForPhone, revokeCalls };
 }
 
 const linkedRow = (): LinkRow => ({
@@ -118,5 +125,27 @@ describe('unlinkPhone', () => {
 
         // Assert
         expect(result).toEqual({ unlinked: false });
+    });
+
+    it('HOS-2939: records the user as who revoked and supersedes the open request, in one transaction', async () => {
+        // Arrange
+        const { deps, supersedePendingForPhone, revokeCalls } = createFakes([linkedRow()]);
+
+        // Act
+        await unlinkPhone({ userId: USER, now: NOW }, deps);
+
+        // Assert
+        expect(revokeCalls[0]).toEqual({ userId: USER, now: NOW, revokedBy: USER, tx: TX });
+        expect(supersedePendingForPhone).toHaveBeenCalledWith({
+            phoneE164: '+5493442123456',
+            now: NOW,
+            tx: TX
+        });
+    });
+
+    it('HOS-2939: supersedes nothing when there was no link', async () => {
+        const { deps, supersedePendingForPhone } = createFakes([]);
+        await unlinkPhone({ userId: USER, now: NOW }, deps);
+        expect(supersedePendingForPhone).not.toHaveBeenCalled();
     });
 });

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Alliance leads: provisioning notice and retry (HOS-2339).
  *

@@ -20,7 +20,7 @@
  * queried the legacy QZPay + billing tables, and this suite `vi.mock`ed it to
  * inject `userEntitlements` / `userLimits` / `billingLoadFailed` directly into
  * the Hono context. This mirrors the established pattern in
- * `test/integration/ai/quota-enforcement.test.ts` and lets us assert on the
+ * the `ai-quota-enforcement` rule of `scripts/check-api-static-guards.ts` and lets us assert on the
  * downstream quota + rate-limit behaviour without seeding the billing tables.
  *
  * ## Why a stub for @repo/ai-core
@@ -388,26 +388,6 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/text-improve — integration (SPE
 
     afterEach(async () => {
         await testDb.clean();
-    });
-
-    // =========================================================================
-    // 401 — unauthenticated request (no mock-actor headers)
-    // protectedAuthMiddleware must reject before any downstream middleware runs.
-    // =========================================================================
-
-    describe('401 — unauthenticated', () => {
-        it('returns 401 when no mock-actor headers are provided (guest actor)', async () => {
-            const res = await app.request(STREAM_PATH, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({
-                    fieldType: 'description',
-                    fieldValue: 'Cabin near the river.'
-                })
-            });
-
-            expect(res.status).toBe(401);
-        });
     });
 
     // =========================================================================

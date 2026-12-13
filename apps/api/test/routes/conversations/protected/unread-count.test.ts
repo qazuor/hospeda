@@ -1,104 +1,74 @@
 /**
  * Tests for GET /api/v1/protected/conversations/unread-count
  *
- * Verifies route registration, auth enforcement, and response shape.
+ * Verifies auth enforcement (401), the `{ count }` response and that the literal
+ * path is not swallowed by `/:id`.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { ConversationService } from '@repo/service-core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../../src/app.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
+import { ACTOR_ID, actorHeaders, UA_HEADERS } from '../conversation-route-fixtures.js';
 
 describe('GET /api/v1/protected/conversations/unread-count', () => {
     let app: AppOpenAPI;
     const base = '/api/v1/protected/conversations/unread-count';
 
-    const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
-    const MOCK_ROLE = 'USER';
-    const MOCK_PERMISSIONS = JSON.stringify(['conversation.view.own', 'conversation.reply.own']);
-
-    const mockHeaders = {
-        'x-mock-actor-id': MOCK_USER_ID,
-        'x-mock-actor-role': MOCK_ROLE,
-        'x-mock-actor-permissions': MOCK_PERMISSIONS
-    };
+    const mockHeaders = actorHeaders({
+        role: 'USER',
+        permissions: ['conversation.view.own', 'conversation.reply.own']
+    });
 
     beforeAll(async () => {
         app = initApp();
     });
 
-    it('returns 401 when no auth headers are provided', async () => {
-        try {
-            const res = await app.request(base, { method: 'GET' });
-            expect([400, 401, 403]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
-    it('route is registered and reachable (not 404 on route lookup)', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            // Must not be a route-level 404 (route not registered)
-            expect(res.status).not.toBe(404);
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    it('returns 401 UNAUTHORIZED when no auth headers are provided', async () => {
+        const res = await app.request(base, { method: 'GET', headers: UA_HEADERS });
+
+        expect(res.status).toBe(401);
+        expect((await res.json()).error.code).toBe('UNAUTHORIZED');
     });
 
-    it('when authenticated and DB returns data, response includes { count }', async () => {
-        try {
-            const res = await app.request(base, {
-                method: 'GET',
-                headers: mockHeaders
-            });
+    it('resolves before the /:id wildcard and answers the GUEST-side count', async () => {
+        const getUnreadCount = vi
+            .spyOn(ConversationService.prototype, 'getUnreadCount')
+            .mockResolvedValue({ data: { count: 2 } } as never);
 
-            expect([200, 400, 401, 403, 500, 503]).toContain(res.status);
+        const res = await app.request(base, { method: 'GET', headers: mockHeaders });
 
-            if (res.status === 200) {
-                const body = await res.json();
-                expect(body).toHaveProperty('data');
-                expect(body.data).toHaveProperty('count');
-                expect(typeof body.data.count).toBe('number');
-                expect(body.data.count).toBeGreaterThanOrEqual(0);
-            }
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                expect([400, 401, 403]).toContain((error as { status: number }).status);
-            } else {
-                throw error;
-            }
-        }
+        expect(res.status).toBe(200);
+        expect((await res.json()).data).toEqual({ count: 2 });
+        expect(getUnreadCount).toHaveBeenCalledWith(expect.anything(), {
+            actorId: ACTOR_ID,
+            actorSide: 'GUEST'
+        });
     });
 
-    it('does not accept extra query params that might conflict with /:id route', async () => {
-        try {
-            // This test ensures /unread-count is resolved BEFORE /:id
-            const res = await app.request(`${base}?page=1`, {
-                method: 'GET',
-                headers: mockHeaders
-            });
-            // The important thing is that we hit the right route, not a 404
-            expect(res.status).not.toBe(404);
-        } catch (error: unknown) {
-            if (error && typeof error === 'object' && 'status' in error) {
-                const status = (error as { status: number }).status;
-                expect(status).not.toBe(404);
-            } else {
-                throw error;
-            }
-        }
+    it('ignores extra query params that might conflict with the /:id route', async () => {
+        vi.spyOn(ConversationService.prototype, 'getUnreadCount').mockResolvedValue({
+            data: { count: 0 }
+        } as never);
+
+        const res = await app.request(`${base}?page=1`, { method: 'GET', headers: mockHeaders });
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).data).toEqual({ count: 0 });
+    });
+
+    it('returns 400 VALIDATION_ERROR when the service rejects the input', async () => {
+        vi.spyOn(ConversationService.prototype, 'getUnreadCount').mockResolvedValue({
+            error: { code: 'VALIDATION_ERROR', message: 'bad' }
+        } as never);
+
+        const res = await app.request(base, { method: 'GET', headers: mockHeaders });
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.code).toBe('VALIDATION_ERROR');
     });
 });

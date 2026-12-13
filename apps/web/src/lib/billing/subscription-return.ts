@@ -19,10 +19,47 @@ import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 /** Query parameter holding our subscription id on the return trip. */
 export const RETURN_SUBSCRIPTION_PARAM = 'subscription';
 
-/** Poll cadence while the webhook has not arrived: bounded, never open-ended. */
+/** First poll delay while the webhook has not arrived; later reads back off from here. */
 export const RETURN_POLL_INTERVAL_MS = 3000;
-/** Maximum number of status reads after the first one (about 30 seconds). */
-export const RETURN_POLL_MAX_ATTEMPTS = 10;
+
+/**
+ * The read schedule after the first status read (HOS-2767): bounded, never open-ended, and
+ * longer than the provider's notice. Production measured 15-35 s between paying and the notice,
+ * so the old ten reads at 3 s (30 s) gave up before a normal notice and showed the card's
+ * actions to someone who had already paid. Ten reads at 3 s, six at 5 s, six at 10 s: 2 minutes.
+ */
+const RETURN_POLL_SCHEDULE: readonly { readonly reads: number; readonly delayMs: number }[] = [
+    { reads: 10, delayMs: RETURN_POLL_INTERVAL_MS },
+    { reads: 6, delayMs: 5000 },
+    { reads: 6, delayMs: 10_000 }
+];
+
+/** Maximum number of status reads after the first one. */
+export const RETURN_POLL_MAX_ATTEMPTS = RETURN_POLL_SCHEDULE.reduce(
+    (total, step) => total + step.reads,
+    0
+);
+
+/** How long the screen keeps checking before it gives the actions back with a warning. */
+export const RETURN_POLL_TIMEOUT_MS = RETURN_POLL_SCHEDULE.reduce(
+    (total, step) => total + step.reads * step.delayMs,
+    0
+);
+
+/**
+ * Delay before the next status read, backing off as the check goes on.
+ *
+ * @param input.attempt - Reads already done after the first one.
+ * @returns Milliseconds to wait; past the schedule, the last step's delay.
+ */
+export function returnPollDelayMs({ attempt }: { readonly attempt: number }): number {
+    let remaining = attempt;
+    for (const step of RETURN_POLL_SCHEDULE) {
+        if (remaining < step.reads) return step.delayMs;
+        remaining -= step.reads;
+    }
+    return RETURN_POLL_SCHEDULE.at(-1)?.delayMs ?? RETURN_POLL_INTERVAL_MS;
+}
 
 /** The outcome the screen renders. */
 export type ReturnView =
@@ -34,6 +71,34 @@ export type ReturnView =
     | 'unknown';
 
 const UUID_PREFIX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+/**
+ * Query parameter the confirmed return adds before reloading (HOS-2767). Its presence on the
+ * reloaded URL is what stops a second reload, so no browser storage is involved.
+ */
+export const RETURN_REFRESHED_PARAM = 'refreshed';
+
+/**
+ * Whether this load already is the one reload a confirmed return makes (HOS-2767).
+ *
+ * @param input.search - `Astro.url.search` or `window.location.search`.
+ * @returns `true` when the URL carries `refreshed=1`.
+ */
+export function parseReturnRefreshed({ search }: { readonly search: string }): boolean {
+    return new URLSearchParams(search).get(RETURN_REFRESHED_PARAM) === '1';
+}
+
+/**
+ * The URL a confirmed return reloads to: the same page, marked as already refreshed.
+ *
+ * @param input.href - The current `window.location.href`.
+ * @returns The same URL with `refreshed=1`.
+ */
+export function withReturnRefreshedParam({ href }: { readonly href: string }): string {
+    const url = new URL(href);
+    url.searchParams.set(RETURN_REFRESHED_PARAM, '1');
+    return url.toString();
+}
 
 /**
  * Read our subscription id from the return URL's query string.
@@ -185,4 +250,45 @@ export function selectDeclinedNoticesToShow<T extends { readonly subscriptionId:
     return input.declinedSignups.filter(
         (notice) => notice.subscriptionId !== input.returnSubscriptionId
     );
+}
+
+/**
+ * What the server renders for the card while a payer returns from Mercado Pago (HOS-2767).
+ *
+ * The card list is read before the return status, so a notice landing between the two leaves a
+ * card that still shows the attempt before its payment («Terminar el pago», «Cancelar este
+ * intento»). Those sections start hidden while the attempt is still being checked AND while it
+ * is confirmed over such a stale card, because the first paint happens before hydration.
+ *
+ * When the protected detail read failed (`returnStatus` null) but the returning id is an owned
+ * card that is still pending, the check starts from that card: the island polls with the actions
+ * hidden instead of showing them under an «unknown» view that never polls.
+ *
+ * @param input.returnStatus - The returning attempt's status from the protected read, or null
+ * @param input.cardStatus - That attempt's status in the card list snapshot, or null when absent
+ * @returns The status the island starts from, `cardConfirmed` and `hideSections`
+ */
+export function resolveReturnCardState({
+    returnStatus,
+    cardStatus
+}: {
+    readonly returnStatus: string | null;
+    readonly cardStatus: string | null;
+}): {
+    readonly initialStatus: string | null;
+    readonly cardConfirmed: boolean;
+    readonly hideSections: boolean;
+} {
+    const initialStatus =
+        returnStatus ?? (cardStatus === 'PENDING_AUTHORIZATION' ? 'PENDING_AUTHORIZATION' : null);
+    const cardConfirmed =
+        resolveReturnView({ status: cardStatus, pollsExhausted: false }) === 'confirmed';
+    const returnConfirmed =
+        resolveReturnView({ status: initialStatus, pollsExhausted: false }) === 'confirmed';
+    return {
+        initialStatus,
+        cardConfirmed,
+        hideSections:
+            initialStatus === 'PENDING_AUTHORIZATION' || (returnConfirmed && !cardConfirmed)
+    };
 }

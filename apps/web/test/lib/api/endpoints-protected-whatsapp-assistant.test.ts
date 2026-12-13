@@ -24,7 +24,7 @@ const VALID_STATUS = {
     linkedAt: '2026-12-01T12:00:00.000Z',
     hasAccess: true,
     addonAvailable: false,
-    usage: { count: 4, limit: 'unlimited' }
+    usage: { count: 4, limit: 'unlimited', remaining: 'unlimited', period: null, terms: [] }
 };
 
 const apiFailure = ({ status, reason }: { status: number; reason?: string }) => ({
@@ -130,7 +130,7 @@ describe('whatsappAssistantApi.getLinkStatus', () => {
         if (result.ok) {
             expect(result.data.linked).toBe(true);
             expect(result.data.linkedAt).toBeInstanceOf(Date);
-            expect(result.data.usage).toEqual({ count: 4, limit: 'unlimited' });
+            expect(result.data.usage).toEqual(VALID_STATUS.usage);
         }
     });
 

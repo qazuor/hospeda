@@ -151,6 +151,9 @@ overrides:
   "zod@>=4.0.0 <5": "4.6.6"
   # GHSA-37g9-w4hg-h9qr (high): ws < 8.23.0. Floor raised from 8.21.0.
   ws: ">=8.23.0"
+  # GHSA (medium): glob 13 < 13.0.7, AbortSignal cancellation bypass. The expo
+  # packages ask for ^13.0.0 but pnpm kept 13.0.6; this floor stays inside 13.
+  "glob@>=13.0.0 <13.0.7": "13.0.7"
   form-data: ">=4.0.6"
   protobufjs: ">=7.6.1"
   react: "19.2.7"
@@ -440,7 +443,7 @@ auditConfig:
     - GHSA-fc5q-39xc-vjpf
 
 allowBuilds:
-  # Needed to upload source maps to Sentry from @sentry/esbuild-plugin (api)
+  # Needed to upload source maps to Sentry from @sentry/cli (api, via sentry:sourcemaps)
   # and @sentry/vite-plugin (web, admin) at build time.
   '@sentry/cli': true
   # Native CPU profiler; hospeda-api depends on @sentry/profiling-node

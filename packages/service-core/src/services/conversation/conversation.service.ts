@@ -53,7 +53,7 @@ import {
 import { getLocalDayWindow } from '@repo/utils';
 import { readListingAccessFacts, resolveResourceStep } from '@repo/verticals';
 import type { AnyColumn, GetColumnData } from 'drizzle-orm';
-import { inArray, ne } from 'drizzle-orm';
+import { gt, inArray, ne, or } from 'drizzle-orm';
 import { errors as joseErrors, jwtVerify, SignJWT } from 'jose';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
@@ -1536,14 +1536,18 @@ export class ConversationService extends BaseService {
     // -------------------------------------------------------------------------
 
     /**
-     * Returns a count of conversations with unread activity for the given actor.
+     * Returns the number of conversations holding a message from the OTHER side
+     * that the actor has not read yet.
      *
-     * For guests: counts active conversations scoped to `actorId`.
-     * For owners: counts active conversations scoped to `accommodationIds`.
+     * A conversation is unread for a side when the other side's last message
+     * exists and is newer than that side's last-read stamp (or the side never
+     * read it). The actor's own messages are never unread to them.
      *
-     * Note: This is a coarse count (conversations with any activity, not strictly
-     * conversations where `lastReadAt < lastActivityAt`). A future optimisation
-     * can push the read-receipt comparison into SQL.
+     * - Guests: conversations scoped to `actorId`; unread when
+     *   `lastOwnerMessageAt` is newer than `lastReadAtByGuest`.
+     * - Owners: conversations scoped to `accommodationIds` (excluding
+     *   `PENDING_VERIFICATION`); unread when `lastGuestMessageAt` is newer than
+     *   `lastReadAtByOwner`.
      *
      * @param actor - Actor requesting the count.
      * @param input - `{ actorId, actorSide, accommodationIds? }`.
@@ -1570,7 +1574,7 @@ export class ConversationService extends BaseService {
             schema: GetUnreadCountInputSchema,
             ctx,
             execute: async (validated) => {
-                const db = getDb();
+                const db = (ctx?.tx as DrizzleClient | undefined) ?? getDb();
 
                 if (validated.actorSide === 'GUEST') {
                     const rows = await db
@@ -1580,7 +1584,14 @@ export class ConversationService extends BaseService {
                             and(
                                 eq(conversations.userId, validated.actorId),
                                 isNull(conversations.deletedAt),
-                                isNotNull(conversations.lastActivityAt)
+                                isNotNull(conversations.lastOwnerMessageAt),
+                                or(
+                                    isNull(conversations.lastReadAtByGuest),
+                                    gt(
+                                        conversations.lastOwnerMessageAt,
+                                        conversations.lastReadAtByGuest
+                                    )
+                                )
                             )
                         );
                     return { count: rows.length };
@@ -1600,7 +1611,14 @@ export class ConversationService extends BaseService {
                             isNull(conversations.deletedAt),
                             // HOS-2615: unverified anonymous inquiries are invisible to owners.
                             ne(conversations.status, 'PENDING_VERIFICATION' as const),
-                            isNotNull(conversations.lastActivityAt)
+                            isNotNull(conversations.lastGuestMessageAt),
+                            or(
+                                isNull(conversations.lastReadAtByOwner),
+                                gt(
+                                    conversations.lastGuestMessageAt,
+                                    conversations.lastReadAtByOwner
+                                )
+                            )
                         )
                     );
                 return { count: rows.length };

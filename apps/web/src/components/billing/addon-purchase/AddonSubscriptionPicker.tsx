@@ -6,6 +6,7 @@ import type { AddonSubscriptionTarget } from '@/lib/billing/addon-purchase';
 import type { createTranslations, SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import styles from './AddonPurchase.module.css';
+import { renderVerticalIcon } from './vertical-icon';
 
 type Translate = ReturnType<typeof createTranslations>['t'];
 
@@ -76,6 +77,7 @@ export function AddonSubscriptionPicker(input: {
                 {input.items.map((item) => (
                     <OptionCard
                         key={item.id}
+                        icon={renderVerticalIcon({ vertical: item.vertical })}
                         data-testid={`addon-subscription-${item.id}`}
                         disabled={input.isActive?.(item) === true}
                         onClick={() => input.onSelect(item)}

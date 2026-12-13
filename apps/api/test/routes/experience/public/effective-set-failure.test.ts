@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@repo/service-core', () => ({
+    // HOS-2709: getBySlug derives the number-free WhatsApp marker through this helper.
+    readConfiguredWhatsappNumber: () => null,
     ExperienceService: class {
         getById = mocks.getById;
         getBySlug = mocks.getBySlug;

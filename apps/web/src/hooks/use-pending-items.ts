@@ -5,6 +5,12 @@
  * 60 s sessionStorage snapshot with the Menú, so a page view inside the TTL
  * costs no request, and there is NO polling.
  *
+ * A successful mutation anywhere in the web app (`lib/api/client.ts`) drops the
+ * snapshot and fires `PENDING_ITEMS_STALE_EVENT`; every mounted reader then
+ * refetches bypassing the snapshot and swaps the new value in WITHOUT going back
+ * to `loading`, so a badge never flashes while it catches up. Concurrent readers
+ * share one request through `inFlight`.
+ *
  * Callers sit inside `/mi-cuenta`, where the session is already guaranteed by
  * the middleware, so there is no auth hint to wait for. A 401 (the session ended
  * elsewhere) clears the caches and reports `unauthorized`.
@@ -19,6 +25,7 @@ import { clearCachedAuthMe } from '@/lib/auth-cache';
 import {
     clearCachedPendingItems,
     clearPendingItemsWhenVisited,
+    PENDING_ITEMS_STALE_EVENT,
     readCachedPendingItems,
     writeCachedPendingItems
 } from '@/lib/pending-items-cache';
@@ -27,20 +34,62 @@ import {
 let inFlight: ReturnType<typeof pendingItemsApi.get> | null = null;
 
 /**
+ * True while `inFlight` was started AFTER a mutation. A request already running
+ * when the mutation landed may have read the old value, so it cannot be reused
+ * for a refresh; one started after can, which keeps N islands to one request.
+ */
+let inFlightIsPostMutation = false;
+
+/**
  * Asks the API once for all concurrent callers (the badge and the block mount
- * together). A retry passes `force` so a hung earlier request cannot block it.
+ * together). A retry passes `force` so a hung earlier request cannot block it;
+ * a refresh after a mutation passes `afterMutation` so it never adopts a request
+ * that began before the change.
  */
 function fetchPendingItems({
-    force
+    force,
+    afterMutation = false
 }: {
     readonly force: boolean;
+    readonly afterMutation?: boolean;
 }): ReturnType<typeof pendingItemsApi.get> {
-    if (force || !inFlight) {
-        inFlight = pendingItemsApi.get().finally(() => {
+    if (inFlight && !force && !(afterMutation && !inFlightIsPostMutation)) return inFlight;
+    inFlightIsPostMutation = afterMutation;
+    const request: ReturnType<typeof pendingItemsApi.get> = pendingItemsApi.get().finally(() => {
+        if (inFlight === request) {
             inFlight = null;
-        });
+            inFlightIsPostMutation = false;
+        }
+    });
+    inFlight = request;
+    return request;
+}
+
+/**
+ * Reads the API's answer into a hook state. A 401 also drops both caches.
+ */
+function resolveState({
+    result
+}: {
+    readonly result: Awaited<ReturnType<typeof pendingItemsApi.get>>;
+}): PendingItemsState {
+    if (result.ok) {
+        writeCachedPendingItems({ response: result.data });
+        return {
+            status: 'ready',
+            total: result.data.total,
+            items: result.data.items,
+            partial: result.data.partial,
+            failed: false
+        };
     }
-    return inFlight;
+    if (result.error.status === 401) {
+        clearCachedPendingItems();
+        clearCachedAuthMe();
+        return { status: 'unauthorized' };
+    }
+    // A failed read is never shown as «all clear»: report it as partial.
+    return { status: 'ready', total: 0, items: [], partial: true, failed: true };
 }
 
 /** What the hook knows. */
@@ -109,31 +158,36 @@ export function usePendingItems({
         const load = async () => {
             const result = await fetchPendingItems({ force: attempt > 0 });
             if (cancelled) return;
-            if (result.ok) {
-                writeCachedPendingItems({ response: result.data });
-                setState({
-                    status: 'ready',
-                    total: result.data.total,
-                    items: result.data.items,
-                    partial: result.data.partial,
-                    failed: false
-                });
-                return;
-            }
-            if (result.error.status === 401) {
-                clearCachedPendingItems();
-                clearCachedAuthMe();
-                setState({ status: 'unauthorized' });
-                return;
-            }
-            // A failed read is never shown as «all clear»: report it as partial.
-            setState({ status: 'ready', total: 0, items: [], partial: true, failed: true });
+            setState(resolveState({ result }));
         };
         void load();
         return () => {
             cancelled = true;
         };
     }, [attempt, enabled]);
+
+    // A mutation elsewhere made the snapshot stale: refetch, keeping the previous
+    // state on screen until the answer lands. A failed refresh keeps it too (the
+    // value is stale, not wrong enough to turn into an error banner).
+    useEffect(() => {
+        if (!enabled) return;
+        let cancelled = false;
+        const refresh = async () => {
+            clearCachedPendingItems();
+            const result = await fetchPendingItems({ force: false, afterMutation: true });
+            if (cancelled) return;
+            if (!result.ok && result.error.status !== 401) return;
+            setState(resolveState({ result }));
+        };
+        const onStale = () => {
+            void refresh();
+        };
+        window.addEventListener(PENDING_ITEMS_STALE_EVENT, onStale);
+        return () => {
+            cancelled = true;
+            window.removeEventListener(PENDING_ITEMS_STALE_EVENT, onStale);
+        };
+    }, [enabled]);
 
     const retry = useCallback(() => {
         clearCachedPendingItems();

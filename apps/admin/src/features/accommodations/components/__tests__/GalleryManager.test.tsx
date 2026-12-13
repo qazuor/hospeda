@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Component tests for GalleryManager (SPEC-204).
  *

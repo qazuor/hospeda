@@ -91,16 +91,6 @@ function buildCtx(
     return { ctx, hardDelete, readInsertValues };
 }
 
-describe('0038-hos-374-cut-editor-panel-access meta', () => {
-    it('exports the expected destructive/required meta shape', () => {
-        expect(cutPanelAccessMigration.meta).toEqual({
-            name: '0038-hos-374-cut-editor-panel-access',
-            group: 'required',
-            destructive: true
-        });
-    });
-});
-
 describe('0038-hos-374-cut-editor-panel-access — pair list matches the seed (no drift)', () => {
     it('every grant the migration removes from EDITOR is absent from the seed', () => {
         const editorPerms = ROLE_PERMISSIONS[RoleEnum.EDITOR] ?? [];

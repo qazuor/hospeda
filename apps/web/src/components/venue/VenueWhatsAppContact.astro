@@ -1,13 +1,14 @@
 ---
 /**
  * @file VenueWhatsAppContact.astro
- * @description Mounts the venue WhatsApp button island (HOS-2256).
+ * @description Mounts the WhatsApp button island of a venue or an experience
+ * (HOS-2256, HOS-2709).
  *
  * The page's section registry renders plain components with no client
  * directives, so this wrapper owns the `client:idle`. It reads NO session: what
  * it receives comes from the public, cacheable payload (`whatsapp`), which
- * carries the number only when the owner chose "public". Signed-in behaviour is
- * resolved in the browser by the island.
+ * never carries the number. Signed-in behaviour (reading the number from the
+ * protected endpoint) is resolved in the browser by the island.
  */
 import { VenueWhatsAppButton } from '@/components/venue/VenueWhatsAppButton.client';
 import type { VenueWhatsappState } from '@/data/types';
@@ -22,9 +23,11 @@ interface Props {
     };
     readonly signInHref: string;
     readonly locale: SupportedLocale;
+    /** Which protected endpoint answers; venues by default. */
+    readonly vertical?: 'venue' | 'experience';
 }
 
-const { venue, signInHref, locale } = Astro.props;
+const { venue, signInHref, locale, vertical = 'venue' } = Astro.props;
 const whatsapp = venue.whatsapp ?? null;
 ---
 
@@ -33,6 +36,7 @@ const whatsapp = venue.whatsapp ?? null;
             client:idle
             venueId={venue.id}
             venueName={venue.name}
+            vertical={vertical}
             whatsapp={whatsapp}
             signInHref={signInHref}
             locale={locale}

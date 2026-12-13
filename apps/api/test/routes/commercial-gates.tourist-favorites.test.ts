@@ -45,6 +45,8 @@ vi.mock('@repo/service-core', async (importOriginal) => {
             findExistingBookmark = mocks.bookmarkFind;
             softDelete = mocks.bookmarkDelete;
             create = mocks.bookmarkCreate;
+            // HOS-2187: the toggle saves through the activity-recording variant.
+            createRecordingFavoriteActivity = mocks.bookmarkCreate;
             countBookmarksForUser = mocks.bookmarkCount;
         },
         UserBookmarkCollectionService: class {
@@ -236,7 +238,7 @@ describe('TEST:V5:33 favorites and collections gates', () => {
             entityId: IDS.entity,
             entityType: 'ACCOMMODATION'
         });
-        expect([200, 201]).toContain(response.status);
+        expect(response.status).toBe(201);
         expect(mocks.bookmarkCount).not.toHaveBeenCalled();
         mocks.bookmarkFind.mockResolvedValue({ data: null });
         mocks.bookmarkCount.mockResolvedValue({ data: { count: 5 } });
@@ -257,7 +259,7 @@ describe('TEST:V5:33 favorites and collections gates', () => {
             entityId: IDS.entity,
             entityType: 'ACCOMMODATION'
         });
-        expect([200, 201]).toContain(response.status);
+        expect(response.status).toBe(201);
         expect(mocks.effectiveSet).toHaveBeenCalledWith({
             userId: IDS.vip,
             vertical: VerticalEnum.TOURIST
@@ -359,7 +361,9 @@ describe('TEST:V5:33 favorites and collections gates', () => {
                 vertical: VerticalEnum.TOURIST
             });
             expect(service).toHaveBeenCalled();
-            expect([200, 201], `${method} ${path}`).toContain(response.status);
+            // A POST answers 201 except `addBookmarkToCollectionRoute`, which sets `successStatusCode: 200`.
+            const created = method === 'POST' && !path.includes('/bookmarks/');
+            expect(response.status, `${method} ${path}`).toBe(created ? 201 : 200);
         }
     });
 
@@ -466,7 +470,7 @@ describe('TEST:V5:33 favorites and collections gates', () => {
         response = await request(createUserBookmarkCollectionRoute, IDS.vip, 'POST', '/case', {
             name: 'Ten cap'
         });
-        expect([200, 201]).toContain(response.status);
+        expect(response.status).toBe(201);
         expect(mocks.collectionCreate).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
             hookState: { planLimit: 10 }
         });

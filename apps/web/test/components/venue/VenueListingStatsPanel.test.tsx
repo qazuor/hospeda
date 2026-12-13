@@ -5,7 +5,14 @@ import {
     type VenueListingStatsPanelListing
 } from '../../../src/components/venue/VenueListingStatsPanel.client';
 
-const { mockGetVenueStats } = vi.hoisted(() => ({ mockGetVenueStats: vi.fn() }));
+const { mockGetVenueStats, mockOffers } = vi.hoisted(() => ({
+    mockGetVenueStats: vi.fn(),
+    mockOffers: vi.fn(async () => ({ ok: false, error: { status: 500 } }))
+}));
+
+vi.mock('../../../src/lib/api/endpoints-protected-addons', () => ({
+    billingAddonApi: { offers: mockOffers }
+}));
 
 vi.mock('../../../src/lib/api/endpoints-protected', () => ({
     listingAnalyticsApi: { getVenueStats: mockGetVenueStats }
@@ -117,6 +124,47 @@ describe('VenueListingStatsPanel (HOS-2261)', () => {
         expect(await screen.findByTestId('venue-stats-upgrade-notice')).toHaveTextContent('Pro');
     });
 
+    it('offers the venue add-on next to the plan in the locked notice (HOS-2938)', async () => {
+        // Arrange
+        mockGetVenueStats.mockResolvedValue(LOCKED);
+        mockOffers.mockResolvedValueOnce({
+            ok: true,
+            data: {
+                grantOptions: [],
+                items: [
+                    {
+                        slug: 'advanced-stats-venue',
+                        name: 'Estadísticas avanzadas',
+                        description: null,
+                        chargeKind: 'PERIODICO',
+                        price: 800_000,
+                        currency: 'ARS',
+                        compatibleVerticals: ['venue'],
+                        grantedKeys: ['view_advanced_stats']
+                    }
+                ]
+            }
+        } as never);
+
+        // Act
+        render(
+            <VenueListingStatsPanel
+                locale="es"
+                listings={[LISTINGS[0]!]}
+                unlockingPlanName="Premium"
+            />
+        );
+
+        // Assert
+        expect(await screen.findByTestId('advanced-stats-upsell-addon')).toHaveAttribute(
+            'href',
+            expect.stringContaining('#addons-venue')
+        );
+        expect(screen.getByTestId('advanced-stats-upsell-plan')).toHaveTextContent(
+            'Pasarte a Premium'
+        );
+    });
+
     it('renders the stats panel when the user has the entitlement', async () => {
         render(
             <VenueListingStatsPanel
@@ -126,7 +174,7 @@ describe('VenueListingStatsPanel (HOS-2261)', () => {
             />
         );
         expect(await screen.findByTestId('venue-stats-daily-views')).toBeInTheDocument();
-        expect(screen.getByText('50%')).toBeVisible();
+        expect(screen.getByText('visitas')).toBeVisible();
         expect(screen.getByTestId('venue-listing-stats-panel')).toBeVisible();
         const section = screen
             .getByTestId('venue-listing-stats-panel')
@@ -135,7 +183,7 @@ describe('VenueListingStatsPanel (HOS-2261)', () => {
         expect(section?.querySelector('dl')).toBeInTheDocument();
     });
 
-    it('shows daily views, channel totals and the click-rate explanation', async () => {
+    it('shows only views: contact numbers come from the shared engagement panel (HOS-2187)', async () => {
         render(
             <VenueListingStatsPanel
                 locale="es"
@@ -144,11 +192,12 @@ describe('VenueListingStatsPanel (HOS-2261)', () => {
             />
         );
         expect(await screen.findByTestId('venue-stats-daily-views')).toBeInTheDocument();
-        expect(
-            screen.getByText('De cada 100 visitas, cuántas tocaron algún contacto.')
-        ).toBeVisible();
-        expect(screen.getByText('phone')).toBeVisible();
-        expect(screen.getByText('map')).toBeVisible();
+        // Regression: the legacy rolling-window click counters and click rate were
+        // removed, so this panel can no longer disagree with the shared reader.
+        expect(screen.queryByText('clics de contacto')).toBeNull();
+        expect(screen.queryByText('tasa de clics')).toBeNull();
+        expect(screen.queryByText('phone')).toBeNull();
+        expect(screen.queryByText('map')).toBeNull();
     });
 
     it('loads the selected venue and window after user changes', async () => {

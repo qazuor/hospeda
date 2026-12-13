@@ -7,11 +7,7 @@ import {
 } from '../../../src/services/billing/subscription/succession-closer.service';
 import { closeSuccessionIfPredecessor } from '../../../src/services/billing/subscription/succession-end';
 import type { ServiceError } from '../../../src/types';
-import {
-    closeServiceTestPool,
-    isServiceTestDbAvailable,
-    withServiceTestTransaction
-} from './helpers';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers';
 import {
     closeNow,
     closePorts,
@@ -21,7 +17,7 @@ import {
 
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (a) monthly succession close', () => {
+describe('TEST:B8b:10 (a) monthly succession close', () => {
     it('moves links and complements, preserves promo, defers courtesy, and marks and releases S19 payment', async () => {
         await withServiceTestTransaction(async (tx) => {
             const ids = await seedCloseCase(tx, {
@@ -74,7 +70,7 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (a) monthly succession
     });
 });
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (b) nonmonthly successor', () => {
+describe('TEST:B8b:10 (b) nonmonthly successor', () => {
     it('closes the predecessor courtesy balance with the catalog reason', async () => {
         await withServiceTestTransaction(async (tx) => {
             const ids = await seedCloseCase(tx, { successorCycle: 'annual', courtesy: true });
@@ -100,7 +96,7 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (b) nonmonthly success
     });
 });
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (d) S36 released retention', () => {
+describe('TEST:B8b:10 (d) S36 released retention', () => {
     it('leaves the RF1 released retention and mark count unchanged', async () => {
         await withServiceTestTransaction(async (tx) => {
             const ids = await seedCloseCase(tx, { retention: 'RELEASED' });
@@ -120,7 +116,7 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (d) S36 released reten
     });
 });
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (e) live predecessor D-1', () => {
+describe('TEST:B8b:10 (e) live predecessor D-1', () => {
     it('writes nothing before predecessor cancellation', async () => {
         await withServiceTestTransaction(async (tx) => {
             const ids = await seedCloseCase(tx, {
@@ -154,48 +150,45 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (e) live predecessor D
     });
 });
 
-describe.skipIf(!isServiceTestDbAvailable())(
-    'TEST:B8b:10 (f) predecessor died before authorization',
-    () => {
-        it('makes the pending successor the unique commitment origin', async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const ids = await seedCloseCase(tx, {
-                    predecessorStatus: 'CHARGE_DECLINED',
-                    successorStatus: 'PENDING_AUTHORIZATION'
-                });
-                const result = await closeSuccessionWrites(
-                    { predecessorSubscriptionId: ids.predecessor.id, tx },
-                    closePorts
-                );
-                const rows = await readCloseCase(tx, ids);
-                expect(result.outcome).toBe('CLOSED');
-                expect(rows.successor?.succeedsId).toBeNull();
-                const [option] = await tx
-                    .select({ id: billingOptions.id })
-                    .from(billingOptions)
-                    .where(eq(billingOptions.id, ids.successor.billingOptionId!));
-                expect(option?.id).toBe(ids.successor.billingOptionId);
-                await expect(
-                    tx.transaction(async (savepoint) => {
-                        await savepoint.insert(subscriptions).values({
-                            userId: ids.userId,
-                            vertical: 'accommodation',
-                            planVersionId: ids.successor.planVersionId,
-                            billingOptionId: ids.successor.billingOptionId,
-                            paymentMethod: 'CARD',
-                            class: 'PRINCIPAL',
-                            status: 'ACTIVE'
-                        });
-                    })
-                ).rejects.toMatchObject({
-                    cause: { code: '23505', constraint: 'uq_subscription_commitment_origin' }
-                });
+describe('TEST:B8b:10 (f) predecessor died before authorization', () => {
+    it('makes the pending successor the unique commitment origin', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const ids = await seedCloseCase(tx, {
+                predecessorStatus: 'CHARGE_DECLINED',
+                successorStatus: 'PENDING_AUTHORIZATION'
+            });
+            const result = await closeSuccessionWrites(
+                { predecessorSubscriptionId: ids.predecessor.id, tx },
+                closePorts
+            );
+            const rows = await readCloseCase(tx, ids);
+            expect(result.outcome).toBe('CLOSED');
+            expect(rows.successor?.succeedsId).toBeNull();
+            const [option] = await tx
+                .select({ id: billingOptions.id })
+                .from(billingOptions)
+                .where(eq(billingOptions.id, ids.successor.billingOptionId!));
+            expect(option?.id).toBe(ids.successor.billingOptionId);
+            await expect(
+                tx.transaction(async (savepoint) => {
+                    await savepoint.insert(subscriptions).values({
+                        userId: ids.userId,
+                        vertical: 'accommodation',
+                        planVersionId: ids.successor.planVersionId,
+                        billingOptionId: ids.successor.billingOptionId,
+                        paymentMethod: 'CARD',
+                        class: 'PRINCIPAL',
+                        status: 'ACTIVE'
+                    });
+                })
+            ).rejects.toMatchObject({
+                cause: { code: '23505', constraint: 'uq_subscription_commitment_origin' }
             });
         });
-    }
-);
+    });
+});
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (g) idempotent close', () => {
+describe('TEST:B8b:10 (g) idempotent close', () => {
     it('does not open another mark on a second call', async () => {
         await withServiceTestTransaction(async (tx) => {
             const ids = await seedCloseCase(tx, {
@@ -230,7 +223,7 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (g) idempotent close',
     });
 });
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (h) SuccessionCloser interface', () => {
+describe('TEST:B8b:10 (h) SuccessionCloser interface', () => {
     it('closes through the B7 caller in its transaction', async () => {
         await withServiceTestTransaction(async (tx) => {
             const ids = await seedCloseCase(tx, {
@@ -252,7 +245,7 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (h) SuccessionCloser i
     });
 });
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (i) caller rollback', () => {
+describe('TEST:B8b:10 (i) caller rollback', () => {
     it('rolls back the caller write on an unsupported live successor status', async () => {
         await withServiceTestTransaction(async (tx) => {
             const ids = await seedCloseCase(tx, { successorStatus: 'GRACE_PERIOD' });

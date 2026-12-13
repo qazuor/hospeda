@@ -7,6 +7,7 @@ import { formatCurrency } from '../../../../packages/i18n/src/formatting.ts';
 import esPages from '../../../../packages/i18n/src/locales/es/admin-pages.json' with {
     type: 'json'
 };
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import {
     type CreatedUser,
     createUser,
@@ -29,7 +30,6 @@ import {
     publishMigrationVersion,
     subscribeMigrationCustomer
 } from '../../fixtures/plan-migration-flow.ts';
-import { useAdminSession } from '../../fixtures/revocation-flow.ts';
 import { cleanupTestUsers } from '../../support/test-cleanup.ts';
 
 const ADMIN_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:18000';
@@ -208,7 +208,7 @@ test.describe('TEST:B12:2 AC:B12:2 la previsualización @p0 @admin @billing @clo
             limitValue: 3
         });
 
-        await useAdminSession({ page, admin, adminUrl: ADMIN_URL });
+        await useAdminSession({ page, user: admin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/billing/plan-migration`, {
             waitUntil: 'domcontentloaded'
         });

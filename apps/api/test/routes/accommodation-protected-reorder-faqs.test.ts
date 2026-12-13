@@ -15,7 +15,7 @@
  * Testing strategy: mock `@repo/service-core` (no DB), mock `getActorFromContext`
  * (fixed HOST owner actor), and mock the retired `entitlementMiddleware` (HOS-1416) to toggle
  * userEntitlements deterministically — mirrors
- * apps/api/test/routes/accommodation-protected-reorder-media.test.ts (actor +
+ * apps/api/test/routes/accommodation-media-tiers.test.ts (actor +
  * service mocking) and
  * apps/api/test/routes/user-bookmark-collection/entitlement-gate.integration.test.ts
  * (real entitlementMiddleware mock, since retired, for a true 403 ENTITLEMENT_REQUIRED check).
@@ -31,7 +31,7 @@
 
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Hoist mocks
@@ -149,10 +149,13 @@ function buildHeaders(options: { auth?: boolean } = {}): Record<string, string> 
 describe('PUT /api/v1/protected/accommodations/:id/faqs/reorder — reorderFaqs (HOS-393)', () => {
     let app: AppOpenAPI;
 
+    beforeAll(() => {
+        app = initApp();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         setEntitled(true);
-        app = initApp();
         mockReorderFaqs.mockResolvedValue({ data: { success: true }, error: undefined });
     });
 

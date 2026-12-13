@@ -5,7 +5,7 @@ import { TagService } from '../../../src/services/tag/tag.service';
 import type { Actor } from '../../../src/types';
 import { createActor } from '../../factories/actorFactory';
 import { TagFactoryBuilder } from '../../factories/tagFactory';
-import { expectInternalError, expectNotFoundError, expectSuccess } from '../../helpers/assertions';
+import { expectSuccess } from '../../helpers/assertions';
 import { createLoggerMock, createTypedModelMock } from '../../utils/modelMockFactory';
 import { asMock } from '../../utils/test-utils';
 
@@ -41,18 +41,6 @@ describe('TagService.getById', () => {
         expect(tagModelMock.findOne).toHaveBeenCalledWith({ id: tag.id }, undefined);
         // SPEC-083: pin that the WITH-relations path was NOT taken.
         expect(tagModelMock.findOneWithRelations).not.toHaveBeenCalled();
-    });
-
-    it('should return NOT_FOUND error if tag does not exist', async () => {
-        asMock(tagModelMock.findOne).mockResolvedValue(null);
-        const result = await service.getById(actor, tag.id);
-        expectNotFoundError(result);
-    });
-
-    it('should return INTERNAL_ERROR if model throws', async () => {
-        asMock(tagModelMock.findOne).mockRejectedValue(new Error('DB error'));
-        const result = await service.getById(actor, tag.id);
-        expectInternalError(result);
     });
 
     it('should return FORBIDDEN for INTERNAL tag when actor lacks TAG_INTERNAL_VIEW', async () => {

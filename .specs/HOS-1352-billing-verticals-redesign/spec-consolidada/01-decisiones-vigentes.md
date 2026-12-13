@@ -14522,3 +14522,15 @@ Origen: registro PM-641 (decisiones del owner, 2026-11-13)
 - **Elegida**: las tres que sí
 - **Recomendada**: —
 - **En una línea**: **la tienda vende los complementos de pago único (HOS-2179); Pro y Premium de comer y salir y de experiencias destacan la ficha (HOS-2180); y va un guard contra `new Date()` y `Date.now()` en `services/billing`, junto con HOS-2174.** HOS-2179 y HOS-2180 son issues aparte; el registro no dice si van antes o después del merge a `staging`. Después se cierra esta documentación y se abre el PR de la épica a `staging` nombrando HOS-2066, que no se mergea sin el OK del owner
+
+#### Reabrir un trial vencido es `T9`, un acto administrativo (HOS-2966, 2026-12-10)
+
+<a id="own-hos-2966-reabrir-trial-vencido"></a>
+**Letra HOS-2966 (OD-1 a OD-5)**
+
+Origen: HOS-2966 (decisiones del owner, 2026-12-10; `.specs/HOS-2966-admin-reopen-expired-trial/spec.md` §6.1)
+
+- **Pregunta**: cómo se le dan días a alguien cuyo trial ya venció, que hasta acá sólo se resolvía con SQL a mano en producción
+- **Elegida**: una transición nueva de la máquina de trial, sólo administrativa: `T9`, `TRIAL_EXPIRED` → `TRIAL_ACTIVE` (OD-1)
+- **Recomendada**: —
+- **En una línea**: **`T9` es una excepción explícita y auditada al §10.2 («un trial consumido no se devuelve»), que sigue intacto para todo otro actor.** Entra sólo por la acción administrativa 11 en el paso 3 (`ACC_11`, permiso `TRIAL_EXTEND`, sin permiso nuevo: OD-4), con motivo obligatorio y su propio evento de auditoría `trial.reopened` (OD-3). La fecha de fin pasa a ser el instante del acto más N días, con N entre 1 y 365 como cota de entrada y sin techo de negocio (OD-2). Retira la campaña de recuperación, agenda la previa y emite el cambio de cobertura después del commit, así que `PB3` restituye las fichas. En el panel es un solo botón «Dar días» que extiende un trial activo o reabre uno vencido (OD-5). Rechazado: modelarlo como una fuente de cobertura nueva sin suscripción. Corrige las tres frases de `04-catalogos.md` que decían que ese camino no existía ([`TRANS:V:T9`](04-catalogos.md#trans-v-t9))

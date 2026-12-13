@@ -50,6 +50,8 @@ vi.mock('@repo/db', async (importOriginal) => {
     };
 });
 
+const OWNER_SUBJECT = 'owner-subject-id';
+
 // ---------------------------------------------------------------------------
 
 import type {
@@ -76,6 +78,7 @@ import {
     setFeaturedVenueMedia
 } from '../../../src/services/venue/venue.media';
 import type { Actor } from '../../../src/types';
+import { runWithAdministrativeAuthorization } from '../../../src/utils/administrative-authorization';
 import * as permissionUtils from '../../../src/utils/permission';
 
 // ---------------------------------------------------------------------------
@@ -227,19 +230,48 @@ describe('addVenueMedia', () => {
         );
     });
 
-    it('defaults moderationState to PENDING when not supplied', async () => {
+    it('defaults moderationState to APPROVED when not supplied', async () => {
         const model = makeVenueModel({ id: VENUE_ID, ownerId: OWNER_ID });
 
-        const input: VenueMediaAddInput = {
+        await addVenueMedia(model as unknown as Parameters<typeof addVenueMedia>[0], ownerActor, {
             venueId: VENUE_ID,
             media: { url: 'https://cdn.example.com/new.jpg' }
-        };
+        });
 
-        await addVenueMedia(
-            model as unknown as Parameters<typeof addVenueMedia>[0],
-            ownerActor,
-            input
+        expect(mockMediaModel.create).toHaveBeenCalledWith(
+            expect.objectContaining({ moderationState: ModerationStatusEnum.APPROVED }),
+            {}
         );
+    });
+
+    it('keeps an explicit PENDING moderationState', async () => {
+        const model = makeVenueModel({ id: VENUE_ID, ownerId: OWNER_ID });
+
+        await addVenueMedia(model as unknown as Parameters<typeof addVenueMedia>[0], ownerActor, {
+            venueId: VENUE_ID,
+            media: {
+                url: 'https://cdn.example.com/new.jpg',
+                moderationState: ModerationStatusEnum.PENDING
+            }
+        });
+
+        expect(mockMediaModel.create).toHaveBeenCalledWith(
+            expect.objectContaining({ moderationState: ModerationStatusEnum.PENDING }),
+            {}
+        );
+    });
+
+    it('defaults moderationState to PENDING inside an ACC_15 scope (support edit)', async () => {
+        const model = makeVenueModel({ id: VENUE_ID, ownerId: OWNER_ID });
+
+        await runWithAdministrativeAuthorization({
+            authorization: { action: 'ACC_15', subjectId: OWNER_SUBJECT },
+            run: () =>
+                addVenueMedia(model as unknown as Parameters<typeof addVenueMedia>[0], ownerActor, {
+                    venueId: VENUE_ID,
+                    media: { url: 'https://cdn.example.com/new.jpg' }
+                })
+        });
 
         expect(mockMediaModel.create).toHaveBeenCalledWith(
             expect.objectContaining({ moderationState: ModerationStatusEnum.PENDING }),

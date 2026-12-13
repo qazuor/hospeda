@@ -18,12 +18,7 @@ import { abandonOneTimeAddon } from '../../../src/services/billing/addon/expire-
 import { openOneTimePaymentPage } from '../../../src/services/billing/addon/one-time-payment-page';
 import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addon.service';
 import { getCurrentBillingDeadlines } from '../../../src/services/billing/deadlines/billing-deadlines.service';
-import {
-    closeServiceTestPool,
-    getServiceTestDb,
-    getServiceTestPool,
-    isServiceTestDbAvailable
-} from './helpers';
+import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers';
 import { payingPrincipal } from './support/addon-a2-fixtures';
 import {
     purchaseFixture,
@@ -35,7 +30,6 @@ import { activationPagePayments, heldPagePayments } from './support/one-time-pag
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice';
 
 const MINUTE = 60_000;
-const skip = !isServiceTestDbAvailable();
 
 afterEach(async () => {
     vi.restoreAllMocks();
@@ -176,7 +170,7 @@ async function bought(s: Awaited<ReturnType<typeof setup>>) {
 }
 
 describe('HOS-2179 §5.1 A1 opens a payment page for a one-time purchase', () => {
-    it.skipIf(skip)('opens one page keyed before the call, with no card data', async () => {
+    it('opens one page keyed before the call, with no card data', async () => {
         const s = await setup();
         const request = vi.spyOn(s.f.fake, 'requestOneTimePayment');
         const { result, instance, paymentPageId } = await bought(s);
@@ -213,7 +207,7 @@ describe('HOS-2179 §5.1 A1 opens a payment page for a one-time purchase', () =>
         });
     });
 
-    it.skipIf(skip)('answers a replay with the stored link and opens no second page', async () => {
+    it('answers a replay with the stored link and opens no second page', async () => {
         const s = await setup();
         const { result } = await bought(s);
         const request = vi.spyOn(s.f.fake, 'requestOneTimePayment');
@@ -227,7 +221,7 @@ describe('HOS-2179 §5.1 A1 opens a payment page for a one-time purchase', () =>
         expect(request).not.toHaveBeenCalled();
     });
 
-    it.skipIf(skip)('records the page but never hands out an unsafe link (G10)', async () => {
+    it('records the page but never hands out an unsafe link (G10)', async () => {
         const s = await setup();
         const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
         const request = vi
@@ -258,213 +252,195 @@ describe('HOS-2179 §5.1 A1 opens a payment page for a one-time purchase', () =>
         expect(request).toHaveBeenCalledTimes(1);
     });
 
-    it.skipIf(skip)(
-        'closes a page that arrives after a concurrent refusal released the purchase',
-        async () => {
-            const s = await setup();
-            const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
-            let received: string | undefined;
-            vi.spyOn(s.f.fake, 'requestOneTimePayment').mockImplementationOnce(async (input) => {
-                const page = await original(input);
-                received = page.paymentPageId;
-                // Request B's refusal released the purchase while request A's page was in flight.
-                const [row] = await getServiceTestDb()
-                    .select()
-                    .from(addonInstances)
-                    .where(eq(addonInstances.orderRequestId, input.reference));
-                await abandonOneTimeAddon(
-                    {
-                        instanceId: row?.id ?? '',
-                        expectedProviderOrderId: null,
-                        now: s.f.ports.clock.now()
-                    },
-                    { billingFacts: undefined }
-                );
-                return page;
-            });
-            const close = vi.spyOn(s.f.fake, 'closeOneTimePayment');
-            const result = await purchaseAddon(s.request, s.f.ports);
-            // T-6: the released purchase never gets a page, so the screen is told to mint a
-            // new order id rather than replay this one.
-            expect(result).toEqual({ outcome: 'REFUSED', reason: 'ORDER_REQUEST_ABANDONED' });
-            expect(close).toHaveBeenCalledWith({ paymentPageId: received });
-            const page = await s.f.fake.readOneTimePayment({ paymentPageId: received ?? '' });
-            expect(Date.parse(page.snapshot.expiresAt ?? '')).toBeLessThanOrEqual(
-                s.f.ports.clock.now().getTime()
-            );
-            const [instance] = await getServiceTestDb()
-                .select()
-                .from(addonInstances)
-                .where(eq(addonInstances.orderRequestId, s.request.orderRequestId));
-            expect(instance).toMatchObject({ status: 'ABANDONED', paymentPageId: null });
-        }
-    );
-
-    it.skipIf(skip)(
-        'answers NOT_APPLICABLE to a resume whose purchase was released meanwhile',
-        async () => {
-            const s = await setup();
-            vi.spyOn(s.f.fake, 'requestOneTimePayment').mockRejectedValueOnce(
-                new PaymentProviderError({
-                    code: 'UNAVAILABLE',
-                    capability: 'charge',
-                    message: 'lost'
-                })
-            );
-            await expect(purchaseAddon(s.request, s.f.ports)).rejects.toThrow();
+    it('closes a page that arrives after a concurrent refusal released the purchase', async () => {
+        const s = await setup();
+        const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
+        let received: string | undefined;
+        vi.spyOn(s.f.fake, 'requestOneTimePayment').mockImplementationOnce(async (input) => {
+            const page = await original(input);
+            received = page.paymentPageId;
+            // Request B's refusal released the purchase while request A's page was in flight.
             const [row] = await getServiceTestDb()
                 .select()
                 .from(addonInstances)
-                .where(eq(addonInstances.orderRequestId, s.request.orderRequestId));
-            const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
-            vi.spyOn(s.f.fake, 'requestOneTimePayment').mockImplementationOnce(async (input) => {
-                const page = await original(input);
-                await abandonOneTimeAddon(
-                    {
-                        instanceId: row?.id ?? '',
-                        expectedProviderOrderId: null,
-                        now: s.f.ports.clock.now()
-                    },
-                    { billingFacts: undefined }
-                );
-                return page;
-            });
-            expect(
-                await openOneTimePaymentPage(
-                    { instanceId: row?.id ?? '', returnUrl: s.request.returnUrl },
-                    s.f.ports
-                )
-            ).toEqual({ outcome: 'NOT_APPLICABLE' });
-        }
-    );
+                .where(eq(addonInstances.orderRequestId, input.reference));
+            await abandonOneTimeAddon(
+                {
+                    instanceId: row?.id ?? '',
+                    expectedProviderOrderId: null,
+                    now: s.f.ports.clock.now()
+                },
+                { billingFacts: undefined }
+            );
+            return page;
+        });
+        const close = vi.spyOn(s.f.fake, 'closeOneTimePayment');
+        const result = await purchaseAddon(s.request, s.f.ports);
+        // T-6: the released purchase never gets a page, so the screen is told to mint a
+        // new order id rather than replay this one.
+        expect(result).toEqual({ outcome: 'REFUSED', reason: 'ORDER_REQUEST_ABANDONED' });
+        expect(close).toHaveBeenCalledWith({ paymentPageId: received });
+        const page = await s.f.fake.readOneTimePayment({ paymentPageId: received ?? '' });
+        expect(Date.parse(page.snapshot.expiresAt ?? '')).toBeLessThanOrEqual(
+            s.f.ports.clock.now().getTime()
+        );
+        const [instance] = await getServiceTestDb()
+            .select()
+            .from(addonInstances)
+            .where(eq(addonInstances.orderRequestId, s.request.orderRequestId));
+        expect(instance).toMatchObject({ status: 'ABANDONED', paymentPageId: null });
+    });
 
-    it.skipIf(skip)(
-        'closes its own page when a concurrent resume recorded another first',
-        async () => {
-            const s = await setup();
-            const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
-            let first: string | undefined;
-            let second: string | undefined;
-            vi.spyOn(s.f.fake, 'requestOneTimePayment').mockImplementationOnce(async (input) => {
-                const winner = await original(input);
-                first = winner.paymentPageId;
-                await recordPageDirectly({ reference: input.reference, page: winner });
-                const ours = await original(input);
-                second = ours.paymentPageId;
-                return ours;
-            });
-            const close = vi.spyOn(s.f.fake, 'closeOneTimePayment');
-            const result = await purchaseAddon(s.request, s.f.ports);
-            expect(result).toMatchObject({
-                outcome: 'CREATED',
-                checkoutUrl: `https://payments-fake.invalid/pay/${first}`
-            });
-            expect(close).toHaveBeenCalledTimes(1);
-            expect(close).toHaveBeenCalledWith({ paymentPageId: second });
-        }
-    );
+    it('answers NOT_APPLICABLE to a resume whose purchase was released meanwhile', async () => {
+        const s = await setup();
+        vi.spyOn(s.f.fake, 'requestOneTimePayment').mockRejectedValueOnce(
+            new PaymentProviderError({
+                code: 'UNAVAILABLE',
+                capability: 'charge',
+                message: 'lost'
+            })
+        );
+        await expect(purchaseAddon(s.request, s.f.ports)).rejects.toThrow();
+        const [row] = await getServiceTestDb()
+            .select()
+            .from(addonInstances)
+            .where(eq(addonInstances.orderRequestId, s.request.orderRequestId));
+        const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
+        vi.spyOn(s.f.fake, 'requestOneTimePayment').mockImplementationOnce(async (input) => {
+            const page = await original(input);
+            await abandonOneTimeAddon(
+                {
+                    instanceId: row?.id ?? '',
+                    expectedProviderOrderId: null,
+                    now: s.f.ports.clock.now()
+                },
+                { billingFacts: undefined }
+            );
+            return page;
+        });
+        expect(
+            await openOneTimePaymentPage(
+                { instanceId: row?.id ?? '', returnUrl: s.request.returnUrl },
+                s.f.ports
+            )
+        ).toEqual({ outcome: 'NOT_APPLICABLE' });
+    });
 
-    it.skipIf(skip)(
-        'keeps the recorded page open when the provider handed it back again',
-        async () => {
-            const s = await setup();
-            const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
-            vi.spyOn(s.f.fake, 'requestOneTimePayment').mockImplementationOnce(async (input) => {
-                const page = await original(input);
-                await recordPageDirectly({ reference: input.reference, page });
-                return page;
-            });
-            const close = vi.spyOn(s.f.fake, 'closeOneTimePayment');
-            const result = await purchaseAddon(s.request, s.f.ports);
-            expect(result).toMatchObject({ outcome: 'CREATED', checkoutUrl: expect.any(String) });
-            expect(close).not.toHaveBeenCalled();
-        }
-    );
+    it('closes its own page when a concurrent resume recorded another first', async () => {
+        const s = await setup();
+        const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
+        let first: string | undefined;
+        let second: string | undefined;
+        vi.spyOn(s.f.fake, 'requestOneTimePayment').mockImplementationOnce(async (input) => {
+            const winner = await original(input);
+            first = winner.paymentPageId;
+            await recordPageDirectly({ reference: input.reference, page: winner });
+            const ours = await original(input);
+            second = ours.paymentPageId;
+            return ours;
+        });
+        const close = vi.spyOn(s.f.fake, 'closeOneTimePayment');
+        const result = await purchaseAddon(s.request, s.f.ports);
+        expect(result).toMatchObject({
+            outcome: 'CREATED',
+            checkoutUrl: `https://payments-fake.invalid/pay/${first}`
+        });
+        expect(close).toHaveBeenCalledTimes(1);
+        expect(close).toHaveBeenCalledWith({ paymentPageId: second });
+    });
 
-    it.skipIf(skip)(
-        'TEST:B6:10 AC:B6:12 resumes a lost creation answer into one instance with one stored page',
-        async () => {
-            const s = await setup();
-            const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
-            let lostPageId = '';
-            const request = vi
-                .spyOn(s.f.fake, 'requestOneTimePayment')
-                .mockImplementationOnce(async (input) => {
-                    lostPageId = (await original(input)).paymentPageId;
-                    throw new PaymentProviderError({
-                        code: 'UNAVAILABLE',
-                        capability: 'charge',
-                        message: 'simulated: the answer was lost'
-                    });
+    it('keeps the recorded page open when the provider handed it back again', async () => {
+        const s = await setup();
+        const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
+        vi.spyOn(s.f.fake, 'requestOneTimePayment').mockImplementationOnce(async (input) => {
+            const page = await original(input);
+            await recordPageDirectly({ reference: input.reference, page });
+            return page;
+        });
+        const close = vi.spyOn(s.f.fake, 'closeOneTimePayment');
+        const result = await purchaseAddon(s.request, s.f.ports);
+        expect(result).toMatchObject({ outcome: 'CREATED', checkoutUrl: expect.any(String) });
+        expect(close).not.toHaveBeenCalled();
+    });
+
+    it('TEST:B6:10 AC:B6:12 resumes a lost creation answer into one instance with one stored page', async () => {
+        const s = await setup();
+        const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
+        let lostPageId = '';
+        const request = vi
+            .spyOn(s.f.fake, 'requestOneTimePayment')
+            .mockImplementationOnce(async (input) => {
+                lostPageId = (await original(input)).paymentPageId;
+                throw new PaymentProviderError({
+                    code: 'UNAVAILABLE',
+                    capability: 'charge',
+                    message: 'simulated: the answer was lost'
                 });
-            await expect(purchaseAddon(s.request, s.f.ports)).rejects.toMatchObject({
-                code: 'UNAVAILABLE'
             });
-            const [lost] = await getServiceTestDb()
-                .select()
-                .from(addonInstances)
-                .where(eq(addonInstances.orderRequestId, s.request.orderRequestId));
-            expect(lost).toMatchObject({ status: 'PENDING_AUTHORIZATION', paymentPageId: null });
-            expect((await keysOf(lost?.id ?? ''))[0]?.completedAt).toBeNull();
+        await expect(purchaseAddon(s.request, s.f.ports)).rejects.toMatchObject({
+            code: 'UNAVAILABLE'
+        });
+        const [lost] = await getServiceTestDb()
+            .select()
+            .from(addonInstances)
+            .where(eq(addonInstances.orderRequestId, s.request.orderRequestId));
+        expect(lost).toMatchObject({ status: 'PENDING_AUTHORIZATION', paymentPageId: null });
+        expect((await keysOf(lost?.id ?? ''))[0]?.completedAt).toBeNull();
 
-            s.f.advanceTo(new Date(purchaseNow.getTime() + 10 * MINUTE));
-            const again = await purchaseAddon(s.request, s.f.ports);
-            expect(again).toMatchObject({ outcome: 'EXISTING', checkoutUrl: expect.any(String) });
-            expect(request).toHaveBeenCalledTimes(2);
-            expect(request.mock.calls[1]?.[0]).toEqual(request.mock.calls[0]?.[0]);
-            const instance = await instanceOf(lost?.id ?? '');
-            expect(instance.paymentPageId).not.toBeNull();
-            expect((await keysOf(instance.id))[0]?.completedAt).not.toBeNull();
-            // EX-61 is unmeasured and the fake does not dedupe by key: the provider holds a
-            // second page, which is the stored one, sharing the lost page's reference.
-            expect(lostPageId).not.toBe('');
-            expect(instance.paymentPageId).not.toBe(lostPageId);
-            const stored = await s.f.fake.readOneTimePayment({
-                paymentPageId: instance.paymentPageId ?? ''
-            });
-            const lostPage = await s.f.fake.readOneTimePayment({ paymentPageId: lostPageId });
-            expect(stored.snapshot.reference).toBe(lostPage.snapshot.reference);
-        }
-    );
+        s.f.advanceTo(new Date(purchaseNow.getTime() + 10 * MINUTE));
+        const again = await purchaseAddon(s.request, s.f.ports);
+        expect(again).toMatchObject({ outcome: 'EXISTING', checkoutUrl: expect.any(String) });
+        expect(request).toHaveBeenCalledTimes(2);
+        expect(request.mock.calls[1]?.[0]).toEqual(request.mock.calls[0]?.[0]);
+        const instance = await instanceOf(lost?.id ?? '');
+        expect(instance.paymentPageId).not.toBeNull();
+        expect((await keysOf(instance.id))[0]?.completedAt).not.toBeNull();
+        // EX-61 is unmeasured and the fake does not dedupe by key: the provider holds a
+        // second page, which is the stored one, sharing the lost page's reference.
+        expect(lostPageId).not.toBe('');
+        expect(instance.paymentPageId).not.toBe(lostPageId);
+        const stored = await s.f.fake.readOneTimePayment({
+            paymentPageId: instance.paymentPageId ?? ''
+        });
+        const lostPage = await s.f.fake.readOneTimePayment({ paymentPageId: lostPageId });
+        expect(stored.snapshot.reference).toBe(lostPage.snapshot.reference);
+    });
 
-    it.skipIf(skip)(
-        'resumes from another locale with the body stored before the lost call',
-        async () => {
-            const s = await setup();
-            const first = { ...s.request, reason: 'Destacado (es)' };
-            const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
-            const request = vi
-                .spyOn(s.f.fake, 'requestOneTimePayment')
-                .mockImplementationOnce(async (input) => {
-                    await original(input);
-                    throw new PaymentProviderError({
-                        code: 'UNAVAILABLE',
-                        capability: 'charge',
-                        message: 'simulated: the answer was lost'
-                    });
+    it('resumes from another locale with the body stored before the lost call', async () => {
+        const s = await setup();
+        const first = { ...s.request, reason: 'Destacado (es)' };
+        const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
+        const request = vi
+            .spyOn(s.f.fake, 'requestOneTimePayment')
+            .mockImplementationOnce(async (input) => {
+                await original(input);
+                throw new PaymentProviderError({
+                    code: 'UNAVAILABLE',
+                    capability: 'charge',
+                    message: 'simulated: the answer was lost'
                 });
-            await expect(purchaseAddon(first, s.f.ports)).rejects.toMatchObject({
-                code: 'UNAVAILABLE'
             });
+        await expect(purchaseAddon(first, s.f.ports)).rejects.toMatchObject({
+            code: 'UNAVAILABLE'
+        });
 
-            const otherLocale = {
-                ...first,
-                returnUrl: 'https://hospeda.invalid/en/my-account/addons/return',
-                reason: 'Featured (en)'
-            };
-            expect(otherLocale.returnUrl).not.toBe(first.returnUrl);
-            const again = await purchaseAddon(otherLocale, s.f.ports);
-            expect(again).toMatchObject({ outcome: 'EXISTING', checkoutUrl: expect.any(String) });
-            expect(request).toHaveBeenCalledTimes(2);
-            expect(request.mock.calls[1]?.[0]).toMatchObject({
-                returnUrl: first.returnUrl,
-                reason: 'Destacado (es)'
-            });
-            expect(request.mock.calls[1]?.[0]).toEqual(request.mock.calls[0]?.[0]);
-        }
-    );
+        const otherLocale = {
+            ...first,
+            returnUrl: 'https://hospeda.invalid/en/my-account/addons/return',
+            reason: 'Featured (en)'
+        };
+        expect(otherLocale.returnUrl).not.toBe(first.returnUrl);
+        const again = await purchaseAddon(otherLocale, s.f.ports);
+        expect(again).toMatchObject({ outcome: 'EXISTING', checkoutUrl: expect.any(String) });
+        expect(request).toHaveBeenCalledTimes(2);
+        expect(request.mock.calls[1]?.[0]).toMatchObject({
+            returnUrl: first.returnUrl,
+            reason: 'Destacado (es)'
+        });
+        expect(request.mock.calls[1]?.[0]).toEqual(request.mock.calls[0]?.[0]);
+    });
 
-    it.skipIf(skip)('resumes a key written before the stored body with this request', async () => {
+    it('resumes a key written before the stored body with this request', async () => {
         const s = await setup();
         const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
         const request = vi
@@ -490,7 +466,7 @@ describe('HOS-2179 §5.1 A1 opens a payment page for a one-time purchase', () =>
         expect(request.mock.calls[1]?.[0]).toMatchObject({ returnUrl });
     });
 
-    it.skipIf(skip)('opens no page once the page time of the purchase elapsed', async () => {
+    it('opens no page once the page time of the purchase elapsed', async () => {
         const s = await setup();
         vi.spyOn(s.f.fake, 'requestOneTimePayment').mockRejectedValueOnce(
             new PaymentProviderError({
@@ -509,7 +485,7 @@ describe('HOS-2179 §5.1 A1 opens a payment page for a one-time purchase', () =>
         expect(request).not.toHaveBeenCalled();
     });
 
-    it.skipIf(skip)('releases the purchase when the provider refuses the page', async () => {
+    it('releases the purchase when the provider refuses the page', async () => {
         const s = await setup();
         vi.spyOn(s.f.fake, 'requestOneTimePayment').mockRejectedValueOnce(
             new PaymentProviderError({ code: 'REJECTED', capability: 'charge', message: 'no' })
@@ -530,54 +506,51 @@ describe('HOS-2179 §5.1 A1 opens a payment page for a one-time purchase', () =>
 });
 
 describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id', () => {
-    it.skipIf(skip)(
-        'activates on an approved payment, credits it and closes the page',
-        async () => {
-            const s = await setup();
-            const { instance, paymentPageId } = await bought(s);
-            const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            s.f.advanceTo(new Date(purchaseNow.getTime() + 5 * MINUTE));
-            const read = vi.spyOn(s.f.fake, 'readCharge');
+    it('activates on an approved payment, credits it and closes the page', async () => {
+        const s = await setup();
+        const { instance, paymentPageId } = await bought(s);
+        const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        s.f.advanceTo(new Date(purchaseNow.getTime() + 5 * MINUTE));
+        const read = vi.spyOn(s.f.fake, 'readCharge');
 
-            const result = await confirmOneTimePagePayment(
+        const result = await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: paid.chargeId },
+            s.ports
+        );
+
+        expect(result).toMatchObject({ outcome: 'ACTIVATED', paymentId: expect.any(String) });
+        expect(read).toHaveBeenCalledWith({ chargeId: paid.chargeId });
+        const active = await instanceOf(instance.id);
+        expect(active.status).toBe('ACTIVE');
+        expect((active.endsAt?.getTime() ?? 0) - (active.startsAt?.getTime() ?? 0)).toBe(
+            30 * 86_400_000
+        );
+        const rows = await paymentsOf(instance.id);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]).toMatchObject({
+            providerFactId: paid.chargeId,
+            amount: 10000,
+            currency: 'ARS',
+            subscriptionId: null,
+            status: 'SUCCEEDED'
+        });
+        expect(active.paymentPageExpiresAt).toEqual(s.f.ports.clock.now());
+        const page = await s.f.fake.readOneTimePayment({ paymentPageId });
+        expect(Date.parse(page.snapshot.expiresAt ?? '')).toBeLessThanOrEqual(
+            s.f.ports.clock.now().getTime()
+        );
+        expect(() => s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' })).toThrow();
+
+        expect(
+            await confirmOneTimePagePayment(
                 { instanceId: instance.id, chargeId: paid.chargeId },
                 s.ports
-            );
+            )
+        ).toEqual({ outcome: 'ALREADY_CONFIRMED' });
+        expect(await paymentsOf(instance.id)).toHaveLength(1);
+    });
 
-            expect(result).toMatchObject({ outcome: 'ACTIVATED', paymentId: expect.any(String) });
-            expect(read).toHaveBeenCalledWith({ chargeId: paid.chargeId });
-            const active = await instanceOf(instance.id);
-            expect(active.status).toBe('ACTIVE');
-            expect((active.endsAt?.getTime() ?? 0) - (active.startsAt?.getTime() ?? 0)).toBe(
-                30 * 86_400_000
-            );
-            const rows = await paymentsOf(instance.id);
-            expect(rows).toHaveLength(1);
-            expect(rows[0]).toMatchObject({
-                providerFactId: paid.chargeId,
-                amount: 10000,
-                currency: 'ARS',
-                subscriptionId: null,
-                status: 'SUCCEEDED'
-            });
-            expect(active.paymentPageExpiresAt).toEqual(s.f.ports.clock.now());
-            const page = await s.f.fake.readOneTimePayment({ paymentPageId });
-            expect(Date.parse(page.snapshot.expiresAt ?? '')).toBeLessThanOrEqual(
-                s.f.ports.clock.now().getTime()
-            );
-            expect(() => s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' })).toThrow();
-
-            expect(
-                await confirmOneTimePagePayment(
-                    { instanceId: instance.id, chargeId: paid.chargeId },
-                    s.ports
-                )
-            ).toEqual({ outcome: 'ALREADY_CONFIRMED' });
-            expect(await paymentsOf(instance.id)).toHaveLength(1);
-        }
-    );
-
-    it.skipIf(skip)('keeps waiting on a rejected payment and activates the retry', async () => {
+    it('keeps waiting on a rejected payment and activates the retry', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         const declined = s.f.fake.payOnPage({ paymentPageId, outcome: 'rejected' });
@@ -598,33 +571,30 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
         ).toMatchObject({ outcome: 'ACTIVATED' });
     });
 
-    it.skipIf(skip)(
-        'TEST:B6:10 AC:B6:12 classifies a second approved payment as a duplicate (RP18)',
-        async () => {
-            const s = await setup();
-            const { instance, paymentPageId } = await bought(s);
-            const first = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            const second = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+    it('TEST:B6:10 AC:B6:12 classifies a second approved payment as a duplicate (RP18)', async () => {
+        const s = await setup();
+        const { instance, paymentPageId } = await bought(s);
+        const first = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        const second = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await confirmOneTimePagePayment(
+            { instanceId: instance.id, chargeId: first.chargeId },
+            s.ports
+        );
+        expect(
             await confirmOneTimePagePayment(
-                { instanceId: instance.id, chargeId: first.chargeId },
+                { instanceId: instance.id, chargeId: second.chargeId },
                 s.ports
-            );
-            expect(
-                await confirmOneTimePagePayment(
-                    { instanceId: instance.id, chargeId: second.chargeId },
-                    s.ports
-                )
-            ).toEqual({ outcome: 'DUPLICATE_PAYMENT' });
-            expect(
-                (await activationPagePayments(instance.id)).map((p) => p.providerFactId)
-            ).toEqual([first.chargeId]);
-            expect(
-                (await heldPagePayments(instance.id)).map((row) => row.payment.providerFactId)
-            ).toEqual([second.chargeId]);
-        }
-    );
+            )
+        ).toEqual({ outcome: 'DUPLICATE_PAYMENT' });
+        expect((await activationPagePayments(instance.id)).map((p) => p.providerFactId)).toEqual([
+            first.chargeId
+        ]);
+        expect(
+            (await heldPagePayments(instance.id)).map((row) => row.payment.providerFactId)
+        ).toEqual([second.chargeId]);
+    });
 
-    it.skipIf(skip)('classifies a payment on an abandoned purchase as late', async () => {
+    it('classifies a payment on an abandoned purchase as late', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -649,7 +619,7 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
         ).toEqual([paid.chargeId]);
     });
 
-    it.skipIf(skip)('does not activate a payment of another amount', async () => {
+    it('does not activate a payment of another amount', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -685,7 +655,7 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
         );
     });
 
-    it.skipIf(skip)('accumulates a repeated notice of one divergent payment', async () => {
+    it('accumulates a repeated notice of one divergent payment', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -703,7 +673,7 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
         expect(await markEventsOf(instance.id)).toHaveLength(2);
     });
 
-    it.skipIf(skip)('keeps one open divergence mark for two divergent payments', async () => {
+    it('keeps one open divergence mark for two divergent payments', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         const first = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -729,43 +699,40 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
         expect((await instanceOf(instance.id)).status).toBe('PENDING_AUTHORIZATION');
     });
 
-    it.skipIf(skip)(
-        'activates a correct payment after a divergent one and keeps the divergence open',
-        async () => {
-            const s = await setup();
-            const { instance, paymentPageId } = await bought(s);
-            const divergent = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            await priceIs(instance.productId, 12000);
-            expect(
-                await confirmOneTimePagePayment(
-                    { instanceId: instance.id, chargeId: divergent.chargeId },
-                    s.ports
-                )
-            ).toEqual({ outcome: 'AMOUNT_MISMATCH' });
-            expect((await instanceOf(instance.id)).status).toBe('PENDING_AUTHORIZATION');
+    it('activates a correct payment after a divergent one and keeps the divergence open', async () => {
+        const s = await setup();
+        const { instance, paymentPageId } = await bought(s);
+        const divergent = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await priceIs(instance.productId, 12000);
+        expect(
+            await confirmOneTimePagePayment(
+                { instanceId: instance.id, chargeId: divergent.chargeId },
+                s.ports
+            )
+        ).toEqual({ outcome: 'AMOUNT_MISMATCH' });
+        expect((await instanceOf(instance.id)).status).toBe('PENDING_AUTHORIZATION');
 
-            await priceIs(instance.productId, 10000);
-            const correct = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            expect(
-                await confirmOneTimePagePayment(
-                    { instanceId: instance.id, chargeId: correct.chargeId },
-                    s.ports
-                )
-            ).toMatchObject({ outcome: 'ACTIVATED' });
-            expect((await instanceOf(instance.id)).status).toBe('ACTIVE');
-            expect(
-                (await activationPagePayments(instance.id)).map((p) => p.providerFactId)
-            ).toEqual([correct.chargeId]);
-            expect(
-                (await heldPagePayments(instance.id)).map((row) => row.payment.providerFactId)
-            ).toEqual([divergent.chargeId]);
-            expect(await marksOf(instance.id)).toEqual([
-                { reason: 'DIVERGENCIA_DE_MONTO', liftedAt: null }
-            ]);
-        }
-    );
+        await priceIs(instance.productId, 10000);
+        const correct = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        expect(
+            await confirmOneTimePagePayment(
+                { instanceId: instance.id, chargeId: correct.chargeId },
+                s.ports
+            )
+        ).toMatchObject({ outcome: 'ACTIVATED' });
+        expect((await instanceOf(instance.id)).status).toBe('ACTIVE');
+        expect((await activationPagePayments(instance.id)).map((p) => p.providerFactId)).toEqual([
+            correct.chargeId
+        ]);
+        expect(
+            (await heldPagePayments(instance.id)).map((row) => row.payment.providerFactId)
+        ).toEqual([divergent.chargeId]);
+        expect(await marksOf(instance.id)).toEqual([
+            { reason: 'DIVERGENCIA_DE_MONTO', liftedAt: null }
+        ]);
+    });
 
-    it.skipIf(skip)('does not reopen a lifted divergence for the same charge', async () => {
+    it('does not reopen a lifted divergence for the same charge', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -787,7 +754,7 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
         expect(marks[0]?.liftedAt).not.toBeNull();
     });
 
-    it.skipIf(skip)('opens a new divergence for another charge after one was lifted', async () => {
+    it('opens a new divergence for another charge after one was lifted', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         const first = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -816,37 +783,34 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
         expect(await markEventsOf(instance.id)).toHaveLength(3);
     });
 
-    it.skipIf(skip)(
-        'marks another amount as a divergence even after the purchase was abandoned',
-        async () => {
-            const s = await setup();
-            const { instance, paymentPageId } = await bought(s);
-            const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            await getServiceTestDb()
-                .update(addonProducts)
-                .set({ price: 12000 })
-                .where(eq(addonProducts.id, instance.productId));
-            await abandonOneTimeAddon(
-                {
-                    instanceId: instance.id,
-                    expectedProviderOrderId: null,
-                    now: s.f.ports.clock.now()
-                },
-                { billingFacts: undefined }
-            );
-            expect(
-                await confirmOneTimePagePayment(
-                    { instanceId: instance.id, chargeId: paid.chargeId },
-                    s.ports
-                )
-            ).toEqual({ outcome: 'AMOUNT_MISMATCH' });
-            expect(await marksOf(instance.id)).toEqual([
-                { reason: 'DIVERGENCIA_DE_MONTO', liftedAt: null }
-            ]);
-        }
-    );
+    it('marks another amount as a divergence even after the purchase was abandoned', async () => {
+        const s = await setup();
+        const { instance, paymentPageId } = await bought(s);
+        const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await getServiceTestDb()
+            .update(addonProducts)
+            .set({ price: 12000 })
+            .where(eq(addonProducts.id, instance.productId));
+        await abandonOneTimeAddon(
+            {
+                instanceId: instance.id,
+                expectedProviderOrderId: null,
+                now: s.f.ports.clock.now()
+            },
+            { billingFacts: undefined }
+        );
+        expect(
+            await confirmOneTimePagePayment(
+                { instanceId: instance.id, chargeId: paid.chargeId },
+                s.ports
+            )
+        ).toEqual({ outcome: 'AMOUNT_MISMATCH' });
+        expect(await marksOf(instance.id)).toEqual([
+            { reason: 'DIVERGENCIA_DE_MONTO', liftedAt: null }
+        ]);
+    });
 
-    it.skipIf(skip)('leaves another amount undecided when its mark cannot open', async () => {
+    it('leaves another amount undecided when its mark cannot open', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -866,7 +830,7 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
         expect(await marksOf(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('refuses a payment of another purchase', async () => {
+    it('refuses a payment of another purchase', async () => {
         const s = await setup();
         const { instance } = await bought(s);
         const t = await setup();
@@ -885,7 +849,7 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
         expect((await instanceOf(instance.id)).status).toBe('PENDING_AUTHORIZATION');
     });
 
-    it.skipIf(skip)('refuses a payment that hangs from an authorization', async () => {
+    it('refuses a payment that hangs from an authorization', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         const paid = s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -903,7 +867,7 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
         expect(await paymentsOf(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)('decides nothing when the read does not answer', async () => {
+    it('decides nothing when the read does not answer', async () => {
         const s = await setup();
         const { instance } = await bought(s);
         expect(
@@ -919,7 +883,7 @@ describe('HOS-2179 §5.3 A2 confirms a page payment only by a fresh read by id',
 describe('HOS-2179 §5.4 A3 confirms by search and re-read, or abandons and closes', () => {
     const windowEnd = () => new Date(purchaseNow.getTime() + 120 * MINUTE);
 
-    it.skipIf(skip)('leaves the purchase alone until page plus margin elapsed', async () => {
+    it('leaves the purchase alone until page plus margin elapsed', async () => {
         const s = await setup();
         const { instance } = await bought(s);
         s.f.advanceTo(new Date(windowEnd().getTime() - 1));
@@ -929,7 +893,7 @@ describe('HOS-2179 §5.4 A3 confirms by search and re-read, or abandons and clos
         expect((await instanceOf(instance.id)).status).toBe('PENDING_AUTHORIZATION');
     });
 
-    it.skipIf(skip)('abandons with no approved payment and closes the page', async () => {
+    it('abandons with no approved payment and closes the page', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         s.f.fake.payOnPage({ paymentPageId, outcome: 'rejected' });
@@ -948,30 +912,27 @@ describe('HOS-2179 §5.4 A3 confirms by search and re-read, or abandons and clos
         expect(close).not.toHaveBeenCalled();
     });
 
-    it.skipIf(skip)(
-        'keeps a page purchase whose stored expiry has not passed when PLAZO 21 drops',
-        async () => {
-            const s = await setup();
-            const { instance } = await bought(s);
-            const current = await getCurrentBillingDeadlines();
-            const lowered = {
-                ...current,
-                values: { ...current.values, '21': { pageMinutes: 10, windowMarginMinutes: 30 } }
-            };
-            // Today's PLAZO 21 would end the window at +40 min; the stored expiry (+60) plus the
-            // margin (+30) ends it at +90.
-            s.f.advanceTo(new Date(purchaseNow.getTime() + 50 * MINUTE));
-            const search = vi.spyOn(s.f.fake, 'searchCharges');
-            await expireAddonAuthorizationWindows(100, { ...s.ports, deadlines: lowered });
-            expect(search).not.toHaveBeenCalled();
-            expect((await instanceOf(instance.id)).status).toBe('PENDING_AUTHORIZATION');
-            s.f.advanceTo(new Date(purchaseNow.getTime() + 90 * MINUTE));
-            await expireAddonAuthorizationWindows(100, { ...s.ports, deadlines: lowered });
-            expect((await instanceOf(instance.id)).status).toBe('ABANDONED');
-        }
-    );
+    it('keeps a page purchase whose stored expiry has not passed when PLAZO 21 drops', async () => {
+        const s = await setup();
+        const { instance } = await bought(s);
+        const current = await getCurrentBillingDeadlines();
+        const lowered = {
+            ...current,
+            values: { ...current.values, '21': { pageMinutes: 10, windowMarginMinutes: 30 } }
+        };
+        // Today's PLAZO 21 would end the window at +40 min; the stored expiry (+60) plus the
+        // margin (+30) ends it at +90.
+        s.f.advanceTo(new Date(purchaseNow.getTime() + 50 * MINUTE));
+        const search = vi.spyOn(s.f.fake, 'searchCharges');
+        await expireAddonAuthorizationWindows(100, { ...s.ports, deadlines: lowered });
+        expect(search).not.toHaveBeenCalled();
+        expect((await instanceOf(instance.id)).status).toBe('PENDING_AUTHORIZATION');
+        s.f.advanceTo(new Date(purchaseNow.getTime() + 90 * MINUTE));
+        await expireAddonAuthorizationWindows(100, { ...s.ports, deadlines: lowered });
+        expect((await instanceOf(instance.id)).status).toBe('ABANDONED');
+    });
 
-    it.skipIf(skip)('waits for a later read-back expiry before abandoning', async () => {
+    it('waits for a later read-back expiry before abandoning', async () => {
         const s = await setup();
         const original = s.f.fake.requestOneTimePayment.bind(s.f.fake);
         vi.spyOn(s.f.fake, 'requestOneTimePayment').mockImplementationOnce(async (input) => ({
@@ -993,7 +954,7 @@ describe('HOS-2179 §5.4 A3 confirms by search and re-read, or abandons and clos
         expect(close).not.toHaveBeenCalled();
     });
 
-    it.skipIf(skip)('activates through A2 when the search finds an approved payment', async () => {
+    it('activates through A2 when the search finds an approved payment', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         s.f.fake.payOnPage({ paymentPageId, outcome: 'rejected' });
@@ -1007,7 +968,7 @@ describe('HOS-2179 §5.4 A3 confirms by search and re-read, or abandons and clos
         ]);
     });
 
-    it.skipIf(skip)('defers when the search does not answer', async () => {
+    it('defers when the search does not answer', async () => {
         const s = await setup();
         const { instance } = await bought(s);
         s.f.advanceTo(windowEnd());
@@ -1019,7 +980,7 @@ describe('HOS-2179 §5.4 A3 confirms by search and re-read, or abandons and clos
         expect((await instanceOf(instance.id)).status).toBe('PENDING_AUTHORIZATION');
     });
 
-    it.skipIf(skip)('defers another amount whose mark cannot open', async () => {
+    it('defers another amount whose mark cannot open', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
@@ -1035,30 +996,27 @@ describe('HOS-2179 §5.4 A3 confirms by search and re-read, or abandons and clos
         expect(await marksOf(instance.id)).toHaveLength(0);
     });
 
-    it.skipIf(skip)(
-        'abandons once another amount is marked, instead of waiting forever',
-        async () => {
-            const s = await setup();
-            const { instance, paymentPageId } = await bought(s);
-            s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
-            await getServiceTestDb()
-                .update(addonProducts)
-                .set({ price: 12000 })
-                .where(eq(addonProducts.id, instance.productId));
-            s.f.advanceTo(windowEnd());
-            await expireAddonAuthorizationWindows(100, s.ports);
-            expect((await instanceOf(instance.id)).status).toBe('ABANDONED');
-            expect(await activationPagePayments(instance.id)).toHaveLength(0);
-            expect(await heldPagePayments(instance.id)).toHaveLength(1);
-            expect(await marksOf(instance.id)).toEqual([
-                { reason: 'DIVERGENCIA_DE_MONTO', liftedAt: null }
-            ]);
-        }
-    );
+    it('abandons once another amount is marked, instead of waiting forever', async () => {
+        const s = await setup();
+        const { instance, paymentPageId } = await bought(s);
+        s.f.fake.payOnPage({ paymentPageId, outcome: 'approved' });
+        await getServiceTestDb()
+            .update(addonProducts)
+            .set({ price: 12000 })
+            .where(eq(addonProducts.id, instance.productId));
+        s.f.advanceTo(windowEnd());
+        await expireAddonAuthorizationWindows(100, s.ports);
+        expect((await instanceOf(instance.id)).status).toBe('ABANDONED');
+        expect(await activationPagePayments(instance.id)).toHaveLength(0);
+        expect(await heldPagePayments(instance.id)).toHaveLength(1);
+        expect(await marksOf(instance.id)).toEqual([
+            { reason: 'DIVERGENCIA_DE_MONTO', liftedAt: null }
+        ]);
+    });
 });
 
 describe('HOS-2179 §5.7 closing a page', () => {
-    it.skipIf(skip)('never closes the page of a purchase still waiting', async () => {
+    it('never closes the page of a purchase still waiting', async () => {
         const s = await setup();
         const { instance } = await bought(s);
         const close = vi.spyOn(s.f.fake, 'closeOneTimePayment');
@@ -1068,7 +1026,7 @@ describe('HOS-2179 §5.7 closing a page', () => {
         expect(close).not.toHaveBeenCalled();
     });
 
-    it.skipIf(skip)('closes an abandoned purchase page and confirms by re-reading', async () => {
+    it('closes an abandoned purchase page and confirms by re-reading', async () => {
         const s = await setup();
         const { instance, paymentPageId } = await bought(s);
         await abandonOneTimeAddon(
@@ -1091,7 +1049,7 @@ describe('HOS-2179 §5.7 closing a page', () => {
         );
     });
 
-    it.skipIf(skip)('reports an unconfirmed close without touching the instance', async () => {
+    it('reports an unconfirmed close without touching the instance', async () => {
         const s = await setup();
         const { instance } = await bought(s);
         await abandonOneTimeAddon(

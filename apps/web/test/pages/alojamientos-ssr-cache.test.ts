@@ -66,7 +66,7 @@ describe('HOS-299 — bounded catalog reads opt into the SSR cache', () => {
         // HOS-2057: amenities and features are read through the shared loader,
         // whose own test pins the cache opt-in on every page request
         // (test/lib/accommodation-filter-catalog.test.ts). Direct calls are
-        // forbidden by accommodation-listing-catalog-via-helper.guard.test.ts.
+        // forbidden by scripts/check-web-listing-composition.ts.
         expect(callArgsOf(source, 'fetchAccommodationFilterCatalog')).toBe(
             'fetchAccommodationFilterCatalog()'
         );

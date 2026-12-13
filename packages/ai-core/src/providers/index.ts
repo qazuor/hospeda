@@ -28,11 +28,16 @@
 export type {
     AiProvider,
     AiProviderWithRunAgent,
+    AiProviderWithTranscription,
     EmbedInput,
     EmbedOutput,
     StreamTextResult
 } from './ai-provider.interface.js';
-export { NotImplementedError, providerSupportsRunAgent } from './ai-provider.interface.js';
+export {
+    NotImplementedError,
+    providerSupportsRunAgent,
+    providerSupportsTranscription
+} from './ai-provider.interface.js';
 export type {
     ListProviderModelsInput,
     ListProviderModelsResult,
@@ -61,6 +66,11 @@ export type {
     RunAgentStepEvent
 } from './tool-calling.types.js';
 export { ToolExecutionError } from './tool-error.js';
+export type {
+    TranscribeAudioRequest,
+    TranscribeAudioResponse,
+    TranscriptionTokenUsage
+} from './transcription.types.js';
 export type { AnthropicAdapterOptions } from './vercel-anthropic.adapter.js';
 export { AnthropicAdapter } from './vercel-anthropic.adapter.js';
 export type { OpenAiAdapterOptions } from './vercel-openai.adapter.js';

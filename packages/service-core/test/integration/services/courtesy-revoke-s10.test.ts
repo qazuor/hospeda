@@ -16,7 +16,7 @@ import { grantTemporaryCourtesy } from '../../../src/services/billing/subscripti
 import { canPause } from '../../../src/services/billing/subscription/pause-policy.js';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
 import { revokeTemporaryCourtesy } from '../../../src/services/billing/subscription/revoke-temporary-courtesy.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     courtesyNow,
     retireCourtesyFixtures,
@@ -76,7 +76,7 @@ const withoutProviderChargeDate = (provider: CourtesySeed['ports']['provider']) 
 afterEach(retireCourtesyFixtures);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B9b:14 courtesy revocation is S10', () => {
+describe('TEST:B9b:14 courtesy revocation is S10', () => {
     it('resumes through the provider, ends the grant and pause, and queues the charge date without refund', async () => {
         const s = await seedCourtesyPrincipal();
         const granted = await grant(s);

@@ -10,6 +10,7 @@ the three tiers themselves.
 ## The order is the contract
 
 ```
+0. transport headers     → 400   (content-type → accept → required headers)
 1. authentication        → 401
 2. account state         → 403 EMAIL_NOT_VERIFIED
 3. route permission      → 403
@@ -30,6 +31,25 @@ empty variable requests `/protected/events/undefined` and gets the same.
 The order also decides H-165: a permission check that runs before the session
 check answers 403 to someone the server never identified.
 
+### Step 0 — the transport-header gate runs before authentication (HOS-2805)
+
+`validationMiddleware` (`src/middlewares/validation.ts`) is mounted globally in
+`src/utils/create-app.ts`, ahead of `authMiddleware` and `actorMiddleware`. On
+every route outside its exempt paths it answers 400 before any identity check:
+
+- a disallowed `content-type` → `INVALID_CONTENT_TYPE`
+- an `accept` with neither `application/json`, `*/*` nor `text/event-stream` →
+  `INVALID_ACCEPT_HEADER`
+- a missing required header such as `user-agent` → `MISSING_REQUIRED_HEADER`
+
+So a guest who POSTs `text/plain` to an admin route gets 400, not 401. This is
+deliberate, and it does not break R2: the gate judges how the request is framed,
+never who sends it or which resource it names. It runs no query, and its answer
+is the same for every id, so it confirms nothing. Owner decision, 2026-12-10:
+keep the order and document it, rather than move the gate after auth.
+`test/routes/http-contract.table.test.ts` pins it
+(`destination-admin-create-wrong-content-type-*`).
+
 ## The table
 
 | Situation | Status | `error.code` |
@@ -47,6 +67,7 @@ check answers 403 to someone the server never identified.
 | Well-formed but unprocessable | **422** | `VALIDATION_ERROR` |
 | Provisioning retry on a lead that is not a `service_provider` (`POST /admin/alliance/leads/:id/provision`, `details.reason = NOT_A_SERVICE_PROVIDER`) | **422** | `VALIDATION_ERROR` |
 | Price alert requested for an accommodation with no price («Precio a consultar», HOS-2671) | **422** | `PRICE_ALERT_NO_PRICE` |
+| Card signup refused by the payment provider (S1, `POST /protected/billing/subscriptions`; HOS-2728): `reason: PROVIDER_REJECTED`, `details.cause` is `PAYER_EMAIL_NOT_ACCEPTED` only for a measured refusal (RP21), else `CREATION_FAILED` | **422** | `VALIDATION_ERROR` |
 | State conflict | **409** | `ALREADY_EXISTS` |
 | Provisioning retry on a lead that is not `approved` (`details.reason = LEAD_NOT_APPROVED`) | **409** | `ALREADY_EXISTS` |
 | New self-service paid signups paused (S1 checkout; first publish that would start a trial: reason FIRST_PUBLISH_PAUSED) | **409** | `NEW_PAID_SIGNUPS_FROZEN` |
@@ -54,9 +75,12 @@ check answers 403 to someone the server never identified.
 | Deleting a provider trade category that live providers still use, or a catalog group that still has categories (HOS-919; deactivate instead) | **409** | `CATEGORY_IN_USE` |
 | Deactivating or soft-deleting a partner type that non-deleted partners still use (HOS-2336; reassign them first) | **409** | `PARTNER_TYPE_IN_USE` (`details.count` is public) |
 | Plan change while the next charge date is still being confirmed | **409** | `CONFLICT`, `error.details.reason: CYCLE_END_PENDING` |
+| Admin trial reopen (`POST /admin/trials/reopen`, T9, HOS-2966) on a trial that is not `TRIAL_EXPIRED` | **409** | `CONFLICT`, `error.details.reason: TRIAL_NOT_EXPIRED`; `error.details.status` is the trial's current status |
 | Provider watch (HOS-1512): the provider account is not the one the owner confirmed; accepting a shape from a run that is not completed or does not hold the measurement | **409** | `ALREADY_EXISTS` |
 | Provider watch (HOS-1512): accepting a shape from a run of another account, or an unknown run | **404** | `NOT_FOUND` |
 | Exclusive manual cron trigger is already running | **409** | `CONFLICT`; public `error.details.holderRunId` is the active run ID or `null` |
+| Integrations backfill (HOS-2780): a real run is already going on in this API process | **409** | `CONFLICT`; public `error.details.holderRunId` is the running backfill's ID |
+| Integrations backfill (HOS-2780): an admin dry run over more than 20,000 source rows (it runs inside the request) | **422** | `VALIDATION_ERROR`; `error.reason = INTEGRATION_BACKFILL_DRY_RUN_TOO_LARGE`, public `error.details` `{ sourceRows, maxSourceRows, command }` names the `pnpm integrations:backfill --client=<slug> --dry-run` to run instead |
 | Plan or limit gate | **403** | `ENTITLEMENT_REQUIRED` / `LIMIT_REACHED` |
 | Server fault | **5xx** | `INTERNAL_ERROR` |
 
@@ -493,13 +517,14 @@ read decision.
 - [`test/utils/http-status-to-code.guard.test.ts`](../test/utils/http-status-to-code.guard.test.ts)
   — every status carries its code on both formatters, and no 4xx is
   `INTERNAL_ERROR`.
-- [`test/utils/existence-disclosure.guard.test.ts`](../test/utils/existence-disclosure.guard.test.ts)
+- [`scripts/check-api-static-guards.ts`](../../../scripts/check-api-static-guards.ts), rule `existence-disclosure`
   — HOS-600, for routes that check ownership themselves rather than through the
   middleware. Two assertions: a branch comparing a row's owner to `actor.id`
   may not construct a 403, and a route that delegates existence to
   `service.getById` may not hand-write its own not-found message. Both
   mutation-tested against the original defects.
-- [`packages/service-core/test/utils/write-path-existence-disclosure.guard.test.ts`](../../../packages/service-core/test/utils/write-path-existence-disclosure.guard.test.ts)
+- `pnpm check:package-scanners`, rule `write-path-existence-disclosure`
+  ([`scripts/package-scanners/rules-service-core.ts`](../../../scripts/package-scanners/rules-service-core.ts))
   — HOS-706, the WRITE half, and a sibling of the guard above rather than a
   duplicate: the refusal is built in `packages/service-core`, where no pattern
   over `apps/api/src/routes` can see it. Two assertions: the injected permission

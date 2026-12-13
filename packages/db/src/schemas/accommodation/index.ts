@@ -4,6 +4,7 @@ export * from './accommodation_iaData.dbschema.ts';
 export * from './accommodation_media.dbschema.ts';
 export * from './accommodation_review.dbschema.ts';
 export * from './accommodation_review_reply.dbschema.ts';
+export * from './accommodation_video_asset.dbschema.ts';
 export * from './accommodationCalendarExport.dbschema.ts';
 export * from './accommodationCalendarSync.dbschema.ts';
 export * from './accommodationOccupancy.dbschema.ts';

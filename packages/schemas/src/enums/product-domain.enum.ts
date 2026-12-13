@@ -40,8 +40,8 @@
  * **Nothing in the type system defends this enum.** There is no
  * `Record<ProductDomainEnum, …>`, no exhaustive `switch` and no `satisfies`
  * over it, so adding or removing a member compiles clean and every failure is a
- * string comparison that silently stops matching. The frozen member count in
- * `test/enums/product-domain.enum.test.ts` stands in for the compiler, and the
+ * string comparison that silently stops matching. The values snapshot in
+ * `test/enums/enums.snapshot.test.ts` stands in for the compiler, and the
  * retired shared value is kept out of production source by G8
  * (`scripts/check-old-grouping-word.sh`).
  *

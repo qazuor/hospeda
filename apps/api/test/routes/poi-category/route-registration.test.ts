@@ -2,9 +2,10 @@
  * App-level route registration test for the POI-category catalog
  * (HOS-144 NG-1 admin tier + HOS-147 public tier).
  *
- * Asserts each route is actually mounted on the real app instance — the admin
- * route reaches the auth gate (401/403) instead of 404, and the public route
- * (HOS-147) reaches its handler instead of 404. Mirrors
+ * Asserts the public route (HOS-147) is mounted on the real app instance and
+ * reaches its handler instead of 404. The admin tier's guest 401 is covered by
+ * `test/routes/tier-gates.table.test.ts` and its registration by
+ * `test/route-manifest/route-manifest.test.ts` (HOS-2860). Mirrors
  * `test/routes/point-of-interest/route-registration.test.ts`.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -16,15 +17,6 @@ describe('Route registration: poi-category (HOS-144 NG-1 + HOS-147)', () => {
 
     beforeAll(() => {
         app = initApp();
-    });
-
-    it('should mount an admin tier (GET /api/v1/admin/poi-categories reaches auth gate, not 404)', async () => {
-        const res = await app.request('/api/v1/admin/poi-categories', {
-            method: 'GET',
-            headers: { 'user-agent': 'vitest', accept: 'application/json' }
-        });
-        expect(res.status).not.toBe(404);
-        expect([401, 403]).toContain(res.status);
     });
 
     it('should mount a public tier (GET /api/v1/public/poi-categories is registered, not 404) — HOS-147', async () => {

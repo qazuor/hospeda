@@ -24,12 +24,14 @@ import {
     oauthProviderOpenIdConfigMetadata,
     type ResourceServerMetadata
 } from '@better-auth/oauth-provider';
+import { WEB_AUTH_BASE_PATH } from '@repo/config';
 
 /**
- * Better Auth base path. `auth.ts` passes it as `basePath`, so the issuer's
- * pathname is this value and the path-inserted discovery aliases derive from it.
+ * Better Auth base path of the WEB instance (the only one the MCP uses).
+ * `auth.ts` passes it as `basePath`, so the issuer's pathname is this value
+ * and the path-inserted discovery aliases derive from it.
  */
-export const AUTH_BASE_PATH = '/api/auth';
+export const AUTH_BASE_PATH = WEB_AUTH_BASE_PATH;
 
 /** Path of the MCP Streamable HTTP endpoint, at the API root (`routes/mcp`). */
 export const MCP_ENDPOINT_PATH = '/mcp';

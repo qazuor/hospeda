@@ -81,14 +81,18 @@ describe('buildAgentTools', () => {
     it('should map every registry tool without silently dropping any', () => {
         const { deps } = fakePending();
         const tools = buildAgentTools({ ...channel, actor, context, pendingDeps: deps });
-        expect(tools).toHaveLength(MCP_TOOL_DEFINITIONS.length);
-        expect(tools.map((t) => t.name)).toEqual(MCP_TOOL_DEFINITIONS.map((d) => d.name));
+        // The channel's own `get_whatsapp_usage` (HOS-2898) follows the registry tools.
+        expect(tools).toHaveLength(MCP_TOOL_DEFINITIONS.length + 1);
+        expect(tools.map((t) => t.name)).toEqual([
+            ...MCP_TOOL_DEFINITIONS.map((d) => d.name),
+            'get_whatsapp_usage'
+        ]);
     });
 
     it('should hide tools whose permission the actor lacks', () => {
         const limited = { ...actor, permissions: [] } as unknown as Actor;
         const tools = buildAgentTools({ ...channel, actor: limited, context });
-        expect(tools.length).toBeLessThan(MCP_TOOL_DEFINITIONS.length);
+        expect(tools.length).toBeLessThan(MCP_TOOL_DEFINITIONS.length + 1);
     });
 
     it('should flag tools that return third-party text as untrustedOutput', () => {
@@ -202,6 +206,44 @@ describe('buildAgentTools', () => {
         expect(output).toMatchObject({ status: 'error', code: ServiceErrorCode.NOT_FOUND });
         expect(JSON.stringify(output)).not.toContain('internal detail');
         expect(readHandler).toHaveBeenCalledWith(expect.objectContaining({ actor, context }));
+    });
+
+    it('should pass the refusal link and help topic to the model (AC-11)', async () => {
+        const linkedTool = defineTool({
+            name: 'fake_linked_read',
+            title: 'Fake linked read',
+            description: 'reads',
+            inputSchema: z.object({ listingId: z.uuid() }).strict(),
+            isWrite: false,
+            emailUnverifiedOperation: 'READ_OWN',
+            refusalAction: () => ({ destination: { kind: 'ownerListings', vertical: 'venue' } }),
+            handler: async () => ({
+                error: {
+                    code: ServiceErrorCode.NOT_FOUND,
+                    message: 'x',
+                    helpTopicId: 'listing-missing'
+                }
+            })
+        });
+        const [tool] = buildAgentTools({ ...channel, actor, context, definitions: [linkedTool] });
+        const { output } = await tool!.execute({ input: { listingId: LISTING } });
+        expect(output).toMatchObject({
+            status: 'error',
+            actionUrl: expect.stringMatching(/\/es\/mi-cuenta\/comercio\/$/),
+            actionLabel: 'Ver mis publicaciones',
+            helpTopicId: 'listing-missing'
+        });
+    });
+
+    it('should add no link fields when the failure carries none', async () => {
+        readHandler.mockReset();
+        readHandler.mockResolvedValue({
+            error: { code: ServiceErrorCode.NOT_FOUND, message: 'x' }
+        });
+        const [tool] = buildAgentTools({ ...channel, actor, context, definitions: [readTool] });
+        const { output } = await tool!.execute({ input: { listingId: LISTING } });
+        expect(output).not.toHaveProperty('actionUrl');
+        expect(output).not.toHaveProperty('helpTopicId');
     });
 
     it('should return read data as the output on success', async () => {

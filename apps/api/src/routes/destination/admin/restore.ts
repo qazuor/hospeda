@@ -2,7 +2,7 @@
  * Admin restore destination endpoint
  * Restores a soft-deleted destination - Admin only
  */
-import { DestinationIdSchema } from '@repo/schemas';
+import { DestinationIdSchema, PermissionEnum } from '@repo/schemas';
 import { DestinationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
@@ -21,6 +21,7 @@ export const adminRestoreDestinationRoute = createAdminRoute({
     summary: 'Restore destination',
     description: 'Restores a soft-deleted destination. Admin only.',
     tags: ['Destinations'],
+    requiredPermissions: [PermissionEnum.DESTINATION_RESTORE],
     requestParams: { id: DestinationIdSchema },
     responseSchema: DestinationIdSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {

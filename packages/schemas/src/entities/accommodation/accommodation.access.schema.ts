@@ -15,6 +15,7 @@ import { FeatureAdminSchema, FeatureProtectedSchema } from '../feature/feature.a
 import { UserAdminSchema, UserProtectedSchema } from '../user/user.access.schema.js';
 import { AccommodationLocationReadSchema } from './accommodation.location.schema.js';
 import { AccommodationReadSlugSchema, AccommodationSchema } from './accommodation.schema.js';
+import { AccommodationHostedVideoPublicSchema } from './accommodation-video-asset.schema.js';
 import { AccommodationPriceReadSchema } from './subtypes/accommodation.price.schema.js';
 
 // ============================================================================
@@ -453,7 +454,13 @@ export const AccommodationPublicSchema = AccommodationSchema.pick({
      * tells the web whether to render the WhatsApp block / upsell at all.
      * Resolved per-accommodation at the API route layer, not stored as a column.
      */
-    hasWhatsapp: z.boolean().optional()
+    hasWhatsapp: z.boolean().optional(),
+    /**
+     * HOS-2033: the own MP4 of the listing. Present only when the asset is READY and
+     * APPROVED, not deleted, and the OWNER holds the upload entitlement (owner-derived,
+     * never viewer-derived: the payload is shared-cached). Detail routes only.
+     */
+    hostedVideo: AccommodationHostedVideoPublicSchema.optional()
 });
 
 export type AccommodationPublic = z.infer<typeof AccommodationPublicSchema>;
@@ -479,7 +486,8 @@ export type AccommodationPublic = z.infer<typeof AccommodationPublicSchema>;
  */
 export const AccommodationPublicCardSchema = AccommodationPublicSchema.omit({
     richDescription: true,
-    richDescriptionI18n: true
+    richDescriptionI18n: true,
+    hostedVideo: true
 });
 
 export type AccommodationPublicCard = z.infer<typeof AccommodationPublicCardSchema>;
@@ -544,7 +552,7 @@ export const AccommodationProtectedSchema = AccommodationSchema.pick({
     // comment, are what catch that — and it is worth knowing exactly what they do
     // and do not cover, because an overstated guard gets read as coverage:
     //
-    //   - `apps/api/test/routes/rich-description-strip.guard.test.ts` walks every
+    //   - the `rich-description-strip` rule of `scripts/check-api-static-guards.ts` walks every
     //     file under `apps/api/src/routes` and flags any whose `responseSchema` is
     //     this schema WRITTEN AS THE BARE IDENTIFIER. A composed value
     //     (`z.array(...)`, `z.object({ accommodation: ... })`, a local alias) is
@@ -553,7 +561,7 @@ export const AccommodationProtectedSchema = AccommodationSchema.pick({
     //     a premium-carrying fixture, so it holds whichever schema the parent
     //     names — including a swap to the admin tier, which carries the pair too.
     //     It iterates the relation fields that exist TODAY, by name.
-    //   - `nested-embed.guard.test.ts` covers the two shapes that test cannot
+    //   - the `accommodation-nested-embed` rule of `pnpm check:package-scanners` covers the two shapes that test cannot
     //     iterate: a FOURTH embedder file, and a SECOND relation added to an
     //     existing one. It reasons about identifiers over
     //     `packages/schemas/src/entities` only, so a relation built from a

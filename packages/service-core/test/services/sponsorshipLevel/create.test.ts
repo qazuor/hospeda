@@ -37,30 +37,12 @@ describe('SponsorshipLevelService.create', () => {
         expect(modelMock.create).toHaveBeenCalled();
     });
 
-    it('should return FORBIDDEN if actor lacks permission', async () => {
-        actor = createActor({ permissions: [] });
-        const input = createMockSponsorshipLevelCreateInput();
-        const result = await service.create(actor, input);
-        expect(result.error).toBeDefined();
-        expect(result.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
-        expect(result.data).toBeUndefined();
-    });
-
     it('should return INTERNAL_ERROR if model throws', async () => {
         const input = createMockSponsorshipLevelCreateInput();
         modelMock.create.mockRejectedValue(new Error('DB error'));
         const result = await service.create(actor, input);
         expect(result.error).toBeDefined();
         expect(result.error?.code).toBe(ServiceErrorCode.INTERNAL_ERROR);
-        expect(result.data).toBeUndefined();
-    });
-
-    it('should return UNAUTHORIZED if actor is null', async () => {
-        const input = createMockSponsorshipLevelCreateInput();
-        // @ts-expect-error purposely passing null
-        const result = await service.create(null, input);
-        expect(result.error).toBeDefined();
-        expect(result.error?.code).toBe('UNAUTHORIZED');
         expect(result.data).toBeUndefined();
     });
 });

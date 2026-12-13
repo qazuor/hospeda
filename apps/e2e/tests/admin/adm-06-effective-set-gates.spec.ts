@@ -15,6 +15,7 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { useAdminSession } from '../../fixtures/admin-session.ts';
 import { createAccommodation, createUser, markAdminToursSeen } from '../../fixtures/api-helpers.ts';
 import { getDbPool } from '../../fixtures/db-helpers.ts';
 import { seedActivePlanHolder } from '../../fixtures/signup-checkout.ts';
@@ -48,12 +49,7 @@ test.describe('TEST:B13a:23 AC:B13a:23 admin effective-set gate @p1 @admin', () 
             withTrial: false
         });
 
-        await page.context().addCookies(
-            superAdmin.sessionCookie.split('; ').map((cookie) => {
-                const [name, ...value] = cookie.split('=');
-                return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-            })
-        );
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
 
         const effectiveSetPath = `/api/v1/admin/users/${owner.id}/effective-set?vertical=accommodation`;
         const effectiveSetResponse = page.waitForResponse(
@@ -114,12 +110,7 @@ test.describe('TEST:B13a:23 AC:B13a:23 admin effective-set gate @p1 @admin', () 
         });
         await seedActivePlanHolder({ userId: owner.id, slug: 'owner-premium' });
 
-        await page.context().addCookies(
-            superAdmin.sessionCookie.split('; ').map((cookie) => {
-                const [name, ...value] = cookie.split('=');
-                return { name: (name ?? '').trim(), value: value.join('='), url: ADMIN_URL };
-            })
-        );
+        await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
 
         const effectiveSetPath = `/api/v1/admin/users/${owner.id}/effective-set?vertical=accommodation`;
         const effectiveSetResponse = page.waitForResponse(

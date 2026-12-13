@@ -68,12 +68,17 @@
             "title": "Conectar un asistente de IA",
             "body": "Podés conectar un asistente de IA (por ejemplo ChatGPT, Claude o Gemini) a tu cuenta mediante el servidor MCP de Hospeda. La conexión es voluntaria: iniciás sesión con tu cuenta de Hospeda (OAuth) y aprobás el acceso. El asistente solo puede acceder a los datos de tu propia cuenta y realizar las acciones que tus permisos permiten: tus publicaciones, las consultas de huéspedes y tus respuestas, las estadísticas de tus publicaciones y el estado de tu plan. Las respuestas a huéspedes se envían únicamente con tu confirmación explícita del texto literal. El proveedor del asistente (OpenAI, Anthropic o Google) procesa lo que el asistente lee conforme a su propia política de privacidad y a tu cuenta con ese proveedor: en esta conexión Hospeda no usa inteligencia artificial propia y solo entrega datos a esos proveedores como resultado de una consulta o acción que hace tu asistente. Hospeda conserva durante 12 meses un registro de auditoría de cada acción de escritura realizada a través del asistente (cuenta, cliente, herramienta y momento). El texto de las consultas de huéspedes lo escriben terceros y se entrega al asistente como datos. Podés ver y desconectar tus asistentes conectados en cualquier momento desde Mi cuenta → Asistentes de IA (/mi-cuenta/asistentes-ia/); al desconectarlo, el asistente pierde el acceso."
         },
+        "whatsappVoiceNotes": {
+            "title": "Notas de voz al asistente de WhatsApp",
+            "body": "Si le mandás una nota de voz al asistente de Hospeda por WhatsApp, la convertimos en texto para poder responderte. Para eso el audio se envía a OpenAI, nuestro proveedor de transcripción, que lo procesa conforme a sus condiciones de uso de la API. Hospeda no guarda el audio: lo descarga de WhatsApp, lo transcribe en memoria y lo descarta. Solo guardamos el texto transcripto, junto con el resto de los mensajes de esa conversación, durante 30 días. Si tu audio dicta una respuesta para un huésped, antes de enviarla te mostramos el texto transcripto exacto para que lo revises; solo se envía si lo confirmás."
+        },
         "dataRetention": {
             "title": "Cuánto tiempo conservamos tus datos",
             "body": "Conservamos los datos de tu cuenta mientras la cuenta esté activa. Algunos datos tienen plazos propios y, al vencer, se eliminan automáticamente:",
             "items": {
                 "aiChat": "Preguntas y respuestas del asistente de IA de las fichas: 12 meses.",
                 "mcpAudit": "Registro de las acciones hechas a través de un asistente de IA conectado: 12 meses.",
+                "whatsappTranscripts": "Mensajes del asistente de WhatsApp, incluidas las transcripciones de notas de voz: 30 días.",
                 "recordings": "Grabaciones de sesión y mapas de calor de Umami: hasta 60 días.",
                 "views": "Vistas e interacciones con las fichas: 120 días.",
                 "logs": "Registros técnicos de errores y advertencias de la aplicación: 30 días.",

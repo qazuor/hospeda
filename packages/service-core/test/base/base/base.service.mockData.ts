@@ -14,6 +14,8 @@ export const mockUser: InferredUser = {
     slug: 'test-user',
     email: 'test-user@example.com',
     emailVerified: true,
+    newsletterSignupConsent: null,
+    newsletterProfileRefused: false,
     image: null,
     banned: false,
     banReason: null,

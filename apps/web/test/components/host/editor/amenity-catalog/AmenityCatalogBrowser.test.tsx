@@ -85,7 +85,7 @@ describe('AmenityCatalogBrowser — categories', () => {
     });
 
     it('shows only the active category tiles and switches on click', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderBrowser();
 
         const first = tileNames();
@@ -110,7 +110,7 @@ describe('AmenityCatalogBrowser — categories', () => {
     });
 
     it('shows "N de M" progress for the active category', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderBrowser({ selectedAmenityIds: new Set(['am-pool']) });
 
         await user.click(categoryButtons()[1] as HTMLElement);
@@ -121,7 +121,7 @@ describe('AmenityCatalogBrowser — categories', () => {
 
 describe('AmenityCatalogBrowser — search', () => {
     it('filters across every category, amenities and features alike', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderBrowser();
 
         await user.type(screen.getByLabelText('Buscar en todo el catálogo'), 'pil');
@@ -136,7 +136,7 @@ describe('AmenityCatalogBrowser — search', () => {
     });
 
     it('says so when nothing matches', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderBrowser();
 
         await user.type(screen.getByLabelText('Buscar en todo el catálogo'), 'qwerty');
@@ -146,7 +146,7 @@ describe('AmenityCatalogBrowser — search', () => {
     });
 
     it('announces the result count through ONE polite live region only', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { container } = renderBrowser();
 
         expect(screen.getByRole('status')).toHaveTextContent('');
@@ -161,7 +161,7 @@ describe('AmenityCatalogBrowser — search', () => {
     });
 
     it('never submits the surrounding form when Enter is pressed in the search box', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
         render(
             <form onSubmit={onSubmit}>
@@ -188,7 +188,7 @@ describe('AmenityCatalogBrowser — search', () => {
     });
 
     it('leaves search when the owner picks a category', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderBrowser();
 
         const search = screen.getByLabelText('Buscar en todo el catálogo') as HTMLInputElement;
@@ -208,7 +208,7 @@ describe('AmenityCatalogBrowser — toggling', () => {
     });
 
     it('toggles an amenity on click and a feature through its own callback', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { props } = renderBrowser();
 
         await user.click(screen.getByRole('button', { name: 'Wifi', pressed: false }));
@@ -220,7 +220,7 @@ describe('AmenityCatalogBrowser — toggling', () => {
     });
 
     it('toggles from the keyboard (Enter and Space)', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { props } = renderBrowser();
 
         screen.getByRole('button', { name: 'Wifi' }).focus();
@@ -275,7 +275,7 @@ describe('AmenityCatalogBrowser — details dialog', () => {
     });
 
     it('keeps selected features compact even when stale amenity attributes share their id', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderBrowser({
             selectedFeatureIds: new Set(['ft-river']),
             amenityAttributes: { 'ft-river': { scope: 'shared' } }
@@ -318,7 +318,7 @@ describe('AmenityCatalogBrowser — details dialog', () => {
     });
 
     it('offers "Agregar detalles" only on selected amenities, never on features', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderBrowser({
             selectedAmenityIds: new Set(['am-wifi']),
             selectedFeatureIds: new Set(['ft-river'])
@@ -343,7 +343,7 @@ describe('AmenityCatalogBrowser — details dialog', () => {
     });
 
     it('opens the dialog and applies the edited details', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { props } = renderBrowser({ selectedAmenityIds: new Set(['am-wifi']) });
 
         await user.click(screen.getByRole('button', { name: 'Agregar detalles a Wifi' }));
@@ -360,7 +360,7 @@ describe('AmenityCatalogBrowser — details dialog', () => {
     });
 
     it('closes on Escape without applying anything', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { props } = renderBrowser({ selectedAmenityIds: new Set(['am-wifi']) });
 
         await user.click(screen.getByRole('button', { name: 'Agregar detalles a Wifi' }));
@@ -373,7 +373,7 @@ describe('AmenityCatalogBrowser — details dialog', () => {
     });
 
     it('starts every opening from the declared value, not a cancelled draft', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderBrowser({
             selectedAmenityIds: new Set(['am-wifi']),
             amenityAttributes: { 'am-wifi': { scope: 'shared', availability: null } }

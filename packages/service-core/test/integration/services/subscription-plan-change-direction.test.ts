@@ -3,7 +3,7 @@ import { PublicationStatusEnum } from '@repo/schemas';
 import { PUBLICATION_LIMIT_KEYS } from '@repo/verticals';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { requestPlanChange } from '../../../src/services/billing/subscription/request-plan-change.service.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     retirePlanChanges,
     seedCoveredPayment,
@@ -18,7 +18,7 @@ import { successionClock } from './support/succession-fixtures.js';
 afterEach(retirePlanChanges);
 afterAll(closeServiceTestPool);
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:7 plan change direction', () => {
+describe('TEST:B8b:7 plan change direction', () => {
     it('TEST:B8b:17 rejects every plan-change choice from grace without provider or database writes', async () => {
         const cases = ['DOWN', 'UP', 'CYCLE', 'SAME'] as const;
         for (const scenario of cases) {

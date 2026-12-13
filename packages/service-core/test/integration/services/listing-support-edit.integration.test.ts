@@ -36,13 +36,11 @@ import { createLoggerMock } from '../../utils/modelMockFactory';
 import {
     closeServiceTestPool,
     getServiceTestDb,
-    isServiceTestDbAvailable,
     seedAccommodation,
     seedVenue,
     withServiceTestTransaction
 } from './helpers';
 
-const dbAvailable = isServiceTestDbAvailable();
 const REASON = 'pedido por teléfono';
 /** Inserts a bare user (the administrator) and returns its id. */
 async function seedUser(tx: DrizzleClient): Promise<string> {
@@ -164,13 +162,11 @@ describe('TEST:V8a:8 action 15 edits content and nothing else', () => {
     let venueService: VenueService;
 
     beforeAll(() => {
-        if (!dbAvailable) return;
         service = new AccommodationService({ logger: createLoggerMock() });
         venueService = new VenueService({ logger: createLoggerMock() });
     });
 
     afterEach(async () => {
-        if (!dbAvailable) return;
         const db = getServiceTestDb();
         for (const id of committedDestinationIds.splice(0)) {
             await db.delete(destinations).where(eq(destinations.id, id));
@@ -178,318 +174,289 @@ describe('TEST:V8a:8 action 15 edits content and nothing else', () => {
     });
 
     afterAll(async () => {
-        if (dbAvailable) await closeServiceTestPool();
+        await closeServiceTestPool();
     });
 
-    it.skipIf(!dbAvailable)(
-        '(a) corrects the description: same state, no trial, admin event with the reason and field names, email to the owner',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
-                const adminId = await seedUser(tx);
+    it('(a) corrects the description: same state, no trial, admin event with the reason and field names, email to the owner', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
+            const adminId = await seedUser(tx);
 
-                // Act
-                const edited = await asAction15(ownerId, () =>
-                    service.update(
-                        admin15(adminId),
-                        accommodationId,
-                        { description: 'Descripción corregida por soporte a pedido de la dueña.' },
-                        { tx, actionReason: REASON }
-                    )
-                );
-
-                // Assert
-                expect(edited.error).toBeUndefined();
-                const row = await readListing(tx, accommodationId);
-                expect(row?.description).toBe(
-                    'Descripción corregida por soporte a pedido de la dueña.'
-                );
-                expect(row?.publicationStatus).toBe(PublicationStatusEnum.DRAFT);
-                expect(row?.deletedAt).toBeNull();
-                expect(await readTrials(tx, ownerId)).toEqual([]);
-
-                const events = await readEvents(tx, accommodationId);
-                expect(events).toHaveLength(1);
-                const event = events[0] as SelectDomainEvent;
-                expect(event.eventType).toBe('listing.edited');
-                expect(event.actorType).toBe('admin');
-                expect(event.actorId).toBe(adminId);
-                expect(event.actorId).not.toBe(ownerId);
-                expect(event.reason).toBe(REASON);
-                expect(event.changes).toEqual([{ field: 'description' }]);
-
-                const emails = await readSupportEmails(tx, ownerId);
-                expect(emails).toHaveLength(1);
-                expect(emails[0]?.payload).toMatchObject({
-                    vertical: 'accommodation',
-                    listingId: accommodationId,
-                    parts: ['texts']
-                });
-            });
-        }
-    );
-
-    it.skipIf(!dbAvailable)(
-        '(b) creates a draft in the owner name: born DRAFT, owned by her, admin created event and email',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                // Arrange
-                const destinationId = await seedCommittedDestination();
-                const ownerId = await seedUser(tx);
-                const adminId = await seedUser(tx);
-                const input = {
-                    name: 'Cabaña creada por soporte',
-                    slug: `support-created-${crypto.randomUUID().slice(0, 8)}`,
-                    summary: 'Ficha creada por soporte a nombre de la dueña',
-                    description: 'Borrador que soporte le crea a la dueña a su pedido.',
-                    type: 'CABIN',
-                    ownerId,
-                    destinationId,
-                    location: {
-                        state: 'Entre Rios',
-                        country: 'Argentina',
-                        coordinates: { lat: '-32.48', long: '-58.23' }
-                    },
-                    publicationStatus: PublicationStatusEnum.DRAFT
-                } as unknown as AccommodationCreateInput;
-
-                // Act
-                const created = await asAction15(ownerId, () =>
-                    service.create(admin15(adminId), input, { tx, actionReason: REASON })
-                );
-
-                // Assert
-                expect(created.error).toBeUndefined();
-                const listingId = created.data?.id as string;
-                const row = await readListing(tx, listingId);
-                expect(row?.ownerId).toBe(ownerId);
-                expect(row?.publicationStatus).toBe(PublicationStatusEnum.DRAFT);
-                expect(await readTrials(tx, ownerId)).toEqual([]);
-
-                const events = await readEvents(tx, listingId);
-                expect(events).toHaveLength(1);
-                expect(events[0]).toMatchObject({
-                    eventType: 'listing.created',
-                    actorType: 'admin',
-                    actorId: adminId,
-                    reason: REASON
-                });
-                const emails = await readSupportEmails(tx, ownerId);
-                expect(emails).toHaveLength(1);
-                expect(emails[0]?.payload).toMatchObject({ listingId });
-            });
-        }
-    );
-
-    it.skipIf(!dbAvailable)(
-        '(c) restores an archived photo: stays DRAFT, admin event on media, email with the photos part',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
-                const adminId = await seedUser(tx);
-                const [media] = await tx
-                    .insert(accommodationMedia)
-                    .values({
-                        accommodationId,
-                        url: 'https://cdn.example.com/archived.jpg',
-                        state: 'archived',
-                        archivedAt: new Date(),
-                        sortOrder: 0
-                    } as typeof accommodationMedia.$inferInsert)
-                    .returning({ id: accommodationMedia.id });
-                const restored = await asAction15(ownerId, () =>
-                    service.restoreMedia(
-                        admin15(adminId),
-                        { accommodationId, mediaId: media?.id as string },
-                        { tx }
-                    )
-                );
-                expect(restored.error).toBeUndefined();
-                const row = await readListing(tx, accommodationId);
-                expect(row?.publicationStatus).toBe(PublicationStatusEnum.DRAFT);
-
-                const events = await readEvents(tx, accommodationId);
-                expect(events).toHaveLength(1);
-                expect(events[0]).toMatchObject({
-                    eventType: 'listing.edited',
-                    actorType: 'admin',
-                    actorId: adminId,
-                    changes: [{ field: 'media' }]
-                });
-                const emails = await readSupportEmails(tx, ownerId);
-                expect(emails).toHaveLength(1);
-                expect(emails[0]?.payload).toMatchObject({ parts: ['photos'] });
-            });
-        }
-    );
-
-    it.skipIf(!dbAvailable)(
-        '(d) the owner editing her own listing still records an owner act and queues no support email',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
-                const owner: Actor = {
-                    id: ownerId,
-                    roles: [RoleEnum.HOST],
-                    permissions: [
-                        PermissionEnum.ACCOMMODATION_UPDATE_OWN,
-                        PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT
-                    ]
-                };
-                const edited = await service.update(
-                    owner,
+            // Act
+            const edited = await asAction15(ownerId, () =>
+                service.update(
+                    admin15(adminId),
                     accommodationId,
-                    { description: 'La dueña edita su propia descripción.' },
+                    { description: 'Descripción corregida por soporte a pedido de la dueña.' },
                     { tx, actionReason: REASON }
-                );
-                expect(edited.error).toBeUndefined();
-                const events = await readEvents(tx, accommodationId);
-                expect(events).toHaveLength(1);
-                expect(events[0]).toMatchObject({ actorType: 'owner', actorId: ownerId });
-                expect(await readSupportEmails(tx, ownerId)).toEqual([]);
-            });
-        }
-    );
+                )
+            );
 
-    it.skipIf(!dbAvailable)(
-        '(e) a foreign admin WITHOUT the action 15 permission writes no admin event and no email',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
-                const adminId = await seedUser(tx);
-                const adminAny: Actor = {
-                    id: adminId,
-                    roles: [RoleEnum.ADMIN],
-                    permissions: [PermissionEnum.ACCOMMODATION_UPDATE_ANY]
-                };
-                const edited = await service.update(
-                    adminAny,
+            // Assert
+            expect(edited.error).toBeUndefined();
+            const row = await readListing(tx, accommodationId);
+            expect(row?.description).toBe(
+                'Descripción corregida por soporte a pedido de la dueña.'
+            );
+            expect(row?.publicationStatus).toBe(PublicationStatusEnum.DRAFT);
+            expect(row?.deletedAt).toBeNull();
+            expect(await readTrials(tx, ownerId)).toEqual([]);
+
+            const events = await readEvents(tx, accommodationId);
+            expect(events).toHaveLength(1);
+            const event = events[0] as SelectDomainEvent;
+            expect(event.eventType).toBe('listing.edited');
+            expect(event.actorType).toBe('admin');
+            expect(event.actorId).toBe(adminId);
+            expect(event.actorId).not.toBe(ownerId);
+            expect(event.reason).toBe(REASON);
+            expect(event.changes).toEqual([{ field: 'description' }]);
+
+            const emails = await readSupportEmails(tx, ownerId);
+            expect(emails).toHaveLength(1);
+            expect(emails[0]?.payload).toMatchObject({
+                vertical: 'accommodation',
+                listingId: accommodationId,
+                parts: ['texts']
+            });
+        });
+    });
+
+    it('(b) creates a draft in the owner name: born DRAFT, owned by her, admin created event and email', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const destinationId = await seedCommittedDestination();
+            const ownerId = await seedUser(tx);
+            const adminId = await seedUser(tx);
+            const input = {
+                name: 'Cabaña creada por soporte',
+                slug: `support-created-${crypto.randomUUID().slice(0, 8)}`,
+                summary: 'Ficha creada por soporte a nombre de la dueña',
+                description: 'Borrador que soporte le crea a la dueña a su pedido.',
+                type: 'CABIN',
+                ownerId,
+                destinationId,
+                location: {
+                    state: 'Entre Rios',
+                    country: 'Argentina',
+                    coordinates: { lat: '-32.48', long: '-58.23' }
+                },
+                publicationStatus: PublicationStatusEnum.DRAFT
+            } as unknown as AccommodationCreateInput;
+
+            // Act
+            const created = await asAction15(ownerId, () =>
+                service.create(admin15(adminId), input, { tx, actionReason: REASON })
+            );
+
+            // Assert
+            expect(created.error).toBeUndefined();
+            const listingId = created.data?.id as string;
+            const row = await readListing(tx, listingId);
+            expect(row?.ownerId).toBe(ownerId);
+            expect(row?.publicationStatus).toBe(PublicationStatusEnum.DRAFT);
+            expect(await readTrials(tx, ownerId)).toEqual([]);
+
+            const events = await readEvents(tx, listingId);
+            expect(events).toHaveLength(1);
+            expect(events[0]).toMatchObject({
+                eventType: 'listing.created',
+                actorType: 'admin',
+                actorId: adminId,
+                reason: REASON
+            });
+            const emails = await readSupportEmails(tx, ownerId);
+            expect(emails).toHaveLength(1);
+            expect(emails[0]?.payload).toMatchObject({ listingId });
+        });
+    });
+
+    it('(c) restores an archived photo: stays DRAFT, admin event on media, email with the photos part', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
+            const adminId = await seedUser(tx);
+            const [media] = await tx
+                .insert(accommodationMedia)
+                .values({
                     accommodationId,
-                    { description: 'Un admin sin la acción 15 edita la descripción.' },
-                    { tx, actionReason: REASON }
-                );
-                expect(edited.error).toBeUndefined();
-                const events = await readEvents(tx, accommodationId);
-                expect(events.filter((e) => e.actorType === 'admin')).toEqual([]);
-                expect(await readSupportEmails(tx, ownerId)).toEqual([]);
+                    url: 'https://cdn.example.com/archived.jpg',
+                    state: 'archived',
+                    archivedAt: new Date(),
+                    sortOrder: 0
+                } as typeof accommodationMedia.$inferInsert)
+                .returning({ id: accommodationMedia.id });
+            const restored = await asAction15(ownerId, () =>
+                service.restoreMedia(
+                    admin15(adminId),
+                    { accommodationId, mediaId: media?.id as string },
+                    { tx }
+                )
+            );
+            expect(restored.error).toBeUndefined();
+            const row = await readListing(tx, accommodationId);
+            expect(row?.publicationStatus).toBe(PublicationStatusEnum.DRAFT);
+
+            const events = await readEvents(tx, accommodationId);
+            expect(events).toHaveLength(1);
+            expect(events[0]).toMatchObject({
+                eventType: 'listing.edited',
+                actorType: 'admin',
+                actorId: adminId,
+                changes: [{ field: 'media' }]
             });
-        }
-    );
+            const emails = await readSupportEmails(tx, ownerId);
+            expect(emails).toHaveLength(1);
+            expect(emails[0]?.payload).toMatchObject({ parts: ['photos'] });
+        });
+    });
 
-    it.skipIf(!dbAvailable)(
-        '(f) the action 15 permission alone, without the route authorization, edits nothing',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
-                const adminId = await seedUser(tx);
+    it('(d) the owner editing her own listing still records an owner act and queues no support email', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
+            const owner: Actor = {
+                id: ownerId,
+                roles: [RoleEnum.HOST],
+                permissions: [
+                    PermissionEnum.ACCOMMODATION_UPDATE_OWN,
+                    PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT
+                ]
+            };
+            const edited = await service.update(
+                owner,
+                accommodationId,
+                { description: 'La dueña edita su propia descripción.' },
+                { tx, actionReason: REASON }
+            );
+            expect(edited.error).toBeUndefined();
+            const events = await readEvents(tx, accommodationId);
+            expect(events).toHaveLength(1);
+            expect(events[0]).toMatchObject({ actorType: 'owner', actorId: ownerId });
+            expect(await readSupportEmails(tx, ownerId)).toEqual([]);
+        });
+    });
 
-                const code = await errorCodeOf(
-                    service.update(
-                        admin15(adminId),
-                        accommodationId,
-                        { description: 'Intento sin la autorización de la ruta.' },
-                        { tx }
-                    )
-                );
+    it('(e) a foreign admin WITHOUT the action 15 permission writes no admin event and no email', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
+            const adminId = await seedUser(tx);
+            const adminAny: Actor = {
+                id: adminId,
+                roles: [RoleEnum.ADMIN],
+                permissions: [PermissionEnum.ACCOMMODATION_UPDATE_ANY]
+            };
+            const edited = await service.update(
+                adminAny,
+                accommodationId,
+                { description: 'Un admin sin la acción 15 edita la descripción.' },
+                { tx, actionReason: REASON }
+            );
+            expect(edited.error).toBeUndefined();
+            const events = await readEvents(tx, accommodationId);
+            expect(events.filter((e) => e.actorType === 'admin')).toEqual([]);
+            expect(await readSupportEmails(tx, ownerId)).toEqual([]);
+        });
+    });
 
-                expect(['FORBIDDEN', 'NOT_FOUND']).toContain(code);
-                expect((await readListing(tx, accommodationId))?.description).not.toBe(
-                    'Intento sin la autorización de la ruta.'
-                );
-                expect(await readEvents(tx, accommodationId)).toEqual([]);
-                expect(await readSupportEmails(tx, ownerId)).toEqual([]);
-            });
-        }
-    );
+    it('(f) the action 15 permission alone, without the route authorization, edits nothing', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
+            const adminId = await seedUser(tx);
 
-    it.skipIf(!dbAvailable)(
-        '(g) through action 15, non-content fields and refreshSlugFromName are refused, and a rename keeps the slug',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
-                const adminId = await seedUser(tx);
+            const code = await errorCodeOf(
+                service.update(
+                    admin15(adminId),
+                    accommodationId,
+                    { description: 'Intento sin la autorización de la ruta.' },
+                    { tx }
+                )
+            );
 
-                // A never-published draft (seeded DRAFT): the one whose rename
-                // would move the slug.
-                const before = await readListing(tx, accommodationId);
-                const update = (data: Record<string, unknown>) =>
-                    errorCodeOf(
-                        asAction15(ownerId, () =>
-                            service.update(admin15(adminId), accommodationId, data as never, {
-                                tx
-                            })
-                        )
-                    );
+            expect(['FORBIDDEN', 'NOT_FOUND']).toContain(code);
+            expect((await readListing(tx, accommodationId))?.description).not.toBe(
+                'Intento sin la autorización de la ruta.'
+            );
+            expect(await readEvents(tx, accommodationId)).toEqual([]);
+            expect(await readSupportEmails(tx, ownerId)).toEqual([]);
+        });
+    });
 
-                expect(
-                    await update({
-                        description: 'Texto nuevo de soporte que no debería escribirse nunca.',
-                        // A non-content field the update schema still accepts. The
-                        // state columns no longer reach this gate: the update schema
-                        // has none since V6.9b (HOS-1641) and strips a smuggled one.
-                        type: 'CABIN'
-                    })
-                ).toBe('FORBIDDEN');
-                expect(await update({ name: 'Cabaña renombrada', refreshSlugFromName: true })).toBe(
-                    'FORBIDDEN'
-                );
-                expect((await readListing(tx, accommodationId))?.description).toBe(
-                    before?.description
-                );
-                expect(await readEvents(tx, accommodationId)).toEqual([]);
-                expect(await readSupportEmails(tx, ownerId)).toEqual([]);
+    it('(g) through action 15, non-content fields and refreshSlugFromName are refused, and a rename keeps the slug', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId: ownerId, accommodationId } = await seedDraftOwner(tx);
+            const adminId = await seedUser(tx);
 
-                expect(await update({ name: 'Cabaña renombrada por soporte' })).toBeUndefined();
-                const after = await readListing(tx, accommodationId);
-                expect(after?.slug).toBe(before?.slug);
-                expect(after?.publicationStatus).toBe(PublicationStatusEnum.DRAFT);
-            });
-        }
-    );
-
-    it.skipIf(!dbAvailable)(
-        '(h) venue: action 15 edits content, and refuses a non-content field',
-        async () => {
-            await withServiceTestTransaction(async (tx) => {
-                const { ownerId, venueId } = await seedVenue(tx);
-                const adminId = await seedUser(tx);
-
-                const refusedCode = await errorCodeOf(
+            // A never-published draft (seeded DRAFT): the one whose rename
+            // would move the slug.
+            const before = await readListing(tx, accommodationId);
+            const update = (data: Record<string, unknown>) =>
+                errorCodeOf(
                     asAction15(ownerId, () =>
-                        venueService.update(
-                            admin15(adminId),
-                            venueId,
-                            { type: 'PARRILLA' } as never,
-                            { tx }
-                        )
-                    )
-                );
-                const edited = await asAction15(ownerId, () =>
-                    venueService.update(
-                        admin15(adminId),
-                        venueId,
-                        { description: 'Descripción de la parrilla corregida por soporte.' },
-                        { tx, actionReason: REASON }
+                        service.update(admin15(adminId), accommodationId, data as never, {
+                            tx
+                        })
                     )
                 );
 
-                expect(refusedCode).toBe('FORBIDDEN');
-                expect(edited.error).toBeUndefined();
-                const events = await domainEventModel.findByEntity({
-                    entityType: 'venue',
-                    entityId: venueId,
-                    tx
-                });
-                expect(events).toHaveLength(1);
-                expect(events[0]).toMatchObject({
-                    actorType: 'admin',
-                    actorId: adminId,
-                    reason: REASON,
-                    changes: [{ field: 'description' }]
-                });
-                expect(await readSupportEmails(tx, ownerId)).toHaveLength(1);
+            expect(
+                await update({
+                    description: 'Texto nuevo de soporte que no debería escribirse nunca.',
+                    // A non-content field the update schema still accepts. The
+                    // state columns no longer reach this gate: the update schema
+                    // has none since V6.9b (HOS-1641) and strips a smuggled one.
+                    type: 'CABIN'
+                })
+            ).toBe('FORBIDDEN');
+            expect(await update({ name: 'Cabaña renombrada', refreshSlugFromName: true })).toBe(
+                'FORBIDDEN'
+            );
+            expect((await readListing(tx, accommodationId))?.description).toBe(before?.description);
+            expect(await readEvents(tx, accommodationId)).toEqual([]);
+            expect(await readSupportEmails(tx, ownerId)).toEqual([]);
+
+            expect(await update({ name: 'Cabaña renombrada por soporte' })).toBeUndefined();
+            const after = await readListing(tx, accommodationId);
+            expect(after?.slug).toBe(before?.slug);
+            expect(after?.publicationStatus).toBe(PublicationStatusEnum.DRAFT);
+        });
+    });
+
+    it('(h) venue: action 15 edits content, and refuses a non-content field', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, venueId } = await seedVenue(tx);
+            const adminId = await seedUser(tx);
+
+            const refusedCode = await errorCodeOf(
+                asAction15(ownerId, () =>
+                    venueService.update(admin15(adminId), venueId, { type: 'PARRILLA' } as never, {
+                        tx
+                    })
+                )
+            );
+            const edited = await asAction15(ownerId, () =>
+                venueService.update(
+                    admin15(adminId),
+                    venueId,
+                    { description: 'Descripción de la parrilla corregida por soporte.' },
+                    { tx, actionReason: REASON }
+                )
+            );
+
+            expect(refusedCode).toBe('FORBIDDEN');
+            expect(edited.error).toBeUndefined();
+            const events = await domainEventModel.findByEntity({
+                entityType: 'venue',
+                entityId: venueId,
+                tx
             });
-        }
-    );
+            expect(events).toHaveLength(1);
+            expect(events[0]).toMatchObject({
+                actorType: 'admin',
+                actorId: adminId,
+                reason: REASON,
+                changes: [{ field: 'description' }]
+            });
+            expect(await readSupportEmails(tx, ownerId)).toHaveLength(1);
+        });
+    });
 });

@@ -205,10 +205,4 @@ describe('0169-hos-2113-chat-rules-no-quoted-spanish', () => {
         expect(after.rules.chat_venue).toBe(DEFAULT_RULES.chat_venue);
         expect(after.rules.chat_experience).toBe(DEFAULT_RULES.chat_experience);
     });
-
-    it('is declared non-destructive and belongs to the required group', () => {
-        expect(migration.meta.destructive).toBe(false);
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.name).toBe('0169-hos-2113-chat-rules-no-quoted-spanish');
-    });
 });

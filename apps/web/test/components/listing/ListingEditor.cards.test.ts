@@ -1,3 +1,4 @@
+// turbo-inputs: package-internal (every derived root below stays inside this package)
 /**
  * @file ListingEditor.cards.test.ts
  * @description Structural guard (HOS-371) for the per-section cards.

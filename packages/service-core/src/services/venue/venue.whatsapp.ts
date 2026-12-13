@@ -1,20 +1,21 @@
 /**
  * Venue WhatsApp contact: what the public page may publish, and what a signed-in
- * visitor may be told (HOS-2256 section 7.8).
+ * visitor may be told (HOS-2709, superseding HOS-2256 section 7.8).
  *
- * The number lives in `contact_info.whatsapp` (JSONB) and the owner chooses who
- * may see it in `whatsapp_visibility`. Two helpers, one rule:
+ * The number lives in `contact_info.whatsapp` (JSONB). Owner decision
+ * 2026-11-29: ANY signed-in account may read it, and anonymous visitors never
+ * receive it. The `whatsapp_visibility` column survives only for historic
+ * compatibility (its removal is a later structural contract); no reader or
+ * serializer consults it any more and no write may store `PUBLIC`.
  *
  * - {@link resolveVenuePublicWhatsapp} (pure) decides what the PUBLIC, edge-cached
- *   payload carries. The number is included ONLY for `PUBLIC`; for
- *   `LOGGED_IN_ONLY` the payload says "there is a button" and nothing else, and
- *   a missing number or a missing choice (`null`, "not decided") yields nothing.
- *   `null` reads as hidden on purpose: it is what every listing did before the
- *   setting existed, so promoting it changes nothing until an owner opts in.
+ *   payload carries: the number-free marker `{ mode: 'LOGGED_IN_ONLY' }` when a
+ *   number is configured, nothing otherwise. The number is NEVER emitted.
  * - {@link getVenueWhatsappForViewer} backs the protected endpoint a signed-in
  *   visitor calls. It never answers for an unpublished, deleted or unknown
- *   venue (all NOT_FOUND, indistinguishable), and never returns a number for a
- *   venue whose owner has not chosen a WhatsApp visibility.
+ *   venue (all NOT_FOUND, indistinguishable).
+ * - {@link resolveDefaultWhatsappVisibility} normalizes the legacy column on
+ *   write so a `PUBLIC` value can never be stored again.
  *
  * `VenuePublicContactInfoSchema` is untouched by design: it stays an allow-list
  * that never names the number (HOS-1076 / HOS-2042).
@@ -24,13 +25,16 @@
 
 import type { VenueModel } from '@repo/db';
 import {
-    PublicationStatusEnum,
     ServiceErrorCode,
     type VenuePublicWhatsapp,
     VenueWhatsappVisibilityEnum
 } from '@repo/schemas';
 import type { ServiceOutput } from '../../types';
 import { buildEntityNotFoundMessage } from '../../utils/not-found';
+import {
+    readConfiguredWhatsappNumber,
+    resolveListingWhatsappForViewer
+} from '../listing/listing-whatsapp';
 
 /** Reads a non-empty trimmed WhatsApp number out of a `contact_info` blob, or `null`. */
 export function readVenueWhatsappNumber({
@@ -46,18 +50,22 @@ export function readVenueWhatsappNumber({
 }
 
 /**
- * The WhatsApp visibility a write must add so a WhatsApp number never lands undecided
- * (HOS-2557, owner decision: the default is `PUBLIC`).
+ * Normalizes the legacy WhatsApp visibility column on a write (HOS-2709).
  *
- * Single source for every write path (editor, API, MCP tools). It adds the default
- * only when the write sets a number AND carries no WhatsApp visibility AND nothing is stored;
- * an explicit choice (including an explicit `null`) and a stored choice are never
- * overridden.
+ * The public option is gone, so the column only ever holds `LOGGED_IN_ONLY`:
+ * - a write that requests `PUBLIC` is stored as `LOGGED_IN_ONLY`, never public;
+ * - a write that sets a number with no choice requested and nothing stored
+ *   defaults to `LOGGED_IN_ONLY`;
+ * - a stored legacy `PUBLIC` is rewritten to `LOGGED_IN_ONLY` by any write that
+ *   does not request a value;
+ * - an explicit `null` and an existing `LOGGED_IN_ONLY` are left alone.
+ *
+ * Single source for every write path (editor, API, MCP tools).
  *
  * @param params.contactInfo - The `contact_info` of the write, if it carries one.
- * @param params.requested - The WhatsApp visibility the write requests (`undefined` when absent).
- * @param params.stored - The stored WhatsApp visibility; `null` for a create or an undecided row.
- * @returns `{ whatsappVisibility: PUBLIC }` to merge into the patch, or `{}`.
+ * @param params.requested - The visibility the write requests (`undefined` when absent).
+ * @param params.stored - The stored visibility; `null` for a create or an undecided row.
+ * @returns `{ whatsappVisibility: LOGGED_IN_ONLY }` to merge into the patch, or `{}`.
  */
 export function resolveDefaultWhatsappVisibility({
     contactInfo,
@@ -68,34 +76,32 @@ export function resolveDefaultWhatsappVisibility({
     readonly requested: VenueWhatsappVisibilityEnum | null | undefined;
     readonly stored: VenueWhatsappVisibilityEnum | null | undefined;
 }): { readonly whatsappVisibility?: VenueWhatsappVisibilityEnum } {
-    if (requested !== undefined || (stored ?? null) !== null) return {};
+    const signedInOnly = { whatsappVisibility: VenueWhatsappVisibilityEnum.LOGGED_IN_ONLY };
+    if (requested === VenueWhatsappVisibilityEnum.PUBLIC) return signedInOnly;
+    if (requested !== undefined) return {};
+    if (stored === VenueWhatsappVisibilityEnum.PUBLIC) return signedInOnly;
+    if ((stored ?? null) !== null) return {};
     if (readVenueWhatsappNumber({ contactInfo }) === null) return {};
-    return { whatsappVisibility: VenueWhatsappVisibilityEnum.PUBLIC };
+    return signedInOnly;
 }
 
 /**
  * Decides the WhatsApp block of the PUBLIC venue payload.
  *
+ * Never carries the number, whatever the stored visibility (HOS-2709): the
+ * payload is shared-cached with no auth in the key.
+ *
  * @param params.contactInfo - The stored `contact_info` blob.
- * @param params.mode - The owner's choice, or `null`/`undefined` when undecided.
- * @returns `{ mode: 'PUBLIC', number }`, `{ mode: 'LOGGED_IN_ONLY' }`, or `undefined` (no button).
+ * @returns `{ mode: 'LOGGED_IN_ONLY' }` when a number is configured, else `undefined` (no button).
  */
 export function resolveVenuePublicWhatsapp({
-    contactInfo,
-    mode
+    contactInfo
 }: {
     readonly contactInfo: unknown;
-    readonly mode: VenueWhatsappVisibilityEnum | null | undefined;
 }): VenuePublicWhatsapp | undefined {
-    const number = readVenueWhatsappNumber({ contactInfo });
-    if (number === null) return undefined;
-    if (mode === VenueWhatsappVisibilityEnum.PUBLIC) {
-        return { mode: 'PUBLIC', number };
-    }
-    if (mode === VenueWhatsappVisibilityEnum.LOGGED_IN_ONLY) {
-        return { mode: 'LOGGED_IN_ONLY' };
-    }
-    return undefined;
+    return readConfiguredWhatsappNumber({ contactInfo }) === null
+        ? undefined
+        : { mode: 'LOGGED_IN_ONLY' };
 }
 
 /**
@@ -107,14 +113,15 @@ export function resolveVenuePublicWhatsapp({
  *
  * @param model - VenueModel instance.
  * @param params.venueId - The venue id.
- * @returns `{ number }`, with `number: null` when the owner has not opted in or stores no number.
+ * @returns `{ number }`, with `number: null` when the owner stores no number.
  */
 export async function getVenueWhatsappForViewer(
     model: VenueModel,
     { venueId }: { readonly venueId: string }
 ): Promise<ServiceOutput<{ readonly number: string | null }>> {
     const venue = await model.findOne({ id: venueId });
-    if (!venue || venue.deletedAt || venue.publicationStatus !== PublicationStatusEnum.PUBLISHED) {
+    const outcome = resolveListingWhatsappForViewer({ listing: venue ?? null });
+    if (!outcome.found) {
         return {
             error: {
                 code: ServiceErrorCode.NOT_FOUND,
@@ -122,10 +129,5 @@ export async function getVenueWhatsappForViewer(
             }
         };
     }
-    const exposed = resolveVenuePublicWhatsapp({
-        contactInfo: venue.contactInfo,
-        mode: venue.whatsappVisibility as VenueWhatsappVisibilityEnum | null | undefined
-    });
-    const number = readVenueWhatsappNumber({ contactInfo: venue.contactInfo });
-    return { data: { number: exposed && number ? number : null } };
+    return { data: { number: outcome.number } };
 }

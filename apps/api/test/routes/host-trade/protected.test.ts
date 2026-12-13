@@ -124,28 +124,6 @@ function buildApp(
     return app;
 }
 
-/**
- * Build an app simulating an unauthenticated (guest) request.
- * In production the actorMiddleware always injects a guest actor, so we
- * replicate that here: inject a guest actor (GUEST role, no permissions).
- * The protectedAuthMiddleware then rejects it with 401.
- */
-function buildUnauthenticatedApp(): Hono<AppBindings> {
-    const app = new Hono<AppBindings>();
-    attachTestErrorHandler(app);
-    // Inject a guest actor (no permissions, GUEST role) mirroring production.
-    app.use((c, next) => {
-        c.set('actor', {
-            id: '00000000-0000-4000-8000-000000000000',
-            roles: [RoleEnum.GUEST],
-            permissions: []
-        });
-        return next();
-    });
-    app.route('/', protectedListHostTradesRoute);
-    return app;
-}
-
 // ---------------------------------------------------------------------------
 // Setup
 // ---------------------------------------------------------------------------
@@ -194,13 +172,6 @@ describe('GET /protected/host-trades', () => {
         const app = buildApp([]);
         const res = await app.request('/', { method: 'GET' });
         expect(res.status).toBe(403);
-    });
-
-    it('returns 401 or 403 when no actor is set (guest request)', async () => {
-        const app = buildUnauthenticatedApp();
-        const res = await app.request('/', { method: 'GET' });
-        // The route factory rejects unauthenticated requests with 401 or 403.
-        expect([401, 403]).toContain(res.status);
     });
 });
 

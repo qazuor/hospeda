@@ -40,6 +40,10 @@ import {
 } from './brand-voice-fragments.js';
 import { listingChatRules } from './listing-chat-rules.js';
 import {
+    WHATSAPP_TRANSCRIPTION_PROMPT,
+    WHATSAPP_TRANSCRIPTION_RULES
+} from './transcription-prompt.js';
+import {
     WHATSAPP_ASSISTANT_PROMPT,
     WHATSAPP_ASSISTANT_RULES
 } from './whatsapp-assistant-prompt.js';
@@ -194,7 +198,8 @@ ${DESTINO_RULE}`,
         'Use only the listing facts in the system context. If the requested fact is absent, return hasData false. Write plain text without markdown and do not exceed 2000 characters. Never include contact details unless they appear verbatim in the context.',
     /** Guardrails of the WhatsApp assistant (HOS-2185 T-037); its per-step feature shares them. */
     whatsapp_assistant: WHATSAPP_ASSISTANT_RULES,
-    whatsapp_assistant_step: WHATSAPP_ASSISTANT_RULES
+    whatsapp_assistant_step: WHATSAPP_ASSISTANT_RULES,
+    whatsapp_transcription: WHATSAPP_TRANSCRIPTION_RULES
 } as const;
 
 /**
@@ -502,5 +507,6 @@ ${DESTINO_GUIDANCE}`,
 
     /** Default prompt of the WhatsApp assistant (HOS-2185 T-037); its per-step feature shares it. */
     whatsapp_assistant: WHATSAPP_ASSISTANT_PROMPT,
-    whatsapp_assistant_step: WHATSAPP_ASSISTANT_PROMPT
+    whatsapp_assistant_step: WHATSAPP_ASSISTANT_PROMPT,
+    whatsapp_transcription: WHATSAPP_TRANSCRIPTION_PROMPT
 } as const;

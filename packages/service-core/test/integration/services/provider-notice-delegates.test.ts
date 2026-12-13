@@ -28,7 +28,7 @@ import type { CoverageNotices } from '../../../src/services/billing/payment/paym
 import { providerLinkCancellationSeen } from '../../../src/services/billing/subscription/provider-link-cancellation-seen.js';
 import type { BeforeCancelNotice } from '../../../src/services/billing/subscription/start-subscription.service.js';
 import type { SuccessionCloser } from '../../../src/services/billing/subscription/subscription-billing-ports.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { graceFixture, graceWithFailedCycle } from './support/grace-fixtures.js';
 import {
     authorizationDelivery,
@@ -139,166 +139,151 @@ function receive(input: {
 }
 
 describe('TEST:1676:1 CANCELLED_ON_GRACE is registered in the receiver (AC:1676:1)', () => {
-    it.skipIf(!isServiceTestDbAvailable())(
-        '(i)(ii) a GRACE_PERIOD row whose preapproval the fake cancelled ⇒ DELEGATED, CANCELLED, one event, REMOVED after commit; the same notice again ⇒ DISCARDED_OLD_VERSION',
-        async () => {
-            // Arrange
-            const fixture = await graceWithFailedCycle();
-            const subscriptionId = fixture.started.subscriptionId;
-            seeded.push({ subscriptionIds: [subscriptionId], userId: fixture.user.id });
-            expect((await subscriptionRow(subscriptionId)).status).toBe('GRACE_PERIOD');
-            await fixture.provider.cancel({ authorizationId: fixture.started.authorizationId });
-            const coverage = committedCoverageSpy(subscriptionId);
-            const delivery = authorizationDelivery(fixture.started.authorizationId);
-            const readAt = fixture.clock.now();
+    it('(i)(ii) a GRACE_PERIOD row whose preapproval the fake cancelled ⇒ DELEGATED, CANCELLED, one event, REMOVED after commit; the same notice again ⇒ DISCARDED_OLD_VERSION', async () => {
+        // Arrange
+        const fixture = await graceWithFailedCycle();
+        const subscriptionId = fixture.started.subscriptionId;
+        seeded.push({ subscriptionIds: [subscriptionId], userId: fixture.user.id });
+        expect((await subscriptionRow(subscriptionId)).status).toBe('GRACE_PERIOD');
+        await fixture.provider.cancel({ authorizationId: fixture.started.authorizationId });
+        const coverage = committedCoverageSpy(subscriptionId);
+        const delivery = authorizationDelivery(fixture.started.authorizationId);
+        const readAt = fixture.clock.now();
 
-            // Act
-            const first = await receive({
-                fixture,
-                coverageNotices: coverage.coverageNotices,
-                delivery
-            });
-            const second = await receive({
-                fixture,
-                coverageNotices: coverage.coverageNotices,
-                delivery
-            });
+        // Act
+        const first = await receive({
+            fixture,
+            coverageNotices: coverage.coverageNotices,
+            delivery
+        });
+        const second = await receive({
+            fixture,
+            coverageNotices: coverage.coverageNotices,
+            delivery
+        });
 
-            // Assert
-            expect(first).toEqual({ ack: 'OK', outcome: 'DELEGATED' });
-            expect(second).toEqual({ ack: 'OK', outcome: 'DISCARDED_OLD_VERSION' });
-            const row = await subscriptionRow(subscriptionId);
-            expect(row.status).toBe('CANCELLED');
-            expect(row.serviceEndsAt).toEqual(readAt);
-            expect(row.graceStartedAt).toBeNull();
-            expect(row.graceEndsAt).toBeNull();
-            const link = await linkOf(subscriptionId);
-            const notice = await fixture.provider.decodeNotice(delivery);
-            expect(link.lastAppliedVersion).toBe(notice.version);
-            expect(link.cancelledSeenAt).toEqual(readAt);
-            expect(await afterRejectionEvents(subscriptionId)).toEqual([
-                {
-                    reason: 'CANCELLED_ON_GRACE',
-                    actorType: 'provider',
-                    occurredAt: readAt,
-                    changes: [{ field: 'status', old: 'GRACE_PERIOD', new: 'CANCELLED' }]
-                }
-            ]);
-            expect(coverage.events).toHaveLength(1);
-            expect(coverage.events[0]).toMatchObject({
-                event: { change: 'REMOVED', sourceType: 'SUBSCRIPTION' },
-                statusCommitted: 'CANCELLED'
-            });
-            // Coord-376: no other source left ⇒ coverage_loss at the cancellation's write instant.
-            expect(await lossesOf(fixture.user.id)).toEqual([
-                { vertical: 'accommodation', lostAt: readAt }
-            ]);
-        }
-    );
+        // Assert
+        expect(first).toEqual({ ack: 'OK', outcome: 'DELEGATED' });
+        expect(second).toEqual({ ack: 'OK', outcome: 'DISCARDED_OLD_VERSION' });
+        const row = await subscriptionRow(subscriptionId);
+        expect(row.status).toBe('CANCELLED');
+        expect(row.serviceEndsAt).toEqual(readAt);
+        expect(row.graceStartedAt).toBeNull();
+        expect(row.graceEndsAt).toBeNull();
+        const link = await linkOf(subscriptionId);
+        const notice = await fixture.provider.decodeNotice(delivery);
+        expect(link.lastAppliedVersion).toBe(notice.version);
+        expect(link.cancelledSeenAt).toEqual(readAt);
+        expect(await afterRejectionEvents(subscriptionId)).toEqual([
+            {
+                reason: 'CANCELLED_ON_GRACE',
+                actorType: 'provider',
+                occurredAt: readAt,
+                changes: [{ field: 'status', old: 'GRACE_PERIOD', new: 'CANCELLED' }]
+            }
+        ]);
+        expect(coverage.events).toHaveLength(1);
+        expect(coverage.events[0]).toMatchObject({
+            event: { change: 'REMOVED', sourceType: 'SUBSCRIPTION' },
+            statusCommitted: 'CANCELLED'
+        });
+        // Coord-376: no other source left ⇒ coverage_loss at the cancellation's write instant.
+        expect(await lossesOf(fixture.user.id)).toEqual([
+            { vertical: 'accommodation', lostAt: readAt }
+        ]);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        'Coord-376: with another live source (an authorized ACTIVE successor, S18 injected) ⇒ CANCELLED and NO coverage_loss',
-        async () => {
-            // Arrange: the successor emits the vertical's source (molde: coverage-retention-stopped (e)).
-            const fixture = await graceWithFailedCycle();
-            const subscriptionId = fixture.started.subscriptionId;
-            const successor = await seedLiveSuccessor(fixture, subscriptionId);
-            await getServiceTestDb()
-                .update(subscriptions)
-                .set({ status: 'ACTIVE' })
-                .where(eq(subscriptions.id, successor.id));
-            const other = { id: successor.id };
-            seeded.push({ subscriptionIds: [subscriptionId, other.id], userId: fixture.user.id });
-            await fixture.provider.cancel({ authorizationId: fixture.started.authorizationId });
-            const spy = spySuccessionCloser();
+    it('Coord-376: with another live source (an authorized ACTIVE successor, S18 injected) ⇒ CANCELLED and NO coverage_loss', async () => {
+        // Arrange: the successor emits the vertical's source (molde: coverage-retention-stopped (e)).
+        const fixture = await graceWithFailedCycle();
+        const subscriptionId = fixture.started.subscriptionId;
+        const successor = await seedLiveSuccessor(fixture, subscriptionId);
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({ status: 'ACTIVE' })
+            .where(eq(subscriptions.id, successor.id));
+        const other = { id: successor.id };
+        seeded.push({ subscriptionIds: [subscriptionId, other.id], userId: fixture.user.id });
+        await fixture.provider.cancel({ authorizationId: fixture.started.authorizationId });
+        const spy = spySuccessionCloser();
 
-            // Act
-            const result = await receive({
-                fixture,
-                delivery: authorizationDelivery(fixture.started.authorizationId),
-                successionCloser: spy.closer
-            });
+        // Act
+        const result = await receive({
+            fixture,
+            delivery: authorizationDelivery(fixture.started.authorizationId),
+            successionCloser: spy.closer
+        });
 
-            // Assert
-            expect(result).toEqual({ ack: 'OK', outcome: 'DELEGATED' });
-            expect(spy.seen).toHaveLength(1);
-            expect((await subscriptionRow(subscriptionId)).status).toBe('CANCELLED');
-            expect((await subscriptionRow(other.id)).status).toBe('ACTIVE');
-            expect(await lossesOf(fixture.user.id)).toEqual([]);
-        }
-    );
+        // Assert
+        expect(result).toEqual({ ack: 'OK', outcome: 'DELEGATED' });
+        expect(spy.seen).toHaveLength(1);
+        expect((await subscriptionRow(subscriptionId)).status).toBe('CANCELLED');
+        expect((await subscriptionRow(other.id)).status).toBe('ACTIVE');
+        expect(await lossesOf(fixture.user.id)).toEqual([]);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        '(iii) H-6: with a live successor and no S18 registered ⇒ ERROR, the row stays GRACE_PERIOD, no event',
-        async () => {
-            // Arrange
-            const s = await predecessorInGrace();
-            seeded.push(s.seeded);
-            await s.fixture.provider.cancel({
-                authorizationId: s.fixture.started.authorizationId
-            });
-            const coverage = committedCoverageSpy(s.subscriptionId);
+    it('(iii) H-6: with a live successor and no S18 registered ⇒ ERROR, the row stays GRACE_PERIOD, no event', async () => {
+        // Arrange
+        const s = await predecessorInGrace();
+        seeded.push(s.seeded);
+        await s.fixture.provider.cancel({
+            authorizationId: s.fixture.started.authorizationId
+        });
+        const coverage = committedCoverageSpy(s.subscriptionId);
 
-            // Act
-            const result = await receive({
-                fixture: s.fixture,
-                coverageNotices: coverage.coverageNotices,
-                delivery: authorizationDelivery(s.fixture.started.authorizationId)
-            });
+        // Act
+        const result = await receive({
+            fixture: s.fixture,
+            coverageNotices: coverage.coverageNotices,
+            delivery: authorizationDelivery(s.fixture.started.authorizationId)
+        });
 
-            // Assert
-            expect(result).toEqual({ ack: 'ERROR', outcome: 'FAILED' });
-            const row = await subscriptionRow(s.subscriptionId);
-            expect(row.status).toBe('GRACE_PERIOD');
-            expect(row.graceEndsAt).not.toBeNull();
-            expect(await afterRejectionEvents(s.subscriptionId)).toHaveLength(0);
-            expect(coverage.events).toHaveLength(0);
-        }
-    );
+        // Assert
+        expect(result).toEqual({ ack: 'ERROR', outcome: 'FAILED' });
+        const row = await subscriptionRow(s.subscriptionId);
+        expect(row.status).toBe('GRACE_PERIOD');
+        expect(row.graceEndsAt).not.toBeNull();
+        expect(await afterRejectionEvents(s.subscriptionId)).toHaveLength(0);
+        expect(coverage.events).toHaveLength(0);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        '(iv) B7.3: paused × ACTIVE ⇒ DELEGATED and SUSPENDED by S6',
-        async () => {
-            // Arrange
-            const fixture = await graceFixture();
-            const subscriptionId = fixture.started.subscriptionId;
-            seeded.push({ subscriptionIds: [subscriptionId], userId: fixture.user.id });
-            expect((await subscriptionRow(subscriptionId)).status).toBe('ACTIVE');
-            await fixture.provider.failChargeCycle({
-                authorizationId: fixture.started.authorizationId,
-                declineReason: 'issuer_declined'
-            });
-            await fixture.provider.pause({ authorizationId: fixture.started.authorizationId });
+    it('(iv) B7.3: paused × ACTIVE ⇒ DELEGATED and SUSPENDED by S6', async () => {
+        // Arrange
+        const fixture = await graceFixture();
+        const subscriptionId = fixture.started.subscriptionId;
+        seeded.push({ subscriptionIds: [subscriptionId], userId: fixture.user.id });
+        expect((await subscriptionRow(subscriptionId)).status).toBe('ACTIVE');
+        await fixture.provider.failChargeCycle({
+            authorizationId: fixture.started.authorizationId,
+            declineReason: 'issuer_declined'
+        });
+        await fixture.provider.pause({ authorizationId: fixture.started.authorizationId });
 
-            // Act
-            const result = await receive({
-                fixture,
-                delivery: authorizationDelivery(fixture.started.authorizationId)
-            });
+        // Act
+        const result = await receive({
+            fixture,
+            delivery: authorizationDelivery(fixture.started.authorizationId)
+        });
 
-            // Assert
-            expect(result).toEqual({ ack: 'OK', outcome: 'DELEGATED' });
-            expect((await subscriptionRow(subscriptionId)).status).toBe('SUSPENDED');
-            expect(await afterRejectionEvents(subscriptionId)).toHaveLength(0);
-        }
-    );
+        // Assert
+        expect(result).toEqual({ ack: 'OK', outcome: 'DELEGATED' });
+        expect((await subscriptionRow(subscriptionId)).status).toBe('SUSPENDED');
+        expect(await afterRejectionEvents(subscriptionId)).toHaveLength(0);
+    });
 
-    it.skipIf(!isServiceTestDbAvailable())(
-        '(v) H-1: active × PAUSED (RESUME_MIRROR) stays ERROR',
-        async () => {
-            const fixture = await graceFixture();
-            const subscriptionId = fixture.started.subscriptionId;
-            seeded.push({ subscriptionIds: [subscriptionId], userId: fixture.user.id });
-            await getServiceTestDb()
-                .update(subscriptions)
-                .set({ status: 'PAUSED' })
-                .where(eq(subscriptions.id, subscriptionId));
-            const result = await receive({
-                fixture,
-                delivery: authorizationDelivery(fixture.started.authorizationId)
-            });
-            expect(result).toEqual({ ack: 'ERROR', outcome: 'FAILED' });
-            expect((await subscriptionRow(subscriptionId)).status).toBe('PAUSED');
-        }
-    );
+    it('(v) H-1: active × PAUSED (RESUME_MIRROR) stays ERROR', async () => {
+        const fixture = await graceFixture();
+        const subscriptionId = fixture.started.subscriptionId;
+        seeded.push({ subscriptionIds: [subscriptionId], userId: fixture.user.id });
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({ status: 'PAUSED' })
+            .where(eq(subscriptions.id, subscriptionId));
+        const result = await receive({
+            fixture,
+            delivery: authorizationDelivery(fixture.started.authorizationId)
+        });
+        expect(result).toEqual({ ack: 'ERROR', outcome: 'FAILED' });
+        expect((await subscriptionRow(subscriptionId)).status).toBe('PAUSED');
+    });
 });

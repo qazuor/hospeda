@@ -72,6 +72,12 @@ export interface UploadOptions {
      * @default undefined (no explicit timeout — Cloudinary SDK default applies)
      */
     readonly timeoutMs?: number;
+    /**
+     * Cloudinary delivery `type`. Defaults to the public `upload` type. `authenticated`
+     * makes the ORIGINAL unreachable without a signed URL, which is how a pending or
+     * rejected hosted video stays private (HOS-2033).
+     */
+    readonly deliveryType?: 'upload' | 'authenticated';
 }
 
 /**
@@ -80,6 +86,13 @@ export interface UploadOptions {
 export interface DeleteOptions {
     /** Cloudinary public ID of the asset to delete. */
     readonly publicId: string;
+    /**
+     * Cloudinary `resource_type` of the asset. Defaults to `'image'`. A video
+     * asset is NOT removed unless `'video'` is passed (HOS-2033).
+     */
+    readonly resourceType?: 'image' | 'video';
+    /** Delivery `type` the asset was uploaded with. Defaults to `'upload'` (HOS-2033). */
+    readonly deliveryType?: 'upload' | 'authenticated';
 }
 
 /**
@@ -147,4 +160,83 @@ export interface ImageProvider {
      * mutate any asset. Errors are caught and surfaced as `{ok: false}`.
      */
     healthCheck(): Promise<HealthCheckResult>;
+}
+
+/**
+ * Signed delivery URLs of one hosted video (HOS-2033).
+ */
+export interface VideoDelivery {
+    /** The single hosted rendition (MP4, 720p at most). */
+    readonly playbackUrl: string;
+    /** Poster frame (JPEG) taken from the video. */
+    readonly posterUrl: string;
+}
+
+/**
+ * Optional capability of a provider that can host video: builds the signed delivery URLs
+ * of an asset uploaded with `deliveryType: 'authenticated'`. Kept apart from
+ * {@link ImageProvider} so image-only implementations are unaffected (HOS-2033).
+ */
+export interface VideoDeliveryProvider {
+    /**
+     * Builds the signed playback and poster URLs of a hosted video. Pure: no network call.
+     *
+     * @param input.publicId - Provider public id of the video.
+     */
+    buildVideoDelivery(input: { readonly publicId: string }): VideoDelivery;
+}
+
+/**
+ * Account usage of the media provider, normalised to the credit model (HOS-2952).
+ *
+ * Cloudinary bills Free and Plus plans in credits over a rolling 30-day window; storage,
+ * bandwidth and transformations all convert into the same credit pool, so the credit
+ * figures are the single number that decides when the account hits its cap.
+ */
+export interface MediaUsageReport {
+    /** Credits consumed in the current window. */
+    readonly creditsUsed: number;
+    /** Credits allowed by the plan. Always greater than zero. */
+    readonly creditsLimit: number;
+    /** `creditsUsed / creditsLimit * 100`, as reported by the provider when present. */
+    readonly usedPercent: number;
+    /** Plan name reported by the provider (e.g. `Free`), or `null` when absent. */
+    readonly plan: string | null;
+    /** When the provider last refreshed these figures (ISO string), or `null` when absent. */
+    readonly providerUpdatedAt: string | null;
+}
+
+/**
+ * Optional capability of a provider that can report its account usage (HOS-2952). Kept apart
+ * from {@link ImageProvider} so test doubles and image-only implementations are unaffected.
+ */
+export interface UsageReportProvider {
+    /**
+     * Reads the account usage. Read-only: no asset is listed or mutated.
+     *
+     * @throws When the provider call fails or the response carries no credit figures.
+     */
+    getUsage(): Promise<MediaUsageReport>;
+}
+
+/**
+ * Type guard for providers that can report their account usage.
+ *
+ * @param provider - Any provider.
+ */
+export function supportsUsageReport<T extends object>(
+    provider: T
+): provider is T & UsageReportProvider {
+    return typeof (provider as Partial<UsageReportProvider>).getUsage === 'function';
+}
+
+/**
+ * Type guard for providers that can build video delivery URLs.
+ *
+ * @param provider - Any provider.
+ */
+export function supportsVideoDelivery<T extends object>(
+    provider: T
+): provider is T & VideoDeliveryProvider {
+    return typeof (provider as Partial<VideoDeliveryProvider>).buildVideoDelivery === 'function';
 }

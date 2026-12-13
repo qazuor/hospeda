@@ -19,7 +19,7 @@ import {
 
 describe('Select', () => {
     it('keeps selection, refs and form values native under custom chrome', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const ref = createRef<HTMLSelectElement>();
         render(
             <form aria-label="Settings">
@@ -93,7 +93,7 @@ describe('Textarea counter', () => {
 
     it('describes the textarea with the counter and announces only at 90% and 100%', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <Textarea
                 aria-label="Notas"
@@ -117,7 +117,7 @@ describe('Textarea counter', () => {
     });
 
     it('blocks typing past a hard limit', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <Textarea
                 aria-label="Notas"
@@ -131,7 +131,7 @@ describe('Textarea counter', () => {
     });
 
     it('softLimit lets the text go over, warns and turns the counter danger', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <Textarea
                 aria-label="Notas"
@@ -156,7 +156,7 @@ describe('Textarea counter', () => {
 
 describe('Checkbox', () => {
     it('preserves Space activation, refs, invalid state and form submission', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const ref = createRef<HTMLInputElement>();
         render(
             <form aria-label="Preferences">
@@ -196,7 +196,7 @@ describe('Checkbox', () => {
     });
 
     it('toggles and supports disabled', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <>
                 <Checkbox label="Wifi" />
@@ -254,7 +254,7 @@ describe('Radio', () => {
     }
 
     it('arrow keys move the selection natively', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<Controlled />);
         const one = screen.getByLabelText('Uno');
         expect(one).toBeChecked();

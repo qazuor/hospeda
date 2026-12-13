@@ -510,17 +510,43 @@ describe('AC-2 — limits-per-plan matrix via cost calculator', () => {
     });
 
     it('should all have positive integer rates (no floats or zero-rate entries)', () => {
-        // Assert — money convention: integer µUSD, positive rates
+        // Assert — money convention: integer µUSD, positive rates. Speech-to-text
+        // models (HOS-2923) are priced per audio second instead; they are checked
+        // in the next test and only they may carry zero token rates.
         for (const [model, rate] of Object.entries(MODEL_RATES)) {
-            expect(Number.isInteger(rate.inputMicroUsdPerMillionTokens)).toBe(true);
-            expect(Number.isInteger(rate.outputMicroUsdPerMillionTokens)).toBe(true);
-            expect(rate.inputMicroUsdPerMillionTokens).toBeGreaterThan(0);
-            expect(rate.outputMicroUsdPerMillionTokens).toBeGreaterThan(0);
+            if (rate.microUsdPerAudioSecond !== undefined) continue;
+            expect(Number.isInteger(rate.inputMicroUsdPerMillionTokens), model).toBe(true);
+            expect(Number.isInteger(rate.outputMicroUsdPerMillionTokens), model).toBe(true);
+            expect(rate.inputMicroUsdPerMillionTokens, model).toBeGreaterThan(0);
+            expect(rate.outputMicroUsdPerMillionTokens, model).toBeGreaterThan(0);
             // Output should be more expensive than input (typical LLM pricing)
-            expect(rate.outputMicroUsdPerMillionTokens).toBeGreaterThanOrEqual(
+            expect(rate.outputMicroUsdPerMillionTokens, model).toBeGreaterThanOrEqual(
                 rate.inputMicroUsdPerMillionTokens
             );
-            void model; // prevent unused-var lint
+        }
+    });
+
+    it('should price speech-to-text models by a positive integer audio-second rate', () => {
+        // Arrange — the only models allowed to skip token pricing (HOS-2923).
+        const audioPriced = Object.entries(MODEL_RATES).filter(
+            ([, rate]) => rate.microUsdPerAudioSecond !== undefined
+        );
+
+        // Assert — an exact allowlist, so a chat model cannot dodge the token
+        // checks above by declaring an audio rate.
+        expect(audioPriced.map(([model]) => model).sort()).toEqual([
+            'gpt-4o-mini-transcribe',
+            'gpt-4o-transcribe',
+            'gpt-transcribe',
+            'whisper-1'
+        ]);
+        for (const [model, rate] of audioPriced) {
+            expect(Number.isInteger(rate.microUsdPerAudioSecond), model).toBe(true);
+            expect(rate.microUsdPerAudioSecond ?? 0, model).toBeGreaterThan(0);
+            expect(Number.isInteger(rate.inputMicroUsdPerMillionTokens), model).toBe(true);
+            expect(Number.isInteger(rate.outputMicroUsdPerMillionTokens), model).toBe(true);
+            expect(rate.inputMicroUsdPerMillionTokens, model).toBeGreaterThanOrEqual(0);
+            expect(rate.outputMicroUsdPerMillionTokens, model).toBeGreaterThanOrEqual(0);
         }
     });
 });

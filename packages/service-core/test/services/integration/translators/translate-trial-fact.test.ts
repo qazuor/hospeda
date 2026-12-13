@@ -103,7 +103,7 @@ describe('translateTrialFact', () => {
             type: 'trial.ended',
             occurredAt: new Date('2027-01-02T09:00:00.000Z'),
             subject: SUBJECT,
-            naturalKey: `trial.ended:${TRIAL_ID}`,
+            naturalKey: `trial.ended:${TRIAL_ID}:2027-01-02T09:00:00.000Z`,
             data: { trialId: TRIAL_ID, outcome: 'expired', endedAt: '2027-01-02T09:00:00.000Z' }
         });
     });
@@ -122,7 +122,7 @@ describe('translateTrialFact', () => {
             type: 'trial.ended',
             occurredAt: CAPTURED_AT,
             subject: SUBJECT,
-            naturalKey: `trial.ended:${TRIAL_ID}`,
+            naturalKey: `trial.ended:${TRIAL_ID}:2027-01-02T09:00:00.000Z`,
             data: { trialId: TRIAL_ID, outcome: 'converted', endedAt: CAPTURED_AT.toISOString() }
         });
     });
@@ -168,6 +168,126 @@ describe('translateTrialFact', () => {
         expect(expectContractValid(draft).subject).toEqual({
             userId: USER_ID,
             vertical: 'tourist'
+        });
+    });
+
+    describe('HOS-2983 trial.reopened and per-cycle trial.ended', () => {
+        const EXPIRED = { ...ACTIVE, status: 'TRIAL_EXPIRED' };
+        const REOPENED = {
+            ...ACTIVE,
+            status: 'TRIAL_ACTIVE',
+            ends_at: '2027-02-01T09:00:00+00:00'
+        };
+
+        it('AC-1: TRIAL_EXPIRED → TRIAL_ACTIVE → one trial.reopened', async () => {
+            const drafts = await translate({
+                tableName: 'trial',
+                rowId: TRIAL_ID,
+                op: 'UPDATE',
+                old: EXPIRED,
+                next: REOPENED
+            });
+            expect(drafts).toHaveLength(1);
+            expect(expectContractValid(drafts[0])).toEqual({
+                type: 'trial.reopened',
+                occurredAt: CAPTURED_AT,
+                subject: SUBJECT,
+                naturalKey: `trial.reopened:${TRIAL_ID}:2027-02-01T09:00:00.000Z`,
+                data: {
+                    trialId: TRIAL_ID,
+                    endsAt: '2027-02-01T09:00:00.000Z',
+                    previousEndsAt: '2027-01-02T09:00:00.000Z'
+                }
+            });
+        });
+
+        it('AC-1: a reopen with a missing ends_at emits nothing', async () => {
+            expect(
+                await translate({
+                    tableName: 'trial',
+                    rowId: TRIAL_ID,
+                    op: 'UPDATE',
+                    old: { ...EXPIRED, ends_at: null },
+                    next: REOPENED
+                })
+            ).toEqual([]);
+            expect(
+                await translate({
+                    tableName: 'trial',
+                    rowId: TRIAL_ID,
+                    op: 'UPDATE',
+                    old: EXPIRED,
+                    next: { ...REOPENED, ends_at: null }
+                })
+            ).toEqual([]);
+        });
+
+        it('AC-2: a partner reopen emits nothing', async () => {
+            expect(
+                await translate({
+                    tableName: 'trial',
+                    rowId: TRIAL_ID,
+                    op: 'UPDATE',
+                    old: { ...EXPIRED, vertical: 'partner' },
+                    next: { ...REOPENED, vertical: 'partner' }
+                })
+            ).toEqual([]);
+        });
+
+        it('AC-2: TRIAL_EXPIRED → a status other than TRIAL_ACTIVE emits nothing', async () => {
+            expect(
+                await translate({
+                    tableName: 'trial',
+                    rowId: TRIAL_ID,
+                    op: 'UPDATE',
+                    old: EXPIRED,
+                    next: { ...EXPIRED, status: 'TRIAL_CONVERTED' }
+                })
+            ).toEqual([]);
+        });
+
+        it('AC-3: a second expiry of a reopened trial keys on the reopened cycle end', async () => {
+            const [draft] = await translate({
+                tableName: 'trial',
+                rowId: TRIAL_ID,
+                op: 'UPDATE',
+                old: REOPENED,
+                next: { ...REOPENED, status: 'TRIAL_EXPIRED' }
+            });
+            expect(draft?.naturalKey).toBe(`trial.ended:${TRIAL_ID}:2027-02-01T09:00:00.000Z`);
+        });
+
+        it('AC-3: a conversion after a reopen keys on the reopened cycle end', async () => {
+            const [draft] = await translate({
+                tableName: 'trial',
+                rowId: TRIAL_ID,
+                op: 'UPDATE',
+                old: REOPENED,
+                next: { ...REOPENED, status: 'TRIAL_CONVERTED' }
+            });
+            expect(draft?.naturalKey).toBe(`trial.ended:${TRIAL_ID}:2027-02-01T09:00:00.000Z`);
+        });
+
+        it('AC-3: ends_at null on the new row falls back to the old ends_at', async () => {
+            const [draft] = await translate({
+                tableName: 'trial',
+                rowId: TRIAL_ID,
+                op: 'UPDATE',
+                old: ACTIVE,
+                next: { ...ACTIVE, status: 'TRIAL_CONVERTED', ends_at: null }
+            });
+            expect(draft?.naturalKey).toBe(`trial.ended:${TRIAL_ID}:2027-01-02T09:00:00.000Z`);
+        });
+
+        it('AC-3: both ends_at null falls back to the capture instant', async () => {
+            const [draft] = await translate({
+                tableName: 'trial',
+                rowId: TRIAL_ID,
+                op: 'UPDATE',
+                old: { ...ACTIVE, ends_at: null },
+                next: { ...ACTIVE, status: 'TRIAL_CONVERTED', ends_at: null }
+            });
+            expect(draft?.naturalKey).toBe(`trial.ended:${TRIAL_ID}:${CAPTURED_AT.toISOString()}`);
         });
     });
 });

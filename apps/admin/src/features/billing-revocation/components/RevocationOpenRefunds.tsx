@@ -13,19 +13,37 @@ import { formatRevocationInstant } from '../revocation-format';
 import { RevocationRefundSettlement } from './RevocationRefundSettlement';
 
 /**
+ * Tells the operator a refund of a manual payment is never confirmed (the provider cannot send
+ * it): it is settled with action 14, through the form below (HOS-2893).
+ */
+function ManualPaymentSettleOnlyNotice() {
+    const { t } = useTranslations();
+    return (
+        <p data-testid="subscription-revocation-confirm-manual-payment">
+            {t('admin-billing.subscriptionRevocation.openRefunds.confirm.manualPayment')}
+        </p>
+    );
+}
+
+/**
  * Confirm action (administrative action 13) of one REQUESTED refund, whatever its reason
  * (HOS-2786). It reuses the dialog and rules of the proposed refunds screen; only the permission
- * that screen applies at its gate is checked here.
+ * that screen applies at its gate is checked here. A refund of a manual payment is never offered
+ * confirm, and a 409 saying so replaces the button with the settle-only notice (HOS-2893).
  */
 function RevocationRefundConfirm({
     refundId,
-    amountMinor
+    amountMinor,
+    paymentSource
 }: {
     readonly refundId: string;
     readonly amountMinor: number;
+    readonly paymentSource: SubscriptionOpenRefund['payment']['source'];
 }) {
     const { locale, t } = useTranslations();
     const allowed = useHasPermission(PermissionEnum.BILLING_REFUND);
+    const [settleOnly, setSettleOnly] = useState(paymentSource === 'MANUAL_PAYMENT');
+    if (settleOnly) return <ManualPaymentSettleOnlyNotice />;
     if (!allowed)
         return (
             <p data-testid="subscription-revocation-confirm-forbidden">
@@ -42,9 +60,46 @@ function RevocationRefundConfirm({
                 refund={{ refundId, status: 'REQUESTED', closesHeldCharge: false }}
                 amountLabel={formatProposedRefundAmount({ amountMinor, currency: null, locale })}
                 allowDecline={false}
+                onNotProviderRefundable={() => setSettleOnly(true)}
             />
         </section>
     );
+}
+
+/**
+ * Normalizes a provider-supplied text: trims it, drops one trailing period so the sentence a
+ * template builds around it never doubles it, and reads a blank value as absent (`null`).
+ */
+function normalizeProviderText(value: string | null): string | null {
+    const trimmed = value?.trim().replace(/\.$/, '').trim();
+    return trimmed ? trimmed : null;
+}
+
+/** The rejected-refund notice; every interpolated value is normalized so no punctuation doubles. */
+function formatFailedNotice({
+    rejection,
+    refundId,
+    locale,
+    t
+}: {
+    readonly rejection: NonNullable<SubscriptionOpenRefund['providerRejection']>;
+    readonly refundId: string;
+    readonly locale: string;
+    readonly t: ReturnType<typeof useTranslations>['t'];
+}): string {
+    const at = formatRevocationInstant({ iso: rejection.rejectedAt, locale });
+    const prefix = 'admin-billing.subscriptionRevocation.openRefunds.failed';
+    const message = normalizeProviderText(rejection.message);
+    const detail = normalizeProviderText(rejection.detail);
+    if (message === null && detail === null) {
+        return t(`${prefix}.noticeUnrecorded`, { refundId, at });
+    }
+    return t(`${prefix}.notice`, {
+        refundId,
+        at,
+        message: message ?? t(`${prefix}.noMessage`),
+        detail: detail ?? t(`${prefix}.noDetail`)
+    });
 }
 
 /** One open refund: the provider rejection if any, its confirm action and its settlement form. */
@@ -67,16 +122,11 @@ function OpenRefundRow({
                     data-testid="subscription-revocation-failed-refund"
                     data-refund-id={item.refundId}
                 >
-                    {t('admin-billing.subscriptionRevocation.openRefunds.failed.notice', {
+                    {formatFailedNotice({
+                        rejection: item.providerRejection,
                         refundId: item.refundId,
-                        at: formatRevocationInstant({
-                            iso: item.providerRejection.rejectedAt,
-                            locale
-                        }),
-                        message: item.providerRejection.message,
-                        detail:
-                            item.providerRejection.detail ??
-                            t('admin-billing.subscriptionRevocation.openRefunds.failed.noDetail')
+                        locale,
+                        t
                     })}
                 </div>
             ) : null}
@@ -84,6 +134,7 @@ function OpenRefundRow({
                 <RevocationRefundConfirm
                     refundId={item.refundId}
                     amountMinor={item.refundAmount}
+                    paymentSource={item.payment.source}
                 />
             ) : null}
             <RevocationRefundSettlement

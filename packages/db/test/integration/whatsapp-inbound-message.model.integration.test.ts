@@ -107,6 +107,53 @@ describe('WhatsappInboundMessageModel', () => {
             // Assert
             expect(results.filter((r) => r.inserted)).toHaveLength(1);
         });
+
+        it('stores an audio message with its media id and no body (HOS-2923 AC-1)', async () => {
+            // Act
+            const result = await seedInbound({ type: 'audio', body: null, mediaId: 'media-1' });
+
+            // Assert
+            expect(result.row?.type).toBe('audio');
+            expect(result.row?.mediaId).toBe('media-1');
+            expect(result.row?.body).toBeNull();
+        });
+    });
+
+    describe('setTranscript (HOS-2923)', () => {
+        it('writes the transcript into the body of an audio row', async () => {
+            // Arrange
+            const { row } = await seedInbound({ type: 'audio', body: null, mediaId: 'media-2' });
+
+            // Act
+            const updated = await inbound.setTranscript({
+                id: row?.id ?? '',
+                text: '¿cuántas consultas tengo?'
+            });
+
+            // Assert
+            expect(updated).toBe(true);
+            const rows = await getTestDb()
+                .select()
+                .from(whatsappInboundMessages)
+                .where(eq(whatsappInboundMessages.id, row?.id ?? ''));
+            expect(rows[0]?.body).toBe('¿cuántas consultas tengo?');
+        });
+
+        it('never overwrites the body of a text row', async () => {
+            // Arrange
+            const { row } = await seedInbound({ type: 'text', body: 'hola' });
+
+            // Act
+            const updated = await inbound.setTranscript({ id: row?.id ?? '', text: 'otro' });
+
+            // Assert
+            expect(updated).toBe(false);
+            const rows = await getTestDb()
+                .select()
+                .from(whatsappInboundMessages)
+                .where(eq(whatsappInboundMessages.id, row?.id ?? ''));
+            expect(rows[0]?.body).toBe('hola');
+        });
     });
 
     describe('claimForProcessing (R-6)', () => {

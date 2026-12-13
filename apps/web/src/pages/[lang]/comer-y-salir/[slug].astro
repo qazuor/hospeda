@@ -15,12 +15,12 @@
  */
 
 import DetailLayout from '@/layouts/DetailLayout.astro';
-import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import { ImageGallery } from '@/components/ImageGallery.client';
 import GalleryTapBridge from '@/components/gallery/GalleryTapBridge.astro';
 import ListingVideoSection from '@/components/listing/ListingVideoSection.astro';
 import VenueJsonLd from '@/components/seo/VenueJsonLd.astro';
+import ListingBreadcrumbRow from '@/components/listing/header/ListingBreadcrumbRow.astro';
 import ListingHeader from '@/components/listing/header/ListingHeader.astro';
 import { buildVenueHeader } from '@/lib/listing-header/build-listing-header';
 import { buildVenueContactBlock } from '@/lib/listing-contact/listing-contact-block';
@@ -51,7 +51,7 @@ import VenueReviewsPreview from '@/components/venue/VenueReviewsPreview.astro';
 import { VenueReviewForm } from '@/components/venue/VenueReviewForm.client';
 import FaqAccordion from '@/components/accommodation/FaqAccordion.astro';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
-import { VenueInteractionTracker } from '@/components/analytics/VenueInteractionTracker.client';
+import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { venueApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { toVenueDetailPageProps } from '@/lib/api/transforms';
@@ -504,6 +504,7 @@ const headerProps = buildVenueHeader({
     description={seoDescription}
     canonicalPath={canonicalPath}
     showBreadcrumbs={true}
+    tightBreadcrumbs
     showSidebar={false}
     ogImage={venue.featuredImage.url}
     ogType={t(`venue.types.${venue.type}`, venue.type)}
@@ -531,9 +532,11 @@ const headerProps = buildVenueHeader({
     {faqSections.length > 0 && (
         <FAQPageJsonLd slot="head-extra" sections={faqSections} inLanguage={faqInLanguage} />
     )}
-    <Breadcrumbs
+    <ListingBreadcrumbRow
         slot="breadcrumbs"
         locale={locale}
+        backHref={headerProps.backHref}
+        hideBackOnMobile={headerProps.hasMobileGalleryControls}
         items={[
             {
                 label: breadcrumbLabel({ t, key: 'eatAndDrink' }),
@@ -567,14 +570,7 @@ const headerProps = buildVenueHeader({
                             images={galleryImages}
                             locale={locale}
                             variant="detail"
-                            mobile={{
-                                share: { url: `${siteOrigin}${Astro.url.pathname}`, title: venue.name, campaign: 'venue' },
-                                favorite: {
-                                    entityId: venue.id,
-                                    entityType: 'VENUE',
-                                    variant: 'standalone'
-                                }
-                            }}
+                            mobileTrack
                         />
                         <GalleryTapBridge />
                     </div>
@@ -727,8 +723,9 @@ const headerProps = buildVenueHeader({
         <!-- Taps on phone, map, web, Instagram, ticket and WhatsApp (HOS-2256).
              The `.astro` components only carry `data-interaction-kind`; this
              island does the listening, so the page stays session-blind. -->
-        <VenueInteractionTracker
+        <ListingInteractionTracker
             client:idle
+            entityType="VENUE"
             entityId={venue.id}
         />
     </div>
@@ -760,7 +757,7 @@ const headerProps = buildVenueHeader({
         price={null}
         primary={barPrimary}
         hasWhatsapp={false}
-        venueWhatsapp={venueWhatsApp ?? null}
+        whatsapp={venueWhatsApp ?? null}
         phoneHref={barPhoneHref}
         shareUrl={`${siteOrigin}${Astro.url.pathname}`}
         panelId={contactPanelId}

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ENUMERATION_FILE, RESOLVER_FILE, run } from '../check-step5-declared';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const UPDATE_ROUTE = 'apps/api/src/routes/accommodation/protected/update.ts';
@@ -187,7 +188,7 @@ describe('TEST:V5:25 - G-R3-C: a domain operation that does not declare step 5',
         expect(scripts['check:guards']).toContain('pnpm check:step5-declared');
         expect(scripts['check:guards'].trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toContain(
             'name: Check every domain operation declares whether it passes step 5 (GUARD:G-R3-C)'
         );

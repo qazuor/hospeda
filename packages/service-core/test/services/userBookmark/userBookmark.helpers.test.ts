@@ -124,9 +124,3 @@ describe('userBookmark.permissions', () => {
         }
     });
 });
-
-describe('userBookmark.helpers', () => {
-    it('should have helpers (placeholder)', () => {
-        expect(true).toBe(true);
-    });
-});

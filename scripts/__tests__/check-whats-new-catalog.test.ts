@@ -6,7 +6,8 @@
  * that have no other enforcement (see the script's own header comment):
  * no duplicate id among live entries, no live id that reuses a retired one,
  * and a newest-first `publishedAt` ordering (entries carrying the unresolved
- * `'on-promotion'` marker are skipped by the ordering check).
+ * `'on-promotion'` marker are skipped by the ordering check) and, since
+ * HOS-2985, that every entry declares a valid `section`.
  *
  * `WHATS_NEW_CATALOG_FILE_OVERRIDE` redirects the guard at a fixture file
  * instead of the real catalog, mirroring the override convention already
@@ -78,8 +79,8 @@ describe('check-whats-new-catalog.sh (HOS-1214 AC-11)', () => {
             `
 export const RETIRED_WHATS_NEW_IDS: ReadonlySet<string> = new Set<string>(['old-retired-entry']);
 export const whatsNewEntries = [
-    { id: 'newer-entry', publishedAt: '2026-09-07T12:00:00Z' },
-    { id: 'older-entry', publishedAt: '2026-09-01T00:00:00Z' }
+    { id: 'newer-entry', publishedAt: '2026-09-07T12:00:00Z', section: 'traveler' },
+    { id: 'older-entry', publishedAt: '2026-09-01T00:00:00Z', section: 'traveler' }
 ];
 `
         );
@@ -98,8 +99,8 @@ export const whatsNewEntries = [
             `
 export const RETIRED_WHATS_NEW_IDS: ReadonlySet<string> = new Set<string>([]);
 export const whatsNewEntries = [
-    { id: 'not-yet-dated', publishedAt: 'on-promotion' },
-    { id: 'dated', publishedAt: '2026-09-01T00:00:00Z' }
+    { id: 'not-yet-dated', publishedAt: 'on-promotion', section: 'traveler' },
+    { id: 'dated', publishedAt: '2026-09-01T00:00:00Z', section: 'traveler' }
 ];
 `
         );
@@ -121,8 +122,8 @@ export const whatsNewEntries = [
             `
 export const RETIRED_WHATS_NEW_IDS: ReadonlySet<string> = new Set<string>([]);
 export const whatsNewEntries = [
-    { id: 'a-dup', publishedAt: '2026-09-07T12:00:00Z' },
-    { id: 'a-dup', publishedAt: '2026-09-06T12:00:00Z' }
+    { id: 'a-dup', publishedAt: '2026-09-07T12:00:00Z', section: 'traveler' },
+    { id: 'a-dup', publishedAt: '2026-09-06T12:00:00Z', section: 'traveler' }
 ];
 `
         );
@@ -148,7 +149,7 @@ export const RETIRED_WHATS_NEW_IDS: ReadonlySet<string> = new Set<string>([
     'old-id'
 ]);
 export const whatsNewEntries = [
-    { id: 'old-id', publishedAt: '2026-09-07T12:00:00Z' }
+    { id: 'old-id', publishedAt: '2026-09-07T12:00:00Z', section: 'traveler' }
 ];
 `
         );
@@ -172,8 +173,8 @@ export const whatsNewEntries = [
             `
 export const RETIRED_WHATS_NEW_IDS: ReadonlySet<string> = new Set<string>([]);
 export const whatsNewEntries = [
-    { id: 'older', publishedAt: '2026-09-01T12:00:00Z' },
-    { id: 'newer', publishedAt: '2026-09-07T12:00:00Z' }
+    { id: 'older', publishedAt: '2026-09-01T12:00:00Z', section: 'traveler' },
+    { id: 'newer', publishedAt: '2026-09-07T12:00:00Z', section: 'traveler' }
 ];
 `
         );
@@ -186,6 +187,55 @@ export const whatsNewEntries = [
         expect(result.stdout).toContain('not declared newest-first');
         expect(result.stdout).toContain('newer');
         expect(result.stdout).toContain('older');
+    });
+
+    // -------------------------------------------------------------------------
+    // Case 4 — missing or unknown section (HOS-2985)
+    // -------------------------------------------------------------------------
+    it('fails naming an entry without a section', () => {
+        // Arrange
+        const file = writeFixture(
+            'no-section.ts',
+            `
+export const RETIRED_WHATS_NEW_IDS: ReadonlySet<string> = new Set<string>([]);
+export const whatsNewEntries = [
+    { id: 'has-section', publishedAt: '2026-09-07T12:00:00Z', section: 'venue' },
+    { id: 'no-section', publishedAt: '2026-09-06T12:00:00Z' }
+];
+`
+        );
+
+        // Act
+        const result = runGuard(file);
+
+        // Assert
+        expect(result.exitCode).toBe(1);
+        expect(result.stdout).toContain('no-section (missing section)');
+        expect(result.stdout).not.toContain('has-section');
+    });
+
+    it('fails naming an entry with an unknown section', () => {
+        // Arrange
+        const file = writeFixture(
+            'bad-section.ts',
+            `
+export const RETIRED_WHATS_NEW_IDS: ReadonlySet<string> = new Set<string>([]);
+export const whatsNewEntries = [
+    {
+        id: 'multi-line-entry',
+        publishedAt: '2026-09-07T12:00:00Z',
+        section: 'hosts'
+    }
+];
+`
+        );
+
+        // Act
+        const result = runGuard(file);
+
+        // Assert
+        expect(result.exitCode).toBe(1);
+        expect(result.stdout).toContain('multi-line-entry (unknown section: hosts)');
     });
 
     it('fails when the target file does not exist', () => {

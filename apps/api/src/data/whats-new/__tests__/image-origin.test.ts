@@ -92,6 +92,7 @@ describe("What's New image-origin allowlist guard (SPEC-175 T-018)", () => {
                 id: 'test-no-image',
                 publishedAt: '2026-06-01T00:00:00Z',
                 highlight: false as const,
+                section: 'traveler',
                 title: { es: 'Sin imagen' },
                 body: { es: 'Esta entrada no tiene imagen.' }
                 // No `image` field

@@ -52,9 +52,62 @@ type Violation = {
 };
 
 const legacyMarker = ['legacy-name', 'allowed:'].join('-');
+
+/**
+ * Line rules, built once instead of once per scanned line (they were rebuilt
+ * for each of the ~4M tracked lines, which was most of the guard's run time).
+ * `matchAll` clones a global regex before iterating, so sharing these is safe.
+ */
+const ROW_RULES: readonly RegExp[] = [
+    new RegExp(IDENTIFIER.source, 'g'),
+    new RegExp(
+        `/(?:es|en|pt)/${['gastro', 'nomia'].join('')}(?:/|$)|(?:planes|presentacion|publicar)/${['gastro', 'nomia'].join('')}`,
+        'g'
+    ),
+    /(?:^|[^A-Za-z])gastro-|(?:^|[^A-Za-z])-gastro(?:[^A-Za-z]|$)/g,
+    /(?:^|\/)[a-z-]*restaurante(?:\/|$)|publicar-restaurante/g
+];
+const MARKER_WORD_PATTERN = new RegExp(
+    `${IDENTIFIER.source}|${['gastro', 'nomia'].join('')}|(?:^|[^A-Za-z])gastro-|(?:^|[^A-Za-z])-gastro(?:$|[^A-Za-z])`,
+    'i'
+);
+
+/**
+ * Literals at least one of which every line-level finding contains. Each line
+ * rule is case-sensitive, and each alternative of it spells one of these:
+ * rule 1 is `gastronomy`/`gastronomies` in lower, Title or UPPER case (so it
+ * holds `gastro`, `Gastronom` or `GASTRONOM`), rules 2 and 3 hold a lower-case
+ * `gastro`, rule 4 holds `restaurante`, and the marker checks need the marker.
+ */
+const ROW_RULE_LITERALS: readonly string[] = [
+    PARTS[0].slice(0, 6),
+    `${PARTS[0].charAt(0).toUpperCase()}${PARTS[0].slice(1)}`,
+    PARTS[0].toUpperCase(),
+    'restaurante',
+    legacyMarker
+];
+
+/**
+ * Whether a file's content can produce any line-level finding or marker count.
+ *
+ * This is a pure pre-filter: a line that matches a line rule, or carries the
+ * marker, contains one of {@link ROW_RULE_LITERALS}, so a file holding none of
+ * them would contribute nothing in the per-line loop. Skipping that loop for
+ * such a file changes no result; it only avoids splitting and matching ~20k
+ * files that cannot hit.
+ */
+export function rowRulesMayMatch({ content }: { readonly content: string }): {
+    readonly mayMatch: boolean;
+} {
+    return { mayMatch: ROW_RULE_LITERALS.some((literal) => content.includes(literal)) };
+}
 const isHistoryModule = (path: string) => path.startsWith('packages/seed/src/data-migrations/');
 export const outOfScan = (path: string) => {
     if (path.startsWith('.specs/') || isHistoryModule(path)) return true;
+    // test-durations/*.json is derived data: its keys are the paths of existing test
+    // files (HOS-2799 T-9.2), so a hit there is a file name this guard does not judge,
+    // and every weekly refresh would otherwise trip it.
+    if (path.startsWith('test-durations/')) return true;
     if (
         !path.startsWith('packages/db/src/migrations/') ||
         path.startsWith('packages/db/src/migrations/extras/')
@@ -260,8 +313,9 @@ export function run({
     const config = getConfig(root);
     const tracked = injectedFiles ?? gitFiles(root);
     const history = deriveHistory(root, tracked, readFile);
+    const historySet = new Set(history);
     const scannedPaths = tracked.filter(
-        (file) => !outOfScan(file) && !history.includes(file) && !EXEMPT_FILES.includes(file)
+        (file) => !outOfScan(file) && !historySet.has(file) && !EXEMPT_FILES.includes(file)
     );
     if (!injectedFiles && scannedPaths.length < SCAN_FLOOR)
         return {
@@ -281,10 +335,10 @@ export function run({
     const exceptionFor = (file: string) =>
         Object.entries(exemptions).find(([, entry]) => entry.files?.[file] !== undefined)?.[0];
     for (const file of tracked) {
-        if (outOfScan(file) || history.includes(file) || EXEMPT_FILES.includes(file)) continue;
+        if (outOfScan(file) || historySet.has(file) || EXEMPT_FILES.includes(file)) continue;
         const content = readFile(file);
         const binary = content.includes('\0');
-        const rows = binary ? [] : content.split('\n');
+        const rows = binary || !rowRulesMayMatch({ content }).mayMatch ? [] : content.split('\n');
         const pathRules = [
             IDENTIFIER,
             new RegExp(
@@ -312,26 +366,13 @@ export function run({
             const hasMarker = row.includes(legacyMarker);
             if (hasMarker) markerLinesByFile.set(file, (markerLinesByFile.get(file) ?? 0) + 1);
             const rowMatches: { readonly rule: number; readonly text: string }[] = [];
-            const rules = [
-                new RegExp(IDENTIFIER.source, 'g'),
-                new RegExp(
-                    `/(?:es|en|pt)/${['gastro', 'nomia'].join('')}(?:/|$)|(?:planes|presentacion|publicar)/${['gastro', 'nomia'].join('')}`,
-                    'g'
-                ),
-                /(?:^|[^A-Za-z])gastro-|(?:^|[^A-Za-z])-gastro(?:[^A-Za-z]|$)/g,
-                /(?:^|\/)[a-z-]*restaurante(?:\/|$)|publicar-restaurante/g
-            ];
-            rules.forEach((rule, offset) => {
-                for (const match of row.matchAll(new RegExp(rule.source, 'g'))) {
+            ROW_RULES.forEach((rule, offset) => {
+                for (const match of row.matchAll(rule)) {
                     rowMatches.push({ rule: offset + 1, text: match[0] });
                 }
             });
-            const markerWordPattern = new RegExp(
-                `${IDENTIFIER.source}|${['gastro', 'nomia'].join('')}|(?:^|[^A-Za-z])gastro-|(?:^|[^A-Za-z])-gastro(?:$|[^A-Za-z])`,
-                'i'
-            );
             if (hasMarker) {
-                if (markerWordPattern.test(row))
+                if (MARKER_WORD_PATTERN.test(row))
                     validMarkerLinesByFile.set(file, (validMarkerLinesByFile.get(file) ?? 0) + 1);
                 else
                     violations.push({

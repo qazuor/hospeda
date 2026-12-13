@@ -134,7 +134,7 @@ describe('TourWelcomeModal', () => {
 
     it('calls onSkip and NOT onConfirm when Saltar is clicked', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <TourWelcomeModal
                 tour={TOUR}
@@ -154,7 +154,7 @@ describe('TourWelcomeModal', () => {
 
     it('calls onConfirm and NOT onSkip when Mostrame is clicked', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <TourWelcomeModal
                 tour={TOUR}
@@ -174,7 +174,7 @@ describe('TourWelcomeModal', () => {
 
     it('calls onSkip when ESC key is pressed (Dialog close)', async () => {
         // Arrange
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <TourWelcomeModal
                 tour={TOUR}

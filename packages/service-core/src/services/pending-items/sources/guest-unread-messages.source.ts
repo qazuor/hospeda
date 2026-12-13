@@ -10,7 +10,8 @@ export interface GuestUnreadPort {
 }
 
 /**
- * Conversations the actor started as a guest that have activity. Same count as
+ * Conversations the actor started as a guest whose owner replied after the
+ * actor's last read (or the actor never read them). Same count as
  * `GET /protected/conversations/unread-count`. Applies to every signed-in actor.
  *
  * @param input.conversations - Port over `ConversationService.getUnreadCount`.

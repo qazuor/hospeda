@@ -106,7 +106,7 @@ describe('LocationExceptionPanel', () => {
 
     it('flips to pending without a reload after a successful request', async () => {
         postProtectedMock.mockResolvedValue({ ok: true, data: { id: 'r1', status: 'PENDING' } });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         renderPanel({
             vertical: 'venue',
             locationException: { hasException: false, request: null }

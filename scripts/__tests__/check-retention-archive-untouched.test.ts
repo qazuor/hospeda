@@ -10,6 +10,7 @@ import {
     RETENTION_ARCHIVE_INVENTORY_PATH,
     run
 } from '../check-retention-archive-untouched';
+import { guardsJobsBlock } from './helpers/ci-guards-jobs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const INVENTORY = readFileSync(path.join(REPO_ROOT, RETENTION_ARCHIVE_INVENTORY_PATH), 'utf8');
@@ -103,7 +104,7 @@ describe('TEST:V9b:14 PB4/PB5 freeze guard', () => {
         );
         expect(guards.trim().endsWith('pnpm check:fake-lies')).toBe(true);
         const ci = readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
-        const guardsJob = ci.split('\n  guards:\n')[1]?.split(/\n {2}[a-zA-Z][\w-]*:\n/)[0];
+        const guardsJob = guardsJobsBlock(ci);
         expect(guardsJob).toContain(
             '# TEST:V9b:14 (HOS-1504, AC:V9b:14). Its own step, like every guard here.'
         );

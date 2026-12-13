@@ -82,7 +82,14 @@ describe('HOS-2441 listing-scoped addon back navigation', () => {
             ok: true,
             data: {
                 trialRunning: false,
-                items: [{ listingId, name: 'Cabaña', publicationStatus: 'PUBLISHED' }]
+                items: [
+                    { listingId, name: 'Cabaña', publicationStatus: 'PUBLISHED' },
+                    {
+                        listingId: '123e4567-e89b-42d3-a456-426614174098',
+                        name: 'Otra',
+                        publicationStatus: 'PUBLISHED'
+                    }
+                ]
             }
         });
         await pickOffer();

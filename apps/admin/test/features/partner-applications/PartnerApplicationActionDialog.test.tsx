@@ -43,7 +43,7 @@ function build(approve: ReturnType<typeof vi.fn>) {
 describe('PartnerApplicationActionDialog approve', () => {
     it('submits a type the API accepts when the select is left untouched', async () => {
         const approve = vi.fn().mockResolvedValue({});
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(
             <PartnerApplicationActionDialog
                 item={item}

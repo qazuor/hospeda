@@ -63,26 +63,45 @@ describe('Header.astro — file structure', () => {
 // ─── Navigation ───────────────────────────────────────────────────────────────
 
 describe('Header.astro — navigation', () => {
+    // HOS-2963: the links live in one model shared by the desktop bar and the
+    // mobile «Menú»; Header.astro only consumes it.
+    const links = readFileSync(
+        resolve(__dirname, '../../src/lib/navigation/header-nav-links.ts'),
+        'utf8'
+    );
+
+    it('reads its links from the shared header nav model', () => {
+        expect(src).toContain('buildHeaderNavLinks({ locale, t })');
+        expect(src).not.toContain('t("nav.contact")');
+    });
+
     it('adds the catalog collections to the venue item and renders the desktop submenu', () => {
-        expect(src).toContain('buildVenueCollectionNavItems({ locale, t })');
-        expect(src).toContain('children: buildVenueCollectionNavItems');
+        expect(links).toContain('children: buildVenueCollectionNavItems({ locale, t })');
         expect(src).toContain('<HeaderNavSubmenu');
     });
 
-    it('defines the 5 expected nav links', () => {
-        expect(src).toContain('nav.accommodations');
-        expect(src).toContain('nav.destinations');
-        expect(src).toContain('nav.events');
-        expect(src).toContain('nav.blog');
-        expect(src).toContain('nav.contact');
+    it('defines the expected nav links', () => {
+        for (const key of [
+            'nav.accommodations',
+            'nav.destinations',
+            'nav.events',
+            'nav.blog',
+            'nav.contact'
+        ]) {
+            expect(links).toContain(`t('${key}')`);
+        }
     });
 
     it('builds URLs with buildUrl for all nav links', () => {
-        expect(src).toContain('buildUrl({ locale, path: "/alojamientos/" })');
-        expect(src).toContain('buildUrl({ locale, path: "/destinos/" })');
-        expect(src).toContain('buildUrl({ locale, path: "/eventos/" })');
-        expect(src).toContain('buildUrl({ locale, path: "/publicaciones/" })');
-        expect(src).toContain('buildUrl({ locale, path: "/contacto/" })');
+        for (const path of [
+            '/alojamientos/',
+            '/destinos/',
+            '/eventos/',
+            '/publicaciones/',
+            '/contacto/'
+        ]) {
+            expect(links).toContain(`buildUrl({ locale, path: '${path}' })`);
+        }
     });
 
     it('renders a <nav> element with aria-label', () => {

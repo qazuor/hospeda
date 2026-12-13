@@ -55,29 +55,15 @@
             "passwordPlaceholder": "Enter your password",
             "submitButton": "Sign in",
             "submittingButton": "Signing in...",
-            "orSeparator": "or",
-            "continueWithGoogle": "Continue with Google",
-            "noAccount": "Don't have an account?",
-            "signUpLink": "Sign up"
-        },
-        "signup": {
-            "checkingSession": "Checking session...",
-            "redirecting": "Redirecting...",
-            "alreadyAuthenticated": "You are already authenticated",
-            "joinUs": "Join us today",
-            "startManaging": "Start managing your accommodations",
-            "title": "Create account",
-            "subtitle": "Get started with your free account today",
-            "nameLabel": "Full Name",
-            "namePlaceholder": "John Doe",
-            "emailLabel": "Email",
-            "emailPlaceholder": "you@example.com",
-            "passwordLabel": "Password",
-            "passwordPlaceholder": "At least 8 characters",
-            "submitButton": "Create account",
-            "submittingButton": "Creating account...",
-            "hasAccount": "Already have an account?",
-            "signInLink": "Sign in"
+            "errors": {
+                "invalidCredentials": "Incorrect email or password.",
+                "accountLocked_one": "Too many failed attempts. Try again in 1 minute or reset your password.",
+                "accountLocked_other": "Too many failed attempts. Try again in {{count}} minutes or reset your password.",
+                "rateLimited": "Too many attempts. Wait a moment and try again.",
+                "banned": "This account is suspended. Contact the Hospeda team.",
+                "emailNotVerified": "Your email is not verified yet. Check your inbox or verify it on the Hospeda website.",
+                "generic": "We couldn't sign you in. Please try again."
+            }
         },
         "forbidden": {
             "title": "Access Denied",
@@ -239,7 +225,151 @@
         },
         "newsletter": {
             "title": "Newsletter",
-            "description": "Email campaigns and subscriber management"
+            "description": "Email campaigns and subscriber management",
+            "schedules": {
+                "title": "Recurring templates",
+                "new": "New recurring template",
+                "empty": "No recurring templates yet.",
+                "name": "Template name",
+                "stateLabel": "Status",
+                "frequencyLabel": "Frequency",
+                "nextSlot": "Next edition (Argentina time)",
+                "editionsSent": "Editions sent",
+                "recurrence": "Recurrence",
+                "weekday": "Day of the week",
+                "monthDay": "Day of the month",
+                "time": "Send time (Argentina time)",
+                "endsAt": "End date and time (Argentina time)",
+                "maxEditions": "Maximum editions",
+                "content": "Edition content",
+                "contentTypeLabel": "Content type",
+                "choose": "Select a content type",
+                "sendMode": "Sending mode",
+                "auto": "Automatic",
+                "catchUp": "Catch-up window (hours)",
+                "softCap": "Sending frequency limit",
+                "configError": "The sending frequency limit could not be loaded.",
+                "softCapWarning_one": "This schedule can exceed the limit of {{count}} newsletter delivery per subscriber in a rolling 7-day period.",
+                "softCapWarning_other": "This schedule can exceed the limit of {{count}} newsletter deliveries per subscriber in a rolling 7-day period.",
+                "locales": "Languages",
+                "subject": "Subject",
+                "publicName": "Public name",
+                "body": "Edition body",
+                "mismatch": "Dynamic blocks do not match in: {{locales}}. Sync the blocks before saving.",
+                "syncBlocks": "Sync blocks from {{locale}}",
+                "sharedBlock": "Shared block — same as {{locale}}",
+                "create": "Create template",
+                "rename": "Save name",
+                "saveRecurrence": "Save recurrence",
+                "saveVersion": "Save new version",
+                "versionSaved": "Version {{number}} saved.",
+                "optOutCount": "Opt-outs for this digest: {{count}}",
+                "version": "Version {{number}}",
+                "versionLabel": "Version",
+                "saved": "Template updated.",
+                "invalid": "Check the required fields, schedule limits, and localized content.",
+                "error": "The template request could not be completed.",
+                "pagination": "Page navigation",
+                "previous": "Previous",
+                "next": "Next",
+                "activate": "Activate",
+                "pause": "Pause",
+                "resume": "Resume",
+                "skipNext": "Skip next edition",
+                "skipNextNotice": "The next edition is marked to be skipped.",
+                "skipUntil": "Skip until",
+                "skipUntilNotice": "Editions before {{date}} will be skipped.",
+                "skipDescription": "Editions before this date and time will be skipped. Clear the date to remove this rule.",
+                "boundary": "Skip before (Argentina time)",
+                "end": "End template",
+                "endDescription": "Ending this template is permanent.",
+                "confirmEnd": "Permanently end template",
+                "duplicate": "Duplicate",
+                "duplicated": "A new paused template was created.",
+                "cancel": "Cancel",
+                "clear": "Clear date",
+                "save": "Save",
+                "simulate": "Simulate now",
+                "savedPreview": "Simulation uses the saved template and current audience. It does not send an edition.",
+                "wouldSkip": "This edition would be skipped",
+                "noPreview": "There are no editions to preview.",
+                "iframe": "Newsletter preview: {{locale}}",
+                "segmentPreview_one": "{{locale}} — segment {{index}} ({{count}} item)",
+                "segmentPreview_other": "{{locale}} — segment {{index}} ({{count}} items)",
+                "campaignSegment": "{{locale}} — segment {{index}}",
+                "campaignStatus": {
+                    "draft": "Draft",
+                    "sending": "Sending",
+                    "sent": "Sent",
+                    "cancelled": "Cancelled"
+                },
+                "excluded_one": "{{count}} subscriber is excluded because no edition is available in their language.",
+                "excluded_other": "{{count}} subscribers are excluded because no edition is available in their language.",
+                "lastSavedAudience": "Last saved version (v{{number}})",
+                "saveToUpdateEstimate": "Save to update the estimate.",
+                "testSend": "Send me this simulation",
+                "testSent": "Test email sent to {{email}}.",
+                "calendar": "Upcoming editions",
+                "slotCount": "Number of editions to show",
+                "skipped": "Will be skipped",
+                "afterEnd": "After end",
+                "slot": "Scheduled time (Argentina time)",
+                "runs": "Run history",
+                "noRuns": "No runs have been recorded.",
+                "lateLabel": "Timing",
+                "late": "Late",
+                "warnings": "Warnings",
+                "versions": "Version history",
+                "current": "Current",
+                "backToSchedule": "Back to template",
+                "runDetail": "Run details",
+                "runError": "An error was recorded for this run.",
+                "items": "Items sent by block",
+                "noItems": "No items were recorded.",
+                "repeat": "Repeat",
+                "campaigns": "Campaigns by language",
+                "noCampaigns": "No campaigns were created.",
+                "tab": { "editor": "Template", "preview": "Simulation", "history": "History" },
+                "state": { "paused": "Paused", "active": "Active", "ended": "Ended" },
+                "frequency": { "daily": "Daily", "weekly": "Weekly", "monthly": "Monthly" },
+                "contentType": {
+                    "offers": "Offers",
+                    "events": "Events",
+                    "guides": "Guides",
+                    "productNews": "Product news"
+                },
+                "policy": { "respect": "Respect the limit", "ignore": "Ignore the limit" },
+                "locale": { "es": "Spanish", "en": "English", "pt": "Portuguese" },
+                "runStatus": {
+                    "claimed": "Claimed",
+                    "generated": "Generated",
+                    "pending_review": "Pending review",
+                    "sent": "Sent",
+                    "skipped_empty": "Skipped: no eligible content or audience",
+                    "skipped_manual": "Skipped manually",
+                    "skipped_paused": "Skipped while paused",
+                    "missed": "Missed",
+                    "cancelled": "Cancelled",
+                    "expired": "Expired",
+                    "failed": "Failed"
+                },
+                "warning": {
+                    "locale_without_body": "No body for: {{locales}}. No edition will be sent in these languages.",
+                    "no_eligible_subscribers": "No eligible subscribers for: {{locales}}.",
+                    "sent_items_mismatch": "The items sent differed for: {{locales}}.",
+                    "other": "An additional warning was recorded."
+                },
+                "reason": {
+                    "below_min": "Not enough eligible items",
+                    "no_audience": "No eligible subscribers",
+                    "outside_catch_up": "Outside the catch-up window",
+                    "stale_claim": "Run did not complete after being claimed",
+                    "skip_next_run": "Marked to skip the next edition",
+                    "skip_until": "Before the skip-until date",
+                    "paused": "Template was paused",
+                    "other": "No further details are available."
+                }
+            }
         }
     },
     "sponsor": {
@@ -455,7 +585,11 @@
         },
         "settings": {
             "reasoningEffortLabel": "Reasoning effort",
-            "providerDefault": "Provider default"
+            "providerDefault": "Provider default",
+            "notListed": "(not listed in credentials)",
+            "saveBlockedMissing": "Not saved: {{count}} feature(s) would end up without a provider or model: {{features}}.",
+            "saveBlockedUntouched": "Not saved: an untouched value changed in {{field}} of {{feature}}. Reload the page and try again.",
+            "saveErrorTitle": "Error saving"
         },
         "usage": {
             "title": "AI Usage Dashboard",
@@ -657,6 +791,7 @@
                 "TOURIST_SERVICE": "Tourist Service",
                 "SERVICE_LISTING_PLAN": "Service Listing Plan",
                 "NEWSLETTER_CAMPAIGN": "Newsletter Campaign",
+                "NEWSLETTER_SCHEDULE": "Newsletter Schedules",
                 "NEWSLETTER_SUBSCRIBER": "Newsletter Subscriber",
                 "DIRECT_EMAIL": "Direct Email",
                 "NOTIFICATION": "Notification",
@@ -898,9 +1033,33 @@
                     "promo_one": "{{count}} from promotions",
                     "promo_other": "{{count}} from promotions",
                     "support_one": "{{count}} granted by support",
-                    "support_other": "{{count}} granted by support"
+                    "support_other": "{{count}} granted by support",
+                    "reopen_one": "{{count}} from reopen",
+                    "reopen_other": "{{count}} from reopen",
+                    "uncovered_one": "{{count}} not covered",
+                    "uncovered_other": "{{count}} not covered"
                 },
-                "dates": "From {{start}} to {{end}}"
+                "dates": "From {{start}} to {{end}}",
+                "grantDays": {
+                    "button": "Grant days",
+                    "title": "Grant trial days",
+                    "descriptionActive": "The trial is running: the days are added to the current end date.",
+                    "descriptionExpired": "The trial has expired: it is reopened with the days counted from today.",
+                    "daysLabel": "Days",
+                    "daysHint": "A whole number between 1 and 365.",
+                    "reasonLabel": "Reason",
+                    "reasonHint": "Required. It is kept in the audit log (up to 1000 characters).",
+                    "summaryExtend": "The trial is extended: it ends on {{current}} → {{next}}",
+                    "summaryReopen": "The expired trial is reopened: it stays active until {{next}}. Listings unpublished for lack of a plan are published again and the owner gets the republication notice.",
+                    "invalidDays": "Days must be a whole number between 1 and 365.",
+                    "invalidReason": "Write the reason (up to 1000 characters).",
+                    "cancel": "Cancel",
+                    "confirm": "Confirm",
+                    "successTitle": "Days granted",
+                    "successMessage": "The trial now ends on {{date}}.",
+                    "errorTitle": "The days could not be granted",
+                    "conflict": "The trial changed state in the meantime. Reload the page and try again."
+                }
             },
             "publications": {
                 "title": "User publications",
@@ -2218,6 +2377,91 @@
         },
         "genericError": "The action could not be completed."
     },
+    "whatsappLinkReviews": {
+        "title": "WhatsApp links",
+        "description": "Requests from people who want to link a WhatsApp number that another account already holds. Revoking frees the number and notifies the previous account; rejecting leaves everything as it is.",
+        "filters": {
+            "status": "Status",
+            "PENDING": "Pending",
+            "REVOKED": "Revoked",
+            "REJECTED": "Rejected",
+            "SUPERSEDED": "Superseded"
+        },
+        "status": {
+            "PENDING": "Pending",
+            "REVOKED": "Revoked",
+            "REJECTED": "Rejected",
+            "SUPERSEDED": "Superseded"
+        },
+        "columns": {
+            "phone": "Number",
+            "status": "Status",
+            "requestedAt": "Requested on",
+            "actions": "Actions"
+        },
+        "viewDetail": "View detail",
+        "noticePending": "WhatsApp notice pending",
+        "empty": "There are no requests with this status.",
+        "loading": "Loading...",
+        "loadError": "The requests could not be loaded.",
+        "detailError": "The request detail could not be loaded.",
+        "previous": "Previous",
+        "next": "Next",
+        "revoked": "Link revoked.",
+        "rejected": "Request rejected.",
+        "genericError": "The action could not be completed.",
+        "conflict": {
+            "notPending": "This request was already resolved or superseded because the owner unlinked the number. The list was refreshed."
+        },
+        "revokeDialog": {
+            "title": "Revoke the link",
+            "description": "The account that holds the number today loses the WhatsApp assistant and gets an informative email, with no data about the requester. The reason is kept in the internal record.",
+            "reasonLabel": "Reason (between 10 and 500 characters)",
+            "cancel": "Cancel",
+            "confirm": "Revoke link"
+        },
+        "rejectDialog": {
+            "title": "Reject the request",
+            "description": "The current link stays. The requester is told it did not go through but does NOT see the reason: it is kept only in the internal record.",
+            "reasonLabel": "Rejection reason (between 10 and 500 characters)",
+            "cancel": "Cancel",
+            "confirm": "Reject"
+        },
+        "detail": {
+            "title": "Request detail",
+            "close": "Close",
+            "phone": "Number",
+            "status": "Status",
+            "requestedAt": "Requested on",
+            "notice": "Notice to the requester",
+            "holder": {
+                "title": "Account that holds the number today",
+                "linkedAt": "Linked on {date}",
+                "accountUnknown": "The account could not be identified.",
+                "none": "The number no longer has an active link."
+            },
+            "account": {
+                "email": "Email",
+                "displayName": "Name",
+                "noName": "No name",
+                "lifecycleState": "Account state",
+                "deleted": "Deleted",
+                "deletedBadge": "Deleted account"
+            },
+            "requester": {
+                "title": "Who asked for the link",
+                "unknown": "Unknown: the code expired."
+            },
+            "resolution": {
+                "title": "Resolution",
+                "resolvedAt": "Resolved on",
+                "reason": "Reason"
+            },
+            "revoke": "Revoke link",
+            "reject": "Reject",
+            "supersededNotice": "The owner already unlinked the number, so there is nothing left to do."
+        }
+    },
     "partnerTypes": {
         "title": "Partner types",
         "subtitle": "Catalog of the types a partner can be assigned.",
@@ -2326,6 +2570,28 @@
             "alerts": "Alerts",
             "contact-feedback": "Contact and feedback",
             "ai": "Artificial intelligence"
+        }
+    },
+    "cloudinaryUsage": {
+        "title": "Cloudinary usage",
+        "description": "Cloudinary credits consumed, measured hourly by the cloudinary-usage-watch scheduled task. At the threshold an alert goes out by email and to Sentry.",
+        "cardTitle": "Credits consumed",
+        "threshold": "Alert threshold: {{threshold}} %",
+        "credits": "{{used}} of {{limit}} credits",
+        "empty": "No reading yet. It shows up after the first run of the cloudinary-usage-watch task (or trigger it by hand from Scheduled tasks).",
+        "lastRunFailed": "The last Cloudinary check failed ({{at}}). Showing the previous reading.",
+        "emailNotDelivered": "The alert email of the last check ({{at}}) did not reach every recipient. The reading is current; the watcher retries the email next hour if nobody got it.",
+        "checkedAt": "Last reading",
+        "lastAlertEmailAt": "Last alert email",
+        "plan": "Plan",
+        "cloudName": "Account (cloud name)",
+        "evaluatedThreshold": "Threshold applied to this reading",
+        "footnote": "Cloudinary counts credits over a rolling 30-day window. If staging and production share the account, both see the same credits.",
+        "loadError": "Could not load the Cloudinary usage.",
+        "alertState": {
+            "ok": "Normal",
+            "alert": "Alert",
+            "unknown": "No data"
         }
     }
 }

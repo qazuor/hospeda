@@ -10,6 +10,9 @@ import { venueMenuGlyphSchema } from '@/lib/listing-contact/venue-menu-glyph';
 import { ListingActionBarButtons } from './ListingActionBarButtons';
 import styles from './ListingContactBar.module.css';
 
+/** A catalog comparison cap: a positive count, or `'unlimited'` (HOS-2761). */
+const compareCapacitySchema = z.union([z.number().int().positive(), z.literal('unlimited')]);
+
 const propsSchema = z
     .object({
         vertical: z.enum(['accommodation', 'experience', 'venue']),
@@ -42,12 +45,14 @@ const propsSchema = z
          * a rejected bar renders nothing and unpins the dock.
          */
         hasWhatsapp: z.boolean().default(false),
-        /** Venue only: the HOS-2256 public state. */
-        venueWhatsapp: z
-            .union([
-                z.object({ mode: z.literal('PUBLIC'), number: z.string().min(1) }).readonly(),
-                z.object({ mode: z.literal('LOGGED_IN_ONLY') }).readonly()
-            ])
+        /**
+         * Venue and experience only: the number-free WhatsApp marker (HOS-2256,
+         * HOS-2709). A historic `PUBLIC` block, with its number, fails this
+         * schema's allow-list and is stripped to the marker by the page transform.
+         */
+        whatsapp: z
+            .object({ mode: z.literal('LOGGED_IN_ONLY') })
+            .readonly()
             .nullable()
             .default(null),
         phoneHref: z.string().regex(LISTING_BAR_TEL_HREF_PATTERN).nullable(),
@@ -56,7 +61,14 @@ const propsSchema = z
             .object({
                 thumbnailUrl: z.string().optional(),
                 planName: z.string().nullable().optional(),
-                planCapacity: z.number().int().positive().optional()
+                planCapacity: z.number().int().positive().optional(),
+                freeCapacity: compareCapacitySchema.optional(),
+                upgrades: z
+                    .array(
+                        z.object({ name: z.string(), capacity: compareCapacitySchema }).readonly()
+                    )
+                    .readonly()
+                    .optional()
             })
             .readonly()
             .nullable()
@@ -84,16 +96,9 @@ export function ListingContactBar(props: ListingContactBarProps) {
                 className={styles.bar}
                 data-dock-item
             >
-                {display?.onRequest && (
-                    // HOS-2607: a status, not a figure. Same line box as a priced
-                    // line, at caption weight, so it never outweighs the buttons.
-                    <p
-                        className={styles.price}
-                        data-price-state="on-request"
-                    >
-                        <span className={styles.onRequest}>{display.amount}</span>
-                    </p>
-                )}
+                {/* HOS-2964: with no price there is no price line. «Consultar precio»
+                    next to a «Consultar» button said the same thing twice, so the
+                    button is the single invitation to ask. */}
                 {display && !display.onRequest && (
                     <p
                         className={styles.price}

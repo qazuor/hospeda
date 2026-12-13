@@ -8,8 +8,7 @@ import * as jestDomMatchers from '@testing-library/jest-dom/matchers';
 // `require('vitest')` side effect, which breaks `rejects.toThrow` on vitest 5.
 import type {} from '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
-import { server } from './mocks/server';
+import { afterEach, beforeAll, expect, vi } from 'vitest';
 
 // vitest 5: register jest-dom on this file's own `expect`; the '/vitest' entry breaks `rejects.toThrow`.
 expect.extend(jestDomMatchers);
@@ -26,25 +25,17 @@ Object.assign(import.meta.env, {
     VITE_BETTER_AUTH_URL: 'http://localhost:3001'
 });
 
-// Start MSW server before all tests
 beforeAll(() => {
     // Setup test environment
     process.env.NODE_ENV = 'test';
-
-    // Start MSW server to intercept HTTP requests
-    server.listen({ onUnhandledRequest: 'warn' });
 });
 
-// Reset handlers after each test (important for test isolation)
+// HOS-2809 T-8.4: MSW is opt-in. A file that intercepts requests calls
+// `setupMsw()` from `test/helpers/setup-msw.ts`; the server is no longer built and
+// started here for every test file.
 afterEach(() => {
     cleanup();
     vi.clearAllMocks();
-    server.resetHandlers();
-});
-
-// Close MSW server after all tests
-afterAll(() => {
-    server.close();
 });
 
 // Radix UI PointerEvent polyfill for JSDOM (ref: radix-ui/primitives#1822)
@@ -61,10 +52,16 @@ class MockPointerEvent extends Event {
     }
 }
 
-window.PointerEvent = MockPointerEvent as any;
-window.HTMLElement.prototype.scrollIntoView = vi.fn();
-window.HTMLElement.prototype.hasPointerCapture = vi.fn();
-window.HTMLElement.prototype.releasePointerCapture = vi.fn();
+// HOS-2809 T-8.2: this setup also serves the `unit-node` project, where there is
+// no `window`. The DOM polyfills below apply only under jsdom.
+const hasDom = typeof window !== 'undefined';
+
+if (hasDom) {
+    window.PointerEvent = MockPointerEvent as any;
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    window.HTMLElement.prototype.hasPointerCapture = vi.fn();
+    window.HTMLElement.prototype.releasePointerCapture = vi.fn();
+}
 
 // Tiptap v3 measures selection coordinates via getClientRects when an editor
 // command calls focus()/scrollIntoView. JSDOM implements getBoundingClientRect
@@ -72,7 +69,7 @@ window.HTMLElement.prototype.releasePointerCapture = vi.fn();
 // `target.getClientRects is not a function`. Returning an empty list makes
 // ProseMirror fall back to getBoundingClientRect, which JSDOM supports.
 const emptyDomRectList = () => ({ length: 0, item: () => null }) as unknown as DOMRectList;
-if (!window.HTMLElement.prototype.getClientRects) {
+if (hasDom && !window.HTMLElement.prototype.getClientRects) {
     window.HTMLElement.prototype.getClientRects = emptyDomRectList;
 }
 if (typeof Range !== 'undefined') {

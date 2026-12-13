@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * `QrCodeForm` — what the panel actually sends (HOS-981 PR 3).
  *

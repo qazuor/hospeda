@@ -35,6 +35,11 @@ import {
     NewsletterChannelEnum,
     NewsletterContentTypeEnum,
     NewsletterDeliveryStatusEnum,
+    NewsletterScheduleFrequencyEnum,
+    NewsletterScheduleRunStatusEnum,
+    NewsletterScheduleSendModeEnum,
+    NewsletterScheduleStateEnum,
+    NewsletterSoftCapPolicyEnum,
     NewsletterSourceEnum,
     NewsletterSubscriberStatusEnum,
     NotificationRecipientSideEnum,
@@ -264,6 +269,36 @@ export const NewsletterChannelPgEnum = pgEnum(
 export const NewsletterContentTypePgEnum = pgEnum(
     'newsletter_content_type_enum',
     enumToTuple(NewsletterContentTypeEnum)
+);
+
+/** Recurring newsletter schedule lifecycle. */
+export const NewsletterScheduleStatePgEnum = pgEnum(
+    'newsletter_schedule_state_enum',
+    enumToTuple(NewsletterScheduleStateEnum)
+);
+
+/** Run lifecycle including review states. */
+export const NewsletterScheduleRunStatusPgEnum = pgEnum(
+    'newsletter_schedule_run_status_enum',
+    enumToTuple(NewsletterScheduleRunStatusEnum)
+);
+
+/** Schedule recurrence frequency. */
+export const NewsletterScheduleFrequencyPgEnum = pgEnum(
+    'newsletter_schedule_frequency_enum',
+    enumToTuple(NewsletterScheduleFrequencyEnum)
+);
+
+/** Version dispatch policy. */
+export const NewsletterScheduleSendModePgEnum = pgEnum(
+    'newsletter_schedule_send_mode_enum',
+    enumToTuple(NewsletterScheduleSendModeEnum)
+);
+
+/** Version audience soft-cap policy. */
+export const NewsletterSoftCapPolicyPgEnum = pgEnum(
+    'newsletter_soft_cap_policy_enum',
+    enumToTuple(NewsletterSoftCapPolicyEnum)
 );
 
 export const NewsletterDeliveryStatusPgEnum = pgEnum(

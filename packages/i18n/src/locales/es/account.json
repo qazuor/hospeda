@@ -132,7 +132,19 @@
         "markAllRead": "Marcar todo como leído",
         "seeEntry": "Ver",
         "showMore": "Ver más novedades",
-        "showingCount": "Mostrando {{shown}} de {{total}}"
+        "showingCount": "Mostrando {{shown}} de {{total}}",
+        "filterLabel": "Filtrar novedades por sección",
+        "filterAll": "Todas",
+        "sections": {
+            "accommodation": "Alojamientos",
+            "venue": "Locales",
+            "experience": "Experiencias",
+            "all-owners": "Todos tus avisos",
+            "partner": "Partners",
+            "provider": "Proveedores",
+            "editor": "Editores",
+            "traveler": "Viajero"
+        }
     },
     "status": {
         "new": "Nuevo"
@@ -638,7 +650,11 @@
                 "get_listing_creation_guide": "Ver cómo crear una publicación",
                 "create_listing": "Crear un borrador de publicación",
                 "list_reviews": "Ver las reseñas de tus publicaciones",
+                "reply_review": "Responder una reseña",
+                "list_promotions": "Ver tus promociones",
                 "get_help": "Ver la ayuda de Hospeda",
+                "explain_restriction": "Ver por qué algo no se hace por chat",
+                "get_plan_prices": "Ver los precios de los planes",
                 "list_inquiries": "Ver tus consultas",
                 "get_inquiry": "Ver una consulta",
                 "reply_inquiry": "Responder una consulta",
@@ -685,6 +701,7 @@
                 "FAQ_DRAFT_NOT_ELIGIBLE": "Esa pregunta no admite un borrador de respuesta.",
                 "CATEGORY_IN_USE": "Esa categoría todavía está en uso.",
                 "PARTNER_TYPE_IN_USE": "Ese tipo de partner todavía está en uso.",
+                "LINK_REVIEW_NOT_PENDING": "Ese pedido de revisión ya no está pendiente.",
                 "SANDBOX_ACCOUNT_READ_ONLY": "Es una cuenta de demostración: la acción está deshabilitada.",
                 "RATE_LIMIT_EXCEEDED": "El asistente hizo demasiados pedidos seguidos.",
                 "LISTING_INCOMPLETE": "A la publicación le faltan datos obligatorios.",
@@ -737,7 +754,20 @@
                 "count": "{{count}} de {{limit}} interacciones este mes",
                 "unlimited": "Interacciones ilimitadas",
                 "nearLimit": "Ya usaste el 80% de tus interacciones de este mes.",
-                "limitReached": "Llegaste al límite de interacciones de este mes."
+                "limitReached": "Llegaste al límite de interacciones de este mes.",
+                "titleTrial": "Uso de tu prueba",
+                "titleMixed": "Tu uso de WhatsApp",
+                "countUntil": "{{count}} de {{limit}} interacciones hasta el {{date}}",
+                "remainingBreakdown": "Te quedan {{remaining}}: {{parts}}",
+                "partTrial": "{{n}} de la prueba de {{vertical}}",
+                "partSingleSource": "{{n}} de {{name}}",
+                "partManySources": "{{n}} de tus planes ({{names}})",
+                "partUnnamed": "{{n}} de un beneficio",
+                "nearLimitTrial": "Ya usaste el 80% de tus interacciones de la prueba.",
+                "limitReachedTrial": "Llegaste al límite de interacciones de tu prueba.",
+                "nearLimitMixed": "Ya usaste el 80% de tus interacciones.",
+                "limitReachedMixed": "Llegaste al límite de tus interacciones.",
+                "seePlans": "Ver planes"
             },
             "notInPlan": {
                 "title": "Tu plan no incluye el asistente por WhatsApp",
@@ -867,7 +897,11 @@
                 "promo_one": "{{count}} por promociones",
                 "promo_other": "{{count}} por promociones",
                 "support_one": "{{count}} regalado por soporte",
-                "support_other": "{{count}} regalados por soporte"
+                "support_other": "{{count}} regalados por soporte",
+                "reopen_one": "{{count}} por reapertura",
+                "reopen_other": "{{count}} por reapertura",
+                "uncovered_one": "{{count}} sin cobertura",
+                "uncovered_other": "{{count}} sin cobertura"
             },
             "dates": "Del {{start}} al {{end}}"
         },
@@ -893,7 +927,7 @@
                 "courtesyForfeit": "Tenés meses de regalo hasta el {{date}}. Si pausás, perdés lo que queda y no vuelve.",
                 "courtesyConfirmation": "Al confirmar la pausa, tus meses de regalo terminan hoy y perdés el tiempo que quedaba.",
                 "listing": "Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.",
-                "tourist": "Durante la pausa se suspenden el soporte VIP, el acceso a promociones VIP y el contacto directo por WhatsApp donde esté disponible. Estos beneficios vuelven cuando reanudes la suscripción.",
+                "tourist": "Durante la pausa se suspenden el soporte VIP y el acceso a promociones VIP. Estos beneficios vuelven cuando reanudes la suscripción.",
                 "addonsVertical": "Los addons recurrentes de esta vertical se pausan por los mismos meses y vuelven con el plan:",
                 "addonPauses": "{{name}} se pausa porque no queda otra vertical compatible activa.",
                 "addonContinues": "{{name}} sigue activo porque queda otra vertical compatible.",
@@ -1028,6 +1062,18 @@
                     "cta": "Empezar de nuevo",
                     "bodyCancellable": "Mercado Pago ya no acepta el pago del plan {{plan}}. No se te cobró nada. Cancelá este intento y después podés empezar de nuevo.",
                     "bodySupport": "Mercado Pago ya no acepta el pago del plan {{plan}}. No se te cobró nada. No podemos cerrar este intento desde acá: escribinos y lo resolvemos."
+                },
+                "rejection": {
+                    "emailTitle": "Mercado Pago no aceptó el email",
+                    "emailBody": "Mercado Pago no aceptó {{email}} como email de pago. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.",
+                    "emailBodyUnknown": "Mercado Pago no aceptó el email de pago. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.",
+                    "failedTitle": "Mercado Pago no pudo crear el pago",
+                    "failedBody": "Probá de nuevo. Si vuelve a pasar, cancelá este intento y empezá otra vez, o escribinos.",
+                    "failedBodySupport": "Probá de nuevo con la misma opción. Si vuelve a pasar, escribinos por WhatsApp y lo resolvemos.",
+                    "emailLabel": "Email de tu cuenta de Mercado Pago",
+                    "emailInvalid": "Escribí un email válido.",
+                    "retry": "Probar de nuevo",
+                    "retrying": "Abriendo Mercado Pago…"
                 }
             },
             "status": {
@@ -1058,6 +1104,14 @@
             "nextChargeDiscounted": "Próximo pago: {{amount}} el {{date}}, con tu descuento.",
             "nextChargeReloadHint": "El descuento se aplicó; el monto se actualiza al recargar la página.",
             "listPrice": "Precio normal: {{amount}} {{cycle}}",
+            "facts": {
+                "price": "Precio",
+                "listPrice": "Precio normal",
+                "nextCharge": "Próximo cobro",
+                "nextChargeDiscounted": "Próximo pago, con tu descuento",
+                "nextChargeValue": "{{date}}, por {{amount}}",
+                "serviceEnds": "Servicio hasta"
+            },
             "help": {
                 "title": "¿Necesitás ayuda?",
                 "body": "Si algo de esta página no se entiende, escribinos por WhatsApp y te ayudamos.",
@@ -2197,7 +2251,8 @@
             "ficha": "Mi ficha",
             "usos": "Usos",
             "valoraciones": "Valoraciones",
-            "qr": "Mi QR"
+            "qr": "Mi QR",
+            "estadisticas": "Estadísticas"
         },
         "suspended": {
             "noReason": "Suspendimos temporalmente el registro de usos desde tu ficha."
@@ -2205,6 +2260,13 @@
         "kit": {
             "pendingCount": "Usos esperando tu respuesta: {{count}}",
             "reviewsCount": "Valoraciones recibidas: {{count}}"
+        },
+        "stats": {
+            "total": "intentos de contacto",
+            "note": "Cuenta las veces que un anfitrión tocó tu teléfono, WhatsApp, sitio web o email desde el directorio. No asegura que se haya comunicado, y abrir la ventana de contacto no cuenta. Si el mismo anfitrión toca varias veces en media hora, cuenta una.",
+            "measuredSince": "Medimos desde el {{date}}.",
+            "empty": "Todavía nadie tocó tu contacto desde el directorio.",
+            "error": "No pudimos cargar las estadísticas. Probá de nuevo más tarde."
         }
     },
     "partner": {
@@ -2736,13 +2798,7 @@
             "whatsapp": "WhatsApp",
             "email": "Email",
             "website": "Sitio web",
-            "whatsappVisibility": {
-                "legend": "Quién ve el botón de WhatsApp",
-                "PUBLIC": "Todas las personas",
-                "LOGGED_IN_ONLY": "Solo personas con sesión iniciada",
-                "publicWarning": "Tu número va a quedar visible en la página y cualquiera puede copiarlo, incluidos programas automáticos.",
-                "loggedInHint": "El número no aparece en la página: solo lo ven las personas que iniciaron sesión."
-            }
+            "whatsappHint": "Cualquier persona con sesión iniciada puede ver este número y escribirte. Quien no inició sesión no lo ve. Para dejar de mostrarlo, borralo."
         },
         "social": {
             "title": "Redes sociales",

@@ -1,0 +1,45 @@
+---
+/**
+ * @file ExperienceContactSection.astro
+ * @description Composes the shared public channels of an experience with the
+ * WhatsApp island (HOS-2709).
+ *
+ * The page is session-blind and edge-cached, so this reads NO session and the
+ * payload never carries the number: it only knows that a WhatsApp number exists.
+ * The island reads the number from the protected endpoint for signed-in visitors
+ * and sends anonymous ones to sign in.
+ */
+import type { ComponentProps } from 'astro/types';
+import ListingContactBlock from '@/components/listing/contact/ListingContactBlock.astro';
+import VenueWhatsAppContact from '@/components/venue/VenueWhatsAppContact.astro';
+import { UMAMI_BLOCK_PROPS } from '@/lib/analytics/recording-block';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { EXPERIENCE_CONTACT_ANCHOR_ID } from '@/lib/experience-contact';
+import type { ListingContactBlockModel } from '@/lib/listing-contact/listing-contact-block';
+
+interface Props {
+    readonly contactBlock: ListingContactBlockModel | null;
+    readonly whatsappContact?: Omit<ComponentProps<typeof VenueWhatsAppContact>, 'vertical'>;
+    readonly locale: SupportedLocale;
+}
+
+const { contactBlock, whatsappContact, locale } = Astro.props;
+const { t } = createTranslations(locale);
+const gatedContactBlock = {
+    channels: [],
+    socialLinks: [],
+    trackingData: {},
+    shell: 'card',
+    id: EXPERIENCE_CONTACT_ANCHOR_ID,
+    blockProps: UMAMI_BLOCK_PROPS,
+    ...contactBlock,
+    heading: contactBlock?.heading ?? t('experience.detail.contact', 'Contacto')
+} satisfies ListingContactBlockModel;
+---
+
+{whatsappContact ? (
+    <ListingContactBlock {...gatedContactBlock}>
+        <VenueWhatsAppContact slot="extra-channel" vertical="experience" {...whatsappContact} />
+    </ListingContactBlock>
+) : contactBlock && <ListingContactBlock {...contactBlock} />}

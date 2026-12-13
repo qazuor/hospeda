@@ -13,6 +13,17 @@ import { authLogger } from './logger';
 import type { SignInMethods } from './types';
 
 /**
+ * Error passed to {@link SignInFormProps.resolveErrorMessage}: the auth
+ * client's error object (HTTP `status`, Better Auth or API `code`, raw
+ * `message`), or `{ message }` when the sign-in call threw.
+ */
+export interface SignInFormError {
+    readonly status?: number;
+    readonly code?: string;
+    readonly message?: string;
+}
+
+/**
  * SignInForm component props
  */
 export interface SignInFormProps {
@@ -24,6 +35,17 @@ export interface SignInFormProps {
     onSuccess?: () => void;
     /** Whether to show OAuth buttons */
     showOAuth?: boolean;
+    /**
+     * When set, a "forgot your password?" link pointing here is shown under
+     * the password field. Omitted: no link (HOS-2766).
+     */
+    forgotPasswordHref?: string;
+    /**
+     * Maps a sign-in error to the text shown to the user (e.g. an i18n
+     * lookup by `status`/`code`). Omitted: the raw `message` is shown, as
+     * before (HOS-2766).
+     */
+    resolveErrorMessage?: (error: SignInFormError) => string;
 }
 
 /**
@@ -33,7 +55,9 @@ export const SignInForm = ({
     signIn,
     redirectTo,
     onSuccess,
-    showOAuth = true
+    showOAuth = true,
+    forgotPasswordHref,
+    resolveErrorMessage
 }: SignInFormProps) => {
     const { t } = useAuthTranslations();
     const [email, setEmail] = useState('');
@@ -79,7 +103,11 @@ export const SignInForm = ({
         try {
             const result = await signIn.email({ email, password });
             if (result.error) {
-                setError(result.error.message || 'Sign in failed');
+                setError(
+                    resolveErrorMessage
+                        ? resolveErrorMessage(result.error)
+                        : result.error.message || 'Sign in failed'
+                );
                 return;
             }
             onSuccess?.();
@@ -88,7 +116,8 @@ export const SignInForm = ({
             }
         } catch (err) {
             authLogger.error('Sign in error', err);
-            setError(err instanceof Error ? err.message : String(err));
+            const message = err instanceof Error ? err.message : String(err);
+            setError(resolveErrorMessage ? resolveErrorMessage({ message }) : message);
         } finally {
             setIsLoading(false);
         }
@@ -236,6 +265,16 @@ export const SignInForm = ({
                         required
                         autoComplete="current-password"
                     />
+                    {forgotPasswordHref ? (
+                        <div className="flex justify-end pt-1">
+                            <a
+                                href={forgotPasswordHref}
+                                className="font-medium text-cyan-700 text-sm hover:underline focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2"
+                            >
+                                {t('auth-ui.signIn.forgotPassword')}
+                            </a>
+                        </div>
+                    ) : null}
                 </div>
                 <button
                     type="submit"

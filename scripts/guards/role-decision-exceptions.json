@@ -2,7 +2,7 @@
     "$comment": "GUARD:G6 half (a) exceptions (HOS-1462, AC:V5:17). Each entry is a role comparison the spec keeps on purpose, with its citation. Half (b) admits none (AC:V5:18).",
     "exceptions": [
         {
-            "file": "apps/api/src/lib/auth.ts",
+            "file": "apps/api/src/lib/auth-session-hooks.ts",
             "symbol": "resolveAnalyticsUserType",
             "form": "membership-arg",
             "count": 7,

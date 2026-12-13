@@ -3,7 +3,9 @@
  * Uses Redis when available for multi-instance support, falls back to in-memory Map.
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import { getConnInfo } from '@hono/node-server/conninfo';
+import { ADMIN_AUTH_BASE_PATH, WEB_AUTH_BASE_PATH } from '@repo/config';
 import type { Context, Next } from 'hono';
 import { env, getRateLimitConfig as getBaseRateLimitConfig } from '../utils/env';
 import { apiLogger } from '../utils/logger';
@@ -447,32 +449,41 @@ const readHeaderIp = (c: Context): string | undefined => {
  * @param params - Object containing the Hono context.
  * @returns The rate-limit identifier string.
  */
-export const getClientIp = ({ c }: { c: Context }): string => {
+export const getClientIp = ({ c }: { c: Context }): string => resolveClientIp({ c }).key;
+
+/** Resolve the rate-limit key and separately expose only vetted client addresses for auditing. */
+export function resolveClientIp({ c }: { readonly c: Context }): {
+    readonly key: string;
+    readonly trustedIp?: string;
+} {
     const baseRateLimitConfig = getBaseRateLimitConfig();
     const trustProxy = baseRateLimitConfig.trustProxy;
     const trustedProxies: readonly string[] = baseRateLimitConfig.trustedProxies ?? [];
     const socketIp = getSocketIp(c);
 
     if (!trustProxy) {
-        return socketIp ?? readHeaderIp(c) ?? 'unknown';
+        return {
+            key: socketIp ?? readHeaderIp(c) ?? 'unknown',
+            trustedIp: socketIp && isIP(socketIp) ? socketIp : undefined
+        };
     }
 
     if (!socketIp) {
-        return readHeaderIp(c) ?? 'unknown';
+        return { key: readHeaderIp(c) ?? 'unknown' };
     }
 
     if (isLoopbackIp(socketIp)) {
-        return `internal:${socketIp}`;
+        return { key: `internal:${socketIp}` };
     }
 
     if (isTrustedSource(socketIp, trustedProxies)) {
         const headerIp = readHeaderIp(c);
-        if (headerIp) return headerIp;
-        return `proxy:${socketIp}`;
+        if (headerIp) return { key: headerIp, trustedIp: isIP(headerIp) ? headerIp : undefined };
+        return { key: `proxy:${socketIp}` };
     }
 
-    return `untrusted:${socketIp}`;
-};
+    return { key: `untrusted:${socketIp}` };
+}
 
 // ─── Per-Route Rate Limit Middleware ──────────────────────────────────────────
 
@@ -598,13 +609,21 @@ export type RateLimitEndpointType =
  * be added here deliberately rather than inherit the looser tier by accident.
  */
 const SESSION_READ_PATHS: ReadonlySet<string> = new Set([
-    // Better Auth's own session lookup (the admin and the web both poll it).
-    '/api/auth/get-session',
+    // Better Auth's own session lookup, one per instance (HOS-2766): the web
+    // polls its own, the admin panel polls the admin one.
+    `${WEB_AUTH_BASE_PATH}/get-session`,
+    `${ADMIN_AUTH_BASE_PATH}/get-session`,
     // The actor/roles/permissions snapshot every authenticated surface reads.
     '/api/v1/public/auth/me',
     // The lightweight "am I signed in?" probe.
     '/api/v1/public/auth/status'
 ]);
+
+/**
+ * Mount paths of every Better Auth instance (HOS-2766): web and admin. Each
+ * one's credential endpoints spend the `auth` tier.
+ */
+export const AUTH_BASE_PATHS: readonly string[] = [WEB_AUTH_BASE_PATH, ADMIN_AUTH_BASE_PATH];
 
 /**
  * Strips a single trailing slash so `/api/v1/public/auth/me/` classifies like
@@ -638,13 +657,13 @@ export const isSessionReadRequest = ({
 
 /** Better Auth OAuth endpoints that machine clients (the AI assistants) call. */
 const OAUTH_TOKEN_PATHS: ReadonlySet<string> = new Set([
-    '/api/auth/oauth2/token',
-    '/api/auth/oauth2/revoke',
-    '/api/auth/oauth2/introspect'
+    `${WEB_AUTH_BASE_PATH}/oauth2/token`,
+    `${WEB_AUTH_BASE_PATH}/oauth2/revoke`,
+    `${WEB_AUTH_BASE_PATH}/oauth2/introspect`
 ]);
 
 /** Dynamic Client Registration endpoint. */
-const OAUTH_REGISTER_PATH = '/api/auth/oauth2/register';
+const OAUTH_REGISTER_PATH = `${WEB_AUTH_BASE_PATH}/oauth2/register`;
 
 /**
  * True for the MCP endpoint (`/mcp`, `/mcp/...`) and the root-level
@@ -745,7 +764,7 @@ export const getEndpointType = (path: string, method: string): RateLimitEndpoint
         return 'auth-session-read';
     }
     if (
-        path.startsWith('/api/auth/') ||
+        AUTH_BASE_PATHS.some((basePath) => path.startsWith(`${basePath}/`)) ||
         path.startsWith('/api/v1/auth/') ||
         path.startsWith('/api/v1/public/auth/') ||
         path.startsWith('/api/v1/protected/auth/')

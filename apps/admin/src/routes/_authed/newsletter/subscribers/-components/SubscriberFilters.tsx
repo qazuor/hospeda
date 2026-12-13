@@ -26,11 +26,13 @@ const LOCALE_LABELS: Readonly<Record<'es' | 'en' | 'pt', string>> = {
     pt: 'Português'
 };
 
-const SOURCE_LABELS: Readonly<Record<NewsletterSourceEnum, string>> = {
-    [NewsletterSourceEnum.WEB_FOOTER]: 'Footer web',
-    [NewsletterSourceEnum.ACCOUNT_PREFERENCES]: 'Preferencias',
-    [NewsletterSourceEnum.MIGRATION]: 'Migración'
-};
+const SOURCE_LABEL_KEYS = {
+    [NewsletterSourceEnum.WEB_FOOTER]: 'admin-newsletter.subscribers.sourceWebFooter',
+    [NewsletterSourceEnum.ACCOUNT_PREFERENCES]:
+        'admin-newsletter.subscribers.sourceAccountPreferences',
+    [NewsletterSourceEnum.MIGRATION]: 'admin-newsletter.subscribers.sourceMigration',
+    [NewsletterSourceEnum.SIGNUP_DEFAULT]: 'admin-newsletter.subscribers.sourceSignupDefault'
+} as const satisfies Readonly<Record<NewsletterSourceEnum, string>>;
 
 const STATUS_LABELS: Readonly<Record<NewsletterSubscriberStatusEnum, string>> = {
     [NewsletterSubscriberStatusEnum.ACTIVE]: 'Activo',
@@ -129,7 +131,7 @@ export function SubscriberFilters({ value, onChange }: SubscriberFiltersProps) {
                             key={s}
                             value={s}
                         >
-                            {SOURCE_LABELS[s]}
+                            {t(SOURCE_LABEL_KEYS[s])}
                         </option>
                     ))}
                 </select>

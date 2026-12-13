@@ -76,10 +76,29 @@ function isAllPermissions(node: ts.CallExpression): boolean {
     );
 }
 
+/**
+ * Whether `source` can produce a G19 finding (HOS-2808 pre-filter). Mark (a)
+ * needs a property or target named `_isSystemActor` and mark (b) an
+ * identifier `PermissionEnum`. Both names are compared after TypeScript
+ * unescapes them, and every escaped spelling needs a backslash, so a file
+ * with neither name nor a backslash cannot hit and is not parsed.
+ */
+export function mayBuildSystemActor({ source }: { readonly source: string }): {
+    readonly mayBuild: boolean;
+} {
+    return {
+        mayBuild:
+            source.includes('_isSystemActor') ||
+            source.includes('PermissionEnum') ||
+            source.includes('\\')
+    };
+}
+
 export function findSystemActorBuilds(args: {
     readonly file: string;
     readonly source: string;
 }): readonly Finding[] {
+    if (!mayBuildSystemActor({ source: args.source }).mayBuild) return [];
     const sourceFile = ts.createSourceFile(args.file, args.source, ts.ScriptTarget.Latest, true);
     const findings: Finding[] = [];
     const report = (node: ts.Node, mark: Mark, detail: string): void => {

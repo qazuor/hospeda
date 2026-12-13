@@ -10,7 +10,7 @@ import { readRefundCallTally } from '../../../src/services/billing/refund/refund
 import { completeCall } from '../../../src/services/billing/refund/refund-provider-call.js';
 import { withRefundCallClaim } from '../../../src/services/billing/refund/refund-retry-claim.js';
 import { markStaleCallsSettledExternally } from '../../../src/services/billing/refund/refund-stale-calls.js';
-import { closeServiceTestPool, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool } from './helpers.js';
 import { refundById } from './support/refund-fixtures.js';
 import {
     callRows,
@@ -23,10 +23,8 @@ import {
 
 afterAll(closeServiceTestPool);
 
-const skip = !isServiceTestDbAvailable();
-
 describe('HOS-2538 the panel settlement and «Retry with MP» share one claim', () => {
-    it.skipIf(skip)('while a retry of the refund runs: REFUND_RETRY_IN_PROGRESS', async () => {
+    it('while a retry of the refund runs: REFUND_RETRY_IN_PROGRESS', async () => {
         // Arrange
         const stuck = await stuckRefund({ ageMs: PAST_LIMIT });
         const reference = await panelRefund(stuck);
@@ -44,7 +42,7 @@ describe('HOS-2538 the panel settlement and «Retry with MP» share one claim', 
         await expectUntouched(stuck);
     });
 
-    it.skipIf(skip)('settles once the retry has released the claim', async () => {
+    it('settles once the retry has released the claim', async () => {
         // Arrange
         const stuck = await stuckRefund({ ageMs: PAST_LIMIT });
         const reference = await panelRefund(stuck);
@@ -59,7 +57,7 @@ describe('HOS-2538 the panel settlement and «Retry with MP» share one claim', 
 });
 
 describe('HOS-2538 a call answered between the tally and the mark', () => {
-    it.skipIf(skip)('rolls everything back: REFUND_STATE_CHANGED', async () => {
+    it('rolls everything back: REFUND_STATE_CHANGED', async () => {
         // Arrange: the tally saw the call unanswered; then the provider's answer is written.
         const stuck = await stuckRefund({ ageMs: PAST_LIMIT });
         const tally = await readRefundCallTally({ db: getDb(), refundId: stuck.refundId });
@@ -93,7 +91,7 @@ describe('HOS-2538 a call answered between the tally and the mark', () => {
         });
     });
 
-    it.skipIf(skip)('also when the answer is a rejection without an id', async () => {
+    it('also when the answer is a rejection without an id', async () => {
         // Arrange
         const stuck = await stuckRefund({ ageMs: PAST_LIMIT });
         const tally = await readRefundCallTally({ db: getDb(), refundId: stuck.refundId });
@@ -125,27 +123,24 @@ describe('HOS-2538 a call answered between the tally and the mark', () => {
 });
 
 describe('HOS-2538 a provider refund the provider rejected is not the lost call', () => {
-    it.skipIf(skip)(
-        'lets the settlement through despite a rejected refund for the amount',
-        async () => {
-            // Arrange: a refund for the stale call's amount exists on the charge, but MP rejected it.
-            const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
-            const rejected = await panelRefund(stuck, 4000);
-            await stuck.credited.fixture.provider.rejectRefund({
-                chargeId: stuck.credited.payment.providerFactId,
-                refundId: rejected
-            });
-            const reference = await panelRefund(stuck, 4000);
+    it('lets the settlement through despite a rejected refund for the amount', async () => {
+        // Arrange: a refund for the stale call's amount exists on the charge, but MP rejected it.
+        const stuck = await stuckRefund({ amount: 4000, ageMs: PAST_LIMIT });
+        const rejected = await panelRefund(stuck, 4000);
+        await stuck.credited.fixture.provider.rejectRefund({
+            chargeId: stuck.credited.payment.providerFactId,
+            refundId: rejected
+        });
+        const reference = await panelRefund(stuck, 4000);
 
-            // Act
-            const settled = await settle(stuck, reference);
+        // Act
+        const settled = await settle(stuck, reference);
 
-            // Assert
-            expect(settled.remainderAmount).toBe(4000);
-            expect(await refundById(stuck.refundId)).toMatchObject({
-                status: 'EXECUTED',
-                externalRef: reference
-            });
-        }
-    );
+        // Assert
+        expect(settled.remainderAmount).toBe(4000);
+        expect(await refundById(stuck.refundId)).toMatchObject({
+            status: 'EXECUTED',
+            externalRef: reference
+        });
+    });
 });

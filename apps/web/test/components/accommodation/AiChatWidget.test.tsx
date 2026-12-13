@@ -230,7 +230,7 @@ describe('AiChatWidget', () => {
         });
 
         async function openAsGuest() {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<AiChatWidget {...defaultProps} />);
             await user.click(await screen.findByRole('button', { name: fabName }));
             return user;
@@ -299,7 +299,7 @@ describe('AiChatWidget', () => {
 
         it('keeps the composer for a signed-in visitor', async () => {
             mockReadCachedAuthMe.mockReturnValue(buildAuthSnapshot({ isAuthenticated: true }));
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<AiChatWidget {...defaultProps} />);
             await user.click(screen.getByRole('button', { name: fabName }));
 
@@ -318,7 +318,7 @@ describe('AiChatWidget', () => {
     });
 
     it('opens the panel when FAB is clicked', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         const fab = screen.getByRole('button', {
@@ -333,7 +333,7 @@ describe('AiChatWidget', () => {
     });
 
     it('panel has aria-label from i18n', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         await user.click(
@@ -347,7 +347,7 @@ describe('AiChatWidget', () => {
     });
 
     it('keeps both legal disclosures in one initially collapsed notice', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
@@ -364,7 +364,7 @@ describe('AiChatWidget', () => {
     });
 
     it('greets signed-in users and fills the editable composer from one of three chips', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -378,7 +378,7 @@ describe('AiChatWidget', () => {
     });
 
     it('exposes price and opens the existing desktop contact flow', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const opened = vi.fn();
         window.addEventListener('hospeda:listing-contact:open', opened, { once: true });
         render(
@@ -413,12 +413,14 @@ describe('AiChatWidget', () => {
                 ]
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
         expect(await screen.findByText('Catalog Gold')).toBeInTheDocument();
-        expect(screen.getByText('271 monthly questions')).toBeInTheDocument();
+        // The allowance line renders only once the usage read has failed, a fetch
+        // independent of the plan chip: wait for it on its own (HOS-2803 T-2.4).
+        expect(await screen.findByText('271 monthly questions')).toBeInTheDocument();
         expect(screen.queryByText('Old name')).not.toBeInTheDocument();
     });
 
@@ -427,12 +429,14 @@ describe('AiChatWidget', () => {
             ok: true,
             data: { situation: 'TOURIST_VIP_INHERITED' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
         expect(await screen.findByText('Catalog Gold')).toBeInTheDocument();
-        expect(screen.getByText('271 monthly questions')).toBeInTheDocument();
+        // The allowance line renders only once the usage read has failed, a fetch
+        // independent of the plan chip: wait for it on its own (HOS-2803 T-2.4).
+        expect(await screen.findByText('271 monthly questions')).toBeInTheDocument();
         expect(screen.queryByText('17 monthly questions')).not.toBeInTheDocument();
     });
 
@@ -449,7 +453,7 @@ describe('AiChatWidget', () => {
                 ]
             }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -471,12 +475,14 @@ describe('AiChatWidget', () => {
             ok: true,
             data: { limits: { max_ai_chat_consumer_per_month: 83 } }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
         expect(await screen.findByText('Catalog Gold')).toBeInTheDocument();
-        expect(screen.getByText('83 monthly questions')).toBeInTheDocument();
+        // The allowance line renders only once the usage read has failed, a fetch
+        // independent of the plan chip: wait for it on its own (HOS-2803 T-2.4).
+        expect(await screen.findByText('83 monthly questions')).toBeInTheDocument();
         expect(screen.queryByText('Stored Gold')).not.toBeInTheDocument();
         expect(mockSubscriptions).not.toHaveBeenCalled();
     });
@@ -486,7 +492,7 @@ describe('AiChatWidget', () => {
             ok: true,
             data: { limits: { max_ai_chat_consumer_per_month: 83 } }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -496,7 +502,7 @@ describe('AiChatWidget', () => {
     });
 
     it('uses an opaque high-contrast pair for the disabled Send icon', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -514,7 +520,7 @@ describe('AiChatWidget', () => {
     });
 
     it('displays the header disclaimer when panel is open', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         await user.click(
@@ -530,7 +536,7 @@ describe('AiChatWidget', () => {
     });
 
     it('closes the panel when ESC is pressed', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         await user.click(
@@ -547,7 +553,7 @@ describe('AiChatWidget', () => {
     });
 
     it('renders the textarea with placeholder', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         await user.click(
@@ -561,7 +567,7 @@ describe('AiChatWidget', () => {
     });
 
     it('FAB is hidden when panel is open', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         await user.click(
@@ -594,7 +600,7 @@ describe('AiChatWidget', () => {
 
     it('returns focus to FAB button after a real open→close transition (FIX-2 a11y)', async () => {
         // Arrange: open the panel, then close it via ESC
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         const fab = screen.getByRole('button', {
@@ -622,7 +628,7 @@ describe('AiChatWidget', () => {
 
     it('expand button uses i18n aria-label (FIX-4)', async () => {
         // Arrange: open the panel
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         await user.click(
@@ -650,7 +656,7 @@ describe('AiChatWidget', () => {
         // expand toggle carries it, and the close button — which shares the
         // same base `.iconButton` class — is untouched, so it stays reachable
         // on mobile.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
@@ -672,7 +678,7 @@ describe('AiChatWidget', () => {
             }
         });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         await user.click(
@@ -693,7 +699,7 @@ describe('AiChatWidget', () => {
         // This is the core W14 fix: previously focusables[0] (the expand button)
         // received focus. Now the composerTextareaRef targets the textarea directly
         // with a synchronous focus call inside the useEffect.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         const fab = screen.getByRole('button', {
@@ -709,7 +715,7 @@ describe('AiChatWidget', () => {
     it('W14: focus-return-to-FAB still works after textarea-focused open→close', async () => {
         // Verify that fixing the initial focus (textarea, not expand button)
         // does not break the existing WCAG focus-return-to-FAB behavior.
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
 
         const fab = screen.getByRole('button', {
@@ -741,7 +747,7 @@ describe('AiChatWidget', () => {
             }
         });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -757,7 +763,7 @@ describe('AiChatWidget', () => {
         // Arrange: idle state
         mockUseAccommodationChat.mockReturnValue(idleChatState);
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -779,7 +785,7 @@ describe('AiChatWidget', () => {
             }
         });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -800,7 +806,7 @@ describe('AiChatWidget', () => {
             }
         });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -823,7 +829,7 @@ describe('AiChatWidget', () => {
             }
         });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -841,7 +847,7 @@ describe('AiChatWidget', () => {
             }
         });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -858,7 +864,7 @@ describe('AiChatWidget', () => {
             }
         });
 
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         render(<AiChatWidget {...defaultProps} />);
         await user.click(screen.getByRole('button', { name: 'Ask AI about this accommodation' }));
 
@@ -876,7 +882,7 @@ describe('AiChatWidget', () => {
                 ...idleChatState,
                 state: { ...idleChatState.state, status: 'error' as const, ...error }
             });
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<AiChatWidget {...defaultProps} />);
             await user.click(
                 screen.getByRole('button', { name: 'Ask AI about this accommodation' })
@@ -994,7 +1000,7 @@ describe('AiChatWidget', () => {
         });
 
         async function openPanel() {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             render(<AiChatWidget {...defaultProps} />);
             await user.click(
                 screen.getByRole('button', { name: 'Ask AI about this accommodation' })

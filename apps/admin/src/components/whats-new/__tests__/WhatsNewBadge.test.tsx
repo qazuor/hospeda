@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for WhatsNewBadge component.
  *
@@ -136,7 +135,7 @@ describe('WhatsNewBadge', () => {
     describe('click opens panel', () => {
         it('opens WhatsNewPanel when button is clicked', async () => {
             setupHook(2);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(<WhatsNewBadge />);
 
@@ -156,7 +155,7 @@ describe('WhatsNewBadge', () => {
 
         it('opens panel even when unseenCount === 0', async () => {
             setupHook(0);
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
 
             render(<WhatsNewBadge />);
 

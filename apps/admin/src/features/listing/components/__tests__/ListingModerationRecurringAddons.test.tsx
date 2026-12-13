@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import esAdminEntities from '@repo/i18n/locales/es/admin-entities.json';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { render, screen } from '@testing-library/react';
@@ -74,7 +73,9 @@ async function openDialog({
             entityName="La Cabaña"
         />
     );
-    await userEvent.setup().click(screen.getByTestId(`listing-moderation-action-${action}`));
+    await userEvent
+        .setup({ delay: null })
+        .click(screen.getByTestId(`listing-moderation-action-${action}`));
     return screen.getByTestId('listing-moderation-dialog');
 }
 

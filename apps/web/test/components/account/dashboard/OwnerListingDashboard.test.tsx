@@ -121,7 +121,7 @@ describe.each([
             ok: true,
             data: { vertical, listings, trafficAccess: 'locked' }
         });
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const { container } = renderFor(vertical);
         const alerts = await screen.findAllByRole('alert');
         expect(alerts).toHaveLength(2);

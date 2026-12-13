@@ -14,7 +14,9 @@ import { z } from 'zod';
 import { createEntityApi } from '@/components/entity-list/api/createEntityApi';
 import type { FilterBarConfig } from '@/components/entity-list/filters/filter-types';
 import { fetchApi } from '@/lib/api/client';
-import { server } from '../../mocks/server';
+import { setupMsw } from '../../helpers/setup-msw';
+
+const { server } = setupMsw();
 
 // We need to mock the fetchApi module
 const API_BASE = '/api/v1';

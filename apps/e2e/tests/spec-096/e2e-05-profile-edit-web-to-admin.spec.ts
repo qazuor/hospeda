@@ -27,6 +27,14 @@
  *     session (`UserAdminSchema`). This is the "→ admin" half, and nothing in
  *     the file exercised it before.
  *
+ * ### Two sessions since HOS-2766
+ *
+ * The web and the admin no longer share a Better Auth session. The user edits
+ * with its WEB session; the SUPER_ADMIN reads with an ADMIN-surface session
+ * minted by `signInAdminSurface` alone, without the web cookie `createUser`
+ * also carries, so the admin read cannot pass on the web session by accident.
+ * What propagates between the apps is the `users` row, never a session.
+ *
  * ### Do not add an assertion on `/auth/me`'s `actor.name` here
  *
  * Measured on 2026-09-21 against this suite: after the PATCH below writes
@@ -42,12 +50,13 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { createUser, forceVerifyEmail } from '../../fixtures/api-helpers.ts';
+import { createUser, forceVerifyEmail, signInAdminSurface } from '../../fixtures/api-helpers.ts';
 import { execSQL, getDbPool } from '../../fixtures/db-helpers.ts';
 import { cleanupTestUsers } from '../../support/test-cleanup.ts';
 
 const API_URL = process.env.HOSPEDA_E2E_API_URL ?? 'http://localhost:3001';
 const WEB_URL = process.env.HOSPEDA_E2E_WEB_URL ?? 'http://localhost:4321';
+const ADMIN_URL = process.env.HOSPEDA_E2E_ADMIN_URL ?? 'http://localhost:3000';
 
 /** The slice of a user read this spec asserts on. */
 interface UserEnvelope {
@@ -85,7 +94,11 @@ test.describe('E2E-5: profile edit web → admin reflects @p0 @guest @cross-app'
 
         // Better Auth's CSRF guard inspects Origin on session reads.
         const asUser = { cookie: user.sessionCookie, Origin: WEB_URL };
-        const asAdmin = { cookie: superAdmin.sessionCookie, Origin: WEB_URL };
+        const adminSurfaceCookie = await signInAdminSurface(
+            { user: superAdmin },
+            { apiBaseUrl: API_URL, adminBaseUrl: ADMIN_URL }
+        );
+        const asAdmin = { cookie: adminSurfaceCookie, Origin: ADMIN_URL };
 
         const webUrl = `${API_URL}/api/v1/protected/users/${user.id}`;
         const adminUrl = `${API_URL}/api/v1/admin/users/${user.id}`;

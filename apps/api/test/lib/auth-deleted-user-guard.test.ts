@@ -34,11 +34,20 @@ const { limitMock, whereMock, selectMock, getDbMock } = vi.hoisted(() => {
 
 vi.mock('@repo/db', () => ({
     getDb: getDbMock,
-    users: { id: 'users.id', deletedAt: 'users.deletedAt' },
+    users: {
+        id: 'users.id',
+        deletedAt: 'users.deletedAt',
+        banned: 'users.banned',
+        banExpires: 'users.banExpires'
+    },
     eq: (column: unknown, value: unknown) => ({ column, value })
 }));
 
-import { isUserSoftDeleted } from '../../src/lib/auth-deleted-user-guard';
+import {
+    isBanActive,
+    isUserAccessRefused,
+    isUserSoftDeleted
+} from '../../src/lib/auth-deleted-user-guard';
 
 const USER_ID = '43a7b0fb-bde8-4109-a553-1134f2f917fd';
 
@@ -93,5 +102,94 @@ describe('isUserSoftDeleted', () => {
         limitMock.mockRejectedValueOnce(new Error('connection reset'));
 
         await expect(isUserSoftDeleted({ userId: USER_ID })).rejects.toThrow('connection reset');
+    });
+});
+
+describe('isBanActive (HOS-2766 T-031)', () => {
+    const NOW = new Date('2026-12-10T12:00:00Z');
+
+    it.each([
+        ['not banned', { banned: false, banExpires: null }, false],
+        ['banned flag null', { banned: null, banExpires: null }, false],
+        ['banned without expiry', { banned: true, banExpires: null }, true],
+        ['banned with a future expiry', { banned: true, banExpires: new Date('2026-12-11') }, true],
+        ['banned with a past expiry', { banned: true, banExpires: new Date('2026-12-09') }, false],
+        [
+            'banned expiring exactly now (expired)',
+            { banned: true, banExpires: new Date(NOW.getTime()) },
+            false
+        ],
+        [
+            'not banned with a stale expiry',
+            { banned: false, banExpires: new Date('2026-12-11') },
+            false
+        ]
+    ] as const)('%s', (_label, row, expected) => {
+        expect(isBanActive({ ...row, now: NOW })).toBe(expected);
+    });
+
+    it('defaults now to the current time', () => {
+        expect(isBanActive({ banned: true, banExpires: new Date(Date.now() + 60_000) })).toBe(true);
+        expect(isBanActive({ banned: true, banExpires: new Date(Date.now() - 60_000) })).toBe(
+            false
+        );
+    });
+});
+
+describe('isUserAccessRefused (HOS-2766 T-031, AC-9)', () => {
+    const LIVE = { deletedAt: null, banned: false, banExpires: null };
+
+    it('refuses a soft-deleted account', async () => {
+        limitMock.mockResolvedValueOnce([{ ...LIVE, deletedAt: new Date('2026-08-15') }]);
+        expect(await isUserAccessRefused({ userId: USER_ID })).toBe(true);
+    });
+
+    it('refuses a missing account', async () => {
+        limitMock.mockResolvedValueOnce([]);
+        expect(await isUserAccessRefused({ userId: USER_ID })).toBe(true);
+    });
+
+    it('refuses an actively banned account (no expiry)', async () => {
+        limitMock.mockResolvedValueOnce([{ ...LIVE, banned: true }]);
+        expect(await isUserAccessRefused({ userId: USER_ID })).toBe(true);
+    });
+
+    it('refuses a ban that has not expired yet', async () => {
+        limitMock.mockResolvedValueOnce([
+            { ...LIVE, banned: true, banExpires: new Date(Date.now() + 3_600_000) }
+        ]);
+        expect(await isUserAccessRefused({ userId: USER_ID })).toBe(true);
+    });
+
+    it('lets an expired ban through', async () => {
+        limitMock.mockResolvedValueOnce([
+            { ...LIVE, banned: true, banExpires: new Date(Date.now() - 3_600_000) }
+        ]);
+        expect(await isUserAccessRefused({ userId: USER_ID })).toBe(false);
+    });
+
+    it('lets a live, unbanned account through (positive control)', async () => {
+        limitMock.mockResolvedValueOnce([LIVE]);
+        expect(await isUserAccessRefused({ userId: USER_ID })).toBe(false);
+    });
+
+    it('reads the account and ban columns in ONE primary-key query', async () => {
+        selectMock.mockClear();
+        limitMock.mockResolvedValueOnce([LIVE]);
+
+        await isUserAccessRefused({ userId: USER_ID });
+
+        expect(selectMock).toHaveBeenCalledTimes(1);
+        expect(selectMock).toHaveBeenCalledWith({
+            deletedAt: 'users.deletedAt',
+            banned: 'users.banned',
+            banExpires: 'users.banExpires'
+        });
+        expect(whereMock).toHaveBeenLastCalledWith({ column: 'users.id', value: USER_ID });
+    });
+
+    it('propagates a database failure (callers fail closed)', async () => {
+        limitMock.mockRejectedValueOnce(new Error('connection reset'));
+        await expect(isUserAccessRefused({ userId: USER_ID })).rejects.toThrow('connection reset');
     });
 });

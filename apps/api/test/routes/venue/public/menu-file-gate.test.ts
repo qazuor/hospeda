@@ -141,7 +141,8 @@ async function get(target: readonly [string, string], url: string) {
 
 async function getResponse(target: readonly [string, string], url: string) {
     const [modulePath, exportName] = target;
-    vi.resetModules();
+    // The route modules read every collaborator (all mocked above) at request
+    // time, so one evaluation per module serves every test.
     const mod = (await import(modulePath)) as Record<string, Hono<AppBindings>>;
     const app = new Hono<AppBindings>();
     app.route('/', mod[exportName] as Hono<AppBindings>);

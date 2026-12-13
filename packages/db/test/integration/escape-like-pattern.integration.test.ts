@@ -4,8 +4,8 @@
  * These tests prove that escapeLikePattern(), safeIlike(), and buildSearchCondition()
  * correctly prevent LIKE wildcard injection when executed against a real database.
  *
- * Uses the SPEC-061 infrastructure: globalSetup creates the
- * `hospeda_integration_test` database, pushes the Drizzle schema, and exports
+ * Uses the integration infrastructure: each worker runs on its own
+ * `hospeda_it_db_*` database (cloned from the `@repo/test-db` template) named by
  * `HOSPEDA_TEST_DATABASE_URL`. This file then creates a small ad-hoc table
  * dedicated to LIKE pattern fixtures.
  */

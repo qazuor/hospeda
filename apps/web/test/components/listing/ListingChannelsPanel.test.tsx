@@ -6,13 +6,19 @@ import { resetDialogHistoryForTests } from '@/lib/dialog-history';
 import type { ListingChannel } from '@/lib/listing-contact/listing-channels';
 import { openListingContactPanel } from '@/lib/listing-contact/listing-contact-events';
 
-const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn() }));
+const { trackEvent, session, getVenueWhatsApp, getExperienceWhatsApp } = vi.hoisted(() => ({
+    trackEvent: vi.fn(),
+    session: { user: null as { id: string } | null },
+    getVenueWhatsApp: vi.fn(),
+    getExperienceWhatsApp: vi.fn()
+}));
 vi.mock('@/lib/analytics/umami-client', () => ({ trackEvent }));
 vi.mock('@/hooks/use-account-permissions', () => ({
-    useAccountPermissions: () => ({ user: null })
+    useAccountPermissions: () => session
 }));
 vi.mock('@/lib/api/endpoints-protected', () => ({
-    protectedVenuesApi: { getWhatsApp: vi.fn() }
+    protectedVenuesApi: { getWhatsApp: getVenueWhatsApp },
+    protectedExperiencesApi: { getWhatsApp: getExperienceWhatsApp }
 }));
 
 const channels: readonly ListingChannel[] = [
@@ -41,7 +47,7 @@ describe('ListingChannelsPanel', () => {
         expect(isListingContactPanelReady({ panelId: base.panelId })).toBe(false);
     });
 
-    it('lists only the published channels as tracked native links, with no form and no WhatsApp', () => {
+    it('lists only the published channels as tracked native links, with no form and no WhatsApp marker', () => {
         render(<ListingChannelsPanel {...base} />);
         act(() => openListingContactPanel({ origin: 'bar' }));
 
@@ -111,7 +117,7 @@ describe('ListingChannelsPanel', () => {
         expect(dialog.queryByText(/\$/)).not.toBeInTheDocument();
     });
 
-    describe('venue WhatsApp (HOS-2256 gate)', () => {
+    describe('WhatsApp row (HOS-2256, HOS-2709)', () => {
         const venue = {
             ...base,
             listingId: 'ven-1',
@@ -121,23 +127,31 @@ describe('ListingChannelsPanel', () => {
             channels: []
         } as const;
 
-        it('shows no WhatsApp row without the HOS-2256 state', () => {
+        afterEach(() => {
+            session.user = null;
+            getVenueWhatsApp.mockReset();
+            getExperienceWhatsApp.mockReset();
+        });
+
+        it('shows no WhatsApp row without the public marker', () => {
             render(<ListingChannelsPanel {...venue} />);
             act(() => openListingContactPanel({ origin: 'bar' }));
 
             expect(screen.queryByText(/whatsapp/i)).not.toBeInTheDocument();
         });
 
-        it('shows the public wa.me link and reports it as whatsapp from the panel', () => {
+        it('gives a signed-in visitor the wa.me link from the protected read and reports the tap', async () => {
+            session.user = { id: 'free-account' };
+            getVenueWhatsApp.mockResolvedValue({ ok: true, data: { number: '+5493442123456' } });
             render(
                 <ListingChannelsPanel
                     {...venue}
-                    whatsapp={{ mode: 'PUBLIC', number: '+5493442123456' }}
+                    whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
                 />
             );
             act(() => openListingContactPanel({ origin: 'bar' }));
 
-            const link = within(screen.getByRole('dialog')).getByRole('link', {
+            const link = await within(screen.getByRole('dialog')).findByRole('link', {
                 name: /whatsapp/i
             });
             expect(link.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5493442123456/);
@@ -151,7 +165,7 @@ describe('ListingChannelsPanel', () => {
             });
         });
 
-        it('sends an anonymous visitor of a logged-in-only venue to sign in without reporting a contact', () => {
+        it('sends an anonymous visitor to sign in without reporting a contact or asking for a number', () => {
             trackEvent.mockClear();
             render(
                 <ListingChannelsPanel
@@ -167,19 +181,31 @@ describe('ListingChannelsPanel', () => {
             expect(link).toHaveAttribute('href', '/es/auth/signin/');
             fireEvent.click(link);
             expect(trackEvent).not.toHaveBeenCalled();
+            expect(getVenueWhatsApp).not.toHaveBeenCalled();
         });
 
-        it('never renders WhatsApp for an experience, even if handed the state', () => {
+        it('renders the same row for an experience, reading from the experience endpoint', async () => {
+            session.user = { id: 'free-account' };
+            getExperienceWhatsApp.mockResolvedValue({
+                ok: true,
+                data: { number: '+5493442123456' }
+            });
             render(
                 <ListingChannelsPanel
                     {...base}
                     channels={channels}
-                    whatsapp={{ mode: 'PUBLIC', number: '+5493442123456' }}
+                    venueName="Kayak"
+                    signInHref="/es/auth/signin/"
+                    whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
                 />
             );
             act(() => openListingContactPanel({ origin: 'bar' }));
 
-            expect(screen.queryByText(/whatsapp/i)).not.toBeInTheDocument();
+            const link = await within(screen.getByRole('dialog')).findByRole('link', {
+                name: /whatsapp/i
+            });
+            expect(getExperienceWhatsApp).toHaveBeenCalledWith({ id: 'exp-1' });
+            expect(link.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5493442123456/);
         });
     });
 });

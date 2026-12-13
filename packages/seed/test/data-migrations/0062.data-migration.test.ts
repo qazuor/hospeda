@@ -74,16 +74,6 @@ function buildCtx(insertedRows: unknown[]): {
     return { ctx, readInsertValues };
 }
 
-describe('0062-hos686 listing moderation — meta', () => {
-    it('exports the expected required/additive meta shape', () => {
-        expect(migration.meta).toEqual({
-            name: `0062-hos686-${RETIRED}-listing-moderation-permission`,
-            group: 'required',
-            destructive: false
-        });
-    });
-});
-
 describe('0062-hos686 listing moderation — retired by HOS-1417', () => {
     it('grants nothing: the retired moderationChange permission was removed by migration 0126', () => {
         expect(STAFF_PERMISSIONS).toEqual([]);

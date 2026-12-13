@@ -61,7 +61,7 @@ describe('ForgotPasswordForm', () => {
     });
 
     it('calls onForgotPassword with email and default redirectTo on submit', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnForgotPassword = createMockOnForgotPassword();
 
         render(<ForgotPasswordForm onForgotPassword={mockOnForgotPassword} />);
@@ -78,7 +78,7 @@ describe('ForgotPasswordForm', () => {
     });
 
     it('calls onForgotPassword with custom redirectTo', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnForgotPassword = createMockOnForgotPassword();
 
         render(
@@ -100,7 +100,7 @@ describe('ForgotPasswordForm', () => {
     });
 
     it('shows success message after email is sent', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(<ForgotPasswordForm onForgotPassword={createMockOnForgotPassword()} />);
 
@@ -118,7 +118,7 @@ describe('ForgotPasswordForm', () => {
     });
 
     it('shows error from result.error.message', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnForgotPassword = createMockOnForgotPassword();
         mockOnForgotPassword.mockResolvedValue({
             error: { message: 'Rate limit exceeded' }
@@ -135,7 +135,7 @@ describe('ForgotPasswordForm', () => {
     });
 
     it('shows loading state: button shows "Sending..." during submit', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         let resolvePromise: (value: { data?: unknown }) => void;
         const pendingPromise = new Promise<{ data?: unknown }>((resolve) => {
             resolvePromise = resolve;
@@ -187,7 +187,7 @@ describe('ForgotPasswordForm', () => {
 
     it('shows fallback "Failed to send reset email" when error.message is empty string', async () => {
         // Arrange — AUTH-GAP-011: covers the `|| 'Failed to send reset email'` fallback
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnForgotPassword = createMockOnForgotPassword();
         mockOnForgotPassword.mockResolvedValue({
             error: { message: '' }
@@ -206,7 +206,7 @@ describe('ForgotPasswordForm', () => {
     });
 
     it('shows "An unexpected error..." on exception', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         const mockOnForgotPassword = createMockOnForgotPassword();
         mockOnForgotPassword.mockRejectedValue(new Error('Network error'));
 
@@ -223,7 +223,7 @@ describe('ForgotPasswordForm', () => {
     });
 
     it('success state shows "Back to sign in" link with signInUrl', async () => {
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
 
         render(
             <ForgotPasswordForm

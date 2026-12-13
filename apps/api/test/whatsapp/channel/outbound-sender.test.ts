@@ -23,6 +23,7 @@ interface OutRow {
     kind: string;
     userId: string | null;
     inboundId: string | null;
+    quotaKey: string | null;
     status: string;
     wamid: string | null;
 }
@@ -41,7 +42,11 @@ const setup = (input?: {
     const client: WhatsAppClient = {
         sendText: vi.fn(async () => next()),
         sendReplyButtons: vi.fn(async () => next()),
-        markAsRead: vi.fn(async () => ({ ok: true as const }))
+        sendList: vi.fn(async () => next()),
+        markAsRead: vi.fn(async () => ({ ok: true as const })),
+        showTypingIndicator: vi.fn(async () => ({ ok: true as const })),
+        sendReaction: vi.fn(async () => next()),
+        removeReaction: vi.fn(async () => next())
     };
     const deps: OutboundSenderDeps = {
         outbound: {
@@ -52,6 +57,7 @@ const setup = (input?: {
                     kind: args.kind,
                     userId: args.userId ?? null,
                     inboundId: args.inboundId ?? null,
+                    quotaKey: args.quotaKey ?? null,
                     status: 'queued',
                     wamid: null
                 };
@@ -147,6 +153,25 @@ describe('sendWhatsAppMessage', () => {
         expect(client.sendText).toHaveBeenCalledWith({ to: '5493442123456', body: 'Hola' });
     });
 
+    it('HOS-2783: stores the quota key of a quota notice on every row, and none on a reply', async () => {
+        const { deps, rows } = setup();
+        const quotaKey = 'monthly@2026-12-01T03:00:00.000Z';
+
+        await sendWhatsAppMessage({
+            ...base,
+            kind: 'quota_cut_off',
+            content: { type: 'text', body: 'Llegaste al límite' },
+            quotaKey,
+            deps
+        });
+        await sendWhatsAppMessage({ ...base, content: { type: 'text', body: 'Hola' }, deps });
+
+        expect(rows.map((row) => [row.kind, row.quotaKey])).toEqual([
+            ['quota_cut_off', quotaKey],
+            ['reply', null]
+        ]);
+    });
+
     it('sends buttons through sendReplyButtons', async () => {
         const { deps, rows, client } = setup();
         const buttons = [{ id: 'yes', title: 'Sí' }];
@@ -165,6 +190,51 @@ describe('sendWhatsAppMessage', () => {
             body: '¿Confirmás?',
             buttons
         });
+    });
+
+    it('sends a list through sendList as one message (HOS-2971)', async () => {
+        const { deps, rows, client } = setup();
+        const list = {
+            body: '¿En qué te ayudo?',
+            buttonText: 'Ver temas',
+            sectionTitle: 'Temas',
+            rows: [{ id: 'wa_menu:cat:help', title: 'Ayuda', description: 'Dudas' }]
+        };
+
+        const result = await sendWhatsAppMessage({
+            ...base,
+            kind: 'reply',
+            content: { type: 'list', ...list },
+            deps
+        });
+
+        expect(result.ok).toBe(true);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.kind).toBe('reply');
+        expect(client.sendList).toHaveBeenCalledWith(
+            expect.objectContaining({ to: '5493442123456', ...list })
+        );
+        expect(client.sendText).not.toHaveBeenCalled();
+    });
+
+    it('refuses a list outside the 24 h window without calling the client (HOS-2971)', async () => {
+        const { deps, client } = setup({ receivedAt: new Date('2020-01-01T00:00:00Z') });
+
+        const result = await sendWhatsAppMessage({
+            ...base,
+            kind: 'reply',
+            content: {
+                type: 'list',
+                body: 'b',
+                buttonText: 'Ver',
+                sectionTitle: 'S',
+                rows: [{ id: 'r', title: 'R' }]
+            },
+            deps
+        });
+
+        expect(result).toMatchObject({ ok: false, error: { code: 'window_closed' } });
+        expect(client.sendList).not.toHaveBeenCalled();
     });
 
     it('splits 9000 characters into 3 rows with 2 pauses of at least 6 s', async () => {

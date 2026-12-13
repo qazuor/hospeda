@@ -134,7 +134,11 @@ const INVENTORY = [
         'restored',
         'ownerHasEntitlement|paidFieldsFilter'
     ],
-    ['apps/api/src/routes/accommodation/protected/getWhatsApp.ts', 'restored', 'readEffectiveKeys'],
+    [
+        'apps/api/src/routes/accommodation/protected/getWhatsApp.ts',
+        'not-a-gate',
+        'HOS-2709: any signed-in account reads the number; no entitlement gates it any more'
+    ],
     [
         'apps/api/src/routes/accommodation/protected/hostFavoritesBreakdown.ts',
         'restored',

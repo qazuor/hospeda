@@ -37,3 +37,41 @@ export async function findPendingAttemptById(
         .limit(1);
     return row ?? null;
 }
+
+/** Input for reading every creation result of one subscription. */
+export interface ListCreationResultsInput {
+    readonly subscriptionId: string;
+    readonly tx?: DrizzleClient;
+}
+
+/**
+ * Reads the stored `result` of every `PREAPPROVAL_CREATE` key of a subscription, newest first
+ * (HOS-2728). A row may carry several creations (a person retrying on the same row); an earlier
+ * refusal whose outcome at the provider is unknown must not be forgotten by a later one.
+ *
+ * @param input.subscriptionId - The subscription the keys belong to
+ * @returns One entry per creation key, with its key, result (null while open) and completion
+ */
+export async function listCreationResults(input: ListCreationResultsInput): Promise<
+    readonly {
+        readonly key: string;
+        readonly result: unknown;
+        readonly completedAt: Date | null;
+    }[]
+> {
+    const db = input.tx ?? getDb();
+    return db
+        .select({
+            key: idempotencyKeys.key,
+            result: idempotencyKeys.result,
+            completedAt: idempotencyKeys.completedAt
+        })
+        .from(idempotencyKeys)
+        .where(
+            and(
+                eq(idempotencyKeys.subjectId, input.subscriptionId),
+                eq(idempotencyKeys.operation, 'PREAPPROVAL_CREATE')
+            )
+        )
+        .orderBy(desc(idempotencyKeys.createdAt), desc(idempotencyKeys.key));
+}

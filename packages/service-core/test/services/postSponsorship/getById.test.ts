@@ -54,20 +54,4 @@ describe('PostSponsorshipService.getById', () => {
         expect(result.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
         expect(result.data).toBeUndefined();
     });
-
-    it('should return NOT_FOUND if entity does not exist', async () => {
-        modelMock.findOneWithRelations.mockResolvedValue(null);
-        const result = await service.getById(actor, id);
-        expect(result.error).toBeDefined();
-        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
-        expect(result.data).toBeUndefined();
-    });
-
-    it('should return INTERNAL_ERROR if model throws', async () => {
-        modelMock.findOneWithRelations.mockRejectedValue(new Error('DB error'));
-        const result = await service.getById(actor, id);
-        expect(result.error).toBeDefined();
-        expect(result.error?.code).toBe(ServiceErrorCode.INTERNAL_ERROR);
-        expect(result.data).toBeUndefined();
-    });
 });

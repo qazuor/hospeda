@@ -4,13 +4,14 @@ import type { DrizzleClient } from '../../types.ts';
 /** Transaction-bound persistence operations for Partner applications. */
 export const partnerApplicationModel = {
     /**
-     * Locks a live Partner and reads its claim hash and claim mailbox. The mailbox is
+     * Reads a live Partner's claim hash and mailbox, locking it by default. The mailbox is
      * `partners.claim_email`, falling back to the approved application's email for rows
      * minted before HOS-2222; null when neither exists.
      */
-    async lockPartnerForLinkClaim(args: {
+    async readPartnerForLinkClaim(args: {
         readonly tx: DrizzleClient;
         readonly partnerId: string;
+        readonly lock?: boolean;
     }): Promise<{
         readonly partnerId: string;
         readonly ownerUserId: string | null;
@@ -23,7 +24,8 @@ export const partnerApplicationModel = {
             FROM partners p
             LEFT JOIN partner_application pa ON pa.partner_id = p.id AND pa.status = 'APPROVED'
             WHERE p.id = ${args.partnerId} AND p.deleted_at IS NULL
-            ORDER BY pa.resolved_at ASC NULLS LAST LIMIT 1 FOR UPDATE OF p`);
+            ORDER BY pa.resolved_at ASC NULLS LAST LIMIT 1
+            ${args.lock === false ? sql`` : sql`FOR UPDATE OF p`}`);
         const row = result.rows[0];
         return row
             ? {
@@ -34,6 +36,14 @@ export const partnerApplicationModel = {
                   claimEmail: row.claim_email == null ? null : String(row.claim_email)
               }
             : null;
+    },
+
+    /** Locks a live Partner's claim row until the caller's transaction finishes. */
+    async lockPartnerForLinkClaim(args: {
+        readonly tx: DrizzleClient;
+        readonly partnerId: string;
+    }) {
+        return partnerApplicationModel.readPartnerForLinkClaim(args);
     },
 
     /** Finds the live Partner already owned by an account. */

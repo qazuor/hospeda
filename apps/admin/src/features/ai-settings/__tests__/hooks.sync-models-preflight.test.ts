@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * Tests for `useSyncModelsPreflightMutation` (BETA-129 part 1).
  *

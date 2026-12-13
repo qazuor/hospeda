@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /** Tests for the action 7 mutation path, exact body and list invalidation. */
 
 import type { ReconciliationMarkLiftResponse } from '@repo/schemas';

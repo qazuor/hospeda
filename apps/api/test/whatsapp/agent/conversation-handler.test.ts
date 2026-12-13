@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { handleLinkedMessage } from '../../../src/whatsapp/agent/conversation-handler';
 import { WHATSAPP_COPY } from '../../../src/whatsapp/copy';
 import {
+    DEFAULT_TERMS,
     FOREIGN_LISTING,
     inbound,
     interactionRows,
@@ -40,7 +41,10 @@ describe('handleLinkedMessage: the answered interaction', () => {
         const request = h.requests[0];
         expect(request?.feature).toBe('whatsapp_assistant_step');
         expect(request?.userId).toBe(USER_ID);
-        expect(request?.tools.map((tool) => tool.name)).toEqual(['get_listing_stats']);
+        expect(request?.tools.map((tool) => tool.name)).toEqual([
+            'get_listing_stats',
+            'get_whatsapp_usage'
+        ]);
     });
 
     it('should record exactly ONE interaction row and one row per model step (AC-12)', async () => {
@@ -63,7 +67,7 @@ describe('handleLinkedMessage: the answered interaction', () => {
         expect(stepRows(h.usage)).toHaveLength(2);
     });
 
-    it('should run the steps in order: gate, agent, reply, history, meter', async () => {
+    it('should run the steps in order: gate, agent, reply, history, meter, attribute', async () => {
         // Arrange
         const h = makeHarness();
 
@@ -76,7 +80,9 @@ describe('handleLinkedMessage: the answered interaction', () => {
         expect(h.calls.indexOf('runAgent')).toBeLessThan(h.calls.indexOf('send:reply'));
         expect(h.calls.indexOf('send:reply')).toBeLessThan(h.calls.indexOf('append'));
         expect(h.calls.indexOf('append')).toBeLessThan(interactionAt);
-        expect(interactionAt).toBe(h.calls.length - 1);
+        // HOS-2783: the quota attribution is the very last step, after the meter.
+        expect(interactionAt).toBe(h.calls.length - 2);
+        expect(h.calls.at(-1)).toBe('attribute');
     });
 
     it('should answer "not found" for a listing of somebody else (AC-10)', async () => {
@@ -237,7 +243,7 @@ describe('handleLinkedMessage: button replies', () => {
 
     it('should skip the gate: a button is never an interaction', async () => {
         // Arrange
-        const h = makeHarness({ gate: { decision: 'silent', reason: 'limit_repeat' } });
+        const h = makeHarness({ gate: { decision: 'silent', reason: 'rate_brake' } });
 
         // Act
         await handleLinkedMessage({ link: LINK, inbound: button(), deps: h.deps });
@@ -299,6 +305,71 @@ describe('handleLinkedMessage: the gate', () => {
         expect(h.getAiService).not.toHaveBeenCalled();
         expect(h.usage).toEqual([]);
         expect(h.appended).toEqual([]);
+    });
+
+    describe('fixed limit reply (HOS-2921)', () => {
+        const reply = (release: () => Promise<void>) =>
+            ({
+                decision: 'deny_limit_reply',
+                notice: { kind: 'quota_limit_reply', text: 'ya llegaste al límite', quotaKey: 'k' },
+                release
+            }) as const;
+
+        it('AC-6: should send the fixed reply without running the agent or counting usage', async () => {
+            // Arrange
+            const release = vi.fn(async () => undefined);
+            const h = makeHarness({ gate: reply(release) });
+
+            // Act
+            await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+            // Assert
+            expect(h.sent).toEqual([
+                {
+                    kind: 'quota_limit_reply',
+                    text: 'ya llegaste al límite',
+                    toE164: PHONE,
+                    userId: USER_ID
+                }
+            ]);
+            expect(h.runAgent).not.toHaveBeenCalled();
+            expect(h.usage).toEqual([]);
+            expect(h.attributions).toEqual([]);
+            expect(h.appended).toEqual([]);
+            expect(release).not.toHaveBeenCalled();
+            expect(h.sentFull).toHaveLength(1);
+            expect(h.sentFull[0]).toMatchObject({
+                inboundId: inbound().id,
+                kind: 'quota_limit_reply',
+                quotaKey: 'k'
+            });
+        });
+
+        it('AC-5: should give the brake slot back when the reply failed to send', async () => {
+            // Arrange
+            const release = vi.fn(async () => undefined);
+            const h = makeHarness({
+                gate: reply(release),
+                sendResults: [{ ok: false, code: 'rate_limited' }]
+            });
+
+            // Act
+            await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+            // Assert
+            expect(release).toHaveBeenCalledTimes(1);
+        });
+
+        it('should hand the gate the sender number', async () => {
+            // Arrange
+            const h = makeHarness({ gate: reply(async () => undefined) });
+
+            // Act
+            await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+            // Assert
+            expect(h.evaluateGate).toHaveBeenCalledWith(expect.objectContaining({ phone: PHONE }));
+        });
     });
 
     describe('not-in-plan slot', () => {
@@ -406,7 +477,8 @@ describe('handleLinkedMessage: the gate', () => {
         const h = makeHarness({
             gate: {
                 decision: 'allow_with_warning',
-                notice: { kind: 'quota_warning_80', text: 'ya usaste 80 de 100' }
+                notice: { kind: 'quota_warning_80', text: 'ya usaste 80 de 100' },
+                terms: DEFAULT_TERMS
             }
         });
 
@@ -427,7 +499,8 @@ describe('handleLinkedMessage: the gate', () => {
         const h = makeHarness({
             gate: {
                 decision: 'allow_with_warning',
-                notice: { kind: 'quota_warning_80', text: 'ya usaste 80 de 100' }
+                notice: { kind: 'quota_warning_80', text: 'ya usaste 80 de 100' },
+                terms: DEFAULT_TERMS
             },
             sendResults: [{ ok: true }, { ok: false, code: 'rate_limited' }]
         });
@@ -438,5 +511,121 @@ describe('handleLinkedMessage: the gate', () => {
         // Assert
         await expect(run).resolves.toBeUndefined();
         expect(interactionRows(h.usage)).toHaveLength(1);
+    });
+});
+
+describe('handleLinkedMessage — quota notices carry their quota set (HOS-2783 spec 6.7)', () => {
+    it('sends the cut-off with the gate quota key, so the outbound row stores it', async () => {
+        // Arrange
+        const quotaKey = 'monthly@2026-12-01T03:00:00.000Z';
+        const h = makeHarness({
+            gate: {
+                decision: 'deny_limit',
+                notice: { kind: 'quota_cut_off', text: 'llegaste al límite', quotaKey }
+            }
+        });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+        // Assert
+        expect(vi.mocked(h.deps.send).mock.calls.map(([input]) => input)).toEqual([
+            {
+                userId: LINK.userId,
+                toE164: LINK.phoneE164,
+                inboundId: inbound().id,
+                kind: 'quota_cut_off',
+                text: 'llegaste al límite',
+                quotaKey
+            }
+        ]);
+    });
+
+    it('sends the 80% warning with the gate quota key and the answer without one', async () => {
+        // Arrange
+        const quotaKey = 'trial:venue@2026-11-10T03:00:00.000Z';
+        const h = makeHarness({
+            gate: {
+                decision: 'allow_with_warning',
+                notice: { kind: 'quota_warning_80', text: 'ya usaste 40 de 50', quotaKey },
+                terms: DEFAULT_TERMS
+            }
+        });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+        // Assert
+        const calls = vi.mocked(h.deps.send).mock.calls.map(([input]) => input);
+        expect(calls.map((input) => [input.kind, input.quotaKey])).toEqual([
+            ['reply', undefined],
+            ['quota_warning_80', quotaKey]
+        ]);
+    });
+});
+
+describe('handleLinkedMessage — quota attribution (HOS-2783)', () => {
+    it('attributes the interaction AFTER recording it, with its ai_usage id and the gate terms', async () => {
+        // Arrange
+        const h = makeHarness({});
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+        // Assert
+        expect(h.attributions).toHaveLength(1);
+        expect(h.attributions[0]).toMatchObject({
+            userId: USER_ID,
+            aiUsageId: expect.stringMatching(/^usage-/),
+            inboundMessageId: inbound().id,
+            terms: DEFAULT_TERMS
+        });
+        expect(h.calls.indexOf('usage:whatsapp_assistant')).toBeLessThan(
+            h.calls.indexOf('attribute')
+        );
+    });
+
+    it('AC-20: an attribution that throws does not fail the turn and logs an error with the inbound id', async () => {
+        // Arrange
+        const { apiLogger } = await import('../../../src/utils/logger');
+        const errorSpy = vi.spyOn(apiLogger, 'error').mockImplementation(() => undefined as never);
+        const h = makeHarness({ attributeError: new Error('insert failed') });
+
+        // Act
+        const run = handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+        // Assert
+        await expect(run).resolves.toBeUndefined();
+        expect(interactionRows(h.usage)).toHaveLength(1);
+        expect(errorSpy).toHaveBeenCalledWith(expect.objectContaining({ inboundId: inbound().id }));
+        errorSpy.mockRestore();
+    });
+
+    it('does not attribute when the interaction could not be recorded', async () => {
+        // Arrange
+        const h = makeHarness({ interactionRecordError: new Error('db down') });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+        // Assert
+        expect(h.attributions).toEqual([]);
+    });
+
+    it('never attributes a denied message (a notice is not an interaction, AC-24)', async () => {
+        // Arrange
+        const h = makeHarness({
+            gate: {
+                decision: 'deny_limit',
+                notice: { kind: 'quota_cut_off', text: 'llegaste al límite' }
+            }
+        });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+        // Assert
+        expect(h.attributions).toEqual([]);
+        expect(h.usage).toEqual([]);
     });
 });

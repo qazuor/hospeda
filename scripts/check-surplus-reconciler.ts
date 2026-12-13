@@ -33,7 +33,23 @@ function files(root: string): string[] {
         .filter((f) => CODE.test(f) && !TEST.test(f))
         .filter((f) => /^(apps|packages)\/[^/]+\/src\//.test(f) && existsSync(join(root, f)));
 }
+/**
+ * Whether `source` can hold a writer site (HOS-2808 pre-filter). A site is a
+ * write call whose first argument is an identifier naming one of `TABLES`;
+ * identifier text is compared unescaped, and an escaped spelling needs a
+ * backslash, so a file with no table name and no backslash yields no site and
+ * is not parsed.
+ */
+export function mayHoldWriterSite({ source }: { readonly source: string }): {
+    readonly mayHold: boolean;
+} {
+    return {
+        mayHold: source.includes('\\') || [...TABLES].some((table) => source.includes(table))
+    };
+}
+
 function writerSites(file: string, source: string) {
+    if (!mayHoldWriterSite({ source }).mayHold) return [];
     const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
     const sites: { table: string; line: number; symbol: string; calls: Set<string> }[] = [];
     function visit(n: ts.Node, scope: string): void {

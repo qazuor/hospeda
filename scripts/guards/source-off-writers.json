@@ -40,6 +40,14 @@
         "reason": "Extending the trial preserves or increases coverage."
     },
     {
+        "file": "apps/api/src/utils/trial/trial-machine-ports.ts",
+        "symbol": "reopen",
+        "table": "trials",
+        "effect": "turns-on",
+        "via": null,
+        "reason": "T9 (HOS-2966) moves an expired trial back to TRIAL_ACTIVE with a later end: it restores coverage and never turns it off; the reopen emits coverage CHANGED after commit."
+    },
+    {
         "file": "packages/db/src/models/subscription/subscription.model.ts",
         "symbol": "activatePendingAuthorization",
         "table": "subscriptions",
@@ -669,14 +677,5 @@
         "effect": "turns-off",
         "via": "notice",
         "reason": "The third S10 event ends the live courtesy grant while resuming the principal; the existing S10 path emits coverage change after commit (AC:B9b:13)."
-    },
-    {
-        "file": "packages/service-core/src/services/trial/cutover-v6-trials.ts",
-        "symbol": "writeCutoverTrials",
-        "table": "trials",
-        "effect": "turns-on",
-        "via": "caller",
-        "notifiedBy": "apps/api/src/services/cutover-v6/step-3.service.ts",
-        "reason": "V6 cutover inserts an active trial for an eligible listing inside runStep3's transaction; runStep3 emits one TRIAL/CHANGED coverage notice per written trial after that commit and none for a conflict-skipped one (HOS-2091)."
     }
 ]

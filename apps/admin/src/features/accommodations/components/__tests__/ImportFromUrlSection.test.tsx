@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * @file ImportFromUrlSection.test.tsx
  * @description Component tests for ImportFromUrlSection (SPEC-258 C.1):

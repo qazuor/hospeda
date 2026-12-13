@@ -782,6 +782,38 @@
                     "close": "Fechar"
                 }
             },
+            "hostedVideo": {
+                "title": "Vídeo próprio (MP4)",
+                "description_one": "Envie um vídeo de até {{seconds}} segundo e {{mb}} MB. Ele é publicado quando a equipe da Hospeda aprova.",
+                "description_other": "Envie um vídeo de até {{seconds}} segundos e {{mb}} MB. Ele é publicado quando a equipe da Hospeda aprova.",
+                "choose": "Escolher vídeo",
+                "replaceHint": "Para trocá-lo, exclua primeiro o atual.",
+                "uploading": "Enviando vídeo… {{percent}}%",
+                "processing": "Verificando o vídeo…",
+                "pendingReview": "Em revisão. É publicado quando for aprovado.",
+                "approved": "Publicado. Os visitantes veem uma imagem de capa e reproduzem quando quiserem.",
+                "rejected": "Não foi aprovado: {{reason}}",
+                "rejectedNoReason": "Não foi aprovado.",
+                "remove": "Excluir vídeo",
+                "removing": "Excluindo…",
+                "removed": "Vídeo excluído.",
+                "notEntitled": "Seu plano não inclui enviar um vídeo próprio. Adicione com o complemento ou passe para um plano Profissional ou Premium.",
+                "quotaReached": "Esta propriedade já tem um vídeo. Exclua-o para enviar outro.",
+                "errors": {
+                    "FILE_TOO_LARGE": "O vídeo tem mais de {{mb}} MB.",
+                    "INVALID_TYPE": "O arquivo precisa ser um vídeo MP4.",
+                    "CORRUPT_FILE": "O arquivo de vídeo está danificado.",
+                    "DURATION_UNKNOWN": "Não conseguimos ler a duração do vídeo.",
+                    "DURATION_TOO_LONG_one": "O vídeo dura mais de {{seconds}} segundo.",
+                    "DURATION_TOO_LONG_other": "O vídeo dura mais de {{seconds}} segundos.",
+                    "RESOLUTION_TOO_LARGE": "A resolução do vídeo é grande demais (máximo 1920×1080).",
+                    "MULTIPLE_VIDEO_TRACKS": "O vídeo tem mais de uma faixa de vídeo.",
+                    "FRAGMENTED_MP4": "O vídeo está em formato fragmentado, que não é compatível. Exporte-o novamente como MP4 padrão.",
+                    "PROVIDER_VERIFICATION_FAILED": "Não conseguimos verificar o vídeo enviado. Tente outro arquivo.",
+                    "PROVIDER_UPLOAD_FAILED": "Não conseguimos enviar o vídeo. Tente de novo.",
+                    "generic": "Não conseguimos enviar o vídeo. Tente de novo em instantes."
+                }
+            },
             "calendarExport": {
                 "title": "Exportar seu calendário",
                 "description": "Gere um link privado para que o Airbnb, o Booking.com ou o Google Agenda leiam as datas que você bloqueou na Hospeda.",

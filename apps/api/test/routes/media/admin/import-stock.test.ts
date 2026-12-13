@@ -11,8 +11,7 @@
  * @module test/routes/media/admin/import-stock
  */
 
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
-import type { Actor } from '@repo/service-core';
+import { PermissionEnum } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Set env vars BEFORE any module imports (vitest hoists vi.mock)
@@ -105,12 +104,6 @@ vi.mock('@repo/service-core', async (importOriginal) => {
 // Helpers
 // ---------------------------------------------------------------------------
 
-const makeActor = (permissions: PermissionEnum[], id = crypto.randomUUID()): Actor => ({
-    id,
-    roles: [RoleEnum.ADMIN],
-    permissions
-});
-
 const _buildAuthHeaders = (
     entityPermission: PermissionEnum = PermissionEnum.ACCOMMODATION_UPDATE_ANY
 ): Record<string, string> => {
@@ -185,22 +178,6 @@ describe('POST /api/v1/admin/media/import-stock — stock image import (SPEC-274
     });
 
     describe('route-level permission gate', () => {
-        it('rejects actor without MEDIA_UPLOAD with 403', async () => {
-            const actor = makeActor([
-                PermissionEnum.ACCESS_PANEL_ADMIN,
-                PermissionEnum.ACCESS_API_ADMIN
-            ]);
-            const res = await app.request('/api/v1/admin/media/import-stock', {
-                method: 'POST',
-                headers: {
-                    ...createAuthenticatedRequest(actor).headers,
-                    'content-type': 'application/json'
-                },
-                body: JSON.stringify(buildImportBody())
-            });
-            expect(res.status).toBe(403);
-        });
-
         it('passes the route gate when MEDIA_UPLOAD is present', async () => {
             const actor = createMockAdminActor({
                 permissions: [

@@ -36,9 +36,9 @@
  * rather than just PARTNER.
  *
  * These run in CI: `.github/workflows/ci.yml` has an "Integration Tests" job
- * with a `postgres:15-alpine` service, and `global-setup.ts` creates its own
- * ephemeral `hospeda_integration_test` database and applies the versioned
- * migrations into it. Nothing here touches a shared database.
+ * with a `postgres:15-alpine` service; each worker runs on its own
+ * `hospeda_it_db_*` database, cloned from the `@repo/test-db` template that the
+ * versioned migrations built. Nothing here touches a shared database.
  */
 import { sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';

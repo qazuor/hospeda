@@ -28,7 +28,8 @@ describe('createDefaultConversationDeps: wasAnswered', () => {
         'confirmation',
         'expired_action',
         'not_in_plan',
-        'quota_cut_off'
+        'quota_cut_off',
+        'quota_limit_reply'
     ])('should treat a delivered %s as an answer', async (kind) => {
         // Arrange
         rows([{ kind, status: 'sent' }]);

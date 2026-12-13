@@ -26,6 +26,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const rollUpViews = vi.fn();
 const rollUpClicks = vi.fn();
 const rollUpInteractions = vi.fn();
+const rollUpFavorites = vi.fn();
+const listUnfinalized = vi.fn();
 
 const executed: string[] = [];
 const tx = {
@@ -39,7 +41,11 @@ vi.mock('@repo/db', () => ({
     withTransaction: async (cb: (t: unknown) => Promise<unknown>) => cb(tx),
     entityViewModel: { rollUpMonth: (...args: unknown[]) => rollUpViews(...args) },
     partnerLogoClickModel: { rollUpMonth: (...args: unknown[]) => rollUpClicks(...args) },
-    entityInteractionModel: { rollUpMonth: (...args: unknown[]) => rollUpInteractions(...args) }
+    entityInteractionModel: {
+        rollUpMonth: (...args: unknown[]) => rollUpInteractions(...args),
+        listUnfinalizedClosedMonths: (...args: unknown[]) => listUnfinalized(...args)
+    },
+    entityFavoriteActivityModel: { rollUpMonth: (...args: unknown[]) => rollUpFavorites(...args) }
 }));
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -60,6 +66,8 @@ describe('view-monthly-rollup job', () => {
         rollUpViews.mockResolvedValue(3);
         rollUpClicks.mockResolvedValue(2);
         rollUpInteractions.mockResolvedValue(4);
+        rollUpFavorites.mockResolvedValue(1);
+        listUnfinalized.mockResolvedValue([]);
     });
 
     it('gives each month-wide aggregation its own statement budget (HOS-2781)', async () => {
@@ -72,8 +80,8 @@ describe('view-monthly-rollup job', () => {
         // Act
         await viewMonthlyRollupJob.handler(makeCtx(new Date('2026-08-14T04:10:00.000Z')) as never);
 
-        // Assert: 3 tables x 2 months, each in a transaction that lifted the cap, with the tx passed on
-        expect(executed).toHaveLength(6);
+        // Assert: 4 tables x 2 months, each in a transaction that lifted the cap, with the tx passed on
+        expect(executed).toHaveLength(8);
         for (const stmt of executed) expect(stmt).toContain('SET LOCAL statement_timeout = 120000');
         expect(rollUpViews.mock.calls[0]?.[1]).toBe(tx);
     });
@@ -97,6 +105,7 @@ describe('view-monthly-rollup job', () => {
         expect(rollUpViews).not.toHaveBeenCalled();
         expect(rollUpClicks).not.toHaveBeenCalled();
         expect(rollUpInteractions).not.toHaveBeenCalled();
+        expect(rollUpFavorites).not.toHaveBeenCalled();
         expect(executed).toHaveLength(0);
     });
 
@@ -115,13 +124,14 @@ describe('view-monthly-rollup job', () => {
         expect(rollUpViews).toHaveBeenCalledTimes(2);
         expect(rollUpClicks).toHaveBeenCalledTimes(2);
         expect(rollUpInteractions).toHaveBeenCalledTimes(2);
+        expect(rollUpFavorites).toHaveBeenCalledTimes(2);
 
         const months = rollUpViews.mock.calls.map((c) =>
             (c[0] as { month: Date }).month.toISOString().slice(0, 7)
         );
         expect(months).toEqual(['2026-07', '2026-08']);
         expect(result.success).toBe(true);
-        expect(result.processed).toBe(18); // (3 + 2 + 4) per month, two months
+        expect(result.processed).toBe(20); // (3 + 2 + 4 + 1) per month, two months
     });
 
     /**
@@ -240,5 +250,31 @@ describe('HOS-1063 AC-17 — the rollup covers EVERY trackable entity type', () 
         const body = source.slice(start, source.indexOf('async purgeOlderThan', start));
 
         expect(body).toContain('ON CONFLICT (entity_type, entity_id, month) DO UPDATE');
+    });
+
+    it('catches up ANY closed month that still has no finalized rollup, not just the previous one (HOS-2187)', async () => {
+        // Arrange: June and the previous month (July) are open work; March was never finalized.
+        listUnfinalized.mockResolvedValue([
+            new Date('2026-03-15T12:00:00.000Z'),
+            new Date('2026-07-15T12:00:00.000Z')
+        ]);
+        const { viewMonthlyRollupJob } = await import(
+            '../../src/cron/jobs/view-monthly-rollup.job'
+        );
+        const startedAt = new Date('2026-08-14T04:10:00.000Z');
+
+        // Act
+        const result = await viewMonthlyRollupJob.handler(makeCtx(startedAt) as never);
+
+        // Assert: July and August as usual, plus March once; July is not rolled twice.
+        const months = rollUpInteractions.mock.calls.map((c) =>
+            (c[0] as { month: Date }).month.toISOString().slice(0, 7)
+        );
+        expect(months).toEqual(['2026-07', '2026-08', '2026-03']);
+        // Only interactions are caught up; the other tables stay on the two-month rule.
+        expect(rollUpViews).toHaveBeenCalledTimes(2);
+        // The cron stamps the write with its own clock, which is what decides finality.
+        expect(rollUpInteractions.mock.calls[0]?.[0]).toMatchObject({ now: startedAt });
+        expect(result.details).toMatchObject({ catchUpMonths: ['2026-03'] });
     });
 });

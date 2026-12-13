@@ -32,5 +32,13 @@ export {
 } from './local-media-placeholders.js';
 export type { MediaPreset } from './presets.js';
 export { MEDIA_PRESETS } from './presets.js';
-
 export { generateGalleryId } from './utils/gallery-id.js';
+export {
+    ACCOMMODATION_VIDEO_MAX_BYTES,
+    ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS,
+    ACCOMMODATION_VIDEO_MAX_LONG_SIDE,
+    ACCOMMODATION_VIDEO_MAX_PER_LISTING,
+    ACCOMMODATION_VIDEO_MAX_SHORT_SIDE,
+    ACCOMMODATION_VIDEO_MIME_TYPE,
+    ACCOMMODATION_VIDEO_RENDITION_HEIGHT
+} from './video-limits.js';

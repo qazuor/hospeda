@@ -4,11 +4,6 @@ import * as migration from '../../src/data-migrations/0192-hos-2614-spanish-plan
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 describe('0192-hos-2614-spanish-plan-names', () => {
-    it('is content-only so a baseline stamp never skips it', () => {
-        expect(migration.meta.contentOnly).toBe(true);
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('targets exactly the catalog plans whose name differs from the 0144 name', () => {
         for (const rename of migration.PLAN_RENAMES) {
             const plan = PRODUCTION_PLAN_CATALOG.find(

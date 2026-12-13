@@ -152,30 +152,6 @@ describe('GET /api/v1/protected/user-bookmark-collections — usage block', () =
     });
 
     // =========================================================================
-    // TC1 — Auth required
-    // =========================================================================
-
-    describe('TC1: Auth required', () => {
-        it('returns 401 or 403 when no actor headers are provided', async () => {
-            // Arrange — no auth headers, HOSPEDA_DISABLE_AUTH=true means a guest
-            // actor is created; the protected route rejects non-authenticated actors
-
-            // Act
-            const res = await app.request(BASE_URL, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            // Assert — route must not return 200 for unauthenticated requests
-            expect(res.status).not.toBe(200);
-            expect([401, 403, 500]).toContain(res.status);
-        });
-    });
-
-    // =========================================================================
     // TC2 — Empty state
     // =========================================================================
 

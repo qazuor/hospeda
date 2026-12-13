@@ -29,6 +29,8 @@
  *   branch (`getStatsForHostAccommodations`), and `CONVERSATION_VIEW_OWN` /
  *   `BILLING_VIEW_OWN` only trim blocks.
  * - The benefit-usage tools: row ownership, never a permission (HOS-376).
+ * - `reply_review` (HOS-2926): like the listing writes, ownership plus the
+ *   `respond_reviews` capability of the listing-access chain, never a permission.
  * - Every other listing read or write: ownership (`findIdsByOwnerId`, step 4
  *   of the access pipeline), not a permission.
  *
@@ -58,7 +60,11 @@ const PINNED: Readonly<Record<string, readonly PermissionEnum[]>> = {
     get_listing_creation_guide: [],
     create_listing: [],
     list_reviews: [],
+    reply_review: [],
+    list_promotions: [PermissionEnum.OWNER_PROMOTION_VIEW_OWN],
     get_help: [],
+    explain_restriction: [],
+    get_plan_prices: [],
     list_inquiries: [PermissionEnum.CONVERSATION_VIEW_OWN],
     get_inquiry: [PermissionEnum.CONVERSATION_VIEW_OWN],
     reply_inquiry: [PermissionEnum.CONVERSATION_REPLY_OWN],
@@ -149,8 +155,8 @@ describe('requiredPermissions (HOS-2184 T-042)', () => {
             });
         });
 
-        // Assert: the scan saw the four checks, so a green run is not an empty one.
-        expect(files.flatMap(({ source }) => refusedPermissions(source))).toHaveLength(4);
+        // Assert: the scan saw the five checks, so a green run is not an empty one.
+        expect(files.flatMap(({ source }) => refusedPermissions(source))).toHaveLength(5);
         expect(mismatches).toEqual([]);
     });
 });

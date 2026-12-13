@@ -328,7 +328,7 @@ describe('Sidebar', () => {
         });
 
         it('should call closeMobile when overlay clicked', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             mockIsMobileOpen = true;
             mockCurrentSidebar = { items: [] };
 
@@ -351,7 +351,7 @@ describe('Sidebar', () => {
         });
 
         it('should call closeMobile when close button clicked', async () => {
-            const user = userEvent.setup();
+            const user = userEvent.setup({ delay: null });
             mockIsMobileOpen = true;
             mockCurrentSidebar = { items: [] };
 

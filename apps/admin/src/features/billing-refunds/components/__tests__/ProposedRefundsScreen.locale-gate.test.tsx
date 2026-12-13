@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 /**
  * HOS-2788: while the live profile that may change the panel language is loading, the proposed
  * refunds screen must not paint its copy in the provisional (session) language.

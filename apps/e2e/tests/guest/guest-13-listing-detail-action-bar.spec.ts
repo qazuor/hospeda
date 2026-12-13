@@ -218,7 +218,7 @@ test.describe('GUEST-13: listing action bar @p1 @guest @discovery @messaging', (
             });
         }
 
-        test('AC-30: an anonymous visitor tapping WhatsApp gets the panel upsell and no number request', async ({
+        test('AC-30 (HOS-2709): an anonymous visitor tapping WhatsApp gets the panel sign-in prompt and no number request', async ({
             page
         }) => {
             const whatsappRequests: string[] = [];
@@ -239,7 +239,7 @@ test.describe('GUEST-13: listing action bar @p1 @guest @discovery @messaging', (
             await expect(dialog).toBeVisible();
             const region = dialog.getByRole('region', { name: 'WhatsApp' });
             await expect(region).toBeFocused();
-            await expect(region.getByRole('link', { name: 'Ver planes' })).toBeVisible();
+            await expect(region.getByRole('link', { name: 'Iniciá sesión' })).toBeVisible();
             expect(whatsappRequests).toEqual([]);
         });
     });

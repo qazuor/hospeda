@@ -66,7 +66,7 @@ export interface WaveHeaderStateConfig {
 export const DEFAULT_WAVE_HEADER_CONFIG: WaveHeaderStateConfig = {
     EXPAND_AT: 0,
     COMPACT_AT: 64,
-    HIDE_DELTA: 280,
+    HIDE_DELTA: 600,
     REVEAL_DELTA: 24
 };
 

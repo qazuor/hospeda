@@ -1,3 +1,4 @@
+// turbo-inputs: package-internal (every derived root below stays inside this package)
 /**
  * @file listing-pagination.guard.test.ts
  * @description Static guard for HOS-1797: every vertical listing paginates

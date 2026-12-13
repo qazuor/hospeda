@@ -9,11 +9,16 @@
  *    silence, no gate, no model, no tool, row finished.
  * 2. A button reply goes to {@link ConversationHandlerDeps.resolveButton}: no
  *    model, no gate, never counted. Its text is never given to the model, not
- *    even when the payload is missing.
+ *    even when the payload is missing. HOS-2971: a «menu» row (`wa_menu:`) and
+ *    the «menu» keyword are answered in code (`menu/menu-turn.ts`); an action
+ *    row goes on as a text whose body is the action's own prompt.
  * 3. A text whose 24 h reply window already closed (a late recovery) finishes
  *    without a gate or a model call. Otherwise it goes through the gate
  *    (T-046): silent sends nothing, a deny sends its notice, and the agent is
  *    not called for either.
+ *    A voice note is transcribed only past both (HOS-2923, `voice-note-turn.ts`).
+ *    Past the gate the typing indicator shows until the first send, and a voice
+ *    note gets a 👀 reaction first (removed if refused; best effort, `presence.ts`).
  * 4. The agent runs with the stored history and the tools the user may use.
  *    Every model step is metered (`whatsapp_assistant_step`).
  * 5. The answer is sent, the turn is stored, and ONE `ai_usage` row
@@ -40,35 +45,42 @@
  * @module whatsapp/agent/conversation-handler
  */
 
-import {
-    AiCeilingHitError,
-    type AiService,
-    type AiToolCallRecord,
-    type RecordAiUsageInput,
-    type RunAgentMeteringOptions
-} from '@repo/ai-core';
-import {
-    type AiMessageToolCall,
-    type SelectWhatsappLink,
-    type WhatsappLinkModel,
-    whatsappLinkModel
-} from '@repo/db';
-import type { AiMessage, AiModelRate } from '@repo/schemas';
-import type { Actor } from '@repo/service-core';
+import { AiCeilingHitError, type RunAgentMeteringOptions } from '@repo/ai-core';
+import { type WhatsappLinkModel, whatsappLinkModel } from '@repo/db';
+import type { AiMessage } from '@repo/schemas';
 import { apiLogger } from '../../utils/logger';
-import { type OutboundKind, WHATSAPP_WINDOW_MS } from '../channel/outbound-sender';
+import { WHATSAPP_WINDOW_MS } from '../channel/outbound-sender';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/phone';
 import { WHATSAPP_COPY } from '../copy';
 import type { WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
-import type {
-    ConversationPort,
-    InboundProcessorDeps,
-    InboundRow
-} from '../processing/inbound-processor';
+import { isMenuKeyword, isMenuPayload } from '../menu/menu-catalog';
+import { handleMenuKeyword, handleMenuTap } from '../menu/menu-turn';
+import type { ConversationPort } from '../processing/inbound-processor';
 import { buildWhatsAppToolContext } from './channel-context';
-import type { ButtonReplyResult } from './confirmation-resolver';
-import type { appendTurn, getOrCreateConversation, loadRecentMessages } from './history-store';
-import type { buildAgentTools } from './tool-adapter';
+import { buildPendingContext, neutralizeSystemMarker } from './conversation-context';
+import {
+    type ConversationHandlerDeps,
+    errorText,
+    type HandleLinkedMessageInput,
+    recordButtonOutcome,
+    recordInteraction,
+    releaseNoticeSlot,
+    sendBestEffort,
+    sendFinalReply,
+    sendQuotaNotice,
+    type Turn,
+    toStoredToolCalls,
+    WHATSAPP_STEP_FEATURE
+} from './conversation-turn';
+import { reactToVoiceNote, startTypingIndicator } from './presence';
+import { hearVoiceNote } from './voice-note-turn';
+
+export {
+    type ConversationHandlerDeps,
+    type HandleLinkedMessageInput,
+    WHATSAPP_INTERACTION_FEATURE,
+    WHATSAPP_STEP_FEATURE
+} from './conversation-turn';
 
 /** Max model steps of one agent run. */
 export const WHATSAPP_AGENT_MAX_STEPS = 8;
@@ -82,133 +94,6 @@ export const WHATSAPP_AGENT_MAX_STEPS = 8;
  */
 export const WHATSAPP_AGENT_TURN_TIMEOUT_MS = 90_000;
 
-/** Feature of the ONE `ai_usage` row that counts an interaction (spec 6.7). */
-export const WHATSAPP_INTERACTION_FEATURE = 'whatsapp_assistant' as const;
-
-/** Feature every model step is recorded and ceiling-checked under (spec 6.2). */
-export const WHATSAPP_STEP_FEATURE = 'whatsapp_assistant_step' as const;
-
-/** Ports of the conversation handler; injected so tests use fakes. */
-export interface ConversationHandlerDeps {
-    readonly now: () => Date;
-    /** Sends a fixed-copy or model text to the sender (the processor's `sendReply`). */
-    readonly send: InboundProcessorDeps['sendReply'];
-    /**
-     * Builds the actor of the linked user (permission-based, never role-based).
-     * `null` means the account may no longer act (banned or soft-deleted): the
-     * message gets silence.
-     */
-    readonly buildActor: (input: { readonly userId: string }) => Promise<Actor | null>;
-    /** The access gate (T-046). */
-    readonly evaluateGate: (input: {
-        readonly userId: string;
-        readonly now: Date;
-    }) => Promise<WhatsAppGateResult>;
-    /** Resolves an Enviar / Cancelar tap without the model (T-036). */
-    readonly resolveButton: (input: {
-        readonly actor: Actor;
-        readonly buttonId: string;
-        readonly now: Date;
-    }) => Promise<ButtonReplyResult>;
-    /** Whether an answer to this inbound message already left (retry guard). */
-    readonly wasAnswered: (input: { readonly inboundId: string }) => Promise<boolean>;
-    readonly getAiService: () => Promise<Pick<AiService, 'runAgent'>>;
-    /** The resolved system prompt: content plus guardrails. */
-    readonly resolveSystemPrompt: () => Promise<string>;
-    readonly history: {
-        readonly getOrCreateConversation: typeof getOrCreateConversation;
-        readonly loadRecentMessages: typeof loadRecentMessages;
-        readonly appendTurn: typeof appendTurn;
-    };
-    readonly buildTools: typeof buildAgentTools;
-    /** Global bound of one agent run; defaults to {@link WHATSAPP_AGENT_TURN_TIMEOUT_MS}. */
-    readonly turnTimeoutMs?: number;
-    readonly metering: {
-        /** Writes one `ai_usage` row (normally `recordAiUsage`). */
-        readonly recordUsage: (input: RecordAiUsageInput) => Promise<unknown>;
-        /** Throws `AiCeilingHitError` when a ceiling is reached. */
-        readonly checkCeiling: RunAgentMeteringOptions['checkCeiling'];
-        readonly loadRateOverrides: () => Promise<
-            Readonly<Record<string, AiModelRate>> | undefined
-        >;
-        readonly onMissingRate?: RecordAiUsageInput['onMissingRate'];
-    };
-}
-
-/** Input of {@link handleLinkedMessage}. */
-export interface HandleLinkedMessageInput {
-    /** The sender's active link. */
-    readonly link: Pick<SelectWhatsappLink, 'userId' | 'phoneE164'>;
-    /** The claimed inbound row. */
-    readonly inbound: InboundRow;
-    readonly deps: ConversationHandlerDeps;
-}
-
-/** Everything one step of the flow needs. */
-interface Turn {
-    readonly userId: string;
-    readonly actor: Actor;
-    readonly toE164: string;
-    readonly inbound: InboundRow;
-    readonly deps: ConversationHandlerDeps;
-}
-
-const errorText = (error: unknown): string =>
-    error instanceof Error ? error.message : String(error);
-
-/**
- * Sends a reply that must not fail the row: a failure is logged only.
- *
- * @returns Whether the reply left.
- */
-async function sendBestEffort(input: {
-    readonly turn: Turn;
-    readonly kind: OutboundKind;
-    readonly text: string;
-}): Promise<boolean> {
-    const { turn, kind, text } = input;
-    try {
-        const sent = await turn.deps.send({
-            userId: turn.userId,
-            toE164: turn.toE164,
-            inboundId: turn.inbound.id,
-            kind,
-            text
-        });
-        if (sent.ok) return true;
-        apiLogger.warn({
-            message: 'WhatsApp reply not sent',
-            inboundId: turn.inbound.id,
-            kind,
-            code: sent.code
-        });
-    } catch (error) {
-        apiLogger.warn({
-            message: 'WhatsApp reply could not be sent',
-            inboundId: turn.inbound.id,
-            kind,
-            error: errorText(error)
-        });
-    }
-    return false;
-}
-
-/** Hands the not-in-plan slot back. Never throws: the row is finished either way. */
-async function releaseNoticeSlot(input: {
-    readonly turn: Turn;
-    readonly release: () => Promise<void>;
-}): Promise<void> {
-    try {
-        await input.release();
-    } catch (error) {
-        apiLogger.warn({
-            message: 'WhatsApp not-in-plan slot could not be released',
-            inboundId: input.turn.inbound.id,
-            error: errorText(error)
-        });
-    }
-}
-
 /** A button reply: resolved without the model, not counted (spec 6.5 step 5, 6.7). */
 async function handleButton(turn: Turn): Promise<void> {
     const { deps, inbound, actor } = turn;
@@ -220,35 +105,40 @@ async function handleButton(turn: Turn): Promise<void> {
     });
     // The action already ran: a failed send must not trigger a second resolve.
     await sendBestEffort({ turn, kind: result.kind, text: result.text });
+    await recordButtonOutcome({ turn, result });
 }
 
-/** Maps the run's tool calls to what the history stores (never raw tool output). */
-function toStoredToolCalls(records: readonly AiToolCallRecord[]): AiMessageToolCall[] {
-    return records.map((record) => {
-        const input =
-            typeof record.input === 'object' && record.input !== null
-                ? (record.input as Record<string, unknown>)
-                : {};
-        const base = { toolName: record.toolName, stepIndex: record.stepIndex, input };
-        if (record.status === 'error') {
-            return { ...base, status: 'error', errorMessage: record.error };
-        }
-        // The adapter hands a refusal (not found, validation) to the model as data.
-        const refusal = record.output as { status?: unknown; message?: unknown } | null;
-        if (refusal?.status === 'error') {
-            return {
-                ...base,
-                status: 'error',
-                errorMessage: typeof refusal.message === 'string' ? refusal.message : 'refused'
-            };
-        }
-        return { ...base, status: 'ok' };
-    });
+/**
+ * The system prompt plus, while previews wait for a tap, the block that tells
+ * the model so (HOS-2901). A failed read degrades to the plain prompt.
+ */
+async function systemWithPendingContext(turn: Turn): Promise<string> {
+    const { deps } = turn;
+    const system = await deps.resolveSystemPrompt();
+    try {
+        const pending = await deps.listPendingPreviews({
+            userId: turn.userId,
+            now: deps.now()
+        });
+        const context = buildPendingContext({ pending });
+        return context.length > 0 ? `${system}\n\n${context}` : system;
+    } catch (error) {
+        apiLogger.warn({
+            message: 'WhatsApp pending previews could not be read; prompt left plain',
+            inboundId: turn.inbound.id,
+            error: errorText(error)
+        });
+        return system;
+    }
 }
 
 /** Runs the model for one text. Returns `null` when the run itself failed. */
-async function runAgentTurn(input: { readonly turn: Turn; readonly text: string }) {
-    const { turn, text } = input;
+async function runAgentTurn(input: {
+    readonly turn: Turn;
+    readonly text: string;
+    readonly fromVoiceNote: boolean;
+}) {
+    const { turn, text, fromVoiceNote } = input;
     const { deps, userId, toE164, inbound, actor } = turn;
 
     // Infrastructure reads before any send: an error here propagates for a retry.
@@ -258,14 +148,21 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
     const messages: AiMessage[] = [
         ...stored.messages
             .filter((message) => message.content.length > 0)
-            .map((message) => ({ role: message.role, content: message.content })),
+            .map((message) => ({
+                role: message.role,
+                content:
+                    message.role === 'user'
+                        ? neutralizeSystemMarker({ text: message.content })
+                        : message.content
+            })),
         { role: 'user', content: text }
     ];
     const tools = deps.buildTools({
         actor,
         context: buildWhatsAppToolContext({ locale: 'es' }),
         now: deps.now,
-        reply: { toE164, inboundId: inbound.id }
+        reply: { toE164, inboundId: inbound.id },
+        fromVoiceNote
     });
 
     const startedAt = deps.now();
@@ -287,7 +184,7 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-        const system = await deps.resolveSystemPrompt();
+        const system = await systemWithPendingContext(turn);
         const aiService = await deps.getAiService();
         const running = aiService.runAgent({
             feature: WHATSAPP_STEP_FEATURE,
@@ -339,79 +236,15 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
     }
 }
 
-/** Counts one interaction. Never throws: the answer already left. */
-async function recordInteraction(input: {
-    readonly turn: Turn;
-    readonly provider: string;
-    readonly model: string;
-    readonly startedAt: Date;
-    readonly rateOverrides: Readonly<Record<string, AiModelRate>> | undefined;
-}): Promise<void> {
-    const { turn, startedAt, rateOverrides } = input;
-    const { deps } = turn;
-    try {
-        await deps.metering.recordUsage({
-            userId: turn.userId,
-            feature: WHATSAPP_INTERACTION_FEATURE,
-            provider: input.provider,
-            model: input.model,
-            // Spend is on the step rows; this row only counts the interaction.
-            promptTokens: 0,
-            completionTokens: 0,
-            latencyMs: Math.max(0, deps.now().getTime() - startedAt.getTime()),
-            status: 'success',
-            ...(rateOverrides ? { rateOverrides } : {}),
-            ...(deps.metering.onMissingRate ? { onMissingRate: deps.metering.onMissingRate } : {})
-        });
-    } catch (error) {
-        apiLogger.error({
-            message: 'WhatsApp interaction not recorded; the answer was already sent',
-            inboundId: turn.inbound.id,
-            error: errorText(error)
-        });
-    }
-}
-
 /**
- * Sends the model's answer. Never throws.
- *
- * @returns Whether the answer left. When it did not, the row is finished
- *   anyway (uncounted, unstored): the failure is logged for the operator.
+ * A text or a voice note: gate, (transcription), agent, answer, history, count
+ * (spec 6.5 steps 3-6; HOS-2923 spec 8.3 for the voice note).
  */
-async function sendFinalReply(input: {
-    readonly turn: Turn;
-    readonly text: string;
-}): Promise<boolean> {
-    const { turn, text } = input;
-    try {
-        const sent = await turn.deps.send({
-            userId: turn.userId,
-            toE164: turn.toE164,
-            inboundId: turn.inbound.id,
-            kind: 'reply',
-            text
-        });
-        if (sent.ok) return true;
-        apiLogger.warn({
-            message: 'WhatsApp answer could not be delivered; row finished uncounted',
-            inboundId: turn.inbound.id,
-            code: sent.code
-        });
-    } catch (error) {
-        apiLogger.error({
-            message: 'WhatsApp answer could not be sent; row finished uncounted',
-            inboundId: turn.inbound.id,
-            error: errorText(error)
-        });
-    }
-    return false;
-}
-
-/** A text message: gate, agent, answer, history, count (spec 6.5 steps 3-6). */
 async function handleText(turn: Turn): Promise<void> {
     const { deps, inbound, userId } = turn;
-    const text = inbound.body?.trim() ?? '';
-    if (text.length === 0) {
+    const isVoiceNote = inbound.type === 'audio';
+    const text = neutralizeSystemMarker({ text: inbound.body?.trim() ?? '' });
+    if (!isVoiceNote && text.length === 0) {
         await sendBestEffort({ turn, kind: 'non_text', text: WHATSAPP_COPY.nonText });
         return;
     }
@@ -427,7 +260,7 @@ async function handleText(turn: Turn): Promise<void> {
         return;
     }
 
-    const gate = await deps.evaluateGate({ userId, now: deps.now() });
+    const gate = await deps.evaluateGate({ userId, phone: turn.toE164, now: deps.now() });
     if (gate.decision === 'silent') {
         apiLogger.info({
             message: 'WhatsApp gate stayed silent',
@@ -438,22 +271,53 @@ async function handleText(turn: Turn): Promise<void> {
     }
     if (gate.decision === 'deny_limit') {
         // A failed notice is not counted by the gate, so it is retried next message.
-        await sendBestEffort({ turn, kind: gate.notice.kind, text: gate.notice.text });
+        await sendQuotaNotice({ turn, notice: gate.notice });
         return;
     }
-    if (gate.decision === 'deny_not_in_plan') {
+    if (gate.decision === 'deny_not_in_plan' || gate.decision === 'deny_limit_reply') {
+        // A fixed reply: no agent, no usage row, no quota consumption (HOS-2921).
         const delivered = await sendBestEffort({
             turn,
             kind: gate.notice.kind,
-            text: gate.notice.text
+            text: gate.notice.text,
+            // The fixed limit reply is stored with the quota set of its cut-off.
+            ...(gate.notice.quotaKey ? { quotaKey: gate.notice.quotaKey } : {})
         });
         // The slot was claimed before the send: a notice that never left must
-        // not cost the user the next 24 hours of it.
+        // not cost the user the next 10 minutes of it.
         if (!delivered) await releaseNoticeSlot({ turn, release: gate.release });
         return;
     }
 
-    const run = await runAgentTurn({ turn, text });
+    // From here the agent answers. A voice note gets its 👀 FIRST, then "typing"
+    // until the first send (both best effort).
+    if (isVoiceNote) reactToVoiceNote({ turn });
+    const typing = startTypingIndicator({ turn });
+    try {
+        await answerWithAgent({ turn: typing.turn, gate, text, isVoiceNote });
+    } finally {
+        typing.stop();
+    }
+}
+
+/** Past the gate: (transcription), agent, answer, history, count. */
+async function answerWithAgent(input: {
+    readonly turn: Turn;
+    readonly gate: Extract<WhatsAppGateResult, { decision: 'allow' | 'allow_with_warning' }>;
+    readonly text: string;
+    readonly isVoiceNote: boolean;
+}): Promise<void> {
+    const { turn, gate, isVoiceNote } = input;
+    const { deps, inbound } = turn;
+    let text = input.text;
+    if (isVoiceNote) {
+        // Past the window and the gate only: an unanswered audio is never paid for.
+        const heard = await hearVoiceNote(turn);
+        if (heard === null) return;
+        text = heard;
+    }
+
+    const run = await runAgentTurn({ turn, text, fromVoiceNote: isVoiceNote });
     const fail = async (): Promise<void> => {
         await sendBestEffort({ turn, kind: 'reply', text: WHATSAPP_COPY.internalFailure });
     };
@@ -498,13 +362,14 @@ async function handleText(turn: Turn): Promise<void> {
     }
     await recordInteraction({
         turn,
+        terms: gate.terms,
         provider: result.provider,
         model: result.model,
         startedAt,
         rateOverrides
     });
     if (gate.decision === 'allow_with_warning') {
-        await sendBestEffort({ turn, kind: gate.notice.kind, text: gate.notice.text });
+        await sendQuotaNotice({ turn, notice: gate.notice });
     }
 }
 
@@ -534,7 +399,17 @@ export async function handleLinkedMessage(input: HandleLinkedMessageInput): Prom
         return;
     }
     const turn: Turn = { userId: link.userId, actor, toE164: link.phoneE164, inbound, deps };
-    if (inbound.type === 'interactive') return handleButton(turn);
+    if (inbound.type === 'interactive') {
+        if (!isMenuPayload({ payload: inbound.buttonPayload })) return handleButton(turn);
+        // HOS-2971: a menu row, resolved in code. An action is then answered by
+        // the agent exactly as if the owner had typed its prompt.
+        const tap = await handleMenuTap(turn);
+        if (tap.kind === 'answered') return;
+        return handleText({ ...turn, inbound: { ...inbound, type: 'text', body: tap.text } });
+    }
+    if (inbound.type === 'text' && isMenuKeyword({ text: inbound.body })) {
+        return handleMenuKeyword(turn);
+    }
     return handleText(turn);
 }
 

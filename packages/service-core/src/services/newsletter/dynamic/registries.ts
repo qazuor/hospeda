@@ -10,7 +10,10 @@ import type { SourceResolver } from './sources/source.types.js';
 import { topRatedSource } from './sources/top-rated.source.js';
 
 /** Explicit support matrix; disabled entity types deliberately have no sources. */
-export const SOURCE_RESOLVERS: Record<Entity, Partial<Record<Source, SourceResolver>>> = {
+export const SOURCE_RESOLVERS: Record<
+    Entity,
+    Partial<Record<Source, SourceResolver | 'external'>>
+> = {
     [Entity.ACCOMMODATION]: {
         [Source.NEWEST]: newestSource,
         [Source.MOST_VIEWED]: mostViewedSource,
@@ -20,15 +23,17 @@ export const SOURCE_RESOLVERS: Record<Entity, Partial<Record<Source, SourceResol
     [Entity.POST]: {},
     [Entity.EVENT]: {},
     [Entity.EXPERIENCE]: {},
-    [Entity.PARTNER]: {}
+    [Entity.PARTNER]: {},
+    [Entity.WHATS_NEW]: { [Source.PUBLISHED_SINCE_LAST_EDITION]: 'external' }
 };
 
 /** Explicit card decision for every declared newsletter entity type. */
-export const CARD_LOADERS: Record<Entity, CardLoader | null> = {
+export const CARD_LOADERS: Record<Entity, CardLoader | 'external' | null> = {
     [Entity.ACCOMMODATION]: loadAccommodationCards,
     [Entity.VENUE]: null,
     [Entity.POST]: null,
     [Entity.EVENT]: null,
     [Entity.EXPERIENCE]: null,
-    [Entity.PARTNER]: null
+    [Entity.PARTNER]: null,
+    [Entity.WHATS_NEW]: 'external'
 };

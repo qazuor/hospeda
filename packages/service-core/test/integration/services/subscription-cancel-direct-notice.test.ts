@@ -9,7 +9,7 @@ import {
 import { cancelActiveSubscription } from '../../../src/services/billing/subscription/cancel-active-subscription.service.js';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
 import type { Actor } from '../../../src/types/index.js';
-import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     resetSeededReconciliationInventory,
     trackSeededReconciliationRow,
@@ -117,7 +117,7 @@ async function assertDecision(transition: string, subscriptionId: string) {
     ).toHaveLength(1);
 }
 
-describe.skipIf(!isServiceTestDbAvailable())('TEST:B8a:2 correo antes de cancelar', () => {
+describe('TEST:B8a:2 correo antes de cancelar', () => {
     describe.each(acts)('$transition', (act) => {
         it('TEST:B8a:2 (a): defers on a transient notice failure and the next attempt cancels without a second notice', async () => {
             const fake = new FakePaymentProvider({ idNamespace: crypto.randomUUID(), clock });

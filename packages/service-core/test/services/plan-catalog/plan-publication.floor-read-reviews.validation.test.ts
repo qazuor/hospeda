@@ -18,7 +18,10 @@ const TEST_KEYS = [
     'max_favorites',
     'max_ai_search_per_month',
     'max_ai_chat_consumer_per_month',
-    'view_basic_stats'
+    'view_basic_stats',
+    'can_compare_accommodations',
+    'max_free_visible_promotions',
+    'max_compare_items'
 ] as const;
 
 function keyClassesFor(keys: readonly string[]): ReadonlyMap<string, string> {
@@ -62,6 +65,7 @@ const DO_ENTITLEMENTS: PlanVersionContentInput['entitlements'] = [
     { key: 'save_favorites' },
     { key: 'write_reviews' },
     { key: 'read_reviews' },
+    { key: 'can_compare_accommodations' },
     { key: 'ai_search', planQuota: 10, trialQuota: 10 },
     { key: 'ai_chat', planQuota: 10, trialQuota: 10 },
     { key: 'subscribe_to_plan' },
@@ -70,7 +74,9 @@ const DO_ENTITLEMENTS: PlanVersionContentInput['entitlements'] = [
 const DO_LIMITS: PlanVersionContentInput['limits'] = [
     { key: 'max_favorites', value: 5 },
     { key: 'max_ai_search_per_month', value: 10 },
-    { key: 'max_ai_chat_consumer_per_month', value: 10 }
+    { key: 'max_ai_chat_consumer_per_month', value: 10 },
+    { key: 'max_free_visible_promotions', value: 3 },
+    { key: 'max_compare_items', value: 2 }
 ];
 
 describe('TEST:1626:9 — read_reviews is required only on the Tourist floor', () => {

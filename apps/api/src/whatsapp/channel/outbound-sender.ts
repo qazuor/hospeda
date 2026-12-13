@@ -31,6 +31,7 @@ import {
     type WhatsAppClientError,
     type WhatsAppClientErrorCode
 } from './whatsapp-client';
+import type { WhatsAppListMessage } from './whatsapp-list';
 
 /** WhatsApp text message limit. */
 export const WHATSAPP_TEXT_LIMIT = 4096;
@@ -53,14 +54,15 @@ export interface OutboundSenderError {
     readonly message: string;
 }
 
-/** What to send: text (split when long) or reply buttons (one message). */
+/** What to send: text (split when long), reply buttons or a list (one message each). */
 export type OutboundContent =
     | { readonly type: 'text'; readonly body: string }
     | {
           readonly type: 'buttons';
           readonly body: string;
           readonly buttons: readonly { readonly id: string; readonly title: string }[];
-      };
+      }
+    | ({ readonly type: 'list' } & WhatsAppListMessage);
 
 /** Persistence ports used by the sender. */
 export interface OutboundSenderDeps {
@@ -101,6 +103,8 @@ export interface SendWhatsAppMessageInput {
      */
     readonly inboundId: string | null;
     readonly content: OutboundContent;
+    /** HOS-2783: the quota-set identity stored on a quota notice's rows. */
+    readonly quotaKey?: string;
     readonly deps?: OutboundSenderDeps;
 }
 
@@ -232,13 +236,16 @@ export async function sendWhatsAppMessage(
             toPhone: input.toE164,
             kind: input.kind,
             userId: input.userId,
-            inboundId: input.inboundId
+            inboundId: input.inboundId,
+            ...(input.quotaKey ? { quotaKey: input.quotaKey } : {})
         });
 
         const result =
             content.type === 'buttons'
                 ? await client.sendReplyButtons({ to, body, buttons: content.buttons })
-                : await client.sendText({ to, body });
+                : content.type === 'list'
+                  ? await client.sendList({ ...content, to })
+                  : await client.sendText({ to, body });
 
         if (!result.ok) {
             await markFailed({ deps, outboundId: row.id });

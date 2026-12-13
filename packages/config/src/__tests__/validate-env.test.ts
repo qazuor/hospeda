@@ -196,7 +196,8 @@ describe('commonEnvSchemas', () => {
             // Arrange
             const input = {
                 HOSPEDA_BETTER_AUTH_URL: 'https://auth.hospeda.com',
-                HOSPEDA_BETTER_AUTH_SECRET: 'super-secret-key-at-least-32-chars'
+                HOSPEDA_BETTER_AUTH_SECRET: 'super-secret-key-at-least-32-chars',
+                HOSPEDA_BETTER_AUTH_ADMIN_SECRET: 'super-ADMIN-secret-at-least-32-chars'
             };
 
             // Act
@@ -210,7 +211,8 @@ describe('commonEnvSchemas', () => {
             // Arrange
             const input = {
                 HOSPEDA_BETTER_AUTH_URL: 'https://auth.hospeda.com',
-                HOSPEDA_BETTER_AUTH_SECRET: ''
+                HOSPEDA_BETTER_AUTH_SECRET: '',
+                HOSPEDA_BETTER_AUTH_ADMIN_SECRET: 'super-ADMIN-secret-at-least-32-chars'
             };
 
             // Act
@@ -218,6 +220,41 @@ describe('commonEnvSchemas', () => {
 
             // Assert
             expect(result.success).toBe(false);
+        });
+
+        it('should reject a missing or short admin secret (HOS-2766)', () => {
+            // Arrange
+            const base = {
+                HOSPEDA_BETTER_AUTH_URL: 'https://auth.hospeda.com',
+                HOSPEDA_BETTER_AUTH_SECRET: 'super-secret-key-at-least-32-chars'
+            };
+
+            // Act
+            const missing = commonEnvSchemas.auth.safeParse(base);
+            const short = commonEnvSchemas.auth.safeParse({
+                ...base,
+                HOSPEDA_BETTER_AUTH_ADMIN_SECRET: 'short'
+            });
+
+            // Assert
+            expect(missing.success).toBe(false);
+            expect(short.success).toBe(false);
+        });
+
+        it('should reject an admin secret equal to the web secret (HOS-2766)', () => {
+            // Arrange
+            const input = {
+                HOSPEDA_BETTER_AUTH_URL: 'https://auth.hospeda.com',
+                HOSPEDA_BETTER_AUTH_SECRET: 'super-secret-key-at-least-32-chars',
+                HOSPEDA_BETTER_AUTH_ADMIN_SECRET: 'super-secret-key-at-least-32-chars'
+            };
+
+            // Act
+            const result = commonEnvSchemas.auth.safeParse(input);
+
+            // Assert
+            expect(result.success).toBe(false);
+            expect(result.error?.issues[0]?.path).toEqual(['HOSPEDA_BETTER_AUTH_ADMIN_SECRET']);
         });
     });
 
