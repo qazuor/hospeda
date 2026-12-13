@@ -585,7 +585,11 @@
         },
         "settings": {
             "reasoningEffortLabel": "Esforço de raciocínio",
-            "providerDefault": "Padrão do provedor"
+            "providerDefault": "Padrão do provedor",
+            "notListed": "(não listado nas credenciais)",
+            "saveBlockedMissing": "Não salvo: {{count}} função(ões) ficariam sem provedor ou modelo: {{features}}.",
+            "saveBlockedUntouched": "Não salvo: um valor que você não tocou mudou em {{field}} de {{feature}}. Recarregue a página e tente novamente.",
+            "saveErrorTitle": "Erro ao salvar"
         },
         "usage": {
             "title": "Painel de Consumo de IA",
