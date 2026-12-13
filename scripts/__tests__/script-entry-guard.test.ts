@@ -1,5 +1,5 @@
 /**
- * @fileoverview The entry guard of the T-7.4 CLIs still runs `main` when the script is
+ * @fileoverview The entry guard of the T-7.2 and T-7.4 CLIs still runs `main` when the script is
  * reached through a path the naive `import.meta.url === \`file://${argv[1]}\`` cannot
  * match: a symlinked directory whose name holds a space (HOS-2808 T-7.4).
  *
@@ -55,6 +55,13 @@ describe('script entry guard under a symlinked path with a space', () => {
 
     it('runs check-package-scanners and prints its rule count', () => {
         const result = runLinked('check-package-scanners.ts');
+
+        expect(result.stdout).toMatch(/OK: \d+ rule\(s\) passed\./);
+        expect(result.status).toBe(0);
+    });
+
+    it('runs check-api-static-guards and prints its rule count', () => {
+        const result = runLinked('check-api-static-guards.ts');
 
         expect(result.stdout).toMatch(/OK: \d+ rule\(s\) passed\./);
         expect(result.status).toBe(0);
