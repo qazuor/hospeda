@@ -7,10 +7,12 @@
  * - a run that is not filtered (push, PR to main, dispatch) is a full run: `all=true`,
  *   every filter and every `run_*` true, `docs_only=false` (AC-F9-2);
  * - a docs-only PR skips unit, integration and CSP (AC-F9-1);
- * - a web-only PR keeps unit and CSP and skips integration (AC-F9-1);
+ * - a web-only PR keeps unit and CSP and skips integration (AC-F9-1), and skips the script
+ *   and bun suites of the Guards job (AC-F7-5);
  * - fail-closed: a missing count, an empty file list, a list shorter than the PR reports
  *   (API truncation) and a filter value other than exactly `false` all mean "run";
- * - the gated jobs read the `run_*` outputs, and nothing else, in their `if:`.
+ * - the gated jobs read the `run_*` outputs, and nothing else, in their `if:`. The steps
+ *   gated by `run_scripts_tests` are pinned in `ci-scripts-suites-gate.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
 import { findStep, loadCiWorkflow, runStepScript } from './helpers/ci-step-script';
@@ -30,7 +32,8 @@ const NOTHING: Readonly<Record<string, string>> = {
     F_PACKAGES: 'false',
     F_DB_MIGRATIONS: 'false',
     F_SCRIPTS: 'false',
-    F_WORKFLOWS: 'false'
+    F_WORKFLOWS: 'false',
+    F_SCRIPTS_TESTS: 'false'
 };
 
 /** Runs the real derive script and returns its outputs. */
@@ -47,7 +50,8 @@ const FILTER_OUTPUTS = [
     'packages',
     'db_migrations',
     'scripts',
-    'workflows'
+    'workflows',
+    'scripts_tests'
 ] as const;
 
 describe('changes job: derive step', () => {
@@ -61,6 +65,7 @@ describe('changes job: derive step', () => {
         expect(out.docs_only).toBe('false');
         for (const name of FILTER_OUTPUTS) expect(out[name], name).toBe('true');
         expect([out.run_unit, out.run_integration, out.run_csp]).toEqual(['true', 'true', 'true']);
+        expect(out.run_scripts_tests).toBe('true');
     });
 
     it('a docs-only PR skips unit, integration and CSP', () => {
@@ -71,7 +76,8 @@ describe('changes job: derive step', () => {
             docs_only: 'true',
             run_unit: 'false',
             run_integration: 'false',
-            run_csp: 'false'
+            run_csp: 'false',
+            run_scripts_tests: 'false'
         });
     });
 
@@ -85,7 +91,8 @@ describe('changes job: derive step', () => {
             api: 'false',
             run_unit: 'true',
             run_integration: 'false',
-            run_csp: 'true'
+            run_csp: 'true',
+            run_scripts_tests: 'false'
         });
     });
 
@@ -95,7 +102,8 @@ describe('changes job: derive step', () => {
         ['F_DB_MIGRATIONS', 'run_integration'],
         ['F_WORKFLOWS', 'run_integration'],
         ['F_WEB', 'run_csp'],
-        ['F_WORKFLOWS', 'run_csp']
+        ['F_WORKFLOWS', 'run_csp'],
+        ['F_SCRIPTS_TESTS', 'run_scripts_tests']
     ])('%s=true turns %s on', (filter, gate) => {
         expect(deriveWith({ ...NOTHING, [filter]: 'true' })[gate]).toBe('true');
     });
@@ -104,7 +112,11 @@ describe('changes job: derive step', () => {
         ['F_ADMIN', 'run_integration'],
         ['F_SCRIPTS', 'run_integration'],
         ['F_ADMIN', 'run_csp'],
-        ['F_API', 'run_csp']
+        ['F_API', 'run_csp'],
+        // run_scripts_tests reads its own filter only: dorny sets it for these paths.
+        ['F_WEB', 'run_scripts_tests'],
+        ['F_SCRIPTS', 'run_scripts_tests'],
+        ['F_WORKFLOWS', 'run_scripts_tests']
     ])('%s=true alone leaves %s off', (filter, gate) => {
         expect(deriveWith({ ...NOTHING, [filter]: 'true' })[gate]).toBe('false');
     });
@@ -131,7 +143,8 @@ describe('changes job: derive step', () => {
                     F_PACKAGES: '',
                     F_DB_MIGRATIONS: '',
                     F_SCRIPTS: '',
-                    F_WORKFLOWS: ''
+                    F_WORKFLOWS: '',
+                    F_SCRIPTS_TESTS: ''
                 }
             ]
         ])('%s', (_label, override) => {
@@ -142,6 +155,7 @@ describe('changes job: derive step', () => {
                 'true',
                 'true'
             ]);
+            expect(out.run_scripts_tests).toBe('true');
             expect(out.docs_only).toBe('false');
         });
 
@@ -167,6 +181,16 @@ describe('changes job: derive step', () => {
             expect(out.api).toBe('true');
             expect(out.run_integration).toBe('true');
         });
+
+        it.each([
+            '',
+            'TRUE',
+            'unknown'
+        ])('a scripts_tests value of %j runs the script and bun suites', (value) => {
+            expect(deriveWith({ ...NOTHING, F_SCRIPTS_TESTS: value }).run_scripts_tests).toBe(
+                'true'
+            );
+        });
     });
 });
 
@@ -186,15 +210,26 @@ describe('gated jobs read the run_* outputs', () => {
         const outputs = (
             workflow.jobs.changes as unknown as { outputs: Readonly<Record<string, string>> }
         ).outputs;
-        for (const name of ['all', 'code', 'docs_only', 'run_unit', 'run_integration', 'run_csp']) {
+        for (const name of [
+            'all',
+            'code',
+            'docs_only',
+            'run_unit',
+            'run_integration',
+            'run_csp',
+            'scripts_tests',
+            'run_scripts_tests'
+        ]) {
             expect(outputs[name], name).toBe(`\${{ steps.derive.outputs.${name} }}`);
         }
     });
 
     it('Guards, Lint, Typecheck and Build are never gated', () => {
-        for (const job of ['guards-1', 'guards-2', 'lint', 'typecheck', 'build']) {
+        for (const job of ['guards-1', 'lint', 'typecheck', 'build']) {
             expect(workflow.jobs[job]?.if, job).toBeUndefined();
         }
+        // guards-2 needs `changes` for the step flags (T-7.7) and runs whatever it concluded.
+        expect(workflow.jobs['guards-2']?.if).toBe(expr('!cancelled()'));
     });
 });
 
@@ -275,7 +310,8 @@ describe('wiring the executed scripts trust, pinned literally', () => {
             F_PACKAGES: expr('steps.filter.outputs.packages'),
             F_DB_MIGRATIONS: expr('steps.filter.outputs.db_migrations'),
             F_SCRIPTS: expr('steps.filter.outputs.scripts'),
-            F_WORKFLOWS: expr('steps.filter.outputs.workflows')
+            F_WORKFLOWS: expr('steps.filter.outputs.workflows'),
+            F_SCRIPTS_TESTS: expr('steps.filter.outputs.scripts_tests')
         });
     });
 

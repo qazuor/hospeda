@@ -2,11 +2,8 @@
  * @fileoverview Evaluates `scripts/ci/paths-filters.yml` exactly as the `changes` job of
  * `ci.yml` does (HOS-2799 T-9.1, AC-F9-4).
  *
- * `dorny/paths-filter` v4 compiles each pattern with `picomatch(pattern, { dot: true },
- * true)` and, with `predicate-quantifier: some-with-excludes`, matches a file when one
- * plain pattern matches and no negated one does. This file reimplements those ~10 lines
- * with the same picomatch (resolved through vitest, which depends on it, so no new
- * dependency) and checks:
+ * `helpers/paths-filters.ts` reimplements dorny's `some-with-excludes` matching with the
+ * same picomatch. This file checks:
  *
  * 1. a table of representative paths against the full set of filters each one turns on;
  * 2. mutation: removing ANY single pattern of ANY filter flips at least one row of that
@@ -21,41 +18,13 @@
  *    integration gate on.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
+import { type Filters, loadPathsFilters, matches, picomatch } from './helpers/paths-filters';
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 
-/** picomatch as vitest resolves it (vitest depends on it; the root package does not). */
-type Matcher = ((input: string) => boolean) & { readonly state: { readonly negated: boolean } };
-const picomatch = createRequire(createRequire(import.meta.url).resolve('vitest/package.json'))(
-    'picomatch'
-) as (glob: string, options: { readonly dot: boolean }, returnState: boolean) => Matcher;
-
-/** Filter name to its flattened patterns (YAML anchors resolved, nested lists flattened). */
-type Filters = Readonly<Record<string, readonly string[]>>;
-
-const FILTERS_FILE = 'scripts/ci/paths-filters.yml';
-const filters: Filters = Object.fromEntries(
-    Object.entries(
-        parse(readFileSync(path.join(repoRoot, FILTERS_FILE), 'utf8')) as Record<string, unknown>
-    ).map(([name, value]) => [name, [value].flat(Number.POSITIVE_INFINITY) as string[]])
-);
-
-/** dorny's `some-with-excludes`: one plain pattern matches and no negated one does. */
-function matches({
-    patterns,
-    file
-}: {
-    readonly patterns: readonly string[];
-    readonly file: string;
-}) {
-    const matchers = patterns.map((p) => picomatch(p, { dot: true }, true));
-    const excluded = matchers.some((m) => m.state.negated && !m(file));
-    return !excluded && matchers.some((m) => !m.state.negated && m(file));
-}
+const filters: Filters = loadPathsFilters();
 
 /** Names of the filters a file turns on, plus the derived `code` (not docs). */
 function filtersOf({ set, file }: { readonly set: Filters; readonly file: string }): string[] {
@@ -71,7 +40,7 @@ function triggersIntegration(file: string): boolean {
     );
 }
 
-const SHARED = ['admin', 'api', 'code', 'packages', 'shared', 'web'];
+const SHARED = ['admin', 'api', 'code', 'packages', 'scripts_tests', 'shared', 'web'];
 
 /** Each path with EVERY filter it must turn on (`any` is implied and checked apart). */
 const CASES: readonly (readonly [string, readonly string[]])[] = [
@@ -82,18 +51,29 @@ const CASES: readonly (readonly [string, readonly string[]])[] = [
     ['apps/admin/src/routes/x.tsx', ['admin', 'code']],
     ['apps/mobile/app/index.tsx', ['code']],
     ['apps/e2e/tests/x.spec.ts', ['code']],
-    ['packages/db/src/migrations/0200_x.sql', ['code', 'db_migrations', 'packages', 'web']],
-    ['packages/db/src/schemas/x.dbschema.ts', ['code', 'packages', 'web']],
-    ['packages/help/content/es/host/x.md', ['code', 'packages', 'web']],
-    ['packages/db/CLAUDE.md', ['code', 'packages', 'web']],
-    ['scripts/check-x.ts', ['code', 'scripts']],
-    ['scripts/production-catalog/catalog.ts', ['code', 'packages', 'scripts']],
-    ['scripts/generate-catalog-sql.ts', ['code', 'packages', 'scripts']],
-    ['scripts/guards/purged-closed-list.json', ['code', 'packages', 'scripts']],
-    ['scripts/guards/other-list.json', ['code', 'scripts']],
-    ['scripts/ci/paths-filters.yml', ['code', 'scripts', 'workflows']],
-    ['.github/workflows/ci.yml', ['code', 'workflows']],
-    ['.github/actions/setup/action.yml', ['code', 'workflows']],
+    ['apps/web/package.json', ['code', 'scripts_tests', 'web']],
+    ['apps/web/vitest.config.ts', ['code', 'scripts_tests', 'web']],
+    ['apps/api/src/data/whats-new/whats-new.ts', ['api', 'code', 'scripts_tests']],
+    [
+        'packages/db/src/migrations/0200_x.sql',
+        ['code', 'db_migrations', 'packages', 'scripts_tests', 'web']
+    ],
+    ['packages/db/src/schemas/x.dbschema.ts', ['code', 'packages', 'scripts_tests', 'web']],
+    ['packages/help/content/es/host/x.md', ['code', 'packages', 'scripts_tests', 'web']],
+    ['packages/db/CLAUDE.md', ['code', 'packages', 'scripts_tests', 'web']],
+    ['scripts/check-x.ts', ['code', 'scripts', 'scripts_tests']],
+    ['scripts/vitest.config.ts', ['code', 'scripts', 'scripts_tests']],
+    ['scripts/server-tools/bun.lock', ['code', 'scripts', 'scripts_tests']],
+    ['scripts/production-catalog/catalog.ts', ['code', 'packages', 'scripts', 'scripts_tests']],
+    ['scripts/generate-catalog-sql.ts', ['code', 'packages', 'scripts', 'scripts_tests']],
+    ['scripts/guards/purged-closed-list.json', ['code', 'packages', 'scripts', 'scripts_tests']],
+    ['scripts/guards/other-list.json', ['code', 'scripts', 'scripts_tests']],
+    ['scripts/ci/paths-filters.yml', ['code', 'scripts', 'scripts_tests', 'workflows']],
+    ['.github/workflows/ci.yml', ['code', 'scripts_tests', 'workflows']],
+    ['.github/actions/setup/action.yml', ['code', 'scripts_tests', 'workflows']],
+    ['.claude/test-categories.json', ['code', 'scripts_tests']],
+    ['.dockerignore', ['code', 'scripts_tests']],
+    ['tools/qz/fixtures/generic-project/.qz/project.json', ['code', 'scripts_tests']],
     ['package.json', SHARED],
     ['pnpm-lock.yaml', SHARED],
     ['pnpm-workspace.yaml', SHARED],
@@ -114,8 +94,9 @@ const CASES: readonly (readonly [string, readonly string[]])[] = [
     ['docs/img/diagram.png', ['docs']],
     ['README.md', ['docs']],
     ['CHANGELOG.md', ['docs']],
-    ['CLAUDE.md', ['code']],
-    ['docs/analytics/session-replay-privacy.md', ['code']],
+    ['CLAUDE.md', ['code', 'scripts_tests']],
+    ['docs/analytics/session-replay-privacy.md', ['code', 'scripts_tests']],
+    ['docs/billing/smoke-checklist.md', ['docs', 'scripts_tests']],
     ['docs/deployment/first-time-setup.md', ['code']],
     ['docs/deployment/other.md', ['docs']],
     ['.specs/HOS-2780-integraciones-salientes/docs/examples/x.json', ['code']],
@@ -133,6 +114,7 @@ describe('paths-filters.yml', () => {
             'db_migrations',
             'scripts',
             'workflows',
+            'scripts_tests',
             'docs'
         ]) {
             expect(filters[name]?.length ?? 0, name).toBeGreaterThan(0);
