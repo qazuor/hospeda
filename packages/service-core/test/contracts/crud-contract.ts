@@ -434,6 +434,15 @@ function registerLifecycleCases(input: LifecycleCasesInput): void {
             expect(model[operation]).not.toHaveBeenCalled();
         });
 
+        it('rejects a missing actor with UNAUTHORIZED before writing', async () => {
+            const model = getModel();
+            const result = await run(null as unknown as Actor, actionable(actorFor(granted)).id);
+
+            expect(result.error?.code).toBe('UNAUTHORIZED');
+            expect(model.findById).not.toHaveBeenCalled();
+            expect(model[operation]).not.toHaveBeenCalled();
+        });
+
         it('maps a model write failure to INTERNAL_ERROR', async () => {
             const model = getModel();
             const actor = actorFor(granted);
