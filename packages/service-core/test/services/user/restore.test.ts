@@ -5,10 +5,9 @@
  * Covers: success, forbidden, not found, already restored, internal error, edge cases.
  */
 import { UserModel } from '@repo/db';
-import { RoleEnum } from '@repo/schemas';
 import { beforeEach, describe, it, type Mock, vi } from 'vitest';
 import { UserService } from '../../../src/services/user/user.service';
-import { createActor, createSuperAdminActor } from '../../factories/actorFactory';
+import { createSuperAdminActor } from '../../factories/actorFactory';
 import { createUser } from '../../factories/userFactory';
 import { getMockId } from '../../factories/utilsFactory';
 import { expectInternalError } from '../../helpers/assertions';
@@ -27,8 +26,6 @@ describe('UserService.restore', () => {
     let loggerMock: ReturnType<typeof createLoggerMock>;
     const userId = getMockId('user', 'user-1') as string;
     const superAdmin = createSuperAdminActor();
-    const _admin = createActor({ roles: [RoleEnum.ADMIN], permissions: [] });
-    const _user = createActor({ roles: [RoleEnum.USER], permissions: [] });
     const inputId = userId;
 
     beforeEach(() => {

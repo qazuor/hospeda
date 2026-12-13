@@ -19,7 +19,6 @@ describe('EventService.list', () => {
     let modelMock: EventModel;
     let loggerMock: ReturnType<typeof createLoggerMock>;
     const actorWithPerm = createActor({ permissions: [PermissionEnum.EVENT_SOFT_DELETE_VIEW] });
-    const _actorNoPerm = createActor();
     const page = 1;
     const pageSize = 10;
     const paginatedResult = {

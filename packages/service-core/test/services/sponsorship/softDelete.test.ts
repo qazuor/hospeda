@@ -10,7 +10,6 @@ describe('SponsorshipService.softDelete', () => {
     let service: SponsorshipService;
     let modelMock: ReturnType<typeof createModelMock>;
     let loggerMock: ReturnType<typeof createLoggerMock>;
-    let _actor: ReturnType<typeof createActor>;
     const id = getMockSponsorshipId('mock-id');
 
     beforeEach(() => {
@@ -21,7 +20,6 @@ describe('SponsorshipService.softDelete', () => {
             model: modelMock as unknown as SponsorshipModel
         });
         // Actor with SOFT_DELETE_ANY can delete any sponsorship
-        _actor = createActor({ permissions: [PermissionEnum.SPONSORSHIP_SOFT_DELETE_ANY] });
         vi.clearAllMocks();
     });
 

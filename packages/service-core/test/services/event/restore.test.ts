@@ -20,7 +20,6 @@ describe('EventService.restore', () => {
     let modelMock: EventModel;
     let loggerMock: ReturnType<typeof createLoggerMock>;
     const actorWithPerm = createActor({ permissions: [PermissionEnum.EVENT_RESTORE] });
-    const _actorNoPerm = createActor();
     const eventId = getMockEventId('event-1');
 
     beforeEach(() => {

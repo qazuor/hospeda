@@ -19,7 +19,6 @@ describe('EventService.softDelete', () => {
     let modelMock: EventModel;
     let loggerMock: ReturnType<typeof createLoggerMock>;
     const actorWithPerm = createActor({ permissions: [PermissionEnum.EVENT_DELETE] });
-    const _actorNoPerm = createActor();
     const existingEvent = createMockEvent({
         visibility: VisibilityEnum.PUBLIC,
         deletedAt: undefined

@@ -19,7 +19,6 @@ const {
     ...validInput
 } = fullEntity;
 const actorWithPerm = createActor({ permissions: [PermissionEnum.EVENT_LOCATION_UPDATE] });
-const _actorWithoutPerm = createActor({ permissions: [] });
 
 let loggerMock: ReturnType<typeof createLoggerMock>;
 

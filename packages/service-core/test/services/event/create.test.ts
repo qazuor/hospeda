@@ -28,7 +28,6 @@ describe('EventService.create', () => {
     let modelMock: EventModel;
     let loggerMock: ServiceLogger;
     const actorWithPerm = createActor({ permissions: [PermissionEnum.EVENT_CREATE] });
-    const _actorNoPerm = createActor();
     const rawInput = createEventInput({
         visibility: VisibilityEnum.PUBLIC,
         moderationState: ModerationStatusEnum.PENDING
