@@ -727,6 +727,23 @@ jobs:
       # unlike test:scripts, which the `scripts_tests` filter skips on an apps-only PR.
       - name: Test the package scanners' fixtures (HOS-2808 T-7.4)
         run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-package-scanners.test.ts scripts/__tests__/check-package-scanners.mutations.test.ts scripts/__tests__/check-package-scanners.helpers.test.ts
+      # HOS-2808 T-7.3: the apps/web source-contract clusters that used to be vitest
+      # files, one script per cluster. Each its own step, like every guard here; the
+      # rule headers say what each cannot see. All five together take under 3 s.
+      - name: Check the apps/web cache contract (HOS-2808 T-7.3)
+        run: pnpm check:web-cache-contract
+      - name: Check the apps/web retired surfaces (HOS-2808 T-7.3)
+        run: pnpm check:web-retired-surfaces
+      - name: Check the apps/web CSS rules (HOS-2808 T-7.3)
+        run: pnpm check:web-css
+      - name: Check the apps/web listing composition (HOS-2808 T-7.3)
+        run: pnpm check:web-listing-composition
+      - name: Check the apps/web i18n usage (HOS-2808 T-7.3)
+        run: pnpm check:web-i18n-usage
+      # Their fixtures overlay real apps/web and packages/i18n files, so they run on every
+      # PR, unlike test:scripts, which the `scripts_tests` filter skips on a web-only PR.
+      - name: Test the apps/web source-contract fixtures (HOS-2808 T-7.3)
+        run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-web-cache-contract.test.ts scripts/__tests__/check-web-retired-surfaces.test.ts scripts/__tests__/check-web-css.test.ts scripts/__tests__/check-web-listing-composition.test.ts scripts/__tests__/check-web-i18n-usage.test.ts
 
   # ------------------------------------------------------------------
   # Guards (2/2). The second half of the Guards job, split in two by

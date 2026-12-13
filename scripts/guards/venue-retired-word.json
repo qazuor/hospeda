@@ -365,8 +365,6 @@
                 "apps/web/src/pages/[lang]/publicar-restaurante/index.astro": 3,
                 "apps/web/src/lib/seo/static-sitemap-pages.ts": 1,
                 "apps/web/test/pages/publicar-restaurante-index.test.ts": 5,
-                "apps/web/test/static-guards/no-links-to-superseded-publish-urls.guard.test.ts": 4,
-                "apps/web/test/static-guards/retired-pricing-urls.guard.test.ts": 1,
                 "apps/web/test/lib/middleware-helpers.test.ts": 3,
                 "apps/web/test/lib/pricing-page-paths.test.ts": 1,
                 "apps/web/test/lib/cacheable-routes-parse-no-session.guard.test.ts": 1,
@@ -395,5 +393,5 @@
         }
     },
     "historyWordFiles": 8,
-    "ledgerFingerprint": "6ba5632115a5db362c6b3bb007b7c7b3a7a0b4cacfd5ef37c106251324ce30f8"
+    "ledgerFingerprint": "8a6fc2e66489ae7ad19cab7884f28bd80befc3242e8fcf33328ebe230f0a4051"
 }

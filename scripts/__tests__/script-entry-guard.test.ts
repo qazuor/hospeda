@@ -67,6 +67,19 @@ describe('script entry guard under a symlinked path with a space', () => {
         expect(result.status).toBe(0);
     });
 
+    it.each([
+        'check-web-cache-contract.ts',
+        'check-web-retired-surfaces.ts',
+        'check-web-css.ts',
+        'check-web-listing-composition.ts',
+        'check-web-i18n-usage.ts'
+    ])('runs %s and prints its rule count', (script) => {
+        const result = runLinked(script);
+
+        expect(result.stdout).toMatch(/OK: \d+ rule\(s\) passed\./);
+        expect(result.status).toBe(0);
+    });
+
     it('runs check-admin-route-permissions and prints its route count', () => {
         const result = runLinked('check-admin-route-permissions.ts');
 

@@ -307,8 +307,8 @@ root.
   sweep uses it to find a loose preapproval. No code may read it as the payer's
   identity.
 - **Every page in `src/pages` must stay session-blind.**
-  `apps/web/test/pages/cacheable-pages-are-session-blind.guard.test.ts` enforces it
-  over all of `src/pages`. That is why per-user billing state on the plans pages is a
+  Rule `cacheable-pages-are-session-blind` of `scripts/check-web-cache-contract.ts`
+  (`pnpm check:web-cache-contract`) enforces it over all of `src/pages`. That is why per-user billing state on the plans pages is a
   client island.
 
 #### Measured MercadoPago behaviour (kept because the adapter depends on it)

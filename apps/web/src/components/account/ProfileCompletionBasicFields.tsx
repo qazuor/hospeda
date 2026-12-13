@@ -29,7 +29,7 @@ import { Button, Field, TextInput } from './ui';
 // dependency. A bare `import 'react-day-picker/style.css'` here made Astro
 // hoist the calendar CSS into the <head> of every page reaching this module.
 // This one only affects the account area, but the mechanism is the same as the
-// two public-page cases — see test/static-guards/lazy-vendor-css.test.ts.
+// two public-page cases — see rule lazy-vendor-css of scripts/check-web-css.ts.
 void ensureStylesheet({ href: dayPickerCssUrl });
 
 const DAY_PICKER_LOCALES = { es: esLocale, en: enLocale, pt: ptLocale } as const;
