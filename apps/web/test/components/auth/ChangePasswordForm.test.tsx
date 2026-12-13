@@ -10,20 +10,20 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ChangePasswordForm } from '../../src/components/auth/ChangePasswordForm.client';
-import { refreshBetterAuthSession } from '../../src/lib/auth-client';
+import { ChangePasswordForm } from '../../../src/components/auth/ChangePasswordForm.client';
+import { refreshBetterAuthSession } from '../../../src/lib/auth-client';
 
 // ─── Module mocks ─────────────────────────────────────────────────────────────
 
-vi.mock('../../src/lib/i18n', async () => {
-    const { tFromCatalog } = await import('../helpers/i18n-catalog');
+vi.mock('../../../src/lib/i18n', async () => {
+    const { tFromCatalog } = await import('../../helpers/i18n-catalog');
     return {
         createTranslations: (_locale: string) => ({ t: tFromCatalog }),
         createT: (_locale: string) => tFromCatalog
     };
 });
 
-vi.mock('../../src/components/auth/ChangePasswordForm.module.css', () => ({
+vi.mock('../../../src/components/auth/ChangePasswordForm.module.css', () => ({
     default: new Proxy({} as Record<string, string>, {
         get: (_target, prop) => String(prop)
     })
@@ -31,7 +31,7 @@ vi.mock('../../src/components/auth/ChangePasswordForm.module.css', () => ({
 
 // Mock the Better Auth session refresh so we can assert it runs on success
 // (the must-change-password gate fix) without performing a real network call.
-vi.mock('../../src/lib/auth-client', () => ({
+vi.mock('../../../src/lib/auth-client', () => ({
     refreshBetterAuthSession: vi.fn().mockResolvedValue(undefined)
 }));
 

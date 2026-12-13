@@ -20,10 +20,10 @@
  * Paths are relative to the app root, exactly as vitest's `include` expects.
  */
 export const DOM_TEST_FILES: readonly string[] = [
-    'test/components/RichTextEditor.v3-roundtrip.test.ts',
     'test/components/account/useCollectionMutation.test.ts',
     'test/components/billing/comparison-scroll.test.ts',
     'test/components/billing/strip-mercadopago-return-params.test.ts',
+    'test/components/host/editor/RichTextEditor.v3-roundtrip.test.ts',
     'test/components/host/editor/use-accommodation-section-form.duplicate-location.test.ts',
     'test/components/host/editor/use-accommodation-section-form.test.ts',
     'test/components/shared/navigation/nav-progress.test.ts',
