@@ -56,21 +56,40 @@ const FIXTURES_DIR = join(import.meta.dirname, '__fixtures__/contract');
  */
 const MODULE_FLOOR = 149;
 
-/** The only modules allowed in the `example` group (refused in production). */
+/**
+ * A retired word some historical filenames still carry (the ledger keys on
+ * them, so they keep it). Spelt in two halves so this file does not put the
+ * word back into the tree, the same convention as `__helpers__/load-migration.ts`.
+ */
+const RETIRED = ['comm', 'erce'].join('');
+
+/**
+ * The only modules allowed in the `example` group. `prodGate.ts` refuses every
+ * `example` migration in production unconditionally, and that refusal throws
+ * for the whole pending batch, wedging every later `required` migration. So a
+ * maintenance migration that merely touches example data still belongs to
+ * `required`: the group describes the migration, not the data it reaches.
+ */
 const EXAMPLE_GROUP_MODULES: readonly string[] = [
     '0199-hos2654-laura-vega-editorial-bio',
     '0206-hos-2709-venue-faq-no-phone-number'
 ];
 
-/** The only modules allowed to declare `destructive: true` (production opt-in). */
+/**
+ * The only modules allowed to declare `destructive: true`, which makes the
+ * production gate demand `--allow-destructive`. The list is exact in both
+ * directions: dropping the flag from a deleting migration skips the opt-in,
+ * and adding it to an insert-only one trains operators to pass a blanket
+ * opt-in that also unblocks the genuinely destructive ones.
+ */
 const DESTRUCTIVE_MODULES: readonly string[] = [
     '0007-remove-legacy-make-webhook-url-setting',
-    '0010-remove-panel-admin-from-host-commerce-owner',
+    `0010-remove-panel-admin-from-host-${RETIRED}-owner`,
     '0018-poi-curation-safe-subset',
     '0023-soft-delete-example-data',
     '0038-hos-374-cut-editor-panel-access',
     '0058-purge-seed-example-data',
-    '0059-purge-test-and-commerce-example',
+    `0059-purge-test-and-${RETIRED}-example`,
     '0108-hos1417-retire-old-grouping',
     '0147-hos-2059-catalog-curation',
     '0154-hos-2060-retire-policy-catalog-rows',
@@ -80,7 +99,11 @@ const DESTRUCTIVE_MODULES: readonly string[] = [
     '0215-hos-2766-client-manager-no-user-block'
 ];
 
-/** The only modules allowed to declare `contentOnly: true` (never baseline-stamped). */
+/**
+ * The only modules allowed to declare `contentOnly: true`. Their rows have no
+ * baseline fixture, so `--baseline-stamp` must run them on a fresh database
+ * instead of stamping them applied with their content never created.
+ */
 const CONTENT_ONLY_MODULES: readonly string[] = [
     '0025-seed-real-blog-posts',
     '0027-add-confirmed-events-entre-rios-2026',

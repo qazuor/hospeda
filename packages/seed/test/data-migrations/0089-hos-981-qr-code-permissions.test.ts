@@ -86,22 +86,6 @@ function buildCtx(insertedRows: unknown[]): {
     return { ctx, readInsertValues };
 }
 
-describe('0089-hos-981 QR-code permissions — meta', () => {
-    it('exports the expected required/additive meta shape', () => {
-        expect(migration.meta).toEqual({
-            name: '0089-hos-981-qr-code-permissions',
-            group: 'required',
-            destructive: false
-        });
-    });
-
-    it('meta.name matches the file name, which is the ledger primary key', () => {
-        // The ledger keys on this string. A rename that misses it re-runs a
-        // migration that already ran, or strands one that never did.
-        expect(migration.meta.name).toBe('0089-hos-981-qr-code-permissions');
-    });
-});
-
 describe('0089-hos-981 QR-code permissions — exported lists shape', () => {
     it('grants exactly the four QR verbs', () => {
         expect([...QR_CODE_PERMISSIONS]).toEqual([

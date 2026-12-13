@@ -185,12 +185,4 @@ describe('0030-clear-placeholder-blog-media', () => {
         const authorSet = captures[1]?.setArgs[0] as Record<string, unknown>;
         expect(sqlText(authorSet?.profile)).toContain("- 'avatar'");
     });
-
-    it('declares itself non-destructive and part of the required group', () => {
-        expect(clearPlaceholderMedia.meta).toMatchObject({
-            name: '0030-clear-placeholder-blog-media',
-            group: 'required',
-            destructive: false
-        });
-    });
 });

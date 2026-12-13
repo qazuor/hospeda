@@ -189,9 +189,4 @@ describe('0035-hos-374-approve-existing-posts-events', () => {
             expect(set).not.toHaveProperty('lifecycleState');
         });
     }
-
-    it('is declared non-destructive and belongs to the required group', () => {
-        expect(approveExisting.meta.destructive).toBe(false);
-        expect(approveExisting.meta.group).toBe('required');
-    });
 });
