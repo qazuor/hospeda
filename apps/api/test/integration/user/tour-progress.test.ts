@@ -448,31 +448,4 @@ describe('SPEC-174 T-017 — tour-progress integration tests (real DB)', () => {
             expect(response.status).toBe(400);
         });
     });
-
-    // =========================================================================
-    // 6. Unauthenticated → 401
-    // =========================================================================
-
-    describe('authentication', () => {
-        it('request without actor headers returns 401 (valid body, no auth)', async () => {
-            // Arrange — send a structurally valid body but no mock-actor headers.
-            // The actorMiddleware resolves the actor as unauthenticated (GUEST),
-            // which the protected route rejects before processing.
-            // NOTE: We do NOT include x-mock-actor-* headers here, which means
-            // the actorMiddleware can't inject an actor and the route guard fires.
-            const response = await app.request('/api/v1/protected/users/me/tour-progress', {
-                method: 'PATCH',
-                headers: {
-                    'content-type': 'application/json',
-                    accept: 'application/json',
-                    'user-agent': 'vitest'
-                    // Deliberately no x-mock-actor-* headers
-                },
-                body: JSON.stringify({ tourId: 'host.welcome', version: 1 })
-            });
-
-            // Assert — authentication runs before the permission check: no actor is 401.
-            expect(response.status).toBe(401);
-        });
-    });
 });

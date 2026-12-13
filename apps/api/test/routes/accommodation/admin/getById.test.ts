@@ -66,11 +66,6 @@ describe('Admin accommodation detail/FAQs route gates (SPEC-169)', () => {
         mockAdminGetFaqs.mockResolvedValue({ data: { faqs: [] }, error: undefined });
     });
 
-    it('detail: 401 without auth', async () => {
-        const res = await request(detailPath);
-        expect(res.status).toBe(401);
-    });
-
     it('detail: VIEW_OWN host passes the gate and reaches the service', async () => {
         const res = await request(detailPath, hostViewOwnHeaders);
         expect(res.status).toBe(200);

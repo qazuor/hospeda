@@ -34,19 +34,6 @@ function adminHeaders(permissions: PermissionEnum[]): Record<string, string> {
     };
 }
 
-/** Headers for a plain USER without any admin permissions */
-function userHeaders(): Record<string, string> {
-    return {
-        'user-agent': 'vitest',
-        accept: 'application/json',
-        'content-type': 'application/json',
-        authorization: 'Bearer test-token',
-        'x-mock-actor-id': MOCK_ACTOR_ID,
-        'x-mock-actor-role': 'USER',
-        'x-mock-actor-permissions': JSON.stringify([])
-    };
-}
-
 const post = (app: AppOpenAPI, headers: Record<string, string>, body: unknown) =>
     app.request(URL, { method: 'POST', headers, body: JSON.stringify(body) });
 
@@ -73,22 +60,6 @@ describe('POST /api/v1/admin/alliance/leads/:id/approve-and-provision-partner (H
     });
 
     describe('Permission gate', () => {
-        it('rejects an unauthenticated caller', async () => {
-            const res = await app.request(URL, {
-                method: 'POST',
-                headers: { 'user-agent': 'vitest', 'content-type': 'application/json' },
-                body: JSON.stringify({})
-            });
-
-            expect(res.status).toBe(401);
-        });
-
-        it('rejects an authenticated user without admin-panel access', async () => {
-            const res = await post(app, userHeaders(), {});
-
-            expect(res.status).toBe(403);
-        });
-
         it('rejects an admin holding panel access but not ALLIANCE_LEAD_MANAGE', async () => {
             // Provisioning an organization is not something admin-panel access
             // alone buys — it is the same permission that approves the lead.

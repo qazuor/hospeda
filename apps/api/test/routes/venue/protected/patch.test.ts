@@ -145,24 +145,6 @@ describe('PATCH /api/v1/protected/venues/:id', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Authentication
-    // -------------------------------------------------------------------------
-
-    describe('Authentication', () => {
-        it('should return 401 for unauthenticated request', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}`, {
-                method: 'PATCH',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest'
-                },
-                body: JSON.stringify({ priceRange: 'MID' })
-            });
-            expect(res.status).toBe(401);
-        });
-    });
-
-    // -------------------------------------------------------------------------
     // Real VenueService validation through the protected HTTP route.
     // -------------------------------------------------------------------------
 

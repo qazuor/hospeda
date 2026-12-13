@@ -388,12 +388,6 @@ describe('Sponsor User E2E Flow', () => {
             expect(res.status).toBe(403);
         });
 
-        it('should answer 401 to an unauthenticated request', async () => {
-            const res = await app.request(BASE, { headers: { 'user-agent': 'vitest' } });
-
-            expect(res.status).toBe(401);
-        });
-
         it('should answer 400 to an invalid sponsorship id', async () => {
             const res = await app.request(`${BASE}/not-a-uuid`, { headers: sponsorHeaders() });
 

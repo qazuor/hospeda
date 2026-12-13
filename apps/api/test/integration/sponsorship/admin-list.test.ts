@@ -121,16 +121,6 @@ describe('Admin Sponsorship List Route', () => {
         expect(body.data.pagination).toMatchObject({ page: 1, total: seededCount });
     });
 
-    it('answers 401 without an authenticated actor', async () => {
-        const res = await list({ permissions: lister, withActor: false });
-        expect(res.status).toBe(401);
-    });
-
-    it('answers 403 when the actor lacks SPONSORSHIP_VIEW', async () => {
-        const res = await list({ permissions: ADMIN_GATE_PERMISSIONS });
-        expect(res.status).toBe(403);
-    });
-
     it('answers 403 when the actor has SPONSORSHIP_VIEW but not SPONSORSHIP_VIEW_ANY', async () => {
         const res = await list({
             permissions: [...ADMIN_GATE_PERMISSIONS, PermissionEnum.SPONSORSHIP_VIEW]

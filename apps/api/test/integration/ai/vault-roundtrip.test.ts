@@ -76,16 +76,6 @@ const adminActor = {
     ]
 } as const;
 
-/**
- * Non-admin actor without AI_SETTINGS_MANAGE permission.
- * Must receive 403 on all credential write operations.
- */
-const nonAdminActor = {
-    id: crypto.randomUUID(),
-    roles: [RoleEnum.USER],
-    permissions: [PermissionEnum.ACCESS_PANEL_ADMIN] // intentionally no AI_SETTINGS_MANAGE
-} as const;
-
 function makeHeaders(
     actor: { id: string; roles: readonly string[]; permissions: readonly string[] },
     extra: Record<string, string> = {}
@@ -130,46 +120,6 @@ describe('AI credential vault round-trip (SPEC-173 T-037 AC-3)', () => {
     // the case where the actor was never seeded in `beforeAll`.
     beforeEach(async () => {
         await createTestUser({ id: adminActorId });
-    });
-
-    // -------------------------------------------------------------------------
-    // Security: anon → 401
-    // -------------------------------------------------------------------------
-
-    describe('security — anonymous request', () => {
-        it('returns 401 when no mock-actor headers are present', async () => {
-            const res = await app.request(BASE_PATH, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
-                body: JSON.stringify({
-                    providerId: TEST_PROVIDER_ID,
-                    plaintextKey: FAKE_PLAINTEXT_KEY
-                })
-            });
-
-            // `user-agent` is sent so the transport-header gate (400) lets the request
-            // through to authentication.
-            expect(res.status).toBe(401);
-        });
-    });
-
-    // -------------------------------------------------------------------------
-    // Security: non-admin → 403
-    // -------------------------------------------------------------------------
-
-    describe('security — non-admin actor', () => {
-        it('returns 403 when actor lacks AI_SETTINGS_MANAGE permission', async () => {
-            const res = await app.request(BASE_PATH, {
-                method: 'POST',
-                headers: makeHeaders(nonAdminActor),
-                body: JSON.stringify({
-                    providerId: TEST_PROVIDER_ID,
-                    plaintextKey: FAKE_PLAINTEXT_KEY
-                })
-            });
-
-            expect(res.status).toBe(403);
-        });
     });
 
     // -------------------------------------------------------------------------

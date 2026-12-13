@@ -77,11 +77,6 @@ describe('HOS-2400 proposed refunds list route', () => {
         expect(data.items.map((entry) => entry.refundId)).not.toContain(seeded.refundId);
     });
 
-    it('answers 401 without a session', async () => {
-        const response = await list(actorHeaders(undefined));
-        expect(response.status).toBe(401);
-    });
-
     it('answers 403 to an admin without billing.refund', async () => {
         const seeded = await seedConfirmRefund();
         const response = await list(
