@@ -764,6 +764,11 @@ jobs:
       # A system actor must be built by createSystemActor in @repo/service-core.
       - name: Check system actors are built only by the factory (GUARD:G19)
         run: pnpm check:system-actor-factory
+      # HOS-2808 (CI epic HOS-2799, T-7.5). Its own step, like every guard here. Every admin
+      # route `beforeLoad` declares a real PermissionEnum member (or a named access gate),
+      # and the routes the retired per-route tests pinned keep their permission and screen.
+      - name: Check admin route permissions (HOS-2808)
+        run: pnpm check:admin-route-permissions
       # GUARD:G-R1-F (HOS-1527, AC:B3:26). Its own step, like every guard here.
       # Opening, lifting, payment attachment and courtesy close keep their catalog rules.
       - name: Check reconciliation mark discipline (GUARD:G-R1-F)
