@@ -15,6 +15,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AiFeatureId, AiProviderId, AiProvidersMap } from '@/features/ai-settings';
 import {
     applyProviderToAllFeatures,
+    buildModelOptions,
     buildProviderOptions,
     filterRenderableModels
 } from '../../../../src/routes/_authed/ai/-components/ai-settings-provider.utils';
@@ -185,5 +186,26 @@ describe('applyProviderToAllFeatures', () => {
         expect(setFieldValue).toHaveBeenCalledTimes(2);
         expect(setFieldValue).toHaveBeenCalledWith('features.chat.primaryProvider', 'stub');
         expect(setFieldValue).toHaveBeenCalledWith('features.search.primaryProvider', 'stub');
+    });
+});
+
+describe('buildModelOptions (HOS-3018)', () => {
+    it('keeps a stored model that is not in the credential list and flags it', () => {
+        expect(
+            buildModelOptions({
+                models: ['gpt-5.5'],
+                currentValue: 'gpt-6-luna',
+                notListedSuffix: '(not listed)'
+            })
+        ).toEqual([
+            { value: 'gpt-5.5', label: 'gpt-5.5' },
+            { value: 'gpt-6-luna', label: 'gpt-6-luna (not listed)' }
+        ]);
+    });
+
+    it('does not duplicate a listed model', () => {
+        expect(
+            buildModelOptions({ models: ['a'], currentValue: 'a', notListedSuffix: 'x' })
+        ).toEqual([{ value: 'a', label: 'a' }]);
     });
 });

@@ -13,7 +13,6 @@
  * Endpoint: GET /api/v1/public/accommodations/destination/{destinationId}
  */
 
-import { AccommodationPublicSchema } from '@repo/schemas';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockGetByDestination } = vi.hoisted(() => ({ mockGetByDestination: vi.fn() }));
@@ -149,73 +148,8 @@ describe('GET /api/v1/public/accommodations/destination/:id — schema enforceme
         });
     });
 
-    describe('Schema unit tests — always run (no DB required)', () => {
-        /**
-         * These tests call AccommodationPublicSchema.safeParse() directly.
-         * They ALWAYS run regardless of DB availability or HTTP response status,
-         * ensuring that a schema revert would be caught even in the DB-less CI env.
-         *
-         * UUID note: AccommodationIdSchema enforces RFC 4122 variant + version pattern.
-         * Use well-formed v4 UUIDs — all-zero UUIDs with non-zero last segments fail.
-         */
-        it('AccommodationPublicSchema.safeParse() strips audit fields: createdById, updatedById, deletedAt, deletedById', () => {
-            const raw = {
-                id: TEST_UUID,
-                slug: 'by-destination-test',
-                name: 'By Destination Test',
-                type: 'CABIN',
-                summary: 'A short summary for testing purposes here.',
-                description:
-                    'A longer description that satisfies the minimum length requirement for accommodation.',
-                isFeatured: false,
-                destinationId: TEST_UUID_2,
-                createdById: TEST_UUID,
-                updatedById: TEST_UUID,
-                deletedAt: new Date(),
-                deletedById: TEST_UUID,
-                createdAt: new Date(),
-                updatedAt: new Date()
-            };
-
-            const result = AccommodationPublicSchema.safeParse(raw);
-            expect(result.success).toBe(true);
-            if (result.success) {
-                const data = result.data as Record<string, unknown>;
-                expect(data).not.toHaveProperty('createdById');
-                expect(data).not.toHaveProperty('updatedById');
-                expect(data).not.toHaveProperty('deletedAt');
-                expect(data).not.toHaveProperty('deletedById');
-            }
-        });
-
-        it('AccommodationPublicSchema.safeParse() strips adminInfo, publicationStatus, lastWarnedAt, translationMeta', () => {
-            const raw = {
-                id: TEST_UUID,
-                slug: 'by-destination-test',
-                name: 'By Destination Test',
-                type: 'CABIN',
-                summary: 'A short summary for testing purposes here.',
-                description:
-                    'A longer description that satisfies the minimum length requirement for accommodation.',
-                isFeatured: false,
-                destinationId: TEST_UUID_2,
-                adminInfo: { notes: 'Private admin note', favorite: true },
-                publicationStatus: 'MODERATED',
-                lastWarnedAt: new Date(),
-                translationMeta: { en: { name: { status: 'approved' } } }
-            };
-
-            const result = AccommodationPublicSchema.safeParse(raw);
-            expect(result.success).toBe(true);
-            if (result.success) {
-                const data = result.data as Record<string, unknown>;
-                expect(data).not.toHaveProperty('adminInfo');
-                expect(data).not.toHaveProperty('publicationStatus');
-                expect(data).not.toHaveProperty('lastWarnedAt');
-                expect(data).not.toHaveProperty('translationMeta');
-            }
-        });
-    });
+    // The AccommodationPublicSchema strip checks this block used to repeat verbatim live once
+    // in `accommodation/public/similar.test.ts` > Schema unit tests (HOS-2807 T-6.5).
 
     describe('Path parameter validation', () => {
         it('should return 400 for a non-UUID destination ID', async () => {

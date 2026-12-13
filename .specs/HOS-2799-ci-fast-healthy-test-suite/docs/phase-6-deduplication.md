@@ -149,6 +149,55 @@ proven able to fail. The candidate lists below are **estimates** from reports 03
 - **FAQ suites:** `describe.each` over the entities that have FAQs.
 - **accommodation/public overlaps:** merge, keeping the union of the asserts.
 
+#### T-6.5 record (branch `spec/HOS-2807-t65`, 2026-12-13)
+
+- **Report 03 is not in the repo.** The families were found again by listing
+  `apps/api/test/routes/**` for media, options, schema-enforcement and FAQ files and
+  diffing the candidates pairwise on `origin/staging` `74f7710d90` (after T-6.2 #5222).
+  `test/integration/{post,event,destination}` was not touched.
+- **Counts** are vitest runtime cases (one run per file set, unit config) and static
+  `expect(` occurrences. "Runtime expects" multiply a table's expects by its rows.
+
+| Family | Before (files: cases / runtime expects) | After (files: cases / runtime expects) |
+|---|---|---|
+| Admin options (6 entities) | 6: 13 / 15 | 1 `admin-options.table.test.ts`: 18 / 30 |
+| Event/post protected media | 2: 20 / 48 | 1 `event-post-protected-media.test.ts`: 20 / 48 |
+| Experience/venue x admin/protected media | 4: 42 / 88 | 1 `experience-venue-media.test.ts`: 42 / 88 |
+| Accommodation media get/remove/reorder/set-featured, admin/protected | 8: 44 / 127 | 1 `accommodation-media-tiers.test.ts`: 44 / 127 |
+| Accommodation add-media, admin/protected | 2: 12 / 41 | 1 `accommodation-add-media.test.ts`: 13 / 44 |
+| FAQ channel visibility (accommodation, venue, experience) | 3: 15 / 30 | 1 `listing-faq-channel-visibility.test.ts`: 15 / 30 |
+| Public FAQ visibility + schema enforcement (venue, experience) | 4: 24 / 54 | 1 `listing-faq-public.test.ts`: 24 / 54 |
+| Accommodation similar overlap + AccommodationPublicSchema copies | 4: 29 / 86 | 3 (`similar.test.ts`, by-destination, top-rated): 24 / 65 |
+| **Total** | **33 files: 199 cases** | **10 files: 200 cases** |
+
+- **Where the "after" is higher, the table runs an original assertion on more rows:**
+  options run the union (`{ items }`, `success: true`, malformed `limit` → 400) for all
+  6 entities; add-media also runs the non-UUID 400 and the sortOrder check on the
+  protected tier. Where it is lower, the dropped expects are byte-identical copies:
+  one duplicated `status 200` in the similar no-auth case, and the 20 expects of the
+  four AccommodationPublicSchema strip tests repeated in the by-destination and
+  top-rated suites.
+- **Kept, not twins:**
+  - `accommodation-admin-update-media` vs `accommodation-protected-update-media`: the
+    admin file asserts barrel registration and admin/protected parity by reading the
+    route sources, and mocks `utils/actor.js`; the protected file asserts handler
+    behaviour through the listing-access ports. Different behaviour, incompatible mocks.
+  - The other `*-schema-enforcement` suites (destination summary, feature, post,
+    sponsorship, exchange rates, conversation guest, accommodation summary,
+    by-destination, top-rated): each pins a different schema and route with its own
+    forbidden-field list and mocks. Same pattern, different behaviour. Their schema-unit
+    blocks overlap `packages/schemas/test/entities/access-boundary/access-boundary.test.ts`
+    (an entity-keyed table); deleting them is a cross-package coverage call left open.
+  - The six `accommodation/public/*.rich-description.test.ts` suites: each captures a
+    different handler through a mocked `route-factory` and a different service method,
+    and two mock `@repo/db` while four do not. The module mocks cannot share a file.
+  - `accommodation/public/getBySlug.faq-visibility.test.ts` and
+    `listing/public-faq-visibility.test.ts` test the FAQs EMBEDDED in whole-listing
+    reads, not the `/faqs` routes. Not twins of `listing-faq-public.test.ts`.
+- **Comments repointed** (no behaviour change): 14 route files citing
+  `post-protected-media.test.ts`, `accommodation-protected-reorder-faqs.test.ts`, and two
+  service-core test headers.
+
 ### T-6.6 admin and web pairs + single-location ratchet
 
 - **Merge each pair** (A1-A12 admin, A13-A20 web) into one file, keeping the union of the
@@ -527,6 +576,16 @@ tests; it removes 25 (one test asserted both a 403 and a 401).
 | `apps/web/test/components/ChangePasswordForm.test.tsx` > moved to `apps/web/test/components/auth/ChangePasswordForm.test.tsx` | M | Recount find. Its siblings (`.copy`, `.error-messages`) already live in `auth/`, beside the component's mirror path. Moved, not merged: it is an aspect file of its own (33 / 25) | passes alone; no assertion moved | `spec/HOS-2807-t66` |
 | `apps/web/test/components/RichTextEditor.test.tsx`, `apps/web/test/components/RichTextEditor.v3-roundtrip.test.ts` > moved to `apps/web/test/components/host/editor/` | M | Recount find. Four sibling aspect files already live in `host/editor/`. Not merged: `.v3-roundtrip` exists because the other mocks `@tiptap/core` wholesale. Counts unchanged (11 / 6, 13 / 4). `DOM_TEST_FILES` path updated | both pass alone; no assertion moved | `spec/HOS-2807-t66` |
 | (added) `scripts/check-one-test-location.ts` + `scripts/guards/one-test-location-allowlist.json` | T | AC-F6-5. Fails when one module is tested from two directories in `apps/{admin,web}`. Allowlist born EMPTY, `ALLOWLIST_CEILING = 0`, shrink-only. CI: last step of Guards (1/2); in `check:guards` after `check:package-scanners`. Not in pre-commit (needs the whole tree) | a duplicated `DeleteConfirmDialog` test in `src/` → exit 1 naming both files; predicate `dirs.size >= 3` → 3 fixture cases FAIL; allowlist past the ceiling → exit 1 (fixture) | `spec/HOS-2807-t66` |
+
+| `apps/api/test/routes/{accommodation,destination,event,event-location,event-organizer,user}/admin/options.test.ts` > accepts an ACCESS_PANEL_ADMIN-only editor … (200); resolves /options before /{id} (200, plus `{ items }` on accommodation and `success: true` on user); answers 400 for a malformed query (accommodation only). 13 cases | T | `apps/api/test/routes/admin-options.table.test.ts` > `/admin/<segment>/options` row, same three cases per entity; each row runs the union (18 cases) | M-opt5: `requiredPermissions: [USER_READ_ALL]` on `user/admin/options.ts` → the `users` row FAILS all 3; reverted | `spec/HOS-2807-t65` (`efe047ddea`) |
+| `apps/api/test/routes/event-protected-media.test.ts`, `post-protected-media.test.ts` > routing resolution (6), error mapping (2), input validation (2) each. 20 cases | T | `apps/api/test/routes/event-post-protected-media.test.ts` > `event` / `post` row, same 10 cases each | M-med1: post protected `setFeaturedMedia.ts` hands `params.mediaId` as `postId` → `post` row FAIL (`PUT /{id}/media/{mediaId}/featured reaches the set-featured helper`); reverted | `spec/HOS-2807-t65` (`63ad41683c`) |
+| `apps/api/test/routes/{experience,venue}/{admin,protected}/media.test.ts` > happy path (4), reorder route ordering (2), error handling (2) in all four; admin: 403 without LISTING_FOREIGN_CONTENT_EDIT; venue admin: HOS-2785 foreign admin (2); protected: guest POST 401, GET FORBIDDEN → 403, guest DELETE 401. 42 cases | T | `apps/api/test/routes/experience-venue-media.test.ts` > `<tier> <vertical>` rows (the 8 shared cases x 4); `admin <vertical>: authorization`; `admin venue: admin who is not the venue owner (HOS-2785)`; `protected <vertical>: guest and service error mapping` | M-med2: unmount `protectedReorderVenueMediaRoute` in `venue/protected/index.ts` → `protected venue` row FAIL (`PATCH /media/reorder is registered and calls the reorder service`); reverted | `spec/HOS-2807-t65` (`63ad41683c`) |
+| `apps/api/test/routes/accommodation-{get,remove,reorder,set-featured}-media.test.ts` and their `accommodation-protected-*` twins > every case (get 5, remove 5, reorder 7, set-featured 5 per tier). 44 cases | T | `apps/api/test/routes/accommodation-media-tiers.test.ts` > `<tier> tier` > `GET /:id/media (list)` / `DELETE … (removeMedia)` / `PATCH … (reorderMedia)` / `PUT … (setFeaturedMedia)`, same cases; the list read keeps its per-tier service seam | M-acc1: protected `setFeaturedMedia.ts` passes `params.id` as `mediaId` → `protected tier` FAIL (`should call service.setFeaturedMedia with correct params from URL`). M-acc2: protected `getMedia.ts` passes a wrong `accommodationId` → `protected tier` FAIL (`should call the list seam with accommodationId from URL param`); reverted | `spec/HOS-2807-t65` (`db8ad6e081`) |
+| `apps/api/test/routes/accommodation-protected-add-media.test.ts` > guest 401; 201 with the created row; addMedia called with the URL id; 404 when not found; 400 on an invalid body. 5 cases | M | `apps/api/test/routes/accommodation-add-media.test.ts` > `protected tier` row (same cases, plus the non-UUID 400 and the sortOrder 2 check); the admin cases run as the `admin tier` row, and the USER 403 stays admin-only. Kept apart from the tiers file: its `@repo/db` mock cannot share it | M-acc3: drop the not-found guard in protected `addMedia.ts` → `protected tier` FAIL (`should return 404 NOT_FOUND when the accommodation is not found`); reverted | `spec/HOS-2807-t65` (`db8ad6e081`) |
+| `apps/api/test/routes/{accommodation,venue,experience}-faq-channel-visibility.test.ts` > POST hands the flags; POST defaults both to true; PUT flags-only edit; PUT text-only leaves the flags; unsupported key → 400. 15 cases | T | `apps/api/test/routes/listing-faq-channel-visibility.test.ts` > `<entity>` row, same 5 cases each | M-faq1: experience protected `addFaq.ts` request body omits both flags (`.strict()`) → `experience` row FAIL on both POST cases; reverted | `spec/HOS-2807-t65` (`d0a72d67b2`) |
+| `apps/api/test/routes/{venue,experience}-faq-public-visibility.test.ts` (2 each) and `{venue,experience}-faq-public-schema-enforcement.test.ts` (5 schema-unit + 5 route each). 24 cases | T | `apps/api/test/routes/listing-faq-public.test.ts` > `<entity>` row > `public FAQ schema`, `GET /public/:id/faqs: schema enforcement`, `GET /public/:id/faqs never leaks a hidden FAQ`, same cases | M-faq2: venue `public/getFaqs.ts` returns the unfiltered list → `venue` row FAIL (`drops FAQs the owner hid…`, `excludes a FAQ with isVisibleOnListing:false…`); reverted | `spec/HOS-2807-t65` (`d0a72d67b2`) |
+| `apps/api/test/routes/accommodation-similar-schema-enforcement.test.ts` > all 8 cases (200 no auth; 404 source missing; leak regression 2; schema unit 2; limit accepted; limit > 12 → 400) | M | `apps/api/test/routes/accommodation/public/similar.test.ts` > same-named cases; its `should answer 200 without authentication` and the old one merge into one case with both assertions (`status 200`, `lastFindManyArgs` not null); limit 3 and 4 run as `it.each` | M-sim: `adminInfo: true` picked into `AccommodationPublicSchema` → FAIL (`should NOT leak internal-only fields…`, `AccommodationPublicSchema.safeParse() strips adminInfo…`); reverted | `spec/HOS-2807-t65` (`e0ecaad83a`) |
+| `apps/api/test/routes/accommodation-by-destination-schema-enforcement.test.ts` > Schema unit tests > strips audit fields; strips adminInfo, publicationStatus, lastWarnedAt, translationMeta. `accommodation-top-rated-by-destination-schema-enforcement.test.ts` > Schema unit tests > the same two. 4 cases | D | Verbatim copies (same schema, same expects): `apps/api/test/routes/accommodation/public/similar.test.ts` > Schema unit tests > both strip cases. The route-level leak cases of both suites stay | M-sim (above): the kept strip case FAILS | `spec/HOS-2807-t65` (`e0ecaad83a`) |
 
 ### T-6.3 recount and local re-measure (HOS-2861)
 

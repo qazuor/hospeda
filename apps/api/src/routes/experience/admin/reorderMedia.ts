@@ -10,7 +10,7 @@
  * `index.ts` registers this before /{id}/media/{mediaId} by convention. That is
  * defensive, not required — Hono resolves the static `reorder` segment ahead of
  * the `{mediaId}` param regardless of insertion order (verified by mutation on
- * the post/event twin, `test/routes/post-protected-media.test.ts`).
+ * the post/event twin, `test/routes/event-post-protected-media.test.ts`).
  */
 import {
     ExperienceMediaListOutputSchema,

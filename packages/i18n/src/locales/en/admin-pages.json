@@ -585,7 +585,11 @@
         },
         "settings": {
             "reasoningEffortLabel": "Reasoning effort",
-            "providerDefault": "Provider default"
+            "providerDefault": "Provider default",
+            "notListed": "(not listed in credentials)",
+            "saveBlockedMissing": "Not saved: {{count}} feature(s) would end up without a provider or model: {{features}}.",
+            "saveBlockedUntouched": "Not saved: an untouched value changed in {{field}} of {{feature}}. Reload the page and try again.",
+            "saveErrorTitle": "Error saving"
         },
         "usage": {
             "title": "AI Usage Dashboard",

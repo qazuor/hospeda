@@ -32,12 +32,16 @@ const SKELETON_KEYS: readonly string[] = Array.from(
  * @property resultsLoading - True while the accommodations GET is in flight.
  * @property results - Accommodation results from the last successful search.
  * @property locale - Active locale for card price formatting and detail links.
+ * @property typeFallback - HOS-3016: accommodation type(s) the search asked for
+ *   that matched nothing; the shown `results` are the same search WITHOUT them.
+ *   Drives the "no exact matches, similar options" notice. Omit/`null` otherwise.
  * @property t - Bound translation function (from `createTranslations`).
  */
 export interface ResultsSectionProps {
     readonly resultsLoading: boolean;
     readonly results: ReadonlyArray<AccommodationPublic>;
     readonly locale: SupportedLocale;
+    readonly typeFallback?: ReadonlyArray<string> | null;
     readonly t: ReturnType<typeof createTranslations>['t'];
 }
 
@@ -61,7 +65,22 @@ export interface ResultsSectionProps {
  * />
  * ```
  */
-export function ResultsSection({ resultsLoading, results, locale, t }: ResultsSectionProps) {
+export function ResultsSection({
+    resultsLoading,
+    results,
+    locale,
+    typeFallback = null,
+    t
+}: ResultsSectionProps) {
+    const fallbackTypeNames =
+        typeFallback === null || typeFallback.length === 0
+            ? null
+            : typeFallback
+                  .map((type) =>
+                      t(`accommodations.types.${type.toLowerCase()}`, type.toLowerCase())
+                  )
+                  .join(', ');
+
     return (
         <div
             className={`${styles.results} ${styles.resultsSurface}`}
@@ -98,20 +117,34 @@ export function ResultsSection({ resultsLoading, results, locale, t }: ResultsSe
                     ))}
                 </output>
             ) : results.length > 0 ? (
-                <ul
-                    className={styles.resultsGrid}
-                    aria-label={t('aiSearch.chat.resultsLabel', 'Resultados encontrados')}
-                >
-                    {results.map((item) => (
-                        <li key={item.id}>
-                            <ResultCard
-                                item={item}
-                                locale={locale}
-                                t={t}
-                            />
-                        </li>
-                    ))}
-                </ul>
+                <>
+                    {fallbackTypeNames !== null && (
+                        <p
+                            className={styles.resultsNotice}
+                            data-testid="ai-search-type-fallback-notice"
+                        >
+                            {t(
+                                'aiSearch.chat.typeFallbackNotice',
+                                'No encontramos alojamientos de tipo {{type}} con esos filtros; te mostramos opciones parecidas.',
+                                { type: fallbackTypeNames }
+                            )}
+                        </p>
+                    )}
+                    <ul
+                        className={styles.resultsGrid}
+                        aria-label={t('aiSearch.chat.resultsLabel', 'Resultados encontrados')}
+                    >
+                        {results.map((item) => (
+                            <li key={item.id}>
+                                <ResultCard
+                                    item={item}
+                                    locale={locale}
+                                    t={t}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </>
             ) : (
                 <p
                     className={styles.resultsEmpty}
