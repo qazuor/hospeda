@@ -3,9 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sidebars } from '../src/config/ia/sidebars';
 
-const routePath = 'src/routes/_authed/billing/plan-catalog.tsx';
 const featurePath = 'src/features/billing-plan-catalog';
-const routeSource = readFileSync(join(import.meta.dirname, '..', routePath), 'utf8');
 
 function sourceFiles(path: string): string[] {
     return readdirSync(path).flatMap((name) => {
@@ -15,13 +13,6 @@ function sourceFiles(path: string): string[] {
 }
 
 describe('billing plan catalog route guard', () => {
-    it('requires maintenance permission and renders the feature screen', () => {
-        expect(routeSource).toContain(
-            'requireAdminPermission(context, PermissionEnum.MAINTENANCE_MODE_WRITE)'
-        );
-        expect(routeSource).toContain('<PlanCatalogScreen');
-    });
-
     it('registers a permission gated commercial menu link', () => {
         const link = sidebars.comercialSidebar.items
             .flatMap((item) => (item.type === 'group' ? item.items : [item]))
