@@ -247,6 +247,22 @@ warm second run.
 | web, 117 extras | 69.1 s (setup 12%) | 59.5 s |
 | api, 31 files | 31.5 s | 33.5 s (within noise: api setup only sets variables) |
 
+**CI measurement (one run, inconclusive).** The method is the same as F8's: the vitest
+`Duration` of each package, summed over the 5 unit shards. The runs are full misses without
+coverage. The setup seconds are each shard's `Duration` × its `setup` share, summed.
+
+| Run | web summed | web setup (est.) | api summed |
+|---|---|---|---|
+| staging push 49098022687 (this branch's base, `39bc3a62ab`) | 4845 s | 436 s | 5181 s |
+| staging push 49099324843 (`d366f367f4`, next) | 4334 s | 375 s | 4476 s |
+| this branch, `workflow_dispatch` 49100938654 (`f7f032e5bf`) | 4739 s | 351 s | 4723 s |
+
+Two staging runs of nearly the same code differ by 511 s (web) and 705 s (api). The branch's
+totals fall inside that range, so one run cannot show the drop. Shard 4/5 of the branch run
+took 1274 s (web) and 1336 s (api), against 697–1085 s on the other shards, which points to a
+slow runner. Web's setup share fell from 8–10% to 7–8% per shard. T-7.8 has to re-measure over
+several runs before AC-F7-6 can be called met.
+
 ### T-7.7 Path-filtered `test:scripts` and bun suites
 
 - **In the Guards job,** gate `pnpm test:scripts` and the bun test steps behind a
@@ -348,6 +364,7 @@ Every port adds the script first, then deletes the tests in the same PR, with CI
 | its tests in `test:scripts`, local (T-7.2) | | 5.7 s (81 tests, 2 files) |
 | web static-project files, local, 3 workers (T-7.6) | 98.2 s (223 files) | 81.3 s |
 | api static-project files, local, 3 workers (T-7.6) | 31.5 s (31 files) | 33.5 s |
+| web / api unit summed wall, CI, one run (T-7.6) | 4334–4845 s / 4476–5181 s (two staging runs) | 4739 s / 4723 s (run 49100938654; inside the noise) |
 | Guards jobs | | |
 | Pre-commit wall (1 staged `.ts`) | | |
 
