@@ -71,7 +71,9 @@ function normalizeOrigin(siteUrl: unknown): string {
             `configureEmailAssets: siteUrl must use http or https, got "${parsed.protocol}"`
         );
     }
-    return trimmed.replace(/\/+$/, '');
+    let end = trimmed.length;
+    while (end > 0 && trimmed[end - 1] === '/') end--;
+    return trimmed.slice(0, end);
 }
 
 /**
