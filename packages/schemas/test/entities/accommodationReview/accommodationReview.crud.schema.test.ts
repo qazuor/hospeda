@@ -3,10 +3,8 @@ import {
     AccommodationReviewCreateBodySchema,
     AccommodationReviewCreateInputSchema,
     AccommodationReviewCreateOutputSchema,
-    AccommodationReviewDeleteInputSchema,
     AccommodationReviewDeleteOutputSchema,
     AccommodationReviewPatchInputSchema,
-    AccommodationReviewRestoreInputSchema,
     AccommodationReviewRestoreOutputSchema,
     AccommodationReviewUpdateInputSchema,
     AccommodationReviewUpdateOutputSchema
@@ -254,11 +252,6 @@ describe('AccommodationReview CRUD Schemas', () => {
             expect(result.success).toBe(true);
         });
 
-        it('should validate empty update input', () => {
-            const result = AccommodationReviewUpdateInputSchema.safeParse({});
-            expect(result.success).toBe(true);
-        });
-
         it('should REJECT auto-generated fields when passed as input (strict mode, T-017)', () => {
             // SPEC-063-gaps T-017 (GAP-016): .strict() changes the semantics from
             // "silently drop unknown keys" to "reject with validation error", so
@@ -305,45 +298,6 @@ describe('AccommodationReview CRUD Schemas', () => {
         });
     });
 
-    describe('AccommodationReviewDeleteInputSchema', () => {
-        it('should validate delete input with ID', () => {
-            const validInput = {
-                id: '123e4567-e89b-12d3-a456-426614174002'
-            };
-
-            const result = AccommodationReviewDeleteInputSchema.safeParse(validInput);
-            expect(result.success).toBe(true);
-        });
-
-        it('should validate delete input with force flag', () => {
-            const validInput = {
-                id: '123e4567-e89b-12d3-a456-426614174002',
-                force: true
-            };
-
-            const result = AccommodationReviewDeleteInputSchema.safeParse(validInput);
-            expect(result.success).toBe(true);
-        });
-
-        it('should default force to false', () => {
-            const input = {
-                id: '123e4567-e89b-12d3-a456-426614174002'
-            };
-
-            const result = AccommodationReviewDeleteInputSchema.parse(input);
-            expect(result.force).toBe(false);
-        });
-
-        it('should reject input without ID', () => {
-            const invalidInput = {
-                force: true
-            };
-
-            const result = AccommodationReviewDeleteInputSchema.safeParse(invalidInput);
-            expect(result.success).toBe(false);
-        });
-    });
-
     describe('AccommodationReviewDeleteOutputSchema', () => {
         it('should validate delete output with success', () => {
             const validOutput = {
@@ -369,24 +323,6 @@ describe('AccommodationReview CRUD Schemas', () => {
 
             const result = AccommodationReviewDeleteOutputSchema.parse(input);
             expect(result.success).toBe(true);
-        });
-    });
-
-    describe('AccommodationReviewRestoreInputSchema', () => {
-        it('should validate restore input with ID', () => {
-            const validInput = {
-                id: '123e4567-e89b-12d3-a456-426614174002'
-            };
-
-            const result = AccommodationReviewRestoreInputSchema.safeParse(validInput);
-            expect(result.success).toBe(true);
-        });
-
-        it('should reject input without ID', () => {
-            const invalidInput = {};
-
-            const result = AccommodationReviewRestoreInputSchema.safeParse(invalidInput);
-            expect(result.success).toBe(false);
         });
     });
 

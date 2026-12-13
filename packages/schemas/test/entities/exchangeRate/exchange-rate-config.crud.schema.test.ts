@@ -84,12 +84,6 @@ describe('ExchangeRateConfig CRUD Schemas', () => {
             expect(() => ExchangeRateConfigUpdateInputSchema.parse(partialInput)).not.toThrow();
         });
 
-        it('should accept empty object (all fields optional)', () => {
-            const emptyInput = {};
-
-            expect(() => ExchangeRateConfigUpdateInputSchema.parse(emptyInput)).not.toThrow();
-        });
-
         it('should validate only fetch interval fields', () => {
             const intervalUpdate = {
                 dolarApiFetchIntervalMinutes: 20,

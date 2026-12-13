@@ -1,21 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { TrialStatusEnum, TrialStatusEnumSchema } from '../../src/enums/index.js';
+import { TrialStatusEnumSchema } from '../../src/enums/index.js';
 
+// Values and the generic accept/reject cases: test/enums/enums.snapshot.test.ts.
 describe('TrialStatusEnum', () => {
-    it('holds the three states that live in the trial column, and not PRE_TRIAL', () => {
-        expect(Object.values(TrialStatusEnum)).toEqual([
-            'TRIAL_ACTIVE',
-            'TRIAL_EXPIRED',
-            'TRIAL_CONVERTED'
-        ]);
-    });
-
-    it('parses each state and rejects PRE_TRIAL (it has no row) and anything else', () => {
-        for (const value of Object.values(TrialStatusEnum)) {
-            expect(TrialStatusEnumSchema.safeParse(value).success).toBe(true);
-        }
-        for (const value of ['PRE_TRIAL', 'trial_active', '', null, 1]) {
-            expect(TrialStatusEnumSchema.safeParse(value).success).toBe(false);
-        }
+    it('rejects PRE_TRIAL: it is a state with no row in the trial column', () => {
+        expect(TrialStatusEnumSchema.safeParse('PRE_TRIAL').success).toBe(false);
     });
 });

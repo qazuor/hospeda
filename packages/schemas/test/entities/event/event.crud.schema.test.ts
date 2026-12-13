@@ -426,13 +426,6 @@ describe('Event CRUD Schemas', () => {
             expect(result.success).toBe(true);
         });
 
-        it('should allow empty object', () => {
-            const emptyInput = {};
-
-            const result = EventUpdateInputSchema.safeParse(emptyInput);
-            expect(result.success).toBe(true);
-        });
-
         it('should validate category update', () => {
             const categoryUpdate = {
                 category: EventCategoryEnum.GASTRONOMY

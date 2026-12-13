@@ -109,3 +109,43 @@ describe('redactSecretPaths (HOS-2754)', () => {
         expect(redactSecretPaths({ value })).toBe(value);
     });
 });
+
+describe('redactSecretPaths secret query params (HOS-3019)', () => {
+    const WA = '/api/v1/webhooks/whatsapp';
+    const VERIFY_TOKEN = 'wa-verify-token-1234567890abcdef';
+
+    it('redacts hub.verify_token in a full URL and keeps the other params', () => {
+        const result = redactSecretPaths({
+            value: `https://api.hospeda.com.ar${WA}?hub.mode=subscribe&hub.verify_token=${VERIFY_TOKEN}&hub.challenge=1158201444`
+        });
+
+        expect(result).not.toContain(VERIFY_TOKEN);
+        expect(result).toBe(
+            `https://api.hospeda.com.ar${WA}?hub.mode=subscribe&hub.verify_token=[redacted]&hub.challenge=1158201444`
+        );
+    });
+
+    it('redacts it when it is the first or the last param, and inside a log line', () => {
+        const first = redactSecretPaths({ value: `${WA}?hub.verify_token=${VERIFY_TOKEN}&a=1` });
+        const last = redactSecretPaths({
+            value: `GET http://localhost${WA}?a=1&hub.verify_token=${VERIFY_TOKEN} 200 3ms`
+        });
+
+        expect(first).toBe(`${WA}?hub.verify_token=[redacted]&a=1`);
+        expect(last).toBe(`GET http://localhost${WA}?a=1&hub.verify_token=[redacted] 200 3ms`);
+    });
+
+    it('redacts a percent-encoded key and is case-insensitive', () => {
+        const encoded = redactSecretPaths({ value: `${WA}?hub%2Everify_token=${VERIFY_TOKEN}` });
+        const upper = redactSecretPaths({ value: `${WA}?HUB.VERIFY_TOKEN=${VERIFY_TOKEN}` });
+
+        expect(encoded).not.toContain(VERIFY_TOKEN);
+        expect(upper).not.toContain(VERIFY_TOKEN);
+    });
+
+    it('leaves a URL without the param untouched', () => {
+        const value = `${WA}?hub.mode=subscribe&hub.challenge=42`;
+
+        expect(redactSecretPaths({ value })).toBe(value);
+    });
+});

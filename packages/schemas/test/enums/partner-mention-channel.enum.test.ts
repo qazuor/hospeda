@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ZodError } from 'zod';
 import { PartnerMentionChannelEnum } from '../../src/enums/partner-mention-channel.enum.js';
 import {
     PARTNER_MENTION_CHANNELS_REQUIRING_URL,
@@ -9,46 +8,12 @@ import {
 
 // ============================================================================
 // PartnerMentionChannelEnum — HOS-377 T-001
+//
+// Values, count and the generic schema cases: test/enums/enums.snapshot.test.ts.
 // ============================================================================
 
 describe('PartnerMentionChannelEnum', () => {
     describe('enum values', () => {
-        it('should define INSTAGRAM', () => {
-            expect(PartnerMentionChannelEnum.INSTAGRAM).toBe('INSTAGRAM');
-        });
-
-        it('should define FACEBOOK', () => {
-            expect(PartnerMentionChannelEnum.FACEBOOK).toBe('FACEBOOK');
-        });
-
-        it('should define TWITTER', () => {
-            expect(PartnerMentionChannelEnum.TWITTER).toBe('TWITTER');
-        });
-
-        it('should define YOUTUBE', () => {
-            expect(PartnerMentionChannelEnum.YOUTUBE).toBe('YOUTUBE');
-        });
-
-        it('should define TIKTOK', () => {
-            expect(PartnerMentionChannelEnum.TIKTOK).toBe('TIKTOK');
-        });
-
-        it('should define NEWSLETTER', () => {
-            expect(PartnerMentionChannelEnum.NEWSLETTER).toBe('NEWSLETTER');
-        });
-
-        it('should define WHATSAPP', () => {
-            expect(PartnerMentionChannelEnum.WHATSAPP).toBe('WHATSAPP');
-        });
-
-        it('should define OTHER', () => {
-            expect(PartnerMentionChannelEnum.OTHER).toBe('OTHER');
-        });
-
-        it('should have exactly 8 values', () => {
-            expect(Object.values(PartnerMentionChannelEnum)).toHaveLength(8);
-        });
-
         it('should NOT define PRESS — dropped by the owner from the original draft', () => {
             // Guards against someone re-adding the draft value from the spec's first
             // revision. A stray channel here would be silently accepted everywhere.
@@ -57,25 +22,6 @@ describe('PartnerMentionChannelEnum', () => {
     });
 
     describe('PartnerMentionChannelEnumSchema', () => {
-        it('should accept all defined enum values', () => {
-            // Arrange
-            const values = Object.values(PartnerMentionChannelEnum);
-            // Act / Assert
-            for (const value of values) {
-                expect(PartnerMentionChannelEnumSchema.safeParse(value).success).toBe(true);
-            }
-        });
-
-        it('should reject an unknown channel with ZodError', () => {
-            // Arrange / Act
-            const result = PartnerMentionChannelEnumSchema.safeParse('LINKEDIN');
-            // Assert
-            expect(result.success).toBe(false);
-            if (!result.success) {
-                expect(result.error).toBeInstanceOf(ZodError);
-            }
-        });
-
         it('should reject "PRESS"', () => {
             expect(PartnerMentionChannelEnumSchema.safeParse('PRESS').success).toBe(false);
         });
@@ -84,25 +30,6 @@ describe('PartnerMentionChannelEnum', () => {
             // SocialPlatformEnum uses `X` for the same platform. The two lists are
             // independent on purpose; accepting `X` here would let the wrong one leak in.
             expect(PartnerMentionChannelEnumSchema.safeParse('X').success).toBe(false);
-        });
-
-        it('should reject lowercase variant', () => {
-            expect(PartnerMentionChannelEnumSchema.safeParse('instagram').success).toBe(false);
-        });
-
-        it('should reject empty string', () => {
-            expect(PartnerMentionChannelEnumSchema.safeParse('').success).toBe(false);
-        });
-
-        it('should return the enum member when parsing a valid value', () => {
-            // Arrange / Act
-            const parsed = PartnerMentionChannelEnumSchema.parse('NEWSLETTER');
-            // Assert
-            expect(parsed).toBe(PartnerMentionChannelEnum.NEWSLETTER);
-        });
-
-        it('should throw ZodError on parse of an invalid value', () => {
-            expect(() => PartnerMentionChannelEnumSchema.parse('INVALID')).toThrowError(ZodError);
         });
     });
 

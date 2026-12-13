@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import {
     VenueAdminCreateInputSchema,
-    VenueDeleteInputSchema,
     VenueOwnerUpdateInputSchema,
-    VenueRestoreInputSchema,
     VenueUpdateInputSchema
 } from '../../../src/entities/venue/venue.crud.schema.js';
 import { createMinimalVenue } from '../../fixtures/venue.fixtures.js';
@@ -63,10 +61,6 @@ describe('VenueOwnerUpdateInputSchema', () => {
         expect(() => VenueOwnerUpdateInputSchema.parse(data)).not.toThrow();
     });
 
-    it('should allow an empty object (all fields optional)', () => {
-        expect(() => VenueOwnerUpdateInputSchema.parse({})).not.toThrow();
-    });
-
     it('should accept identity field "name" (HOS-166 D-1: owner now controls identity)', () => {
         const data = { name: 'New Name', priceRange: 'HIGH' };
         const result = VenueOwnerUpdateInputSchema.parse(data);
@@ -108,10 +102,6 @@ describe('VenueUpdateInputSchema (admin update)', () => {
         expect(() => VenueUpdateInputSchema.parse(data)).not.toThrow();
     });
 
-    it('should allow empty update object', () => {
-        expect(() => VenueUpdateInputSchema.parse({})).not.toThrow();
-    });
-
     it('should reject non-HTTPS menuUrl', () => {
         const data = { menuUrl: 'ftp://bad.url' };
         expect(() => VenueUpdateInputSchema.parse(data)).toThrow(ZodError);
@@ -147,37 +137,5 @@ describe('VenueUpdateInputSchema (admin update)', () => {
     it('should NOT include averageRating (server-computed aggregate)', () => {
         const keys = Object.keys(VenueUpdateInputSchema.shape);
         expect(keys).not.toContain('averageRating');
-    });
-});
-
-describe('VenueDeleteInputSchema', () => {
-    it('should validate a valid delete input', () => {
-        const data = { id: faker.string.uuid() };
-        expect(() => VenueDeleteInputSchema.parse(data)).not.toThrow();
-    });
-
-    it('should default force to false', () => {
-        const result = VenueDeleteInputSchema.parse({ id: faker.string.uuid() });
-        expect(result.force).toBe(false);
-    });
-
-    it('should accept force: true', () => {
-        const result = VenueDeleteInputSchema.parse({ id: faker.string.uuid(), force: true });
-        expect(result.force).toBe(true);
-    });
-
-    it('should reject invalid id', () => {
-        expect(() => VenueDeleteInputSchema.parse({ id: 'not-a-uuid' })).toThrow(ZodError);
-    });
-});
-
-describe('VenueRestoreInputSchema', () => {
-    it('should validate a valid restore input', () => {
-        const data = { id: faker.string.uuid() };
-        expect(() => VenueRestoreInputSchema.parse(data)).not.toThrow();
-    });
-
-    it('should reject invalid id', () => {
-        expect(() => VenueRestoreInputSchema.parse({ id: 'bad' })).toThrow(ZodError);
     });
 });

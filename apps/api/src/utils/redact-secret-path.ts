@@ -94,8 +94,22 @@ const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
 const encodeControlCharacters = (value: string): string =>
     value.replace(CONTROL_CHARACTERS, (char) => encodeURIComponent(char));
 
+/**
+ * Query parameters whose VALUE is a credential (HOS-3019). Meta's webhook
+ * handshake sends `hub.verify_token` in the query string of
+ * `GET /api/v1/webhooks/whatsapp`; the value is the shared secret we configured.
+ * (`hub.challenge` is an echoed nonce, not a credential.) Names are matched
+ * case-insensitively, as a whole name, and only right after `?` or `&`.
+ */
+export const SECRET_QUERY_PARAMS: readonly string[] = ['hub.verify_token'] as const;
+
+const SECRET_QUERY_PATTERN = new RegExp(
+    `([?&](?:${SECRET_QUERY_PARAMS.map(escapeRegExp).join('|')})=)[^&#\\s"'\`<>]*`,
+    'gi'
+);
+
 const redactRaw = (value: string): string => {
-    let result = value;
+    let result = value.replace(SECRET_QUERY_PATTERN, `$1${REDACTED_SEGMENT}`);
     for (const { pattern, secretSegmentIndexes } of COMPILED_ROUTES) {
         result = result.replace(pattern, (match) => {
             // Splitting on the separators (kept) puts template segment `i` at `2 * i`.
@@ -111,7 +125,7 @@ const redactRaw = (value: string): string => {
 
 /**
  * Replaces the secret segments of every registered secret-bearing route found
- * in `value` with {@link REDACTED_SEGMENT}. Accepts a bare path, a full URL, or
+ * in `value` (and the value of every {@link SECRET_QUERY_PARAMS} query param) with {@link REDACTED_SEGMENT}. Accepts a bare path, a full URL, or
  * any text that embeds one (a log line, a Sentry transaction name). Text that
  * contains no registered route is returned unchanged.
  *

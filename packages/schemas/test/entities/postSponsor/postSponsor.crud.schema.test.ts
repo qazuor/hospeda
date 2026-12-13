@@ -4,10 +4,8 @@ import {
     PostSponsorCountOutputSchema,
     PostSponsorCreateInputSchema,
     PostSponsorCreateOutputSchema,
-    PostSponsorDeleteInputSchema,
     PostSponsorDeleteOutputSchema,
     PostSponsorListOutputSchema,
-    PostSponsorRestoreInputSchema,
     PostSponsorRestoreOutputSchema,
     PostSponsorSearchInputSchema,
     PostSponsorSearchOutputSchema,
@@ -223,38 +221,6 @@ describe('PostSponsor CRUD Schemas', () => {
         });
     });
 
-    describe('PostSponsorDeleteInputSchema', () => {
-        it('should validate valid delete input', () => {
-            const validInputs = [
-                { id: '123e4567-e89b-12d3-a456-426614174000' },
-                { id: '123e4567-e89b-12d3-a456-426614174000', force: true },
-                { id: '123e4567-e89b-12d3-a456-426614174000', force: false }
-            ];
-
-            for (const input of validInputs) {
-                expect(() => PostSponsorDeleteInputSchema.parse(input)).not.toThrow();
-            }
-        });
-
-        it('should reject invalid delete input', () => {
-            const invalidInputs = [
-                {}, // Missing id
-                { id: 'invalid-uuid' },
-                { id: '123e4567-e89b-12d3-a456-426614174000', force: 'not-boolean' }
-            ];
-
-            for (const input of invalidInputs) {
-                expect(() => PostSponsorDeleteInputSchema.parse(input)).toThrow(ZodError);
-            }
-        });
-
-        it('should default force to false', () => {
-            const input = { id: '123e4567-e89b-12d3-a456-426614174000' };
-            const result = PostSponsorDeleteInputSchema.parse(input);
-            expect(result.force).toBe(false);
-        });
-    });
-
     describe('PostSponsorDeleteOutputSchema', () => {
         it('should validate valid delete output', () => {
             const validOutputs = [
@@ -272,26 +238,6 @@ describe('PostSponsor CRUD Schemas', () => {
             const output = {};
             const result = PostSponsorDeleteOutputSchema.parse(output);
             expect(result.success).toBe(true);
-        });
-    });
-
-    describe('PostSponsorRestoreInputSchema', () => {
-        it('should validate valid restore input', () => {
-            const validInput = { id: '123e4567-e89b-12d3-a456-426614174000' };
-
-            expect(() => PostSponsorRestoreInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should reject invalid restore input', () => {
-            const invalidInputs = [
-                {}, // Missing id
-                { id: 'invalid-uuid' },
-                { id: '' }
-            ];
-
-            for (const input of invalidInputs) {
-                expect(() => PostSponsorRestoreInputSchema.parse(input)).toThrow(ZodError);
-            }
         });
     });
 

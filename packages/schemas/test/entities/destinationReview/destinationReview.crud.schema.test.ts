@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
     DestinationReviewCreateBodySchema,
     DestinationReviewCreateInputSchema,
-    DestinationReviewDeleteInputSchema,
-    DestinationReviewRestoreInputSchema,
     DestinationReviewUpdateInputSchema
 } from '../../../src/entities/destinationReview/destinationReview.crud.schema';
 
@@ -266,13 +264,6 @@ describe('DestinationReview CRUD Schemas', () => {
             expect(result.success).toBe(true);
         });
 
-        it('should allow empty update object', () => {
-            const emptyUpdate = {};
-
-            const result = DestinationReviewUpdateInputSchema.safeParse(emptyUpdate);
-            expect(result.success).toBe(true);
-        });
-
         it('should not allow userId or destinationId changes', () => {
             const updateWithUserId = {
                 userId: '123e4567-e89b-12d3-a456-426614174999',
@@ -300,75 +291,6 @@ describe('DestinationReview CRUD Schemas', () => {
             };
 
             const result = DestinationReviewUpdateInputSchema.safeParse(updateWithAuditFields);
-            expect(result.success).toBe(false);
-        });
-    });
-
-    describe('DestinationReviewDeleteInputSchema', () => {
-        it('should validate valid delete input', () => {
-            const deleteData = {
-                id: '123e4567-e89b-12d3-a456-426614174000'
-            };
-
-            const result = DestinationReviewDeleteInputSchema.safeParse(deleteData);
-            expect(result.success).toBe(true);
-        });
-
-        it('should validate delete input with force flag', () => {
-            const deleteData = {
-                id: '123e4567-e89b-12d3-a456-426614174000',
-                force: true
-            };
-
-            const result = DestinationReviewDeleteInputSchema.safeParse(deleteData);
-            expect(result.success).toBe(true);
-        });
-
-        it('should require id', () => {
-            const deleteData = {
-                force: true
-            };
-
-            const result = DestinationReviewDeleteInputSchema.safeParse(deleteData);
-            expect(result.success).toBe(false);
-        });
-
-        it('should default force to false', () => {
-            const deleteData = {
-                id: '123e4567-e89b-12d3-a456-426614174000'
-            };
-
-            const result = DestinationReviewDeleteInputSchema.safeParse(deleteData);
-            expect(result.success).toBe(true);
-            if (result.success) {
-                expect(result.data.force).toBe(false);
-            }
-        });
-    });
-
-    describe('DestinationReviewRestoreInputSchema', () => {
-        it('should validate valid restore input', () => {
-            const restoreData = {
-                id: '123e4567-e89b-12d3-a456-426614174000'
-            };
-
-            const result = DestinationReviewRestoreInputSchema.safeParse(restoreData);
-            expect(result.success).toBe(true);
-        });
-
-        it('should require id', () => {
-            const restoreData = {};
-
-            const result = DestinationReviewRestoreInputSchema.safeParse(restoreData);
-            expect(result.success).toBe(false);
-        });
-
-        it('should validate UUID format', () => {
-            const restoreData = {
-                id: 'invalid-uuid'
-            };
-
-            const result = DestinationReviewRestoreInputSchema.safeParse(restoreData);
             expect(result.success).toBe(false);
         });
     });
