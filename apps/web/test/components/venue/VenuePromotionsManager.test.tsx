@@ -81,6 +81,22 @@ async function confirmDeletion(): Promise<HTMLElement> {
     return within(dialog).getByRole('button', { name: 'Borrar' });
 }
 
+/**
+ * Opens the create form once the list has loaded.
+ *
+ * «Agregar promoción» is in the DOM from the first render, DISABLED, because
+ * `activeCount >= maxActive` holds for the initial `0 >= 0` until the list
+ * read lands. `findByRole` therefore returns the disabled button at once, and a
+ * click on it does nothing whenever the read has not re-rendered yet, which a
+ * loaded CI runner makes likely. Waiting for it to be enabled waits for the
+ * loaded state instead of racing it.
+ */
+async function openCreateForm(): Promise<void> {
+    const create = await screen.findByRole('button', { name: 'Agregar promoción' });
+    await waitFor(() => expect(create).toBeEnabled());
+    fireEvent.click(create);
+}
+
 describe('VenuePromotionsManager', () => {
     it('shows each promotion audience and only shows a weekly window when scheduled', async () => {
         mocks.list.mockResolvedValue({
@@ -385,7 +401,7 @@ describe('VenuePromotionsManager', () => {
                 limitPlanOptions={[]}
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Agregar promoción' }));
+        await openCreateForm();
         const type = screen.getByRole('combobox');
         fireEvent.change(type, { target: { value: 'special_offer' } });
         expect(screen.getAllByRole('textbox')[1]).toHaveAttribute('maxLength', '1000');
@@ -409,7 +425,7 @@ describe('VenuePromotionsManager', () => {
                 limitPlanOptions={[]}
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Agregar promoción' }));
+        await openCreateForm();
         fireEvent.click(
             screen.getByLabelText('venue.owner.editor.promotionsManager.window.enable')
         );
@@ -643,7 +659,7 @@ describe('VenuePromotionsManager', () => {
                 data: { items: [], meta: { activeCount: 0, maxActive: 5 } }
             });
             renderManager();
-            fireEvent.click(await screen.findByRole('button', { name: 'Agregar promoción' }));
+            await openCreateForm();
             expect(screen.getByRole('radio', { name: /plusLabel/ })).toBeChecked();
             expect(screen.getByText(/plusDescription_other/)).toBeInTheDocument();
             expect(screen.getByRole('radio', { name: /vipLabel/ })).toBeDisabled();
