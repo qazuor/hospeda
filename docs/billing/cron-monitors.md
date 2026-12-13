@@ -47,7 +47,13 @@ exist. Sentry check-ins (`cron-monitor-ping.ts`, `cron-heartbeat.ts`) stay exact
    - `listing-remote-deletion-retry` → `45 5 * * *`
    - `billing-reconciliation-sweep` → `10 2,3,4 * * *`
 
-   Time zone for all six: `America/Argentina/Buenos_Aires`. Pick a grace period you are
+   HOS-3015 adds seven more jobs (`subscription-window-expiry` `7-59/15 * * * *`,
+   `payment-window-expiry` `23 * * * *`, `billing-creations-sweep` `1-59/5 * * * *`,
+   `trial-machine-expiry` `*/15 * * * *`, `integration-relay` `* * * * *`,
+   `calendar-sync-google` `0 */6 * * *`, `newsletter-schedule-tick` `*/5 * * * *`), 10 jobs and
+   20 checks in total; create `prod-<job>` and `staging-<job>` for each BEFORE deploying.
+
+   Time zone for all checks: `America/Argentina/Buenos_Aires`. Pick a grace period you are
    comfortable with; suggested: **1 h** for `billing-reconciliation-sweep` and the other two.
    Sentry's monitor remains `10 2 * * *` with its 170-minute margin.
 3. **Notification.** Add your email as the project's integration so a late ping, a `/fail`, or a
