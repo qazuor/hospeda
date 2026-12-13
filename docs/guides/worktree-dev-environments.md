@@ -111,6 +111,13 @@ prints the current URLs and exits without touching anything.
   spec number becomes `worktree_spec_197`; otherwise the sanitized directory name.
 - **Provisioning** uses the `hospeda_template` template DB for an instant
   `createdb --template`, so a new worktree DB comes up fully seeded in milliseconds.
+- **Integration tests are separate** from that dev DB and no longer collide across
+  worktrees (HOS-2799 F5): each run clones its own `hospeda_it_*` worker databases from
+  a migration-hash template (`hospeda_it_tpl_<hash8>`, not `hospeda_template`), with the
+  worktree hash in the name, so no `flock` is needed. In a fresh worktree, build
+  `@repo/test-db` before the first integration run
+  (`CI=true pnpm turbo build --filter=@repo/test-db`). Details:
+  [test-performance.md, "Integration databases"](./test-performance.md#integration-databases-hos-2799-f5).
 
 ### Auto-heal
 
