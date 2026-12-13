@@ -47,7 +47,13 @@ export const RECEIPT_COPY = {
     currency: 'Moneda',
     periodRange: 'al',
     thanks: 'Gracias por confiar en Hospeda.',
-    noticeTitle: 'Comprobante no fiscal'
+    noticeTitle: 'Comprobante no fiscal',
+    refundedFull: 'Devuelto',
+    refundedPartial: 'Devuelto parcialmente',
+    refundedUnknown: 'Devolución registrada',
+    refundDate: 'Fecha de devolución',
+    refundAmount: 'Importe devuelto',
+    refundRemaining: 'Importe que queda'
 } as const;
 
 /** How each payment method reads on the document. */

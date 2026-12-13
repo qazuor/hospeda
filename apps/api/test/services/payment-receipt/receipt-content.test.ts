@@ -413,3 +413,68 @@ describe('buildReceiptContent with a HOS-2687 snapshot', () => {
         });
     });
 });
+
+describe('buildReceiptContent refund block (HOS-3027)', () => {
+    const REFUNDED_AT = new Date('2026-12-13T21:44:00.000Z');
+
+    it('prints no refund block for a receipt that was not refunded', () => {
+        expect(buildReceiptContent({ receipt, details }).refund).toBeNull();
+        expect(
+            buildReceiptContent({ receipt: { ...receipt, refund: null }, details }).refund
+        ).toBeNull();
+    });
+
+    it('words a full refund as Devuelto with its date and amount', () => {
+        const content = buildReceiptContent({
+            receipt: {
+                ...receipt,
+                refund: { refundedAmountMinor: 1530000, refundedAt: REFUNDED_AT }
+            },
+            details
+        });
+
+        expect(content.refund).toEqual({
+            title: 'Devuelto',
+            rows: [
+                { label: 'Fecha de devolución', value: '13/12/2026' },
+                { label: 'Importe devuelto', value: '$15.300,00' }
+            ]
+        });
+    });
+
+    it('words a partial refund with the refunded amount and what remains', () => {
+        const content = buildReceiptContent({
+            receipt: {
+                ...receipt,
+                refund: { refundedAmountMinor: 500000, refundedAt: REFUNDED_AT }
+            },
+            details
+        });
+
+        expect(content.refund).toEqual({
+            title: 'Devuelto parcialmente',
+            rows: [
+                { label: 'Fecha de devolución', value: '13/12/2026' },
+                { label: 'Importe devuelto', value: '$5.000,00' },
+                { label: 'Importe que queda', value: '$10.300,00' }
+            ]
+        });
+    });
+
+    it('never says Devuelto when the amount paid is unknown', () => {
+        const content = buildReceiptContent({
+            receipt: {
+                ...receipt,
+                amountMinor: null,
+                currency: null,
+                refund: { refundedAmountMinor: 500000, refundedAt: null }
+            },
+            details
+        });
+
+        expect(content.refund).toEqual({
+            title: 'Devolución registrada',
+            rows: [{ label: 'Importe devuelto', value: '$5.000,00' }]
+        });
+    });
+});

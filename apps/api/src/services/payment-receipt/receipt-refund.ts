@@ -34,3 +34,22 @@ export function buildReceiptRefund(input: {
     if (refundedAmountMinor <= 0) return null;
     return { refundedAmountMinor, refundedAt: input.lastExecutedAt };
 }
+
+/** How a refund compares with the amount paid. */
+export type ReceiptRefundKind = 'full' | 'partial' | 'unknown';
+
+/**
+ * Classifies a refund against the amount paid. With no known total (a manual receipt issued
+ * before its snapshot) nothing can be said about "full", so the answer is `unknown` and the
+ * document must word only the refunded sum.
+ *
+ * @param input.refundedMinor - Refunded so far, minor units.
+ * @param input.totalMinor - Amount paid, minor units, or null when unknown.
+ */
+export function classifyReceiptRefund(input: {
+    readonly refundedMinor: number;
+    readonly totalMinor: number | null;
+}): ReceiptRefundKind {
+    if (input.totalMinor === null) return 'unknown';
+    return input.refundedMinor < input.totalMinor ? 'partial' : 'full';
+}

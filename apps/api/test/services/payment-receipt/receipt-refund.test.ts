@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildReceiptRefund } from '../../../src/services/payment-receipt/receipt-refund';
+import {
+    buildReceiptRefund,
+    classifyReceiptRefund
+} from '../../../src/services/payment-receipt/receipt-refund';
 
 const AT = new Date('2026-12-13T21:44:00.000Z');
 
@@ -59,5 +62,19 @@ describe('buildReceiptRefund', () => {
                 lastExecutedAt: null
             })
         ).toBeNull();
+    });
+});
+
+describe('classifyReceiptRefund', () => {
+    it('is full when the refund equals the amount paid', () => {
+        expect(classifyReceiptRefund({ refundedMinor: 1800000, totalMinor: 1800000 })).toBe('full');
+    });
+    it('is partial when the refund is below the amount paid', () => {
+        expect(classifyReceiptRefund({ refundedMinor: 500000, totalMinor: 1800000 })).toBe(
+            'partial'
+        );
+    });
+    it('is unknown, never full, when the amount paid is unknown', () => {
+        expect(classifyReceiptRefund({ refundedMinor: 500000, totalMinor: null })).toBe('unknown');
     });
 });
