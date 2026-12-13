@@ -177,6 +177,76 @@ When a vitest test and a script assert the same rule, delete the test (justifica
   into a render part, which stays in the main project, and a static part.
 - **Measure** web unit wall time before and after.
 
+#### T-7.6 result
+
+**Projects.** `apps/web` runs `unit-node`, `unit-dom` and `static`. `apps/api` runs `unit` and
+`static`. `static` is `node`, with no setupFiles and no globalSetup. It inherits everything else,
+including the `DurationSequencer`.
+
+- **Where setup lives.** Inline projects inherit the root `test` block and concatenate its
+  arrays (measured with a probe file). A root `setupFiles` therefore cannot be removed for one
+  project. `setupFiles` and web's i18n `globalSetup` moved from the root into each main project.
+- **One list, two projects.** Each app's `test/static-test-files.ts` declares three things:
+  - the patterns `test/static-guards/**/*.test.ts` and `test/**/*.guard.test.ts`;
+  - `STATIC_EXTRA_FILES`;
+  - `STATIC_KEEP_IN_MAIN`.
+
+  `resolveStaticTestFiles` (`vitest.shared.config.ts`) resolves them into one sorted list.
+  `static` includes the list and the main project excludes it. Vitest's `exclude` cannot
+  re-include a file, so this is the only way to keep a guard-named file in main. A stale entry
+  throws when the config loads, and so does a path that vitest would read as a glob. Web DOM
+  files (`test/dom-test-files.ts`) are never static.
+- **Partition check.** `vitest list --filesOnly` lists the same files as with the static lists
+  emptied (web 1,650, api 1,349), and no file appears twice. Web: static 226, unit-node 784,
+  unit-dom 640. Api: static 31, unit 1,318.
+- **Turbo and sharding.** Same `test` task and same package script, so the
+  `VITEST_SHARD`/`--shard` split covers all the projects together. The duration sequencer keys
+  files by path, not by project, so `test-durations/*.json` stay valid. A moved file keeps its
+  measured weight until the next refresh. `vitest.shared.config.ts` is already a shared input
+  of every test task, and `glob` (which it now imports) is a root dependency.
+
+**Moved (no file renamed or relocated).**
+
+| App | Files in `static` | How |
+|---|---|---|
+| api | 31 | 30 by pattern; the 13 T-7.2 left are all here. 12 match the patterns and `scripts/scripts-tsx-load.test.ts` is the one extra |
+| web | 226 | 106 by pattern; 117 extras (they read a file and import a constant, a `src` helper, `@repo/*` or `typescript`, with no render and no mock); 3 split halves |
+
+Every moved file passed in `static`: api 31 files and 1,024 tests, web 226 files.
+
+**Kept in the main project.**
+
+- `apps/api/test/services/email-preview/email-catalog-attribution.guard.test.ts`. Its
+  non-vacuity case (`ioGuardsAreArmed()`) needs the global `@repo/db` mock of
+  `test/setup.ts`.
+- `apps/web/test/static-guards/feedback-lazy-css.test.ts`. It is in `dom-test-files.ts`.
+- **Web source scans that import only `node:*` (263 files).** They pass in node but belong to
+  T-7.3, which ports them to `scripts/check-web-*.ts`. Listing them now would make T-7.3 edit a
+  263-entry list.
+
+**Mixed halves.** A file counts as mixed when it reads a file and renders
+(`@testing-library/react`, `render(`, `AstroContainer`). Web has 65 such files and api has none.
+
+- **Split (3):** `ImageGallery.cls`, `pages/hos2667-visual-bugs` and
+  `account/ui/nested-cards-hos2892`. Each source half became a sibling `*.guard.test.ts`. The
+  cases are the same before and after: 21 → 16 + 5, 23 → 21 + 2 and 28 → 19 + 9. The
+  `turbo-test-inputs.json` reader moved with the i18n scan of `hos2667`.
+- **Not split (62).** A split does not lower wall time on its own. The render half still pays
+  jsdom and the setup, and the new file adds one module import. The only gain is a separable
+  static half for T-7.3. These three had whole `describe` blocks of source scans. The other 62
+  interleave scans inside render `describe` blocks or are mostly render with one scan. They are
+  listed for T-7.3 (paths under `apps/web/test/`): `components/AiSearchEntry.dock.test.tsx`, `components/Dialog.sheet.test.tsx`, `components/ImageGallery.network.test.tsx`, `components/ImageGalleryMobileTrack.test.tsx`, `components/accommodation/AiChatFab.test.tsx`, `components/accommodation/AiChatWidget.dock.test.tsx`, `components/accommodation/AiChatWidget.test.tsx`, `components/accommodation/DetailCompareButton.test.tsx`, `components/accommodation/WhatsNearbySection.test.ts`, `components/account/ConversationReply.noReload.test.tsx`, `components/account/ExpiredDeclinedSignupNotice.test.tsx`, `components/account/OwnerListingsByState.test.ts`, `components/account/PartnerMentionsSection.test.ts`, `components/account/PartnerTrafficSection.test.tsx`, `components/account/alliance-applications-section.test.tsx`, `components/account/favorites/CollectionDetailView.test.tsx`, `components/account/ui/Composer.test.tsx`, `components/account/ui/DataList.test.tsx`, `components/account/ui/ListingCard.test.tsx`, `components/account/ui/LockedState.test.tsx`, `components/account/ui/Repeater.test.tsx`, `components/account/ui/Section.test.tsx`, `components/account/ui/Skeleton.test.tsx`, `components/account/ui/account-kit-audit-fixes.test.tsx`, `components/analytics/EntityViewTracker.test.tsx`, `components/analytics/InternalEntryTracker.test.tsx`, `components/auth/AuthRequiredPopover.test.tsx`, `components/auth/OAuthConsent.client.test.tsx`, `components/billing/PlanCardCta.test.tsx`, `components/contributions/ContributionForm.test.tsx`, `components/gallery/GalleryCounter.test.tsx`, `components/gallery/gallery-tap-bridge.test.tsx`, `components/host/ImportFromUrl.test.tsx`, `components/host/editor/PhotoSection.limit.test.tsx`, `components/host/editor/RichTextEditor.placeholder-position.test.tsx`, `components/host/editor/amenity-catalog/AmenityCatalogBrowser.test.tsx`, `components/host/editor/editor-i18n-hos-2436.test.tsx`, `components/listing/ListingActions.publish.test.tsx`, `components/listing/ListingContactBar.test.tsx`, `components/listing/ListingContactCard.test.tsx`, `components/listing/ListingSectionTabs.test.tsx`, `components/maps/ListingMap.test.tsx`, `components/newsletter/NewsletterForm.authed-email.test.tsx`, `components/newsletter/ScheduleOptOuts.test.tsx`, `components/partner/PartnerClaim.client.test.tsx`, `components/sections/HeroImageRotator.test.tsx`, `components/shared/cards/ReviewCard.react.test.tsx`, `components/shared/compare/CompareBar.dock.test.tsx`, `components/shared/compare/CompareBar.test.tsx`, `components/shared/favorite/FavoriteButton.test.tsx`, `components/shared/filters/filter-types/StarsFilter.test.tsx`, `components/shared/navigation/UserMenu.test.tsx`, `components/shared/navigation/user-menu-viewport-fit.test.tsx`, `components/ui/PasswordField.test.tsx`, `components/ui/ToastViewport.test.tsx`, `components/umami-block-markers.test.tsx`, `components/venue/VenueMenuManager.locked-intro.test.tsx`, `components/venue/VenueMenuManager.test.tsx`, `components/venue/VenueWhatsAppButton.test.tsx`, `lib/auth-client.session-teardown.test.ts`, `lib/cookie-consent.session-recording-copy.test.tsx`, `pages/facet-popstate-coherence.test.tsx`.
+
+**Local measurement.** Each file set ran twice, before (static lists emptied, so the files ran
+in `unit-node` / `unit`) and after (`--project static`), with 3 workers. The table shows the
+warm second run.
+
+| File set | Before | After |
+|---|---|---|
+| web, 106 pattern files | 29.1 s (setup 30%) | 21.8 s |
+| web, 117 extras | 69.1 s (setup 12%) | 59.5 s |
+| api, 31 files | 31.5 s | 33.5 s (within noise: api setup only sets variables) |
+
 ### T-7.7 Path-filtered `test:scripts` and bun suites
 
 - **In the Guards job,** gate `pnpm test:scripts` and the bun test steps behind a
@@ -276,6 +346,8 @@ Every port adds the script first, then deletes the tests in the same PR, with CI
 | api unit test files (T-7.2) | 1408 | 1349 |
 | `check:api-static-guards` wall, local (T-7.2) | | 3.0 s (58 rules) |
 | its tests in `test:scripts`, local (T-7.2) | | 5.7 s (81 tests, 2 files) |
+| web static-project files, local, 3 workers (T-7.6) | 98.2 s (223 files) | 81.3 s |
+| api static-project files, local, 3 workers (T-7.6) | 31.5 s (31 files) | 33.5 s |
 | Guards jobs | | |
 | Pre-commit wall (1 staged `.ts`) | | |
 
