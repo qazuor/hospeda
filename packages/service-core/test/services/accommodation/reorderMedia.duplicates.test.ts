@@ -15,7 +15,7 @@
  *
  * Scope: this file covers the two REJECTION paths, which return before any
  * write. The happy path is already covered by the route tests under
- * `apps/api/test/routes/accommodation-reorder-media.test.ts`; reproducing it
+ * `apps/api/test/routes/accommodation-media-tiers.test.ts`; reproducing it
  * here would mean mocking the whole update/transaction chain for no extra
  * signal.
  *
