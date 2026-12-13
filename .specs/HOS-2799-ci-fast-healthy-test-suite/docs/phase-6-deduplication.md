@@ -316,6 +316,31 @@ results, and the on-demand coverage run is posted.
 | `packages/service-core/test/services/userBookmark/softDelete.test.ts` (whole file):<br>`should soft delete a bookmark (success)` → `test/contracts/entities.contract.test.ts > CRUD contract: UserBookmarkService > softDelete > softDeletes an actionable row and returns count 1`<br>`should return NOT_FOUND if bookmark does not exist` → `test/contracts/entities.contract.test.ts > CRUD contract: UserBookmarkService > softDelete > maps a missing row to NOT_FOUND without writing`<br>`should return FORBIDDEN if actor lacks permission` → `test/contracts/entities.contract.test.ts > CRUD contract: UserBookmarkService > softDelete > denies an actor without the softDelete permission (FORBIDDEN, or NOT_FOUND on a foreign row)`<br>`should return INTERNAL_ERROR if model throws` → `test/contracts/entities.contract.test.ts > CRUD contract: UserBookmarkService > softDelete > maps a model write failure to INTERNAL_ERROR` | D | Same behaviour asserted by the named contract case for `UserBookmarkService`, with its registry permissions (HOS-2861) | M-internal-error, M-lifecycle-notfound, M-soft-gate, M-soft-write (see T-6.3 mutation evidence) | branch `spec/HOS-2807-t63` (PR not opened yet) |
 | `packages/service-core/test/services/userBookmark/restore.test.ts` (whole file):<br>`should restore a deleted bookmark (success)` → `test/contracts/entities.contract.test.ts > CRUD contract: UserBookmarkService > restore > restores an actionable row and returns count 1`<br>`should return NOT_FOUND if bookmark does not exist` → `test/contracts/entities.contract.test.ts > CRUD contract: UserBookmarkService > restore > maps a missing row to NOT_FOUND without writing`<br>`should return FORBIDDEN if actor lacks permission` → `test/contracts/entities.contract.test.ts > CRUD contract: UserBookmarkService > restore > denies an actor without the restore permission (FORBIDDEN, or NOT_FOUND on a foreign row)`<br>`should return INTERNAL_ERROR if model throws` → `test/contracts/entities.contract.test.ts > CRUD contract: UserBookmarkService > restore > maps a model write failure to INTERNAL_ERROR` | D | Same behaviour asserted by the named contract case for `UserBookmarkService`, with its registry permissions (HOS-2861) | M-lifecycle-notfound, M-restore-error, M-restore-gate, M-restore-write (see T-6.3 mutation evidence) | branch `spec/HOS-2807-t63` (PR not opened yet) |
 
+### T-6.3 recount and local re-measure (HOS-2861)
+
+Recounted with the same regex on `origin/staging` (ab43995d83) and on the branch, over
+`packages/service-core/test/services/**/{create,getById,list,softDelete,restore}.test.ts`.
+`test/base/crud` (the base class's own tests) and `userSearchHistory` (not a
+`BaseCrudService`) are out of scope and untouched.
+
+| Operation | Files before | After | Cases before | After |
+|---|---|---|---|---|
+| create | 21 | 21 | 107 | 84 |
+| getById | 19 | 15 | 84 | 43 |
+| list | 21 | 12 | 108 | 33 |
+| softDelete | 17 | 3 | 80 | 6 |
+| restore | 15 | 3 | 73 | 6 |
+| **Total** | **93** | **54** | **452** | **172** |
+
+280 cases deleted, 39 files whole. The contract adds 1122 cases (51 services) and the
+registry completeness test 4.
+
+Local wall time on the owner's machine (`CI=true`, vitest forks, one run each, so a
+rough figure), for the 87 touched files at `origin/staging` against the 48 kept files
+plus `test/contracts` on the branch: **92.3 s (423 tests) → 55.5 s (1269 tests)**.
+Both runs are 96% import time. The CI per-file durations (T-0.1 artifact) and the
+on-demand coverage run (T-0.8) still have to be taken on the PR.
+
 ### T-6.3 mutation evidence (HOS-2861)
 
 Each mutation was applied to `packages/service-core/src` in the working tree, run
