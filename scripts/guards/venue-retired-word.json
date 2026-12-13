@@ -205,7 +205,6 @@
                 "packages/schemas/test/entities/post/post.schema.test.ts": 1,
                 "packages/schemas/test/entities/post/post.search.categories.dedup.test.ts": 4,
                 "packages/schemas/test/entities/post/post.search.categories.test.ts": 10,
-                "packages/schemas/test/enums/enum.schemas.test.ts": 1,
                 "packages/schemas/test/fixtures/event.fixtures.ts": 1,
                 "packages/schemas/test/fixtures/post.fixtures.ts": 1,
                 "packages/seed/src/schemas/event.schema.json": 1,
@@ -393,5 +392,5 @@
         }
     },
     "historyWordFiles": 8,
-    "ledgerFingerprint": "2c8f9f6d712c00a5a520c980dce0c99003d15c30243712138f930e0c78f41059"
+    "ledgerFingerprint": "a828c9f9583152b7f5005d779f849f61c21a88ac41ba754e1bb3445f5c23424b"
 }
