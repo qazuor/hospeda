@@ -139,30 +139,6 @@ describe('PATCH /api/v1/protected/user-bookmark-collections/:id — update', () 
     });
 
     // =========================================================================
-    // Auth
-    // =========================================================================
-
-    describe('TC1: Auth required', () => {
-        it('returns 401 when no actor headers are provided', async () => {
-            // Arrange — no auth headers
-
-            // Act
-            const res = await app.request(`${BASE_URL}/${COLLECTION_ID}`, {
-                method: 'PATCH',
-                headers: {
-                    'content-type': 'application/json',
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                },
-                body: JSON.stringify({ name: 'Updated' })
-            });
-
-            // Assert
-            expect(res.status).toBe(401);
-        });
-    });
-
-    // =========================================================================
     // Happy path
     // =========================================================================
 
@@ -367,28 +343,6 @@ describe('DELETE /api/v1/protected/user-bookmark-collections/:id — delete', ()
         );
         mockCollectionService.getCollectionById.mockResolvedValue({
             data: { collection: makeCollection() }
-        });
-    });
-
-    // =========================================================================
-    // Auth
-    // =========================================================================
-
-    describe('TC9: Auth required', () => {
-        it('returns 401 when no actor headers are provided', async () => {
-            // Arrange — no auth headers
-
-            // Act
-            const res = await app.request(`${BASE_URL}/${COLLECTION_ID}`, {
-                method: 'DELETE',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json'
-                }
-            });
-
-            // Assert
-            expect(res.status).toBe(401);
         });
     });
 

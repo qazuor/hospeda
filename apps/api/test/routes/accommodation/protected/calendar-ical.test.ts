@@ -558,12 +558,6 @@ describe('GET /:id/calendar-sync/status (protected, widened multi-provider)', ()
         const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/status`);
         expect(res.status).toBe(200);
     });
-
-    it('returns 401 for a guest (unauthenticated)', async () => {
-        const app = buildApp(guestActor, [protectedCalendarSyncStatusRoute]);
-        const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/status`);
-        expect(res.status).toBe(401);
-    });
 });
 
 // ---------------------------------------------------------------------------

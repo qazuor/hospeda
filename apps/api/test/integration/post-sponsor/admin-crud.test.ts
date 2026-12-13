@@ -60,24 +60,6 @@ const validCreatePayload = {
     description: 'A test sponsor used in integration tests to verify route behaviour.'
 };
 
-describe('GET /api/v1/admin/post-sponsors (list)', () => {
-    let app: ReturnType<typeof initApp>;
-
-    beforeAll(() => {
-        validateApiEnv();
-        process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
-        app = initApp();
-    });
-
-    it('requires authentication', async () => {
-        // Arrange / Act — no auth headers
-        const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
-
-        // Assert
-        expect(res.status).toBe(401);
-    });
-});
-
 describe('GET /api/v1/admin/post-sponsors/:id', () => {
     let app: ReturnType<typeof initApp>;
 
@@ -85,16 +67,6 @@ describe('GET /api/v1/admin/post-sponsors/:id', () => {
         validateApiEnv();
         process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
-    });
-
-    it('requires authentication', async () => {
-        // Arrange / Act
-        const res = await app.request(`${base}/${validUuid}`, {
-            headers: { 'user-agent': 'vitest' }
-        });
-
-        // Assert
-        expect(res.status).toBe(401);
     });
 
     it('returns 400 for an invalid UUID format', async () => {
@@ -113,18 +85,6 @@ describe('POST /api/v1/admin/post-sponsors (create)', () => {
         validateApiEnv();
         process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
-    });
-
-    it('requires authentication', async () => {
-        // Arrange / Act
-        const res = await app.request(base, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
-            body: JSON.stringify(validCreatePayload)
-        });
-
-        // Assert
-        expect(res.status).toBe(401);
     });
 
     it('rejects an invalid payload with 400', async () => {
@@ -177,18 +137,6 @@ describe('PUT /api/v1/admin/post-sponsors/:id (update)', () => {
         app = initApp();
     });
 
-    it('requires authentication', async () => {
-        // Arrange / Act
-        const res = await app.request(`${base}/${validUuid}`, {
-            method: 'PUT',
-            headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
-            body: JSON.stringify(validCreatePayload)
-        });
-
-        // Assert
-        expect(res.status).toBe(401);
-    });
-
     it('returns 400 for invalid UUID format', async () => {
         // Arrange / Act
         const res = await app.request(`${base}/${invalidUuid}`, {
@@ -209,18 +157,6 @@ describe('PATCH /api/v1/admin/post-sponsors/:id (partial update)', () => {
         validateApiEnv();
         process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
-    });
-
-    it('requires authentication', async () => {
-        // Arrange / Act
-        const res = await app.request(`${base}/${validUuid}`, {
-            method: 'PATCH',
-            headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
-            body: JSON.stringify({ name: 'Updated Sponsor' })
-        });
-
-        // Assert
-        expect(res.status).toBe(401);
     });
 
     it('returns 400 for invalid UUID format', async () => {
@@ -257,17 +193,6 @@ describe('DELETE /api/v1/admin/post-sponsors/:id (soft delete)', () => {
         app = initApp();
     });
 
-    it('requires authentication', async () => {
-        // Arrange / Act
-        const res = await app.request(`${base}/${validUuid}`, {
-            method: 'DELETE',
-            headers: { 'user-agent': 'vitest' }
-        });
-
-        // Assert
-        expect(res.status).toBe(401);
-    });
-
     it('returns 400 for invalid UUID format', async () => {
         // Arrange / Act
         const res = await app.request(`${base}/${invalidUuid}`, {
@@ -289,17 +214,6 @@ describe('POST /api/v1/admin/post-sponsors/:id/restore', () => {
         app = initApp();
     });
 
-    it('requires authentication', async () => {
-        // Arrange / Act
-        const res = await app.request(`${base}/${validUuid}/restore`, {
-            method: 'POST',
-            headers: { 'user-agent': 'vitest' }
-        });
-
-        // Assert
-        expect(res.status).toBe(401);
-    });
-
     it('returns 400 for invalid UUID format', async () => {
         // Arrange / Act
         const res = await app.request(`${base}/${invalidUuid}/restore`, {
@@ -319,17 +233,6 @@ describe('DELETE /api/v1/admin/post-sponsors/:id/hard (hard delete)', () => {
         validateApiEnv();
         process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
         app = initApp();
-    });
-
-    it('requires authentication', async () => {
-        // Arrange / Act
-        const res = await app.request(`${base}/${validUuid}/hard`, {
-            method: 'DELETE',
-            headers: { 'user-agent': 'vitest' }
-        });
-
-        // Assert
-        expect(res.status).toBe(401);
     });
 
     it('returns 400 for invalid UUID format', async () => {

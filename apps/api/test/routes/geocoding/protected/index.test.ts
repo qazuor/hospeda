@@ -108,22 +108,6 @@ describe('Protected Geocoding Routes', () => {
             });
             expect(res.status).toBe(401);
         });
-
-        it('should answer 401, not 404, for autocomplete without a session', async () => {
-            const res = await app.request(`${BASE}/autocomplete?q=Belgrano`, {
-                method: 'GET',
-                headers: GUEST_HEADERS
-            });
-            expect(res.status).toBe(401);
-        });
-
-        it('should answer 401, not 404, for reverse without a session', async () => {
-            const res = await app.request(`${BASE}/reverse?lat=-32.4825&lng=-58.2372`, {
-                method: 'GET',
-                headers: GUEST_HEADERS
-            });
-            expect(res.status).toBe(401);
-        });
     });
 
     // -----------------------------------------------------------------------

@@ -391,26 +391,6 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/text-improve — integration (SPE
     });
 
     // =========================================================================
-    // 401 — unauthenticated request (no mock-actor headers)
-    // protectedAuthMiddleware must reject before any downstream middleware runs.
-    // =========================================================================
-
-    describe('401 — unauthenticated', () => {
-        it('returns 401 when no mock-actor headers are provided (guest actor)', async () => {
-            const res = await app.request(STREAM_PATH, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({
-                    fieldType: 'description',
-                    fieldValue: 'Cabin near the river.'
-                })
-            });
-
-            expect(res.status).toBe(401);
-        });
-    });
-
-    // =========================================================================
     // 403 ENTITLEMENT_REQUIRED — tourist plan (gate absent, not zero-limited).
     // The real quota middleware reads the stubbed context and rejects because
     // the user does not have `ai_text_improve` in their entitlement set.

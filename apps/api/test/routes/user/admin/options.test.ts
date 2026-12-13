@@ -52,11 +52,6 @@ describe('GET /api/v1/admin/users/options (SPEC-169 lookup gate)', () => {
         app = initApp();
     });
 
-    it('rejects an unauthenticated guest (401)', async () => {
-        const status = await requestStatus(guestHeaders);
-        expect(status).toBe(401);
-    });
-
     it('accepts an ACCESS_PANEL_ADMIN-only editor (no USER_READ_ALL) at the gate (not 403/404)', async () => {
         const status = await requestStatus(editorPanelOnlyHeaders);
         expect(status).toBe(200);

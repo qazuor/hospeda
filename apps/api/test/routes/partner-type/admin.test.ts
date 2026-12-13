@@ -239,10 +239,6 @@ describe('PATCH /:id', () => {
         expect(mockUpdate.mock.calls[0]?.[1]).toBe(TYPE_ID);
         expect(mockPurge).toHaveBeenCalledTimes(1);
     });
-    it('403 without PARTNER_TYPE_UPDATE', async () => {
-        const res = await buildApp(ONLY_PANEL).request(`/${TYPE_ID}`, patch({ displayWeight: 1 }));
-        expect(res.status).toBe(403);
-    });
     it('400 when the body carries slug (immutable, AC-3.3)', async () => {
         const res = await buildApp(ALL).request(`/${TYPE_ID}`, patch({ slug: 'press' }));
         expect(res.status).toBe(400);

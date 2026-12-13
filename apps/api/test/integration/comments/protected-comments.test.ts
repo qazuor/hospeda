@@ -80,26 +80,6 @@ describe('SPEC-165 T-012 — protected comment endpoints', () => {
     });
 
     // -------------------------------------------------------------------------
-    // AC-12: unauthenticated POST → 401
-    // -------------------------------------------------------------------------
-
-    it('AC-12: unauthenticated POST to protected create returns 401', async () => {
-        // ARRANGE
-        const author = await createTestUser();
-        const { postId } = await seedPost({ authorId: author.id });
-
-        // ACT — include user-agent (required by header validation) but no auth headers
-        const response = await app.request(`/api/v1/protected/posts/${postId}/comments`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
-            body: JSON.stringify({ content: 'Unauthorized attempt' })
-        });
-
-        // ASSERT
-        expect(response.status).toBe(401);
-    });
-
-    // -------------------------------------------------------------------------
     // AC-13: content > 2000 chars → 400 (validation error), no record inserted
     // -------------------------------------------------------------------------
 

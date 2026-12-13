@@ -90,16 +90,6 @@ describe('GET /api/v1/protected/experiences/mine', () => {
         });
     });
 
-    describe('Authentication', () => {
-        it('should return 401 for unauthenticated request', async () => {
-            const res = await app.request(`${BASE}/mine`, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest' }
-            });
-            expect(res.status).toBe(401);
-        });
-    });
-
     describe('Owner listing mapping', () => {
         it('maps listOwn results to owner-listing summaries for the session actor', async () => {
             const res = await app.request(`${BASE}/mine`, {

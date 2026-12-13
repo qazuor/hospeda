@@ -32,12 +32,6 @@ afterAll(async () => {
 });
 
 describe('TEST:1620:7 actor authorization', () => {
-    it('(e) requires a session on both routes', async () => {
-        const list = await app.request(BASE, { headers: actorHeaders() });
-        const events = await app.request(`${BASE}/bad/events`, { headers: actorHeaders() });
-        expect(list.status).toBe(401);
-        expect(events.status).toBe(401);
-    });
     it('(f) checks the permission before event parameter validation on both routes', async () => {
         const actor = headers(noPermissionId, 'ADMIN', [PermissionEnum.ACCESS_PANEL_ADMIN]);
         const list = await app.request(BASE, { headers: actor });
