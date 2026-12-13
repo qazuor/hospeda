@@ -34,6 +34,12 @@
 #      explicitly (a relation object or `null`), so the exact config the
 #      contract asserts is written down per service.
 #
+#   6. (HOS-2861) getById coverage cannot be opted out of. No registry entry
+#      may carry a `getById` key (or a `getById.<case>` key) in its
+#      `notApplicable`, and the contract may not gate its getById block on
+#      `notApplicable.getById` — otherwise rules 1-5 would hold while a
+#      service silently ran none of the SPEC-083 cases.
+#
 # To resolve a CI failure: read the spec at .qtm/specs/SPEC-083 (or the
 # project history) and .specs/HOS-2799-ci-fast-healthy-test-suite/docs/
 # phase-6-deduplication.md (T-6.3). A new BaseCrudService subclass needs an
@@ -135,6 +141,9 @@ else
     if ! pinned_after "$CONTRACT" '[.]findOne[)][.]toHaveBeenCalledWith' '[.]findOneWithRelations[)][.]not[.]toHaveBeenCalled'; then
         contract_failures+=("findOne path is not followed by a findOneWithRelations not.toHaveBeenCalled pin")
     fi
+    if grep -qE "notApplicable(\.getById|\[['\"]getById)" "$CONTRACT"; then
+        contract_failures+=("gates the getById cases on notApplicable.getById; SPEC-083 getById coverage cannot be opted out of")
+    fi
     if [[ ${#contract_failures[@]} -gt 0 ]]; then
         report "$CONTRACT" "${contract_failures[@]}"
     fi
@@ -150,6 +159,11 @@ else
         entry_failures=()
         if grep -qE 'expect\.(any|anything|objectContaining)\(' "$f"; then
             entry_failures+=("uses an asymmetric matcher; relation configs and rows must be exact")
+        fi
+        # A key at line start or after `{` / `,`, so the one-line
+        # `notApplicable: { getById: '...' }` form is caught too.
+        if grep -qE "(^|[{,])[[:space:]]*['\"]?getById(\.[A-Za-z]+)?['\"]?[[:space:]]*:" "$f"; then
+            entry_failures+=("declares a getById opt-out in notApplicable; SPEC-083 getById coverage is mandatory for every service")
         fi
         entries=$(grep -cE "name: '[A-Za-z0-9_]+Service'" "$f" || true)
         declared=$(grep -cE '^\s*getByIdRelations:' "$f" || true)
