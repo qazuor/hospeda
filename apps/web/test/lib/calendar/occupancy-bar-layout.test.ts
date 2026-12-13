@@ -15,6 +15,7 @@ import {
     resolveWeekOverflow,
     type WeekBarSegment
 } from '@/lib/calendar/occupancy-bar-layout';
+import { buildMonthGrid } from '@/lib/calendar/occupancy-calendar-grid';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -455,5 +456,41 @@ describe('resolveWeekOverflow', () => {
         expect(visibleSegments.some((s) => s.event.source === OccupancySourceEnum.MANUAL)).toBe(
             true
         );
+    });
+});
+
+describe('stay crossing month end (HOS-3023)', () => {
+    const days = [
+        '2026-12-28',
+        '2026-12-29',
+        '2026-12-30',
+        '2026-12-31',
+        '2027-01-01',
+        '2027-01-02',
+        '2027-01-03'
+    ];
+    const events = buildOccupancyEvents({
+        rows: days.map((date) =>
+            row({ date, source: OccupancySourceEnum.GOOGLE_CALENDAR, externalEventId: 'gisela' })
+        )
+    });
+
+    it('continues the bar into the next-month cells of the last week of December', () => {
+        const grid = buildMonthGrid({ month: new Date(2026, 11, 1) });
+        const lastWeek = grid.slice(-7);
+        const { segments } = layoutWeekBars({ week: lastWeek, events });
+        expect(segments).toHaveLength(1);
+        const [segment] = segments;
+        // Mon 28 .. Sun 3 Jan: the whole week, ending on the real end of the stay.
+        expect(segment?.colStart).toBe(0);
+        expect(segment?.span).toBe(7);
+        expect(segment?.isStart).toBe(true);
+        expect(segment?.isEnd).toBe(true);
+    });
+
+    it('does not cut the bar at the 31st', () => {
+        const grid = buildMonthGrid({ month: new Date(2026, 11, 1) });
+        const { segments } = layoutWeekBars({ week: grid.slice(-7), events });
+        expect((segments[0]?.colStart ?? 0) + (segments[0]?.span ?? 0)).toBe(7);
     });
 });

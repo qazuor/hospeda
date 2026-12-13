@@ -24,6 +24,7 @@ import {
     addMonths,
     compareMonths,
     type DateKey,
+    getMonthGridRange,
     getStartOfMonth,
     toDateKey
 } from '@/lib/calendar/occupancy-calendar-grid';
@@ -88,8 +89,13 @@ export function useOccupancyMonth({
         setIsLoading(true);
         setLoadError(false);
 
-        const from = toDateKey({ date: viewedMonth });
-        const to = toDateKey({ date: addMonths({ date: viewedMonth, delta: 1 }) });
+        // The grid also shows the first days of the next month (HOS-3023), so
+        // the range runs to the day after the last grid cell.
+        const { first, last } = getMonthGridRange({ month: viewedMonth });
+        const from = toDateKey({ date: first });
+        const to = toDateKey({
+            date: new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)
+        });
 
         const load = async (): Promise<void> => {
             try {
