@@ -109,7 +109,11 @@ async function start({ repo, port }: { readonly repo: string; readonly port: num
     const state = JSON.parse(
         readFileSync(path.join(repo, '.claude', 'worktree-state.local.json'), 'utf8')
     ) as { servers: { pid: number }[] };
-    const pids = [...state.servers.map((s) => s.pid), ...listenerPids(port)];
+    // Deduplicated: `setsid bash -c "exec <cmd>"` started from a script does not
+    // fork, so the recorded pgid usually IS the listener `ss` reports. A
+    // duplicate pid got SIGKILLed twice, and the second kill threw ESRCH
+    // whenever init had already reaped the first (HOS-2959).
+    const pids = [...new Set([...state.servers.map((s) => s.pid), ...listenerPids(port)])];
     leftoverPids.push(...pids);
     return pids;
 }

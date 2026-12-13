@@ -308,7 +308,11 @@ describe('ShareButtons', () => {
                 expect(
                     within(fallback).getByRole('button', { name: 'Copiar enlace' })
                 ).toBeEnabled();
-                expect(within(fallback).getByRole('button', { name: 'Cerrar' })).toHaveFocus();
+                // The rejection opens the fallback from an async continuation, so the
+                // update is not act-wrapped: `findBy*` resolves on the commit, while
+                // the passive effect that focuses «Cerrar» runs later. Wait for it.
+                const close = within(fallback).getByRole('button', { name: 'Cerrar' });
+                await waitFor(() => expect(close).toHaveFocus());
             } else {
                 expect(screen.queryByRole('group')).not.toBeInTheDocument();
                 expect(trigger).toHaveFocus();

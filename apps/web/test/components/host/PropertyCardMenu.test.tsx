@@ -178,11 +178,16 @@ describe('PropertyCardMenu', () => {
         fireEvent.click(within(dialog).getByRole('button', { name: 'Sí, despublicar' }));
         await screen.findByText('No se pudo despublicar.');
 
-        // Act
-        fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
-
-        // Assert
-        await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+        // Act + Assert: the shared Dialog re-binds its Escape listener, with the
+        // `pending: false` closure, in a passive effect. `findByText` resolves on
+        // the commit that shows the error, before that effect runs, so an Escape
+        // pressed right then still reaches the in-flight listener and is refused.
+        // Under CI load the gap was observable; press Escape until the re-bound
+        // listener answers. «Refuses Escape while in flight» is the test above.
+        await waitFor(() => {
+            fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+            expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        });
     });
 
     describe('HOS-2688 — «Código QR»', () => {
