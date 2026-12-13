@@ -233,10 +233,4 @@ describe('0164-hos-2098-chat-venue-age-resolved-windows', () => {
     it.each(LEGAL_FLOOR_AFTER)('AC-7b: "after" keeps the reworded guardrail: %s', (clause) => {
         expect(after.rules.chat_venue).toContain(clause);
     });
-
-    it('is declared non-destructive and belongs to the required group', () => {
-        expect(migration.meta.destructive).toBe(false);
-        expect(migration.meta.group).toBe('required');
-        expect(migration.meta.name).toBe('0164-hos-2098-chat-venue-age-resolved-windows');
-    });
 });

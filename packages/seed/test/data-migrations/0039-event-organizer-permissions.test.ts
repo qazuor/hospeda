@@ -81,16 +81,6 @@ function buildCtx(insertedRows: unknown[]): {
     return { ctx, readInsertValues };
 }
 
-describe('0039-event-organizer-permissions meta', () => {
-    it('exports the expected required/additive meta shape', () => {
-        expect(eventOrganizerPermissionsMigration.meta).toEqual({
-            name: '0039-event-organizer-permissions',
-            group: 'required',
-            destructive: false
-        });
-    });
-});
-
 describe('0039-event-organizer-permissions — exported lists shape', () => {
     it('the full family has exactly 6 members', () => {
         expect(EVENT_ORGANIZER_FULL_FAMILY).toHaveLength(6);

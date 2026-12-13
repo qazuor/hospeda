@@ -35,15 +35,6 @@ function makeCtx(responses: Array<Record<string, number>> = []) {
 }
 
 describe('0207-hos-2783-whatsapp-trial-limit', () => {
-    it('is required, non-destructive and content-only', () => {
-        expect(migration.meta).toEqual({
-            name: '0207-hos-2783-whatsapp-trial-limit',
-            group: 'required',
-            destructive: false,
-            contentOnly: true
-        });
-    });
-
     it('AC-10: lists only the trial plan of accommodation, venue and experience, at 50', () => {
         // Arrange
         const rows = PRODUCTION_PLAN_WHATSAPP_TRIAL_LIMITS.map(({ vertical, slug, limit }) => [

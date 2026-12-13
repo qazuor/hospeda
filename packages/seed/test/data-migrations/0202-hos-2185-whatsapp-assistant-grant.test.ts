@@ -35,12 +35,6 @@ function makeCtx(responses: Array<Record<string, number>> = []) {
 }
 
 describe('0202-hos-2185-whatsapp-assistant-grant', () => {
-    it('is content-only, so a fresh database runs it instead of baseline-stamping it', () => {
-        expect(migration.meta.name).toBe('0202-hos-2185-whatsapp-assistant-grant');
-        expect(migration.meta.contentOnly).toBe(true);
-        expect(migration.meta.destructive).toBe(false);
-    });
-
     it('lists only the Premium plan of accommodation, venue and experience, at 300 per month', () => {
         // Arrange
         const rows = PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS.map(

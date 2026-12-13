@@ -106,6 +106,42 @@ proven able to fail. The candidate lists below are **estimates** from reports 03
 - **Coordinate with the seed dual-write guard and `packages/seed/CLAUDE.md`.** Neither
   must require a per-migration test file. If one does, update the guard in the same PR.
 
+#### T-6.4 record (branch `spec/HOS-2807-t64`, 2026-12-13)
+
+- **Recount on `origin/staging` `ab43995d83`.** 149 migration modules
+  (`src/data-migrations/NNNN-*.ts`). The 2026-12-06 report said 165; how it counted is
+  not recorded (149 plus the 15 `.data.json` companions is 164). 120 numbered
+  per-migration test files, 100 unit and 20 integration; the report said 139.
+- **The contract** (`packages/seed/test/data-migrations/contract.test.ts`, 309 cases)
+  iterates all 149 modules (floor 149, and the same set `discoverMigrationFiles`
+  loads). Per module it checks a strict `meta` (unknown group or misspelt flag fails),
+  `meta.name` equal to the filename stem, an exported `up`, `requiresColumns` as
+  unique physical snake_case identifiers, and `destructive: true` on any module whose
+  source deletes rows. It freezes the `example`, `destructive` and `contentOnly` sets.
+  It runs `up` twice over an in-memory converged-database fake
+  (`__helpers__/converged-database-fake.ts`) and requires the same result and the same
+  calls. Seven modules refuse that fake by design (a missing plan or system user) and
+  must reject with their declared message.
+- **`requiresColumns`, reverse direction, is not checked.** "This module reads a column
+  the schema may drop" cannot be read off the source without parsing SQL. Example:
+  `0213` reads `segment_by` through an imported helper.
+- **No per-migration test file is required.** Neither `scripts/check-seed-dual-write.sh`
+  nor `packages/seed/CLAUDE.md` (nor `docs/guides/seed-data-migrations.md`) requires
+  one, so neither changed.
+- **AC-F6-4 mutations** (scratch, never committed). All 9 fail the contract.
+  - `__fixtures__/contract/0001-malformed-meta.ts` (group `requird`, key
+    `destrucitve`) is rejected, and so are the name-mismatch, undeclared-delete,
+    camelCase-column and missing-`up` fixtures.
+  - M1: `0128` group `requird` fails shape plus 3 classification cases.
+  - M2: `0089` name drift fails shape and discovery.
+  - M3: `0058` `destructive` true→false fails shape (deletion signal) and destructive.
+  - M4: `0079` false→true fails destructive.
+  - M5: `0029` group `example` fails the example group.
+  - M6: `0207` `contentOnly` off fails content-only.
+  - M7: `0128` random summary fails its re-run case.
+  - M8: loader pattern matches nothing, so 11 failures, floor included.
+  - M9: `z.object` instead of `z.strictObject` fails the malformed-meta fixture case.
+
 ### T-6.5 api twins
 
 - **Media admin/protected twins:** one `describe.each([adminCtx, protectedCtx])`.
@@ -229,3 +265,8 @@ results, and the on-demand coverage run is posted.
 | Deleted / merged (path > test) | Category | Justification | Mutation check | PR |
 |---|---|---|---|---|
 | (added, T-6.1) `apps/api/test/routes/tier-gates.table.test.ts` | T | Additive: nothing deleted. 1278 manifest rows (public 140, protected 387, admin 712, tierless 39), 96.6% covered; the rest is allowlisted in the file with a reason per entry. T-6.2 deletes against it | M1 drop `requiredPermissions` from `attraction/admin/patch.ts` → FAIL (`admin: an admin-panel user lacking the declared permission gets 403` → 500; `admin: the routes whose gate declares no permission are frozen`; `collects a manifest…`). M2a `createProtectedRoute` → `createPublicRoute` in `user/protected/ai-usage.ts` → FAIL (`protected: a guest gets exactly 401` → 400). M2b mount `protectedFeatureFlagRoutes` under `/api/v1/public/feature-flags` → FAIL (`public: a guest is never answered 401` → 401). M3 collector drops POST rows → FAIL (`collects a manifest that did not shrink past the frozen floor`) | spec/HOS-2807-t61 |
+| `0058-purge-seed-example-data.test.ts > meta > declares a name matching its filename`; `0059.data-migration.test.ts > meta > declares a name matching its filename`; `0089-hos-981-qr-code-permissions.test.ts > … meta > meta.name matches the file name, which is the ledger primary key` | D | covered by `packages/seed/test/data-migrations/contract.test.ts > data-migration contract: shape > <stem> has a valid meta named after its file…` and `… discovery > iterates exactly the modules the runner discovers` | `0089` name drift: shape + discovery FAIL; `0201` name drift: same | `spec/HOS-2807-t64` (`e2624f7dc3`, `9a529c1108`) |
+| `` 0058-… > meta > is in the `required` group so the prod gate does not refuse it ``; `` 0059.data-migration.test.ts > meta > is in the `required` group… `` | D | covered by `packages/seed/test/data-migrations/contract.test.ts > data-migration contract: frozen classification > only the listed modules belong to the example group` | `0059` group→example: FAIL; `0029`, `0159` group→example: FAIL | `spec/HOS-2807-t64` (`e2624f7dc3`, `9a529c1108`) |
+| `0058-… > meta > is marked destructive so it needs the explicit opt-in`; `0059.data-migration.test.ts > meta > is marked destructive…`; `0010.data-migration.test.ts > … > exports the expected destructive/required meta shape`; `0038-hos-374-cut-editor-panel-access.test.ts > … meta > exports the expected destructive/required meta shape`; `0215-hos-2766-client-manager-no-user-block.test.ts > … > is a required, destructive migration (it narrows access)` | D | covered by `packages/seed/test/data-migrations/contract.test.ts > data-migration contract: frozen classification > only the listed modules are destructive` + `… shape > <stem> … declares its deletions` (deletion signal) | `0058`, `0038`, `0215` destructive true→false: shape + destructive FAIL | `spec/HOS-2807-t64` (`e2624f7dc3`, `9a529c1108`) |
+| Required + non-destructive (+ name) meta cases: `0029 > … meta > is a non-destructive required-group migration named after its file`; `0030 > declares itself non-destructive and part of the required group`; `0034.data-migration > should declare a non-destructive migration`; `0035`, `0070`, `0100`, `0134`, `0159`-`0165`, `0169 > is declared non-destructive and belongs to the required group`; `0039`, `0048`, `0054`, `0062.data-migration`, `0079.data-migration`, `0089 > exports the expected required/additive meta shape`; `0079.data-migration > is NOT marked destructive — every statement is an additive upsert`; `0067`, `0072 > keeps its ledger identity`; `0095`, `0097 > is required, non-destructive, and named after its file`; `0110 > is a required additive migration with the ledger name`; `0172 > declares itself non destructive`; `0180`, `0186 > is a required, non-destructive migration`; `0185 > is required and additive`; `0201`, `0210 > is a non-destructive required migration named after its file` | D | covered by `packages/seed/test/data-migrations/contract.test.ts > data-migration contract: shape > <stem> …` (name) + `… only the listed modules belong to the example group` (group) + `… only the listed modules are destructive` (destructive false) | `0079`, `0172` destructive false→true: FAIL; `0029`, `0159` group→example: FAIL; `0201` name drift: FAIL | `spec/HOS-2807-t64` (`e2624f7dc3`, `9a529c1108`) |
+| Content-only meta cases: `0187`, `0191`, `0193`, `0194`, `0202 > is content-only, so a fresh database runs it instead of baseline-stamping it`; `0192 > is content-only so a baseline stamp never skips it`; `0207 > is required, non-destructive and content-only`; `0208`, `0212 > is content-only and non destructive` | D | covered by `packages/seed/test/data-migrations/contract.test.ts > data-migration contract: frozen classification > only the listed modules are content-only` (+ destructive list for `destructive: false`) | `0207`, `0187` contentOnly off: FAIL | `spec/HOS-2807-t64` (`e2624f7dc3`, `9a529c1108`) |

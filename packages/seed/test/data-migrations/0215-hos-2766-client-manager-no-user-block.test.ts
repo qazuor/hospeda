@@ -61,14 +61,6 @@ const LIVE_ROWS: readonly Row[] = [
 ];
 
 describe('0215-hos-2766-client-manager-no-user-block meta', () => {
-    it('is a required, destructive migration (it narrows access)', () => {
-        expect(migration.meta).toEqual({
-            name: '0215-hos-2766-client-manager-no-user-block',
-            group: 'required',
-            destructive: true
-        });
-    });
-
     it('removes exactly the grant the baseline no longer has', () => {
         expect(migration.GRANT_TO_REMOVE).toEqual({
             role: RoleEnum.CLIENT_MANAGER,
