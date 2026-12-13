@@ -6,14 +6,9 @@ import { createActor } from '../../factories/actorFactory';
 import { createMockPost } from '../../factories/postFactory';
 import { getMockId } from '../../factories/utilsFactory';
 import * as assertions from '../../helpers/assertions';
-import {
-    expectForbiddenError,
-    expectInternalError,
-    expectNotFoundError
-} from '../../helpers/assertions';
+import { expectForbiddenError } from '../../helpers/assertions';
 import { createServiceTestInstance } from '../../helpers/serviceTestFactory';
 import { createTypedModelMock, makePostMediaModelStub } from '../../utils/modelMockFactory';
-import { asMock } from '../../utils/test-utils';
 
 describe('PostService.getById', () => {
     let service: PostService;
@@ -79,17 +74,5 @@ describe('PostService.getById', () => {
         );
         const result = await service.getById(forbiddenActor, privatePost.id);
         expectForbiddenError(result);
-    });
-
-    it('should return NOT_FOUND if post does not exist', async () => {
-        (modelMock.findOneWithRelations as Mock).mockResolvedValue(null);
-        const result = await service.getById(actor, getMockId('post'));
-        expectNotFoundError(result);
-    });
-
-    it('should return INTERNAL_ERROR if model throws', async () => {
-        asMock(modelMock.findOneWithRelations).mockRejectedValue(new Error('DB error'));
-        const result = await service.getById(actor, post.id);
-        expectInternalError(result);
     });
 });

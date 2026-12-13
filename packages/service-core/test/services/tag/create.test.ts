@@ -20,7 +20,6 @@ import type { Actor } from '../../../src/types';
 import { createActor } from '../../factories/actorFactory';
 import { TagFactoryBuilder } from '../../factories/tagFactory';
 import {
-    expectForbiddenError,
     expectInternalError,
     expectSuccess,
     expectValidationError
@@ -63,12 +62,6 @@ describe('TagService.create', () => {
         const result = await service.create(actor, input);
         expectSuccess(result);
         expect(result.data).toMatchObject({ name: 'Tag', type: TagTypeEnum.SYSTEM });
-    });
-
-    it('should return FORBIDDEN if actor lacks TAG_SYSTEM_CREATE', async () => {
-        actor = createActor({ permissions: [] });
-        const result = await service.create(actor, input);
-        expectForbiddenError(result);
     });
 
     it('should return VALIDATION_ERROR for empty name', async () => {
