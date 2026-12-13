@@ -10,13 +10,17 @@
  *   `from` that no longer occurs in its file fails the test, so a fixture cannot go stale
  *   and pass for the wrong reason.
  *
+ * A rule that scans a directory also fails when that directory is absent (it throws, as
+ * the ported `readdirSync` did) or present but emptied of files (a scan floor), so a moved
+ * or emptied tree cannot pass with nothing checked.
+ *
  * The inline cases the deleted vitest files carried for their detectors are kept in
  * `check-api-static-guards.helpers.test.ts`.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createTreeCache } from '../api-static-guards/core';
+import { createSourceTree, createTreeCache } from '../api-static-guards/core';
 import { API_STATIC_RULES, run } from '../check-api-static-guards';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -336,5 +340,75 @@ describe('check-api-static-guards', () => {
         });
         expect(exitCode).toBe(1);
         expect(output).toContain('the rule threw');
+    });
+
+    /**
+     * Rules that scan a directory, each with the directory whose loss must fail it. A `null`
+     * on the directory itself hides it (absent); a `null` on each file under it leaves the
+     * directory in place with no file in it (emptied).
+     */
+    const SCANNED_DIRS: readonly (readonly [string, string])[] = [
+        ['ai-context-no-video', `${A}/services/ai-context`],
+        ['listing-moderation-permission', `${R}/partners`],
+        ['app-import-timeout', 'apps/api/test'],
+        ['zod-barrel', 'apps/api/test'],
+        ['no-cache-ttl-route-option', A],
+        ['cached-public-routes-guest-actor', `${R}/post/public`]
+    ];
+
+    /** The overlay that nulls every file under `dir` and keeps the directory. */
+    const emptied = (dir: string): ReadonlyMap<string, null> =>
+        new Map(
+            createSourceTree({ root: ROOT, cache: CACHE })
+                .walk({ dir })
+                .map((f) => [f, null])
+        );
+
+    /** Runs one rule over an overlay. */
+    const runRule = (id: string, overrides: ReadonlyMap<string, string | null>) => {
+        const rule = ruleById.get(id);
+        if (!rule) throw new Error(`unknown rule ${id}`);
+        return run({ root: ROOT, cache: CACHE, rules: [rule], overrides });
+    };
+
+    it.each(SCANNED_DIRS)('%s fails when %s is absent', (id, dir) => {
+        const tree = createSourceTree({ root: ROOT, overrides: new Map([[dir, null]]) });
+        expect(() => tree.walk({ dir })).toThrow('directory does not exist');
+        const { exitCode, output } = runRule(id, new Map([[dir, null]]));
+        expect(exitCode).toBe(1);
+        expect(output).toContain(`FAIL ${id}`);
+        expect(output).toContain(`${dir}: directory does not exist`);
+    });
+
+    it.each(SCANNED_DIRS)('%s fails when %s is emptied of files', (id, dir) => {
+        const overrides = emptied(dir);
+        expect(overrides.size).toBeGreaterThan(0);
+        const tree = createSourceTree({ root: ROOT, cache: CACHE, overrides });
+        expect(tree.walk({ dir })).toEqual([]);
+        const { exitCode, output } = runRule(id, overrides);
+        expect(exitCode).toBe(1);
+        expect(output).toContain(`FAIL ${id}`);
+        expect(output).not.toContain('the rule threw');
+        expect(output).toContain(`${dir}: only 0 file(s) scanned`);
+    });
+
+    it('cached-public-routes-guest-actor fails on one emptied family while the total holds', () => {
+        const overrides = emptied(`${R}/attraction/public`);
+        const { exitCode, results, output } = runRule(
+            'cached-public-routes-guest-actor',
+            overrides
+        );
+        expect(exitCode).toBe(1);
+        expect(results[0]?.violations).toEqual([
+            `${R}/attraction/public: only 0 file(s) scanned, expected >= 1`
+        ]);
+        expect(output).not.toContain('cached public handlers found');
+    });
+
+    it('an optional walk returns nothing for an absent directory instead of throwing', () => {
+        const tree = createSourceTree({ root: ROOT, overrides: new Map([[`${A}/routes`, null]]) });
+        expect(tree.walk({ dir: `${A}/routes`, optional: true })).toEqual([]);
+        expect(tree.exists(`${A}/routes/index.ts`)).toBe(false);
+        expect(() => tree.subdirs(`${A}/routes`)).toThrow('directory does not exist');
     });
 });

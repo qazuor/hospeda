@@ -67,9 +67,9 @@ const partnerBillingSetupGate: ApiStaticRule = {
 };
 
 /** Production `.ts`/`.tsx` files under `dir`, dot directories skipped as `glob` does. */
-const tsUnder = (tree: SourceTree, dir: string): readonly string[] =>
+const tsUnder = (tree: SourceTree, dir: string, optional = false): readonly string[] =>
     tree
-        .walk({ dir, skipDir: (name) => name.startsWith('.') })
+        .walk({ dir, optional, skipDir: (name) => name.startsWith('.') })
         .filter((file) => /\.tsx?$/.test(file));
 
 /**
@@ -107,7 +107,7 @@ const partnerPresenceModerationGate: ApiStaticRule = {
         const production = [
             API_SRC,
             ...tree.subdirs('packages').map((pkg) => `packages/${pkg}/src`)
-        ].flatMap((dir) => tsUnder(tree, dir));
+        ].flatMap((dir) => tsUnder(tree, dir, dir !== API_SRC));
         violations.push(
             ...compareSets({
                 label: 'callers of .setPresenceModerated(',
@@ -149,7 +149,13 @@ const partnerRoleNeverRevoked: ApiStaticRule = {
                 .map((pkg) => `packages/${pkg}/src`)
         ];
         const files = roots
-            .flatMap((dir) => tree.walk({ dir, skipDir: (name) => name === 'migrations' }))
+            .flatMap((dir) =>
+                tree.walk({
+                    dir,
+                    optional: dir !== API_SRC,
+                    skipDir: (name) => name === 'migrations'
+                })
+            )
             .filter(
                 (file) =>
                     /\.(?:ts|tsx|js|jsx)$/.test(file) &&

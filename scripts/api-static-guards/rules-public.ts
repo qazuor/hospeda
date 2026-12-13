@@ -4,7 +4,15 @@
  * (HOS-2808 T-7.2). Each rule keeps the header of the vitest file it replaces.
  */
 
-import { API_SRC, type ApiStaticRule, checkFile, compareSets, ROUTES, relativeTo } from './core.js';
+import {
+    API_SRC,
+    type ApiStaticRule,
+    checkFile,
+    compareSets,
+    ROUTES,
+    relativeTo,
+    scanFloor
+} from './core.js';
 
 /**
  * HOS-2082 producer-side guard: the public venue and experience review readers must
@@ -346,11 +354,15 @@ const existenceDisclosure: ApiStaticRule = {
 const noCacheTtlRouteOption: ApiStaticRule = {
     id: 'no-cache-ttl-route-option',
     origin: 'apps/api/test/static-guards/no-cache-ttl-route-option.guard.test.ts',
-    check: ({ tree }) =>
-        tree
-            .walk({ dir: API_SRC })
-            .filter((file) => /\.tsx?$/.test(file) && tree.read(file).includes('cacheTTL'))
-            .map((file) => `${file}: mentions the removed cacheTTL route option`)
+    check: ({ tree }) => {
+        const files = tree.walk({ dir: API_SRC }).filter((file) => /\.tsx?$/.test(file));
+        return [
+            ...scanFloor({ label: API_SRC, files }),
+            ...files
+                .filter((file) => tree.read(file).includes('cacheTTL'))
+                .map((file) => `${file}: mentions the removed cacheTTL route option`)
+        ];
+    }
 };
 
 /** True for a line that is only a comment. */
@@ -402,10 +414,14 @@ const cachedPublicRoutesGuestActor: ApiStaticRule = {
     id: 'cached-public-routes-guest-actor',
     origin: 'apps/api/test/static-guards/cached-public-routes-guest-actor.guard.test.ts',
     check: ({ tree }) => {
-        const files = ['event', 'post', 'destination', 'attraction']
-            .flatMap((family) => tree.walk({ dir: `${ROUTES}/${family}/public` }))
-            .filter((file) => file.endsWith('.ts'));
+        const byFamily = ['event', 'post', 'destination', 'attraction'].map((family) => {
+            const dir = `${ROUTES}/${family}/public`;
+            return { dir, files: tree.walk({ dir }).filter((file) => file.endsWith('.ts')) };
+        });
+        const files = byFamily.flatMap(({ files: found }) => found);
         return [
+            // Per family: losing a whole family must fail even while the total holds.
+            ...byFamily.flatMap(({ dir, files: found }) => scanFloor({ label: dir, files: found })),
             ...(files.length >= 30
                 ? []
                 : [`only ${files.length} cached public handlers found, expected >= 30`]),

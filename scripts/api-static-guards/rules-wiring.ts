@@ -142,6 +142,7 @@ const authSchemaValidation: ApiStaticRule = {
                 tree.subdirs(group).flatMap((pkg) =>
                     tree.walk({
                         dir: `${group}/${pkg}/src`,
+                        optional: true,
                         skipDir: (name) => AUTH_SKIPPED_DIRS.has(name)
                     })
                 )

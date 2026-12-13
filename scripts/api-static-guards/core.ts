@@ -8,6 +8,10 @@
  * replaced, added or removed files, which is how the non-vacuity tests in
  * `scripts/__tests__/check-api-static-guards.test.ts` make a rule fail without touching the
  * real repository.
+ *
+ * Listing a directory that does not exist throws, as the ported vitest files did (their
+ * `readdirSync` threw ENOENT). A rule that scans a directory that may legitimately be absent
+ * (`packages/<name>/src` of a config-only package) says so with `optional`.
  */
 
 import type { Dirent } from 'node:fs';
@@ -22,10 +26,11 @@ export interface SourceTree {
     readonly exists: (path: string) => boolean;
     /**
      * Every file under `dir`, recursively, sorted. `node_modules` is never entered, and
-     * `skipDir` names more directory names to skip at any depth.
+     * `skipDir` names more directory names to skip at any depth. Throws when `dir` does not
+     * exist, unless `optional` is set.
      */
     readonly walk: (args: WalkArgs) => readonly string[];
-    /** The names of the direct subdirectories of `dir`, sorted. */
+    /** The names of the direct subdirectories of `dir`, sorted. Throws when `dir` does not exist. */
     readonly subdirs: (dir: string) => readonly string[];
 }
 
@@ -35,6 +40,8 @@ export interface WalkArgs {
     readonly skipDir?: (name: string) => boolean;
     /** Only the files directly in `dir`. */
     readonly shallow?: boolean;
+    /** `dir` may be absent: return nothing instead of throwing. */
+    readonly optional?: boolean;
 }
 
 /** One ported guard. */
@@ -47,13 +54,18 @@ export interface ApiStaticRule {
     readonly check: (args: { readonly tree: SourceTree }) => readonly string[];
 }
 
-/** Overlay entries: new content for a path, or `null` to hide it. */
+/**
+ * Overlay entries: new content for a path, or `null` to hide it. A `null` on a directory
+ * hides the whole directory, so the tree reports it absent; a `null` on every file under a
+ * directory leaves it present and empty.
+ */
 export type TreeOverrides = ReadonlyMap<string, string | null>;
 
 /** Reads and directory listings, shareable between trees over the same root. */
 export interface TreeCache {
     readonly texts: Map<string, string>;
-    readonly listings: Map<string, readonly Dirent[]>;
+    /** Disk listings; `undefined` records a directory that does not exist. */
+    readonly listings: Map<string, readonly Dirent[] | undefined>;
 }
 
 /** An empty {@link TreeCache}. */
@@ -77,22 +89,44 @@ export function createSourceTree(args: {
     const { root } = args;
     const overrides: TreeOverrides = args.overrides ?? new Map();
     const { texts: cache, listings } = args.cache ?? createTreeCache();
-    const list = (rel: string): readonly Dirent[] => {
-        const cached = listings.get(rel);
-        if (cached) return cached;
-        let entries: readonly Dirent[];
+    /** Whether the overlay hides `path` or one of its parent directories. */
+    const hidden = (path: string): boolean => {
+        const parts = path.split('/');
+        return parts.some(
+            (_part, index) => overrides.get(parts.slice(0, index + 1).join('/')) === null
+        );
+    };
+    /** Whether the overlay adds a file under `dir`. */
+    const overlayAddsUnder = (dir: string): boolean =>
+        [...overrides].some(([path, content]) => content !== null && path.startsWith(`${dir}/`));
+    /** Directory entries on disk, or `undefined` when the directory does not exist there. */
+    const diskEntries = (rel: string): readonly Dirent[] | undefined => {
+        if (listings.has(rel)) return listings.get(rel);
+        let entries: readonly Dirent[] | undefined;
         try {
             entries = readdirSync(join(root, rel), { withFileTypes: true });
-        } catch {
-            entries = [];
+        } catch (error) {
+            const code = (error as NodeJS.ErrnoException).code;
+            if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error;
+            entries = undefined;
         }
         listings.set(rel, entries);
         return entries;
     };
+    /** Whether `dir` exists in the overlaid tree. */
+    const dirExists = (dir: string): boolean =>
+        !hidden(dir) && (diskEntries(dir) !== undefined || overlayAddsUnder(dir));
+    /** Entries of an existing directory, hidden ones dropped; throws when it is absent. */
+    const list = (rel: string): readonly Dirent[] => {
+        if (!dirExists(rel)) throw new Error(`${rel}: directory does not exist`);
+        return (diskEntries(rel) ?? []).filter((entry) => !hidden(`${rel}/${entry.name}`));
+    };
 
     const read = (path: string): string => {
         const override = overrides.get(path);
-        if (override === null) throw new Error(`${path} does not exist (removed by the overlay)`);
+        if (override === null || hidden(path)) {
+            throw new Error(`${path} does not exist (removed by the overlay)`);
+        }
         if (override !== undefined) return override;
         const cached = cache.get(path);
         if (cached !== undefined) return cached;
@@ -102,12 +136,13 @@ export function createSourceTree(args: {
     };
 
     const exists = (path: string): boolean => {
-        const override = overrides.get(path);
-        if (override !== undefined) return override !== null;
+        if (hidden(path)) return false;
+        if (overrides.get(path) !== undefined) return true;
         return existsSync(join(root, path));
     };
 
-    const walk = ({ dir, skipDir, shallow }: WalkArgs): readonly string[] => {
+    const walk = ({ dir, skipDir, shallow, optional }: WalkArgs): readonly string[] => {
+        if (optional && !dirExists(dir)) return [];
         const skip = (name: string): boolean =>
             name === 'node_modules' || (skipDir ? skipDir(name) : false);
         const found = new Set<string>();
@@ -124,7 +159,7 @@ export function createSourceTree(args: {
         visit(dir);
         for (const [path, content] of overrides) {
             if (!path.startsWith(`${dir}/`)) continue;
-            if (content === null) {
+            if (content === null || hidden(path)) {
                 found.delete(path);
                 continue;
             }
@@ -223,6 +258,27 @@ export function stripCommentsKeepUrls(source: string): string {
 /** Removes block comments and lines that are only a `//` comment. */
 export function stripCommentLines(source: string): string {
     return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+}
+
+/**
+ * The non-vacuity floor of a scan: one message when fewer than `min` files were found. A
+ * ported `it.each` over an emptied directory ran no test, so a rule that scans one must
+ * fail on an empty result instead of passing with nothing checked.
+ *
+ * @param args.label - What was scanned (a directory, a family)
+ * @param args.files - The files the rule found
+ * @param args.min - The smallest count that is not vacuous (default 1)
+ * @returns One message, or none
+ */
+export function scanFloor(args: {
+    readonly label: string;
+    readonly files: readonly string[];
+    readonly min?: number;
+}): readonly string[] {
+    const min = args.min ?? 1;
+    return args.files.length >= min
+        ? []
+        : [`${args.label}: only ${args.files.length} file(s) scanned, expected >= ${min}`];
 }
 
 /** The API package root, repo-relative. */

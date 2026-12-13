@@ -11,6 +11,8 @@ import {
     compareSets,
     ROUTES,
     relativeTo,
+    type SourceTree,
+    scanFloor,
     stripCommentLines,
     stripCommentsKeepUrls
 } from './core.js';
@@ -43,16 +45,24 @@ const listingModerationPermission: ApiStaticRule = {
                 absent: [/\b(?:ACCOMMODATION|VENUE|EXPERIENCE)_MODERATION_CHANGE\b/]
             })
         ),
-        ...tree
-            .walk({ dir: `${ROUTES}/partners` })
-            .filter((file) => file.endsWith('.ts'))
+        ...partnerModerationViolations(tree)
+    ]
+};
+
+/** The partners half of `listing-moderation-permission`: no listing moderation schema. */
+function partnerModerationViolations(tree: SourceTree): readonly string[] {
+    const dir = `${ROUTES}/partners`;
+    const files = tree.walk({ dir }).filter((file) => file.endsWith('.ts'));
+    return [
+        ...scanFloor({ label: dir, files }),
+        ...files
             .filter((file) => /\bListingModerationActionSchema\b/.test(tree.read(file)))
             .map(
                 (file) =>
                     `${file}: Partner presence moderation must not use ListingModerationActionSchema`
             )
-    ]
-};
+    ];
+}
 
 /** The `PublicationStatusEnum` members of a literal array or object key. */
 function statusMembers(args: {

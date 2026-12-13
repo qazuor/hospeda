@@ -4,7 +4,13 @@
  * (HOS-2808 T-7.2). Each rule keeps the header of the vitest file it replaces.
  */
 
-import { API_SRC, type ApiStaticRule, checkFile, stripCommentsKeepUrls } from './core.js';
+import {
+    API_SRC,
+    type ApiStaticRule,
+    checkFile,
+    scanFloor,
+    stripCommentsKeepUrls
+} from './core.js';
 
 /**
  * HOS-2258 T-2: the venue AI context must not carry linked videos, so a plan without
@@ -14,11 +20,16 @@ import { API_SRC, type ApiStaticRule, checkFile, stripCommentsKeepUrls } from '.
 const aiContextNoVideo: ApiStaticRule = {
     id: 'ai-context-no-video',
     origin: 'apps/api/test/services/ai-context/venue-no-video.test.ts',
-    check: ({ tree }) =>
-        tree
-            .walk({ dir: `${API_SRC}/services/ai-context`, shallow: true })
-            .filter((file) => file.endsWith('.ts') && /video/i.test(tree.read(file)))
-            .map((file) => `${file}: an AI context module must never read videos`)
+    check: ({ tree }) => {
+        const dir = `${API_SRC}/services/ai-context`;
+        const files = tree.walk({ dir, shallow: true }).filter((file) => file.endsWith('.ts'));
+        return [
+            ...scanFloor({ label: dir, files }),
+            ...files
+                .filter((file) => /video/i.test(tree.read(file)))
+                .map((file) => `${file}: an AI context module must never read videos`)
+        ];
+    }
 };
 
 /** The vertical-specific forms `list_promotions` may not contain. */
@@ -313,7 +324,7 @@ const aiUsageChatConsumer: ApiStaticRule = {
     check: ({ tree }) => {
         const skipDir = (name: string): boolean => ['dist', 'test', '__tests__'].includes(name);
         const files = [API_SRC, ...tree.subdirs('packages').map((pkg) => `packages/${pkg}/src`)]
-            .flatMap((dir) => tree.walk({ dir, skipDir }))
+            .flatMap((dir) => tree.walk({ dir, skipDir, optional: dir !== API_SRC }))
             .filter((file) => /\.tsx?$/.test(file) && !/\.(test|spec)\.tsx?$/.test(file));
         const found = new Map<string, { readonly blocks: string[]; readonly source: string }>();
         for (const file of files) {

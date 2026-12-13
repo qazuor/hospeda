@@ -5,7 +5,7 @@
  * rule keeps the header of the vitest file it replaces.
  */
 
-import { API, API_SRC, type ApiStaticRule, checkFile } from './core.js';
+import { API, API_SRC, type ApiStaticRule, checkFile, scanFloor } from './core.js';
 
 /**
  * Static guard: every outbound email path must carry the deployment marker.
@@ -191,15 +191,17 @@ const zodBarrel: ApiStaticRule = {
     origin: 'apps/api/test/utils/zod-barrel.guard.test.ts',
     check: ({ tree }) => {
         const barrel = `${API_SRC}/utils/zod.ts`;
-        const files = [`${API}/src`, `${API}/test`]
-            .flatMap((dir) =>
-                tree.walk({
+        const violations: string[] = [];
+        const files = [`${API}/src`, `${API}/test`].flatMap((dir) => {
+            const found = tree
+                .walk({
                     dir,
                     skipDir: (name) => ZOD_SKIPPED_DIRS.has(name) || name.startsWith('.')
                 })
-            )
-            .filter((file) => /\.tsx?$/.test(file));
-        const violations: string[] = [];
+                .filter((file) => /\.tsx?$/.test(file));
+            violations.push(...scanFloor({ label: dir, files: found }));
+            return found;
+        });
         for (const file of files) {
             const source = tree.read(file);
             if (Z_FROM_HONO.test(source)) {
@@ -249,18 +251,22 @@ export function hasNestedAppImport(source: string): boolean {
 const appImportTimeout: ApiStaticRule = {
     id: 'app-import-timeout',
     origin: 'apps/api/test/utils/app-import-timeout.guard.test.ts',
-    check: ({ tree }) =>
-        tree
-            .walk({ dir: `${API}/test` })
-            .filter((file) => file.endsWith('.test.ts'))
-            .filter((file) => {
-                const source = tree.read(file);
-                return hasNestedAppImport(source) && !source.includes('APP_IMPORT_TIMEOUT_MS');
-            })
-            .map(
-                (file) =>
-                    `${file}: imports src/app inside a hook or test without APP_IMPORT_TIMEOUT_MS`
-            )
+    check: ({ tree }) => {
+        const dir = `${API}/test`;
+        const files = tree.walk({ dir }).filter((file) => file.endsWith('.test.ts'));
+        return [
+            ...scanFloor({ label: dir, files }),
+            ...files
+                .filter((file) => {
+                    const source = tree.read(file);
+                    return hasNestedAppImport(source) && !source.includes('APP_IMPORT_TIMEOUT_MS');
+                })
+                .map(
+                    (file) =>
+                        `${file}: imports src/app inside a hook or test without APP_IMPORT_TIMEOUT_MS`
+                )
+        ];
+    }
 };
 
 /** The scanning wiring rules, in report order. */
