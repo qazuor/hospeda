@@ -90,23 +90,42 @@ export const FAQ_JARGON = /JSON-?LD|estructurad|structured data|dados estruturad
 const listingFaqIntroCopy: ScannerRule = {
     id: 'listing-faq-intro-copy',
     origin: `${T}/listing-faq-intro-copy.guard.test.ts`,
-    check: ({ tree }) =>
-        ALL.flatMap((locale) => {
-            const intro = getPath(
-                readLocale({ tree, locale, ns: 'listing' }),
-                'owner.editor.faqManager.channelIntro'
-            );
-            if (intro === null || typeof intro !== 'object')
-                return [`${locale}/listing.json: channelIntro is missing`];
-            return [
-                ...(typeof (intro as Json).summary === 'string'
-                    ? []
-                    : [`${locale}/listing.json: channelIntro.summary is missing`]),
-                ...stringLeaves(intro)
-                    .filter((value) => FAQ_JARGON.test(value))
-                    .map((value) => `${locale}/listing.json: channelIntro carries jargon: ${value}`)
-            ];
-        })
+    check: ({ tree }) => {
+        // The locale set comes from the directory, as the original's `locales/*/listing.json`
+        // glob did, so a fourth locale is noticed instead of silently left unchecked.
+        const locales = tree
+            .subdirs(LOCALES)
+            .filter((locale) => tree.exists(`${LOCALES}/${locale}/listing.json`));
+        const expected = [...ALL].sort();
+        const setMessage =
+            JSON.stringify(locales) === JSON.stringify(expected)
+                ? []
+                : [
+                      `locales with listing.json are [${locales.join(', ')}], expected [${expected.join(', ')}]`
+                  ];
+        return [
+            ...setMessage,
+            ...locales.flatMap((locale) => {
+                const intro = getPath(
+                    readLocale({ tree, locale, ns: 'listing' }),
+                    'owner.editor.faqManager.channelIntro'
+                );
+                if (intro === null || typeof intro !== 'object')
+                    return [`${locale}/listing.json: channelIntro is missing`];
+                return [
+                    ...(typeof (intro as Json).summary === 'string'
+                        ? []
+                        : [`${locale}/listing.json: channelIntro.summary is missing`]),
+                    ...stringLeaves(intro)
+                        .filter((value) => FAQ_JARGON.test(value))
+                        .map(
+                            (value) =>
+                                `${locale}/listing.json: channelIntro carries jargon: ${value}`
+                        )
+                ];
+            })
+        ];
+    }
 };
 
 /**

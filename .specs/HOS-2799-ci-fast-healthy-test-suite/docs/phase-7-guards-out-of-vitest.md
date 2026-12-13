@@ -164,10 +164,16 @@ When a vitest test and a script assert the same rule, delete the test (justifica
 `scripts/check-package-scanners.ts` (`pnpm check:package-scanners`, own step at the end of
 Guards (1/2), in `check:guards`) runs 75 rules over one shared, overlay-able tree; modules
 under `scripts/package-scanners/`. About 3 s on the real tree. Its fixture tests are
-`scripts/__tests__/check-package-scanners{,.mutations,.helpers}.test.ts` (170 cases): one
+`scripts/__tests__/check-package-scanners{,.mutations,.helpers}.test.ts` (174 cases): one
 failing overlay per rule, the real tree passing, 34 directory scans failing both when
 their directory is absent and when it is emptied, the two optional directories staying
-green when absent, and the in-file detector cases of the originals ported verbatim.
+green when absent, and the in-file detector cases of the originals. Those cases are ported
+with their inputs and expectations unchanged, except `help`'s two-hop graph case: it
+built a temp directory, and is now an overlay fixture over the real `src/index.ts`
+(`check-package-scanners.test.ts > branches with no fixture of their own`). That block
+also covers three branches the per-rule mutations do not reach: a fourth locale with
+`listing.json`, the contract entry reaching `src/testing/`, and an
+`afterSubscriptionActivated` call left only in a comment.
 Those fixtures overlay real `apps/**` files, which the `scripts_tests` filter does not
 match, so like T-7.2's they run in an unconditional step of Guards (1/2), `Test the package
 scanners' fixtures (HOS-2808 T-7.4)`, pinned in `scripts/__tests__/ci-guards-split.test.ts`.
@@ -487,5 +493,5 @@ Every port adds the script first, then deletes the tests in the same PR, with CI
 | `packages/feedback/test/integration/admin-integration.test.ts` (whole file) | package scanner (static, reads files) | (d) `scripts/check-package-scanners.ts` rule `feedback-admin-integration`, CI step `Check package scanners and seed fixtures (HOS-2808 T-7.4)` in Guards (1/2) | fixture `check-package-scanners.mutations.test.ts > feedback-admin-integration fails on its defect` | T-7.4 |
 | `packages/feedback/test/integration/api-integration.test.ts` (whole file) | package scanner (static, reads files) | (d) `scripts/check-package-scanners.ts` rule `feedback-api-integration`, CI step `Check package scanners and seed fixtures (HOS-2808 T-7.4)` in Guards (1/2) | fixture `check-package-scanners.mutations.test.ts > feedback-api-integration fails on its defect` | T-7.4 |
 | `packages/feedback/test/integration/web-integration.test.ts` (whole file) | package scanner (static, reads files) | (d) `scripts/check-package-scanners.ts` rule `feedback-web-integration`, CI step `Check package scanners and seed fixtures (HOS-2808 T-7.4)` in Guards (1/2) | fixture `check-package-scanners.mutations.test.ts > feedback-web-integration fails on its defect`; real: `noindex` removed from the feedback page: exits 1 | T-7.4 |
-| `packages/i18n/test/validation-key-sync.test.ts` (whole file) | package scanner (static, reads files) | (d) `scripts/extract-zod-keys.ts --verify`, CI step `Verify i18n key sync (GAP-010)` in Guards (2/2). Gap: the test's floor of 100 keys is not in the script | real: `qrCode.description.max` removed from `en/validation.json`: `--verify` exits 1 | T-7.4 |
+| `packages/i18n/test/validation-key-sync.test.ts` (whole file) | package scanner (static, reads files) | (d) `scripts/extract-zod-keys.ts --verify`, CI step `Verify i18n key sync (GAP-010)` in Guards (2/2). Its floor is restored in the script: `--verify` fails when the static scan finds no file under `packages/schemas/src` or the inventory holds fewer than 100 keys (`scripts/__tests__/extract-zod-keys-floor.test.ts`) | real: `qrCode.description.max` removed from `en/validation.json`: `--verify` exits 1; real: the schemas glob broken to `packages/schemaz/src/**/*.ts`: `--verify` exits 1 on both floors (80 keys left) | T-7.4 |
 | `packages/feedback/test/integration/web-integration.test.ts` > Web app — BaseLayout has FeedbackFAB (deferred), Web app — FeedbackIslandWrapper component (deferred) | package scanner (static, reads files) | (b) `describe.skipIf` on `FEEDBACK_FAB_REMOUNTED` / `FEEDBACK_ISLAND_WRAPPER_ENABLED`, which no CI job sets | n/a (b) | T-7.4 |

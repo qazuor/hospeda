@@ -11,6 +11,7 @@ import {
     emptied,
     type OverlayEdit,
     overlay,
+    readReal,
     SHARED_CACHE
 } from './helpers/package-scanners-overlay.js';
 
@@ -129,5 +130,56 @@ describe('optional directories', () => {
                 { path: 'packages/payments/scripts', remove: true }
             ])
         ).toEqual([]);
+    });
+});
+
+describe('branches with no fixture of their own', () => {
+    it('listing-faq-intro-copy fails when a fourth locale ships listing.json', () => {
+        const violations = violationsOf('listing-faq-intro-copy', [
+            { path: `${LOCALES}/fr/listing.json`, add: readReal(`${LOCALES}/es/listing.json`) }
+        ]);
+        expect(violations).toContain(
+            'locales with listing.json are [en, es, fr, pt], expected [en, es, pt]'
+        );
+    });
+
+    it('help-runtime-imports fails on a generator module two hops from the entry', () => {
+        const help = 'packages/help/src';
+        const violations = violationsOf('help-runtime-imports', [
+            {
+                path: `${help}/index.ts`,
+                from: "export * from './anchors';",
+                to: "export * from './zz-hop-a';\nexport * from './anchors';"
+            },
+            { path: `${help}/zz-hop-a.ts`, add: "import './zz-hop-b';\n" },
+            { path: `${help}/zz-hop-b.ts`, add: "export { x } from './generator/cli';\n" }
+        ]);
+        expect(violations).toContain(
+            `${help}/generator/cli.ts: generator module reached from the runtime`
+        );
+    });
+
+    it('contract-testing-never-in-production fails when the entry reaches src/testing/', () => {
+        const pkg = 'packages/billing-verticals-contract/src';
+        const violations = violationsOf('contract-testing-never-in-production', [
+            {
+                path: `${pkg}/index.ts`,
+                from: "export type { Clock } from './clock';",
+                to: "export type { Clock } from './clock';\nexport * from './testing/index';"
+            }
+        ]);
+        expect(violations).toContain(`${pkg}/testing/index.ts: reached from src/index.ts`);
+    });
+
+    it('activation-after-commit fails when the post-commit call is only in a comment', () => {
+        const file = `${BILLING}/subscription/activate-subscription.service.ts`;
+        const violations = violationsOf('activation-after-commit', [
+            {
+                path: file,
+                from: 'await afterSubscriptionActivated(',
+                to: '// await afterSubscriptionActivated('
+            }
+        ]);
+        expect(violations).toContain(`${file}: activates without afterSubscriptionActivated`);
     });
 });

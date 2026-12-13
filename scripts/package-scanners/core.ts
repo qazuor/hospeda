@@ -178,10 +178,18 @@ export function createSourceTree(args: {
     };
 
     const subdirs = (dir: string): readonly string[] => {
-        return list(dir)
-            .filter((entry) => entry.isDirectory())
-            .map((entry) => entry.name)
-            .sort();
+        const names = new Set(
+            list(dir)
+                .filter((entry) => entry.isDirectory())
+                .map((entry) => entry.name)
+        );
+        // A directory the overlay creates (a file added under a new folder) is listed too.
+        for (const [path, content] of overrides) {
+            if (content === null || !path.startsWith(`${dir}/`)) continue;
+            const parts = path.slice(dir.length + 1).split('/');
+            if (parts.length > 1 && parts[0] && !hidden(`${dir}/${parts[0]}`)) names.add(parts[0]);
+        }
+        return [...names].sort();
     };
 
     return { read, exists, walk, subdirs, isDir: dirExists };
