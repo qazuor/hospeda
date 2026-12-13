@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { run } from '../check-surplus-reconciler';
+import { mayHoldWriterSite, run } from '../check-surplus-reconciler';
 
 const roots: string[] = [];
 afterEach(() => {
@@ -202,5 +202,25 @@ describe('TEST:B4:10 GUARD:G5 a turn-off notified by its caller (via caller, not
         expect(vip?.notifiedBy).toBe(
             'packages/service-core/src/services/billing/subscription/cancel-inherited-tourist-vip.service.ts'
         );
+    });
+});
+
+describe('G5 pre-filter (HOS-2808)', () => {
+    it('still sees a writer whose table identifier is spelled with escapes', () => {
+        // Arrange: `tr\\u0069als` is the identifier `trials`; no table name is written out.
+        const source =
+            "export async function turnOff() { await db.update(tr\\u0069als).set({ status: 'TRIAL_EXPIRED' }); recalculateCoverage(); }";
+
+        // Act: with no inventory, a seen writer is reported as not inventoried.
+        const result = check({ ...baseFiles, [writer.file]: source }, []);
+
+        // Assert
+        expect(source.includes('trials')).toBe(false);
+        expect(result.output).toContain('source write is not inventoried');
+    });
+
+    it('skips only sources with no table name and no backslash', () => {
+        expect(mayHoldWriterSite({ source: 'db.update(users)' }).mayHold).toBe(false);
+        expect(mayHoldWriterSite({ source: 'db.update(addonInstances)' }).mayHold).toBe(true);
     });
 });
