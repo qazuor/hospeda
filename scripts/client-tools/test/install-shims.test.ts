@@ -32,7 +32,12 @@ let binDir = '';
 function runScript({ script, args = [] }: { script: string; args?: readonly string[] }) {
     return spawnSync('bash', [join(TOOLS_DIR, script), ...args], {
         encoding: 'utf8',
-        env: { ...process.env, HOME: home, HOPS_BIN_DIR: binDir, PATH: `${binDir}:${process.env.PATH}` }
+        env: {
+            ...process.env,
+            HOME: home,
+            HOPS_BIN_DIR: binDir,
+            PATH: `${binDir}:${process.env.PATH}`
+        }
     });
 }
 
