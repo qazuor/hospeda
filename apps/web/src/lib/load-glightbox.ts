@@ -16,7 +16,7 @@
  *
  * Import this ONLY via `await import('@/lib/load-glightbox')`, and never import
  * `glightbox/dist/css/glightbox.min.css` directly anywhere —
- * `test/static-guards/lazy-vendor-css.test.ts` fails on both.
+ * rule `lazy-vendor-css` of `scripts/check-web-css.ts` fails on both.
  */
 import GLightbox from 'glightbox';
 import glightboxCssUrl from 'glightbox/dist/css/glightbox.min.css?url';

@@ -38,7 +38,7 @@ const BASE_LAYOUT_PATH = resolve(__dirname, '../../src/layouts/BaseLayout.astro'
  * forbidden specifiers verbatim — a guard that flagged comments would force
  * deleting the documentation that makes the invariant understandable.
  *
- * Mirrors the identically-named helper in `lazy-vendor-css.test.ts`.
+ * Mirrors `stripLazyCssComments` in `scripts/web-source-contracts/rules-css.ts`.
  */
 function stripComments(source: string): string {
     return source
