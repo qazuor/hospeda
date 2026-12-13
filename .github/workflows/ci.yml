@@ -751,6 +751,11 @@ jobs:
           BASELINE_REF: ${{ inputs.baseline_ref }}
         run: bash scripts/resolve-ci-baseline.sh
       - uses: ./.github/actions/setup
+      # HOS-2808 (CI epic HOS-2799, T-7.5). Its own step, like every guard here. Every admin
+      # route `beforeLoad` declares a real PermissionEnum member (or a named access gate),
+      # and the routes the retired per-route tests pinned keep their permission and screen.
+      - name: Check admin route permissions (HOS-2808)
+        run: pnpm check:admin-route-permissions
       # GUARD:G19 (HOS-1459, AC:V5:13). Its own step, like every guard here.
       # A system actor must be built by createSystemActor in @repo/service-core.
       - name: Check system actors are built only by the factory (GUARD:G19)
