@@ -161,7 +161,9 @@ jobs:
   # Every gate is fail-closed: an unreadable count, an empty file list or
   # a list shorter than the PR reports (API truncation) means a full run.
   # Guards, Lint, Typecheck, Build, SAST and Dependency Audit are never
-  # gated: they are cheap and are the safety net.
+  # gated: they are cheap and are the safety net. Inside `Guards (2/2)`,
+  # only the script and bun test suites read `run_scripts_tests` (T-7.7);
+  # every guard step still runs on every event.
   # ------------------------------------------------------------------
   changes:
     name: Changes
@@ -187,6 +189,8 @@ jobs:
       run_unit: ${{ steps.derive.outputs.run_unit }}
       run_integration: ${{ steps.derive.outputs.run_integration }}
       run_csp: ${{ steps.derive.outputs.run_csp }}
+      scripts_tests: ${{ steps.derive.outputs.scripts_tests }}
+      run_scripts_tests: ${{ steps.derive.outputs.run_scripts_tests }}
     steps:
       - uses: actions/checkout@v7
         if: env.FILTERED == 'true'
@@ -218,6 +222,7 @@ jobs:
           F_DB_MIGRATIONS: ${{ steps.filter.outputs.db_migrations }}
           F_SCRIPTS: ${{ steps.filter.outputs.scripts }}
           F_WORKFLOWS: ${{ steps.filter.outputs.workflows }}
+          F_SCRIPTS_TESTS: ${{ steps.filter.outputs.scripts_tests }}
         shell: bash
         run: |
           set -euo pipefail
@@ -249,6 +254,7 @@ jobs:
           db_migrations=$(flag "${F_DB_MIGRATIONS:-}")
           scripts=$(flag "${F_SCRIPTS:-}")
           workflows=$(flag "${F_WORKFLOWS:-}")
+          scripts_tests=$(flag "${F_SCRIPTS_TESTS:-}")
           if [ "$all" = "true" ]; then
             code=true
             docs_only=false
@@ -260,6 +266,7 @@ jobs:
           run_unit=$(any_true "$all" "$code")
           run_integration=$(any_true "$all" "$api" "$packages" "$db_migrations" "$workflows")
           run_csp=$(any_true "$all" "$web" "$workflows")
+          run_scripts_tests=$(any_true "$all" "$scripts_tests")
           {
             echo "all=$all"
             echo "code=$code"
@@ -274,6 +281,8 @@ jobs:
             echo "run_unit=$run_unit"
             echo "run_integration=$run_integration"
             echo "run_csp=$run_csp"
+            echo "scripts_tests=$scripts_tests"
+            echo "run_scripts_tests=$run_scripts_tests"
           } | tee -a "$GITHUB_OUTPUT"
           echo "reason: $reason"
           {
@@ -281,6 +290,7 @@ jobs:
             echo ""
             echo "- all: \`$all\` ($reason)"
             echo "- unit shards: \`$run_unit\` · integration legs: \`$run_integration\` · CSP headers: \`$run_csp\`"
+            echo "- script and bun suites (Guards 2/2): \`$run_scripts_tests\`"
           } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
   # ------------------------------------------------------------------
@@ -713,11 +723,19 @@ jobs:
   # read CI_BASELINE_SHA and run on the pnpm install. A guard step lives
   # in exactly ONE of the two jobs, and `ci-pass` needs both
   # (scripts/__tests__/ci-guards-split.test.ts enforces both).
+  #
+  # It needs `changes` only to read `run_scripts_tests`, which skips the
+  # script and bun test suites at the end when a PR misses their inputs
+  # (HOS-2799 T-7.7). `!cancelled()` keeps the job, and every guard in it,
+  # running even when `changes` failed. The steps then see an empty flag,
+  # and an empty flag means "run".
   # ------------------------------------------------------------------
   guards-2:
     name: Guards (2/2)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    needs: changes
+    if: ${{ !cancelled() }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -998,7 +1016,15 @@ jobs:
       # `github-actions` (annotations + native summary) is named again next to
       # the JSON one. The JSON reporter writes `.vitest-report/scripts.json`
       # at the repo root (outputFile resolves against the config root, scripts/).
+      #
+      # HOS-2799 T-7.7: this step and the five bun steps below are skipped when a PR
+      # to a base other than main changes none of their inputs
+      # (`scripts_tests` in scripts/ci/paths-filters.yml, which also lists what that
+      # filter cannot see). A push, a PR to main and a dispatch always run them, and
+      # an empty flag (`changes` failed) runs them too: only an exact 'false' skips.
+      # A skipped step leaves the job green, so `CI Pass` is unaffected.
       - name: Test scripts/ tooling and guards
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         run: pnpm test:scripts --reporter=default --reporter=github-actions --reporter=json --outputFile.json=../.vitest-report/scripts.json
       # `hops` (scripts/server-tools) is the third suite that ran nowhere, and
       # the one that matters most: it is the tool operators point at
@@ -1012,23 +1038,28 @@ jobs:
       #
       # Cheap in practice: ~0.5s to install, ~0.4s to run the ~300 tests.
       - name: Set up bun (for scripts/server-tools)
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         uses: oven-sh/setup-bun@v2
       - name: Install server-tools dependencies
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         # Its deps (execa, @clack/prompts) are NOT installed by the root pnpm
         # install. Without this step 13 tests fail with "Cannot find package",
         # which reads like a broken suite and is not one.
         working-directory: scripts/server-tools
         run: bun install --frozen-lockfile
       - name: Test the hops CLI (scripts/server-tools)
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         working-directory: scripts/server-tools
         run: bun test
       # scripts/client-tools is the local twin of server-tools: same shape, same
       # runtime, same reason to live outside the pnpm workspace. The bun setup
       # above is shared, so this only costs its own install + run.
       - name: Install client-tools dependencies
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         working-directory: scripts/client-tools
         run: bun install --frozen-lockfile
       - name: Test the local hops CLI (scripts/client-tools)
+        if: needs.changes.outputs.run_scripts_tests != 'false'
         working-directory: scripts/client-tools
         run: bun test
       # HOS-2801 (T-0.1): per-file duration data. Summary + upload are

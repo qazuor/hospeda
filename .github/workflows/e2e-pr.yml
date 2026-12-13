@@ -60,6 +60,8 @@ jobs:
       run_unit: ${{ steps.derive.outputs.run_unit }}
       run_integration: ${{ steps.derive.outputs.run_integration }}
       run_csp: ${{ steps.derive.outputs.run_csp }}
+      scripts_tests: ${{ steps.derive.outputs.scripts_tests }}
+      run_scripts_tests: ${{ steps.derive.outputs.run_scripts_tests }}
     steps:
       - uses: actions/checkout@v7
         if: env.FILTERED == 'true'
@@ -91,6 +93,7 @@ jobs:
           F_DB_MIGRATIONS: ${{ steps.filter.outputs.db_migrations }}
           F_SCRIPTS: ${{ steps.filter.outputs.scripts }}
           F_WORKFLOWS: ${{ steps.filter.outputs.workflows }}
+          F_SCRIPTS_TESTS: ${{ steps.filter.outputs.scripts_tests }}
         shell: bash
         run: |
           set -euo pipefail
@@ -122,6 +125,7 @@ jobs:
           db_migrations=$(flag "${F_DB_MIGRATIONS:-}")
           scripts=$(flag "${F_SCRIPTS:-}")
           workflows=$(flag "${F_WORKFLOWS:-}")
+          scripts_tests=$(flag "${F_SCRIPTS_TESTS:-}")
           if [ "$all" = "true" ]; then
             code=true
             docs_only=false
@@ -133,6 +137,7 @@ jobs:
           run_unit=$(any_true "$all" "$code")
           run_integration=$(any_true "$all" "$api" "$packages" "$db_migrations" "$workflows")
           run_csp=$(any_true "$all" "$web" "$workflows")
+          run_scripts_tests=$(any_true "$all" "$scripts_tests")
           {
             echo "all=$all"
             echo "code=$code"
@@ -147,6 +152,8 @@ jobs:
             echo "run_unit=$run_unit"
             echo "run_integration=$run_integration"
             echo "run_csp=$run_csp"
+            echo "scripts_tests=$scripts_tests"
+            echo "run_scripts_tests=$run_scripts_tests"
           } | tee -a "$GITHUB_OUTPUT"
           echo "reason: $reason"
           {
@@ -154,6 +161,7 @@ jobs:
             echo ""
             echo "- all: \`$all\` ($reason)"
             echo "- unit shards: \`$run_unit\` · integration legs: \`$run_integration\` · CSP headers: \`$run_csp\`"
+            echo "- script and bun suites (Guards 2/2): \`$run_scripts_tests\`"
           } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
   e2e-p0:
