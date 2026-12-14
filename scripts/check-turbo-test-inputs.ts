@@ -52,10 +52,12 @@
  *     `buildInputExceptions` lists it with a reason. A narrowed build hash hides the
  *     package's source from every task that depends on it (`@repo/i18n` exports
  *     TypeScript source, so narrowing its build left `src/*.ts` out of every hash).
- * (i) Every `test` and `test:coverage` definition, generic or per package, lists
- *     {@link SHARD_ASSIGNMENT_INPUTS}. They decide which files each CI shard runs, so a
- *     refresh of the durations must miss the cache of every shard; otherwise the cached
- *     shards keep the old split, the others take the new one, and a file can run in none.
+ * (i) Every test task definition (unit and integration, coverage included), generic or
+ *     per package, lists {@link SHARD_ASSIGNMENT_INPUTS}. They decide which files each CI
+ *     shard runs, so a refresh of the durations must miss the cache of every shard;
+ *     otherwise the cached shards keep the old split, the others take the new one, and a
+ *     file can run in none. The integration suites are cached too (T-1.3) and are
+ *     sharded by duration since T-9.2's integration wiring.
  *
  * ## What it cannot see
  *
@@ -144,8 +146,11 @@ export const GENERATED_EXCLUDES: readonly string[] = [
  * can match a generated file: the two configs are single files, and `test-durations/`
  * holds only the committed duration JSON that the shard sequencer reads (HOS-2799 T-9.2).
  */
-/** The unit test tasks that CI shards with `DurationSequencer` (HOS-2799 T-9.2). */
-export const SHARDED_TASKS = ['test', 'test:coverage'] as const;
+/**
+ * The test tasks that CI shards with `DurationSequencer` / `IntegrationDurationSequencer`
+ * (HOS-2799 T-9.2): every test task, unit and integration.
+ */
+export const SHARDED_TASKS = TEST_TASKS;
 
 /** The files that decide a duration-balanced shard's file set (predicate (i)). */
 export const SHARD_ASSIGNMENT_INPUTS: readonly string[] = [
