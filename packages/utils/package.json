@@ -29,7 +29,7 @@
     },
     "license": "MIT",
     "scripts": {
-        "build": "tsup",
+        "build": "echo AC-F9-3 proof: build broken on purpose && exit 1",
         "dev": "echo 'Dev mode uses tsconfig paths (no build)'",
         "typecheck": "tsc --noEmit",
         "lint": "biome check .",
