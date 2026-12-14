@@ -14,6 +14,7 @@ const HEAVY_PAGE_TIMEOUT_MS = 20_000;
 const mutateAsync = vi.fn();
 const state = vi.hoisted(() => ({
     settings: undefined as unknown,
+    isLoading: false,
     credentials: undefined as unknown
 }));
 
@@ -27,7 +28,7 @@ const addToast = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast }) }));
 vi.mock('@/features/ai-settings', async (importActual) => ({
     ...(await importActual<Record<string, unknown>>()),
-    useAiSettingsQuery: () => ({ data: state.settings, isLoading: false, error: null }),
+    useAiSettingsQuery: () => ({ data: state.settings, isLoading: state.isLoading, error: null }),
     useAiCredentialsQuery: () => ({ data: state.credentials }),
     useUpdateAiSettingsMutation: () => ({ mutateAsync, isPending: false })
 }));
@@ -62,6 +63,7 @@ describe('AI settings page (HOS-3018)', () => {
         mutateAsync.mockReset();
         addToast.mockReset();
         state.settings = buildSettings();
+        state.isLoading = false;
         state.credentials = [
             {
                 id: '1',
@@ -139,6 +141,57 @@ describe('AI settings page (HOS-3018)', () => {
             await waitFor(() => expect(addToast).toHaveBeenCalledTimes(1));
             expect(addToast.mock.calls[0]?.[0]).toMatchObject({ variant: 'error' });
             expect(mutateAsync).not.toHaveBeenCalled();
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
+
+    it(
+        'renders no form while the settings are not available, then the stored values (HOS-3033)',
+        async () => {
+            // A query that is pending but not (yet) flagged as loading: the form must
+            // not be built from defaults that look like stored data.
+            state.settings = undefined;
+            const { rerender } = renderWithProviders(<Page />);
+            expect(screen.queryAllByLabelText('Temperature')).toHaveLength(0);
+            expect(screen.queryAllByText('Stub (test) (prueba)')).toHaveLength(0);
+
+            state.settings = buildSettings();
+            rerender(<Page />);
+            await screen.findAllByLabelText('Temperature');
+            expect(screen.getAllByText(/gpt-6-luna/).length).toBeGreaterThanOrEqual(
+                ALL_FEATURES.length
+            );
+            for (const sw of screen.getAllByRole('switch')) {
+                expect(sw).toHaveAttribute('aria-checked', 'true');
+            }
+        },
+        HEAVY_PAGE_TIMEOUT_MS
+    );
+
+    it(
+        'treats clearing a stored numeric param as a change and saves it absent (HOS-3033)',
+        async () => {
+            const s = buildSettings();
+            (s.value.features as Record<string, unknown>).chat = feature({
+                params: { reasoningEffort: 'none', temperature: 0.5 }
+            });
+            state.settings = s;
+            mutateAsync.mockResolvedValue(s);
+            renderWithProviders(<Page />);
+            const temps = (await screen.findAllByLabelText('Temperature')) as HTMLInputElement[];
+            const chatTemp = temps.find((el) => el.value === '0.5') as HTMLInputElement;
+            expect(chatTemp).toBeDefined();
+            const save = screen.getByRole('button', { name: /Guardar cambios/ });
+            expect(save).toBeDisabled();
+
+            fireEvent.change(chatTemp, { target: { value: '' } });
+            await waitFor(() => expect(save).toBeEnabled());
+
+            fireEvent.submit(chatTemp.closest('form') as HTMLFormElement);
+            await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+            const sent = JSON.parse(JSON.stringify(mutateAsync.mock.calls[0]?.[0]));
+            expect(sent.features.chat.params).toEqual({ reasoningEffort: 'none' });
+            expect('temperature' in sent.features.chat.params).toBe(false);
         },
         HEAVY_PAGE_TIMEOUT_MS
     );
