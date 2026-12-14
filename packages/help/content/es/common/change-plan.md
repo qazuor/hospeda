@@ -53,7 +53,7 @@ covers:
 entryFor:
   - "page:mi-cuenta/suscripcion"
   - "page:mi-cuenta/recibos"
-reviewedAt: "2026-12-07"
+reviewedAt: "2026-12-13"
 ---
 
 ## Qué podés hacer
@@ -70,7 +70,7 @@ Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{
 2. En la suscripción activa, tocá «Cambiar de plan».
 3. Elegí el período arriba, «Mensual» o «Anual». Debajo ves una tarjeta por plan, con su precio para ese período y lo que incluye: los beneficios y los límites (si son muchos, «Ver todo lo que incluye» muestra el resto). Tu plan actual lleva la marca «Plan actual» en el período en que lo pagás. En el otro período, ese mismo plan dice «Cambiar período de cobro»: cambia solo cada cuánto se te cobra. Para pasar a otro plan, tocá «Cambiar a este plan» en el que quieras.
 4. Leé cómo funciona el cambio: si requiere autorización, vas a hacer el pago en Mercado Pago y tu plan actual sigue hasta que autorices; si se programa, ves la fecha exacta desde la que rige el plan nuevo.
-5. Ingresá el correo con el que vas a pagar en Mercado Pago y tocá «Confirmar cambio».
+5. Ingresá el correo con el que vas a pagar en Mercado Pago y tocá «Confirmar cambio». Si el correo lleva un «+», el formulario te avisa antes de enviar que Mercado Pago no lo acepta.
 6. Si «Cambiar de plan» no aparece o el sitio dice que no se puede, te explica el motivo: un pago pendiente, la suscripción pausada, un cambio ya programado o que todavía no llegó la fecha en que podés cambiar.
 7. Para ver o descargar un recibo, abrí la pestaña «Recibos», junto a «Plan» y «Complementos». Cada recibo muestra su fecha y su importe. «Ver» abre el PDF en otra pestaña del navegador y «Descargar» guarda el archivo, sin salir de la página. La pestaña «Recibos» también aparece si ya no tenés una suscripción activa pero tenés recibos de pagos anteriores.
 8. Para dejar de pagar, usá «Dar de baja» en la misma suscripción: se corta el cobro automático y seguís con el servicio hasta el final del período pago.
@@ -96,7 +96,7 @@ El sitio te explica el motivo. Si lo que querés es sumar algo puntual, quizás 
 
 ### Me rechazaron el primer pago {#pago-rechazado}
 
-Durante unos días después del rechazo, «Suscripción» te muestra el aviso con la causa y el botón para volver a intentarlo. Si Mercado Pago no aceptó el email con el que pagabas, el aviso te pide que escribas el de tu cuenta de Mercado Pago y probés de nuevo con «Probar de nuevo». En otros casos ves un mensaje general, la opción de reintentar, «Cancelar este intento» (solo cuando se puede cancelar sin riesgo) y un enlace para escribirnos por WhatsApp. Cuando ese aviso deja de aparecer, si en esa categoría no tenés otra suscripción activa, aparece «Empezar de nuevo» para elegir el plan otra vez.
+Durante unos días después del rechazo, «Suscripción» te muestra el aviso con la causa y el botón para volver a intentarlo. Si Mercado Pago no aceptó el email con el que pagabas, el aviso te pide que escribas el de tu cuenta de Mercado Pago y probés de nuevo con «Probar de nuevo». Mercado Pago no acepta emails con «+» (un alias de tu casilla): usá el email de tu cuenta sin el alias. Si el aviso dice que el email es de una cuenta de otro país, usá el email de una cuenta de Mercado Pago Argentina. En otros casos ves un mensaje general, la opción de reintentar, «Cancelar este intento» (solo cuando se puede cancelar sin riesgo) y un enlace para escribirnos por WhatsApp. Cuando ese aviso deja de aparecer, si en esa categoría no tenés otra suscripción activa, aparece «Empezar de nuevo» para elegir el plan otra vez.
 
 ### Volví de Mercado Pago y no veo mi plan {#volvi-de-mercado-pago}
 

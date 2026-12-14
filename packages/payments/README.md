@@ -89,15 +89,21 @@ closed lists and one apart, validated at load (`FAKE_LISTS`):
 - **`lies`, M1..M13 and M15**: each row has its name, the matrix rows it comes from
   (date and account) and the test that proves our code resists it
   (`defenseTest`).
-- **`rules`, RP1..RP12 and RP17..RP21**: provider rules and measured behaviour.
+- **`rules`, RP1..RP12 and RP17..RP23**: provider rules and measured behaviour.
   Rules stay on; measured behaviour can be turned off by name with a reason.
   RP21 (HOS-2728) is the one measured refusal answer of an authorization creation
   (400 plus an exact message), measured only with test credentials. The adapter maps it to
   `PaymentProviderError.authorizationRefusal` (`mercadopago-authorization-refusal.ts`):
   `PAYER_EMAIL_NOT_ACCEPTED` with `credentialMode: 'sandbox'`, and only `NOT_CREATED` with
   production credentials (the default), where it may mean the collector's configuration.
-  Any other refusal stays unclassified. The fake does not tell it (it cannot know which
-  emails the provider accepts).
+  Any other refusal stays unclassified. The in-memory fake does not tell it.
+  RP22 and RP23 (HOS-3021) are measured with production credentials: `POST /preapproval`
+  answers 400 `User bad request` for a payer email containing `+` (production meaning
+  `PAYER_EMAIL_NOT_ACCEPTED`), and 400 `Payer is associated with a different site`
+  (`code: guest_site_mismatch`, production meaning `PAYER_SITE_MISMATCH`) for an email of a
+  provider account of another country. Under test credentials both read only `NOT_CREATED`.
+  The fake HTTP server tells both (`payerEmailRefusal` in `fake-rules.ts`: an email with `+`,
+  or at `example.com`), so the real adapter classifies them in tests.
   M14 and RP13..RP16 measured the Orders API and were retired with the order
   path (HOS-2179 T-7); their ids are not reused.
 - **`simulations`**: network cases nobody measured (`lostResponse`,
