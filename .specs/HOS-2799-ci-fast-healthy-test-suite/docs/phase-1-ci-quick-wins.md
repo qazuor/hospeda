@@ -338,12 +338,12 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 
 | Metric | Before (F0) | After |
 |---|---|---|
-| API integration leg medians | | |
-| Packages / service-core leg medians | | |
-| Unit shard on full miss (slowest) | | |
-| Integration legs on push with identical tree | | |
-| Guards wall | 517 s, one job (median of 6 green `staging` runs, 2026-12-07 16:09 to 2026-12-08 02:05 UTC) | Two jobs, simulated from the same 6 runs: 292 s and 290 s (medians). Real after-values pending, see "T-1.7 implementation (PR C)" |
-| Setup / post step medians | Setup composite 39 s, its post 10 s (114 jobs, 6 runs); cache post 10.6 s | Post ~0.3 s and the ~1.5 s pre-install key gone, about 11 s per job, expected. Real after-values pending, see "T-1.6 decision" |
+| API integration leg medians | 1313 / 1355 / 1338 / 1384 s for api 1/4 to 4/4 (28 green `staging` push and dispatch runs, 2026-12-03 to 2026-12-07 20:18 UTC; pooled 1328 s; 112 legs) | 1436 / 1112 / 1441 / 1216 s (7 green runs between #5003 and #5006, 2026-12-07 20:18 to 2026-12-08 01:43 UTC, runs 47910992354 to 47960284782; pooled 1224 s, -104 s, -8%). Inside the noise, see "F1 after-measurements (2026-12-14)" |
+| Packages / service-core leg medians | packages 823 s; service-core 596 / 504 s (same 28 runs) | packages 961 s; service-core 501 / 510 s (same 7 runs as above). No consistent change |
+| Unit shard on full miss (slowest) | 395-1437 s per shard on a miss (`spec.md` 5.1); slowest single shard seen 2026-12-03 to 2026-12-07: 1504-1785 s | Every `#build` is a `cache hit` on a miss (28 of 28 builds, 5 shard logs of 3 runs). The slowest shard of those runs is still 1327 s, 1363 s and 1466 s (22-24 min). Across the 166 green runs from 2026-12-12, the slowest shard has median 1353 s, p90 1548 s |
+| Integration legs on push with identical tree | 1250-1550 s (the legs ran in full) | 75-109 s per leg on the 5 identical-tree `staging` pushes 49204867185, 49196801591, 49184922841, 49180454611, 49177839431; every `test:integration` task is a `cache hit` in the 6 logs read |
+| Guards wall | 517 s, one job (median of 6 green `staging` runs, 2026-12-07 16:09 to 2026-12-08 02:05 UTC) | Real: `Guards (1/2)` 317 s and `Guards (2/2)` 209 s (medians of the last 5 green `staging` pushes: 49204867185, 49196801591, 49190682565, 49187658483, 49184922841). Over the last 10: 316 s and 212 s. The simulation said 292 s and 290 s |
+| Setup / post step medians | Setup composite 39 s, its post 10 s (114 jobs, 6 runs); cache post 10.6 s | Setup composite 33 s and its post 0 s (100 jobs, last 5 green `staging` pushes, same ids as Guards above). Over the last 10 pushes: 33 s and 0 s (200 jobs). About 16 s per job saved against the expected 11 s |
 | T-1.3 external-input audit list | | See "T-1.3 and T-1.4 implementation (PR B)" below and `scripts/guards/turbo-test-inputs.json` |
 | Unit `test` tasks invalidated by a web-only change (dry-run, of 35) | 1 | 11 |
 
@@ -813,6 +813,36 @@ That is filed as a follow-up and is not part of this PR.
 **AC-F1-7.** The owner decided on 2026-12-08 to move the ≤ 300 s clause to F7 (HOS-2808). The two-job
 and `ci-pass` parts are met here. F7 takes the guards out of vitest, which removes the heaviest step
 of `guards-2` (`pnpm test:scripts`, about 130 s).
+
+## F1 after-measurements (2026-12-14)
+
+Measured on 2026-12-14 with `gh run view --json jobs`, `scripts/ci/ci-timings.ts` and job logs. F1's four PRs
+merged as #5003 (2026-12-07 20:18 UTC: shared build hash, Postgres without durability), #5006 (2026-12-08
+01:43: hashed test inputs, cached `test:integration`), #5009 (2026-12-08 03:30: Guards split, lockfile cache
+key) and #5011 (2026-12-08 16:23: Cloudinary scan, Guards rebalance).
+
+**Read this first.** F2-F8 landed on `staging` between 2026-12-08 and 2026-12-13 (api integration diet, test
+deletions, Guards out of vitest). Any "after" taken from the last days mixes those phases with F1. Where a
+number can only be attributed to F1 through a narrow window, the window is named and its sample is small.
+
+| AC | Status | Evidence and reason |
+|---|---|---|
+| AC-F1-1 | MET on the assertions; the gain is **not demonstrated** | The `Tune the integration Postgres (locks, no durability)` step passed in every leg read (`SHOW fsync`, `synchronous_commit`, `full_page_writes` and `max_locks_per_transaction` piped to `grep -qx`; e.g. run 47946476791). Pooled API leg median 1328 s (28 green push and dispatch runs before #5003) against 1224 s (7 runs after #5003 and before #5006): -104 s, -8%, so literally lower. The interquartile ranges overlap (1122-1497 s against 1120-1440 s), two shards got faster (2/4, 4/4) and two slower (1/4, 3/4), and the 7 runs include PR runs while the 28 do not. The 1-3 min per leg that report 02 estimated is not visible. After 2026-12-08 the legs also change for other reasons (cache hits, F4), so no later window isolates durability |
+| AC-F1-2 | **Build clause MET; the 15 min clause NOT MET** | Build: in runs 49180126623, 49142202198 and 49162470034 the unit shards logged `cache miss, executing` for the `hospeda-api`, `hospeda-web` and `@repo/service-core` `test` tasks and `cache hit` for all 28 `#build` tasks (job logs 151293362482, 151293362498, 151169867387, 151234990647, 151234990649). Two of the three runs are PRs and one is a push; none is known to have changed `packages/schemas/src`, so these are heavy-test misses, not the exact AC scenario. The integration legs of dispatch 49180089166 (api 1/4) and 49116701545 also show 24 of 24 builds as `cache hit`. Time: the slowest shard of those three runs took 1466 s, 1327 s and 1363 s, and the 166 green runs since 2026-12-12 have median 1353 s and p90 1548 s for the slowest shard. The shared hash removed the rebuild, but the shard is test-bound, which is F8 (unit runtime) |
+| AC-F1-3 | MET | Five green `staging` pushes with replayed caches: 49204867185, 49196801591, 49184922841, 49180454611, 49177839431. The slowest integration leg in each is 101, 97, 101, 109 and 102 s (limit 240 s). `test:integration` is `cache hit` in the api 1/4, packages and service-core 1/2 logs of runs 49204867185 and 49196801591 (6 logs). Not checked: that each push had a tree equal to an earlier green PR merge ref; the cache hit itself is the evidence |
+| AC-F1-4 | MET | Dispatch run 49180089166 (started by Coverage Watch run 49179994834, `staging`, 2026-12-13 23:39 UTC): in all 7 integration legs every `test:integration` task is `cache miss, executing` (api x4; packages: db, seed and verticals; service-core ran `test:integration:coverage`, also a miss) and every `#build` is `cache hit` (api 24 of 24, packages 23 of 23, service-core 15 of 15). Main push 49081166846 (2026-12-13 07:19 UTC) shows the same in all 7 legs. The earlier dispatch 49116701545 (started by Coverage Watch 49116614048, 2026-12-13 13:40 UTC) shows it in api 1/4 |
+| AC-F1-7 | Two jobs and `ci-pass` MET; the 300 s clause NOT MET (moved to F7) | Medians over the last 5 green `staging` pushes (49204867185, 49196801591, 49190682565, 49187658483, 49184922841): `Guards (1/2)` 317 s, `Guards (2/2)` 209 s. Last 10: 316 s and 212 s. Last 20: 291 s and 216 s, so `Guards (1/2)` hovers around the limit as F7 moves steps in and out of it. The owner moved the 300 s clause to F7 (HOS-2808) on 2026-12-08. ci-timings over the last 10 pushes reads 5.3 min and 3.4 min |
+| AC-F1-8 | MET | Setup composite 39 s -> 33 s and its post step 10 s -> 0 s, medians over 100 jobs (last 5 green `staging` pushes) and 200 jobs (last 10). That is about 16 s per job against the 10 s rule. The same method over the 6 runs before #5009 gave 39 s and 9 s (the recorded 10 s is rounded). The setup step also contains the install and the cache restore, so its 6 s drop is not all the key change |
+| AC-F1-9 | Zero cuts in the 5 measured runs MET; the 2-week clause NOT MEASURABLE YET | ci-timings over the last 10 `staging` pushes reports 0 cuts in every job. Whole window since #5011 (2026-12-08 16:24 UTC): 460 successful or failed runs and 202 cancelled runs read from the jobs API, applying ci-timings' rule (duration >= `timeout-minutes` x 60 - 30 s). One real cut: `Integration Tests (api 2/4)` of PR run 48320589737 (2026-12-09 14:10 UTC, branch `spec/HOS-2926-responder-resena-asistente`) was cancelled at 1818 s inside the step `Run API integration tests (shard 2/4)`. It is not attributed to a file: its vitest report was not read. The other cancelled jobs over their limit are whole-run cancellations (many jobs with the same duration, e.g. 49154759514), not timeouts. Before #5003 the same method found 4 cuts in runs 47794899454 and 47806365994. The 2-week window ends on 2026-12-22 |
+
+**Not re-measured here:** AC-F1-5 (mutation PR) and AC-F1-6 (the `check-turbo-test-inputs` guard). They are
+covered by the PR B notes, not by run history.
+
+**Caveats on the data.**
+
+- "Before" for AC-F1-1 is push and dispatch runs only, because PR runs from before 2026-12-07 12:00 UTC were not read.
+- Durations are `completedAt - startedAt` from the jobs API, so a job that GitHub starts late is not separated from a slow one.
+- The turbo cache hit and miss counts come from job logs (`##[group]<task>` followed by `cache hit` or `cache miss`), not from a turbo summary.
 
 ## Deletion ledger
 
