@@ -27,6 +27,13 @@ export type UserWithCounts = User & {
     postsCount: number;
 };
 
+/** HOS-3026: the internal-account flag of one user and who last set it, and when. */
+export type InternalAccountMarker = {
+    readonly isInternalAccount: boolean;
+    readonly internalAccountMarkedAt: Date | null;
+    readonly internalAccountMarkedById: string | null;
+};
+
 export class UserModel extends BaseModelImpl<User> {
     protected table = users;
     public entityName = 'users';
@@ -441,6 +448,48 @@ export class UserModel extends BaseModelImpl<User> {
     }
 
     /**
+     * HOS-3026: sets the internal-account flag to `internal` and records who set it
+     * and when. The ONLY writer of the three columns.
+     *
+     * A missing or soft-deleted user answers `null`. Requesting the state the row
+     * already has writes nothing and returns the stored marker, so a repeated call
+     * never rewrites the audit pair.
+     *
+     * @param input - `{ userId, internal, markedById, tx? }`
+     * @returns The marker after the call, or `null` when the user does not exist.
+     */
+    async setInternalAccount(input: {
+        readonly userId: string;
+        readonly internal: boolean;
+        readonly markedById: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<InternalAccountMarker | null> {
+        const db = this.getClient(input.tx);
+        const marker = {
+            isInternalAccount: users.isInternalAccount,
+            internalAccountMarkedAt: users.internalAccountMarkedAt,
+            internalAccountMarkedById: users.internalAccountMarkedById
+        };
+        const [current] = await db
+            .select(marker)
+            .from(users)
+            .where(and(eq(users.id, input.userId), isNull(users.deletedAt)))
+            .limit(1);
+        if (!current) return null;
+        if (current.isInternalAccount === input.internal) return current;
+        const [updated] = await db
+            .update(users)
+            .set({
+                isInternalAccount: input.internal,
+                internalAccountMarkedAt: new Date(),
+                internalAccountMarkedById: input.markedById
+            })
+            .where(eq(users.id, input.userId))
+            .returning(marker);
+        return updated ?? null;
+    }
+
+    /**
      * Returns admin-level aggregated user statistics.
      *
      * Runs two independent queries in parallel:
@@ -454,6 +503,9 @@ export class UserModel extends BaseModelImpl<User> {
      *     calendar month included), derived from `created_at`. Months with
      *     zero registrations are included as explicit zero buckets so the
      *     caller always receives a fixed-length series.
+     *
+     * Both leave out internal test accounts (`is_internal_account`, HOS-3026):
+     * they are the team's smoke accounts, not users of the platform.
      *
      * @param tx - Optional Drizzle transaction client (for test isolation).
      * @returns Aggregated stats shaped as `UserAdminStats`.
@@ -471,7 +523,7 @@ export class UserModel extends BaseModelImpl<User> {
             })
             .from(userRole)
             .innerJoin(users, eq(users.id, userRole.userId))
-            .where(isNull(users.deletedAt))
+            .where(and(isNull(users.deletedAt), eq(users.isInternalAccount, false)))
             .groupBy(userRole.role);
 
         // ---- newUsersTrend aggregation ------------------------------------
@@ -494,6 +546,7 @@ export class UserModel extends BaseModelImpl<User> {
             LEFT JOIN users u
                 ON to_char(date_trunc('month', u.created_at), 'YYYY-MM') = m.month
                 AND u.deleted_at IS NULL
+                AND NOT u.is_internal_account
             GROUP BY m.month
             ORDER BY m.month ASC
         `);
