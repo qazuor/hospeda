@@ -34,6 +34,16 @@ export interface MeasuredAuthorizationRefusal {
  * test user: there it means the payer email is not accepted. With production credentials the
  * same message may mean the collector's own configuration, so there it only says nothing was
  * created, until a production measurement says more.
+ *
+ * RP22 (HOS-3021): `POST /preapproval` answers 400 `User bad request`. Measured with PRODUCTION
+ * credentials on 2026-12-13 and 2026-12-14, with the payer email as the only variable: every
+ * email containing `+` is refused (with and without a Mercado Pago account behind it), and
+ * every email without it is accepted. Under test credentials the same message was not measured
+ * with a known cause, so there it only says nothing was created.
+ *
+ * RP23 (HOS-3021): `POST /preapproval` answers 400 `Payer is associated with a different site`
+ * (`code: guest_site_mismatch`) when the payer email belongs to an account of another country.
+ * Measured with production credentials on 2026-12-14; unmeasured under test credentials.
  */
 export const MEASURED_AUTHORIZATION_REFUSALS: readonly MeasuredAuthorizationRefusal[] = [
     {
@@ -41,6 +51,18 @@ export const MEASURED_AUTHORIZATION_REFUSALS: readonly MeasuredAuthorizationRefu
         status: 400,
         message: 'Both payer and collector must be real or test users',
         meaning: { sandbox: 'PAYER_EMAIL_NOT_ACCEPTED', production: 'NOT_CREATED' }
+    },
+    {
+        rule: 'RP22',
+        status: 400,
+        message: 'User bad request',
+        meaning: { sandbox: 'NOT_CREATED', production: 'PAYER_EMAIL_NOT_ACCEPTED' }
+    },
+    {
+        rule: 'RP23',
+        status: 400,
+        message: 'Payer is associated with a different site',
+        meaning: { sandbox: 'NOT_CREATED', production: 'PAYER_SITE_MISMATCH' }
     }
 ];
 

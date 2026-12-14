@@ -117,7 +117,7 @@ export const OwnSubscriptionsResponseSchema = z.object({
              * - `windowEndsAt`: when the authorization window closes.
              * - `rejection` (HOS-2728): present only in `unavailable` while the window is open,
              *   when the provider refused to create the authorization. `cause` is the measured
-             *   reading (`PAYER_EMAIL_NOT_ACCEPTED`, else `CREATION_FAILED`); `payerEmail` is the
+             *   reading (`PAYER_EMAIL_NOT_ACCEPTED`, `PAYER_SITE_MISMATCH`, else `CREATION_FAILED`); `payerEmail` is the
              *   email the payer DECLARED for this attempt (never a confirmed one), and
              *   `billingOptionId` is what a retry sends to S1, which re-creates on this same row.
              * Null on every other status.

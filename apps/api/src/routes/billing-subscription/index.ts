@@ -127,8 +127,9 @@ export const protectedStartSubscriptionRoute = createProtectedRoute({
             ) {
                 // HOS-2728: say why, but only from a measured refusal (RP21); else the generic cause.
                 const cause: SignupRejectionCause =
-                    error.authorizationRefusal === 'PAYER_EMAIL_NOT_ACCEPTED'
-                        ? 'PAYER_EMAIL_NOT_ACCEPTED'
+                    error.authorizationRefusal === 'PAYER_EMAIL_NOT_ACCEPTED' ||
+                    error.authorizationRefusal === 'PAYER_SITE_MISMATCH'
+                        ? error.authorizationRefusal
                         : 'CREATION_FAILED';
                 return createErrorResponse(
                     {
