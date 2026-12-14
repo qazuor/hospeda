@@ -89,7 +89,9 @@ function AiSettingsPage() {
         }
     }, [error]);
 
-    if (error) {
+    // A failed background refetch must not unmount a form that already has data:
+    // the operator's unsaved edits would be lost. The error card is for "no data".
+    if (error && !settingsResponse) {
         const friendlyError = getFriendlyErrorInfo(error);
         return (
             <SidebarPageLayout>
@@ -640,7 +642,7 @@ function AiSettingsForm({ initialValues }: { readonly initialValues: AiSettingsV
                                                     markTouched(featureId, 'reasoningEffort');
                                                     field.handleChange(
                                                         value === 'provider-default'
-                                                            ? undefined
+                                                            ? CLEARED_PARAM
                                                             : (value as typeof field.state.value)
                                                     );
                                                 }}
