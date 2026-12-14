@@ -142,13 +142,9 @@ export const GENERATED_EXCLUDES: readonly string[] = [
 ];
 
 /**
- * Shared test-runner inputs every test task lists; not audited externals. None of them
- * can match a generated file: the two configs are single files, and `test-durations/`
- * holds only the committed duration JSON that the shard sequencer reads (HOS-2799 T-9.2).
- */
-/**
  * The test tasks that CI shards with `DurationSequencer` / `IntegrationDurationSequencer`
- * (HOS-2799 T-9.2): every test task, unit and integration.
+ * (HOS-2799 T-9.2): every test task, unit and integration. Predicate (i) therefore
+ * applies to every definition {@link checkTaskDefinitions} inspects.
  */
 export const SHARDED_TASKS = TEST_TASKS;
 
@@ -158,6 +154,11 @@ export const SHARD_ASSIGNMENT_INPUTS: readonly string[] = [
     '$TURBO_ROOT$/test-durations/**'
 ];
 
+/**
+ * Shared test-runner inputs every test task lists; not audited externals. None of them
+ * can match a generated file: the two configs are single files, and `test-durations/`
+ * holds only the committed duration JSON that the shard sequencer reads (HOS-2799 T-9.2).
+ */
 const SHARED_TEST_INPUTS: ReadonlySet<string> = new Set([
     '$TURBO_ROOT$/vitest.shared.config.ts',
     '$TURBO_ROOT$/vitest.duration-sequencer.ts',
@@ -359,13 +360,12 @@ export function checkTaskDefinitions({
                 detail: `${key} must keep "$TURBO_DEFAULT$" in its inputs, otherwise the package's own files are not hashed.`
             });
         }
-        if ((SHARDED_TASKS as readonly string[]).includes(task)) {
-            for (const input of SHARD_ASSIGNMENT_INPUTS.filter((item) => !inputs.includes(item))) {
-                violations.push({
-                    predicate: 'i',
-                    detail: `${key} must list "${input}": it decides which files a shard runs, so a change to it must miss the cache, or a cached shard keeps the old split and a file runs in no shard.`
-                });
-            }
+        // Predicate (i): every test task is sharded (SHARDED_TASKS === TEST_TASKS).
+        for (const input of SHARD_ASSIGNMENT_INPUTS.filter((item) => !inputs.includes(item))) {
+            violations.push({
+                predicate: 'i',
+                detail: `${key} must list "${input}": it decides which files a shard runs, so a change to it must miss the cache, or a cached shard keeps the old split and a file runs in no shard.`
+            });
         }
         const addsRootGlobs = inputs.some(
             (input) => input.startsWith('$TURBO_ROOT$/') && !SHARED_TEST_INPUTS.has(input)
