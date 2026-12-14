@@ -34,3 +34,15 @@ describe('CalendarSection.module.css day state order', () => {
         );
     });
 });
+
+describe('checkout day styling (HOS-3038)', () => {
+    it('tints the Salida cell with theme tokens only, never a literal colour', () => {
+        const start = css.indexOf('\n.dayCheckout {');
+        expect(start).toBeGreaterThan(-1);
+        const rule = css.slice(start, css.indexOf('}', start));
+        expect(rule).toContain('var(--destructive-a10)');
+        expect(rule).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i);
+        // `background-image` only: it must not replace today's background-color.
+        expect(rule).not.toContain('background-color');
+    });
+});

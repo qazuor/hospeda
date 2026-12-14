@@ -503,4 +503,56 @@ describe('CalendarSection', () => {
             to: '2026-08-03'
         });
     });
+
+    describe('checkout day of a synced booking (HOS-3038)', () => {
+        it('shows the day after the last synced night as Salida, still free to select', async () => {
+            mockList.mockReturnValue(makeListOk([GOOGLE_ROW]));
+            render(<CalendarSection {...defaultProps} />);
+
+            const checkout = await screen.findByRole('button', {
+                name: /23 de julio de 2026 — Salida/i
+            });
+            expect(checkout).toBeEnabled();
+            expect(checkout).toHaveAttribute('data-day-state', 'checkout');
+            // The booking's strip is the only thing drawn: no row was added.
+            expect(document.querySelectorAll('.barGoogle')).toHaveLength(1);
+            // The night itself is still occupied, and the days around stay free.
+            expect(
+                screen.getByRole('button', { name: /22 de julio de 2026 — Ocupado/i })
+            ).toBeDisabled();
+            expect(
+                screen.getByRole('button', { name: /24 de julio de 2026 — Libre/i })
+            ).toBeEnabled();
+        });
+
+        it('reads as occupied when another booking arrives the day the first one leaves', async () => {
+            mockList.mockReturnValue(
+                makeListOk([GOOGLE_ROW, { ...BOOKING_ROW, date: '2026-07-23' }])
+            );
+            render(<CalendarSection {...defaultProps} />);
+
+            const turnover = await screen.findByRole('button', {
+                name: /23 de julio de 2026 — Ocupado — Booking\.com/i
+            });
+            expect(turnover).toBeDisabled();
+            expect(
+                screen.queryByRole('button', { name: /23 de julio de 2026 — Salida/i })
+            ).not.toBeInTheDocument();
+            // The arriving booking leaves on the 24th, which is its own Salida day.
+            expect(
+                screen.getByRole('button', { name: /24 de julio de 2026 — Salida/i })
+            ).toBeEnabled();
+            // Both strips are drawn: the departing one still reaches that day.
+            expect(document.querySelectorAll('.barGoogle')).toHaveLength(1);
+            expect(document.querySelectorAll('.barBooking')).toHaveLength(1);
+        });
+
+        it('never turns a MANUAL block into a Salida day', async () => {
+            mockList.mockReturnValue(makeListOk([MANUAL_ROW]));
+            render(<CalendarSection {...defaultProps} />);
+
+            await screen.findByRole('button', { name: /20 de julio de 2026 — Ocupado/i });
+            expect(screen.queryByRole('button', { name: /— Salida/i })).not.toBeInTheDocument();
+        });
+    });
 });

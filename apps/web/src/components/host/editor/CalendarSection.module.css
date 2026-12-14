@@ -293,6 +293,15 @@
     background-color: var(--brand-primary-a15);
 }
 
+/* Checkout day of a synced booking (HOS-3038): half occupied. A diagonal split,
+ * tinted on the arrival side, so it reads as «partly taken» and not as free or
+ * blocked. It only sets `background-image`, so it composes with `.dayToday`;
+ * tokens only, so light and dark follow the theme. The day stays clickable:
+ * it is free for availability. */
+.dayCheckout {
+    background-image: linear-gradient(115deg, var(--destructive-a10) 0 50%, transparent 50% 100%);
+}
+
 .dayOccupied {
     background-color: var(--destructive-a10);
     border-color: var(--destructive-a35);
@@ -356,6 +365,12 @@
 .dotToday {
     background-color: var(--brand-primary);
     border: 1px solid var(--brand-primary);
+}
+
+.dotCheckout {
+    background-color: var(--core-card);
+    background-image: linear-gradient(115deg, var(--destructive) 0 50%, transparent 50% 100%);
+    border: 1px solid var(--destructive);
 }
 
 .dotOutside {

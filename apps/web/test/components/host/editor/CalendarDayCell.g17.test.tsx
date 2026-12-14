@@ -124,3 +124,77 @@ describe('G17 calendar classification', () => {
         expect(cell.className).toMatch(/dayPast/);
     });
 });
+
+describe('HOS-3038 checkout day', () => {
+    const syncRow = {
+        id: 'occupancy',
+        accommodationId: 'listing',
+        date: '2026-11-25',
+        source: OccupancySourceEnum.GOOGLE_CALENDAR,
+        isBlocked: true,
+        externalEventId: 'evt',
+        note: null,
+        createdById: 'owner',
+        createdAt: new Date('2026-11-01'),
+        updatedAt: new Date('2026-11-01')
+    };
+
+    it('renders a free-for-availability Salida day: labelled, classified and still selectable', () => {
+        render(
+            <CalendarDayCell
+                {...props}
+                isCheckout
+            />
+        );
+        const cell = screen.getByRole('button', { name: /— Check-out$/ });
+        expect(cell).toHaveAttribute('data-day-state', 'checkout');
+        expect(cell).toBeEnabled();
+        expect(cell.className).toContain('dayCheckout');
+    });
+
+    it('labels it in Spanish and Portuguese', () => {
+        const { rerender } = render(
+            <CalendarDayCell
+                {...props}
+                locale="es"
+                t={createTranslations('es').t}
+                isCheckout
+            />
+        );
+        expect(screen.getByRole('button', { name: /— Salida$/ })).toBeInTheDocument();
+        rerender(
+            <CalendarDayCell
+                {...props}
+                locale="pt"
+                t={createTranslations('pt').t}
+                isCheckout
+            />
+        );
+        expect(screen.getByRole('button', { name: /— Saída$/ })).toBeInTheDocument();
+    });
+
+    it('reads as occupied when another booking arrives the same day', () => {
+        render(
+            <CalendarDayCell
+                {...props}
+                row={syncRow as never}
+                isCheckout
+            />
+        );
+        const cell = screen.getByRole('button', { name: /Occupied/ });
+        expect(cell).toHaveAttribute('data-day-state', 'blocked');
+        expect(cell).toBeDisabled();
+        expect(cell.className).not.toContain('dayCheckout');
+    });
+
+    it('keeps a past Salida day inert', () => {
+        render(
+            <CalendarDayCell
+                {...props}
+                isCheckout
+                isPast
+            />
+        );
+        expect(screen.getByRole('button', { name: /— Check-out$/ })).toBeDisabled();
+    });
+});
