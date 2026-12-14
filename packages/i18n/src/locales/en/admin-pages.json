@@ -985,6 +985,14 @@
             }
         },
         "users": {
+            "internalAccount": {
+                "title": "Internal test account",
+                "description": "Mark the accounts the team uses to test the platform. Nothing they do reaches the integrations (CRM) and they are left out of the panel metrics. Their payments and refunds stay on record.",
+                "toggleLabel": "This is an internal account",
+                "markedSuccess": "The account is now marked as internal",
+                "unmarkedSuccess": "The account is no longer marked as internal",
+                "error": "Could not change the internal account mark"
+            },
             "loadingData": "Loading user data...",
             "errorLoading": "Error loading user",
             "userNotFound": "User not found",

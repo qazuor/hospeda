@@ -985,6 +985,14 @@
             }
         },
         "users": {
+            "internalAccount": {
+                "title": "Cuenta interna de prueba",
+                "description": "Marcá las cuentas que el equipo usa para probar la plataforma. Nada de lo que hagan llega a las integraciones (CRM) y no cuentan en las métricas del panel. Sus pagos y devoluciones siguen registrados.",
+                "toggleLabel": "Es una cuenta interna",
+                "markedSuccess": "La cuenta quedó marcada como interna",
+                "unmarkedSuccess": "La cuenta ya no está marcada como interna",
+                "error": "No se pudo cambiar la marca de cuenta interna"
+            },
             "loadingData": "Cargando datos del usuario...",
             "errorLoading": "Error al cargar el usuario",
             "userNotFound": "Usuario no encontrado",
