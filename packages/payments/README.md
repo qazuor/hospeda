@@ -103,7 +103,7 @@ closed lists and one apart, validated at load (`FAKE_LISTS`):
   (`code: guest_site_mismatch`, production meaning `PAYER_SITE_MISMATCH`) for an email of a
   provider account of another country. Under test credentials both read only `NOT_CREATED`.
   The fake HTTP server tells both (`payerEmailRefusal` in `fake-rules.ts`: an email with `+`,
-  or at `example.com`), so the real adapter classifies them in tests.
+  or at `foreign-site.invalid`), so the real adapter classifies them in tests.
   M14 and RP13..RP16 measured the Orders API and were retired with the order
   path (HOS-2179 T-7); their ids are not reused.
 - **`simulations`**: network cases nobody measured (`lostResponse`,
