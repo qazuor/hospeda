@@ -24,8 +24,32 @@ function rejection(cause: 'PAYER_EMAIL_NOT_ACCEPTED' | 'PAYER_SITE_MISMATCH') {
     return { cause, payerEmail: 'probe@example.test', billingOptionId };
 }
 
-beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
-afterEach(() => vi.unstubAllGlobals());
+/** The page-reload delay `scheduleSubscriptionRefresh` uses by default. */
+const RELOAD_DELAY_MS = 2500;
+
+/**
+ * Swallows the page-reload timer the card schedules on mount. A real 2.5 s timer
+ * outlives a short test file and fires after jsdom is torn down ("window is not
+ * defined"), which vitest counts as a failed run.
+ */
+const spyOnReloadTimer = () => {
+    const realSetTimeout = window.setTimeout.bind(window);
+    return vi
+        .spyOn(window, 'setTimeout')
+        .mockImplementation(((handler: TimerHandler, delay?: number, ...rest: unknown[]) =>
+            delay === RELOAD_DELAY_MS
+                ? 0
+                : realSetTimeout(handler, delay, ...rest)) as typeof window.setTimeout);
+};
+
+beforeEach(() => {
+    spyOnReloadTimer();
+    vi.stubGlobal('fetch', vi.fn());
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
 
 describe('TEST:3021:5 the card shows the email-not-accepted notice, mentioning `+` only for a `+` email', () => {
     it.each([
