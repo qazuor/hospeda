@@ -25,7 +25,7 @@
  * payment interface does not carry today (M2; RP12) arrive with the
  * units that add that surface. RP21 (a refused payer email under test credentials, HOS-2728) is not told by the
  * fake: tests inject the adapter's classified refusal directly. RP22 and RP23 (HOS-3021) are
- * told by the fake HTTP server on `POST /preapproval` (`payerEmailRefusal`, fake-rules.ts), so
+ * told by the fake HTTP server when an authorization is created (`payerEmailRefusal`, fake-rules.ts), so
  * the real adapter classifies them with production credentials. The list
  * is closed regardless: a lie the fake tells must have its row here.
  */
