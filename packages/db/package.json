@@ -58,20 +58,20 @@
         "@repo/schemas": "workspace:*",
         "@repo/utils": "workspace:*",
         "bcryptjs": "^3.0.3",
-        "drizzle-orm": "^0.45.2"
+        "drizzle-orm": "^0.45.4"
     },
     "devDependencies": {
         "@repo/test-db": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/bcrypt": "^6.0.0",
         "@types/node": "^26.6.6",
-        "@types/pg": "^8.21.0",
+        "@types/pg": "^8.23.1",
         "@vitest/coverage-v8": "^5.1.0",
         "@vitest/ui": "^5.1.0",
         "c8": "^12.0.0",
-        "dotenv": "^18.0.9",
+        "dotenv": "^18.0.10",
         "drizzle-kit": "0.31.11",
-        "pg": "^8.22.0",
+        "pg": "^8.23.1",
         "tsup": "^8.5.1",
         "tsx": "^4.23.13",
         "typescript": "6.0.3",
@@ -79,6 +79,6 @@
         "vitest": "^5.1.0"
     },
     "peerDependencies": {
-        "pg": "^8.22.0"
+        "pg": "^8.23.1"
     }
 }
