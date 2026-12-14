@@ -629,6 +629,11 @@ is simplified, and the "(fill during implementation)" suffix is gone from the Me
   deferred to F5 (once it runs 3 workers). It is not changed here.
 - Typecheck OOM is mitigated by `--concurrency=3` (#4955) and is tracked only through
   ci-timings.
+- **Accepted exception (owner, 2026-12-14).** PR #5127 raised the unit job to 50 min
+  on the **coverage path only**. That path covers the coverage run of a promotion and the
+  on-demand or weekly coverage watch. On a cold turbo cache, its shards were cut at 30 min,
+  which left the watch with no data. The everyday PR and push path keeps
+  `timeout-minutes: 30`. The rule "do not raise the cap" still applies to that path.
 
 ### T-1.7 implementation (PR C)
 
