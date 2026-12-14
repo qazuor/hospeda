@@ -79,6 +79,7 @@ const APPLIED = { authorizationId: 'pre-1', applied: true, checkoutUrl: CHECKOUT
 const OPTION_ID = '5b0f2a4e-9c1d-4e7a-8f3b-2d6c1a9e7b40';
 const REJECTED = { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' };
 const REJECTED_EMAIL = { ...REJECTED, refusal: 'PAYER_EMAIL_NOT_ACCEPTED' };
+const REJECTED_SITE = { ...REJECTED, refusal: 'PAYER_SITE_MISMATCH' };
 const REJECTED_NOT_CREATED = { ...REJECTED, refusal: 'NOT_CREATED' };
 const THROTTLED = { outcome: 'THROTTLED_BY_PROVIDER', code: 'RATE_LIMITED' };
 
@@ -201,6 +202,30 @@ describe('buildPendingAuthorization (HOS-2714)', () => {
                 payerEmail: 'payer@example.test',
                 billingOptionId: OPTION_ID
             }
+        });
+    });
+
+    it('HOS-3021: carries a stored PAYER_SITE_MISMATCH refusal to the card as its own cause', () => {
+        // Arrange: the provider refused an email of another country (RP23)
+        const commitment = commitmentWith({
+            key: { completedAt: NOW, result: REJECTED_SITE },
+            providerLink: null,
+            declaredPayerEmail: 'payer@example.test'
+        });
+
+        // Act
+        const block = buildPendingAuthorization({
+            commitment,
+            windowEndsAt: WINDOW_OPEN,
+            now: NOW
+        });
+
+        // Assert
+        expect(block.cancellable).toBe(true);
+        expect(block.rejection).toEqual({
+            cause: 'PAYER_SITE_MISMATCH',
+            payerEmail: 'payer@example.test',
+            billingOptionId: OPTION_ID
         });
     });
 

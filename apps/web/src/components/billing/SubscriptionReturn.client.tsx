@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import { resolveEmailRefusalMessageKey } from '@/lib/billing/signup-checkout';
 import {
     RETURN_POLL_TIMEOUT_MS,
     type ReturnView,
@@ -11,6 +12,7 @@ import {
     withReturnRefreshedParam
 } from '@/lib/billing/subscription-return';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { PayerEmailPlusWarning } from './PayerEmailPlusWarning';
 import styles from './SubscriptionReturn.module.css';
 
 /** Props of the Mercado Pago return screen (HOS-1979). */
@@ -203,7 +205,12 @@ export function SubscriptionReturn({
             window.location.href = outcome.url;
             return;
         }
-        setRetryMessageKey(outcome.rejection.messageKey);
+        setRetryMessageKey(
+            resolveEmailRefusalMessageKey({
+                messageKey: outcome.rejection.messageKey,
+                email: email.email
+            })
+        );
         retryingRef.current = false;
         setRetrying(false);
     };
@@ -257,11 +264,17 @@ export function SubscriptionReturn({
                         data-testid="subscription-return-payer-email"
                         value={typedEmail}
                         aria-invalid={emailError}
-                        aria-describedby={`${emailInputId}-hint${emailError ? ` ${emailInputId}-error` : ''}`}
+                        aria-describedby={`${emailInputId}-hint ${emailInputId}-plus${emailError ? ` ${emailInputId}-error` : ''}`}
                         onChange={(event) => {
                             setTypedEmail(event.currentTarget.value);
                             setEmailError(false);
                         }}
+                    />
+                    <PayerEmailPlusWarning
+                        id={`${emailInputId}-plus`}
+                        locale={locale}
+                        value={typedEmail}
+                        testId="subscription-return-plus-warning"
                     />
                     {emailError && (
                         <p

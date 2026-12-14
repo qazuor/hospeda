@@ -44,15 +44,20 @@ export type StartSubscriptionRejectionReason = z.infer<
 /**
  * Why the payment provider refused to create a signup's authorization (HOS-2728), as far as a
  * MEASURED answer says: `PAYER_EMAIL_NOT_ACCEPTED` when the provider did not accept the payer
- * email (measured only with test credentials, so production never says it until measured
- * there), `CREATION_FAILED` for any other refusal (or a throttle), so nothing claims a cause
+ * email (RP21 with test credentials, RP22 with production ones: an email containing `+`),
+ * `PAYER_SITE_MISMATCH` when the email belongs to an account of another country (RP23,
+ * HOS-3021), `CREATION_FAILED` for any other refusal (or a throttle), so nothing claims a cause
  * the provider did not state. Carried as `error.details.cause` of a `PROVIDER_REJECTED` 422 and as
  * `pendingAuthorization.rejection.cause` on Mi suscripción.
  */
-export const SignupRejectionCauseSchema = z.enum(['PAYER_EMAIL_NOT_ACCEPTED', 'CREATION_FAILED']);
+export const SignupRejectionCauseSchema = z.enum([
+    'PAYER_EMAIL_NOT_ACCEPTED',
+    'PAYER_SITE_MISMATCH',
+    'CREATION_FAILED'
+]);
 /**
  * Why the provider refused a signup's authorization, as the person is told (HOS-2728):
- * `PAYER_EMAIL_NOT_ACCEPTED` only from a measured answer with test credentials, else
+ * `PAYER_EMAIL_NOT_ACCEPTED` or `PAYER_SITE_MISMATCH` only from a measured answer, else
  * `CREATION_FAILED`. See {@link SignupRejectionCauseSchema}.
  */
 export type SignupRejectionCause = z.infer<typeof SignupRejectionCauseSchema>;

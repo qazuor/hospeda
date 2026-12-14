@@ -34,14 +34,15 @@ const RejectedCreationResultSchema = z.object({
     outcome: z.literal('REJECTED_BY_PROVIDER'),
     code: z.literal('REJECTED'),
     /**
-     * HOS-2728: the meaning of a MEASURED refusal answer (RP21): `PAYER_EMAIL_NOT_ACCEPTED` with
-     * test credentials, `NOT_CREATED` with production ones. Either one is a definitive "nothing
+     * HOS-2728: the meaning of a MEASURED refusal answer (RP21): `PAYER_EMAIL_NOT_ACCEPTED` or
+     * `PAYER_SITE_MISMATCH` where the answer says it, else `NOT_CREATED`. Either one is a definitive "nothing
      * was created". Absent on rows written before HOS-2728 and on every unmeasured refusal (a
      * 409, any other 4xx), whose outcome at the provider is not known.
      */
     refusal: z
         .enum([
             'PAYER_EMAIL_NOT_ACCEPTED',
+            'PAYER_SITE_MISMATCH',
             'NOT_CREATED'
         ] as const satisfies readonly AuthorizationRefusal[])
         .optional(),
@@ -178,7 +179,8 @@ export function rejectedCreationResult(
 /**
  * Why a stored creation was refused, as the person is told (HOS-2728).
  *
- * Only the measured refusal (RP21) reads as `PAYER_EMAIL_NOT_ACCEPTED`. A bare rejection, an old
+ * Only the measured refusals read as `PAYER_EMAIL_NOT_ACCEPTED` (RP21, RP22) or
+ * `PAYER_SITE_MISMATCH` (RP23, HOS-3021). A bare rejection, an old
  * row and a throttle read as `CREATION_FAILED`, so nothing claims a cause the provider did not
  * state. Anything that is not a refusal (applied, unapplied, unparsable) answers `null`.
  *
@@ -190,8 +192,9 @@ export function readCreationRejectionCause(input: {
 }): SignupRejectionCause | null {
     const rejected = RejectedCreationResultSchema.safeParse(input.result);
     if (rejected.success)
-        return rejected.data.refusal === 'PAYER_EMAIL_NOT_ACCEPTED'
-            ? 'PAYER_EMAIL_NOT_ACCEPTED'
+        return rejected.data.refusal === 'PAYER_EMAIL_NOT_ACCEPTED' ||
+            rejected.data.refusal === 'PAYER_SITE_MISMATCH'
+            ? rejected.data.refusal
             : 'CREATION_FAILED';
     return ThrottledCreationResultSchema.safeParse(input.result).success ? 'CREATION_FAILED' : null;
 }

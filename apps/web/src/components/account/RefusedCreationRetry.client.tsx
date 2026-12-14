@@ -16,9 +16,14 @@
 import { useId, useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import type { PendingAuthorizationRejection } from '@/lib/billing/pending-authorization';
-import { resolveDeclaredPayerEmail } from '@/lib/billing/signup-checkout';
+import {
+    isPayerEmailCause,
+    payerEmailHasPlus,
+    resolveDeclaredPayerEmail
+} from '@/lib/billing/signup-checkout';
 import { retryCheckout } from '@/lib/billing/subscription-return';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { PayerEmailPlusWarning } from '../billing/PayerEmailPlusWarning';
 import { Alert, Button, Field, TextInput } from './ui';
 
 /** Props of {@link RefusedCreationRetry}. */
@@ -45,11 +50,15 @@ export function RefusedCreationRetry({
 }: RefusedCreationRetryProps) {
     const { t } = createTranslations(locale);
     const fieldId = useId();
+    const plusId = useId();
     // The email the provider refused last: the stored one, then whatever a retry declared.
     const [refusedEmail, setRefusedEmail] = useState<string | null>(
-        rejection.cause === 'PAYER_EMAIL_NOT_ACCEPTED' ? rejection.payerEmail : null
+        isPayerEmailCause(rejection.cause) ? rejection.payerEmail : null
     );
-    const [emailCase, setEmailCase] = useState(rejection.cause === 'PAYER_EMAIL_NOT_ACCEPTED');
+    const [emailCase, setEmailCase] = useState(isPayerEmailCause(rejection.cause));
+    // Which email refusal the card shows (HOS-3021): the stored cause, then the newest retry's.
+    const [cause, setCause] = useState(rejection.cause);
+    const siteCase = emailCase && cause === 'PAYER_SITE_MISMATCH';
     // Without a declared email (an old row) a retry needs one typed, whatever the cause.
     const askEmail = emailCase || rejection.payerEmail === null;
     const [typed, setTyped] = useState(rejection.payerEmail ?? '');
@@ -78,8 +87,9 @@ export function RefusedCreationRetry({
             window.location.href = outcome.url;
             return;
         }
-        if (outcome.rejection.cause === 'PAYER_EMAIL_NOT_ACCEPTED') {
+        if (isPayerEmailCause(outcome.rejection.cause)) {
             setEmailCase(true);
+            setCause(outcome.rejection.cause ?? 'PAYER_EMAIL_NOT_ACCEPTED');
             setRefusedEmail(email.email);
         } else {
             setMessageKey(outcome.rejection.messageKey);
@@ -90,17 +100,35 @@ export function RefusedCreationRetry({
     return (
         <div
             data-testid="my-subscription-pending-rejection"
-            data-cause={emailCase ? 'PAYER_EMAIL_NOT_ACCEPTED' : 'CREATION_FAILED'}
+            data-cause={
+                emailCase
+                    ? siteCase
+                        ? 'PAYER_SITE_MISMATCH'
+                        : 'PAYER_EMAIL_NOT_ACCEPTED'
+                    : 'CREATION_FAILED'
+            }
         >
             <Alert
                 tone="warning"
                 locale={locale}
-                title={t(emailCase ? `${KEY}.emailTitle` : `${KEY}.failedTitle`)}
+                title={t(
+                    siteCase
+                        ? `${KEY}.siteTitle`
+                        : emailCase
+                          ? `${KEY}.emailTitle`
+                          : `${KEY}.failedTitle`
+                )}
             >
                 {emailCase
                     ? refusedEmail
-                        ? t(`${KEY}.emailBody`, undefined, { email: refusedEmail })
-                        : t(`${KEY}.emailBodyUnknown`)
+                        ? t(
+                              `${KEY}.${siteCase ? 'siteBody' : payerEmailHasPlus({ value: refusedEmail }) ? 'emailBodyPlus' : 'emailBody'}`,
+                              undefined,
+                              {
+                                  email: refusedEmail
+                              }
+                          )
+                        : t(`${KEY}.${siteCase ? 'siteBodyUnknown' : 'emailBodyUnknown'}`)
                     : t(cancellable ? `${KEY}.failedBody` : `${KEY}.failedBodySupport`)}
             </Alert>
             {askEmail && (
@@ -116,6 +144,7 @@ export function RefusedCreationRetry({
                         autoComplete="email"
                         value={typed}
                         invalid={invalid}
+                        aria-describedby={plusId}
                         data-testid="my-subscription-pending-retry-email"
                         onChange={(event) => {
                             setTyped(event.target.value);
@@ -123,6 +152,14 @@ export function RefusedCreationRetry({
                         }}
                     />
                 </Field>
+            )}
+            {askEmail && (
+                <PayerEmailPlusWarning
+                    id={plusId}
+                    locale={locale}
+                    value={typed}
+                    testId="my-subscription-pending-retry-plus-warning"
+                />
             )}
             {messageKey && (
                 <p

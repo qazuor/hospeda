@@ -111,5 +111,13 @@ export const WATCHED_BY_HAND: readonly WatchedByHand[] = [
     {
         row: 'RP21',
         reason: 'a refused authorization creation needs a payer email the provider does not accept, and it is read from the api logs of a real signup (HOS-2728)'
+    },
+    {
+        row: 'RP22',
+        reason: 'a refused payer email containing `+` was measured with production credentials by hand, and the battery does not create authorizations with real payer emails (HOS-3021)'
+    },
+    {
+        row: 'RP23',
+        reason: 'a payer email of another country needs a payer account the battery does not own, measured by hand in production (HOS-3021)'
     }
 ];

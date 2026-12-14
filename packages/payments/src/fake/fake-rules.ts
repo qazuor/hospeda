@@ -17,6 +17,7 @@
  * - RP8: a failed cycle retries on one record and pauses at the window end (GR-3).
  * - RP11: the last attempt instant is recorded, whether approved or rejected (RC-5).
  * - RP1: a card token can authorize only once (EX-12).
+ * - RP22, RP23: a payer email with `+`, or one of another country, is refused (HOS-3021).
  */
 import type { PaymentCapability } from '../provider/capabilities';
 import { PaymentProviderError } from '../provider/errors';
@@ -86,4 +87,47 @@ export function nextChargeBatch(args: { readonly at: number }): number {
     batch.setUTCMinutes(2, 0, 0);
     if (batch.getTime() <= args.at) batch.setUTCHours(batch.getUTCHours() + 1);
     return batch.getTime();
+}
+
+/** RP22, the provider's exact refusal of a payer email containing `+` (production, HOS-3021). */
+export const PAYER_EMAIL_PLUS_MESSAGE = 'User bad request';
+
+/** RP23, the provider's exact refusal of a payer email of another country (HOS-3021). */
+export const PAYER_SITE_MISMATCH_MESSAGE = 'Payer is associated with a different site';
+
+/** RP23, the provider's `code` beside {@link PAYER_SITE_MISMATCH_MESSAGE}. */
+export const PAYER_SITE_MISMATCH_CODE = 'guest_site_mismatch';
+
+/**
+ * The reserved domain (`.invalid`, never delivered) the fake treats as another country's account
+ * (RP23). The production probe used a different address; the fake needs one no test uses by chance.
+ */
+export const FOREIGN_SITE_PAYER_DOMAIN = 'foreign-site.invalid';
+
+/**
+ * RP22 and RP23: the answer the provider gave to a payer email it refuses, as an HTTP 400 body.
+ *
+ * - An email containing `+` is `User bad request` (RP22).
+ * - An email at {@link FOREIGN_SITE_PAYER_DOMAIN} is `Payer is associated with a different site`
+ *   with code `guest_site_mismatch` (RP23).
+ *
+ * Any other email, or none, is accepted, as the provider does even for invented addresses.
+ *
+ * @param args.payerEmail - The payer email sent with the authorization, if any
+ * @returns The 400 body to answer, or `null` when the email is accepted
+ */
+export function payerEmailRefusal(args: {
+    readonly payerEmail: string | undefined;
+}): Readonly<Record<string, unknown>> | null {
+    const email = args.payerEmail?.trim().toLowerCase();
+    if (!email) return null;
+    if (email.endsWith(`@${FOREIGN_SITE_PAYER_DOMAIN}`)) {
+        return {
+            message: PAYER_SITE_MISMATCH_MESSAGE,
+            code: PAYER_SITE_MISMATCH_CODE,
+            status: 400
+        };
+    }
+    if (email.includes('+')) return { message: PAYER_EMAIL_PLUS_MESSAGE, status: 400 };
+    return null;
 }

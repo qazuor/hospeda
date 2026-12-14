@@ -24,20 +24,19 @@ import { defaultPaymentProvider } from '../../src/utils/payment-provider';
 
 const clock = createAdjustableClock({ start: new Date('2026-12-06T12:00:00.000Z') });
 
-async function refusalWith(sandbox: boolean): Promise<unknown> {
+const RP21_BODY = {
+    message: 'Both payer and collector must be real or test users',
+    status: 400
+};
+
+async function refusalWith(
+    sandbox: boolean,
+    body: Readonly<Record<string, unknown>> = RP21_BODY
+): Promise<unknown> {
     env.HOSPEDA_MERCADO_PAGO_SANDBOX = sandbox;
     vi.stubGlobal(
         'fetch',
-        vi.fn(
-            async () =>
-                new Response(
-                    JSON.stringify({
-                        message: 'Both payer and collector must be real or test users',
-                        status: 400
-                    }),
-                    { status: 400 }
-                )
-        )
+        vi.fn(async () => new Response(JSON.stringify(body), { status: 400 }))
     );
     const provider = defaultPaymentProvider({ clock });
     const error = await provider
@@ -64,5 +63,21 @@ describe('TEST:2728:12 the default provider passes its credential mode to the ad
 
     it('reads RP21 only as NOT_CREATED with production credentials', async () => {
         expect(await refusalWith(false)).toBe('NOT_CREATED');
+    });
+
+    it('HOS-3021: reads `User bad request` as the payer email with production credentials only', async () => {
+        const body = { message: 'User bad request', status: 400 };
+        expect(await refusalWith(false, body)).toBe('PAYER_EMAIL_NOT_ACCEPTED');
+        expect(await refusalWith(true, body)).toBe('NOT_CREATED');
+    });
+
+    it('HOS-3021: reads guest_site_mismatch as the payer site with production credentials only', async () => {
+        const body = {
+            message: 'Payer is associated with a different site',
+            code: 'guest_site_mismatch',
+            status: 400
+        };
+        expect(await refusalWith(false, body)).toBe('PAYER_SITE_MISMATCH');
+        expect(await refusalWith(true, body)).toBe('NOT_CREATED');
     });
 });

@@ -22,6 +22,11 @@ export interface MeasuredAuthorizationRefusal {
     readonly status: number;
     /** The `message` field of the provider's error body, exactly as measured. */
     readonly message: string;
+    /**
+     * The `code` field of the provider's error body, when the answer carries one. A row with a
+     * code matches on the code OR on the message (HOS-3021).
+     */
+    readonly code?: string;
     /** What the answer means with each credential mode. */
     readonly meaning: Readonly<Record<MercadoPagoCredentialMode, AuthorizationRefusal>>;
 }
@@ -34,6 +39,18 @@ export interface MeasuredAuthorizationRefusal {
  * test user: there it means the payer email is not accepted. With production credentials the
  * same message may mean the collector's own configuration, so there it only says nothing was
  * created, until a production measurement says more.
+ *
+ * RP22 (HOS-3021): `POST /preapproval` answers 400 `User bad request`. Measured with PRODUCTION
+ * credentials on 2026-12-13 and 2026-12-14: the two probe emails containing `+` were refused
+ * (one on a real Mercado Pago account, one without), and the probe emails without `+` were
+ * accepted. The message is generic, so the `+` is the measured correlate, not a proven cause.
+ * Under test credentials it was not measured with a known cause, so there it only says nothing
+ * was created.
+ *
+ * RP23 (HOS-3021): `POST /preapproval` answers 400 `Payer is associated with a different site`
+ * (`code: guest_site_mismatch`) when the payer email belongs to an account of another country.
+ * Measured with production credentials on 2026-12-14; unmeasured under test credentials. It
+ * matches on the code OR on the message.
  */
 export const MEASURED_AUTHORIZATION_REFUSALS: readonly MeasuredAuthorizationRefusal[] = [
     {
@@ -41,11 +58,24 @@ export const MEASURED_AUTHORIZATION_REFUSALS: readonly MeasuredAuthorizationRefu
         status: 400,
         message: 'Both payer and collector must be real or test users',
         meaning: { sandbox: 'PAYER_EMAIL_NOT_ACCEPTED', production: 'NOT_CREATED' }
+    },
+    {
+        rule: 'RP22',
+        status: 400,
+        message: 'User bad request',
+        meaning: { sandbox: 'NOT_CREATED', production: 'PAYER_EMAIL_NOT_ACCEPTED' }
+    },
+    {
+        rule: 'RP23',
+        status: 400,
+        message: 'Payer is associated with a different site',
+        code: 'guest_site_mismatch',
+        meaning: { sandbox: 'NOT_CREATED', production: 'PAYER_SITE_MISMATCH' }
     }
 ];
 
-/** Reads the `message` of an error body that is either parsed JSON or JSON kept as text. */
-function messageOf(body: unknown): string | undefined {
+/** Reads one string field of an error body that is either parsed JSON or JSON kept as text. */
+function fieldOf(body: unknown, field: 'message' | 'code'): string | undefined {
     let value = body;
     if (typeof value === 'string') {
         try {
@@ -54,8 +84,9 @@ function messageOf(body: unknown): string | undefined {
             return undefined;
         }
     }
-    if (typeof value !== 'object' || value === null || !('message' in value)) return undefined;
-    return typeof value.message === 'string' ? value.message : undefined;
+    if (typeof value !== 'object' || value === null || !(field in value)) return undefined;
+    const found = (value as Record<string, unknown>)[field];
+    return typeof found === 'string' ? found : undefined;
 }
 
 /**
@@ -71,9 +102,13 @@ export function classifyMercadoPagoAuthorizationRefusal(input: {
     readonly body: unknown;
     readonly credentialMode: MercadoPagoCredentialMode;
 }): { readonly refusal: AuthorizationRefusal | undefined } {
-    const message = messageOf(input.body);
+    const message = fieldOf(input.body, 'message');
+    const code = fieldOf(input.body, 'code');
     const measured = MEASURED_AUTHORIZATION_REFUSALS.find(
-        (candidate) => candidate.status === input.status && candidate.message === message
+        (candidate) =>
+            candidate.status === input.status &&
+            (candidate.message === message ||
+                (candidate.code !== undefined && candidate.code === code))
     );
     return { refusal: measured?.meaning[input.credentialMode] };
 }
