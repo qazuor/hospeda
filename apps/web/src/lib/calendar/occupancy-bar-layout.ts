@@ -39,6 +39,13 @@ export interface OccupancyEvent {
     readonly startKey: DateKey;
     /** Last occupied day (inclusive), `YYYY-MM-DD`. */
     readonly endKey: DateKey;
+    /**
+     * The checkout day of a synced booking (HOS-3038): the day after its last
+     * occupied night. The sync stores nights, so that day has no row and stays
+     * free for availability; it is derived here only to DRAW the departure.
+     * `null` for `MANUAL` blocks, whose last day is a real blocked day.
+     */
+    readonly checkoutKey: DateKey | null;
 }
 
 /**
@@ -58,8 +65,17 @@ export interface WeekBarSegment {
     readonly span: number;
     /** True when the event's real start falls in this week (round the left edge). */
     readonly isStart: boolean;
-    /** True when the event's real end falls in this week (round the right edge). */
+    /**
+     * True when the event's real end falls in this week (round the right edge).
+     * For a synced booking the real end is its checkout day (HOS-3038).
+     */
     readonly isEnd: boolean;
+    /**
+     * True when this segment's last column is the booking's checkout day
+     * (HOS-3038): the strip covers only the first half of that cell, because
+     * the day is half occupied and still free for the next guest.
+     */
+    readonly endsAtCheckout: boolean;
     /** Whether this segment should render the event's text label. */
     readonly showLabel: boolean;
     /** Vertical stacking index within the week (0 = topmost lane). */
@@ -71,6 +87,43 @@ function nextDayKey(key: DateKey): DateKey {
     const date = parseDateKey({ dateKey: key });
     date.setDate(date.getDate() + 1);
     return toDateKey({ date });
+}
+
+/** Builds one event from a contiguous run of rows of the same booking. */
+function buildEvent({
+    first,
+    last
+}: {
+    readonly first: AccommodationOccupancy;
+    readonly last: AccommodationOccupancy;
+}): OccupancyEvent {
+    return {
+        source: first.source,
+        externalEventId: first.externalEventId,
+        title: first.eventTitle ?? first.note,
+        startKey: first.date,
+        endKey: last.date,
+        checkoutKey: first.source === OccupancySourceEnum.MANUAL ? null : nextDayKey(last.date)
+    };
+}
+
+/**
+ * Collects the checkout days of the given events (HOS-3038).
+ *
+ * @param params.events - Events built by {@link buildOccupancyEvents}.
+ * @returns The set of derived checkout day keys. Whether a day is shown as a
+ *   departure is up to the caller: a day that also carries a row is occupied.
+ */
+export function collectCheckoutKeys({
+    events
+}: {
+    readonly events: readonly OccupancyEvent[];
+}): ReadonlySet<DateKey> {
+    const keys = new Set<DateKey>();
+    for (const event of events) {
+        if (event.checkoutKey) keys.add(event.checkoutKey);
+    }
+    return keys;
 }
 
 /**
@@ -112,25 +165,13 @@ export function buildOccupancyEvents({
                 runPrev = current;
                 continue;
             }
-            events.push({
-                source: runStart.source,
-                externalEventId: runStart.externalEventId,
-                title: runStart.eventTitle ?? runStart.note,
-                startKey: runStart.date,
-                endKey: runPrev.date
-            });
+            events.push(buildEvent({ first: runStart, last: runPrev }));
             if (current) {
                 runStart = current;
                 runPrev = current;
             }
         }
-        events.push({
-            source: runStart.source,
-            externalEventId: runStart.externalEventId,
-            title: runStart.eventTitle ?? runStart.note,
-            startKey: runStart.date,
-            endKey: runPrev.date
-        });
+        events.push(buildEvent({ first: runStart, last: runPrev }));
     }
     return events;
 }
@@ -167,26 +208,29 @@ export function layoutWeekBars({
 
     const clipped: Omit<WeekBarSegment, 'lane'>[] = [];
     for (const event of events) {
-        if (event.endKey < weekStartKey || event.startKey > weekEndKey) continue;
+        // A synced booking's strip reaches its checkout day (HOS-3038).
+        const lastKey = event.checkoutKey ?? event.endKey;
+        if (lastKey < weekStartKey || event.startKey > weekEndKey) continue;
         let colStart = -1;
         let colEnd = -1;
         for (let c = 0; c < colKeys.length; c++) {
             const key = colKeys[c];
             if (!key) continue;
-            if (key >= event.startKey && key <= event.endKey) {
+            if (key >= event.startKey && key <= lastKey) {
                 if (colStart === -1) colStart = c;
                 colEnd = c;
             }
         }
         if (colStart === -1) continue;
         const isStart = colKeys[colStart] === event.startKey;
-        const isEnd = colKeys[colEnd] === event.endKey;
+        const isEnd = colKeys[colEnd] === lastKey;
         clipped.push({
             event,
             colStart,
             span: colEnd - colStart + 1,
             isStart,
             isEnd,
+            endsAtCheckout: isEnd && event.checkoutKey !== null,
             // Label on the real start, or on a continuation that begins the
             // week (so a multi-week event re-labels itself on each new row).
             showLabel: isStart || colStart === firstColIndex
