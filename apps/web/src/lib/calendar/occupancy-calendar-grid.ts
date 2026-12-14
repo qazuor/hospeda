@@ -103,12 +103,18 @@ export function compareMonths({ a, b }: { readonly a: Date; readonly b: Date }):
 // ---------------------------------------------------------------------------
 
 /**
- * Builds a Monday-first month grid for `month`, padded with `null` cells so
- * the total length is always a multiple of 7 (full weeks).
+ * Builds a Monday-first month grid for `month` whose length is always a
+ * multiple of 7 (full weeks).
+ *
+ * The leading cells (days before the 1st, which belong to the previous month)
+ * stay `null`: occupancy is future-facing and the previous month is never
+ * navigable. The trailing cells are REAL dates of the following month
+ * (HOS-3023): they used to be `null` padding, which hatched them as «outside
+ * the month», made them unselectable and cut any stay crossing month end.
  *
  * @param params - Any date within the target month.
- * @returns An array of `Date | null` cells, `null` marking leading/trailing
- *   padding outside the month.
+ * @returns An array of `Date | null` cells, `null` marking only the leading
+ *   padding before the 1st.
  *
  * @example
  * ```ts
@@ -129,10 +135,28 @@ export function buildMonthGrid({ month }: { readonly month: Date }): readonly (D
     for (let day = 1; day <= daysInMonth; day++) {
         cells.push(new Date(first.getFullYear(), first.getMonth(), day));
     }
+    let nextDay = 1;
     while (cells.length % 7 !== 0) {
-        cells.push(null);
+        cells.push(new Date(first.getFullYear(), first.getMonth() + 1, nextDay));
+        nextDay++;
     }
     return cells;
+}
+
+/**
+ * Returns the first and last day shown by {@link buildMonthGrid}, i.e. the
+ * range whose occupancy must be fetched so trailing next-month cells and the
+ * stays crossing month end render correctly.
+ *
+ * @param params - Any date within the target month.
+ * @returns The first and last real (non-null) grid dates.
+ */
+export function getMonthGridRange({ month }: { readonly month: Date }): {
+    readonly first: Date;
+    readonly last: Date;
+} {
+    const dates = buildMonthGrid({ month }).filter((cell): cell is Date => cell !== null);
+    return { first: dates[0] as Date, last: dates[dates.length - 1] as Date };
 }
 
 // ---------------------------------------------------------------------------

@@ -192,6 +192,7 @@ export function CalendarMonthGrid({
                                             t={t}
                                             row={row}
                                             isPast={dateKey < todayKey}
+                                            isToday={dateKey === todayKey}
                                             isSelected={selection?.includes(dateKey) ?? false}
                                             isPending={pendingStart === dateKey}
                                             barMode

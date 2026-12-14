@@ -15,8 +15,11 @@
  * Mutations always go through the batch endpoint — a single day is simply a
  * one-element date list, so there is only one mutation code path.
  *
- * Known, accepted limitation (HOS-175): occupancy is fetched month-scoped, so
- * a manual block that spans a month boundary is edited/deleted per month.
+ * A stay that crosses the edges of the month grid is fetched whole
+ * (`fetchOccupancyWithContinuation`, HOS-3023), so an event's `startKey` and
+ * `endKey` are its real range and edit/delete act on all of it. The only
+ * remaining limit is the continuation cap (`MAX_CONTINUATION_STEPS` chunks per
+ * direction), far beyond any real stay.
  */
 
 import { useCallback, useState } from 'react';

@@ -10,6 +10,7 @@ import {
     buildDateRangeKeys,
     buildMonthGrid,
     compareMonths,
+    getMonthGridRange,
     getStartOfMonth,
     parseDateKey,
     toDateKey
@@ -100,7 +101,7 @@ describe('buildMonthGrid', () => {
         // July 2026 has 31 days
         const grid = buildMonthGrid({ month: new Date(2026, 6, 1) });
         const dayNumbers = grid
-            .filter((cell): cell is Date => cell !== null)
+            .filter((cell): cell is Date => cell !== null && cell.getMonth() === 6)
             .map((d) => d.getDate());
         expect(dayNumbers).toEqual(Array.from({ length: 31 }, (_, i) => i + 1));
     });
@@ -121,11 +122,37 @@ describe('buildMonthGrid', () => {
         expect(grid[0]?.getDate()).toBe(1);
     });
 
-    it('pads trailing cells to complete the final week', () => {
-        const grid = buildMonthGrid({ month: new Date(2026, 6, 1) });
-        const lastNonNullIndex = grid.reduce((acc, cell, i) => (cell === null ? acc : i), -1);
-        const trailing = grid.slice(lastNonNullIndex + 1);
-        expect(trailing.every((cell) => cell === null)).toBe(true);
+    it('fills the trailing cells with real next-month dates, never null (HOS-3023)', () => {
+        // December 2026 ends on Thursday the 31st -> Fri 1, Sat 2, Sun 3 January.
+        const grid = buildMonthGrid({ month: new Date(2026, 11, 1) });
+        const trailing = grid.slice(-3);
+        expect(trailing.map((cell) => cell && toDateKey({ date: cell }))).toEqual([
+            '2027-01-01',
+            '2027-01-02',
+            '2027-01-03'
+        ]);
+        expect(grid.slice(grid.findIndex((c) => c !== null)).every((c) => c !== null)).toBe(true);
+    });
+
+    it('keeps the leading cells null: the previous month is never shown', () => {
+        const grid = buildMonthGrid({ month: new Date(2026, 11, 1) });
+        // 2026-12-01 is a Tuesday -> one leading blank.
+        expect(grid[0]).toBeNull();
+        expect(grid[1]?.getDate()).toBe(1);
+    });
+});
+
+describe('getMonthGridRange', () => {
+    it('ends on the last trailing next-month cell', () => {
+        const { first, last } = getMonthGridRange({ month: new Date(2026, 11, 1) });
+        expect(toDateKey({ date: first })).toBe('2026-12-01');
+        expect(toDateKey({ date: last })).toBe('2027-01-03');
+    });
+
+    it('ends on the last day of the month when it already closes a week', () => {
+        // February 2027 starts on a Monday and has 28 days: exactly four weeks.
+        const { last } = getMonthGridRange({ month: new Date(2027, 1, 1) });
+        expect(toDateKey({ date: last })).toBe('2027-02-28');
     });
 });
 
