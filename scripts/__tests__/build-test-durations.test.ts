@@ -1,7 +1,15 @@
 /**
  * Tests for the test-durations builder (HOS-2799 F9, T-9.2).
  */
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -190,10 +198,47 @@ describe('run', () => {
         );
     });
 
-    it('rejects an unknown --suite instead of writing somewhere unexpected', () => {
-        expect(() =>
-            run({ args: ['/nonexistent', '--suite', 'e2e'], repoRoot: '/nonexistent' })
-        ).toThrow();
+    /** A temp repo with one integration report, for the --suite validation cases. */
+    const suiteFixture = (): { readonly repo: string; readonly runDir: string } => {
+        const repo = mkdtempSync(join(tmpdir(), 'build-durations-'));
+        const runDir = join(repo, 'run1');
+        mkdirSync(join(runDir, 'vitest-report-test-integration-1'), { recursive: true });
+        writeFileSync(
+            join(runDir, 'vitest-report-test-integration-1', 'durations.csv'),
+            'package,file,durationMs,tests,status\napps/api,test/integration/a.test.ts,900,1,passed\n'
+        );
+        return { repo, runDir };
+    };
+
+    it('rejects an unknown --suite with a validation error and writes nothing', () => {
+        // Arrange: a real run dir, so only the --suite validation can stop the run
+        const { repo, runDir } = suiteFixture();
+        root = repo;
+
+        // Act + Assert
+        expect(() => run({ args: [runDir, '--suite', 'e2e'], repoRoot: repo })).toThrow(
+            /Invalid option: expected one of [^\n]*unit[^\n]*integration/
+        );
+        expect(existsSync(join(repo, 'test-durations'))).toBe(false);
+    });
+
+    it.each(['unit', 'integration'])('accepts --suite %s on the same fixture', (suite) => {
+        // Arrange
+        const { repo, runDir } = suiteFixture();
+        root = repo;
+
+        // Act
+        const code = run({ args: [runDir, '--suite', suite], repoRoot: repo });
+
+        // Assert
+        expect(code).toBe(0);
+        const dir =
+            suite === 'unit'
+                ? join(repo, 'test-durations')
+                : join(repo, 'test-durations', 'integration');
+        expect(JSON.parse(readFileSync(join(dir, 'apps-api.json'), 'utf8'))).toEqual({
+            'test/integration/a.test.ts': 900
+        });
     });
 
     it('exits 2 without run directories', () => {
