@@ -54,7 +54,12 @@ const PHRASES: ReadonlyArray<{
         expected: 'COUNTRY_HOUSE'
     },
     { phrase: 'quinta con piscina y parrilla', locale: 'es', term: 'piscina', expected: 'pool' },
-    { phrase: 'quinta con piscina y parrilla', locale: 'es', term: 'parrilla', expected: 'bbq' },
+    {
+        phrase: 'quinta con piscina y parrilla',
+        locale: 'es',
+        term: 'parrilla',
+        expected: 'bbq_grill'
+    },
     { phrase: 'house with pool', locale: 'en', term: 'pool', expected: 'pool' },
     { phrase: 'house with pool', locale: 'en', term: 'house', expected: 'HOUSE' },
     { phrase: 'chácara com piscina', locale: 'pt', term: 'chácara', expected: 'COUNTRY_HOUSE' },
