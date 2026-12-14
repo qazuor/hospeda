@@ -1,10 +1,12 @@
 -- HOS-2780 (D-2, D-10, spec 7.3): ONE generic capture trigger for the outbound
 -- integrations, attached only to the tables whose translator has shipped.
 --
--- integration_capture() holds NO business logic. Attached to a captured table, it
+-- integration_capture() holds no event logic. Attached to a captured table, it
 -- records the row change in integration_fact in the same transaction as the change
 -- (a rollback leaves no fact). TypeScript translators in @repo/service-core turn
--- facts into events; this file only captures.
+-- facts into events; this file only captures. Its one decision is WHETHER to
+-- capture: the session flag below, the watched-column check and, since HOS-3026,
+-- the internal-account owner check.
 --
 -- D-10 (owner, 2026-12-05): a table's trigger is attached in the PR that ships its
 -- translator, never before, so raw facts never wait for a missing translator. The
@@ -69,7 +71,27 @@
 -- (NULL link) is NOT internal: unmarked behaviour is the default, never the skip.
 --
 -- Marking is not a captured change: `is_internal_account` is not a watched column of
--- `users`, so marking an account that already published events sends nothing new.
+-- `users`, so marking an account that already published events sends nothing new
+-- (not even account.closed).
+--
+-- UNMARKING (owner decision, 2026-12-13) reactivates capture from that moment on and
+-- does NOT resend what was skipped while the account was marked. Later facts may
+-- therefore reach the CRM as UPDATES of entities it never saw created (a listing
+-- published while marked, then edited after). Recovery is an explicit historical
+-- backfill run after unmarking: it re-reads current rows (now unmarked, so no longer
+-- filtered) and skips any event already stored. Restricting it to ONE
+-- account is possible only at service level: `restrictTo` (IntegrationBackfill-
+-- Restriction) takes row ids PER TABLE, not an owner, so the caller lists the user's
+-- id under `users` plus the ids of its rows under each owned table. Neither the
+-- admin route (`POST /admin/integrations/clients/{id}/backfill`, body `{dryRun}`)
+-- nor `pnpm integrations:backfill` exposes it today.
+--
+-- A LISTING MOVED between owners (owner_id is watched): the check reads the NEW
+-- owner. Normal -> internal captures nothing, so the CRM never learns the listing
+-- left the normal owner and keeps it under them. Internal -> normal captures an
+-- UPDATE of a listing the CRM may never have seen created; the same restricted
+-- backfill recovers it. No code handles either case; both are rare by design
+-- (internal accounts are smoke accounts).
 CREATE OR REPLACE FUNCTION public."integration_capture_payment_owner"(
 	p_payment_id uuid,
 	p_manual_payment_id uuid

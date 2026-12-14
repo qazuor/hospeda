@@ -219,7 +219,14 @@ export const users = pgTable(
          *   marked account: the user itself, its listings, trials,
          *   subscriptions, payments and refunds.
          * - Marking an account that already published events sends nothing
-         *   new: the column is not a watched capture column.
+         *   new (not even `account.closed`): the column is not a watched capture
+         *   column.
+         * - Unmarking reactivates capture from then on and does NOT resend what
+         *   was skipped while marked, so later facts may reach the CRM as updates
+         *   of entities it never saw created. Recovery is an explicit, idempotent
+         *   historical backfill; restricting it to one account is service-level
+         *   only (`restrictTo` takes row ids per table, not an owner). See the
+         *   header of extras 061.
          * - Admin aggregate metrics exclude marked accounts. Accounting records
          *   are never hidden or deleted.
          *
