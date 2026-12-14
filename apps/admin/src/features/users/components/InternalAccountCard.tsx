@@ -7,13 +7,28 @@
  * and the panel's aggregate metrics leave it out. Its payments and refunds stay
  * on record. The flag is always set by hand here: nothing infers it.
  *
+ * Both directions ask for confirmation in an in-page dialog that states the
+ * consequence. Unmarking reactivates sending to the CRM but does NOT resend what
+ * was skipped while the account was marked; recovering that takes an explicit
+ * integration backfill restricted to the account's rows.
+ *
  * Gated by `MANAGE_USERS` (a permission, never a role), the same permission the
  * route requires.
  */
 
 import { PermissionEnum } from '@repo/schemas';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import {
+    AlertDialog,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -30,7 +45,8 @@ export interface InternalAccountCardProps {
 }
 
 /**
- * Renders the internal-account switch with its explanation. Disabled while the
+ * Renders the internal-account switch with its explanation. Toggling opens a
+ * confirmation dialog; only confirming sends the change. Disabled while the
  * change is in flight; the state shown is always the server's.
  *
  * @param props - The account id and its stored flag.
@@ -41,8 +57,13 @@ export function InternalAccountCard({ userId, isInternalAccount }: InternalAccou
     const mutation = useSetInternalAccountMutation({ userId });
     const switchId = useId();
     const descriptionId = useId();
+    // The state the admin asked for, awaiting confirmation. null = no dialog.
+    const [pending, setPending] = useState<boolean | null>(null);
 
-    const handleToggle = (internal: boolean) => {
+    const handleConfirm = () => {
+        if (pending === null) return;
+        const internal = pending;
+        setPending(null);
         mutation.mutate(
             { internal },
             {
@@ -103,10 +124,51 @@ export function InternalAccountCard({ userId, isInternalAccount }: InternalAccou
                         aria-describedby={descriptionId}
                         checked={isInternalAccount}
                         disabled={mutation.isPending}
-                        onCheckedChange={handleToggle}
+                        onCheckedChange={(checked) => setPending(checked)}
                     />
                 </div>
             </section>
+            <AlertDialog
+                open={pending !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPending(null);
+                }}
+            >
+                <AlertDialogContent data-testid="internal-account-confirm-dialog">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            {t(
+                                pending
+                                    ? 'admin-pages.access.users.internalAccount.confirmMarkTitle'
+                                    : 'admin-pages.access.users.internalAccount.confirmUnmarkTitle'
+                            )}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {t(
+                                pending
+                                    ? 'admin-pages.access.users.internalAccount.confirmMarkBody'
+                                    : 'admin-pages.access.users.internalAccount.confirmUnmarkBody'
+                            )}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel data-testid="internal-account-confirm-cancel">
+                            {t('admin-pages.access.users.internalAccount.cancel')}
+                        </AlertDialogCancel>
+                        <Button
+                            type="button"
+                            onClick={handleConfirm}
+                            data-testid="internal-account-confirm"
+                        >
+                            {t(
+                                pending
+                                    ? 'admin-pages.access.users.internalAccount.confirmMarkConfirm'
+                                    : 'admin-pages.access.users.internalAccount.confirmUnmarkConfirm'
+                            )}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </PermissionGate>
     );
 }

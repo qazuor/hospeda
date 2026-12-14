@@ -4,12 +4,14 @@
  * What would make the control silently wrong:
  *  - an admin without `MANAGE_USERS` (even holding `USER_UPDATE_ANY`) sees it;
  *  - the switch does not show the stored flag;
+ *  - flipping it sends anything before the admin confirms, or cancelling sends it;
+ *  - the confirmation does not state the consequence of that direction;
  *  - flipping it sends the wrong state, or the success copy is the opposite one;
  *  - a failed change reads as a success.
  */
 
 import { PermissionEnum } from '@repo/schemas';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InternalAccountCard } from '../InternalAccountCard';
@@ -98,6 +100,7 @@ describe('InternalAccountCard', () => {
 
         // Act
         await userEvent.click(screen.getByRole('switch'));
+        await userEvent.click(screen.getByTestId('internal-account-confirm'));
 
         // Assert
         expect(mutate).toHaveBeenCalledWith({ internal: true }, expect.any(Object));
@@ -121,6 +124,7 @@ describe('InternalAccountCard', () => {
 
         // Act
         await userEvent.click(screen.getByRole('switch'));
+        await userEvent.click(screen.getByTestId('internal-account-confirm'));
 
         // Assert
         expect(mutate).toHaveBeenCalledWith({ internal: false }, expect.any(Object));
@@ -144,6 +148,7 @@ describe('InternalAccountCard', () => {
 
         // Act
         await userEvent.click(screen.getByRole('switch'));
+        await userEvent.click(screen.getByTestId('internal-account-confirm'));
 
         // Assert
         expect(addToast).toHaveBeenCalledWith(
@@ -153,6 +158,53 @@ describe('InternalAccountCard', () => {
             })
         );
         expect(addToast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
+    });
+
+    it.each([
+        [false, 'confirmMarkTitle', 'confirmMarkBody'],
+        [true, 'confirmUnmarkTitle', 'confirmUnmarkBody']
+    ])('stored=%s: toggling asks for confirmation with the consequence and sends nothing yet', async (stored, title, body) => {
+        // Arrange
+        render(
+            <InternalAccountCard
+                userId={USER_ID}
+                isInternalAccount={stored}
+            />
+        );
+
+        // Act
+        await userEvent.click(screen.getByRole('switch'));
+
+        // Assert
+        const dialog = screen.getByTestId('internal-account-confirm-dialog');
+        expect(
+            within(dialog).getByText(`admin-pages.access.users.internalAccount.${title}`)
+        ).toBeInTheDocument();
+        expect(
+            within(dialog).getByText(`admin-pages.access.users.internalAccount.${body}`)
+        ).toBeInTheDocument();
+        expect(mutate).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        true,
+        false
+    ])('stored=%s: cancelling the confirmation sends nothing', async (stored) => {
+        // Arrange
+        render(
+            <InternalAccountCard
+                userId={USER_ID}
+                isInternalAccount={stored}
+            />
+        );
+
+        // Act
+        await userEvent.click(screen.getByRole('switch'));
+        await userEvent.click(screen.getByTestId('internal-account-confirm-cancel'));
+
+        // Assert
+        expect(mutate).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('internal-account-confirm-dialog')).toBeNull();
     });
 
     it('disables the switch while the change is in flight', () => {
