@@ -324,7 +324,7 @@ function drawTable(pen: Pen, input: { content: ReceiptContent; top: number }): n
 function drawTotals(pen: Pen, input: { content: ReceiptContent; top: number }): number {
     const width = 270;
     const x = PAGE_WIDTH - MARGIN - width;
-    const { total, breakdown } = input.content;
+    const { total, breakdown, refund } = input.content;
     let y = input.top;
     if (breakdown) {
         const rows = [breakdown.subtotal, ...breakdown.discounts];
@@ -370,7 +370,44 @@ function drawTotals(pen: Pen, input: { content: ReceiptContent; top: number }): 
         });
     }
     box(pen, { x, y: y + 34, width, height: 3, color: COLOR.orange });
-    return y + 60;
+    y += 60;
+    return refund ? drawRefund(pen, { refund, x, width, top: y - 12 }) : y;
+}
+
+/** The refund block (HOS-3027): its title, then one label/value row each, under the total band. */
+function drawRefund(
+    pen: Pen,
+    input: {
+        refund: NonNullable<ReceiptContent['refund']>;
+        x: number;
+        width: number;
+        top: number;
+    }
+): number {
+    let y = input.top;
+    text(pen, {
+        value: input.refund.title,
+        x: input.x + 12,
+        y: y + 12,
+        size: 11,
+        bold: true,
+        color: COLOR.band
+    });
+    y += 22;
+    for (const row of input.refund.rows) {
+        text(pen, { value: row.label, x: input.x + 12, y: y + 12, size: 10, color: COLOR.muted });
+        text(pen, {
+            value: row.value,
+            x: input.x + input.width - 12,
+            y: y + 12,
+            size: 10.5,
+            bold: true,
+            align: 'right'
+        });
+        y += 18;
+    }
+    rule(pen, { x: input.x, y: y + 4, width: input.width });
+    return y + 30;
 }
 
 /** "Datos del pago" and the non-fiscal notice. */

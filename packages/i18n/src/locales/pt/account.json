@@ -1198,6 +1198,17 @@
             "viewLabel": "Ver o comprovante n.º {{number}}",
             "kindPlan": "Assinatura",
             "kindAddon": "Complemento",
+            "refund": {
+                "badgeFull": "Devolvido",
+                "badgePartial": "Parcialmente devolvido",
+                "detailFull": "Devolvido em {{date}}: {{refunded}}",
+                "detailFullNoDate": "Devolvido: {{refunded}}",
+                "detailPartial": "Devolvido em {{date}}: {{refunded}} de {{total}}. Restam {{remaining}}",
+                "detailPartialNoDate": "Devolvido: {{refunded}} de {{total}}. Restam {{remaining}}",
+                "badgeUnknown": "Com devolução",
+                "detailUnknown": "Foram devolvidos {{refunded}} em {{date}}",
+                "detailUnknownNoDate": "Foram devolvidos {{refunded}}"
+            },
             "page": {
                 "title": "Comprovante",
                 "loading": "Preparando seu recibo…",
