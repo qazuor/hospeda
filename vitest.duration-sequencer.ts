@@ -9,8 +9,11 @@
  *
  * - **Durations file:** `test-durations/<package dir with "/" as "-">.json`, for example
  *   `test-durations/apps-web.json`, holding `{ "<path relative to the package>": ms }`.
- *   `scripts/ci/build-test-durations.ts` writes it and the
- *   `refresh-test-durations.yml` workflow refreshes it weekly.
+ *   Integration suites read `test-durations/integration/<package>.json` instead
+ *   ({@link IntegrationDurationSequencer}): a package's unit and integration files share
+ *   `config.root`, and their weights differ by orders of magnitude, so one file would
+ *   skew the median fallback of both. `scripts/ci/build-test-durations.ts` writes both
+ *   and the `refresh-test-durations.yml` workflow refreshes them weekly.
  * - **Unknown files** (added after the last refresh) weigh the package median.
  * - **No durations file, or an empty one:** falls back to vitest's hash sharding, so a
  *   package without data behaves exactly as before.
@@ -30,6 +33,26 @@ const REPO_ROOT = import.meta.dirname;
 
 /** Directory holding one durations file per package. */
 export const TEST_DURATIONS_DIR = 'test-durations';
+
+/** The suites that keep their own durations: unit at the top level, integration below. */
+export const DURATION_SUITES = ['unit', 'integration'] as const;
+
+/** One of {@link DURATION_SUITES}. */
+export type DurationSuite = (typeof DURATION_SUITES)[number];
+
+/**
+ * Directory of a suite's durations files, relative to the repository root.
+ *
+ * @param input.suite - `unit` (default) or `integration`
+ * @returns `test-durations` for unit, `test-durations/integration` for integration
+ */
+export function durationsDirFor({
+    suite = 'unit'
+}: {
+    readonly suite?: DurationSuite;
+} = {}): string {
+    return suite === 'unit' ? TEST_DURATIONS_DIR : `${TEST_DURATIONS_DIR}/${suite}`;
+}
 
 const durationsSchema = z.record(z.string(), z.number().nonnegative());
 
@@ -95,17 +118,21 @@ export function median({ values }: { readonly values: readonly number[] }): numb
  *
  * @param input.packageRoot - Absolute path of the package (vitest's `config.root`)
  * @param input.repoRoot - Absolute repository root (defaults to this file's directory)
- * @returns Absolute path, e.g. `<repo>/test-durations/apps-web.json`
+ * @param input.suite - Which suite's durations (defaults to `unit`)
+ * @returns Absolute path, e.g. `<repo>/test-durations/apps-web.json` (unit) or
+ *   `<repo>/test-durations/integration/apps-api.json` (integration)
  */
 export function durationsFileFor({
     packageRoot,
-    repoRoot = REPO_ROOT
+    repoRoot = REPO_ROOT,
+    suite = 'unit'
 }: {
     readonly packageRoot: string;
     readonly repoRoot?: string;
+    readonly suite?: DurationSuite;
 }): string {
     const slug = relative(repoRoot, packageRoot).split(/[\\/]/).filter(Boolean).join('-');
-    return resolve(repoRoot, TEST_DURATIONS_DIR, `${slug}.json`);
+    return resolve(repoRoot, durationsDirFor({ suite }), `${slug}.json`);
 }
 
 /**
@@ -174,8 +201,18 @@ export class DurationSequencer extends BaseSequencer {
     }
 
     /**
+     * Which suite's durations this sequencer reads. Subclasses override it.
+     *
+     * @returns `unit`
+     */
+    protected durationsSuite(): DurationSuite {
+        return 'unit';
+    }
+
+    /**
      * Reads the package's durations. A seam for tests; production reads
-     * `test-durations/<package>.json`.
+     * `test-durations/<package>.json` (or the suite's directory, see
+     * {@link durationsDirFor}).
      *
      * @param input.packageRoot - vitest's `config.root`
      */
@@ -184,6 +221,19 @@ export class DurationSequencer extends BaseSequencer {
     }: {
         readonly packageRoot: string;
     }): Readonly<Record<string, number>> {
-        return readDurations({ path: durationsFileFor({ packageRoot }) });
+        return readDurations({
+            path: durationsFileFor({ packageRoot, suite: this.durationsSuite() })
+        });
+    }
+}
+
+/**
+ * {@link DurationSequencer} for integration configs: reads
+ * `test-durations/integration/<package>.json`. Same fail-safe behaviour: no file, or an
+ * empty one, falls back to vitest's hash sharding, and unknown files weigh the median.
+ */
+export class IntegrationDurationSequencer extends DurationSequencer {
+    protected override durationsSuite(): DurationSuite {
+        return 'integration';
     }
 }

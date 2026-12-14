@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
     assignByDuration,
+    durationsDirFor,
     durationsFileFor,
     median,
     pickShard,
@@ -165,6 +166,27 @@ describe('durationsFileFor', () => {
         expect(
             durationsFileFor({ packageRoot: '/repo/packages/service-core', repoRoot: '/repo' })
         ).toBe('/repo/test-durations/packages-service-core.json');
+    });
+
+    it('maps the integration suite to test-durations/integration/, apart from unit', () => {
+        expect(
+            durationsFileFor({
+                packageRoot: '/repo/apps/api',
+                repoRoot: '/repo',
+                suite: 'integration'
+            })
+        ).toBe('/repo/test-durations/integration/apps-api.json');
+        expect(
+            durationsFileFor({ packageRoot: '/repo/apps/api', repoRoot: '/repo', suite: 'unit' })
+        ).toBe('/repo/test-durations/apps-api.json');
+    });
+});
+
+describe('durationsDirFor', () => {
+    it('keeps unit at the top level and nests integration', () => {
+        expect(durationsDirFor()).toBe('test-durations');
+        expect(durationsDirFor({ suite: 'unit' })).toBe('test-durations');
+        expect(durationsDirFor({ suite: 'integration' })).toBe('test-durations/integration');
     });
 });
 

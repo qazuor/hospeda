@@ -4,7 +4,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { TestSpecification, Vitest } from 'vitest/node';
-import { DurationSequencer } from '../../vitest.duration-sequencer';
+import {
+    DurationSequencer,
+    type DurationSuite,
+    IntegrationDurationSequencer
+} from '../../vitest.duration-sequencer';
 
 const ROOT = '/repo/apps/web';
 
@@ -126,6 +130,65 @@ describe('DurationSequencer.shard', () => {
 
         // Assert: still a partition, and not the duration split (which would be empty here)
         expect(shards.flatMap((shard) => ids(shard)).sort()).toEqual(ids(files));
+        expect(shards.every((shard) => shard.length > 0)).toBe(true);
+    });
+});
+
+/** Exposes which suite's durations an integration sequencer reads. */
+class ProbeIntegration extends IntegrationDurationSequencer {
+    public suite(): DurationSuite {
+        return this.durationsSuite();
+    }
+}
+
+/** Exposes which suite's durations a unit sequencer reads. */
+class ProbeUnit extends DurationSequencer {
+    public suite(): DurationSuite {
+        return this.durationsSuite();
+    }
+}
+
+describe('IntegrationDurationSequencer', () => {
+    it('reads the integration durations, and the unit sequencer the unit ones', () => {
+        expect(new ProbeIntegration(ctxFor({ index: 1, count: 4 })).suite()).toBe('integration');
+        expect(new ProbeUnit(ctxFor({ index: 1, count: 4 })).suite()).toBe('unit');
+    });
+
+    it('falls back to the hash split without a durations file, never crashing or dropping a file', async () => {
+        // Arrange: ROOT has no test-durations/integration file, so the real loader returns {}
+        const files = Array.from({ length: 23 }, (_, i) =>
+            spec(`test/integration/f${i}.test.ts`, 'integration')
+        );
+
+        // Act
+        const shards: TestSpecification[][] = [];
+        for (let index = 1; index <= 4; index++) {
+            const sequencer = new IntegrationDurationSequencer(ctxFor({ index, count: 4 }));
+            shards.push(await sequencer.shard([...files]));
+        }
+
+        // Assert: a partition, every file exactly once
+        const all = shards.flatMap((shard) => ids(shard));
+        expect(all.sort()).toEqual(ids(files));
+        expect(new Set(all).size).toBe(all.length);
+    });
+
+    it('splits an integration suite of known and unknown files into an exact partition', async () => {
+        // Arrange: 4 shards as the API legs, a third of the files without data
+        const files = Array.from({ length: 30 }, (_, i) =>
+            spec(`test/integration/f${i}.test.ts`, 'integration')
+        );
+        const durations = Object.fromEntries(
+            files.slice(0, 20).map((_, i) => [`test/integration/f${i}.test.ts`, 1000 + i * 337])
+        );
+
+        // Act
+        const shards = await allShards({ files, durations, count: 4 });
+
+        // Assert
+        const all = shards.flatMap((shard) => ids(shard));
+        expect(all.sort()).toEqual(ids(files));
+        expect(new Set(all).size).toBe(files.length);
         expect(shards.every((shard) => shard.length > 0)).toBe(true);
     });
 });
