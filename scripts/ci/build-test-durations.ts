@@ -1,9 +1,18 @@
 /**
  * Builds `test-durations/<package>.json` from the `durations.csv` files that the unit
- * shards upload as `vitest-report-test-unit-<n>` artifacts (HOS-2799 F9, T-9.2).
+ * shards upload as `vitest-report-test-unit-<n>` artifacts, and
+ * `test-durations/integration/<package>.json` from the integration legs'
+ * `vitest-report-test-integration-<n>` artifacts (HOS-2799 F9, T-9.2).
  *
  * Usage:
- *   pnpm exec tsx scripts/ci/build-test-durations.ts <run-dir> [<run-dir> ...] [--max-samples 5]
+ *   pnpm exec tsx scripts/ci/build-test-durations.ts <run-dir> [<run-dir> ...] \
+ *     [--max-samples 5] [--suite unit|integration]
+ *
+ * - **One suite per invocation.** `--suite` (default `unit`) only picks the output
+ *   directory: the caller passes run directories holding that suite's reports alone
+ *   (`scripts/ci/fetch-test-durations.sh <dir> <runs> <suite>`). The suites never share
+ *   a file, because a package's unit and integration files share one vitest root and
+ *   weigh orders of magnitude apart, and the package median is the fallback weight.
  *
  * - **One directory per CI run**, newest first. Every `durations.csv` under it (any depth)
  *   counts as that run's data; the five shards of one run never share a file.
@@ -20,7 +29,12 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
-import { median, TEST_DURATIONS_DIR } from '../../vitest.duration-sequencer';
+import {
+    DURATION_SUITES,
+    type DurationSuite,
+    durationsDirFor,
+    median
+} from '../../vitest.duration-sequencer';
 
 /** One measured file from one run. */
 export interface DurationRow {
@@ -161,16 +175,21 @@ export function run({
 }): number {
     const dirs: string[] = [];
     let maxSamples = 5;
+    let suite: DurationSuite = 'unit';
     for (let i = 0; i < args.length; i++) {
         const arg = args[i] ?? '';
         if (arg === '--max-samples') {
             maxSamples = z.coerce.number().int().positive().parse(args[++i]);
+        } else if (arg === '--suite') {
+            suite = z.enum(DURATION_SUITES).parse(args[++i]);
         } else {
             dirs.push(arg);
         }
     }
     if (dirs.length === 0) {
-        process.stderr.write('usage: build-test-durations.ts <run-dir>... [--max-samples N]\n');
+        process.stderr.write(
+            'usage: build-test-durations.ts <run-dir>... [--max-samples N] [--suite unit|integration]\n'
+        );
         return 2;
     }
     let rejected = 0;
@@ -183,7 +202,7 @@ export function run({
     );
     if (rejected > 0) process.stderr.write(`rejected ${rejected} invalid row(s)\n`);
     const durations = buildDurations({ runs, maxSamples });
-    const outDir = resolve(repoRoot, TEST_DURATIONS_DIR);
+    const outDir = resolve(repoRoot, durationsDirFor({ suite }));
     mkdirSync(outDir, { recursive: true });
     for (const [pkg, files] of durations) {
         const path = join(outDir, durationsFileName({ pkg }));
