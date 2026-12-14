@@ -160,6 +160,42 @@ describe('run', () => {
         );
     });
 
+    it('writes --suite integration under test-durations/integration and leaves unit files alone', () => {
+        // Arrange: an integration leg's report for the same package a unit file exists for
+        root = mkdtempSync(join(tmpdir(), 'build-durations-'));
+        const runDir = join(root, 'run1', 'vitest-report-test-integration-3');
+        mkdirSync(runDir, { recursive: true });
+        writeFileSync(
+            join(runDir, 'durations.csv'),
+            'package,file,durationMs,tests,status\napps/api,test/integration/a.test.ts,9000,4,passed\n'
+        );
+        mkdirSync(join(root, 'test-durations'));
+        writeFileSync(join(root, 'test-durations', 'apps-api.json'), '{"test/u.test.ts": 3}\n');
+
+        // Act
+        const code = run({
+            args: [join(root, 'run1'), '--suite', 'integration'],
+            repoRoot: root
+        });
+
+        // Assert
+        expect(code).toBe(0);
+        expect(
+            JSON.parse(
+                readFileSync(join(root, 'test-durations', 'integration', 'apps-api.json'), 'utf8')
+            )
+        ).toEqual({ 'test/integration/a.test.ts': 9000 });
+        expect(readFileSync(join(root, 'test-durations', 'apps-api.json'), 'utf8')).toBe(
+            '{"test/u.test.ts": 3}\n'
+        );
+    });
+
+    it('rejects an unknown --suite instead of writing somewhere unexpected', () => {
+        expect(() =>
+            run({ args: ['/nonexistent', '--suite', 'e2e'], repoRoot: '/nonexistent' })
+        ).toThrow();
+    });
+
     it('exits 2 without run directories', () => {
         expect(run({ args: [], repoRoot: '/nonexistent' })).toBe(2);
     });

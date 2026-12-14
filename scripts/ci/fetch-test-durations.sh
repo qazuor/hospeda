@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# Downloads the unit shards' `durations.csv` artifacts of recent green CI runs
+# Downloads the `durations.csv` artifacts of one test suite from recent green CI runs
 # (HOS-2799 F9, T-9.2), one directory per run, for scripts/ci/build-test-durations.ts.
 #
-# Usage: scripts/ci/fetch-unit-durations.sh <out-dir> [<runs to scan>]
+# Usage: scripts/ci/fetch-test-durations.sh <out-dir> [<runs to scan>] [<suite>]
+#
+# - <suite> is `unit` (default; the `vitest-report-test-unit-*` artifacts of the unit
+#   shards) or `integration` (the `vitest-report-test-integration-*` artifacts of the
+#   integration legs). One suite per call: the builder writes each suite to its own
+#   directory, so their reports must never land in the same run directory.
 #
 # - Scans the newest successful `ci.yml` runs (default 30), of any event: a turbo
 #   cache hit writes no report, so pushes alone would leave rarely-changed packages
@@ -21,13 +26,22 @@
 # Needs `gh` authenticated (GH_TOKEN in CI) and `jq`.
 set -euo pipefail
 
-out_dir="${1:?usage: fetch-unit-durations.sh <out-dir> [<runs to scan>]}"
+out_dir="${1:?usage: fetch-test-durations.sh <out-dir> [<runs to scan>] [<suite>]}"
 scan="${2:-30}"
+suite="${3:-unit}"
 repo="${GITHUB_REPOSITORY:-qazuor/hospeda}"
 if ! [[ "$scan" =~ ^[0-9]+$ ]] || [ "$scan" -lt 1 ] || [ "$scan" -gt 100 ]; then
     echo "runs to scan must be an integer from 1 to 100, got '$scan'" >&2
     exit 2
 fi
+case "$suite" in
+    unit | integration) ;;
+    *)
+        echo "suite must be 'unit' or 'integration', got '$suite'" >&2
+        exit 2
+        ;;
+esac
+prefix="vitest-report-test-$suite-"
 mkdir -p "$out_dir"
 
 run_ids="$(gh api "repos/$repo/actions/workflows/ci.yml/runs?status=success&per_page=$scan" \
@@ -40,7 +54,7 @@ for run_id in $run_ids; do
     if jq -e 'any(.[]; startswith("coverage-shard-"))' <<<"$artifacts" >/dev/null; then
         continue
     fi
-    names="$(jq -r '[.[] | select(startswith("vitest-report-test-unit-"))] | unique | .[]' <<<"$artifacts")"
+    names="$(jq -r --arg prefix "$prefix" '[.[] | select(startswith($prefix))] | unique | .[]' <<<"$artifacts")"
     [ -z "$names" ] && continue
     n=$((n + 1))
     dir="$out_dir/$(printf '%03d' "$n")-$run_id"
