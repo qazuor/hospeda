@@ -763,15 +763,32 @@ every serial hop of the critical path (build, tests, `ci-pass`).
 
 **What was not done.**
 
-- The same `hashFiles('**/pnpm-lock.yaml')` is inline in `validate-docs.yml`, `lighthouse.yml`,
-  `e2e-nightly.yml`, `e2e-local.self-hosted.yml` and `e2e-pr.yml`, and in the examples of
-  `docs/deployment/ci-cd.md`. They compute the same hash, so the change would be safe there, but they
-  are outside the setup composite and were not touched. A decision for the owner.
+- The same `hashFiles('**/pnpm-lock.yaml')` was inline in `validate-docs.yml`, `lighthouse.yml`,
+  `e2e-nightly.yml`, `e2e-local.self-hosted.yml` and `e2e-pr.yml`, and is in the examples of
+  `docs/deployment/ci-cd.md`. Decided by the owner on 2026-12-14: see "Follow-up applied" below.
+  The `ci-cd.md` examples were left as they are.
 - `hashFiles` documentation was not read through context7 (not reachable from this run); the claims
   above rest on log timestamps and the `@actions/glob` experiment, not on documented behaviour.
 - A `node_modules` cache is not adopted (install is 20.6 s, below the 25 s threshold).
 - A regression test pins the literal path and the single lockfile:
   `scripts/__tests__/ci-setup-cache-key.test.ts`.
+
+**Follow-up applied (HOS-2825, owner decision 2026-12-14).** Audit of the five workflows: none of
+them uses the composite `./.github/actions/setup`. Each has its own inline `pnpm store path` +
+`actions/cache` steps with the `**` key, so none was already covered. All five now use
+`hashFiles('pnpm-lock.yaml')`.
+
+| Workflow | Uses the composite | Verdict |
+|---|---|---|
+| `validate-docs.yml` | no (inline) | changed |
+| `lighthouse.yml` | no (inline) | changed |
+| `e2e-nightly.yml` | no (inline) | changed |
+| `e2e-pr.yml` | no (inline) | changed |
+| `e2e-local.self-hosted.yml` | no (inline) | changed |
+
+The key string is unchanged in value (single lockfile), so existing caches keep hitting. The
+regression test now pins the literal path in each of the five files too. The saving per job is the
+~10 s post-step walk measured above; it was not re-measured on these workflows.
 
 ### T-1.7 real runs and follow-up (PR D)
 
