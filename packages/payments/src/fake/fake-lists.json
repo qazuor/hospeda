@@ -260,7 +260,7 @@
         {
             "id": "RP23",
             "kind": "rule",
-            "name": "with PRODUCTION credentials, an authorization whose payer email belongs to a provider account of another country is refused with 400, the exact message `Payer is associated with a different site` and code `guest_site_mismatch`; the probe was an `@example.com` payer",
+            "name": "with PRODUCTION credentials, an authorization whose payer email belongs to a provider account of another country is refused with 400, the exact message `Payer is associated with a different site` and code `guest_site_mismatch`; the production probe was a reserved-domain payer; the fake answers it for `@foreign-site.invalid`",
             "measured": [{ "row": "HOS-3021", "date": "2026-12-14", "accounts": ["production"] }]
         }
     ],

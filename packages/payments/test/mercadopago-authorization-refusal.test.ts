@@ -246,3 +246,32 @@ describe('TEST:3021:1 the production refusals (RP22, RP23)', () => {
         expect(production).toEqual({ refusal: 'NOT_CREATED' });
     });
 });
+
+describe('TEST:3021:8 RP23 matches on its code or on its message', () => {
+    it('classifies a body carrying only the code, with production credentials', () => {
+        // Act
+        const result = classifyMercadoPagoAuthorizationRefusal({
+            status: 400,
+            body: { code: 'guest_site_mismatch', status: 400 },
+            credentialMode: 'production'
+        });
+
+        // Assert
+        expect(result).toEqual({ refusal: 'PAYER_SITE_MISMATCH' });
+    });
+
+    it('does not match the code on another status or another code', () => {
+        for (const [status, code] of [
+            [409, 'guest_site_mismatch'],
+            [400, 'other_code']
+        ] as const) {
+            expect(
+                classifyMercadoPagoAuthorizationRefusal({
+                    status,
+                    body: { code },
+                    credentialMode: 'production'
+                })
+            ).toEqual({ refusal: undefined });
+        }
+    });
+});

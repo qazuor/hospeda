@@ -98,8 +98,11 @@ export const PAYER_SITE_MISMATCH_MESSAGE = 'Payer is associated with a different
 /** RP23, the provider's `code` beside {@link PAYER_SITE_MISMATCH_MESSAGE}. */
 export const PAYER_SITE_MISMATCH_CODE = 'guest_site_mismatch';
 
-/** The domain the production probe of RP23 used; the fake treats it as another country's. */
-export const FOREIGN_SITE_PAYER_DOMAIN = 'example.com';
+/**
+ * The reserved domain (`.invalid`, never delivered) the fake treats as another country's account
+ * (RP23). The production probe used a different address; the fake needs one no test uses by chance.
+ */
+export const FOREIGN_SITE_PAYER_DOMAIN = 'foreign-site.invalid';
 
 /**
  * RP22 and RP23: the answer the provider gave to a payer email it refuses, as an HTTP 400 body.

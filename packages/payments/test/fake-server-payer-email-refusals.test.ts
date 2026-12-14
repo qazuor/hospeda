@@ -64,7 +64,7 @@ describe('TEST:3021:2 the fake tells RP22 and RP23 over HTTP', () => {
     it('refuses an email of another country as guest_site_mismatch, classified under production credentials', async () => {
         // Act
         const { error } = await authorizeAs({
-            payerEmail: 'probe@example.com',
+            payerEmail: 'probe@foreign-site.invalid',
             credentialMode: 'production'
         });
 
