@@ -26,7 +26,28 @@ const courtesyPreview = {
     courtesyForfeit: { endsAt: '2026-11-25T03:00:00.000Z' }
 };
 let fetchMock: ReturnType<typeof vi.fn>;
+
+/** The page-reload delay `scheduleSubscriptionRefresh` uses by default. */
+const RELOAD_DELAY_MS = 2500;
+
+/**
+ * Swallows the page-reload timer. A real 2.5 s timer started by a confirmed pause
+ * outlives a short test file and fires after jsdom is torn down ("window is not
+ * defined"), which vitest counts as a failed run. Tests that assert the reload install
+ * their own fake timers, which replace this spy.
+ */
+const spyOnReloadTimer = () => {
+    const realSetTimeout = window.setTimeout.bind(window);
+    return vi
+        .spyOn(window, 'setTimeout')
+        .mockImplementation(((handler: TimerHandler, delay?: number, ...rest: unknown[]) =>
+            delay === RELOAD_DELAY_MS
+                ? 0
+                : realSetTimeout(handler, delay, ...rest)) as typeof window.setTimeout);
+};
+
 beforeEach(() => {
+    spyOnReloadTimer();
     fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
         init?.method === 'POST'
             ? response({
@@ -57,6 +78,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 describe('TEST:B8b:25 PauseOffer', () => {
