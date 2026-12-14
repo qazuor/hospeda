@@ -7,7 +7,7 @@
  * /{id}/media/{mediaId}), matching the convention the rest of the codebase
  * follows. It is defensive rather than load-bearing: Hono resolves a static
  * segment ahead of a param segment regardless of insertion order, verified by
- * mutation in `test/routes/post-protected-media.test.ts`.
+ * mutation in `test/routes/event-post-protected-media.test.ts`.
  */
 import { createRouter } from '../../../utils/create-app';
 import { protectedEventCommentRoutes } from '../comments/protected/index.js';

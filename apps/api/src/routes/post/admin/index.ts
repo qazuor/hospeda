@@ -76,7 +76,7 @@ app.route('/', adminUpdatePostSeoRoute);
 
 // Media management (HOS-390) — relational post_media / event_media rows.
 // Registered most-specific-first by convention; Hono resolves static segments
-// ahead of params on its own (see test/routes/post-protected-media.test.ts).
+// ahead of params on its own (see test/routes/event-post-protected-media.test.ts).
 
 // PATCH /:id/media/reorder
 app.route('/', adminReorderPostMediaRoute);

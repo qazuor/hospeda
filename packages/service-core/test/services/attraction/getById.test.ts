@@ -10,12 +10,7 @@ import { createActor } from '../../factories/actorFactory';
 import { AttractionFactoryBuilder } from '../../factories/attractionFactory';
 
 import { getMockId } from '../../factories/utilsFactory';
-import {
-    expectForbiddenError,
-    expectInternalError,
-    expectNotFoundError,
-    expectSuccess
-} from '../../helpers/assertions';
+import { expectForbiddenError, expectSuccess } from '../../helpers/assertions';
 import { createLoggerMock, createTypedModelMock } from '../../utils/modelMockFactory';
 import { asMock } from '../../utils/test-utils';
 
@@ -44,18 +39,6 @@ describe('AttractionService.getById', () => {
         expect(result.data?.id).toBe(attraction.id);
         expect(attractionModelMock.findOne).toHaveBeenCalledWith({ id: attraction.id }, undefined);
         expect(attractionModelMock.findOneWithRelations).not.toHaveBeenCalled();
-    });
-
-    it('should return NOT_FOUND error if attraction does not exist', async () => {
-        asMock(attractionModelMock.findOne).mockResolvedValue(null);
-        const result = await service.getById(actor, attraction.id);
-        expectNotFoundError(result);
-    });
-
-    it('should return INTERNAL_ERROR if model throws', async () => {
-        asMock(attractionModelMock.findOne).mockRejectedValue(new Error('DB error'));
-        const result = await service.getById(actor, attraction.id);
-        expectInternalError(result);
     });
 
     it('should return FORBIDDEN if actor lacks permission', async () => {

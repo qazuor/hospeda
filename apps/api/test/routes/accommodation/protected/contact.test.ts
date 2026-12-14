@@ -69,15 +69,6 @@ describe('GET /api/v1/protected/accommodations/:id/contact', () => {
             expect(body.error.code).toBe('UNAUTHORIZED');
             expect(mockGetById).not.toHaveBeenCalled();
         });
-
-        it('should return 401 when no auth headers are provided', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}/contact`, {
-                method: 'GET',
-                headers: GUEST_HEADERS
-            });
-
-            expect(res.status).toBe(401);
-        });
     });
 
     describe('Resolved contact', () => {

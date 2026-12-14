@@ -151,25 +151,6 @@ describe('Admin entity tag routes (SPEC-086 T-026, T-028)', () => {
     // ─── GET /:type/:id/tags — attribution view (T-026) ───────────────────────
 
     describe('GET /api/v1/admin/entities/:type/:id/tags (T-026 attribution)', () => {
-        it('should return 401 without authentication', async () => {
-            const res = await app.request(`${BASE_PATH}/tags`, {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).toBe(401);
-        });
-
-        it('AC-007-02: should return 403 without TAG_VIEW_ALL_ASSIGNMENTS permission', async () => {
-            const actor = buildAdminActor([]);
-
-            const res = await app.request(`${BASE_PATH}/tags`, {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            expect(res.status).toBe(403);
-        });
-
         it('AC-007-01: should return attribution view with TAG_VIEW_ALL_ASSIGNMENTS', async () => {
             const actor = buildAdminActor(ALL_ENTITY_TAG_PERMISSIONS);
             mockTagService.getTagsForEntity.mockResolvedValue({
@@ -210,17 +191,6 @@ describe('Admin entity tag routes (SPEC-086 T-026, T-028)', () => {
     // ─── GET /:type/:id/tags/own — per-actor view (T-028) ────────────────────
 
     describe('GET /api/v1/admin/entities/:type/:id/tags/own (T-028 own view)', () => {
-        it('should return 403 without TAG_ASSIGN_VIEW permission', async () => {
-            const actor = buildAdminActor([]);
-
-            const res = await app.request(`${BASE_PATH}/tags/own`, {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            expect(res.status).toBe(403);
-        });
-
         it('AC-F05: should return only actor own assignments with TAG_ASSIGN_VIEW', async () => {
             const actor = buildAdminActor(ALL_ENTITY_TAG_PERMISSIONS);
             mockTagService.getTagsForEntity.mockResolvedValue({

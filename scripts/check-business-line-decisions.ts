@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scanBusinessLineDecisions } from './business-line-decisions-scan';
+import { scanBusinessLineDecisionsInParallel } from './business-line-decisions-parallel';
+import { type ScanResult, scanBusinessLineDecisions } from './business-line-decisions-scan';
+import { invokedDirectly } from './lib/invoked-directly';
 
 /**
  * GUARD:G-FAC-03 checks TypeScript source in app/package projects. It cannot
@@ -16,9 +18,30 @@ type ReaderRow = { file: string; symbol: string; count: number; category: string
 type ImportRow = { file: string; category: string; spec: string };
 type Inventory = { readers: ReaderRow[]; imports: ImportRow[] };
 type Args = { root?: string; inventoryPath?: string; minScannedFiles?: number };
+type GuardResult = { exitCode: number; output: string };
 
-export function run(args: Args = {}): { exitCode: number; output: string } {
-    const root = args.root ?? resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
+const defaultRoot = () => resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
+
+/**
+ * Runs the guard with the sequential, single-process scan.
+ */
+export function run(args: Args = {}): GuardResult {
+    const root = args.root ?? defaultRoot();
+    return evaluate({ args, root, scan: () => scanBusinessLineDecisions(root) });
+}
+
+/**
+ * Runs the guard with the parallel scan (HOS-2808). Same scan result, same
+ * verdict and output as {@link run}; the CLI uses this one.
+ */
+export async function runInParallel(args: Args & { workers?: number } = {}): Promise<GuardResult> {
+    const root = args.root ?? defaultRoot();
+    const scan = await scanBusinessLineDecisionsInParallel({ root, workers: args.workers });
+    return evaluate({ args, root, scan: () => scan });
+}
+
+function evaluate(input: { args: Args; root: string; scan: () => ScanResult }): GuardResult {
+    const { args, root } = input;
     let inventory: Inventory;
     try {
         inventory = JSON.parse(
@@ -49,7 +72,7 @@ export function run(args: Args = {}): { exitCode: number; output: string } {
                 errors.push(`${kind} row ${key} has no spec reference`);
         });
     }
-    const scan = scanBusinessLineDecisions(root);
+    const scan = input.scan();
     const minimum = args.minScannedFiles ?? MIN_SCANNED_FILES;
     if (scan.scannedFiles < minimum)
         errors.push(`scan covered ${scan.scannedFiles} files; expected at least ${minimum}`);
@@ -96,8 +119,8 @@ export function run(args: Args = {}): { exitCode: number; output: string } {
     };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    const result = run();
+if (invokedDirectly(import.meta.url)) {
+    const result = await runInParallel();
     console.log(result.output);
     process.exitCode = result.exitCode;
 }

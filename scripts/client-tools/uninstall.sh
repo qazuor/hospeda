@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# uninstall.sh — remove the fish functions written by install.sh.
+# uninstall.sh — remove the fish functions and bash shims written by install.sh.
 # Leaves the source tree alone: it is versioned with the repo.
 set -euo pipefail
 
@@ -19,11 +19,21 @@ if [ -f "$PROJECT_ROOT/.qz/project.json" ] && command -v jq >/dev/null 2>&1; the
   PROJECT_PREFIX="$(jq -r '.commands.projectPrefix // "hops-"' "$PROJECT_ROOT/.qz/project.json")"
 fi
 
+BIN_DIR="${HOPS_BIN_DIR:-$HOME/.local/bin}"
+SHIM_MARKER="Generado por scripts/client-tools/install.sh (shim bash)"
+
+# Removes the fish function and, only when install.sh wrote it (it carries
+# SHIM_MARKER), the bash shim of the same name. Another tool's executable with
+# that name is left alone.
 remove_function() {
-  local name="$1" target="$FISH_FUNCTIONS/$1.fish"
+  local name="$1" target="$FISH_FUNCTIONS/$1.fish" shim="$BIN_DIR/$1"
   if [ -f "$target" ]; then
     rm "$target"
     echo "borrado: $target"
+  fi
+  if [ -f "$shim" ] && grep -qF "$SHIM_MARKER" "$shim" 2>/dev/null; then
+    rm "$shim"
+    echo "borrado: $shim"
   fi
 }
 

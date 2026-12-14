@@ -161,26 +161,6 @@ describe('Admin USER tag moderation routes (SPEC-086 T-026)', () => {
     // ─── GET / — list all USER tags (moderation view) ─────────────────────────
 
     describe('GET /api/v1/admin/tags/user', () => {
-        it('should return 401 without authentication', async () => {
-            const res = await app.request('/api/v1/admin/tags/user', {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).toBe(401);
-        });
-
-        it('should return 403 without TAG_VIEW_ALL_USER_TAGS permission', async () => {
-            const actor = buildAdminActor([]);
-            mockTagService.adminList.mockResolvedValue({ data: { items: [], total: 0 } });
-
-            const res = await app.request('/api/v1/admin/tags/user', {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            expect(res.status).toBe(403);
-        });
-
         it('AC-008-01: super-admin can list all USER tags across owners', async () => {
             const actor = buildAdminActor(ALL_MODERATION_PERMISSIONS);
             mockTagService.adminList.mockResolvedValue({

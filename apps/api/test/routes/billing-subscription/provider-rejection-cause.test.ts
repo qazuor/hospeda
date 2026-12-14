@@ -62,7 +62,7 @@ function app() {
     return result;
 }
 
-function refusal(authorizationRefusal?: 'PAYER_EMAIL_NOT_ACCEPTED') {
+function refusal(authorizationRefusal?: 'PAYER_EMAIL_NOT_ACCEPTED' | 'PAYER_SITE_MISMATCH') {
     return new PaymentProviderError({
         code: 'REJECTED',
         capability: 'authorize',
@@ -104,6 +104,21 @@ describe('TEST:2728:5 the signup 422 says why the provider refused', () => {
             code: 'VALIDATION_ERROR',
             reason: 'PROVIDER_REJECTED',
             details: { cause: 'PAYER_EMAIL_NOT_ACCEPTED' }
+        });
+    });
+
+    it('HOS-3021: answers PAYER_SITE_MISMATCH for an email of another country', async () => {
+        // Arrange
+        mocks.startSubscription.mockRejectedValue(refusal('PAYER_SITE_MISMATCH'));
+
+        // Act
+        const { status, body } = await startSignup();
+
+        // Assert
+        expect(status).toBe(422);
+        expect(body.error).toMatchObject({
+            reason: 'PROVIDER_REJECTED',
+            details: { cause: 'PAYER_SITE_MISMATCH' }
         });
     });
 

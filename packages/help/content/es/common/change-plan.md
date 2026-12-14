@@ -53,7 +53,7 @@ covers:
 entryFor:
   - "page:mi-cuenta/suscripcion"
   - "page:mi-cuenta/recibos"
-reviewedAt: "2026-12-07"
+reviewedAt: "2026-12-13"
 ---
 
 ## Qué podés hacer
@@ -80,6 +80,7 @@ Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{
 - Si el cambio requiere autorización, hacés el pago en Mercado Pago y tu plan actual sigue hasta que autorices.
 - Si el cambio se programa, ves la fecha exacta desde la que rige.
 - Si ya pagaste antes, el formulario puede mostrarte el correo de la cuenta de Mercado Pago con la que pagaste la última vez. Si Mercado Pago te dice que tu e-mail no coincide, entraste con otra cuenta: usá «Usar otro email» y cargá el de la cuenta que querés usar.
+- Si el correo con el que vas a pagar lleva un «+», el formulario te avisa antes de enviar que Mercado Pago no lo acepta.
 - Los importes se ven en cada tarjeta de plan y en la página de planes.
 - La pestaña «Recibos» lista tus recibos, del más reciente al más antiguo. El comprobante se abre o se descarga en PDF solo con la cuenta que hizo el pago, y no es una factura. Si todavía no hiciste ningún pago, la pestaña te avisa que no hay recibos; si no se pudo cargar la lista, te lo dice y podés reintentar.
 
@@ -96,7 +97,7 @@ El sitio te explica el motivo. Si lo que querés es sumar algo puntual, quizás 
 
 ### Me rechazaron el primer pago {#pago-rechazado}
 
-Durante unos días después del rechazo, «Suscripción» te muestra el aviso con la causa y el botón para volver a intentarlo. Si Mercado Pago no aceptó el email con el que pagabas, el aviso te pide que escribas el de tu cuenta de Mercado Pago y probés de nuevo con «Probar de nuevo». En otros casos ves un mensaje general, la opción de reintentar, «Cancelar este intento» (solo cuando se puede cancelar sin riesgo) y un enlace para escribirnos por WhatsApp. Cuando ese aviso deja de aparecer, si en esa categoría no tenés otra suscripción activa, aparece «Empezar de nuevo» para elegir el plan otra vez.
+Durante unos días después del rechazo, «Suscripción» te muestra el aviso con la causa y el botón para volver a intentarlo. Si Mercado Pago no aceptó el email con el que pagabas, el aviso te pide que escribas el de tu cuenta de Mercado Pago y probés de nuevo con «Probar de nuevo». Mercado Pago no acepta emails con «+» (un alias de tu casilla): usá el email de tu cuenta sin el alias. Si el aviso dice que el email es de una cuenta de otro país, usá el email de una cuenta de Mercado Pago Argentina. En otros casos ves un mensaje general, la opción de reintentar, «Cancelar este intento» (solo cuando se puede cancelar sin riesgo) y un enlace para escribirnos por WhatsApp. Cuando ese aviso deja de aparecer, si en esa categoría no tenés otra suscripción activa, aparece «Empezar de nuevo» para elegir el plan otra vez.
 
 ### Volví de Mercado Pago y no veo mi plan {#volvi-de-mercado-pago}
 

@@ -39,9 +39,9 @@ describe('matchAmenityTerms', () => {
             expect(result).toContain('wifi');
         });
 
-        it('should match "parrilla" → bbq', () => {
+        it('should match "parrilla" → bbq_grill', () => {
             const result = matchAmenityTerms('parrilla', 'es');
-            expect(result).toContain('bbq');
+            expect(result).toContain('bbq_grill');
         });
 
         it('should match "desayuno" → breakfast', () => {
@@ -74,14 +74,14 @@ describe('matchAmenityTerms', () => {
             expect(result).toContain('pool');
         });
 
-        it('should match "bbq" → bbq', () => {
+        it('should match "bbq" → bbq_grill', () => {
             const result = matchAmenityTerms('bbq', 'en');
-            expect(result).toContain('bbq');
+            expect(result).toContain('bbq_grill');
         });
 
-        it('should match "barbecue" → bbq', () => {
+        it('should match "barbecue" → bbq_grill', () => {
             const result = matchAmenityTerms('barbecue', 'en');
-            expect(result).toContain('bbq');
+            expect(result).toContain('bbq_grill');
         });
 
         it('should match "parking" → parking', () => {
@@ -106,9 +106,9 @@ describe('matchAmenityTerms', () => {
             expect(result).toContain('pool');
         });
 
-        it('should match "churrasqueira" → bbq', () => {
+        it('should match "churrasqueira" → bbq_grill', () => {
             const result = matchAmenityTerms('churrasqueira', 'pt');
-            expect(result).toContain('bbq');
+            expect(result).toContain('bbq_grill');
         });
 
         it('should match "estacionamento" → parking', () => {
@@ -132,14 +132,14 @@ describe('matchAmenityTerms', () => {
             const result = matchAmenityTerms(query, 'es');
             // Assert
             expect(result).toContain('pool');
-            expect(result).toContain('bbq');
+            expect(result).toContain('bbq_grill');
         });
 
         it('should match when the term appears within a longer sentence (en)', () => {
             const query = 'I want a cabin with a pool and grill near the lake';
             const result = matchAmenityTerms(query, 'en');
             expect(result).toContain('pool');
-            expect(result).toContain('bbq');
+            expect(result).toContain('bbq_grill');
         });
 
         it('should match when the term appears within a longer sentence (pt)', () => {
@@ -196,9 +196,9 @@ describe('matchAmenityTerms', () => {
             expect(result).toContain('pool');
         });
 
-        it('should match "BBQ" (all caps) → bbq (en)', () => {
+        it('should match "BBQ" (all caps) → bbq_grill (en)', () => {
             const result = matchAmenityTerms('BBQ', 'en');
-            expect(result).toContain('bbq');
+            expect(result).toContain('bbq_grill');
         });
     });
 
@@ -221,7 +221,7 @@ describe('matchAmenityTerms', () => {
 
         it('should de-duplicate "bbq" and "barbecue" → single bbq entry (en)', () => {
             const result = matchAmenityTerms('bbq or barbecue available', 'en');
-            const bbqMatches = result.filter((s) => s === 'bbq');
+            const bbqMatches = result.filter((s) => s === 'bbq_grill');
             expect(bbqMatches).toHaveLength(1);
         });
     });
@@ -586,7 +586,8 @@ describe('FEATURE_ALLOWLIST structure', () => {
             'parking',
             'breakfast',
             'air_conditioning',
-            'bbq'
+            'bbq',
+            'bbq_grill'
         ];
         for (const locale of ['es', 'en', 'pt'] as const) {
             const slugs = Object.values(FEATURE_ALLOWLIST[locale] ?? {});
@@ -657,5 +658,21 @@ describe('HOS-111 T-009 — A/C / river-beach-front NL coverage (pets and smokin
             const result = matchFeatureTerms('frente ao balneário', 'pt');
             expect(result).toContain('balneario_front');
         });
+    });
+});
+
+// ─── HOS-3032: grill words target the real catalog slug ──────────────────────
+
+describe('grill phrases resolve to bbq_grill (HOS-3032)', () => {
+    it.each([
+        ['alojamiento con asador', 'es'],
+        ['cabaña con parrilla', 'es'],
+        ['alojamiento con barbacoa', 'es'],
+        ['cabin with a grill', 'en'],
+        ['casa com churrasqueira', 'pt']
+    ] as const)('"%s" (%s) maps to bbq_grill and never to bbq', (phrase, locale) => {
+        const result = matchAmenityTerms(phrase, locale);
+        expect(result).toContain('bbq_grill');
+        expect(result).not.toContain('bbq');
     });
 });

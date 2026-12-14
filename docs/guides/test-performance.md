@@ -159,6 +159,23 @@ setup files, so a list run proves the files collect, not that the database is th
    change that adds parallelism. Compare against the baseline: peak RSS within 10%,
    and the process count within the cap in the table above.
 
+### The `static` vitest project (apps/web and apps/api, HOS-2799 T-7.6)
+
+Tests that read source files and assert a rule run in a `static` project: `node`
+environment, no setupFiles, no globalSetup. It is one more project of the same
+`test` task, so CI shards it like the others. Its files are listed in
+`test/static-test-files.ts` of each app: the patterns `test/static-guards/**/*.test.ts`
+and `test/**/*.guard.test.ts`, an explicit extra list, and the files kept in the main
+project because they need its setup. `resolveStaticTestFiles` (`vitest.shared.config.ts`)
+turns that into one list, which `static` includes and the main project excludes, so a file
+runs once. A stale entry throws when the config loads.
+
+- **A new `*.guard.test.ts` lands in `static`.** If it needs the setup (web: jest-dom,
+  the lazy i18n catalog; api: the test env variables, the global `@repo/db` mock), it
+  fails there. Add it to `STATIC_KEEP_IN_MAIN` with the reason.
+- **Run only that project:** `CI=true pnpm --filter hospeda-web exec vitest run --project static`
+  (or `hospeda-api`).
+
 ### Integration databases (HOS-2799 F5)
 
 Every integration suite (api, db, service-core, seed, verticals) runs on databases

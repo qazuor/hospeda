@@ -7,7 +7,7 @@
  *   the matrix rows it comes from (with date and account), and the test that
  *   proves our code resists it. By default the fake tells every lie it
  *   implements; a test may turn one off only by naming it and saying why.
- * - **The provider's own rules and measured behaviour**, RP1..RP12 and RP17..RP21:
+ * - **The provider's own rules and measured behaviour**, RP1..RP12 and RP17..RP23:
  *   rules stay on; a measured behaviour can be turned off by name with a reason.
  *   RP13..RP16 (the order search and order creation/refund rules) and M14 (the order
  *   search total in text) were retired with the one-time order path (HOS-2179 T-7):
@@ -23,9 +23,10 @@
  *
  * Not every row is implemented by the fake yet: the rows whose surface the
  * payment interface does not carry today (M2; RP12) arrive with the
- * units that add that surface. RP21 (a refused payer email, HOS-2728) is not told by the
- * fake either: it has no notion of which emails the provider accepts, so tests inject the
- * adapter's classified refusal directly. The list
+ * units that add that surface. RP21 (a refused payer email under test credentials, HOS-2728) is not told by the
+ * fake: tests inject the adapter's classified refusal directly. RP22 and RP23 (HOS-3021) are
+ * told by the fake HTTP server when an authorization is created (`payerEmailRefusal`, fake-rules.ts), so
+ * the real adapter classifies them with production credentials. The list
  * is closed regardless: a lie the fake tells must have its row here.
  */
 import { z } from 'zod';
@@ -142,7 +143,7 @@ export const FAKE_LISTS: FakeLists = Object.freeze(parseFakeLists({ input: fakeL
 /** The closed list of measured lies, M1..M13 and M15 (M14 retired, HOS-2179 T-7). */
 export const FAKE_LIES: readonly FakeLie[] = FAKE_LISTS.lies;
 
-/** The provider's own rules and measured behaviour, RP1..RP12 and RP17..RP21. */
+/** The provider's own rules and measured behaviour, RP1..RP12 and RP17..RP23. */
 export const FAKE_RULES: readonly FakeRule[] = FAKE_LISTS.rules;
 
 /** What the fake simulates without having measured it. */

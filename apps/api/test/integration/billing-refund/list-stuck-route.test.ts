@@ -118,11 +118,6 @@ describe('HOS-2560 stuck refunds list route', () => {
         expect(ids).not.toContain(seeded.refundId);
     });
 
-    it('answers 401 without a session', async () => {
-        const response = await list(actorHeaders(undefined));
-        expect(response.status).toBe(401);
-    });
-
     it('answers 403 to an admin without billing.refund', async () => {
         const seeded = await seedConfirmRefund();
         const response = await list(

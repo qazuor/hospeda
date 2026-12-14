@@ -11,7 +11,10 @@ export type RefundRefusal = 'AMOUNT_NOT_ACCEPTED' | 'KEY_REUSED';
  * Why the provider refused to create an authorization, when a MEASURED answer says so (HOS-2728).
  *
  * - `PAYER_EMAIL_NOT_ACCEPTED`: the provider does not accept the payer email it was given. Only
- *   said where the answer was measured to mean that (RP21: test credentials).
+ *   said where the answer was measured to mean that (RP21: test credentials; RP22: production,
+ *   where an email containing `+` is refused, HOS-3021).
+ * - `PAYER_SITE_MISMATCH`: the payer email belongs to a provider account of another country
+ *   (RP23, HOS-3021). The payer fixes it with an email of an Argentine account.
  * - `NOT_CREATED`: a measured answer that creates nothing, whose cause is NOT the payer's to fix
  *   as far as we know (RP21 under production credentials, where it may be the collector's
  *   configuration). Nothing exists at the provider, but the payer is told nothing specific.
@@ -19,7 +22,10 @@ export type RefundRefusal = 'AMOUNT_NOT_ACCEPTED' | 'KEY_REUSED';
  * Only measured answers are classified (status AND exact message); any other refusal leaves the
  * field unset, so nothing claims a cause, or that nothing was created, without a measurement.
  */
-export type AuthorizationRefusal = 'PAYER_EMAIL_NOT_ACCEPTED' | 'NOT_CREATED';
+export type AuthorizationRefusal =
+    | 'PAYER_EMAIL_NOT_ACCEPTED'
+    | 'PAYER_SITE_MISMATCH'
+    | 'NOT_CREATED';
 
 /**
  * Why a provider refused.

@@ -33,16 +33,22 @@ import {
     and,
     eq,
     getDb,
+    inArray,
     manualPayments,
+    max,
+    or,
     payments,
     plans,
     planVersions,
     receipts,
+    refunds,
+    sql,
     subscriptions
 } from '@repo/db';
 import { type ReceiptSnapshot, ReceiptSnapshotSchema } from '@repo/schemas';
 import { notHeldByPageChargeMark } from '@repo/service-core';
 import { apiLogger } from '../../utils/logger.js';
+import { buildReceiptRefund, type ReceiptRefund } from './receipt-refund.js';
 
 /** What a receipt is for, as the document words it. */
 export type ReceiptConcept =
@@ -65,6 +71,8 @@ export interface OwnReceipt {
      * for a receipt issued before it, which prints as it always did.
      */
     readonly snapshot?: ReceiptSnapshot | null;
+    /** What was given back for the payment (HOS-3027); `null` or absent when nothing was. */
+    readonly refund?: ReceiptRefund | null;
 }
 
 /**
@@ -100,6 +108,35 @@ function receiptColumns() {
     };
 }
 
+/**
+ * Executed refunds per receipt: their sum and latest execution instant. One query
+ * for any number of receipts; a receipt with no executed refund is absent from the map.
+ */
+async function readExecutedRefunds(input: {
+    readonly receiptIds: readonly string[];
+}): Promise<ReadonlyMap<string, { sumMinor: number; lastExecutedAt: Date | null }>> {
+    if (input.receiptIds.length === 0) return new Map();
+    const rows = await getDb()
+        .select({
+            receiptId: receipts.id,
+            sumMinor: sql<number>`coalesce(sum(${refunds.amount}), 0)::int`,
+            lastExecutedAt: max(refunds.executedAt)
+        })
+        .from(receipts)
+        .innerJoin(
+            refunds,
+            or(
+                eq(refunds.paymentId, receipts.paymentId),
+                eq(refunds.manualPaymentId, receipts.manualPaymentId)
+            )
+        )
+        .where(and(inArray(receipts.id, [...input.receiptIds]), eq(refunds.status, 'EXECUTED')))
+        .groupBy(receipts.id);
+    return new Map(
+        rows.map((r) => [r.receiptId, { sumMinor: r.sumMinor, lastExecutedAt: r.lastExecutedAt }])
+    );
+}
+
 /** Rows of the three ownership paths for one account, optionally narrowed to one receipt. */
 async function readRows(input: {
     readonly userId: string;
@@ -114,6 +151,7 @@ async function readRows(input: {
                 ...receiptColumns(),
                 amountMinor: payments.amount,
                 currency: payments.currency,
+                refundedMinor: payments.refundedAmount,
                 conceptName: plans.name
             })
             .from(receipts)
@@ -135,6 +173,7 @@ async function readRows(input: {
                 ...receiptColumns(),
                 amountMinor: payments.amount,
                 currency: payments.currency,
+                refundedMinor: payments.refundedAmount,
                 conceptName: addons.name
             })
             .from(receipts)
@@ -151,12 +190,25 @@ async function readRows(input: {
             )
     ]);
 
+    const executed = await readExecutedRefunds({
+        receiptIds: [...subscriptionPayments, ...manual, ...addonPayments].map((r) => r.id)
+    });
+    const refundOf = (receiptId: string, paymentRefundedMinor: number | null) => {
+        const found = executed.get(receiptId);
+        return buildReceiptRefund({
+            paymentRefundedMinor,
+            executedSumMinor: found?.sumMinor ?? 0,
+            lastExecutedAt: found?.lastExecutedAt ?? null
+        });
+    };
+
     return [
         ...subscriptionPayments.map(
-            ({ conceptName, dataSnapshot, ...row }): OwnReceipt => ({
+            ({ conceptName, dataSnapshot, refundedMinor, ...row }): OwnReceipt => ({
                 ...row,
                 concept: { kind: 'PLAN', name: conceptName },
-                snapshot: parseReceiptSnapshot({ receiptId: row.id, raw: dataSnapshot })
+                snapshot: parseReceiptSnapshot({ receiptId: row.id, raw: dataSnapshot }),
+                refund: refundOf(row.id, refundedMinor)
             })
         ),
         ...manual.map(({ conceptName, dataSnapshot, ...row }): OwnReceipt => {
@@ -167,14 +219,16 @@ async function readRows(input: {
                 amountMinor: snapshot?.amounts?.totalMinor ?? null,
                 currency: snapshot?.amounts?.currency ?? null,
                 concept: { kind: 'PLAN', name: conceptName },
-                snapshot
+                snapshot,
+                refund: refundOf(row.id, null)
             };
         }),
         ...addonPayments.map(
-            ({ conceptName, dataSnapshot, ...row }): OwnReceipt => ({
+            ({ conceptName, dataSnapshot, refundedMinor, ...row }): OwnReceipt => ({
                 ...row,
                 concept: { kind: 'ADDON', name: conceptName },
-                snapshot: parseReceiptSnapshot({ receiptId: row.id, raw: dataSnapshot })
+                snapshot: parseReceiptSnapshot({ receiptId: row.id, raw: dataSnapshot }),
+                refund: refundOf(row.id, refundedMinor)
             })
         )
     ];

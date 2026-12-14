@@ -184,17 +184,6 @@ describe('PUT /protected/accommodations/:id/faqs/:faqId', () => {
         expect((await readFaq(other.faqIds[0] ?? ''))?.answer).not.toBe(updatedAnswer);
     });
 
-    it('answers 401 without an authenticated actor', async () => {
-        const res = await putFaq({
-            id: seeded.id,
-            faqId: seeded.faqIds[0] ?? '',
-            actorId: seeded.ownerId,
-            body: { answer: updatedAnswer },
-            withActor: false
-        });
-        expect(res.status).toBe(401);
-    });
-
     it('refuses a user who does not own the accommodation and writes nothing', async () => {
         const stranger = await createMockActorUser({ label: 'faq-stranger' });
         const faqId = seeded.faqIds[0] ?? '';

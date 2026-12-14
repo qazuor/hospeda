@@ -76,4 +76,51 @@ describe('G17 calendar classification', () => {
         expect(cell.className).not.toContain('dayPast');
         expect(cell).toBeDisabled();
     });
+
+    it('marks today and exposes it to assistive tech (HOS-3023)', () => {
+        const { rerender } = render(<CalendarDayCell {...props} />);
+        expect(screen.getByRole('button')).not.toHaveAttribute('data-today');
+        expect(screen.getByRole('button')).not.toHaveAttribute('aria-current');
+        rerender(
+            <CalendarDayCell
+                {...props}
+                isToday
+            />
+        );
+        const today = screen.getByRole('button');
+        expect(today).toHaveAttribute('data-today', 'true');
+        expect(today).toHaveAttribute('aria-current', 'date');
+        expect(today).toHaveAccessibleName(/^Today, /);
+        expect(today).toBeEnabled();
+    });
+
+    it('keeps a next-month day free, enabled and selectable (HOS-3023)', () => {
+        const onSelect = vi.fn();
+        render(
+            <CalendarDayCell
+                {...props}
+                date={new Date(2027, 0, 2)}
+                dateKey="2027-01-02"
+                onSelect={onSelect}
+            />
+        );
+        const cell = screen.getByRole('button');
+        expect(cell).toHaveAttribute('data-day-state', 'free');
+        expect(cell).toBeEnabled();
+        fireEvent.click(cell);
+        expect(onSelect).toHaveBeenCalledWith('2027-01-02');
+    });
+
+    it('gives past days the dedicated disabled class and state (HOS-3023)', () => {
+        render(
+            <CalendarDayCell
+                {...props}
+                isPast
+            />
+        );
+        const cell = screen.getByRole('button');
+        expect(cell).toBeDisabled();
+        expect(cell).toHaveAttribute('data-day-state', 'past');
+        expect(cell.className).toMatch(/dayPast/);
+    });
 });

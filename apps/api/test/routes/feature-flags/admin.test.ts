@@ -171,26 +171,6 @@ describe('Admin feature flag routes (SPEC-276)', () => {
     });
 
     describe('GET /api/v1/admin/feature-flags', () => {
-        it('returns 401 without authentication', async () => {
-            const res = await app.request('/api/v1/admin/feature-flags', {
-                method: 'GET',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-
-            expect(res.status).toBe(401);
-        });
-
-        it('returns 403 without FEATURE_FLAG_MANAGE permission', async () => {
-            const actor = buildAdminActor([]);
-
-            const res = await app.request('/api/v1/admin/feature-flags', {
-                method: 'GET',
-                headers: actorHeaders(actor)
-            });
-
-            expect(res.status).toBe(403);
-        });
-
         it('lists feature flags and forwards admin search query', async () => {
             const actor = buildAdminActor([PermissionEnum.FEATURE_FLAG_MANAGE]);
             mockFeatureFlagService.adminList.mockResolvedValue({

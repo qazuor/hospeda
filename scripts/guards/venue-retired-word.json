@@ -205,7 +205,7 @@
                 "packages/schemas/test/entities/post/post.schema.test.ts": 1,
                 "packages/schemas/test/entities/post/post.search.categories.dedup.test.ts": 4,
                 "packages/schemas/test/entities/post/post.search.categories.test.ts": 10,
-                "packages/schemas/test/enums/enum.schemas.test.ts": 1,
+                "packages/schemas/test/enums/__snapshots__/enums.snapshot.test.ts.snap": 4,
                 "packages/schemas/test/fixtures/event.fixtures.ts": 1,
                 "packages/schemas/test/fixtures/post.fixtures.ts": 1,
                 "packages/seed/src/schemas/event.schema.json": 1,
@@ -215,11 +215,11 @@
                 "packages/schemas/test/entities/destinationReview/destinationReview.crud.schema.test.ts": 1,
                 "packages/schemas/test/entities/destinationReview/destinationReview.schema.test.ts": 2,
                 "packages/schemas/test/fixtures/destination.fixtures.ts": 1,
+                "packages/service-core/test/contracts/entries/places.entries.ts": 1,
                 "packages/service-core/test/services/destination/updateStatsFromReview.test.ts": 1,
                 "packages/service-core/test/services/destinationReview/create.test.ts": 1,
                 "packages/service-core/test/services/destinationReview/destinationReview.helpers.test.ts": 7,
                 "packages/service-core/test/services/destinationReview/destinationReview.moderation.test.ts": 2,
-                "packages/service-core/test/services/destinationReview/list.test.ts": 2,
                 "packages/service-core/test/services/destinationReview/listByUser.test.ts": 1,
                 "packages/service-core/test/services/destinationReview/listWithUser.test.ts": 1,
                 "packages/seed/test/poi-pipeline/categories-ac3.test.ts": 1,
@@ -365,8 +365,6 @@
                 "apps/web/src/pages/[lang]/publicar-restaurante/index.astro": 3,
                 "apps/web/src/lib/seo/static-sitemap-pages.ts": 1,
                 "apps/web/test/pages/publicar-restaurante-index.test.ts": 5,
-                "apps/web/test/static-guards/no-links-to-superseded-publish-urls.guard.test.ts": 4,
-                "apps/web/test/static-guards/retired-pricing-urls.guard.test.ts": 1,
                 "apps/web/test/lib/middleware-helpers.test.ts": 3,
                 "apps/web/test/lib/pricing-page-paths.test.ts": 1,
                 "apps/web/test/lib/cacheable-routes-parse-no-session.guard.test.ts": 1,
@@ -394,6 +392,6 @@
             }
         }
     },
-    "historyWordFiles": 9,
-    "ledgerFingerprint": "6ba5632115a5db362c6b3bb007b7c7b3a7a0b4cacfd5ef37c106251324ce30f8"
+    "historyWordFiles": 8,
+    "ledgerFingerprint": "1dc2ad77bf43a27b7a0e3d75c6c7e0992fd50c5c1bd0e971c664f683e5cbd779"
 }

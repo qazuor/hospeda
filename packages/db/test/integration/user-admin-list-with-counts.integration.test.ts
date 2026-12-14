@@ -9,7 +9,12 @@
  * 1. Not throw (no 42P01).
  * 2. Return inserted users with their relationship counts.
  * 3. Not carry `currentPlanSlug` on any row.
+ *
+ * Every query is scoped to the ids this test inserts. The integration database
+ * is shared by the whole run, so other files may have committed users; an
+ * unscoped `users` list saw them and failed with 4 rows instead of 2 (HOS-2803).
  */
+import { inArray } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { UserModel } from '../../src/models/user/user.model';
 import { users } from '../../src/schemas/user/user.dbschema';
@@ -33,16 +38,16 @@ describe.skipIf(!DB_AVAILABLE)(
                 const u2 = testData.user({ displayName: 'Bob' });
                 await tx.insert(users).values([u1, u2]);
 
-                // Act — the admin list path.
+                // Act — the admin list path, scoped to this test's users.
                 const result = await model.findAllWithCounts(
                     {},
                     { page: 1, pageSize: 10 },
-                    undefined,
+                    [inArray(users.id, [u1.id, u2.id])],
                     tx
                 );
 
                 // Assert — no throw, correct count.
-                expect(result.items).toHaveLength(2);
+                expect(result.items.map((item) => item.id).sort()).toEqual([u1.id, u2.id].sort());
                 expect(result.total).toBe(2);
             });
         });
@@ -57,12 +62,14 @@ describe.skipIf(!DB_AVAILABLE)(
                 const result = await model.findAllWithCounts(
                     {},
                     { page: 1, pageSize: 10 },
-                    undefined,
+                    [inArray(users.id, [u1.id])],
                     tx
                 );
 
                 // Assert — all counts are zero (no relations inserted).
+                expect(result.items).toHaveLength(1);
                 const item = result.items[0];
+                expect(item?.id).toBe(u1.id);
                 expect(item?.accommodationsCount).toBe(0);
                 expect(item?.venuesCount).toBe(0);
                 expect(item?.experiencesCount).toBe(0);
@@ -81,14 +88,15 @@ describe.skipIf(!DB_AVAILABLE)(
                 const result = await model.findAllWithCounts(
                     {},
                     { page: 1, pageSize: 10 },
-                    undefined,
+                    [inArray(users.id, [u1.id])],
                     tx
                 );
 
                 // Assert — the field is gone entirely.
-                result.items.forEach((item) => {
+                expect(result.items).toHaveLength(1);
+                for (const item of result.items) {
                     expect(item).not.toHaveProperty('currentPlanSlug');
-                });
+                }
             });
         });
     }

@@ -4,12 +4,7 @@ import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { EventService } from '../../../src/services/event/event.service';
 import { createActor } from '../../factories/actorFactory';
 import { createMockEvent, getMockEventId } from '../../factories/eventFactory';
-import {
-    expectForbiddenError,
-    expectInternalError,
-    expectNotFoundError,
-    expectSuccess
-} from '../../helpers/assertions';
+import { expectForbiddenError, expectInternalError, expectSuccess } from '../../helpers/assertions';
 import {
     createLoggerMock,
     createTypedModelMock,
@@ -64,18 +59,6 @@ describe('EventService.getById', () => {
         (modelMock.findOneWithRelations as Mock).mockResolvedValue(privateEvent);
         const result = await service.getById(actor, eventId);
         expectForbiddenError(result);
-    });
-
-    it('should return NOT_FOUND if event does not exist', async () => {
-        (modelMock.findOneWithRelations as Mock).mockResolvedValue(null);
-        const result = await service.getById(actor, eventId);
-        expectNotFoundError(result);
-    });
-
-    it('should return INTERNAL_ERROR if model.findOneWithRelations throws', async () => {
-        (modelMock.findOneWithRelations as Mock).mockRejectedValue(new Error('DB error'));
-        const result = await service.getById(actor, eventId);
-        expectInternalError(result);
     });
 
     it('should return INTERNAL_ERROR if _afterGetByField throws', async () => {

@@ -4,7 +4,7 @@
  * categories as badges, through the shared component and without a «+N» cap
  * (HOS-919 AC-5.1, D3). Source-level: `.astro` pages cannot be rendered in
  * Vitest. The session-blind guard
- * (`cacheable-pages-are-session-blind.guard.test.ts`) is run alongside: the
+ * (rule `cacheable-pages-are-session-blind` of `scripts/check-web-cache-contract.ts`) is run alongside: the
  * badges read the provider payload, never the session.
  */
 

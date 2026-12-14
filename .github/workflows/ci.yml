@@ -709,14 +709,74 @@ jobs:
       # GUARD:G2 halves (a) and (b) (HOS-1463, AC:V5:22). Its own step, like every guard here.
       - name: Check every domain operation declares its vertical and reads it from the resource (GUARD:G2 a, b)
         run: pnpm check:vertical-context
+      # HOS-2808 T-7.2. Its own step, like every guard here. The apps/api static
+      # guards that used to be vitest files (text scans with no app, no mocks), one
+      # named rule each; the rule headers say what each cannot see. ~3 s.
+      - name: Check the apps/api static guards (HOS-2808)
+        run: pnpm check:api-static-guards
+      # Its fixtures overlay real apps/api files, so they run on every PR, unlike
+      # test:scripts, which the `scripts_tests` filter skips on an api-only PR.
+      - name: Test the apps/api static guards' fixtures (HOS-2808)
+        run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-api-static-guards.test.ts scripts/__tests__/check-api-static-guards.helpers.test.ts
+      # HOS-2808 T-7.4: the package scanners (static guard tests of packages/*/test that
+      # only read files) and the seed fixture consistency checks, moved out of vitest into
+      # one script over a tree read once (~3 s). Its own step, like every guard here.
+      - name: Check package scanners and seed fixtures (HOS-2808 T-7.4)
+        run: pnpm check:package-scanners
+      # Its fixtures overlay real apps/** and packages/** files, so they run on every PR,
+      # unlike test:scripts, which the `scripts_tests` filter skips on an apps-only PR.
+      - name: Test the package scanners' fixtures (HOS-2808 T-7.4)
+        run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-package-scanners.test.ts scripts/__tests__/check-package-scanners.mutations.test.ts scripts/__tests__/check-package-scanners.helpers.test.ts
+      # HOS-2808 T-7.3: the apps/web source-contract clusters that used to be vitest
+      # files, one script per cluster. Each its own step, like every guard here; the
+      # rule headers say what each cannot see. All five together take under 3 s.
+      - name: Check the apps/web cache contract (HOS-2808 T-7.3)
+        run: pnpm check:web-cache-contract
+      - name: Check the apps/web retired surfaces (HOS-2808 T-7.3)
+        run: pnpm check:web-retired-surfaces
+      - name: Check the apps/web CSS rules (HOS-2808 T-7.3)
+        run: pnpm check:web-css
+      - name: Check the apps/web listing composition (HOS-2808 T-7.3)
+        run: pnpm check:web-listing-composition
+      - name: Check the apps/web i18n usage (HOS-2808 T-7.3)
+        run: pnpm check:web-i18n-usage
+      # Their fixtures overlay real apps/web and packages/i18n files, so they run on every
+      # PR, unlike test:scripts, which the `scripts_tests` filter skips on a web-only PR.
+      - name: Test the apps/web source-contract fixtures (HOS-2808 T-7.3)
+        run: pnpm exec vitest run --config scripts/vitest.config.ts scripts/__tests__/check-web-cache-contract.test.ts scripts/__tests__/check-web-retired-surfaces.test.ts scripts/__tests__/check-web-css.test.ts scripts/__tests__/check-web-listing-composition.test.ts scripts/__tests__/check-web-i18n-usage.test.ts
+      # HOS-2808 T-7.8 rebalance: the four steps below moved here from Guards (2/2),
+      # which ran 306 s against Guards (1/2)'s 230 s on run 49134812453 (G-12 caps each
+      # job at 300 s). Each needs only the checkout and the pnpm install, so either
+      # job can run it. Measured there: schema drift 16 s, env registry parity 9 s,
+      # G-R1-F 8 s, type-cast count 7 s.
+      # GUARD:G-R1-F (HOS-1527, AC:B3:26). Its own step, like every guard here.
+      # Opening, lifting, payment attachment and courtesy close keep their catalog rules.
+      - name: Check reconciliation mark discipline (GUARD:G-R1-F)
+        run: pnpm check:reconciliation-mark-discipline
+      - name: Check 'as unknown as' type-cast count (SPEC-039)
+        run: bash scripts/check-type-casts.sh
+      # Runs drizzle-kit generate offline and reverts what it wrote. It fails when
+      # packages/db/src/migrations is dirty before it starts; no step of this job
+      # writes there.
+      - name: Check schema drift (SPEC-178)
+        run: bash scripts/check-schema-drift.sh
+      - name: Env registry parity (SPEC-035)
+        run: pnpm env:check:registry
+      # HOS-2864 (HOS-2799 T-6.6): one module, one test location in apps/admin and
+      # apps/web. Its allowlist (scripts/guards/one-test-location-allowlist.json) is
+      # frozen at ALLOWLIST_CEILING and only shrinks. Reads ~2200 files in under 1 s.
+      - name: Check one test location per module (HOS-2864)
+        run: pnpm check:one-test-location
 
   # ------------------------------------------------------------------
   # Guards (2/2). The second half of the Guards job, split in two by
   # HOS-2802 (T-1.7) so the two run in parallel: one job took ~8.5 min,
-  # each half takes ~5 min. The cut is contiguous (this job is the tail
-  # of the old one, in the same order) and balanced by measured step
-  # time (docs: .specs/HOS-2799-ci-fast-healthy-test-suite/docs/
-  # phase-1-ci-quick-wins.md, "T-1.7 implementation").
+  # each half takes ~5 min. The cut started contiguous (this job is the
+  # tail of the old one, in the same order) and is balanced by measured
+  # step time (docs: .specs/HOS-2799-ci-fast-healthy-test-suite/docs/
+  # phase-1-ci-quick-wins.md, "T-1.7 implementation"). HOS-2808 T-7.8
+  # moved four independent steps from here to the end of `guards-1`
+  # (docs: phase-7-guards-out-of-vitest.md).
   #
   # It repeats the same preparation as `guards-1` (checkout with full
   # history, diff baseline, setup), about 60 s, because the steps below
@@ -755,10 +815,11 @@ jobs:
       # A system actor must be built by createSystemActor in @repo/service-core.
       - name: Check system actors are built only by the factory (GUARD:G19)
         run: pnpm check:system-actor-factory
-      # GUARD:G-R1-F (HOS-1527, AC:B3:26). Its own step, like every guard here.
-      # Opening, lifting, payment attachment and courtesy close keep their catalog rules.
-      - name: Check reconciliation mark discipline (GUARD:G-R1-F)
-        run: pnpm check:reconciliation-mark-discipline
+      # HOS-2808 (CI epic HOS-2799, T-7.5). Its own step, like every guard here. Every admin
+      # route `beforeLoad` declares a real PermissionEnum member (or a named access gate),
+      # and the routes the retired per-route tests pinned keep their permission and screen.
+      - name: Check admin route permissions (HOS-2808)
+        run: pnpm check:admin-route-permissions
       # GUARD:HELD-ROWS (HOS-2179 D1). Every reader of payments.addonInstanceId tells a
       # mark-held page-charge row from the purchase's payment, or is allowlisted with a reason.
       - name: Check held payment readers (GUARD:HELD-ROWS)
@@ -813,8 +874,6 @@ jobs:
       # makes a guard run in this job (see the note further down).
       - name: Check CI serves local media placeholders (HOS-1144)
         run: bash scripts/check-local-media-placeholders.sh
-      - name: Check 'as unknown as' type-cast count (SPEC-039)
-        run: bash scripts/check-type-casts.sh
       - name: Check service getById test pattern (SPEC-083)
         run: bash scripts/check-getbyid-tests.sh
       - name: Check no CSP nonce remains in .astro sources (HOS-369)
@@ -962,10 +1021,9 @@ jobs:
         run: pnpm --filter @repo/i18n check-locales
       - name: Verify every translation key used in code exists (HOS-619)
         run: pnpm check:i18n-keys
-      - name: Check schema drift (SPEC-178)
-        run: bash scripts/check-schema-drift.sh
       # Its own step, like every guard here: being listed in `pnpm check:guards` is NOT what makes a guard run in this job.
-      # This is the additive-only migrations half of GATE:FP.3; the drift guard above is the separate other condition.
+      # This is the additive-only migrations half of GATE:FP.3; the schema drift guard (SPEC-178,
+      # in Guards (1/2) since HOS-2808 T-7.8) is the separate other condition.
       - name: Check a phase branch adds only additive migrations (GATE:FP.3, TEST:V8b:8)
         run: pnpm check:additive-migrations
       - name: Check DROP COLUMN ships with a release-gap marker (HOS-601)
@@ -992,8 +1050,6 @@ jobs:
             exit 1
           fi
           echo "OK: no admin-tier API calls in apps/web/src"
-      - name: Env registry parity (SPEC-035)
-        run: pnpm env:check:registry
       - name: Env examples drift guard (SPEC-235)
         run: pnpm env:check:examples
       # Scans source for process.env.X reads with no registry entry (both

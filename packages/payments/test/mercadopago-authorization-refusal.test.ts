@@ -174,3 +174,104 @@ describe('TEST:2728:2 the classifier matches the measured message exactly', () =
         }
     });
 });
+
+/** The bodies measured with production credentials on 2026-12-13 and 2026-12-14 (HOS-3021). */
+const USER_BAD_REQUEST_BODY = { message: 'User bad request', status: 400 };
+const SITE_MISMATCH_BODY = {
+    message: 'Payer is associated with a different site',
+    code: 'guest_site_mismatch',
+    status: 400
+};
+
+describe('TEST:3021:1 the production refusals (RP22, RP23)', () => {
+    it('reads `User bad request` as PAYER_EMAIL_NOT_ACCEPTED with production credentials', async () => {
+        // Act
+        const error = await refusalOf(400, JSON.stringify(USER_BAD_REQUEST_BODY), 'production');
+
+        // Assert
+        expect(error.code).toBe('REJECTED');
+        expect(error.authorizationRefusal).toBe('PAYER_EMAIL_NOT_ACCEPTED');
+    });
+
+    it('reads `User bad request` as only NOT_CREATED with test credentials', async () => {
+        // Act
+        const error = await refusalOf(400, JSON.stringify(USER_BAD_REQUEST_BODY), 'sandbox');
+
+        // Assert
+        expect(error.authorizationRefusal).toBe('NOT_CREATED');
+    });
+
+    it('reads guest_site_mismatch as PAYER_SITE_MISMATCH with production credentials', async () => {
+        // Act
+        const error = await refusalOf(400, JSON.stringify(SITE_MISMATCH_BODY), 'production');
+
+        // Assert
+        expect(error.code).toBe('REJECTED');
+        expect(error.authorizationRefusal).toBe('PAYER_SITE_MISMATCH');
+    });
+
+    it('reads guest_site_mismatch as only NOT_CREATED with test credentials', async () => {
+        // Act
+        const error = await refusalOf(400, JSON.stringify(SITE_MISMATCH_BODY), 'sandbox');
+
+        // Assert
+        expect(error.authorizationRefusal).toBe('NOT_CREATED');
+    });
+
+    it('does not classify either message on another status', async () => {
+        // Act
+        const userBad = await refusalOf(409, JSON.stringify(USER_BAD_REQUEST_BODY), 'production');
+        const site = await refusalOf(409, JSON.stringify(SITE_MISMATCH_BODY), 'production');
+
+        // Assert
+        expect(userBad.authorizationRefusal).toBeUndefined();
+        expect(site.authorizationRefusal).toBeUndefined();
+    });
+
+    it('keeps the RP21 meaning under both credential modes', () => {
+        // Act
+        const sandbox = classifyMercadoPagoAuthorizationRefusal({
+            status: 400,
+            body: MEASURED_BODY,
+            credentialMode: 'sandbox'
+        });
+        const production = classifyMercadoPagoAuthorizationRefusal({
+            status: 400,
+            body: MEASURED_BODY,
+            credentialMode: 'production'
+        });
+
+        // Assert
+        expect(sandbox).toEqual({ refusal: 'PAYER_EMAIL_NOT_ACCEPTED' });
+        expect(production).toEqual({ refusal: 'NOT_CREATED' });
+    });
+});
+
+describe('TEST:3021:8 RP23 matches on its code or on its message', () => {
+    it('classifies a body carrying only the code, with production credentials', () => {
+        // Act
+        const result = classifyMercadoPagoAuthorizationRefusal({
+            status: 400,
+            body: { code: 'guest_site_mismatch', status: 400 },
+            credentialMode: 'production'
+        });
+
+        // Assert
+        expect(result).toEqual({ refusal: 'PAYER_SITE_MISMATCH' });
+    });
+
+    it('does not match the code on another status or another code', () => {
+        for (const [status, code] of [
+            [409, 'guest_site_mismatch'],
+            [400, 'other_code']
+        ] as const) {
+            expect(
+                classifyMercadoPagoAuthorizationRefusal({
+                    status,
+                    body: { code },
+                    credentialMode: 'production'
+                })
+            ).toEqual({ refusal: undefined });
+        }
+    });
+});

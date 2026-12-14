@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DrizzleClient } from '@repo/db';
+// HOS-3034: a static import on purpose. `issueReceiptAccessToken` loads `@repo/db`
+// lazily (`await import`), and a cold load of that module graph took 2.3-3.7 s under CPU
+// contention. That cost was billed to the first test's 5 s timeout and tipped it over
+// on a loaded CI shard. Importing it here moves the load to file collection, which no
+// per-test timeout covers, and lets the test assert the real table is the insert target.
+import { type DrizzleClient, receiptAccessTokens } from '@repo/db';
 import { RECEIPT_ACCESS_TOKEN_PATTERN } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -18,6 +23,7 @@ describe('HOS-2765 receipt access token', () => {
         const { token } = await issueReceiptAccessToken({ tx, receiptId: 'r1', userId: 'u1', now });
 
         expect(token).toMatch(RECEIPT_ACCESS_TOKEN_PATTERN);
+        expect(tx.insert).toHaveBeenCalledWith(receiptAccessTokens);
         const stored = (values.mock.calls[0] as unknown as [Record<string, unknown>])[0];
         expect(stored).toEqual({
             receiptId: 'r1',

@@ -13,6 +13,7 @@ import { adminCreateUserRoute } from './create';
 import { adminDeleteUserRoute } from './delete';
 import { adminGetUserEffectiveSetRoute } from './effective-set';
 import { adminGetUserByIdRoute } from './getById';
+import { adminSetInternalAccountRoute } from './internal-account';
 import { adminListUsersRoute } from './list';
 import { adminUserOptionsRoute } from './options';
 import { adminPatchUserRoute } from './patch';
@@ -100,6 +101,12 @@ app.route('/', adminCloseAccountOnRequestRoute);
 // POST /:id/unban
 app.route('/', adminBanUserRoute);
 app.route('/', adminUnbanUserRoute);
+
+// Internal test account flag (HOS-3026), the only write path of
+// users.is_internal_account. Registered BEFORE the /:id routes like the
+// sub-paths above.
+// PUT /:id/internal-account
+app.route('/', adminSetInternalAccountRoute);
 
 // POST / - Create user
 app.route('/', adminCreateUserRoute);

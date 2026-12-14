@@ -408,17 +408,6 @@ describe('HOS-2966 POST /admin/trials/reopen', () => {
         expect(stored?.status).toBe('TRIAL_EXPIRED');
     });
 
-    it('AC-6: an absent session answers 401', async () => {
-        const { user } = await fixture();
-        const response = await request({
-            userId: user.id,
-            vertical: 'accommodation',
-            days: 10,
-            reason: 'repair'
-        });
-        expect(response.status).toBe(401);
-    });
-
     it.each([
         { days: 0, reason: 'repair' },
         { days: 366, reason: 'repair' },

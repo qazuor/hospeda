@@ -159,12 +159,6 @@ describe('Admin DestinationReview CRUD Routes', () => {
             expect(res.status).toBe(400);
         });
 
-        it('answers 401 when unauthenticated', async () => {
-            const id = await seedReview();
-            const res = await send({ method: 'GET', path: `/${id}`, withActor: false });
-            expect(res.status).toBe(401);
-        });
-
         it('answers 403 when the actor lacks the view permission', async () => {
             const id = await seedReview();
             const res = await send({
@@ -210,17 +204,6 @@ describe('Admin DestinationReview CRUD Routes', () => {
                 body: { unknownField: 'value' }
             });
             expect(res.status).toBe(400);
-        });
-
-        it('answers 401 when unauthenticated', async () => {
-            const id = await seedReview();
-            const res = await send({
-                method: 'PUT',
-                path: `/${id}`,
-                body: payload,
-                withActor: false
-            });
-            expect(res.status).toBe(401);
         });
 
         it('answers 403 when the actor lacks the update permission', async () => {

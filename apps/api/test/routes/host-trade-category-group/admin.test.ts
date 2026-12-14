@@ -228,10 +228,6 @@ describe('PATCH /:id', () => {
         expect(res.status).toBe(200);
         expect(mockUpdate.mock.calls[0]?.[1]).toBe(GROUP_ID);
     });
-    it('403 without HOST_TRADE_CATEGORY_UPDATE', async () => {
-        const res = await buildApp(ONLY_PANEL).request(`/${GROUP_ID}`, patch({ displayWeight: 1 }));
-        expect(res.status).toBe(403);
-    });
     it('400 when the body carries slug (immutable)', async () => {
         const res = await buildApp(ALL).request(`/${GROUP_ID}`, patch({ slug: 'otro' }));
         expect(res.status).toBe(400);

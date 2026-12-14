@@ -271,7 +271,12 @@ describe('checkDeclared (predicates b and c)', () => {
 });
 
 describe('checkTaskDefinitions (predicates d, e and i)', () => {
-    const withExcludes = ['$TURBO_DEFAULT$', ROOT_GLOB, ...GENERATED_EXCLUDES];
+    const withExcludes = [
+        '$TURBO_DEFAULT$',
+        ROOT_GLOB,
+        ...SHARD_ASSIGNMENT_INPUTS,
+        ...GENERATED_EXCLUDES
+    ];
     const sharedOnly = [
         '$TURBO_DEFAULT$',
         '$TURBO_ROOT$/vitest.shared.config.ts',
@@ -298,11 +303,10 @@ describe('checkTaskDefinitions (predicates d, e and i)', () => {
         'a#test',
         'a#test:integration'
     ])('fails %s when $TURBO_DEFAULT$ is dropped (mutation)', (key) => {
-        const sharded = !key.endsWith(':integration') && !key.endsWith(':coverage');
         const result = checkTaskDefinitions({
             turbo: {
                 tasks: {
-                    [key]: { inputs: ['src/**', ...(sharded ? SHARD_ASSIGNMENT_INPUTS : [])] }
+                    [key]: { inputs: ['src/**', ...SHARD_ASSIGNMENT_INPUTS] }
                 }
             }
         });
@@ -339,8 +343,11 @@ describe('checkTaskDefinitions (predicates d, e and i)', () => {
     it.each([
         'test',
         'test:coverage',
+        'test:integration',
+        'test:integration:coverage',
         'a#test',
-        'a#test:coverage'
+        'a#test:coverage',
+        'a#test:integration'
     ])('fails %s when a shard-assignment input is dropped (mutation)', (key) => {
         for (const dropped of SHARD_ASSIGNMENT_INPUTS) {
             const result = checkTaskDefinitions({
@@ -353,12 +360,15 @@ describe('checkTaskDefinitions (predicates d, e and i)', () => {
         }
     });
 
-    it('does not ask integration tasks for shard-assignment inputs', () => {
-        expect(
-            checkTaskDefinitions({
-                turbo: { tasks: { 'a#test:integration': { inputs: ['$TURBO_DEFAULT$'] } } }
-            })
-        ).toEqual([]);
+    it('asks integration tasks for shard-assignment inputs too (HOS-2799 T-9.2)', () => {
+        // Arrange: an integration definition that forgot both inputs
+        const turbo = { tasks: { 'a#test:integration': { inputs: ['$TURBO_DEFAULT$'] } } };
+
+        // Act
+        const result = checkTaskDefinitions({ turbo });
+
+        // Assert
+        expect(result.map((v) => v.predicate)).toEqual(['i', 'i']);
     });
 
     it('does not check tasks that are not test tasks', () => {

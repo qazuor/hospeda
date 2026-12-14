@@ -51,8 +51,4 @@ describe('0172 up()', () => {
 
         expect(result.counts).toEqual({ planned: 6, updated: 0 });
     });
-
-    it('declares itself non destructive', () => {
-        expect(migration.meta.destructive).toBe(false);
-    });
 });

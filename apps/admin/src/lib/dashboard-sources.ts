@@ -379,10 +379,14 @@ interface EntityCountApiResponse {
 /**
  * Returns the total count for a single entity from the admin list endpoint.
  * Reuses the same approach as the existing `useDashboardStats` hook.
+ *
+ * `countQuery` carries extra query params (`&key=value`), such as the HOS-3026
+ * `excludeInternalOwners=true` that keeps internal test accounts' listings out
+ * of the KPI while the management list still shows them.
  */
-async function fetchEntityCount(endpoint: string): Promise<number> {
+async function fetchEntityCount(endpoint: string, countQuery = ''): Promise<number> {
     const result = await fetchApi<EntityCountApiResponse>({
-        path: `/api/v1${endpoint}?page=1&pageSize=1`
+        path: `/api/v1${endpoint}?page=1&pageSize=1${countQuery}`
     });
     return result.data.data?.pagination?.total ?? result.data.metadata?.total ?? 0;
 }
@@ -416,6 +420,8 @@ registerDataSource('admin.entities.counts', (ctx) => ({
             {
                 name: 'accommodations',
                 path: '/admin/accommodations',
+                // HOS-3026: internal test accounts' listings are not counted.
+                countQuery: '&excludeInternalOwners=true',
                 href: '/accommodations',
                 accent: 'river',
                 icon: 'buildings',
@@ -424,6 +430,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
             {
                 name: 'destinations',
                 path: '/admin/destinations',
+                countQuery: '',
                 href: '/destinations',
                 accent: 'forest',
                 icon: 'compass',
@@ -432,6 +439,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
             {
                 name: 'events',
                 path: '/admin/events',
+                countQuery: '',
                 href: '/events',
                 accent: 'accent',
                 icon: 'calendar',
@@ -440,6 +448,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
             {
                 name: 'posts',
                 path: '/admin/posts',
+                countQuery: '',
                 href: '/posts',
                 accent: 'terracotta',
                 icon: 'article',
@@ -452,7 +461,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
             Promise.all(
                 contentEntities.map(async (e) => ({
                     entity: e,
-                    count: await fetchEntityCount(e.path)
+                    count: await fetchEntityCount(e.path, e.countQuery)
                 }))
             ),
             fetchApi<UsersStatsApiResponse>({ path: '/api/v1/admin/users/stats' })

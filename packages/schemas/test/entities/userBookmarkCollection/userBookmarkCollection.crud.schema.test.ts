@@ -240,11 +240,6 @@ describe('UserBookmarkCollectionCreateInputSchema', () => {
 
 describe('UserBookmarkCollectionUpdateInputSchema', () => {
     describe('valid input', () => {
-        it('should accept empty object (all fields optional)', () => {
-            // Act & Assert
-            expect(() => UserBookmarkCollectionUpdateInputSchema.parse({})).not.toThrow();
-        });
-
         it('should accept partial update with name only', () => {
             // Arrange
             const input = { name: 'Nuevo Nombre' };

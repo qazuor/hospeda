@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
+import { createBooleanQueryParam } from '../../common/boolean-params.js';
 import { AccommodationTypeEnumSchema } from '../../enums/index.js';
 import { PublicationStatusEnum } from '../../enums/publication-status.enum.js';
 
@@ -68,7 +69,17 @@ export const AccommodationAdminSearchSchema = AdminSearchBaseSchema.extend({
         .number()
         .min(0, { message: 'zodError.admin.search.accommodation.maxPrice.min' })
         .optional()
-        .describe('Maximum price per night')
+        .describe('Maximum price per night'),
+
+    /**
+     * HOS-3026: leave out accommodations owned by an internal test account
+     * (`users.is_internal_account`). Only aggregate counts (the admin dashboard
+     * KPI) send it; the management list never does, so those listings stay
+     * visible and manageable. Absent means no filter.
+     */
+    excludeInternalOwners: createBooleanQueryParam(
+        'Leave out accommodations owned by an internal test account'
+    )
 });
 
 /**

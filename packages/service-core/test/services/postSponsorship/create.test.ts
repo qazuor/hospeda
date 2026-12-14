@@ -58,14 +58,6 @@ describe('PostSponsorshipService.create', () => {
         );
     });
 
-    it('should return FORBIDDEN if actor lacks permission', async () => {
-        actor = createActor({ permissions: [] });
-        const result = await service.create(actor, validInput);
-        expect(result.error).toBeDefined();
-        expect(result.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
-        expect(result.data).toBeUndefined();
-    });
-
     it('should return VALIDATION_ERROR for invalid input', async () => {
         const invalid = { ...validInput, description: '' };
         const result = await service.create(actor, invalid);

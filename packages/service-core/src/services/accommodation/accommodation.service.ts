@@ -688,9 +688,16 @@ export class AccommodationService extends BaseCrudService<
             : params;
 
         const { entityFilters, ...rest } = scopedParams;
-        const { minPrice, maxPrice, ...simpleFilters } = entityFilters;
+        const { minPrice, maxPrice, excludeInternalOwners, ...simpleFilters } = entityFilters;
 
         const extraConditions: SQL[] = [...(params.extraConditions ?? [])];
+
+        // HOS-3026: aggregate counts leave out internal test accounts' listings.
+        if (excludeInternalOwners === true) {
+            extraConditions.push(
+                sql`NOT EXISTS (SELECT 1 FROM users u WHERE u.id = ${accommodations.ownerId} AND u.is_internal_account)`
+            );
+        }
 
         if (minPrice !== undefined) {
             extraConditions.push(sql`(${accommodations.price}->>'price')::numeric >= ${minPrice}`);

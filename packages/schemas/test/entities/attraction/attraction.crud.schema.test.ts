@@ -9,7 +9,6 @@ import {
     AttractionDeleteOutputSchema,
     AttractionDestinationRelationOutputSchema,
     AttractionRemoveFromDestinationInputSchema,
-    AttractionRestoreInputSchema,
     AttractionRestoreOutputSchema,
     AttractionUpdateInputSchema,
     AttractionUpdateOutputSchema,
@@ -100,58 +99,12 @@ describe('Attraction CRUD Schemas', () => {
             expect(() => AttractionUpdateInputSchema.parse(partialInput)).not.toThrow();
         });
 
-        it('should allow empty update object', () => {
-            const emptyInput = {};
-
-            expect(() => AttractionUpdateInputSchema.parse(emptyInput)).not.toThrow();
-        });
-
         it('should validate fields when provided', () => {
             const inputWithInvalidName = {
                 name: 'ab' // Too short
             };
 
             expect(() => AttractionUpdateInputSchema.parse(inputWithInvalidName)).toThrow(ZodError);
-        });
-    });
-
-    describe('AttractionDeleteInputSchema', () => {
-        it('should validate valid delete input', () => {
-            const validInput = {
-                id: faker.string.uuid()
-            };
-
-            expect(() => AttractionDeleteInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should require id field', () => {
-            const invalidInput = {};
-
-            expect(() => AttractionDeleteInputSchema.parse(invalidInput)).toThrow(ZodError);
-        });
-
-        it('should validate id format', () => {
-            const invalidInput = {
-                id: 'invalid-uuid'
-            };
-
-            expect(() => AttractionDeleteInputSchema.parse(invalidInput)).toThrow(ZodError);
-        });
-    });
-
-    describe('AttractionRestoreInputSchema', () => {
-        it('should validate valid restore input', () => {
-            const validInput = {
-                id: faker.string.uuid()
-            };
-
-            expect(() => AttractionRestoreInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should require id field', () => {
-            const invalidInput = {};
-
-            expect(() => AttractionRestoreInputSchema.parse(invalidInput)).toThrow(ZodError);
         });
     });
 

@@ -13,7 +13,8 @@ secrets — credentials arrive by parameter from `apps/api`.
 
 ## HARD RULES — read before touching any file
 
-These four isolation rules are enforced in CI by `ac4-isolation-guard.test.ts`.
+These four isolation rules are enforced in CI by `pnpm check:package-scanners`, rule
+`ai-core-isolation` (`scripts/package-scanners/rules-boundaries.ts`).
 Violating any one of them will fail the PR:
 
 | Rule | Restriction |
@@ -106,8 +107,8 @@ auto-detect which models a stored credential has access to.
 - **Lives in `src/providers/` but is exempt from the AI-SDK isolation rule by
   construction, not by allowlist**: the HARD RULES table above permits `ai` /
   `@ai-sdk/*` imports in this directory, but this file uses neither.
-  `test/ac4-isolation-guard.test.ts` has a dedicated `describe('HOS-94
-  list-models.ts stays SDK-free', ...)` block that asserts zero `ai` /
+  The `ai-core-isolation` rule of `pnpm check:package-scanners` has a dedicated HOS-94
+  check that `list-models.ts` stays SDK-free: it asserts zero `ai` /
   `@ai-sdk/*`, `process.env`, and `@repo/db` references in this specific file —
   a stricter, file-scoped check on top of the directory-level rule, so it can
   never silently regress into an SDK dependency.

@@ -93,6 +93,39 @@ No decisions remain open for this phase.
 - **Use context7** to confirm the current vitest sequencer `shard` signature before
   implementing.
 
+#### T-9.2 integration wiring (HOS-2884)
+
+PR #5167 wired the sequencer into the unit configs only, so the api 4-way and
+service-core 2-way integration legs stayed hash-sharded. This closes that gap.
+
+- **Separate durations per suite.** `IntegrationDurationSequencer` reads
+  `test-durations/integration/<package>.json`; unit keeps `test-durations/<package>.json`.
+  One shared file would not work: a package's unit and integration files share one vitest
+  root, the median fallback would mix weights orders of magnitude apart, and the builder
+  rewrites a package's file from whichever suite's rows a run carried.
+- **Wired** into `apps/api/vitest.config.integration.ts`,
+  `packages/service-core/vitest.integration.config.ts` and
+  `packages/db/vitest.config.integration.ts`. The db wiring is inert while the `packages`
+  leg runs it unsharded.
+- **Fail-safe is the same as unit.** A missing or empty file falls back to vitest's hash
+  split, and an unknown file weighs the package median. Tests in
+  `scripts/__tests__/duration-sequencer-class.test.ts` prove every file lands in exactly
+  one shard in both paths.
+- **Turbo.** Every integration task definition now lists `vitest.duration-sequencer.ts` and
+  `test-durations/**`. Predicate (i) of `check-turbo-test-inputs` covers every test task,
+  because a cached leg with the old split could drop a file.
+- **Refresh.** `scripts/ci/fetch-test-durations.sh <dir> <runs> <suite>` replaces
+  `fetch-unit-durations.sh`. It reads `vitest-report-test-integration-*` for `integration`.
+  `build-test-durations.ts --suite integration` writes the nested directory, and the weekly
+  workflow runs both suites.
+- **Seed and proof.** The initial `test-durations/integration/*.json` came from the 27
+  newest green runs. The shard union equals the full list with 0 duplicates for api
+  (402 files, 4 shards), service-core (497, 2) and db (180, 2). It was checked with the
+  real configs through `createVitest` and the configured sequencer, without running a
+  test. Predicted per-leg sums from the seed data:
+  - api: hash 239/181/324/210 s, LPT 239/239/239/239 s;
+  - service-core: hash 190/148 s, LPT 169/169 s.
+
 ### T-9.3 Final shard counts (OQ-4)
 
 Build a table from the F5/F8 data with the sequencer simulation:

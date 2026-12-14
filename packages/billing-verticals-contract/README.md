@@ -37,7 +37,8 @@ The production entry, `@repo/billing-verticals-contract`:
    `@repo/test-clock`.
 
 The test-only subpath, `@repo/billing-verticals-contract/testing`, which no
-production build imports (`test/testing-never-in-production.test.ts`):
+production build imports (`pnpm check:package-scanners`, rule
+`contract-testing-never-in-production`):
 
 4. **The simulators of each side**: `BillingForVerticalsSimulator` and
    `VerticalsForBillingSimulator`, programmable in-memory fakes behind the same

@@ -160,11 +160,4 @@ describe('Admin Event List - entity-specific filter params', () => {
             expect(res.status).toBe(400);
         });
     });
-
-    describe('auth guard', () => {
-        it('returns 401 when no actor headers are provided', async () => {
-            const res = await app.request(base, { headers: { 'user-agent': 'vitest' } });
-            expect(res.status).toBe(401);
-        });
-    });
 });

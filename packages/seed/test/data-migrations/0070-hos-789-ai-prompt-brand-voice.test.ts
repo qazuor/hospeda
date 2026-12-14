@@ -302,9 +302,4 @@ describe('0070-hos-789-ai-prompt-brand-voice', () => {
         expect(beforeText).not.toContain('voseo');
         expect(afterText).toContain('voseo');
     });
-
-    it('is declared non-destructive and belongs to the required group', () => {
-        expect(brandVoice.meta.destructive).toBe(false);
-        expect(brandVoice.meta.group).toBe('required');
-    });
 });

@@ -49,7 +49,6 @@ import {
     directEmailTemplateAdminRoutes
 } from '../../../src/routes/direct-email';
 import type { AppBindings } from '../../../src/types';
-import { createGuestActor } from '../../../src/utils/actor';
 
 const ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const BODY = {
@@ -227,16 +226,6 @@ describe('admin direct email gates', () => {
         for (const group of Object.values(mocks)) {
             for (const fn of Object.values(group)) expect(fn).not.toHaveBeenCalled();
         }
-    });
-
-    it('answers 401 for a guest', async () => {
-        const res = await buildApp(createGuestActor()).request(MSG);
-        expect(res.status).toBe(401);
-    });
-
-    it('answers 403 to an EDITOR-like actor with none of the permissions', async () => {
-        const res = await buildApp(actorWith()).request(MSG);
-        expect(res.status).toBe(403);
     });
 });
 

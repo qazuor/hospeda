@@ -47,14 +47,17 @@ export interface ProviderOption {
  * @param params.currentValue - The feature's current `primaryProvider` value.
  * @param params.providers - The form's current `providers` map (for the
  *   enabled/disabled marker).
+ * @param params.notListedSuffix - Optional translated marker appended to a
+ *   non-stub provider that has no credential (HOS-3018).
  * @returns The deduped, labeled option list, in encounter order.
  */
 export function buildProviderOptions(params: {
     readonly knownProviders: readonly AiProviderId[];
     readonly currentValue: AiProviderId;
     readonly providers: AiProvidersMap;
+    readonly notListedSuffix?: string;
 }): ProviderOption[] {
-    const { knownProviders, currentValue, providers } = params;
+    const { knownProviders, currentValue, providers, notListedSuffix } = params;
 
     // Radix `<Select.Item />` throws if any item has an empty-string value
     // (it reserves "" to clear the selection). A feature's `primaryProvider`
@@ -72,9 +75,43 @@ export function buildProviderOptions(params: {
         let label = getProviderLabel(id);
         if (isStub) label = `${label} (prueba)`;
         if (isDisabled) label = `${label} (deshabilitado)`;
+        // HOS-3018: a stored provider with no credential is still shown, flagged.
+        if (notListedSuffix && !isStub && !knownProviders.includes(id)) {
+            label = `${label} ${notListedSuffix}`;
+        }
 
         return { value: id, label };
     });
+}
+
+/** A single option for a "Modelo" select. */
+export interface ModelOption {
+    readonly value: string;
+    readonly label: string;
+}
+
+/**
+ * Builds the option list for a "Modelo" select, ALWAYS containing the stored
+ * model (HOS-3018). A model that is not in the credential list is kept and
+ * flagged with `notListedSuffix`, so the form never renders it empty nor drops
+ * it on save.
+ *
+ * @param params.models - Renderable model ids from the credential.
+ * @param params.currentValue - The feature's stored model.
+ * @param params.notListedSuffix - Translated "not listed in credentials" marker.
+ * @returns Options in credential order, with an unlisted stored model appended.
+ */
+export function buildModelOptions(params: {
+    readonly models: readonly string[];
+    readonly currentValue: string;
+    readonly notListedSuffix: string;
+}): ModelOption[] {
+    const { models, currentValue, notListedSuffix } = params;
+    const options: ModelOption[] = models.map((model) => ({ value: model, label: model }));
+    if (currentValue.trim() !== '' && !models.includes(currentValue)) {
+        options.push({ value: currentValue, label: `${currentValue} ${notListedSuffix}` });
+    }
+    return options;
 }
 
 /**

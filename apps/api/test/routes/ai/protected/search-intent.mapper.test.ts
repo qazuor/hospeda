@@ -15,6 +15,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
     dropDestinationId,
+    dropUnresolvedCatalogSlugs,
     mapIntentToSearchParams,
     sanitizeSearchIntentEntities
 } from '../../../../src/routes/ai/protected/search-intent.mapper.js';
@@ -975,5 +976,38 @@ describe('mapIntentToSearchParams — full slot output keys', () => {
         expect(result.features).toEqual(['f-uuid-1']);
         expect(result.checkIn).toBe('2026-09-01');
         expect(result.checkOut).toBe('2026-09-10');
+    });
+});
+
+// ─── dropUnresolvedCatalogSlugs (HOS-3032) ────────────────────────────────────
+
+describe('dropUnresolvedCatalogSlugs (HOS-3032)', () => {
+    it('removes only the unresolved amenity and feature slugs', () => {
+        const result = dropUnresolvedCatalogSlugs({
+            entities: { amenitySlugs: ['pool', 'bbq'], featureSlugs: ['quiet_zone', 'nope'] },
+            amenitySlugs: ['bbq'],
+            featureSlugs: ['nope']
+        });
+        expect(result.amenitySlugs).toEqual(['pool']);
+        expect(result.featureSlugs).toEqual(['quiet_zone']);
+    });
+
+    it('drops an array emptied by the removal instead of keeping []', () => {
+        const result = dropUnresolvedCatalogSlugs({
+            entities: { amenitySlugs: ['bbq'], city: 'Colón' },
+            amenitySlugs: ['bbq'],
+            featureSlugs: []
+        });
+        expect('amenitySlugs' in result).toBe(false);
+        expect(result.city).toBe('Colón');
+    });
+
+    it('leaves entities without slug arrays untouched', () => {
+        const result = dropUnresolvedCatalogSlugs({
+            entities: { city: 'Colón' },
+            amenitySlugs: ['bbq'],
+            featureSlugs: []
+        });
+        expect(result).toEqual({ city: 'Colón' });
     });
 });

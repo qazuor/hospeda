@@ -742,7 +742,8 @@ destination seed factory **excludes it in the `normalizer`** and creates the row
 > behavior change (the FAQ accordion can group accommodation FAQs by category too), not an
 > oversight; the old "accommodation factory drops category" behavior is retired.
 
-Content invariants are enforced by [`test/destination-content-faqs.test.ts`](test/destination-content-faqs.test.ts):
+Content invariants are enforced by `pnpm check:package-scanners`, rule
+`seed-destination-content-faqs` ([`scripts/package-scanners/rules-seed-fixtures.ts`](../../scripts/package-scanners/rules-seed-fixtures.ts)):
 every CITY ships 5–7 FAQs, the baseline categories `Cómo llegar` / `Qué hacer` /
 `Cuándo visitar` / `Servicios` are all present, question/answer lengths are within the
 `BaseFaqSchema` bounds, and the markdown `description` stays within `[30, 8000]` chars.

@@ -502,6 +502,25 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
         });
     });
 
+    it('HOS-3021 warns about a `+` in the payer email without blocking the change', async () => {
+        const email = await openConfirm();
+        expect(screen.queryByTestId('plan-change-payer-email-plus-warning')).toBeNull();
+        fireEvent.change(email, { target: { value: 'name+tag@gmail.com' } });
+        expect(screen.getByTestId('plan-change-payer-email-plus-warning')).toHaveTextContent(
+            'Mercado Pago no acepta emails con «+»'
+        );
+        expect(email.getAttribute('aria-describedby')?.split(/\s+/)).toContain(
+            screen.getByTestId('plan-change-payer-email-plus-warning').parentElement?.id
+        );
+        expect(screen.getByRole('button', { name: 'Confirmar cambio' })).not.toBeDisabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Confirmar cambio' }));
+        await waitFor(() =>
+            expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true)
+        );
+        fireEvent.change(email, { target: { value: 'name@gmail.com' } });
+        expect(screen.queryByTestId('plan-change-payer-email-plus-warning')).toBeNull();
+    });
+
     it('does not post without a valid payer email', async () => {
         const email = await openConfirm();
         fireEvent.change(email, { target: { value: 'not-an-email' } });

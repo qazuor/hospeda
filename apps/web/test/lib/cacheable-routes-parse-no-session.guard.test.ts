@@ -5,7 +5,7 @@
  *
  * ## Why this exists, and why it is not the page-level guard
  *
- * `cacheable-pages-are-session-blind.guard.test.ts` proves that no cacheable
+ * rule `cacheable-pages-are-session-blind` of `scripts/check-web-cache-contract.ts` proves that no cacheable
  * PAGE reads the visitor. That is necessary and it is not sufficient, because a
  * page is not the whole response: every page renders inside `BaseLayout` →
  * `Header` + `Footer`, and the shell reads the visitor too. Astro serializes

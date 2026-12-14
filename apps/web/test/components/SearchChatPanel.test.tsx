@@ -69,6 +69,7 @@ const defaultHookReturn = {
     messages: [] as Array<{ role: 'user' | 'assistant'; content: string }>,
     currentFilters: null,
     lastSearchParams: null,
+    typeFallback: null as ReadonlyArray<string> | null,
     results: [] as Array<{
         id: string;
         slug: string;
@@ -453,6 +454,27 @@ describe('SearchChatPanel', () => {
             renderPanel();
             expect(screen.getByTestId('ai-search-results')).toBeInTheDocument();
             expect(screen.getByTestId('ai-search-results-empty')).toBeInTheDocument();
+        });
+
+        it('says the requested type had no matches when the results are a type fallback (HOS-3016)', () => {
+            mockHook({
+                results: mockResults as ReturnType<typeof useSearchChat>['results'],
+                hasSearched: true,
+                typeFallback: ['HOUSE']
+            });
+            renderPanel();
+            const notice = screen.getByTestId('ai-search-type-fallback-notice');
+            expect(notice).toHaveTextContent('No encontramos alojamientos de tipo Casa');
+            expect(notice).toHaveTextContent('opciones parecidas');
+        });
+
+        it('shows no fallback notice for a normal result set (HOS-3016)', () => {
+            mockHook({
+                results: mockResults as ReturnType<typeof useSearchChat>['results'],
+                hasSearched: true
+            });
+            renderPanel();
+            expect(screen.queryByTestId('ai-search-type-fallback-notice')).not.toBeInTheDocument();
         });
 
         it('does NOT render the zero-results empty state before any search has run', () => {

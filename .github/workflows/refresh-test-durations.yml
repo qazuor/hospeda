@@ -1,10 +1,15 @@
-# Refreshes test-durations/*.json, the per-file durations that DurationSequencer
-# (vitest.duration-sequencer.ts) uses to balance the unit shards (HOS-2799 F9, T-9.2).
+# Refreshes test-durations/*.json and test-durations/integration/*.json, the per-file
+# durations that DurationSequencer and IntegrationDurationSequencer
+# (vitest.duration-sequencer.ts) use to balance the unit shards and the integration
+# legs (HOS-2799 F9, T-9.2).
 #
-# - Reads the `vitest-report-test-unit-*` artifacts of recent green CI runs through
-#   scripts/ci/fetch-unit-durations.sh (it skips coverage runs, whose durations are
-#   inflated unevenly), and rebuilds the files with scripts/ci/build-test-durations.ts
-#   (median of each file's newest 5 samples, per package).
+# - Reads the `vitest-report-test-unit-*` and `vitest-report-test-integration-*`
+#   artifacts of recent green CI runs through scripts/ci/fetch-test-durations.sh, one
+#   suite per call (it skips coverage runs, whose durations are inflated unevenly), and
+#   rebuilds each suite's files with scripts/ci/build-test-durations.ts --suite (median
+#   of each file's newest 5 samples, per package). The suites are kept apart: a
+#   package's unit and integration files share one vitest root, and the package median
+#   is the weight of a file with no data.
 # - Opens, or updates, one PR to `staging` from a fixed branch. It never pushes to
 #   `staging` itself.
 # - Stale durations only cost balance, never correctness: every file still runs
@@ -50,24 +55,29 @@ jobs:
           token: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
       - uses: ./.github/actions/setup
 
-      - name: Download unit duration reports
+      - name: Download unit and integration duration reports
         env:
           RUNS_TO_SCAN: ${{ inputs.runs_to_scan || '30' }}
         run: |
           set -euo pipefail
-          bash scripts/ci/fetch-unit-durations.sh "$RUNNER_TEMP/durations" "$RUNS_TO_SCAN" \
-            > "$RUNNER_TEMP/run-dirs.txt"
-          echo "Runs with unit reports: $(wc -l < "$RUNNER_TEMP/run-dirs.txt")"
+          for suite in unit integration; do
+            bash scripts/ci/fetch-test-durations.sh "$RUNNER_TEMP/durations-$suite" \
+              "$RUNS_TO_SCAN" "$suite" > "$RUNNER_TEMP/run-dirs-$suite.txt"
+            echo "Runs with $suite reports: $(wc -l < "$RUNNER_TEMP/run-dirs-$suite.txt")"
+          done
 
       - name: Rebuild test-durations
         run: |
           set -euo pipefail
-          if [ ! -s "$RUNNER_TEMP/run-dirs.txt" ]; then
-            echo "No run carried unit reports; nothing to refresh."
-            exit 0
-          fi
-          mapfile -t dirs < "$RUNNER_TEMP/run-dirs.txt"
-          pnpm exec tsx scripts/ci/build-test-durations.ts "${dirs[@]}" --max-samples 5
+          for suite in unit integration; do
+            if [ ! -s "$RUNNER_TEMP/run-dirs-$suite.txt" ]; then
+              echo "No run carried $suite reports; $suite durations left as they are."
+              continue
+            fi
+            mapfile -t dirs < "$RUNNER_TEMP/run-dirs-$suite.txt"
+            pnpm exec tsx scripts/ci/build-test-durations.ts "${dirs[@]}" \
+              --max-samples 5 --suite "$suite"
+          done
 
       - name: Open or update the refresh PR
         run: |
@@ -92,4 +102,4 @@ jobs:
           gh pr create --base staging --head "$BRANCH" \
             --title "[NOSPEC:test-durations] chore(ci): refresh test durations" \
             --label whats-new-none \
-            --body "Weekly refresh of \`test-durations/*.json\` from the unit shards' duration reports (median of the newest 5 samples per file and package). These files only balance the CI shards; stale or wrong values cannot skip a test. Produced by \`.github/workflows/refresh-test-durations.yml\`."
+            --body "Weekly refresh of \`test-durations/*.json\` and \`test-durations/integration/*.json\` from the unit shards' and integration legs' duration reports (median of the newest 5 samples per file and package). These files only balance the CI shards; stale or wrong values cannot skip a test. Produced by \`.github/workflows/refresh-test-durations.yml\`."

@@ -4,10 +4,8 @@ import { ZodError } from 'zod';
 import {
     FeatureCreateInputSchema,
     FeatureCreateOutputSchema,
-    FeatureDeleteInputSchema,
     FeatureDeleteOutputSchema,
     FeaturePatchInputSchema,
-    FeatureRestoreInputSchema,
     FeatureRestoreOutputSchema,
     FeatureUpdateInputSchema,
     FeatureUpdateOutputSchema
@@ -107,12 +105,6 @@ describe('Feature CRUD Schemas', () => {
             expect(result.applicableVerticals).toBeDefined();
         });
 
-        it('should validate empty update input', () => {
-            const emptyUpdate = {};
-
-            expect(() => FeatureUpdateInputSchema.parse(emptyUpdate)).not.toThrow();
-        });
-
         it('should validate partial update input', () => {
             const partialUpdate = createPartialFeatureUpdateInput();
 
@@ -201,58 +193,6 @@ describe('Feature CRUD Schemas', () => {
         });
     });
 
-    describe('FeatureDeleteInputSchema', () => {
-        it('should validate delete input with ID only', () => {
-            const deleteData = {
-                id: '550e8400-e29b-41d4-a716-446655440000'
-            };
-
-            expect(() => FeatureDeleteInputSchema.parse(deleteData)).not.toThrow();
-
-            const result = FeatureDeleteInputSchema.parse(deleteData);
-            expect(result.id).toBe('550e8400-e29b-41d4-a716-446655440000');
-            expect(result.force).toBe(false); // Default value
-        });
-
-        it('should validate delete input with force flag', () => {
-            const deleteData = {
-                id: '550e8400-e29b-41d4-a716-446655440000',
-                force: true
-            };
-
-            expect(() => FeatureDeleteInputSchema.parse(deleteData)).not.toThrow();
-
-            const result = FeatureDeleteInputSchema.parse(deleteData);
-            expect(result.id).toBe('550e8400-e29b-41d4-a716-446655440000');
-            expect(result.force).toBe(true);
-        });
-
-        it('should reject delete input without ID', () => {
-            const deleteData = {
-                force: true
-            };
-
-            expect(() => FeatureDeleteInputSchema.parse(deleteData)).toThrow(ZodError);
-        });
-
-        it('should reject delete input with invalid force type', () => {
-            const deleteData = {
-                id: '550e8400-e29b-41d4-a716-446655440000',
-                force: 'invalid'
-            };
-
-            expect(() => FeatureDeleteInputSchema.parse(deleteData)).toThrow(ZodError);
-        });
-
-        it('should reject delete input with invalid ID format', () => {
-            const deleteData = {
-                id: 'invalid-uuid'
-            };
-
-            expect(() => FeatureDeleteInputSchema.parse(deleteData)).toThrow(ZodError);
-        });
-    });
-
     describe('FeatureDeleteOutputSchema', () => {
         it('should validate delete output with success only', () => {
             const deleteOutput = {
@@ -285,33 +225,6 @@ describe('Feature CRUD Schemas', () => {
 
             const result = FeatureDeleteOutputSchema.parse(deleteOutput);
             expect(result.success).toBe(true); // Default value
-        });
-    });
-
-    describe('FeatureRestoreInputSchema', () => {
-        it('should validate restore input', () => {
-            const restoreData = {
-                id: '550e8400-e29b-41d4-a716-446655440000'
-            };
-
-            expect(() => FeatureRestoreInputSchema.parse(restoreData)).not.toThrow();
-
-            const result = FeatureRestoreInputSchema.parse(restoreData);
-            expect(result.id).toBe('550e8400-e29b-41d4-a716-446655440000');
-        });
-
-        it('should reject restore input without ID', () => {
-            const restoreData = {};
-
-            expect(() => FeatureRestoreInputSchema.parse(restoreData)).toThrow(ZodError);
-        });
-
-        it('should reject restore input with invalid ID format', () => {
-            const restoreData = {
-                id: 'invalid-uuid'
-            };
-
-            expect(() => FeatureRestoreInputSchema.parse(restoreData)).toThrow(ZodError);
         });
     });
 

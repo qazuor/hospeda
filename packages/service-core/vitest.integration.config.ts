@@ -1,6 +1,7 @@
 import path from 'node:path';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
+import { IntegrationDurationSequencer } from '../../vitest.duration-sequencer';
 import { resolveTestWorkers } from '../../vitest.shared.config';
 
 /**
@@ -34,6 +35,9 @@ export default defineConfig({
         pool: 'forks',
         maxWorkers: resolveTestWorkers({ ci: 3, local: 2, configPath: import.meta.filename })
             .workers,
+        // HOS-2799 T-9.2: CI shards split by measured duration
+        // (test-durations/integration/); no data falls back to the hash split.
+        sequence: { sequencer: IntegrationDurationSequencer },
         include: ['test/integration/services/**/*.test.ts'],
         setupFiles: [
             // FIRST: clones this worker's database before any test module reads its URL.

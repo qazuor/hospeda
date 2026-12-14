@@ -8,10 +8,9 @@ import { UserModel } from '@repo/db';
 import { RoleEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock } from 'vitest';
 import { UserService } from '../../../src/services/user/user.service';
-import { createActor, createSuperAdminActor } from '../../factories/actorFactory';
+import { createSuperAdminActor } from '../../factories/actorFactory';
 import { createUser, createUserForCreation } from '../../factories/userFactory';
 import {
-    expectForbiddenError,
     expectInternalError,
     expectSuccess,
     expectValidationError
@@ -51,15 +50,6 @@ describe('UserService.create', () => {
             expect.objectContaining({ displayName: 'Test User' }),
             undefined
         );
-    });
-
-    it('should return FORBIDDEN if actor lacks USER_CREATE permission', async () => {
-        // Arrange - admin actor without USER_CREATE permission
-        const forbiddenActor = createActor({ roles: [RoleEnum.ADMIN], permissions: [] });
-        // Act
-        const result = await service.create(forbiddenActor, input);
-        // Assert
-        expectForbiddenError(result);
     });
 
     it('should return VALIDATION_ERROR for invalid input', async () => {

@@ -9,6 +9,7 @@ import { billingReconciliationSweepJob } from '../../../src/cron/jobs/billing-re
 import type { CronJobContext } from '../../../src/cron/types';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
+import { snapshotBillingDeadlineVersions } from '../helpers/billing-deadline-version';
 import {
     createLifter,
     createSignupOption,
@@ -30,6 +31,8 @@ export async function startPeriodChargesFixture() {
     // hunt. `billing_deadline_version` survives clean(), and mercadopago-read-scope
     // publishes a newer version, so it is reset to exactly version 1 below.
     await testDb.clean();
+    // Put back on stop(): the next file on this worker needs the migrated versions (PLAZO:21).
+    const deadlineVersions = await snapshotBillingDeadlineVersions();
     await getDb().execute(sql`TRUNCATE TABLE billing_deadline_version CASCADE`);
     validateApiEnv();
     const clock = createAdjustableClock({ start: START });
@@ -106,6 +109,7 @@ export async function startPeriodChargesFixture() {
         },
         async stop() {
             await server.close();
+            await deadlineVersions.restore();
             await testDb.teardown();
         }
     };

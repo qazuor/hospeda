@@ -5,6 +5,7 @@ import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import { EntityEditContent } from '@/components/entity-pages/EntityEditContent';
 import { EntityPageBase } from '@/components/entity-pages/EntityPageBase';
 import { PageTabs, userTabs } from '@/components/layout/PageTabs';
+import { InternalAccountCard } from '@/features/users/components/InternalAccountCard';
 import { UserEditDirtyGuard } from '@/features/users/components/UserEditDirtyGuard';
 import { useUserHeaderProps } from '@/features/users/hooks/useUserHeaderProps';
 import { useUserPage } from '@/features/users/hooks/useUserPage';
@@ -31,7 +32,9 @@ function UserEditPage() {
     const { t } = useTranslations();
     const entityData = useUserPage(id);
 
-    const userEntity = entityData.entity as { displayName?: string; slug?: string } | undefined;
+    const userEntity = entityData.entity as
+        | { displayName?: string; slug?: string; isInternalAccount?: boolean }
+        | undefined;
     const displayName = userEntity?.displayName || userEntity?.slug || id;
 
     const headerProps = useUserHeaderProps({
@@ -76,6 +79,12 @@ function UserEditPage() {
                 headerTabs={headerTabs}
             >
                 <EntityEditContent entityType="user" />
+                {userEntity && (
+                    <InternalAccountCard
+                        userId={id}
+                        isInternalAccount={userEntity.isInternalAccount === true}
+                    />
+                )}
                 <UserEditDirtyGuard />
             </EntityPageBase>
         </RoutePermissionGuard>

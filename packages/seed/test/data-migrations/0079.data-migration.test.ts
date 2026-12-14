@@ -129,23 +129,6 @@ function buildCtx(params: {
     return { ctx, readInsertValues: () => insertValues };
 }
 
-describe('0079-hos-1077 vertical permissions — meta', () => {
-    it('exports the expected required/additive meta shape', () => {
-        expect(migration.meta).toEqual({
-            name: `0079-hos-1077-vertical-${RETIRED}-permissions`,
-            group: 'required',
-            destructive: false
-        });
-    });
-
-    it('is NOT marked destructive — every statement is an additive upsert', () => {
-        // The production gate demands `--allow-destructive` for a `true` here.
-        // Marking an insert-only migration destructive trains operators to pass
-        // a blanket opt-in that also unblocks genuinely destructive ones.
-        expect(migration.meta.destructive).toBe(false);
-    });
-});
-
 describe('0079-hos-1077 vertical permissions — exported lists', () => {
     it('grants the twelve admin-tier vertical permissions to staff', () => {
         expect(STAFF_PERMISSIONS).toHaveLength(12);

@@ -159,9 +159,4 @@ describe('GET /protected/accommodations/:id/faqs', () => {
         const res = await getFaqs({ id: 'not-a-uuid', actorId: seeded.ownerId });
         expect(res.status).toBe(400);
     });
-
-    it('answers 401 without an authenticated actor', async () => {
-        const res = await getFaqs({ id: seeded.id, actorId: seeded.ownerId, withActor: false });
-        expect(res.status).toBe(401);
-    });
 });

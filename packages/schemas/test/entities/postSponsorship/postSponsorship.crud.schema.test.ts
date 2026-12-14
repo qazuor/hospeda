@@ -4,9 +4,7 @@ import {
     PostSponsorshipCountOutputSchema,
     PostSponsorshipCreateInputSchema,
     PostSponsorshipCreateOutputSchema,
-    PostSponsorshipDeleteInputSchema,
     PostSponsorshipDeleteOutputSchema,
-    PostSponsorshipRestoreInputSchema,
     PostSponsorshipRestoreOutputSchema,
     PostSponsorshipSearchInputSchema,
     PostSponsorshipSearchOutputSchema,
@@ -272,38 +270,6 @@ describe('PostSponsorship CRUD Schemas', () => {
         });
     });
 
-    describe('PostSponsorshipDeleteInputSchema', () => {
-        it('should validate valid delete input', () => {
-            const validInputs = [
-                { id: '123e4567-e89b-12d3-a456-426614174000' },
-                { id: '123e4567-e89b-12d3-a456-426614174000', force: true },
-                { id: '123e4567-e89b-12d3-a456-426614174000', force: false }
-            ];
-
-            for (const input of validInputs) {
-                expect(() => PostSponsorshipDeleteInputSchema.parse(input)).not.toThrow();
-            }
-        });
-
-        it('should reject invalid delete input', () => {
-            const invalidInputs = [
-                {}, // Missing id
-                { id: 'invalid-uuid' },
-                { id: '123e4567-e89b-12d3-a456-426614174000', force: 'not-boolean' }
-            ];
-
-            for (const input of invalidInputs) {
-                expect(() => PostSponsorshipDeleteInputSchema.parse(input)).toThrow(ZodError);
-            }
-        });
-
-        it('should default force to false', () => {
-            const input = { id: '123e4567-e89b-12d3-a456-426614174000' };
-            const result = PostSponsorshipDeleteInputSchema.parse(input);
-            expect(result.force).toBe(false);
-        });
-    });
-
     describe('PostSponsorshipDeleteOutputSchema', () => {
         it('should validate valid delete output', () => {
             const validOutputs = [
@@ -321,26 +287,6 @@ describe('PostSponsorship CRUD Schemas', () => {
             const output = {};
             const result = PostSponsorshipDeleteOutputSchema.parse(output);
             expect(result.success).toBe(true);
-        });
-    });
-
-    describe('PostSponsorshipRestoreInputSchema', () => {
-        it('should validate valid restore input', () => {
-            const validInput = { id: '123e4567-e89b-12d3-a456-426614174000' };
-
-            expect(() => PostSponsorshipRestoreInputSchema.parse(validInput)).not.toThrow();
-        });
-
-        it('should reject invalid restore input', () => {
-            const invalidInputs = [
-                {}, // Missing id
-                { id: 'invalid-uuid' },
-                { id: '' }
-            ];
-
-            for (const input of invalidInputs) {
-                expect(() => PostSponsorshipRestoreInputSchema.parse(input)).toThrow(ZodError);
-            }
         });
     });
 

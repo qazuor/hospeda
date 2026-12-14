@@ -27,32 +27,6 @@ describe('Media routes registration (smoke)', () => {
         app = initApp();
     });
 
-    describe('without authentication', () => {
-        it('POST /api/v1/admin/media/upload answers 401 to a guest', async () => {
-            const res = await app.request('/api/v1/admin/media/upload', {
-                method: 'POST',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).toBe(401);
-        });
-
-        it('DELETE /api/v1/admin/media answers 401 to a guest', async () => {
-            const res = await app.request('/api/v1/admin/media?publicId=test', {
-                method: 'DELETE',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).toBe(401);
-        });
-
-        it('POST /api/v1/protected/media/upload answers 401 to a guest', async () => {
-            const res = await app.request('/api/v1/protected/media/upload', {
-                method: 'POST',
-                headers: { 'user-agent': 'vitest', accept: 'application/json' }
-            });
-            expect(res.status).toBe(401);
-        });
-    });
-
     describe('with admin authentication (Cloudinary credentials absent in test env)', () => {
         const adminActor = createMockAdminActor({
             permissions: [

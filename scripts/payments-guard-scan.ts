@@ -66,14 +66,62 @@ export interface MaskedSource {
  * @returns The masked code and the string literals
  */
 export function maskSource({ source }: { readonly source: string }): MaskedSource {
-    const out = source.split('');
+    const cached = maskCache.get(source);
+    if (cached) return cached;
+    const masked = computeMaskedSource({ source });
+    if (maskCache.size >= MASK_CACHE_LIMIT) maskCache.clear();
+    maskCache.set(source, masked);
+    return masked;
+}
+
+/**
+ * Masked sources already computed in this process, by source text (HOS-2808).
+ * One guard masks the same file several times (G17 once per rule, plus the
+ * import scan), and a mask depends on nothing but the text, so a repeat is
+ * served from here. Results are frozen: a caller that tried to mutate a shared
+ * result would throw instead of corrupting another caller's view. Bounded so a
+ * long-lived test worker does not grow without limit.
+ */
+const maskCache = new Map<string, MaskedSource>();
+const MASK_CACHE_LIMIT = 20_000;
+
+/** Every character the masking loop acts on; anything else is copied as is. */
+const SIGNIFICANT = /[/"'`{}]/g;
+
+/**
+ * `source` with every `[from, to)` range blanked: each character but `\n`
+ * becomes a space, exactly as blanking a per-character copy would. Ranges may
+ * come in any order and may overlap.
+ */
+function blankRanges(source: string, ranges: readonly (readonly [number, number])[]): string {
+    const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
+    const parts: string[] = [];
+    let cursor = 0;
+    for (const [from, to] of sorted) {
+        const start = Math.max(from, cursor);
+        if (to <= start) continue;
+        parts.push(source.slice(cursor, start));
+        const segment = source.slice(start, to);
+        parts.push(
+            segment.includes('\n') ? segment.replace(/[^\n]/g, ' ') : ' '.repeat(segment.length)
+        );
+        cursor = to;
+    }
+    parts.push(source.slice(cursor));
+    return parts.join('');
+}
+
+function computeMaskedSource({ source }: { readonly source: string }): MaskedSource {
+    // Blanked ranges are applied once at the end instead of through a
+    // per-character copy of the file (HOS-2808).
+    const blanked: [number, number][] = [];
     const strings: StringLiteral[] = [];
     const comments: { start: number; end: number }[] = [];
     /** Open `${` expressions: brace depth inside each. */
     const templateDepth: number[] = [];
     const n = source.length;
     const blank = (from: number, to: number) => {
-        for (let k = from; k < to && k < n; k += 1) if (out[k] !== '\n') out[k] = ' ';
+        if (from < to && from < n) blanked.push([from, Math.min(to, n)]);
     };
     /** Reads template text from `j`; returns where code resumes. */
     const readTemplate = (j: number, opening: number | null): number => {
@@ -103,6 +151,12 @@ export function maskSource({ source }: { readonly source: string }): MaskedSourc
 
     let i = 0;
     while (i < n) {
+        // Jump straight to the next character the loop acts on (HOS-2808): for
+        // any other character every branch below falls through to `i += 1`.
+        SIGNIFICANT.lastIndex = i;
+        const significant = SIGNIFICANT.exec(source);
+        if (!significant) break;
+        i = significant.index;
         const ch = source[i];
         const next = source[i + 1];
         if (ch === '/' && next === '/') {
@@ -148,7 +202,11 @@ export function maskSource({ source }: { readonly source: string }): MaskedSourc
         }
         i += 1;
     }
-    return { code: out.join(''), strings, comments };
+    return Object.freeze({
+        code: blankRanges(source, blanked),
+        strings: Object.freeze(strings),
+        comments: Object.freeze(comments)
+    });
 }
 
 /** The 1-based line of an offset. */

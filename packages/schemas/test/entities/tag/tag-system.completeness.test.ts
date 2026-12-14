@@ -13,7 +13,7 @@
  * Existing primary coverage (all passing):
  *
  * AC-F15 — EntityTypeEnum contains 4 new SPEC-086 values + 5 originals
- *   → packages/schemas/src/enums/__tests__/entity-type.enum.test.ts (20 tests)
+ *   → packages/schemas/test/enums/enums.snapshot.test.ts (values snapshot)
  *
  * AC-F16 — All 24 SPEC-086 permissions present in PermissionEnum;
  *           TAG_USER_UPDATE_ANY and TAG_SYSTEM_ASSIGN explicitly absent (D-012, D-017)

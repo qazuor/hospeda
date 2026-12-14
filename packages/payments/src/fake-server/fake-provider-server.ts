@@ -1,6 +1,7 @@
 import { rename, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { FakePaymentProvider } from '../fake/fake-payment-provider';
+import { payerEmailRefusal } from '../fake/fake-rules';
 import { PaymentProviderError } from '../provider/errors';
 import { AuthorizeInputSchema } from '../provider/schemas';
 import { handleExtraRoutes } from './extra-routes';
@@ -281,6 +282,13 @@ export async function startFakeProviderServer(
                         ? {}
                         : { firstChargeAt: recurring.start_date })
                 });
+                // RP22 and RP23 (HOS-3021): the provider refuses some payer emails before it
+                // creates anything.
+                const refusedEmail = payerEmailRefusal({ payerEmail: parsed.payerEmail });
+                if (refusedEmail !== null) {
+                    sendJson(response, 400, refusedEmail);
+                    return;
+                }
                 const created = await provider.authorize(parsed);
                 initPoints.set(created.authorizationId, created.approvalUrl);
                 const read = await provider.readAuthorization({

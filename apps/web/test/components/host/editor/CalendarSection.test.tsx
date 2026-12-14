@@ -474,4 +474,33 @@ describe('CalendarSection', () => {
         await waitFor(() => expect(mockList).toHaveBeenCalled());
         expect(document.body.textContent).not.toMatch(/host\.properties\.editor\.calendar/);
     });
+
+    it('keeps the empty-month hint when the only block sits in a trailing next-month cell (HOS-3023)', async () => {
+        // July 2026 ends on Friday 31: Sat 1 and Sun 2 August are trailing cells.
+        mockList.mockReturnValue(
+            makeListOk([{ ...MANUAL_ROW, id: 'occ-aug', date: '2026-08-01' }])
+        );
+        render(<CalendarSection {...defaultProps} />);
+        await waitFor(() => expect(mockList).toHaveBeenCalled());
+        expect(await screen.findByText('Ningún día bloqueado este mes')).toBeInTheDocument();
+    });
+
+    it('hides the empty-month hint when a day of the viewed month is blocked', async () => {
+        mockList.mockReturnValue(makeListOk([MANUAL_ROW]));
+        render(<CalendarSection {...defaultProps} />);
+        await waitFor(() => expect(mockList).toHaveBeenCalled());
+        await screen.findAllByRole('button', { name: /20 de julio/ });
+        expect(screen.queryByText('Ningún día bloqueado este mes')).not.toBeInTheDocument();
+    });
+
+    it('fetches the whole grid window: to is the day after the last trailing cell (HOS-3023)', async () => {
+        render(<CalendarSection {...defaultProps} />);
+        await waitFor(() => expect(mockList).toHaveBeenCalled());
+        // July 2026 grid: Wed 1 July .. Sun 2 August, `to` exclusive.
+        expect(mockList).toHaveBeenCalledWith({
+            id: ACC_ID,
+            from: '2026-07-01',
+            to: '2026-08-03'
+        });
+    });
 });

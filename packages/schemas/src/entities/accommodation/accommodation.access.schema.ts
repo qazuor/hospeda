@@ -552,7 +552,7 @@ export const AccommodationProtectedSchema = AccommodationSchema.pick({
     // comment, are what catch that — and it is worth knowing exactly what they do
     // and do not cover, because an overstated guard gets read as coverage:
     //
-    //   - `apps/api/test/routes/rich-description-strip.guard.test.ts` walks every
+    //   - the `rich-description-strip` rule of `scripts/check-api-static-guards.ts` walks every
     //     file under `apps/api/src/routes` and flags any whose `responseSchema` is
     //     this schema WRITTEN AS THE BARE IDENTIFIER. A composed value
     //     (`z.array(...)`, `z.object({ accommodation: ... })`, a local alias) is
@@ -561,7 +561,7 @@ export const AccommodationProtectedSchema = AccommodationSchema.pick({
     //     a premium-carrying fixture, so it holds whichever schema the parent
     //     names — including a swap to the admin tier, which carries the pair too.
     //     It iterates the relation fields that exist TODAY, by name.
-    //   - `nested-embed.guard.test.ts` covers the two shapes that test cannot
+    //   - the `accommodation-nested-embed` rule of `pnpm check:package-scanners` covers the two shapes that test cannot
     //     iterate: a FOURTH embedder file, and a SECOND relation added to an
     //     existing one. It reasons about identifiers over
     //     `packages/schemas/src/entities` only, so a relation built from a

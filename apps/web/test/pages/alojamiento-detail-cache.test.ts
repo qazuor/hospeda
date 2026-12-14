@@ -96,7 +96,8 @@ describe('accommodation detail page — edge cacheability (HOS-369)', () => {
 
     it('reads no session state, which is what makes the response shareable', () => {
         // Also enforced fail-closed for every page by
-        // `cacheable-pages-are-session-blind.guard.test.ts`. Repeated here so a
+        // rule `cacheable-pages-are-session-blind` (`scripts/check-web-cache-contract.ts`).
+        // Repeated here so a
         // reader of THIS file sees the precondition the caching depends on.
         expect(source).not.toContain('Astro.locals.user');
         expect(source).not.toMatch(/locals\s+as\s+\{[^}]*user/);

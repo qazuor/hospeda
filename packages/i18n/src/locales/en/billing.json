@@ -269,7 +269,8 @@
             "payerEmail": {
                 "label": "Which email do you use to sign in to Mercado Pago?",
                 "hint": "This is the email of your Mercado Pago account. If you pay with a different account, change it here: if it does not match, the payment is rejected.",
-                "invalid": "Enter a valid email."
+                "invalid": "Enter a valid email.",
+                "plusWarning": "Mercado Pago does not accept emails containing «+». If your email has an alias (for example name+tag@gmail.com), enter your account email without the alias."
             },
             "pending": {
                 "title": "Your {{vertical}} subscription is waiting for you to complete payment",
@@ -289,7 +290,9 @@
                 "providerBusy": "Mercado Pago is very busy right now. Wait a minute and try again.",
                 "providerUnavailable": "The payment provider did not respond. Please try again in a few minutes.",
                 "planNotSelfService": "Partner subscriptions cannot be purchased here. Our team will contact you to coordinate payment and activation.",
-                "payerEmailNotAccepted": "Mercado Pago did not accept that email. Enter the email of your Mercado Pago account and try again."
+                "payerEmailNotAccepted": "Mercado Pago did not accept that email. Enter the email of your Mercado Pago account and try again.",
+                "payerEmailNotAcceptedPlus": "Mercado Pago did not accept that email: it does not accept emails containing «+». Enter the email of your Mercado Pago account without the alias and try again.",
+                "payerSiteMismatch": "That email belongs to a Mercado Pago account from another country. Enter the email of a Mercado Pago Argentina account and try again."
             },
             "trialNotice": {
                 "running_one": "You are on your trial: {{days}} day left, until {{date}}.",

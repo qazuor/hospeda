@@ -11,10 +11,11 @@
  * its Section.
  */
 import type { OwnReceipt } from '@repo/schemas';
-import { EmptyState, IconTile, LinkButton, Section } from '@/components/account/ui';
+import { EmptyState, IconTile, LinkButton, Section, StatusPill } from '@/components/account/ui';
 import { ReceiptIcon } from '@repo/icons';
 import { PageLoadError } from '@/components/account/PageLoadError.client';
 import { ReceiptDownloadButton } from '@/components/account/receipts/ReceiptDownloadButton.client';
+import { describeReceiptRefund, REFUND_FALLBACK_CURRENCY } from '@/lib/account/receipt-refund';
 import { buildReceiptPdfUrl } from '@/lib/account/receipt-links';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
@@ -30,13 +31,53 @@ const { t } = createTranslations(locale);
 
 // Dates in words («16 de noviembre de 2026»), the page-wide long-date helper (HOS-2694).
 const dateOf = (iso: string) => formatNoticeInstant({ iso, locale }) ?? '';
+const moneyOf = (minor: number, currency: string) =>
+    new Intl.NumberFormat(locale === 'pt' ? 'pt-BR' : locale === 'en' ? 'en-US' : 'es-AR', {
+        style: 'currency',
+        currency
+    }).format(minor / 100);
 const amountOf = (receipt: OwnReceipt) =>
     receipt.amountMinor === null || receipt.currency === null
         ? null
-        : new Intl.NumberFormat(locale === 'pt' ? 'pt-BR' : locale === 'en' ? 'en-US' : 'es-AR', {
-              style: 'currency',
-              currency: receipt.currency
-          }).format(receipt.amountMinor / 100);
+        : moneyOf(receipt.amountMinor, receipt.currency);
+
+/** HOS-3027: «Devuelto» word and the line with date, refunded amount and what remains. */
+const refundOf = (receipt: OwnReceipt) => {
+    const view = describeReceiptRefund({ receipt });
+    if (view === null) return null;
+    // A legacy manual receipt has no currency; REFUND_FALLBACK_CURRENCY documents why pesos.
+    const currency = view.currency ?? receipt.currency ?? REFUND_FALLBACK_CURRENCY;
+    const params = {
+        date: view.refundedAt ? dateOf(view.refundedAt) : '',
+        refunded: moneyOf(view.refundedMinor, currency),
+        total: view.totalMinor === null ? '' : moneyOf(view.totalMinor, currency),
+        remaining: view.remainingMinor === null ? '' : moneyOf(view.remainingMinor, currency)
+    };
+    const dated = view.refundedAt !== null;
+    if (view.kind === 'unknown') {
+        return {
+            kind: view.kind,
+            badge: t('account.subscription.receipts.refund.badgeUnknown'),
+            detail: dated
+                ? t('account.subscription.receipts.refund.detailUnknown', undefined, params)
+                : t('account.subscription.receipts.refund.detailUnknownNoDate', undefined, params)
+        };
+    }
+    const partial = view.kind === 'partial';
+    return {
+        kind: view.kind,
+        badge: partial
+            ? t('account.subscription.receipts.refund.badgePartial')
+            : t('account.subscription.receipts.refund.badgeFull'),
+        detail: partial
+            ? dated
+                ? t('account.subscription.receipts.refund.detailPartial', undefined, params)
+                : t('account.subscription.receipts.refund.detailPartialNoDate', undefined, params)
+            : dated
+              ? t('account.subscription.receipts.refund.detailFull', undefined, params)
+              : t('account.subscription.receipts.refund.detailFullNoDate', undefined, params)
+    };
+};
 ---
 <div data-testid="receipts-list">
 <Section title={t('account.subscription.receipts.title')} helpId="section:suscripcion.recibos">
@@ -56,8 +97,10 @@ const amountOf = (receipt: OwnReceipt) =>
     )}
     {receipts !== null && receipts.length > 0 && (
         <ul class={styles.list}>
-            {receipts.map((receipt) => (
-                <li class={styles.item} data-testid="receipt-row">
+            {receipts.map((receipt) => {
+                const refund = refundOf(receipt);
+                return (
+                <li class={styles.item} data-testid="receipt-row" data-refunded={refund ? refund.kind : undefined}>
                     <div class={styles.lead}>
                     <IconTile><ReceiptIcon size={20} aria-hidden="true" /></IconTile>
                     <div class={styles.text}>
@@ -70,6 +113,12 @@ const amountOf = (receipt: OwnReceipt) =>
                                 receipt.conceptName ?? t(receipt.conceptKind === 'ADDON' ? 'account.subscription.receipts.kindAddon' : 'account.subscription.receipts.kindPlan')
                             ].filter(Boolean).join(' · ')}
                         </span>
+                        {refund && (
+                            <span class={styles.refund} data-testid="receipt-refund">
+                                <StatusPill tone={refund.kind === 'unknown' ? 'info' : 'warning'}>{refund.badge}</StatusPill>
+                                <span data-testid="receipt-refund-detail">{refund.detail}</span>
+                            </span>
+                        )}
                     </div>
                     </div>
                     <div class={styles.actions}>
@@ -84,7 +133,8 @@ const amountOf = (receipt: OwnReceipt) =>
                         <ReceiptDownloadButton client:idle receiptId={receipt.id} receiptNumber={receipt.receiptNumber} locale={locale} />
                     </div>
                 </li>
-            ))}
+                );
+            })}
         </ul>
     )}
 </Section>

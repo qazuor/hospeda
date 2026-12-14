@@ -42,14 +42,16 @@ export const SCAN_ROOTS = ['apps', 'packages', 'scripts/__tests__'] as const;
 /** Directory prefixes (repo-relative, `/`-separated) that are never scanned. */
 export const EXCLUDED_PREFIXES = ['apps/e2e/tests'] as const;
 
-const SKIPPED_DIRS = new Set([
+/** Directory names never walked. Exported for the pre-commit runner (HOS-2808). */
+export const SKIPPED_DIRS = new Set([
     'dist',
     ['node', 'modules'].join('_'),
     '.turbo',
     '.astro',
     '.output'
 ]);
-const TEST_FILE = /\.(test|spec)\.tsx?$/;
+/** Scanned file names. Exported for the pre-commit runner (HOS-2808). */
+export const TEST_FILE = /\.(test|spec)\.tsx?$/;
 
 /** Fewer test files than this means the scan roots moved: not a clean tree. */
 export const MIN_SCANNED_FILES = 1000;

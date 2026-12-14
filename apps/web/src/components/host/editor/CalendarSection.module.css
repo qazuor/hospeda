@@ -200,9 +200,12 @@
     font-size: var(--app-caption-size);
     font-weight: 600;
     line-height: 1;
-    background-color: color-mix(in oklch, var(--bar-color) 18%, transparent);
+    /* OPAQUE (HOS-3023): the tint is mixed over the card colour, not over
+     * `transparent`. A translucent bar let the day dividers show through it, so
+     * they read as drawn on top of the strip. */
+    background-color: color-mix(in oklch, var(--bar-color) 18%, var(--core-card));
     color: color-mix(in oklch, var(--bar-color), var(--core-foreground) 40%);
-    border: 1px solid color-mix(in oklch, var(--bar-color) 40%, transparent);
+    border: 1px solid color-mix(in oklch, var(--bar-color) 40%, var(--core-card));
     box-sizing: border-box;
     overflow: hidden;
 }
@@ -283,6 +286,13 @@
     --bar-color: var(--palette-purple-500);
 }
 
+/* Today (HOS-3023): a brand tint on the cell. DECLARED BEFORE `.dayOccupied`,
+ * `.dayPending` and `.daySelected` on purpose: same specificity, so the later
+ * state rules win and a blocked or pending today keeps its state colour. */
+.dayToday {
+    background-color: var(--brand-primary-a15);
+}
+
 .dayOccupied {
     background-color: var(--destructive-a10);
     border-color: var(--destructive-a35);
@@ -307,15 +317,45 @@
     outline-offset: -1px;
 }
 
+/* Past days (HOS-3023): clearly disabled, not just a shade off. A flat muted
+ * fill, a dimmed struck-through number and the not-allowed cursor from
+ * `.day:disabled`. Both colours are tokens, so light and dark follow the theme. */
 .dayPast {
-    background-color: var(--core-background);
+    background-color: var(--muted);
     color: var(--core-muted-foreground);
     text-decoration: line-through;
 }
 
+.dayPast .dayNumber {
+    opacity: 0.55;
+}
+
+/* The pill on today's number. It never touches the cell background, so a blocked,
+ * pending or selected today keeps its own tint (see the `.dayToday` rule above
+ * `.dayOccupied`). */
+.dayToday .dayNumber {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    margin: -0.15rem 0 0 -0.35rem;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-primary);
+    color: var(--primary-foreground);
+    font-weight: 700;
+}
+
 .dotPast {
-    background-color: var(--core-background);
+    background-color: var(--muted);
     border: 1px solid var(--core-muted-foreground);
+    opacity: 0.7;
+}
+
+.dotToday {
+    background-color: var(--brand-primary);
+    border: 1px solid var(--brand-primary);
 }
 
 .dotOutside {

@@ -1,5 +1,5 @@
 import type { AddonPurchaseReadResponseSchema } from '@repo/schemas';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { z } from 'zod';
 import { Button } from '@/components/account/ui/Button';
 import { buttonClassName } from '@/components/account/ui/button-class';
@@ -15,6 +15,7 @@ import {
 } from '@/lib/billing/addon-purchase-return-actions';
 import type { createTranslations, SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { PayerEmailPlusWarning } from '../PayerEmailPlusWarning';
 import styles from './AddonPurchase.module.css';
 
 type Translate = ReturnType<typeof createTranslations>['t'];
@@ -51,6 +52,7 @@ export function AddonPurchaseReturnActions(input: {
     // only for refusals of the request.
     const [emailError, setEmailError] = useState<string | null>(null);
     const emailRef = useRef<HTMLInputElement>(null);
+    const plusWarningId = useId();
     // «Usar otro mail» unmounts its own button: move focus to the field it opens.
     useEffect(() => {
         if (askingEmail) emailRef.current?.focus();
@@ -130,6 +132,7 @@ export function AddonPurchaseReturnActions(input: {
                 ref={emailRef}
                 type="email"
                 autoComplete="email"
+                aria-describedby={plusWarningId}
                 data-testid="addon-return-email"
                 value={emailValue}
                 onChange={(event) => {
@@ -178,6 +181,14 @@ export function AddonPurchaseReturnActions(input: {
                 </div>
             )}
             {(actions === 'CLOSED' || askingEmail) && emailField}
+            {(actions === 'CLOSED' || askingEmail) && (
+                <PayerEmailPlusWarning
+                    id={plusWarningId}
+                    locale={input.locale}
+                    value={emailValue}
+                    testId="addon-return-plus-warning"
+                />
+            )}
             {(actions === 'CLOSED' || askingEmail) && (
                 <Button
                     className={styles.confirm}

@@ -585,7 +585,11 @@
         },
         "settings": {
             "reasoningEffortLabel": "Esfuerzo de razonamiento",
-            "providerDefault": "Predeterminado del proveedor"
+            "providerDefault": "Predeterminado del proveedor",
+            "notListed": "(no listado en credenciales)",
+            "saveBlockedMissing": "No se guardó: {{count}} función(es) quedarían sin proveedor o modelo: {{features}}.",
+            "saveBlockedUntouched": "No se guardó: se detectó un cambio que no hiciste en {{field}} de {{feature}}. Recargá la página e intentá de nuevo.",
+            "saveErrorTitle": "Error al guardar"
         },
         "usage": {
             "title": "Panel de Consumo de IA",
@@ -981,6 +985,21 @@
             }
         },
         "users": {
+            "internalAccount": {
+                "title": "Cuenta interna de prueba",
+                "description": "Marcá las cuentas que el equipo usa para probar la plataforma. Nada de lo que hagan llega a las integraciones (CRM) y no cuentan en las métricas del panel. Sus pagos y devoluciones siguen registrados. Desmarcar reactiva el envío al CRM, pero no envía lo que se omitió mientras estuvo marcada.",
+                "toggleLabel": "Es una cuenta interna",
+                "markedSuccess": "La cuenta quedó marcada como interna",
+                "unmarkedSuccess": "La cuenta ya no está marcada como interna",
+                "error": "No se pudo cambiar la marca de cuenta interna",
+                "confirmMarkTitle": "¿Marcar como cuenta interna?",
+                "confirmMarkBody": "Desde ahora nada de lo que haga esta cuenta (perfil, alojamientos, pruebas, suscripciones, pagos y devoluciones) se envía al CRM, y deja de contar en las métricas del panel. Marcarla no envía nada al CRM, ni siquiera un cierre de cuenta. Sus pagos y devoluciones siguen registrados.",
+                "confirmMarkConfirm": "Marcar como interna",
+                "confirmUnmarkTitle": "¿Desmarcar la cuenta interna?",
+                "confirmUnmarkBody": "Esto reactiva el envío al CRM de lo que haga la cuenta desde ahora y la vuelve a contar en las métricas. NO envía lo que se omitió mientras estuvo marcada: el CRM puede recibir cambios de cosas que nunca vio crear. Para recuperarlo hace falta un backfill de integración restringido a esta cuenta.",
+                "confirmUnmarkConfirm": "Desmarcar",
+                "cancel": "Cancelar"
+            },
             "loadingData": "Cargando datos del usuario...",
             "errorLoading": "Error al cargar el usuario",
             "userNotFound": "Usuario no encontrado",

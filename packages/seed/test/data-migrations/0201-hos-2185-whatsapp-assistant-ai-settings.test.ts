@@ -12,10 +12,7 @@ vi.mock('@repo/db', () => ({
 }));
 
 import { AiFeatureSchema } from '@repo/schemas';
-import {
-    meta,
-    up
-} from '../../src/data-migrations/0201-hos-2185-whatsapp-assistant-ai-settings.js';
+import { up } from '../../src/data-migrations/0201-hos-2185-whatsapp-assistant-ai-settings.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 const NEW_KEYS = ['whatsapp_assistant', 'whatsapp_assistant_step'] as const;
@@ -62,14 +59,6 @@ describe('0201 HOS-2185 WhatsApp assistant AI settings migration', () => {
         vi.clearAllMocks();
     });
 
-    it('is a non-destructive required migration named after its file', () => {
-        expect(meta).toEqual({
-            name: '0201-hos-2185-whatsapp-assistant-ai-settings',
-            group: 'required',
-            destructive: false
-        });
-    });
-
     it('adds both features DISABLED, inheriting the chat provider, fallback and model', async () => {
         const value = settingsValue();
         mockRows.mockResolvedValueOnce([{ value }]);
@@ -90,6 +79,45 @@ describe('0201 HOS-2185 WhatsApp assistant AI settings migration', () => {
         mockRows.mockResolvedValueOnce([{ value: { ...value, features: withoutChat } }]);
 
         await expect(up(fakeContext())).rejects.toThrow(/AiSettingsValueSchema/);
+        expect(mockSet).not.toHaveBeenCalled();
+    });
+
+    it('runs before 0210: tolerates the absent whatsapp_transcription key and leaves it absent', async () => {
+        // Arrange: prod state at the 2026-12-13 promotion. Today's schema
+        // already demands whatsapp_transcription, which 0210 adds later.
+        const value = settingsValue([...NEW_KEYS, 'whatsapp_transcription']);
+        mockRows.mockResolvedValueOnce([{ value }]);
+
+        // Act
+        const result = await up(fakeContext());
+
+        // Assert
+        expect(result.counts?.featuresAdded).toBe(2);
+        const next = mockSet.mock.calls[0]?.[0].value as Saved;
+        for (const key of NEW_KEYS) {
+            expect(next.features[key]).toEqual({ ...CHAT, enabled: false });
+        }
+        expect('whatsapp_transcription' in next.features).toBe(false);
+    });
+
+    it('still refuses an unrelated invalid blob even when whatsapp_transcription is also absent', async () => {
+        const value = settingsValue([...NEW_KEYS, 'whatsapp_transcription']);
+        const { chat: _chat, ...withoutChat } = value.features;
+        mockRows.mockResolvedValueOnce([{ value: { ...value, features: withoutChat } }]);
+
+        await expect(up(fakeContext())).rejects.toThrow(/features\.chat/);
+        expect(mockSet).not.toHaveBeenCalled();
+    });
+
+    it('refuses a present-but-malformed whatsapp_transcription entry', async () => {
+        const value = settingsValue(NEW_KEYS) as {
+            providers: Saved['providers'];
+            features: Record<string, unknown>;
+        };
+        value.features.whatsapp_transcription = { enabled: 'yes' };
+        mockRows.mockResolvedValueOnce([{ value }]);
+
+        await expect(up(fakeContext())).rejects.toThrow(/whatsapp_transcription/);
         expect(mockSet).not.toHaveBeenCalled();
     });
 

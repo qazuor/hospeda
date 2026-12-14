@@ -3,7 +3,13 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { deriveHistory, ledgerFingerprint, outOfScan, run } from '../check-venue-retired-word.js';
+import {
+    deriveHistory,
+    ledgerFingerprint,
+    outOfScan,
+    rowRulesMayMatch,
+    run
+} from '../check-venue-retired-word.js';
 
 const ROOT = process.cwd();
 const oldWord = ['gastro', 'nomy'].join('');
@@ -338,8 +344,6 @@ describe('G-FAC-R1 retired venue word', () => {
         expect(history).toContain(
             'packages/seed/test/data-migrations/0134-hos1864-chat-venue-neutral-prompt.test.ts'
         );
-        expect(history).toContain('packages/seed/test/venue-cuisine-features.test.ts');
-        expect(history).toContain('packages/seed/test/venue-night-catalog-items.test.ts');
         expect(history).toContain(
             'packages/seed/test/data-migrations/hos1867-night-catalog-items.integration.test.ts'
         );
@@ -372,5 +376,53 @@ describe('outOfScan', () => {
 
     it('still scans a similarly named file elsewhere', () => {
         expect(outOfScan('apps/web/test-durations.json')).toBe(false);
+    });
+});
+
+describe('rowRulesMayMatch (HOS-2808 pre-filter)', () => {
+    // Every line that a line rule or the marker check acts on must pass the
+    // pre-filter; one sample per rule alternative and case.
+    const hits = [
+        oldWord,
+        `${oldWord.slice(0, -1)}ies`,
+        ['Gastro', 'nomy'].join(''),
+        ['Gastro', 'nomies'].join(''),
+        ['GASTRO', 'NOMY'].join(''),
+        ['GASTRO', 'NOMIES'].join(''),
+        `/pt/${['gastro', 'nomia'].join('')}/`,
+        `presentacion/${['gastro', 'nomia'].join('')}`,
+        ['gastro', '-slug'].join(''),
+        ['tag/', '-gastro'].join(''),
+        '/la-restaurante/',
+        'publicar-restaurante',
+        `// ${legacyMarker} none`
+    ];
+
+    it.each(hits)('lets a line holding %s through', (row) => {
+        // Arrange
+        const content = `const a = 1;\n${row}\nconst b = 2;`;
+
+        // Act
+        const { mayMatch } = rowRulesMayMatch({ content });
+
+        // Assert
+        expect(mayMatch).toBe(true);
+    });
+
+    it('lets every sample through as a real finding of the guard too', () => {
+        const files = Object.fromEntries(
+            hits
+                .filter((row) => !row.includes(legacyMarker))
+                .map((row, index) => [`apps/web/src/probe-${index}.ts`, `const x = '${row}';`])
+        );
+        const { result } = fixture(files);
+        const flagged = new Set(result.violations.map(({ file }) => file));
+        expect(Object.keys(files).filter((file) => !flagged.has(file))).toEqual([]);
+    });
+
+    it('rejects content with none of the literals', () => {
+        expect(rowRulesMayMatch({ content: 'export const venue = "Gastro";' }).mayMatch).toBe(
+            false
+        );
     });
 });

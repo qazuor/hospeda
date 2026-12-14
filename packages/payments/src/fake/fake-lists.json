@@ -247,6 +247,21 @@
                 { "row": "EX-75", "date": "2026-11-30", "accounts": ["sandbox"] },
                 { "row": "EX-75", "date": "2026-12-06", "accounts": ["sandbox"] }
             ]
+        },
+        {
+            "id": "RP22",
+            "kind": "rule",
+            "name": "with PRODUCTION credentials, an authorization whose payer email contains `+` is refused with 400 and the exact message `User bad request`, whether or not a provider account exists behind the email; an email without `+` is accepted even when invented",
+            "measured": [
+                { "row": "HOS-3021", "date": "2026-12-13", "accounts": ["production"] },
+                { "row": "HOS-3021", "date": "2026-12-14", "accounts": ["production"] }
+            ]
+        },
+        {
+            "id": "RP23",
+            "kind": "rule",
+            "name": "with PRODUCTION credentials, an authorization whose payer email belongs to a provider account of another country is refused with 400, the exact message `Payer is associated with a different site` and code `guest_site_mismatch`; the production probe was a reserved-domain payer; the fake answers it for `@foreign-site.invalid`",
+            "measured": [{ "row": "HOS-3021", "date": "2026-12-14", "accounts": ["production"] }]
         }
     ],
     "simulations": [

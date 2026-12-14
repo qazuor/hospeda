@@ -209,3 +209,29 @@ describe('getMaxTokensHint (HOS-2095)', () => {
         }
     });
 });
+
+describe('stripClearedParams (HOS-3033)', () => {
+    it('drops cleared params and keeps the rest', async () => {
+        const { stripClearedParams, CLEARED_PARAM, DEFAULT_SETTINGS, ALL_FEATURES } = await import(
+            '@/routes/_authed/ai/-components/ai-settings-features.utils'
+        );
+        const [first] = ALL_FEATURES;
+        const base = DEFAULT_SETTINGS.features[first as keyof typeof DEFAULT_SETTINGS.features];
+        const input = {
+            ...DEFAULT_SETTINGS,
+            features: {
+                ...DEFAULT_SETTINGS.features,
+                [first as string]: {
+                    ...base,
+                    params: { temperature: CLEARED_PARAM, maxTokens: 100 }
+                }
+            }
+        } as typeof DEFAULT_SETTINGS;
+
+        const out = stripClearedParams(input);
+
+        const params = out.features[first as keyof typeof out.features]?.params;
+        expect(params).toEqual({ maxTokens: 100 });
+        expect('temperature' in (params ?? {})).toBe(false);
+    });
+});

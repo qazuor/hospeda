@@ -232,13 +232,6 @@ it('c3: returns 500 when the trial snapshot has no valid PLAZO:7 value', async (
 });
 
 describe('TEST:V8a:7 (panel, fila 4) admin trial summary authorization', () => {
-    it('returns 401 without session', async () => {
-        const response = await app.request(
-            `/api/v1/admin/users/${randomUUID()}/trial-summary?vertical=accommodation`,
-            { headers: { 'user-agent': 'vitest' } }
-        );
-        expect(response.status).toBe(401);
-    });
     it('returns 403 without inspection permission', async () => {
         const owner = await createOwner();
         const response = await request(owner.id, 'accommodation', actorHeaders({ id: owner.id }));

@@ -596,3 +596,11 @@ describe('key-count branches are sensitive to a DELETED key, not an undefined on
         expect(prompt).not.toContain('NEARBY EXPANSION');
     });
 });
+
+describe('buildSearchReplySystemPrompt never claims results (HOS-3016)', () => {
+    it.each(['es', 'en', 'pt'] as const)('forbids saying listings were found (%s)', (locale) => {
+        const prompt = buildSearchReplySystemPrompt({ locale });
+        expect(prompt).toContain('BEFORE the listings are looked up');
+        expect(prompt).toContain('NEVER say or imply that you found');
+    });
+});

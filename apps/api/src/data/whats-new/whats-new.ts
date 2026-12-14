@@ -167,7 +167,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4938, #4946
     {
         id: '2026-12-05-mobile-navigation-redesign',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-13T07:18:33Z',
         highlight: false,
         section: 'traveler',
         title: {
@@ -185,7 +185,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5142, #5178, #5114, #5135
     {
         id: '2026-12-12-addon-store-unified',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-13T06:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -204,7 +204,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5027
     {
         id: '2026-12-09-assistant-explains-limits-and-links',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-13T05:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -223,7 +223,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5040, #5087
     {
         id: '2026-12-09-assistant-summary-by-date-range',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-13T04:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -242,7 +242,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5045, #5052, #5109
     {
         id: '2026-12-09-assistant-replies-to-reviews',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-13T03:18:33Z',
         highlight: false,
         roles: ['HOST'],
         section: 'accommodation',
@@ -261,7 +261,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5039, #5122
     {
         id: '2026-12-09-assistant-lists-promotions',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-13T02:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -280,7 +280,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5134
     {
         id: '2026-12-11-whats-new-grouped-by-section',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-13T01:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -299,7 +299,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5065, #5125, #5129
     {
         id: '2026-12-10-admin-web-separate-sessions',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-13T00:18:33Z',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
         section: 'editor',
@@ -318,7 +318,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5074, #5121, #5123, #5124, #5050
     {
         id: '2026-12-10-weekly-whats-new-newsletter',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T23:18:33Z',
         highlight: false,
         section: 'traveler',
         title: {
@@ -336,7 +336,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5092, #5108
     {
         id: '2026-12-10-cloudinary-usage-alert',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T22:18:33Z',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
         section: 'editor',
@@ -355,7 +355,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5075, #4978, #5113
     {
         id: '2026-12-10-advanced-stats-venues-experiences',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T21:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -374,7 +374,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5080, #5146
     {
         id: '2026-12-10-listing-header-redesign',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T20:18:33Z',
         highlight: false,
         section: 'traveler',
         title: {
@@ -392,7 +392,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5090, #5096
     {
         id: '2026-12-10-free-tourist-compares-two',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T19:18:33Z',
         highlight: false,
         roles: ['USER'],
         section: 'traveler',
@@ -411,7 +411,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4966
     {
         id: '2026-12-06-open-receipt-from-email',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T18:18:33Z',
         highlight: false,
         section: 'traveler',
         title: {
@@ -429,7 +429,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4965
     {
         id: '2026-12-06-clearer-conversation-emails',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T17:18:33Z',
         highlight: false,
         section: 'traveler',
         title: {
@@ -447,7 +447,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4973
     {
         id: '2026-12-07-export-your-calendar-as-ical',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T16:18:33Z',
         highlight: false,
         roles: ['HOST'],
         section: 'accommodation',
@@ -466,7 +466,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4978
     {
         id: '2026-12-07-provider-contact-attempts-total',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T15:18:33Z',
         highlight: false,
         roles: ['HOST'],
         section: 'provider',
@@ -485,7 +485,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4975
     {
         id: '2026-12-07-whatsapp-for-every-signed-in-traveller',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T14:18:33Z',
         highlight: false,
         roles: ['USER'],
         section: 'traveler',
@@ -504,7 +504,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #5001
     {
         id: '2026-12-07-admin-subscription-refunds-screen',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T13:18:33Z',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
         section: 'editor',
@@ -523,7 +523,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4996
     {
         id: '2026-12-07-venue-publish-from-editor-home',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T12:18:33Z',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -542,7 +542,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4955
     {
         id: '2026-12-06-mcp-whoami-tool',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T11:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -561,7 +561,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4950
     {
         id: '2026-12-06-mcp-help-more-topics',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T10:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -580,7 +580,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4952, #4983
     {
         id: '2026-12-06-admin-confirm-revocation-refunds',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T09:18:33Z',
         highlight: false,
         roles: ['ADMIN', 'SUPER_ADMIN'],
         section: 'editor',
@@ -599,7 +599,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4281, #4286
     {
         id: '2026-11-11-plan-price-change-notice',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T08:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -618,7 +618,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4657, #4649, #4663, #4674
     {
         id: '2026-11-21-account-area-redesign',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T07:18:33Z',
         highlight: false,
         section: 'traveler',
         title: {
@@ -636,7 +636,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4655, #4661, #4665
     {
         id: '2026-11-21-help-center-in-your-account',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T06:18:33Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         section: 'all-owners',
@@ -655,7 +655,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4324
     {
         id: '2026-11-12-partner-installment-card',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-12T05:18:33Z',
         highlight: false,
         roles: ['SPONSOR'],
         section: 'partner',

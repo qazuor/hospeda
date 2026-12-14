@@ -34,7 +34,7 @@ import { useCallback, useMemo } from 'react';
 import { ErrorState } from '@/components/account/ui/ErrorState';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
-import { toDateKey } from '@/lib/calendar/occupancy-calendar-grid';
+import { getMonthGridRange, toDateKey } from '@/lib/calendar/occupancy-calendar-grid';
 import { formatDate } from '@/lib/format-utils';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -96,18 +96,29 @@ export function CalendarSection({ locale, accommodationId }: CalendarSectionProp
         [locale]
     );
 
-    const hasAnyOccupiedDayInMonth = Object.keys(occupancyByDate).length > 0;
-    // Which occupancy sources actually appear this month — drives the legend so
-    // it never lists a sync source the host never connected (HOS-175).
-    const presentSources = useMemo(
-        () =>
-            new Set(
-                Object.values(occupancyByDate)
-                    .flat()
-                    .map((r) => r.source)
+    // The fetched rows also hold the trailing next-month cells and the
+    // continuation of stays crossing the grid's edges (HOS-3023), so both
+    // derived values below are scoped explicitly instead of read off the map.
+    const { hasAnyOccupiedDayInMonth, presentSources } = useMemo(() => {
+        const { first, last } = getMonthGridRange({ month: month.viewedMonth });
+        const firstKey = toDateKey({ date: first });
+        const lastKey = toDateKey({ date: last });
+        const monthPrefix = toDateKey({ date: month.viewedMonth }).slice(0, 7);
+        const entries = Object.entries(occupancyByDate);
+        return {
+            // «No blocked day this month»: only days of the viewed month count.
+            hasAnyOccupiedDayInMonth: entries.some(
+                ([key, rows]) => key.startsWith(monthPrefix) && rows.length > 0
             ),
-        [occupancyByDate]
-    );
+            // Which sources appear on screen — drives the legend so it never
+            // lists a sync source the host never connected (HOS-175).
+            presentSources: new Set(
+                entries
+                    .filter(([key]) => key >= firstKey && key <= lastKey)
+                    .flatMap(([, rows]) => rows.map((r) => r.source))
+            )
+        };
+    }, [occupancyByDate, month.viewedMonth]);
     const { viewingEvent } = selection;
     const helpId = sectionHelpId({ vertical: 'accommodation', slug: 'calendario' });
 

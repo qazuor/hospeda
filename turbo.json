@@ -1411,7 +1411,12 @@
             "dependsOn": ["^build"],
             "cache": true,
             "outputs": [],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.shared.config.ts"],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**"
+            ],
             "env": [
                 "HOSPEDA_TEST_DATABASE_URL",
                 "HOSPEDA_TEST_REDIS_URL",
@@ -1428,6 +1433,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/apps/**/*.ts",
                 "$TURBO_ROOT$/apps/**/*.tsx",
                 "$TURBO_ROOT$/packages/seed/src/**",
@@ -1468,6 +1475,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/**/package.json",
                 "$TURBO_ROOT$/CLAUDE.md",
                 "$TURBO_ROOT$/scripts/**",
@@ -1510,6 +1519,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/package.json",
                 "$TURBO_ROOT$/pnpm-workspace.yaml",
                 "$TURBO_ROOT$/scripts/**",
@@ -1554,6 +1565,8 @@
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**",
                 "$TURBO_ROOT$/scripts/**",
                 "$TURBO_ROOT$/packages/seed/src/catalog/**",
                 "!$TURBO_ROOT$/**/node_modules/**",
@@ -1590,7 +1603,12 @@
             "dependsOn": ["^build"],
             "cache": true,
             "outputs": ["coverage/**"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.shared.config.ts"],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/vitest.shared.config.ts",
+                "$TURBO_ROOT$/vitest.duration-sequencer.ts",
+                "$TURBO_ROOT$/test-durations/**"
+            ],
             "env": [
                 "HOSPEDA_TEST_DATABASE_URL",
                 "HOSPEDA_TEST_REDIS_URL",

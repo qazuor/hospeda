@@ -308,6 +308,52 @@ describe('PlanCardCta', () => {
             payerEmail: 'declared@example.test'
         });
     });
+    it('HOS-3021 warns about a `+` in the pricing payer email field', async () => {
+        pricingSituation.mockResolvedValue({
+            ok: true,
+            data: {
+                situation: 'SUBSCRIBED',
+                status: 'ACTIVE',
+                planVersionId: 'v1',
+                billingOptionId: 'm1'
+            }
+        });
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [
+                    {
+                        id: '123e4567-e89b-42d3-a456-426614174000',
+                        vertical: 'accommodation',
+                        status: 'ACTIVE'
+                    }
+                ]
+            }
+        });
+        render(
+            <PlanCardCta
+                locale="es"
+                vertical="accommodation"
+                planVersionId="v2"
+                billingOptions={{ monthly: 'm2', annual: null }}
+            />
+        );
+        fireEvent.click(await screen.findByRole('button', { name: /Cambiar a este plan/ }));
+        const email = (await screen.findByTestId(
+            'pricing-plan-change-payer-email'
+        )) as HTMLInputElement;
+        await waitFor(() => expect(email.value).toBe('declared@example.test'));
+        expect(screen.queryByTestId('pricing-plan-change-payer-email-plus-warning')).toBeNull();
+        fireEvent.change(email, { target: { value: 'name+tag@gmail.com' } });
+        expect(
+            screen.getByTestId('pricing-plan-change-payer-email-plus-warning')
+        ).toHaveTextContent('Mercado Pago no acepta emails con «+»');
+        expect(email.getAttribute('aria-describedby')?.split(/\s+/)).toContain(
+            screen.getByTestId('pricing-plan-change-payer-email-plus-warning').parentElement?.id
+        );
+        expect(screen.getByRole('button', { name: 'Confirmar cambio' })).not.toBeDisabled();
+    });
+
     it('TEST:B8b:14 follows the SUCCESSION checkout URL from the pricing card', async () => {
         pricingSituation.mockResolvedValue({
             ok: true,

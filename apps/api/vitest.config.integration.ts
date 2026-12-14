@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { IntegrationDurationSequencer } from '../../vitest.duration-sequencer';
 import { resolveTestWorkers } from '../../vitest.shared.config';
 import {
     API_INTEGRATION_EXCLUSIONS,
@@ -101,6 +102,9 @@ export default defineConfig({
         maxWorkers: resolveTestWorkers({ ci: 3, local: 2, configPath: import.meta.filename })
             .workers,
         pool: 'forks',
+        // HOS-2799 T-9.2: CI shards split by measured duration
+        // (test-durations/integration/); no data falls back to the hash split.
+        sequence: { sequencer: IntegrationDurationSequencer },
         // Vitest 4 (HOS-28): execArgv moved from poolOptions.forks to top-level.
         // 4096 per worker (was 8192 with one worker): 3 workers x 8 GB would exceed
         // the CI runner's 16 GB (HOS-2799 T-5.5).

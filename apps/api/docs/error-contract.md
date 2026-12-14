@@ -67,7 +67,7 @@ keep the order and document it, rather than move the gate after auth.
 | Well-formed but unprocessable | **422** | `VALIDATION_ERROR` |
 | Provisioning retry on a lead that is not a `service_provider` (`POST /admin/alliance/leads/:id/provision`, `details.reason = NOT_A_SERVICE_PROVIDER`) | **422** | `VALIDATION_ERROR` |
 | Price alert requested for an accommodation with no price («Precio a consultar», HOS-2671) | **422** | `PRICE_ALERT_NO_PRICE` |
-| Card signup refused by the payment provider (S1, `POST /protected/billing/subscriptions`; HOS-2728): `reason: PROVIDER_REJECTED`, `details.cause` is `PAYER_EMAIL_NOT_ACCEPTED` only for a measured refusal (RP21), else `CREATION_FAILED` | **422** | `VALIDATION_ERROR` |
+| Card signup refused by the payment provider (S1, `POST /protected/billing/subscriptions`; HOS-2728): `reason: PROVIDER_REJECTED`, `details.cause` is `PAYER_EMAIL_NOT_ACCEPTED` (RP21 with test credentials, RP22 `User bad request` with production ones) or `PAYER_SITE_MISMATCH` (RP23, HOS-3021) only for a measured refusal, else `CREATION_FAILED` | **422** | `VALIDATION_ERROR` |
 | State conflict | **409** | `ALREADY_EXISTS` |
 | Provisioning retry on a lead that is not `approved` (`details.reason = LEAD_NOT_APPROVED`) | **409** | `ALREADY_EXISTS` |
 | New self-service paid signups paused (S1 checkout; first publish that would start a trial: reason FIRST_PUBLISH_PAUSED) | **409** | `NEW_PAID_SIGNUPS_FROZEN` |
@@ -517,13 +517,14 @@ read decision.
 - [`test/utils/http-status-to-code.guard.test.ts`](../test/utils/http-status-to-code.guard.test.ts)
   — every status carries its code on both formatters, and no 4xx is
   `INTERNAL_ERROR`.
-- [`test/utils/existence-disclosure.guard.test.ts`](../test/utils/existence-disclosure.guard.test.ts)
+- [`scripts/check-api-static-guards.ts`](../../../scripts/check-api-static-guards.ts), rule `existence-disclosure`
   — HOS-600, for routes that check ownership themselves rather than through the
   middleware. Two assertions: a branch comparing a row's owner to `actor.id`
   may not construct a 403, and a route that delegates existence to
   `service.getById` may not hand-write its own not-found message. Both
   mutation-tested against the original defects.
-- [`packages/service-core/test/utils/write-path-existence-disclosure.guard.test.ts`](../../../packages/service-core/test/utils/write-path-existence-disclosure.guard.test.ts)
+- `pnpm check:package-scanners`, rule `write-path-existence-disclosure`
+  ([`scripts/package-scanners/rules-service-core.ts`](../../../scripts/package-scanners/rules-service-core.ts))
   — HOS-706, the WRITE half, and a sibling of the guard above rather than a
   duplicate: the refusal is built in `packages/service-core`, where no pattern
   over `apps/api/src/routes` can see it. Two assertions: the injected permission

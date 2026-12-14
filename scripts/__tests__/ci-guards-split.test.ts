@@ -247,7 +247,7 @@ describe('CI Guards split (HOS-2802, T-1.7)', () => {
             'Reject commercial values in billing code (GUARD:G7)',
             'Check successor first charge after its window (GUARD:G-R1-B)',
             'Check no path reactivates or refunds a retained succession payment (GUARD:G-R1-D)',
-            'Check schema drift (SPEC-178)',
+            'Check seed dual-write rule (HOS-25 T-024)',
             'Test scripts/ tooling and guards'
         ];
         const at = order.map((name) => block.indexOf(name));
@@ -410,5 +410,92 @@ describe('CI Guards split (HOS-2802, T-1.7)', () => {
                 'job guards-2 is named "Static (2/2)"; the name must start with "Guards"'
             ]);
         });
+    });
+});
+
+/**
+ * Fixture suites that overlay real apps/** files. `test:scripts` is skipped on a PR that
+ * misses `scripts_tests` (an apps-only PR), so Guards (1/2) runs each in a step of its own
+ * with no `if:`: HOS-2808 T-7.2 (api static guards), T-7.4 (package scanners) and T-7.3
+ * (apps/web source contracts).
+ */
+const UNCONDITIONAL_FIXTURE_SUITES = [
+    {
+        guard: 'check-api-static-guards',
+        files: [
+            'scripts/__tests__/check-api-static-guards.test.ts',
+            'scripts/__tests__/check-api-static-guards.helpers.test.ts'
+        ]
+    },
+    {
+        guard: 'check-package-scanners',
+        files: [
+            'scripts/__tests__/check-package-scanners.test.ts',
+            'scripts/__tests__/check-package-scanners.mutations.test.ts',
+            'scripts/__tests__/check-package-scanners.helpers.test.ts'
+        ]
+    },
+    {
+        guard: 'check-web-source-contracts',
+        files: [
+            'scripts/__tests__/check-web-cache-contract.test.ts',
+            'scripts/__tests__/check-web-retired-surfaces.test.ts',
+            'scripts/__tests__/check-web-css.test.ts',
+            'scripts/__tests__/check-web-listing-composition.test.ts',
+            'scripts/__tests__/check-web-i18n-usage.test.ts'
+        ]
+    }
+] as const;
+
+/** Empty means guards-1 runs every file of `files` in one step with no `if:`. */
+function fixtureStepViolations({
+    ci,
+    guard,
+    files
+}: {
+    readonly ci: string;
+    readonly guard: string;
+    readonly files: readonly string[];
+}): readonly string[] {
+    const steps = stepsOfJob({ lines: jobBodyLines({ source: ci, job: 'guards-1' }) });
+    const runsAll = steps.filter((step) =>
+        step.commands.some(
+            (command) =>
+                /^pnpm exec vitest run\b/.test(command) &&
+                files.every((file) => command.includes(file))
+        )
+    );
+    if (runsAll.length === 0) return [`guards-1 has no step running every ${guard} fixture file`];
+    return runsAll.some((step) => !/^\s*if:/m.test(step.text))
+        ? []
+        : [`the guards-1 step running the ${guard} fixtures has an \`if:\``];
+}
+
+describe.each(UNCONDITIONAL_FIXTURE_SUITES)('$guard fixtures run on every PR (HOS-2808)', ({
+    guard,
+    files
+}) => {
+    const STEP_RUN = `        run: pnpm exec vitest run --config scripts/vitest.config.ts ${files.join(' ')}\n`;
+    const check = (ci: string): readonly string[] => fixtureStepViolations({ ci, guard, files });
+
+    it('is sound on the real workflow', () => {
+        expect(check(ciYml)).toEqual([]);
+    });
+
+    it('fails when the step is gone', () => {
+        const ci = mutate({ source: ciYml, from: STEP_RUN, to: '        run: echo gone\n' });
+        expect(check(ci)).toEqual([`guards-1 has no step running every ${guard} fixture file`]);
+    });
+
+    it('fails when the step drops one of its files', () => {
+        const to = `        run: pnpm exec vitest run --config scripts/vitest.config.ts ${files.slice(0, -1).join(' ')}\n`;
+        expect(check(mutate({ source: ciYml, from: STEP_RUN, to }))).toHaveLength(1);
+    });
+
+    it('fails when the step is gated on run_scripts_tests', () => {
+        const to = `        if: needs.changes.outputs.run_scripts_tests != 'false'\n${STEP_RUN}`;
+        expect(check(mutate({ source: ciYml, from: STEP_RUN, to }))).toEqual([
+            `the guards-1 step running the ${guard} fixtures has an \`if:\``
+        ]);
     });
 });

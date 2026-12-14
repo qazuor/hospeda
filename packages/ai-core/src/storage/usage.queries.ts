@@ -11,7 +11,7 @@
  * `date_trunc('month'|'day', created_at AT TIME ZONE <MARKET_TIMEZONE>)` where
  * `created_at` is a `timestamp with time zone` stored in UTC. A bare
  * `date_trunc(.., created_at)` is a UTC bucket and is forbidden here (guard:
- * `ai-quota-month-argentina.guard.test.ts`). NOT the billing-cycle anniversary.
+ * `ai-quota-month-argentina` in `scripts/check-api-static-guards.ts`). NOT the billing-cycle anniversary.
  *
  * Index alignment:
  *   - (userId, feature, createdAt desc) — used by byMonth(userId/feature) and byUser.
