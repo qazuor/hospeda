@@ -1065,8 +1065,9 @@
                 },
                 "rejection": {
                     "emailTitle": "Mercado Pago no aceptó el email",
-                    "emailBody": "Mercado Pago no aceptó {{email}} como email de pago. No acepta emails con «+»: escribí el email de tu cuenta de Mercado Pago sin el alias y probá de nuevo.",
-                    "emailBodyUnknown": "Mercado Pago no aceptó el email de pago. No acepta emails con «+»: escribí el email de tu cuenta de Mercado Pago sin el alias y probá de nuevo.",
+                    "emailBody": "Mercado Pago no aceptó {{email}} como email de pago. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.",
+                    "emailBodyPlus": "Mercado Pago no aceptó {{email}} como email de pago. No acepta emails con «+»: escribí el email de tu cuenta de Mercado Pago sin el alias y probá de nuevo.",
+                    "emailBodyUnknown": "Mercado Pago no aceptó el email de pago. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.",
                     "siteTitle": "Ese email es de una cuenta de otro país",
                     "siteBody": "{{email}} pertenece a una cuenta de Mercado Pago de otro país. Escribí el email de una cuenta de Mercado Pago Argentina y probá de nuevo.",
                     "siteBodyUnknown": "El email de pago pertenece a una cuenta de Mercado Pago de otro país. Escribí el email de una cuenta de Mercado Pago Argentina y probá de nuevo.",

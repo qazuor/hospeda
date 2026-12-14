@@ -16,7 +16,11 @@
 import { useId, useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import type { PendingAuthorizationRejection } from '@/lib/billing/pending-authorization';
-import { isPayerEmailCause, resolveDeclaredPayerEmail } from '@/lib/billing/signup-checkout';
+import {
+    isPayerEmailCause,
+    payerEmailHasPlus,
+    resolveDeclaredPayerEmail
+} from '@/lib/billing/signup-checkout';
 import { retryCheckout } from '@/lib/billing/subscription-return';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { PayerEmailPlusWarning } from '../billing/PayerEmailPlusWarning';
@@ -46,6 +50,7 @@ export function RefusedCreationRetry({
 }: RefusedCreationRetryProps) {
     const { t } = createTranslations(locale);
     const fieldId = useId();
+    const plusId = useId();
     // The email the provider refused last: the stored one, then whatever a retry declared.
     const [refusedEmail, setRefusedEmail] = useState<string | null>(
         isPayerEmailCause(rejection.cause) ? rejection.payerEmail : null
@@ -116,9 +121,13 @@ export function RefusedCreationRetry({
             >
                 {emailCase
                     ? refusedEmail
-                        ? t(`${KEY}.${siteCase ? 'siteBody' : 'emailBody'}`, undefined, {
-                              email: refusedEmail
-                          })
+                        ? t(
+                              `${KEY}.${siteCase ? 'siteBody' : payerEmailHasPlus({ value: refusedEmail }) ? 'emailBodyPlus' : 'emailBody'}`,
+                              undefined,
+                              {
+                                  email: refusedEmail
+                              }
+                          )
                         : t(`${KEY}.${siteCase ? 'siteBodyUnknown' : 'emailBodyUnknown'}`)
                     : t(cancellable ? `${KEY}.failedBody` : `${KEY}.failedBodySupport`)}
             </Alert>
@@ -135,6 +144,7 @@ export function RefusedCreationRetry({
                         autoComplete="email"
                         value={typed}
                         invalid={invalid}
+                        aria-describedby={plusId}
                         data-testid="my-subscription-pending-retry-email"
                         onChange={(event) => {
                             setTyped(event.target.value);
@@ -145,6 +155,7 @@ export function RefusedCreationRetry({
             )}
             {askEmail && (
                 <PayerEmailPlusWarning
+                    id={plusId}
                     locale={locale}
                     value={typed}
                     testId="my-subscription-pending-retry-plus-warning"

@@ -290,7 +290,8 @@
                 "providerBusy": "Mercado Pago is very busy right now. Wait a minute and try again.",
                 "providerUnavailable": "The payment provider did not respond. Please try again in a few minutes.",
                 "planNotSelfService": "Partner subscriptions cannot be purchased here. Our team will contact you to coordinate payment and activation.",
-                "payerEmailNotAccepted": "Mercado Pago did not accept that email: it does not accept emails containing «+». Enter the email of your Mercado Pago account without the alias and try again.",
+                "payerEmailNotAccepted": "Mercado Pago did not accept that email. Enter the email of your Mercado Pago account and try again.",
+                "payerEmailNotAcceptedPlus": "Mercado Pago did not accept that email: it does not accept emails containing «+». Enter the email of your Mercado Pago account without the alias and try again.",
                 "payerSiteMismatch": "That email belongs to a Mercado Pago account from another country. Enter the email of a Mercado Pago Argentina account and try again."
             },
             "trialNotice": {

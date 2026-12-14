@@ -27,7 +27,7 @@ function rejection(cause: 'PAYER_EMAIL_NOT_ACCEPTED' | 'PAYER_SITE_MISMATCH') {
 beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
 afterEach(() => vi.unstubAllGlobals());
 
-describe('TEST:3021:5 the card shows the email-not-accepted notice, mentioning `+`', () => {
+describe('TEST:3021:5 the card shows the email-not-accepted notice, mentioning `+` only for a `+` email', () => {
     it.each([
         ['es', 'Mercado Pago no aceptó el email', 'emails con «+»', 'sin el alias'],
         [
@@ -43,7 +43,10 @@ describe('TEST:3021:5 the card shows the email-not-accepted notice, mentioning `
             <PendingAuthorizationActions
                 {...props}
                 locale={locale}
-                rejection={rejection('PAYER_EMAIL_NOT_ACCEPTED')}
+                rejection={{
+                    ...rejection('PAYER_EMAIL_NOT_ACCEPTED'),
+                    payerEmail: 'probe+tag@example.test'
+                }}
             />
         );
 
@@ -56,6 +59,39 @@ describe('TEST:3021:5 the card shows the email-not-accepted notice, mentioning `
         expect(screen.getByTestId('my-subscription-pending-retry-email')).toBeTruthy();
         expect(screen.getByTestId('my-subscription-pending-retry')).toBeTruthy();
         expect(screen.getByTestId('my-subscription-pending-cancel')).toBeTruthy();
+    });
+});
+
+describe('TEST:3021:13 the card keeps the neutral text for an email without `+`', () => {
+    it.each([
+        ['es', 'Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.'],
+        ['en', 'Enter the email of your Mercado Pago account and try again.'],
+        ['pt', 'Digite o e-mail da sua conta do Mercado Pago e tente de novo.']
+    ] as const)('%s: no `+` sentence, with or without a known email', (locale, neutral) => {
+        // Act
+        const known = render(
+            <PendingAuthorizationActions
+                {...props}
+                locale={locale}
+                rejection={rejection('PAYER_EMAIL_NOT_ACCEPTED')}
+            />
+        );
+        const withEmail = screen.getByTestId('my-subscription-pending-rejection').textContent;
+        known.unmount();
+        render(
+            <PendingAuthorizationActions
+                {...props}
+                locale={locale}
+                rejection={{ ...rejection('PAYER_EMAIL_NOT_ACCEPTED'), payerEmail: null }}
+            />
+        );
+        const unknown = screen.getByTestId('my-subscription-pending-rejection').textContent;
+
+        // Assert
+        for (const text of [withEmail, unknown]) {
+            expect(text).toContain(neutral);
+            expect(text).not.toContain('«+»');
+        }
     });
 });
 
@@ -100,7 +136,14 @@ describe('TEST:3021:7 the card retry field warns about `+`', () => {
                 }}
             />
         );
-        expect(screen.getByTestId('my-subscription-pending-retry-plus-warning')).toBeTruthy();
+        const warning = screen.getByTestId('my-subscription-pending-retry-plus-warning');
+        expect(warning.parentElement?.getAttribute('aria-live')).toBe('polite');
+        expect(
+            screen
+                .getByTestId('my-subscription-pending-retry-email')
+                .getAttribute('aria-describedby')
+                ?.split(/\s+/)
+        ).toContain(warning.parentElement?.id);
 
         // Act
         fireEvent.change(screen.getByTestId('my-subscription-pending-retry-email'), {

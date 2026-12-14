@@ -1,5 +1,5 @@
 import type { BillingCycle, PricingSituationVertical } from '@repo/schemas';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { PayerEmailPlusWarning } from '@/components/billing/PayerEmailPlusWarning';
 import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEmailNote';
 import type { PlanChangeOfferView, PlanChangePlan } from '@/lib/billing/plan-change-cards';
@@ -39,6 +39,7 @@ export function PlanChangeOffer({
     const [cycle, setCycle] = useState<BillingCycle>('monthly');
     const [selected, setSelected] = useState<PlanChangeChoice | null>(null);
     const [message, setMessage] = useState('');
+    const plusWarningId = useId();
     const [payerEmail, setPayerEmail] = useState('');
     const [payerEmailError, setPayerEmailError] = useState(false);
     // HOS-2616: the field fell back to the remembered email, so a note explains it.
@@ -196,6 +197,7 @@ export function PlanChangeOffer({
                                 name="payerEmail"
                                 autoComplete="email"
                                 value={payerEmail}
+                                aria-describedby={plusWarningId}
                                 data-testid="plan-change-payer-email"
                                 onChange={(event) => setPayerEmail(event.target.value)}
                             />
@@ -203,6 +205,7 @@ export function PlanChangeOffer({
                     )}
                     {!usingRememberedEmail && (
                         <PayerEmailPlusWarning
+                            id={plusWarningId}
                             locale={locale}
                             value={payerEmail}
                             testId="plan-change-payer-email-plus-warning"

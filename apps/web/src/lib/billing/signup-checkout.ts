@@ -25,6 +25,24 @@ export function payerEmailHasPlus({ value }: { readonly value: string }): boolea
 }
 
 /**
+ * The message key of an email refusal, with the «+» sentence only when the refused email
+ * contains «+» (HOS-3021): under test credentials the same cause has other reasons, so the
+ * neutral text stays for every other email.
+ */
+export function resolveEmailRefusalMessageKey({
+    messageKey,
+    email
+}: {
+    readonly messageKey: string;
+    readonly email: string | null | undefined;
+}): string {
+    return messageKey === 'billing.checkout.signup.rejection.payerEmailNotAccepted' &&
+        payerEmailHasPlus({ value: email ?? '' })
+        ? 'billing.checkout.signup.rejection.payerEmailNotAcceptedPlus'
+        : messageKey;
+}
+
+/**
  * Whether a refusal cause is one the payer fixes by typing another payer email (HOS-2728,
  * HOS-3021): the email was not accepted, or it belongs to an account of another country.
  */

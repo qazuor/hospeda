@@ -1,5 +1,5 @@
 import type { PricingSituationVertical } from '@repo/schemas';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { LinkButton } from '@/components/account/ui/LinkButton';
 import { StatusPill } from '@/components/account/ui/StatusPill';
 import { PayerEmailPlusWarning } from '@/components/billing/PayerEmailPlusWarning';
@@ -50,6 +50,7 @@ export function PlanCardCta({
     const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
     const [changeMessage, setChangeMessage] = useState<string | null>(null);
     const [changePending, setChangePending] = useState(false);
+    const plusWarningId = useId();
     const [payerEmail, setPayerEmail] = useState('');
     const [payerEmailTouched, setPayerEmailTouched] = useState(false);
     const [payerEmailError, setPayerEmailError] = useState(false);
@@ -325,6 +326,7 @@ export function PlanCardCta({
                                 required
                                 value={payerEmail}
                                 aria-invalid={payerEmailError}
+                                aria-describedby={plusWarningId}
                                 data-testid="pricing-plan-change-payer-email"
                                 onChange={(event) => {
                                     setPayerEmailTouched(true);
@@ -338,6 +340,7 @@ export function PlanCardCta({
                     )}
                     {!usingRememberedEmail && (
                         <PayerEmailPlusWarning
+                            id={plusWarningId}
                             locale={locale}
                             value={payerEmail}
                             testId="pricing-plan-change-payer-email-plus-warning"

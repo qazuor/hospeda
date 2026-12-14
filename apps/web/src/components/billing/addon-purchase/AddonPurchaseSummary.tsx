@@ -1,4 +1,5 @@
 import type { AddonOffersResponse } from '@repo/schemas';
+import { useId } from 'react';
 import { Alert } from '@/components/account/ui/Alert';
 import { Button } from '@/components/account/ui/Button';
 import { Field } from '@/components/account/ui/Field';
@@ -11,6 +12,7 @@ import {
 } from '@/lib/billing/addon-purchase';
 import { formatPrice } from '@/lib/format-utils';
 import type { createTranslations, SupportedLocale } from '@/lib/i18n';
+import { PayerEmailPlusWarning } from '../PayerEmailPlusWarning';
 import { RememberedPayerEmailNote } from '../RememberedPayerEmailNote';
 import styles from './AddonPurchase.module.css';
 import type { AddonTarget } from './AddonTargetPicker';
@@ -59,6 +61,7 @@ export function AddonPurchaseSummary(input: {
     readonly onConfirm: () => void;
     readonly t: Translate;
 }) {
+    const plusWarningId = useId();
     const { offer, target, free, t } = input;
     const noticeKind = target
         ? hiddenListingNoticeKind({
@@ -142,11 +145,21 @@ export function AddonPurchaseSummary(input: {
                     <TextInput
                         type="email"
                         autoComplete="email"
+                        aria-describedby={plusWarningId}
+                        data-testid="addon-purchase-payer-email"
                         value={input.payerEmail}
                         onChange={(event) => input.onPayerEmailChange(event.currentTarget.value)}
                         required
                     />
                 </Field>
+            )}
+            {!free && offer.chargeKind === 'PERIODICO' && !input.usingRememberedEmail && (
+                <PayerEmailPlusWarning
+                    id={plusWarningId}
+                    locale={input.locale}
+                    value={input.payerEmail}
+                    testId="addon-purchase-plus-warning"
+                />
             )}
             <Button
                 className={styles.confirm}

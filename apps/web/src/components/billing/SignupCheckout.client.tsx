@@ -6,6 +6,7 @@ import type { StartSubscriptionResponse } from '@/lib/api/endpoints-protected';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import {
     formatSignupWindowEnd,
+    payerEmailHasPlus,
     resolveDeclaredPayerEmail,
     resolveSignupPendingAttempt,
     resolveSignupRejection,
@@ -289,6 +290,7 @@ export function SignupCheckout({
                             value={payerEmail}
                             invalid={payerEmailError}
                             refused={refusedPayerEmail === null ? null : refusedCause}
+                            refusedHasPlus={payerEmailHasPlus({ value: refusedPayerEmail ?? '' })}
                             onChange={(value) => {
                                 payerEmailEdited.current = true;
                                 setPayerEmail(value);

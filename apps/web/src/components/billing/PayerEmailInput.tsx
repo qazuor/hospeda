@@ -20,6 +20,8 @@ export interface PayerEmailInputProps {
     readonly invalid: boolean;
     /** Mercado Pago refused the address the last attempt declared (HOS-2728), and why. */
     readonly refused: 'PAYER_EMAIL_NOT_ACCEPTED' | 'PAYER_SITE_MISMATCH' | null;
+    /** The refused email contains «+»: only then does the notice blame it (HOS-3021). */
+    readonly refusedHasPlus?: boolean;
     readonly onChange: (value: string) => void;
     readonly onBlur: (value: string) => void;
 }
@@ -36,6 +38,7 @@ export function PayerEmailInput({
     value,
     invalid,
     refused,
+    refusedHasPlus = false,
     onChange,
     onBlur
 }: PayerEmailInputProps) {
@@ -44,7 +47,13 @@ export function PayerEmailInput({
     const helpId = useId();
     const refusedId = useId();
     const errorId = useId();
-    const describedBy = [helpId, refused === null ? null : refusedId, invalid ? errorId : null]
+    const plusId = useId();
+    const describedBy = [
+        helpId,
+        refused === null ? null : refusedId,
+        plusId,
+        invalid ? errorId : null
+    ]
         .filter(Boolean)
         .join(' ');
     return (
@@ -71,7 +80,9 @@ export function PayerEmailInput({
                     {t(
                         refused === 'PAYER_SITE_MISMATCH'
                             ? 'billing.checkout.signup.rejection.payerSiteMismatch'
-                            : 'billing.checkout.signup.rejection.payerEmailNotAccepted'
+                            : refusedHasPlus
+                              ? 'billing.checkout.signup.rejection.payerEmailNotAcceptedPlus'
+                              : 'billing.checkout.signup.rejection.payerEmailNotAccepted'
                     )}
                 </p>
             )}
@@ -90,6 +101,7 @@ export function PayerEmailInput({
                 onBlur={(event) => onBlur(event.currentTarget.value)}
             />
             <PayerEmailPlusWarning
+                id={plusId}
                 locale={locale}
                 value={value}
                 testId="signup-checkout-payer-email-plus-warning"

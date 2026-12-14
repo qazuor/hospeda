@@ -290,7 +290,8 @@
                 "providerBusy": "O Mercado Pago está com muita demanda neste momento. Aguarde um minuto e tente de novo.",
                 "providerUnavailable": "O provedor de pagamentos não respondeu. Tente novamente em alguns minutos.",
                 "planNotSelfService": "A assinatura de parceiros não é contratada por aqui. Nossa equipe entrará em contato para combinar o pagamento e a ativação.",
-                "payerEmailNotAccepted": "O Mercado Pago não aceitou esse e-mail: não aceita e-mails com «+». Digite o e-mail da sua conta do Mercado Pago sem o alias e tente de novo.",
+                "payerEmailNotAccepted": "O Mercado Pago não aceitou esse e-mail. Digite o e-mail da sua conta do Mercado Pago e tente de novo.",
+                "payerEmailNotAcceptedPlus": "O Mercado Pago não aceitou esse e-mail: não aceita e-mails com «+». Digite o e-mail da sua conta do Mercado Pago sem o alias e tente de novo.",
                 "payerSiteMismatch": "Esse e-mail pertence a uma conta do Mercado Pago de outro país. Digite o e-mail de uma conta do Mercado Pago Argentina e tente de novo."
             },
             "trialNotice": {

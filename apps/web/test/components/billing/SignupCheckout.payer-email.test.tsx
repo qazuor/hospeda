@@ -185,7 +185,7 @@ describe('TEST:2728:8 the signup comes back to the email field when Mercado Pago
         // Assert: no dead-end rejection, the field is back, focused and described by the note
         const note = await screen.findByTestId('signup-checkout-payer-email-refused');
         expect(note.textContent).toBe(
-            'Mercado Pago no aceptó ese email: no acepta emails con «+». Escribí el email de tu cuenta de Mercado Pago sin el alias y probá de nuevo.'
+            'Mercado Pago no aceptó ese email. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.'
         );
         expect(screen.queryByTestId('signup-checkout-rejection')).not.toBeInTheDocument();
         const input = screen.getByTestId('signup-checkout-payer-email');

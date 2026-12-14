@@ -74,7 +74,26 @@ describe('TEST:3021:3 the `+` warning on the checkout payer email', () => {
 });
 
 describe('TEST:3021:4 the checkout says why the email was refused', () => {
-    it('explains that Mercado Pago does not accept `+` when the email was not accepted', async () => {
+    it('explains that Mercado Pago does not accept `+` only when the refused email has one', async () => {
+        // Arrange
+        start.mockResolvedValue(refusedWith('PAYER_EMAIL_NOT_ACCEPTED'));
+        render(
+            <SignupCheckout
+                {...props}
+                accountEmail="nombre+algo@gmail.com"
+            />
+        );
+
+        // Act
+        fireEvent.click(screen.getByTestId('signup-checkout-confirm'));
+
+        // Assert
+        const note = await screen.findByTestId('signup-checkout-payer-email-refused');
+        expect(note.textContent).toContain('no acepta emails con «+»');
+        expect(note.textContent).toContain('sin el alias');
+    });
+
+    it('keeps the neutral text when the refused email has no `+`', async () => {
         // Arrange
         start.mockResolvedValue(refusedWith('PAYER_EMAIL_NOT_ACCEPTED'));
         render(<SignupCheckout {...props} />);
@@ -84,8 +103,23 @@ describe('TEST:3021:4 the checkout says why the email was refused', () => {
 
         // Assert
         const note = await screen.findByTestId('signup-checkout-payer-email-refused');
-        expect(note.textContent).toContain('no acepta emails con «+»');
-        expect(note.textContent).toContain('sin el alias');
+        expect(note.textContent).not.toContain('«+»');
+        expect(note.textContent).toContain('Mercado Pago no aceptó ese email');
+    });
+
+    it('lists the plus warning region in the input description', () => {
+        // Arrange
+        render(<SignupCheckout {...props} />);
+        const input = screen.getByTestId('signup-checkout-payer-email');
+        fireEvent.change(input, { target: { value: 'a+b@gmail.com' } });
+
+        // Act
+        const warning = screen.getByTestId('signup-checkout-payer-email-plus-warning');
+
+        // Assert
+        const region = warning.parentElement;
+        expect(region?.getAttribute('aria-live')).toBe('polite');
+        expect(input.getAttribute('aria-describedby')?.split(/\s+/)).toContain(region?.id);
     });
 
     it('says the email belongs to an account of another country on a site mismatch', async () => {

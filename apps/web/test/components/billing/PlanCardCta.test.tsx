@@ -348,6 +348,9 @@ describe('PlanCardCta', () => {
         expect(
             screen.getByTestId('pricing-plan-change-payer-email-plus-warning')
         ).toHaveTextContent('Mercado Pago no acepta emails con «+»');
+        expect(email.getAttribute('aria-describedby')?.split(/\s+/)).toContain(
+            screen.getByTestId('pricing-plan-change-payer-email-plus-warning').parentElement?.id
+        );
         expect(screen.getByRole('button', { name: 'Confirmar cambio' })).not.toBeDisabled();
     });
 

@@ -509,6 +509,10 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
         expect(screen.getByTestId('plan-change-payer-email-plus-warning')).toHaveTextContent(
             'Mercado Pago no acepta emails con «+»'
         );
+        expect(email.getAttribute('aria-describedby')?.split(/\s+/)).toContain(
+            screen.getByTestId('plan-change-payer-email-plus-warning').parentElement?.id
+        );
+        expect(screen.getByRole('button', { name: 'Confirmar cambio' })).not.toBeDisabled();
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar cambio' }));
         await waitFor(() =>
             expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true)
