@@ -127,7 +127,21 @@ export function toDate(value: unknown): Date | null {
     return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** The WHERE terms of one source: its own filter, the restriction and the window. */
+/**
+ * HOS-3026: the WHERE term that drops every row owned by an internal test account
+ * (`users.is_internal_account`). It calls the SAME SQL function the capture trigger
+ * calls (`integration_capture_owner_is_internal`, extras 061) over the whole row, so
+ * the backfill and the live capture cannot disagree on who owns a row.
+ */
+export function notOwnedByInternalAccount(table: IntegrationBackfillTable) {
+    if (!IDENTIFIER.test(table)) throw new Error(`unexpected backfill table ${table}`);
+    return sql.raw(`NOT public.integration_capture_owner_is_internal('${table}', to_jsonb(t))`);
+}
+
+/**
+ * The WHERE terms of one source: its own filter, the HOS-3026 internal-account
+ * exclusion, the restriction and the window.
+ */
 export function sourceFilters(input: {
     readonly source: BackfillSource;
     readonly ids?: readonly string[];
@@ -136,6 +150,7 @@ export function sourceFilters(input: {
     const at = sql.raw(input.source.at);
     return [
         input.source.where ? sql.raw(`(${input.source.where})`) : sql`true`,
+        notOwnedByInternalAccount(input.source.table),
         input.ids
             ? sql`t.id::text IN (${sql.join(
                   input.ids.map((id) => sql`${id}`),
@@ -155,7 +170,8 @@ export interface EventChange {
 }
 
 /**
- * The S38 events a backfill reads, optionally restricted. Not windowed in SQL: an
+ * The S38 events a backfill reads, optionally restricted, never those of a
+ * subscription owned by an internal test account (HOS-3026). Not windowed in SQL: an
  * event's window instant is its recorded `effective_at` ({@link appliedChangeEffectiveAt}),
  * which lives inside `changes`, so the window is applied after reading.
  */
@@ -165,7 +181,13 @@ export function scheduledChangeFilter(input: { readonly subscriptionIds?: readon
         eq(domainEvent.eventType, 'subscription.scheduled_change_applied'),
         input.subscriptionIds
             ? inArray(domainEvent.entityId, [...input.subscriptionIds])
-            : undefined
+            : undefined,
+        // HOS-3026: a subscription owned by an internal test account yields nothing.
+        sql`NOT EXISTS (
+            SELECT 1 FROM subscription s
+            JOIN users u ON u.id = s.user_id
+            WHERE s.id::text = ${domainEvent.entityId}::text AND u.is_internal_account
+        )`
     );
 }
 
