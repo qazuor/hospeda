@@ -994,10 +994,10 @@
                 "error": "Não foi possível alterar a marca de conta interna",
                 "confirmMarkTitle": "Marcar como conta interna?",
                 "confirmMarkBody": "A partir de agora nada do que esta conta fizer (perfil, anúncios, testes, assinaturas, pagamentos e reembolsos) é enviado ao CRM, e ela deixa de contar nas métricas do painel. Marcar não envia nada ao CRM, nem mesmo um encerramento de conta. Seus pagamentos e reembolsos continuam registrados.",
-                "confirmMarkConfirm": "Marcar como interna",
+                "confirmMarkConfirm": "Marcar a conta como interna",
                 "confirmUnmarkTitle": "Desmarcar a conta interna?",
                 "confirmUnmarkBody": "Isto reativa o envio ao CRM do que a conta fizer a partir de agora e volta a contá-la nas métricas. NÃO envia o que foi omitido enquanto esteve marcada: o CRM pode receber alterações de coisas que nunca viu serem criadas. Para recuperar isso é preciso um backfill de integração restrito a esta conta.",
-                "confirmUnmarkConfirm": "Desmarcar",
+                "confirmUnmarkConfirm": "Remover a marcação",
                 "cancel": "Cancelar"
             },
             "loadingData": "Carregando dados do usuário...",
