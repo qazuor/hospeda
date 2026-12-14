@@ -5,7 +5,9 @@
  * - Capture (extras 061, `integration_capture_owner_is_internal`): no fact is written
  *   for any row owned by a marked account, one case per captured entity type: the
  *   user itself, accommodations, venues, experiences, partners, trial, subscription,
- *   covered_period, refund, reconciliation_mark and reconciliation_mark_payment.
+ *   covered_period, refund, reconciliation_mark and reconciliation_mark_payment. Each
+ *   owner branch of the plpgsql resolver runs: a refund over a manual payment, a mark
+ *   and a payment that hang from an addon instance (`addon_instance.owner_id`).
  * - The same writes for an UNMARKED account are captured exactly as before (the
  *   control half of every case), and catalog rows (no owner) are always captured.
  * - Marking an account that already published events writes no new fact, and nor
@@ -115,6 +117,79 @@ async function billingChain(input: {
             VALUES (${markId}, ${paymentId}) RETURNING id`
     );
     return { subscriptionId, paymentId, coveredPeriodId, refundId, markId, markPaymentId };
+}
+
+/** An active addon instance owned by `ownerId`; returns its id. */
+async function insertAddonInstance(tx: DrizzleClient, ownerId: string): Promise<string> {
+    const addonId = await returningId(
+        tx,
+        sql`INSERT INTO addon (slug, name) VALUES (${`hos3026-${crypto.randomUUID()}`}, 'HOS-3026 addon')
+            RETURNING id`
+    );
+    const versionId = await returningId(
+        tx,
+        sql`INSERT INTO addon_version (addon_id, validity, validity_days, scope_type)
+            VALUES (${addonId}, 'FIXED_DAYS', 30, 'USER') RETURNING id`
+    );
+    const productId = await returningId(
+        tx,
+        sql`INSERT INTO addon_product (version_id, addon_id, price, currency, charge_kind, compatible_verticals)
+            VALUES (${versionId}, ${addonId}, 100, 'ARS', 'UNA_VEZ', ARRAY['accommodation']) RETURNING id`
+    );
+    return returningId(
+        tx,
+        sql`INSERT INTO addon_instance (product_id, addon_version_id, owner_id, status)
+            VALUES (${productId}, ${versionId}, ${ownerId}, 'ACTIVE') RETURNING id`
+    );
+}
+
+/**
+ * The rows whose owner resolves through the less common branches: a refund over a
+ * manual payment (manual payment -> subscription -> user), and a payment, its refund,
+ * a mark and its mark payment that hang from an addon instance (-> owner_id).
+ */
+async function indirectOwnerChain(input: {
+    readonly tx: DrizzleClient;
+    readonly userId: string;
+    readonly plan: { readonly planVersionId: string; readonly billingOptionId: string };
+}) {
+    const { tx, userId, plan } = input;
+    const subscriptionId = await insertSubscription({ tx, userId, pair: plan, status: 'ACTIVE' });
+    const manualPaymentId = await returningId(
+        tx,
+        sql`INSERT INTO manual_payment (subscription_id, period_start, status)
+            VALUES (${subscriptionId}, now(), 'AWAITING') RETURNING id`
+    );
+    const manualRefundId = await returningId(
+        tx,
+        sql`INSERT INTO refund (manual_payment_id, amount, reason, status, executed_via, executed_at)
+            VALUES (${manualPaymentId}, 25, 'CUSTOMER_REQUEST', 'EXECUTED', 'EXTERNAL', now())
+            RETURNING id`
+    );
+    const instanceId = await insertAddonInstance(tx, userId);
+    const addonPaymentId = await returningId(
+        tx,
+        sql`INSERT INTO payment (addon_instance_id, amount, currency, status, provider, provider_fact_id, fact_at, refunded_amount)
+            VALUES (${instanceId}, 1000, 'ARS', 'SUCCEEDED', 'TEST', ${crypto.randomUUID()}, now(), 0)
+            RETURNING id`
+    );
+    const addonRefundId = await returningId(
+        tx,
+        sql`INSERT INTO refund (payment_id, amount, reason, status, executed_via, executed_at)
+            VALUES (${addonPaymentId}, 25, 'CUSTOMER_REQUEST', 'EXECUTED', 'PROVIDER', now())
+            RETURNING id`
+    );
+    const addonMarkId = await returningId(
+        tx,
+        sql`INSERT INTO reconciliation_mark (addon_instance_id, reason)
+            VALUES (${instanceId}, 'CONTRACARGO') RETURNING id`
+    );
+    const addonMarkPaymentId = await returningId(
+        tx,
+        sql`INSERT INTO reconciliation_mark_payment (mark_id, payment_id)
+            VALUES (${addonMarkId}, ${addonPaymentId}) RETURNING id`
+    );
+    return { manualRefundId, addonRefundId, addonMarkId, addonMarkPaymentId };
 }
 
 /** Clones a listing row under a fresh id and slug (an INSERT by the same owner). */
@@ -312,6 +387,29 @@ describe('HOS-3026 capture: trial and billing', () => {
             for (const [table, key, expected] of rows) {
                 expect(await factCount(tx, table, internal[key]), `${table} internal`).toBe(0);
                 expect(await factCount(tx, table, normal[key]), `${table} normal`).toBe(expected);
+            }
+        });
+    });
+
+    it('owner through a manual payment or an addon instance: skipped when internal, captured when normal', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange
+            const { internalId, normalId, plan } = await twoOwners(tx);
+
+            // Act
+            const internal = await indirectOwnerChain({ tx, userId: internalId, plan });
+            const normal = await indirectOwnerChain({ tx, userId: normalId, plan });
+
+            // Assert: each row resolves its owner through a different branch.
+            const rows = [
+                ['refund', 'manualRefundId'],
+                ['refund', 'addonRefundId'],
+                ['reconciliation_mark', 'addonMarkId'],
+                ['reconciliation_mark_payment', 'addonMarkPaymentId']
+            ] as const;
+            for (const [table, key] of rows) {
+                expect(await factCount(tx, table, internal[key]), `${key} internal`).toBe(0);
+                expect(await factCount(tx, table, normal[key]), `${key} normal`).toBe(1);
             }
         });
     });
